@@ -87,6 +87,10 @@ export function detachedFields(
 
 const AUTO_RELOAD_MAX_BYTES = 512 * 1024 * 1024; // 512 MB
 
+// Editors and sync clients that delete the original before moving the new file
+// in leave the path empty for a moment, so "gone" is only trusted on a second look.
+export const GONE_RECHECK_MS = 500;
+
 // A save writes onto the watched path, so the watcher reports our own write as
 // an external change. Paths are muted until the post-save re-baseline lands.
 const SELF_WRITE_MAX_MS = 10_000;
@@ -102,7 +106,8 @@ export function endSelfWrite(path: string): void {
   selfWrites.delete(path);
 }
 
-function isSelfWrite(path: string): boolean {
+/** Whether we are writing this path ourselves, so its disk state is ours. */
+export function isSelfWrite(path: string): boolean {
   const until = selfWrites.get(path);
   if (until == null) return false;
   // A save that never re-baselined must not blind us forever.

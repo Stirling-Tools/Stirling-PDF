@@ -1,4 +1,11 @@
-﻿import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+﻿import {
+  Fragment,
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Stack,
@@ -13,6 +20,7 @@ import { Button } from "@editor/ui/Button";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import { useSignature } from "@editor/contexts/SignatureContext";
+import type { PressedPagePoint } from "@editor/components/viewer/viewerTypes";
 import { useHistoryAvailability } from "@editor/hooks/useHistoryAvailability";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import {
@@ -34,6 +42,10 @@ import {
   AddSignatureResult,
 } from "@editor/hooks/tools/sign/useSavedSignatures";
 import { SavedSignaturesSection } from "@editor/components/tools/sign/SavedSignaturesSection";
+import {
+  signatureSaveButtons,
+  type SignatureSaveButton,
+} from "@editor/components/tools/sign/signatureSaveButtons";
 import MobileSignatureModal, {
   type MobileSignaturePayload,
 } from "@editor/components/tools/sign/MobileSignatureModal";
@@ -41,7 +53,7 @@ import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { buildSignaturePreview } from "@editor/utils/signaturePreview";
 
-import { Icon, type IconName } from "@editor/ui/Icon";
+import { Icon } from "@editor/ui/Icon";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 type SignatureDrafts = {
   canvas?: string;
@@ -97,8 +109,11 @@ const SignSettings = ({
   defaultSignatureSource,
 }: SignSettingsProps) => {
   const { t } = useTranslation();
-  const { isPlacementMode, signaturesApplied, historyApiRef } = useSignature();
+  const { isPlacementMode, signaturesApplied, historyApiRef, signatureApiRef } =
+    useSignature();
   const { activeFileIndex } = useViewer();
+  // Taken when a paste starts, so a press while the image loads cannot move it.
+  const pasteTargetRef = useRef<PressedPagePoint | null>(null);
   const historyAvailability = useHistoryAvailability(historyApiRef);
   const translate = useCallback(
     (key: string, defaultValue: string, options?: Record<string, unknown>) =>
@@ -119,6 +134,9 @@ const SignSettings = ({
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [isPlacementManuallyPaused, setPlacementManuallyPaused] =
     useState(false);
+  // From a paste until its image is placed, so auto-activate cannot arm the
+  // previous image meanwhile.
+  const [isPastePending, setPastePending] = useState(false);
   const [isMobileSignModalOpen, setIsMobileSignModalOpen] = useState(false);
   const { config } = useAppConfig();
   const isMobileViewport = useIsMobile();
@@ -404,23 +422,13 @@ const SignSettings = ({
     type: SavedSignatureType,
     isReady: boolean,
     onClick: (scope: "personal" | "shared") => void,
-    scope: "personal" | "shared",
-    icon: IconName,
-    label: string,
+    { scope, icon, label }: SignatureSaveButton,
+    fullWidth: boolean,
   ) => {
-    if (!canUseSavedLibrary) {
-      return null;
-    }
     const currentKey = signatureKeysByType[type];
     const lastSavedKey = lastSavedSignatureKeys[type];
     const hasChanges = Boolean(currentKey && currentKey !== lastSavedKey);
     const isSaved = isReady && !hasChanges;
-
-    // Only show backend storage buttons when backend is available
-    const showButton = storageType === "backend" || storageType === null;
-    if (!showButton) {
-      return null;
-    }
 
     let tooltipMessage: string | undefined;
     if (!isReady) {
@@ -447,6 +455,7 @@ const SignSettings = ({
       <Button
         size="sm"
         variant="secondary"
+        fullWidth={fullWidth}
         accent={isSaved ? "success" : undefined}
         onClick={() => onClick(scope)}
         disabled={
@@ -461,7 +470,9 @@ const SignSettings = ({
     if (tooltipMessage) {
       return (
         <Tooltip label={tooltipMessage}>
-          <span style={{ display: "inline-block" }}>{button}</span>
+          <span style={{ display: fullWidth ? "block" : "inline-block" }}>
+            {button}
+          </span>
         </Tooltip>
       );
     }
@@ -477,33 +488,26 @@ const SignSettings = ({
     if (!canUseSavedLibrary) {
       return null;
     }
-
-    const personalButton = renderSaveButton(
-      type,
-      isReady,
-      onClick,
-      "personal",
-      "user",
-      translate("saved.savePersonal", "Save Personal"),
-    );
-
-    const sharedButton = renderSaveButton(
-      type,
-      isReady,
-      onClick,
-      "shared",
-      "users",
-      translate("saved.saveShared", "Save Shared"),
-    );
-
-    if (!personalButton && !sharedButton) {
+    const saveButtons = signatureSaveButtons(storageType, translate);
+    if (saveButtons.length === 0) {
       return null;
     }
-
+    // A lone button spans the row; a pair sits side by side.
+    const fullWidth = saveButtons.length === 1;
     return (
-      <Group gap="xs" style={{ alignSelf: "flex-start", marginTop: "0.4rem" }}>
-        {personalButton}
-        {sharedButton}
+      <Group
+        gap="xs"
+        grow={fullWidth}
+        style={{
+          alignSelf: fullWidth ? "stretch" : "flex-start",
+          marginTop: "0.4rem",
+        }}
+      >
+        {saveButtons.map((saveButton) => (
+          <Fragment key={saveButton.scope}>
+            {renderSaveButton(type, isReady, onClick, saveButton, fullWidth)}
+          </Fragment>
+        ))}
       </Group>
     );
   };
@@ -557,30 +561,44 @@ const SignSettings = ({
     }
   }, [signaturesApplied]);
 
-  // Handle image upload
+  const armPlacement = () => {
+    setPastePending(false);
+    setPlacementManuallyPaused(false);
+    lastAppliedPlacementKey.current = null;
+    if (typeof window !== "undefined") {
+      window.setTimeout(
+        () => onActivateSignaturePlacement?.(),
+        PLACEMENT_ACTIVATION_DELAY,
+      );
+    } else {
+      onActivateSignaturePlacement?.();
+    }
+  };
+
+  const placePastedImage = async (dataUrl: string, at: PressedPagePoint) => {
+    const placed = await signatureApiRef.current
+      ?.placeImage(dataUrl, at)
+      .catch(() => false);
+    if (!placed) {
+      armPlacement();
+      return;
+    }
+    // Left paused, so the next click moves the image rather than stamping a copy.
+    setPlacementManuallyPaused(true);
+    setPastePending(false);
+  };
+
+  // The image data itself arrives through onProcessedImageData, so only one
+  // path ever sets it.
   const handleImageChange = async (file: File | null) => {
     if (file && !disabled) {
-      try {
-        // Reset pause state and directly activate placement
-        setPlacementManuallyPaused(false);
-        lastAppliedPlacementKey.current = null;
-
-        // Image data will be set by onProcessedImageData callback in ImageUploader
-        // This avoids the race condition where both handleImageChange and onProcessedImageData
-        // try to set the image data, potentially with the wrong version
-
-        // Directly activate placement on image upload
-        if (typeof window !== "undefined") {
-          window.setTimeout(
-            () => onActivateSignaturePlacement?.(),
-            PLACEMENT_ACTIVATION_DELAY,
-          );
-        } else {
-          onActivateSignaturePlacement?.();
-        }
-      } catch (error) {
-        console.error("Error reading file:", error);
+      // A paste after a press on the document goes where it was pressed;
+      // otherwise it loads like an upload.
+      if (pasteTargetRef.current) {
+        onDeactivateSignature?.();
+        return;
       }
+      armPlacement();
     } else if (!file) {
       setImageSignatureData(undefined);
       onDeactivateSignature?.();
@@ -725,7 +743,10 @@ const SignSettings = ({
   }, [disabled, isCurrentTypeReady]);
 
   const shouldAutoActivate =
-    shouldEnablePlacement && !isPlacementManuallyPaused && !signaturesApplied;
+    shouldEnablePlacement &&
+    !isPlacementManuallyPaused &&
+    !signaturesApplied &&
+    !isPastePending;
 
   useEffect(() => {
     setSignatureDrafts((prev) => {
@@ -1061,10 +1082,20 @@ const SignSettings = ({
             onImageChange={handleImageChange}
             disabled={disabled}
             allowBackgroundRemoval={true}
+            onImagePasted={() => {
+              pasteTargetRef.current =
+                signatureApiRef.current?.getPressedPagePoint() ?? null;
+              if (pasteTargetRef.current) setPastePending(true);
+            }}
             onProcessedImageData={(dataUrl) => {
               if (dataUrl) {
                 setImageSignatureData(dataUrl);
               }
+              const pasteTarget = pasteTargetRef.current;
+              pasteTargetRef.current = null;
+              if (!pasteTarget) return;
+              if (dataUrl) void placePastedImage(dataUrl, pasteTarget);
+              else setPastePending(false);
             }}
           />
           {renderSaveButtonRow(
@@ -1197,43 +1228,33 @@ const SignSettings = ({
   const placementToggleControl =
     onActivateSignaturePlacement || onDeactivateSignature ? (
       isPlacementMode ? (
-        <Tooltip label={translate("mode.pause", "Pause placement")}>
-          <Button
-            variant="secondary"
-            aria-label={translate("mode.pause", "Pause placement")}
-            onClick={handlePausePlacement}
-            disabled={disabled || !onDeactivateSignature}
-            leftSection={<Icon name="circle-pause" size={20} />}
-          >
-            {translate("mode.pause", "Pause placement")}
-          </Button>
-        </Tooltip>
+        <Button
+          variant="secondary"
+          aria-label={translate("mode.pause", "Pause placement")}
+          onClick={handlePausePlacement}
+          disabled={disabled || !onDeactivateSignature}
+          leftSection={<Icon name="circle-pause" size={20} />}
+        >
+          {translate("mode.pause", "Pause placement")}
+        </Button>
       ) : (
-        <Tooltip label={translate("mode.resume", "Resume placement")}>
-          <Button
-            variant="secondary"
-            aria-label={translate("mode.resume", "Resume placement")}
-            onClick={handleResumePlacement}
-            disabled={
-              disabled || !isCurrentTypeReady || !onActivateSignaturePlacement
-            }
-            leftSection={<Icon name="play" size={20} />}
-          >
-            {translate("mode.resume", "Resume placement")}
-          </Button>
-        </Tooltip>
+        <Button
+          variant="secondary"
+          aria-label={translate("mode.resume", "Resume placement")}
+          onClick={handleResumePlacement}
+          disabled={
+            disabled || !isCurrentTypeReady || !onActivateSignaturePlacement
+          }
+          leftSection={<Icon name="play" size={20} />}
+        >
+          {translate("mode.resume", "Resume placement")}
+        </Button>
       )
     ) : null;
 
   return (
     <Stack>
       <Stack gap="sm">
-        <Text size="sm" c="dimmed">
-          {translate(
-            "step.createDesc",
-            "Choose how you want to create the signature",
-          )}
-        </Text>
         {canDrawOnPhone && (
           <>
             <Button
@@ -1268,9 +1289,6 @@ const SignSettings = ({
       <Stack gap="sm">
         <Text fw={600} size="md">
           {translate("step.place", "Place & save")}
-        </Text>
-        <Text size="sm" c="dimmed">
-          {translate("step.placeDesc", "Position the signature on your PDF")}
         </Text>
 
         <Group gap="xs" wrap="nowrap" align="center">

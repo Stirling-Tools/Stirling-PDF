@@ -31,13 +31,13 @@ const WatermarkFormatting = ({
         onChange={(value) =>
           onParameterChange("fontSize", typeof value === "number" ? value : 12)
         }
-        unit={parameters.watermarkType === "text" ? "pt" : "px"}
+        unit="pt"
         min={1}
         disabled={disabled}
       />
 
       {/* Position & Appearance - 2 per row */}
-      <Group grow align="flex-start">
+      <Group grow align="flex-end">
         <NumberInputWithUnit
           label={t("watermark.settings.rotation", "Rotation")}
           value={parameters.rotation}
@@ -63,7 +63,7 @@ const WatermarkFormatting = ({
       </Group>
 
       {/* Spacing - 2 per row */}
-      <Group grow align="flex-start">
+      <Group grow align="flex-end">
         <NumberInputWithUnit
           label={t(
             "watermark.settings.spacing.horizontal",
@@ -76,7 +76,7 @@ const WatermarkFormatting = ({
               typeof value === "number" ? value : 50,
             )
           }
-          unit="px"
+          unit="pt"
           min={0}
           max={200}
           disabled={disabled}
@@ -90,7 +90,7 @@ const WatermarkFormatting = ({
               typeof value === "number" ? value : 50,
             )
           }
-          unit="px"
+          unit="pt"
           min={0}
           max={200}
           disabled={disabled}

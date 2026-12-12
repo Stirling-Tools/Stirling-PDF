@@ -412,6 +412,16 @@ describe("tagging part of an element's text", () => {
     expect(texts.get(5)?.trim()).toBe("region.");
   });
 
+  test("saves a Reference among its paragraph's kids, with no Note ID", async () => {
+    const doc = await open(cutPdf());
+    tagRange(doc, new HistoryStack(), "every", "Reference");
+
+    const pdf = (await RawPdf.parse(await savedBytes(doc)))!;
+    expect(kidsOf(pdf, 9)).toEqual(["1", "/Reference", "5"]);
+    const reference = pdf.objectBody(kidNamed(pdf, 9, "Reference"))!;
+    expect(pdf.valueSpan(reference, "ID")).toBeNull();
+  });
+
   test("draws the cut text where it was drawn", async () => {
     const doc = await open(cutPdf());
     const m = doc.module;
@@ -839,6 +849,14 @@ describe("which tags part of a run's text can take", () => {
   test("offers every type for text inside a block it can split", async () => {
     const doc = await open(cutPdf());
     expect(typesFor(doc, 0, "rose in every")).toEqual([...TEXT_RANGE_TYPES]);
+  });
+
+  test("offers Reference for the sample's footnote marker", async () => {
+    const doc = await openSample();
+    PdfiumTextReader.populate(doc, doc.page(4));
+    expect(typesFor(doc, 4, "[1]", "licence income [1]")).toContain(
+      "Reference",
+    );
   });
 
   test("offers only inline types for text in an inline element", async () => {

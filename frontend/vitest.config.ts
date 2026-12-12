@@ -5,7 +5,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { iconSvgr } from "./scripts/icons/svgrOptions.mts";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
-import { embedpdfFontFallbackPlugin } from "./scripts/embedpdfFontFallbackPatch.mts";
+import { embedpdfEnginesPlugin } from "./scripts/embedpdfEnginesPatch.mts";
 
 const frontendPackage: { dependencies: Record<string, string> } = JSON.parse(
   readFileSync(new URL("./package.json", import.meta.url), "utf8"),
@@ -17,8 +17,8 @@ const MANTINE_PACKAGES = Object.keys(frontendPackage.dependencies).filter(
   (name) => name.startsWith("@mantine/"),
 );
 
-// Projects do NOT inherit the root test options, so every project silently ran
-// at vitest's 5s default and printed all app stdout. Spread these into each one.
+// Spread into every project explicitly, so a project never depends on what it
+// inherits from the root.
 const TEST_DEFAULTS = {
   testTimeout: 10000,
   hookTimeout: 10000,
@@ -28,10 +28,8 @@ const TEST_DEFAULTS = {
   // Mantine is hundreds of small ESM files that every component test re-imports;
   // pre-bundled it is one module (~250ms -> ~25ms of collect per file).
   deps: {
-    optimizer: { web: { enabled: true, include: MANTINE_PACKAGES } },
+    optimizer: { client: { enabled: true, include: MANTINE_PACKAGES } },
   },
-  // All our tests are designed to run in the browser
-  testTransformMode: { web: ["**/*"] },
   onConsoleLog(_log: string, type: "stdout" | "stderr") {
     if (type === "stdout" && !process.env.VITEST_CONSOLE) return false;
   },
@@ -39,9 +37,11 @@ const TEST_DEFAULTS = {
 
 export default defineConfig({
   test: {
+    // Inline projects extend this root config and array options concatenate, so
+    // anything here (setupFiles above all) runs in every project. Keep
+    // per-layer setup on the project.
     globals: true,
     environment: "jsdom",
-    setupFiles: ["./src/editor/core/setupTests.ts"],
     css: false,
     exclude: [
       "node_modules/",
@@ -70,11 +70,11 @@ export default defineConfig({
           environment: "jsdom",
           globals: true,
           setupFiles: ["./src/editor/core/setupTests.ts"],
-          // Transformed rather than externalized, so the font fallback patch applies.
+          // Transformed rather than externalized, so the engine patches apply.
           server: { deps: { inline: [/@embedpdf\/engines/] } },
         },
         plugins: [
-          embedpdfFontFallbackPlugin(),
+          embedpdfEnginesPlugin(),
           iconSvgr(),
           react(),
           tsconfigPaths({
@@ -131,7 +131,10 @@ export default defineConfig({
         test: {
           name: "desktop",
           ...TEST_DEFAULTS,
-          include: ["src/editor/desktop/**/*.test.{ts,tsx}"],
+          include: [
+            "src/editor/desktop/**/*.test.{ts,tsx}",
+            "src/processor/desktop/**/*.test.{ts,tsx}",
+          ],
           environment: "jsdom",
           globals: true,
           setupFiles: ["./src/editor/core/setupTests.ts"],
@@ -151,12 +154,14 @@ export default defineConfig({
         test: {
           name: "saas",
           ...TEST_DEFAULTS,
-          // src/editor/saas = editor-saas layer; src/processor/saas = the portal's saas
-          // overrides (sibling to src/processor/proprietary). Both build under the saas flavor,
-          // so both resolve @processor via the saas cascade (tsconfig.saas.vite.json).
+          // src/editor/saas = editor-saas layer; src/processor/saas = the processor's
+          // saas overrides and src/processor/cloud = the hosted edition it shares with
+          // desktop. All build under the saas flavor, so all resolve @processor via the
+          // saas cascade (tsconfig.saas.vite.json).
           include: [
             "src/editor/saas/**/*.test.{ts,tsx}",
             "src/processor/saas/**/*.test.{ts,tsx}",
+            "src/processor/cloud/**/*.test.{ts,tsx}",
           ],
           environment: "jsdom",
           globals: true,
@@ -172,6 +177,21 @@ export default defineConfig({
         esbuild: {
           target: "es2020",
         },
+      },
+      {
+        test: {
+          name: "scripts",
+          include: ["scripts/**/*.test.ts"],
+          environment: "node",
+          testTimeout: 10000,
+          hookTimeout: 10000,
+          pool: process.env.CI ? "forks" : "threads",
+        },
+        plugins: [
+          tsconfigPaths({
+            projects: ["./tsconfig.core.vite.json"],
+          }),
+        ],
       },
     ],
   },

@@ -62,6 +62,19 @@ export interface ParentTreeArray {
   items: ValueSpan[] | null;
 }
 
+interface NumberTreeNode {
+  /** Each key's first value, by the key as written, spanning the node's object body. */
+  values: Map<string, ValueSpan>;
+  kids: NumberTreeKid[];
+}
+
+interface NumberTreeKid {
+  num: number;
+  /** The kid's /Limits, NaN when it has no readable pair. */
+  lo: number;
+  hi: number;
+}
+
 interface ObjectSource {
   /** Generation the file declares for this object; almost always 0. */
   gen: number;
@@ -79,12 +92,19 @@ export class RawPdf {
   readonly usesXrefStream: boolean;
   readonly startXref: number;
   readonly trailerId: string | null;
+  /** The newest trailer's /Info dictionary; null when no trailer names one. */
+  readonly infoNum: number | null;
   /** True when the file has an /Encrypt dictionary. */
   readonly encrypted: boolean;
 
   private readonly objects: Map<number, ObjectSource>;
   private readonly bodyCache = new Map<number, string | null>();
   private pageNums: number[] | null = null;
+  /**
+   * Number-tree nodes by `objNum:nodeStart`, each read once: one flat /Nums can
+   * hold an entry per annotation, and re-reading it per lookup is quadratic.
+   */
+  private readonly numberTreeNodes = new Map<string, NumberTreeNode | null>();
   /** Highest object number the file has ever used, across all revisions. */
   private highestObj: number;
 
@@ -96,6 +116,7 @@ export class RawPdf {
     usesXrefStream: boolean;
     startXref: number;
     trailerId: string | null;
+    infoNum: number | null;
     encrypted: boolean;
     objects: Map<number, ObjectSource>;
   }) {
@@ -106,6 +127,7 @@ export class RawPdf {
     this.usesXrefStream = init.usesXrefStream;
     this.startXref = init.startXref;
     this.trailerId = init.trailerId;
+    this.infoNum = init.infoNum;
     this.encrypted = init.encrypted;
     this.objects = init.objects;
   }
@@ -191,6 +213,7 @@ export class RawPdf {
       usesXrefStream,
       startXref,
       trailerId,
+      infoNum: newestInfo(src, startXref),
       encrypted: /\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(src),
       objects,
     });
@@ -425,36 +448,12 @@ export class RawPdf {
       if (seen.has(objNum)) return null;
       seen.add(objNum);
     }
-    const body = this.objectBody(objNum);
-    if (!body) return null;
-    const node = body.slice(nodeStart);
+    const node = this.numberTreeNode(objNum, nodeStart);
+    if (!node) return null;
+    const span = node.values.get(String(key));
+    if (span) return { objNum, span: { ...span } };
 
-    const nums = this.valueSpan(node, "Nums");
-    const pairs = nums ? arrayItems(nums.text) : null;
-    if (nums && pairs) {
-      for (let i = 0; i + 1 < pairs.length; i += 2) {
-        if (pairs[i].text !== String(key)) continue;
-        const value = pairs[i + 1];
-        const at = nodeStart + nums.start;
-        return {
-          objNum,
-          span: {
-            start: at + value.start,
-            end: at + value.end,
-            text: value.text,
-          },
-        };
-      }
-    }
-
-    const kids = this.resolve(node, "Kids");
-    for (const m of kids?.matchAll(/(\d+)\s+\d+\s+R/g) ?? []) {
-      const kidNum = parseInt(m[1], 10);
-      const kid = this.objectBody(kidNum);
-      const limits = kid ? this.resolve(kid, "Limits") : null;
-      const [lo, hi] = (limits ? arrayItems(limits.trim()) : null)?.map((b) =>
-        Number(b.text),
-      ) ?? [NaN, NaN];
+    for (const { num, lo, hi } of node.kids) {
       // /Limits is only an index; without both bounds, search the kid anyway.
       if (
         Number.isInteger(lo) &&
@@ -462,10 +461,56 @@ export class RawPdf {
         (key < lo || key > hi)
       )
         continue;
-      const found = this.searchNumberTree(kidNum, 0, key, seen, depth + 1);
+      const found = this.searchNumberTree(num, 0, key, seen, depth + 1);
       if (found) return found;
     }
     return null;
+  }
+
+  private numberTreeNode(
+    objNum: number,
+    nodeStart: number,
+  ): NumberTreeNode | null {
+    const id = `${objNum}:${nodeStart}`;
+    const cached = this.numberTreeNodes.get(id);
+    if (cached !== undefined) return cached;
+    const body = this.objectBody(objNum);
+    const node = body ? this.readNumberTreeNode(body, nodeStart) : null;
+    this.numberTreeNodes.set(id, node);
+    return node;
+  }
+
+  private readNumberTreeNode(body: string, nodeStart: number): NumberTreeNode {
+    const node = body.slice(nodeStart);
+    const values = new Map<string, ValueSpan>();
+    const nums = this.valueSpan(node, "Nums");
+    const pairs = nums ? arrayItems(nums.text) : null;
+    if (nums && pairs) {
+      const at = nodeStart + nums.start;
+      for (let i = 0; i + 1 < pairs.length; i += 2) {
+        const value = pairs[i + 1];
+        if (values.has(pairs[i].text)) continue;
+        values.set(pairs[i].text, {
+          start: at + value.start,
+          end: at + value.end,
+          text: value.text,
+        });
+      }
+    }
+
+    const kids: NumberTreeKid[] = [];
+    const refs = this.resolve(node, "Kids");
+    for (const m of refs?.matchAll(/(\d+)\s+\d+\s+R/g) ?? []) {
+      const num = parseInt(m[1], 10);
+      const kid = this.objectBody(num);
+      const limits = kid ? this.resolve(kid, "Limits") : null;
+      const [lo = NaN, hi = NaN] =
+        (limits ? arrayItems(limits.trim()) : null)?.map((b) =>
+          Number(b.text),
+        ) ?? [];
+      kids.push({ num, lo, hi });
+    }
+    return { values, kids };
   }
 
   /** Where a top-level object's dictionary, stream payload and `endobj` sit in `src`; null when it has no offset. */
@@ -594,12 +639,12 @@ export class RawPdf {
         out.push(num);
         return;
       }
-      const kids = this.valueSpan(body, "Kids");
-      if (!kids) {
+      if (!this.valueSpan(body, "Kids")) {
         if (type === null) out.push(num);
         return;
       }
-      for (const m of kids.text.matchAll(/(\d+)\s+\d+\s+R/g)) {
+      const kids = this.resolve(body, "Kids") ?? "";
+      for (const m of kids.matchAll(/(\d+)\s+\d+\s+R/g)) {
         visit(parseInt(m[1], 10), depth + 1);
       }
     };
@@ -667,6 +712,78 @@ export class RawPdf {
     const m = span.text.match(/^(\d+)\s+\d+\s+R\b/);
     return m ? [parseInt(m[1], 10)] : [];
   }
+}
+
+// Far past any real trailer or cross-reference stream dictionary; bounds the
+// text a crafted /Prev chain can have each section read.
+const SECTION_DICT_SPAN = 65_536;
+const MAX_XREF_SECTIONS = 1024;
+
+/**
+ * The /Info of the newest cross-reference section that has the entry, walking
+ * /Prev from startxref. Every section should repeat it (ISO 32000-1 7.5.6), so
+ * an older section's stands in for one a writer dropped; a null value is no
+ * Info dictionary. Searching the text for `trailer` instead reads the older
+ * classic trailer of a file updated with a cross-reference stream, so that is
+ * only the fallback for a startxref that leads to no section.
+ */
+function newestInfo(src: string, startXref: number): number | null {
+  const visited = new Set<number>();
+  for (let at = startXref; at >= 0;) {
+    if (visited.has(at) || visited.size >= MAX_XREF_SECTIONS) break;
+    visited.add(at);
+    const dict = sectionDictionary(src, at);
+    if (dict === null) break;
+    const info = infoEntry(dict);
+    if (info !== undefined) return info;
+    const prev = /\/Prev\s+(\d+)/.exec(dict);
+    if (!prev) return null;
+    at = parseInt(prev[1], 10);
+  }
+  return scannedInfo(src);
+}
+
+/** The trailer dictionary of the classic section at `at`, or the dictionary of the cross-reference stream there. */
+function sectionDictionary(src: string, at: number): string | null {
+  let start = at;
+  while (start < src.length && WHITESPACE.has(src[start])) start += 1;
+  let dictAt: number;
+  let endToken: string;
+  if (src.startsWith("xref", start)) {
+    dictAt = src.indexOf("trailer", start);
+    endToken = "startxref";
+  } else if (/^\d+\s+\d+\s+obj\b/.test(src.slice(start, start + 32))) {
+    dictAt = start;
+    endToken = "stream";
+  } else {
+    return null;
+  }
+  if (dictAt < 0) return null;
+  const span = src.slice(dictAt, dictAt + SECTION_DICT_SPAN);
+  const end = span.indexOf(endToken);
+  return end < 0 ? span : span.slice(0, end);
+}
+
+/** The /Info a dictionary names: null for a null value, undefined without the entry. */
+function infoEntry(dict: string): number | null | undefined {
+  const m = /\/Info\s+(?:(\d+)\s+\d+\s+R|null\b)/.exec(dict);
+  if (!m) return undefined;
+  return m[1] === undefined ? null : parseInt(m[1], 10);
+}
+
+function scannedInfo(src: string): number | null {
+  let at = src.lastIndexOf("trailer");
+  if (at < 0) {
+    const last = [...src.matchAll(/\/Info\s+(\d+)\s+\d+\s+R/g)].at(-1);
+    return last ? parseInt(last[1], 10) : null;
+  }
+  for (; at >= 0; at = at > 0 ? src.lastIndexOf("trailer", at - 1) : -1) {
+    const span = src.slice(at, at + 2048);
+    const end = span.indexOf("startxref");
+    const info = infoEntry(end < 0 ? span : span.slice(0, end));
+    if (info !== undefined) return info;
+  }
+  return null;
 }
 
 /**
@@ -819,6 +936,10 @@ function visitEntries(
       i += 2;
       continue;
     }
+    if (ch === "<") {
+      i = skipHexString(body, i);
+      continue;
+    }
     if (ch === ">" && body[i + 1] === ">") {
       depth -= 1;
       i += 2;
@@ -863,6 +984,12 @@ function scanNameEnd(text: string, at: number): number {
   return i;
 }
 
+/** Past the `>` closing the hex string at `at`, which would otherwise read as half of a dictionary's `>>`. */
+function skipHexString(text: string, at: number): number {
+  const close = text.indexOf(">", at);
+  return close < 0 ? text.length : close + 1;
+}
+
 function skipLiteralString(text: string, at: number): number {
   let i = at + 1;
   let depth = 1;
@@ -898,6 +1025,10 @@ function scanValueEnd(text: string, at: number): number {
         i += 2;
         continue;
       }
+      if (text[i] === "<") {
+        i = skipHexString(text, i);
+        continue;
+      }
       if (text[i] === ">" && text[i + 1] === ">") {
         depth -= 1;
         i += 2;
@@ -908,10 +1039,7 @@ function scanValueEnd(text: string, at: number): number {
     }
     return i;
   }
-  if (text[i] === "<") {
-    const close = text.indexOf(">", i);
-    return close < 0 ? text.length : close + 1;
-  }
+  if (text[i] === "<") return skipHexString(text, i);
   if (text[i] === "[") {
     let depth = 0;
     while (i < text.length) {

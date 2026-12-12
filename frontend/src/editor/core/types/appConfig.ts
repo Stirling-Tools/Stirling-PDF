@@ -16,7 +16,6 @@ export interface AppConfig {
   isAdmin?: boolean;
   shouldShowUpdate?: boolean;
   enableAlphaFunctionality?: boolean;
-  stirlingOfficeConversion?: boolean;
   enableAnalytics?: boolean | null;
   enablePosthog?: boolean | null;
   enableScarf?: boolean | null;
@@ -26,6 +25,10 @@ export interface AppConfig {
   enableFeedback?: boolean;
   premiumEnabled?: boolean;
   premiumKey?: string;
+  /** MCP endpoint state, so the connection guide shows the right URL and auth steps. */
+  mcpEnabled?: boolean;
+  mcpAuthMode?: string;
+  mcpResourceId?: string;
   paygEnabled?: boolean;
   /**
    * Whether this instance can link a Stirling (SaaS) account. False means the account-link
@@ -63,7 +66,12 @@ export interface AppConfig {
   defaultToolPanelMode?: "sidebar" | "fullscreen";
   /** Server startup-view default; a stored user preference takes precedence. */
   defaultStartupView?: "tools" | "read" | "automate";
+  /**
+   * True hides unavailable tools for every user, over their own setting. The
+   * `default` name matches the ui.* key existing settings.yml files carry.
+   */
   defaultHideUnavailableTools?: boolean;
+  /** As `defaultHideUnavailableTools`, for the Convert tool's options. */
   defaultHideUnavailableConversions?: boolean;
   storageEnabled?: boolean;
   storageSharingEnabled?: boolean;
@@ -77,7 +85,12 @@ export interface AppConfig {
   googleDriveApiKey?: string;
   googleDriveAppId?: string;
   googleDriveAccountConnections?: boolean;
+  microsoftEnabled?: boolean;
+  microsoftClientId?: string;
+  microsoftTenant?: string;
+  microsoftGraphUrl?: string;
   microsoftAccountConnections?: boolean;
+  microsoftAllowEditorSaves?: boolean;
   timestampDefaultTsaUrl?: string;
   timestampCustomTsaUrls?: string[];
   timestampTsaPresets?: { label: string; url: string }[];

@@ -1,7 +1,9 @@
 import { lazy, type ComponentType } from "react";
+import type { QueryClient } from "@tanstack/react-query";
 import { StirlingFile } from "@editor/types/fileContext";
 import type { ResponseHandler } from "@editor/utils/toolResponseProcessor";
 import { ToolId } from "@editor/types/toolId";
+import type { AppConfig } from "@editor/types/appConfig";
 import type { ProcessingProgress } from "@editor/hooks/tools/shared/useToolState";
 import {
   TOOL_FILE_FIELDS,
@@ -10,6 +12,16 @@ import {
 } from "@editor/types/toolApiTypes";
 
 export type { ProcessingProgress, ResponseHandler };
+
+/** What a tool's `resolveDefaultParameters` may read, supplied by whatever composes the tool. */
+export interface ToolDefaultsContext {
+  /** The server's app config, or null while it has not loaded. */
+  appConfig: AppConfig | null;
+  /** The UI language, as i18next reports it. */
+  language: string;
+  /** The app's query cache, holding server data loaded at app start. */
+  queryClient: QueryClient;
+}
 
 /**
  * A tool operation's backend endpoint, checked against the generated ToolEndpoint
@@ -47,6 +59,16 @@ export interface CustomProcessorResult {
    * When false/undefined, uses filename-based mapping to determine which inputs succeeded.
    */
   consumedAllInputs?: boolean;
+  /**
+   * The inputs, as passed to the processor, that produced output. Replaces the filename-based
+   * mapping, which cannot pair an output named differently from its input.
+   */
+  succeededInputs?: File[];
+  /**
+   * Inputs that completed but had nothing to produce, such as a PDF with no tables: left in place
+   * and not flagged as failed.
+   */
+  skippedInputs?: File[];
 }
 
 /**
@@ -117,6 +139,16 @@ interface BaseToolOperationConfig<TParams, TEndpoint extends ToolEndpoint> {
   defaultParameters?: TParams;
 
   /**
+   * Defaults that depend on the server or the browser, for adding the tool
+   * without mounting its settings. The settings component applies the same
+   * values itself when it mounts, so the two must agree. Resolves to the fields
+   * to set over `defaultParameters`; empty when none apply.
+   */
+  resolveDefaultParameters?: (
+    context: ToolDefaultsContext,
+  ) => Promise<Partial<TParams>>;
+
+  /**
    * Rename overrides for supporting-file params. The set of a tool's file fields is derived from the
    * generated {@link TOOL_FILE_FIELDS} (spec-sourced), keyed by the backend field name; declare an
    * override only when a backend field maps to a differently-named frontend param, so a step composer
@@ -170,6 +202,20 @@ interface SingleFileToolBody<
 
   /** Builds FormData for API request. */
   buildFormData: (params: TParams, file: File) => FormData;
+
+  /**
+   * Parameters for each file of a batch, in order, for a tool whose request for one
+   * file depends on the files before it (Bates numbers carry on from the previous
+   * file). Absent means every file gets the same parameters.
+   */
+  paramsPerFile?: (params: TParams, files: File[]) => Promise<TParams[]>;
+
+  /**
+   * Whether one failed file stops the batch and leaves every file unchanged, for a
+   * batch whose outputs only make sense together. Absent means the files that
+   * succeed are kept.
+   */
+  allOrNothing?: (params: TParams) => boolean;
 
   customProcessor?: undefined;
 }

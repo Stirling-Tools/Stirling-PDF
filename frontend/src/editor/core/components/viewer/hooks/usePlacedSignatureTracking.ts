@@ -12,7 +12,10 @@ import {
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
 import { useActiveDocumentId } from "@editor/components/viewer/useActiveDocumentId";
 
-const SIGNATURE_SUBJECT_PREFIXES = ["Digital Signature", "Text Signature"];
+/** Subject of an image stamp, which marks it as one Apply should flatten. */
+export const SIGNATURE_IMAGE_SUBJECT = "Digital Signature";
+
+const SIGNATURE_SUBJECT_PREFIXES = [SIGNATURE_IMAGE_SUBJECT, "Text Signature"];
 
 function isSignatureStamp(annotation: PdfAnnotationObject): boolean {
   return (

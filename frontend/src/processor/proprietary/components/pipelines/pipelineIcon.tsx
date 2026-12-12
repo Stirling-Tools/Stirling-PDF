@@ -30,7 +30,6 @@ const ICONS: Record<string, IconName> = {
   classification: "tag",
   compliance: "circle-check",
   routing: "route",
-  retention: "clock",
 };
 
 // A category id doubles as an icon value (see the ICONS aliases), but the picker only offers the
@@ -42,7 +41,6 @@ const CATEGORY_ICON_KEY: Record<string, string> = {
   classification: "label",
   compliance: "check",
   routing: "route",
-  retention: "schedule",
 };
 
 /** An icon value (a pickable key, or a category-id alias) mapped to the canonical key the picker

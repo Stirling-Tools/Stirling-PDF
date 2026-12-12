@@ -43,6 +43,7 @@ import stirling.software.common.util.AppArgsCapture;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.JarPathUtil;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.proprietary.mcp.security.McpIdpPreflightService;
 import stirling.software.proprietary.security.model.api.admin.SettingValueResponse;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingValueRequest;
 import stirling.software.proprietary.security.model.api.admin.UpdateSettingsRequest;
@@ -62,6 +63,7 @@ public class AdminSettingsController {
     private final ObjectMapper objectMapper;
     private final ApplicationContext applicationContext;
     private final AiEngineConfigSync aiEngineConfigSync;
+    private final McpIdpPreflightService mcpPreflightService;
     private final IssuerDiscoveryProbe issuerDiscoveryProbe;
 
     // Track settings that have been modified but not yet applied (require restart)
@@ -231,7 +233,7 @@ public class AdminSettingsController {
                 String key = entry.getKey();
                 Object value = entry.getValue();
                 log.info("Admin updating setting: {} = {}", key, logSafeValue(key, value));
-                pendingChanges.put(key, value != null ? value : "");
+                applyLiveOrMarkPending(key, value);
             }
 
             // Push changed AI settings live so model/RAG/limit changes skip the restart.
@@ -391,8 +393,7 @@ public class AdminSettingsController {
                         "Admin updating section setting: {} = {}",
                         fullKey,
                         logSafeValue(fullKey, value));
-                // pendingChanges is a ConcurrentHashMap and rejects null values.
-                pendingChanges.put(fullKey, value != null ? value : "");
+                applyLiveOrMarkPending(fullKey, value);
             }
 
             int updatedCount = flattened.size();
@@ -510,8 +511,7 @@ public class AdminSettingsController {
             log.info("Admin updating single setting: {} = {}", key, logSafeValue(key, value));
             GeneralUtils.saveKeyToSettings(key, value);
 
-            // Track this as a pending change
-            pendingChanges.put(key, value);
+            applyLiveOrMarkPending(key, value);
 
             String escapedKey = HtmlUtils.htmlEscape(key);
             return ResponseEntity.ok(
@@ -531,6 +531,22 @@ public class AdminSettingsController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(GENERIC_SERVER_ERROR);
         }
+    }
+
+    @GetMapping("/mcp/preflight")
+    @Operation(
+            summary = "Check whether MCP clients can connect",
+            description =
+                    "Probes the current MCP configuration, and the external IdP when one is used, for what OAuth-only clients such as ChatGPT and Claude need: reachable metadata, client registration, PKCE, signing keys, token audience and account binding. Admin access required.")
+    @ApiResponses(
+            value = {
+                @ApiResponse(responseCode = "200", description = "Preflight result"),
+                @ApiResponse(
+                        responseCode = "403",
+                        description = "Access denied - Admin role required")
+            })
+    public ResponseEntity<Map<String, Object>> mcpPreflight() {
+        return ResponseEntity.ok(mcpPreflightService.run());
     }
 
     @PostMapping("/check-issuer")
@@ -693,6 +709,56 @@ public class AdminSettingsController {
                                     "error",
                                     "Failed to initiate application restart: " + e.getMessage()));
         }
+    }
+
+    /**
+     * Track a saved setting as awaiting restart, unless the running config can take it now. The
+     * User Preferences defaults are read per request by /config/app-config, so setting them on the
+     * live bean is enough and the admin doesn't need a restart to enforce "Hide unavailable tools".
+     */
+    private void applyLiveOrMarkPending(String key, Object value) {
+        if (applyLive(key, value)) {
+            pendingChanges.remove(key);
+        } else {
+            // pendingChanges is a ConcurrentHashMap and rejects null values.
+            pendingChanges.put(key, value != null ? value : "");
+        }
+    }
+
+    private boolean applyLive(String key, Object value) {
+        ApplicationProperties.Ui ui = applicationProperties.getUi();
+        Boolean flag = parseBoolean(value);
+        switch (key) {
+            case "ui.defaultHideUnavailableTools" -> {
+                if (flag == null) return false;
+                ui.setDefaultHideUnavailableTools(flag);
+            }
+            case "ui.defaultHideUnavailableConversions" -> {
+                if (flag == null) return false;
+                ui.setDefaultHideUnavailableConversions(flag);
+            }
+            case "ui.defaultToolPanelMode" -> {
+                if (!(value instanceof String mode)) return false;
+                ui.setDefaultToolPanelMode(mode);
+            }
+            case "ui.defaultStartupView" -> {
+                if (!(value instanceof String view)) return false;
+                ui.setDefaultStartupView(view);
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Boolean parseBoolean(Object value) {
+        if (value instanceof Boolean b) return b;
+        if (value instanceof String s) {
+            if ("true".equalsIgnoreCase(s.trim())) return true;
+            if ("false".equalsIgnoreCase(s.trim())) return false;
+        }
+        return null;
     }
 
     /**
@@ -979,12 +1045,16 @@ public class AdminSettingsController {
     }
 
     /**
-     * Value to log for a settings key, with secrets redacted: API keys, client secrets and mail
-     * passwords travel this path and must not land in the log in cleartext.
+     * Value to log for a settings key, with secrets redacted: API keys, client secrets, mail
+     * passwords and the licence key travel this path and must not land in the log in cleartext. The
+     * licence key stays readable in the settings UI, so it is redacted here rather than by {@link
+     * #isSensitiveFieldWithPath}.
      */
     private Object logSafeValue(String key, Object value) {
         String leaf = key.contains(".") ? key.substring(key.lastIndexOf('.') + 1) : key;
-        return isSensitiveFieldWithPath(leaf, key) ? "<redacted>" : value;
+        return "premium.key".equalsIgnoreCase(key) || isSensitiveFieldWithPath(leaf, key)
+                ? "<redacted>"
+                : value;
     }
 
     /** Check if a field name indicates sensitive data with full path context */

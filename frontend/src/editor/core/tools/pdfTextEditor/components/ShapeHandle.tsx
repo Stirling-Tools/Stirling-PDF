@@ -11,6 +11,8 @@ interface ShapeHandleProps {
   transform: DisplayTransform;
   scale: number;
   selected: boolean;
+  /** Selectable but not draggable, as a shape the editor cannot move is. */
+  fixed?: boolean;
   onSelect: (extend: boolean) => void;
   /** Fires when a drag completes. dx/dy are raw PDF points. */
   onMove: (dx: number, dy: number) => void;
@@ -21,6 +23,22 @@ const MIN_HIT_PX = 8;
 /** Below this the press was a click, not a drag. */
 const DRAG_THRESHOLD_PX = 3;
 
+function shapeOutline(
+  selected: boolean,
+  hovered: boolean,
+  dragging: boolean,
+): string {
+  if (selected) return "1px solid var(--c-primary)";
+  if (hovered || dragging) return "1px dashed var(--c-border-strong)";
+  return "none";
+}
+
+function shapeCursor(movable: boolean, dragging: boolean): string {
+  if (!movable) return "pointer";
+  if (dragging) return "grabbing";
+  return "move";
+}
+
 /** Click-to-select, drag-to-move affordance for a vector shape. */
 export function ShapeHandle({
   shape,
@@ -28,9 +46,11 @@ export function ShapeHandle({
   transform,
   scale,
   selected,
+  fixed = false,
   onSelect,
   onMove,
 }: ShapeHandleProps) {
+  const movable = shape.movable && !fixed;
   const { t } = useTranslation();
   const [hovered, setHovered] = useState(false);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(
@@ -75,7 +95,7 @@ export function ShapeHandle({
       onSelect(true);
       return;
     }
-    if (!shape.movable) {
+    if (!movable) {
       onSelect(false);
       return;
     }
@@ -143,15 +163,11 @@ export function ShapeHandle({
         transform: dragOffset
           ? `translate(${dragOffset.x}px, ${dragOffset.y}px)`
           : undefined,
-        outline: selected
-          ? "1px solid var(--c-primary)"
-          : hovered || dragging
-            ? "1px dashed var(--c-border-strong)"
-            : "none",
+        outline: shapeOutline(selected, hovered, dragging),
         background:
           selected || dragging ? "var(--c-primary-subtle)" : "transparent",
         opacity: selected || dragging ? 0.6 : 1,
-        cursor: !shape.movable ? "pointer" : dragging ? "grabbing" : "move",
+        cursor: shapeCursor(movable, dragging),
         pointerEvents: "auto",
       }}
     />

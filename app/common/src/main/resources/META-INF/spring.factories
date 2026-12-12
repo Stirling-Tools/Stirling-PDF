@@ -1,1 +1,3 @@
-org.springframework.boot.EnvironmentPostProcessor=stirling.software.common.configuration.SecretFileEnvironmentPostProcessor
+org.springframework.boot.EnvironmentPostProcessor=\
+stirling.software.common.config.LogNodeNamePostProcessor,\
+stirling.software.common.configuration.SecretFileEnvironmentPostProcessor

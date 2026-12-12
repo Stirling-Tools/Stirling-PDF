@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { TooltipContent } from "@editor/types/tips";
+import { SidebarTooltipContent } from "@editor/types/tips";
 
-export const useRemoveBlanksTips = (): TooltipContent => {
+export const useRemoveBlanksTips = (): SidebarTooltipContent => {
   const { t } = useTranslation();
 
   return {
@@ -24,12 +24,15 @@ export const useRemoveBlanksTips = (): TooltipContent => {
         bullets: [
           t(
             "removeBlanks.tooltip.threshold.bullet1",
-            "0 = Pure black (most restrictive)",
+            "0 = Only pure white counts (most restrictive)",
           ),
-          t("removeBlanks.tooltip.threshold.bullet2", "128 = Medium gray"),
+          t(
+            "removeBlanks.tooltip.threshold.bullet2",
+            "128 = Medium gray and lighter count",
+          ),
           t(
             "removeBlanks.tooltip.threshold.bullet3",
-            "255 = Pure white (least restrictive)",
+            "255 = Every pixel counts, even black (least restrictive)",
           ),
         ],
       },
