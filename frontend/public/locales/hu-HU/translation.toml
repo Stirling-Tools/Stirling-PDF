@@ -2,6 +2,7 @@ alphabet = "ABC"
 apply = "Alkalmaz"
 applyAndContinue = "Mentés és kilépés"
 back = "Vissza"
+batchStopped = "Nem változott meg egyetlen fájl sem, mert a(z) {{name}} fájlt nem sikerült feldolgozni."
 black = "Fekete"
 blue = "Kék"
 cancel = "Mégse"
@@ -12,9 +13,11 @@ comingSoon = "Hamarosan"
 confirm = "Megerősítés"
 confirmClose = "Bezárás megerősítése"
 confirmCloseCancel = "Mégse"
+confirmCloseCheckFailed = "A Stirling PDF nem tudta ellenőrizni, van-e el nem mentett módosítás a megnyitott fájlokban."
 confirmCloseConfirm = "Fájl bezárása"
 confirmCloseDiscard = "Módosítások elvetése és bezárás"
 confirmCloseMessage = "Biztosan be akarja zárni ezt a fájlt?"
+confirmCloseOpenEditor = "Megnyitás a szerkesztőben"
 confirmCloseSave = "Mentés és bezárás"
 confirmCloseSaveFailed_one = "Hibákkal mentve. {{count}} file mentése nem sikerült."
 confirmCloseSaveFailed_other = "Hibákkal mentve. {{count}} fájlt nem sikerült menteni."
@@ -24,7 +27,7 @@ confirmCloseUnsavedList_one = "Önnél {{count}} file van mentetlen módosítás
 confirmCloseUnsavedList_other = "{{count}} fájlban vannak mentetlen módosításai.\n\n{{fileList}}"
 custom = "Egyéni..."
 customPosition = "Egyéni pozíció"
-customTextTooltip = "Opcionális egyéni formátum a lapszámokhoz. A szám helyőrzője: {n}. Példa: \"Oldal {n}\" így jelenik meg: \"Oldal 1\", \"Oldal 2\", stb."
+customTextTooltip = "Minden számozott oldalon nyomtatásra kerül. <code>{n}</code> az oldalszám, <code>{total}</code> a fájl oldalszáma, <code>{filename}</code> a fájlnév. Hagyja üresen, ha csak a számot szeretné nyomtatni."
 delete = "Törlés"
 details = "Részletek"
 discardChanges = "Elvetés és kilépés"
@@ -44,7 +47,6 @@ fileSavedToDisk = "Fájl mentve a lemezre"
 filesSelected = "{{count}} fájl"
 font = "Betűtípus"
 fontSizeTooltip = "A lapszám szövegének mérete pontban. A nagyobb szám nagyobb szöveget eredményez."
-fontTypeTooltip = "A lapszámok betűcsaládja. Válassza a dokumentum stílusához illően."
 green = "Zöld"
 help = "Súgó"
 incorrectPasswordMessage = "A jelenlegi jelszó helytelen."
@@ -74,7 +76,7 @@ openInViewer = "Megnyitás a megjelenítőben"
 operationCancelled = "Művelet megszakítva"
 page = "Oldal"
 pageNum = "Oldalszám"
-pageOrderPrompt = "Egyedi oldalsorrend (Adja meg az oldalszámokat vesszővel elválasztva vagy használjon függvényeket, pl. 2n+1):"
+pageOrderPrompt = "Oldalsorrend"
 pages = "Oldal"
 pageSelectionPrompt = "Egyéni oldalválasztás (Adjon meg vesszővel elválasztott oldalszámokat: 1,5,6, vagy függvényeket, például 2n+1)"
 password = "Jelszó"
@@ -211,6 +213,7 @@ name = "Kép"
 placeholder = "Töltsön fel egy képet"
 
 [addImage.instructions]
+image = "A fenti kép feltöltése után kattintson a PDF bármely pontjára az elhelyezéséhez."
 noSignature = "Töltsön fel képet fent az elhelyezés engedélyezéséhez."
 paused = "Elhelyezés szüneteltetve"
 resumeHint = "Folytassa az elhelyezést, majd kattintson a kép hozzáadásához."
@@ -249,9 +252,7 @@ image = "Feltöltés"
 text = "Szöveg"
 
 [addImage.step]
-createDesc = "Töltse fel a hozzáadni kívánt képet"
 place = "Kép elhelyezése"
-placeDesc = "Kattintson a PDF-re a kép hozzáadásához"
 
 [addImage.steps]
 configure = "Kép beállítása"
@@ -270,44 +271,62 @@ saved = "Mentett"
 text = "Szöveg"
 
 [addPageNumbers]
-customize = "Megjelenés testreszabása"
-customNumberDesc = "pl. \"Oldal {n}\", vagy hagyja üresen, ha csak számokat szeretne"
+batesDigits = "Számjegyek"
+batesPrefix = "Előtag"
+batesSuffix = "Utótag"
+customNumberDesc = "pl. {n}. oldal / {total}"
 fontName = "Betűtípus"
 fontSize = "Betűméret"
-numberPagesDesc = "pl. 1,3,5-8, vagy hagyja üresen az összes oldalhoz"
+numberingStyle = "Stílus"
+numberingStyleInfo = "A Bates-számozás minden oldalnak egy folyamatos sorszámot ad az összes kiválasztott fájlon át, a megadott sorrendben, rögzített számjegyszámmal, például: ABC000001."
+numberingStyleInfoAutomation = "A Bates-számozás minden oldalnak egy futó sorszámot ad rögzített számjegyszámmal, például: ABC000001. Automatizálásban minden fájl a kezdő számtól induló számozást kap."
+numberPagesDesc = "Összes oldal"
 pagePreviewAlt = "Oldal előnézete"
-pagesAndStarting = "Oldalak és kezdő sorszám"
-positionAndPages = "Pozíció és oldalak"
+pagesToNumberInfo = "Vesszővel elválasztott oldalszámok vagy tartományok, például 1,3,5-8, vagy képlet, például 2n+1. Hagyja üresen az összes oldal számozásához."
 preview = "Pozíció kiválasztása"
 previewDisclaimer = "Az előnézet hozzávetőleges. A végső kimenet eltérhet a PDF betűkészlet-metrikái miatt."
+settings = "Beállítások"
 submit = "Oldalszámozás hozzáadása"
 tags = "szám,oldalszámozás,számlálás,oldalszámok hozzáadása,oldalszámozás,oldalszámok,lábléc,fejléc,oldalak számozása,sorrendi,oldalszámozó eszköz"
 title = "Oldalszámozás hozzáadása"
-zeroPad = "Nullákkal kitöltés szélessége (Bates Stamping)"
+variablesButton = "Változók"
+zeroPad = "Nullákkal kiegészítés"
 zeroPadTooltip = "Nullákkal kitöltött (Bates Stamp) oldalszámok erre a szélességre (pl. 3 ⇒ 001). Állítsa 0-ra a kikapcsoláshoz."
 
 [addPageNumbers.error]
+batesLimit = "A Bates-számok nem léphetik túl a(z) {{max}} értéket. Válasszon alacsonyabb kezdő számot."
 failed = "A lapszámok hozzáadása sikertelen"
+pageCount = "Nem sikerült megszámolni a(z) {{name}} oldalait."
 
 [addPageNumbers.results]
 title = "Lapszámozás eredménye"
 
 [addPageNumbers.selectText]
-2 = "Margó mérete"
-4 = "Kezdő szám"
+2 = "Margó"
+4 = "Kezdés"
 5 = "Számozandó oldalak"
 6 = "Egyéni szövegformátum"
 
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Oldalszámok"
+
+[addPageNumbers.variables]
+filename = "Fájlnév kiterjesztés nélkül"
+n = "Oldalszám"
+total = "Oldalak száma a fájlban"
+
 [addPassword]
 desc = "PDF dokumentum titkosítása jelszóval."
+submit = "Jelszó hozzáadása"
 tags = "titkosítás,jelszó,zárolás,biztonságossá tétel,védelem,biztonság,titkosítás,óvintézkedés,bizalmas,privát,hozzáférés korlátozása"
 title = "Jelszó hozzáadása"
 
 [addPassword.encryption.keyLength]
-128bit = "128 bites (szokásos)"
-256bit = "256 bites (magas)"
-40bit = "40 bites (alacsony)"
-label = "Titkosítási kulcs hossza"
+128bit = "128-bit"
+256bit = "256-bit"
+40bit = "40-bit"
+label = "Titkosítás erőssége"
 
 [addPassword.error]
 failed = "Hiba történt a PDF titkosítása közben."
@@ -326,13 +345,13 @@ title = "Titkosítási szintek"
 title = "Jelszóvédelem áttekintése"
 
 [addPassword.tooltip.passwords]
-bullet1 = "Felhasználói jelszó: A PDF megnyitásához szükséges"
-bullet2 = "Tulajdonosi jelszó: A dokumentum jogosultságait szabályozza (nem minden PDF-megjelenítő támogatja)"
-text = "A felhasználói jelszó a dokumentum megnyitását korlátozza, míg a tulajdonosi jelszó azt szabályozza, mi történhet a dokumentummal megnyitás után. Beállíthatja mindkettőt vagy csak az egyiket."
+bullet1 = "Megnyitási jelszó: szükséges a PDF megtekintéséhez"
+bullet2 = "Engedélyek jelszava: védi a nyomtatásra, másolásra és szerkesztésre vonatkozó korlátozásokat. Egyes alkalmazások vagy megjelenítők figyelmen kívül hagyhatják ezeket a korlátozásokat."
+text = "Állítson be egy jelszót vagy mindkettőt. A PDF megnyitása nem ellenőrzi az engedélyek jelszavát."
 title = "Jelszótípusok"
 
 [addPassword.tooltip.permissions]
-text = "Ezek a jogosultságok szabályozzák, mit tehetnek a felhasználók a PDF-fel. Tulajdonosi jelszóval kombinálva a leghatékonyabb."
+text = "Válassza ki, mely műveleteket korlátozza. A korlátozások módosításához külön engedélyek jelszava szükséges."
 title = "Jogosultságok módosítása"
 
 [addStamp]
@@ -342,15 +361,14 @@ stampPreviewAlt = "Bélyegző előnézete"
 tags = "bélyegző,jelölés,pecsét,jóváhagyva,elutasítva,bizalmas,bélyegző eszköz,gumibélyegző,dátumbélyegző,jóváhagyási bélyegző,beérkezett,érvénytelen,másolat,eredeti"
 
 [AddStampRequest]
+adjustSetting = "Módosítandó beállítás"
 alphabet = "Ábécé"
-clickToExpand = "Kattintson a kibontáshoz"
 customColor = "Egyedi szövegszín"
 customDateDesc = "Egyéni formátum"
 customPosition = "Húzza a bélyeget a kívánt helyre az előnézeti ablakban."
 dateDesc = "Aktuális dátum"
 datetimeDesc = "Dátum és idő együtt"
 dateTimeVars = "Dátum és idő"
-dynamicVariables = "Dinamikus változók"
 examples = "Példák"
 filenameDesc = "Fájlnév kiterjesztés nélkül"
 filenameFullDesc = "Fájlnév kiterjesztéssel"
@@ -365,6 +383,8 @@ noStampSelected = "Nincs kiválasztott bélyeg. Térjen vissza az 1. lépéshez.
 opacity = "Átlátszóság"
 otherVars = "Egyéb"
 pageNumberDesc = "Aktuális oldalszám"
+pagesToStamp = "Megbélyegzendő oldalak"
+pagesToStampInfo = "Vesszővel elválasztott oldalszámok vagy tartományok, például 1,3,5-8, vagy képlet, például 2n+1."
 pageVars = "Oldalinformációk"
 position = "Pozíció"
 positionAndFormatting = "Pozíció és formázás"
@@ -378,9 +398,10 @@ quickPosition = "Válasszon pozíciót az oldalon a bélyeg elhelyezéséhez."
 rotation = "Forgatás"
 selectedImageAlt = "Kiválasztott bélyegzőkép"
 selectTemplate = "Válasszon sablont..."
+size = "Méret"
 stampSetup = "Bélyeg beállítása"
 stampText = "Pecsét szövege"
-stampTextDescription = "Használja az alábbi dinamikus változókat. Literális @ karakterhez használja: @@. Új sorokhoz használja: \\n."
+stampTextInfo = "Minden megbélyegzett oldalra nyomtatva. Az @ jellel kezdődő szavak, például <code>@page_number</code>, a bélyeg alkalmazásakor töltődnek ki. Új sorhoz írja: <code>\\n</code>, a szó szerinti @ jelhez: <code>@@</code>."
 stampType = "Pecsét típusa"
 submit = "Bélyegző hozzáadása"
 tags = "Pecsét,Kép hozzáadása,középre igazítás,Vízjel,PDF,Beágyazás,Testreszabás"
@@ -389,7 +410,6 @@ title = "PDF pecsételése"
 totalPagesDesc = "Oldalak teljes száma"
 useTemplate = "Sablon használata"
 uuidDesc = "Rövid egyedi azonosító (8 karakter)"
-variablesHelp = "Kattintson bármely változóra a bélyegzőszövegbe való beszúrásához. Literális @ karakterhez használja: @@."
 yearMonthDayDesc = "Egyedi dátumrészek"
 
 [AddStampRequest.error]
@@ -397,6 +417,12 @@ failed = "Hiba történt a bélyeg hozzáadása közben a PDF-hez."
 
 [AddStampRequest.results]
 title = "Bélyegzés eredményei"
+
+[AddStampRequest.stampTextTips]
+description = "Ez a szöveg minden megbélyegzett oldalra kinyomtatásra kerül. Az @ jellel kezdődő szavak változók, amelyek a bélyeg alkalmazásakor töltődnek ki."
+literalAt = "A szó szerinti @ jelhez írja: <code>@@</code>"
+newLine = "Új sor kezdéséhez írja: <code>\\n</code>"
+title = "Mi kerül nyomtatásra"
 
 [AddStampRequest.template]
 custom = "Egyéni"
@@ -410,6 +436,11 @@ legal-footer = "Jogi lábléc"
 page-numbers = "Oldalszámok"
 pageNumberFooter = "Oldalszám lábléc"
 timestamp = "Időbélyeg"
+
+[AddStampRequest.variablePicker]
+examplesHint = "Lecseréli a bélyeg szövegét"
+help = "Az egyes változók jelentése"
+open = "Dinamikus változók"
 
 [addText]
 applySignatures = "Szöveg alkalmazása"
@@ -462,9 +493,7 @@ image = "Feltöltés"
 text = "Szöveg"
 
 [addText.step]
-createDesc = "Adja meg a hozzáadni kívánt szöveget"
 place = "Szöveg elhelyezése"
-placeDesc = "Kattintson a PDF-re a szöveg hozzáadásához"
 
 [addText.steps]
 configure = "Szöveg beállítása"
@@ -487,16 +516,16 @@ text = "Szöveg"
 tags = "színkorrekció,hangolás,módosítás,javítás"
 
 [adjustContrast]
-adjustColors = "Színek beállítása"
+adjustColors = "Színek"
 basic = "Alapbeállítások"
 blue = "Kék"
-brightness = "Fényerő:"
-confirm = "Megerősítés"
-contrast = "Kontraszt:"
+brightness = "Fényerő"
+confirm = "Módosítások alkalmazása"
+contrast = "Kontraszt"
 green = "Zöld"
 noPreview = "Válasszon egy PDF-et az előnézethez"
 red = "Piros"
-saturation = "Telítettség:"
+saturation = "Telítettség"
 tags = "kontraszt,fényerő,telítettség,színek beállítása,színkorrekció,javítás,világosítás,sötétítés,minőség javítása,színegyensúly,árnyalat,élénkség"
 title = "Színek/kontraszt beállítása"
 
@@ -545,7 +574,7 @@ title = "Leírás"
 title = "Oldalskála beállítások áttekintése"
 
 [adjustPageScale.tooltip.pageSize]
-text = "A kimeneti PDF-oldalak méreteinek beállítása. Az „Eredeti méret megtartása” az aktuális méreteket tartja meg, míg a többi opció szabványos papírméretre állítja át."
+text = "Beállítja a kimeneti PDF oldalak méretét. A 'Eredeti méret megtartása' megtartja a jelenlegi méreteket, az 'Egyedi' az Ön által megadott szélességet és magasságot használja, a többi opció pedig szabványos papírméretekre méretez."
 title = "Célozott oldalméret"
 
 [adjustPageScale.tooltip.scaleFactor]
@@ -653,7 +682,7 @@ label = "Folyamat-végrehajtó korlátok"
 ocrMyPdf = "OCRmyPDF"
 officeConvert = "Office-konverzió"
 officeConvertSessionLimit = "Párhuzamos konverziók maximális száma; 0 esetén a korlát a CPU-k és a memória alapján kerül meghatározásra"
-pythonOpenCv = "Python OpenCV"
+pythonOpenCv = "Python"
 qpdf = "QPDF"
 tesseract = "Tesseract OCR"
 
@@ -1095,7 +1124,7 @@ description = "A SAML2 regisztrációs azonosítója"
 label = "Regisztrációs azonosító"
 
 [admin.settings.connections.ssoAutoLogin]
-description = "Automatikus átirányítás SSO bejelentkezésre, ha hitelesítés szükséges"
+description = "Automatikusan átirányít SSO bejelentkezésre, ha hitelesítés szükséges és pontosan egy szolgáltató van beállítva. Nyissa meg a /login?all oldalt a bejelentkezési űrlap közvetlen eléréséhez."
 enable = "SSO automatikus bejelentkezés engedélyezése"
 label = "SSO automatikus bejelentkezés"
 
@@ -1184,16 +1213,16 @@ label = "Felhasználónév"
 description = "Annak szabályozása, mely API végpontok és végpontcsoportok érhetők el."
 management = "Végpontkezelés"
 title = "API végpontok"
-userDefaults = "Felhasználói preferenciák alapértelmezései"
-userDefaultsDescription = "Alapértelmezett értékek beállítása a felhasználói preferenciákhoz. A felhasználók ezeket felülírhatják a saját beállításaikban."
+userDefaults = "Felhasználói beállítások"
+userDefaultsDescription = "Állítsa be az eszközválasztó módját és a kezdőnézetet, amellyel a felhasználók indulnak, valamint hogy a nem elérhető eszközök mindenkinél el legyenek-e rejtve."
 
 [admin.settings.endpoints.defaultHideUnavailableConversions]
-description = "A letiltott konverziós lehetőségek eltávolítása ahelyett, hogy szürkítve jelenjenek meg"
-label = "Nem elérhető konverziók elrejtése alapértelmezetten"
+description = "A kiszolgáló minden felhasználójára vonatkozik. Bekapcsolva az összes felhasználónál eltávolítja a letiltott konverziós lehetőségeket, felülírva az egyéni beállításukat. Kikapcsolva mindenki a saját beállításaiban dönthet."
+label = "Nem elérhető konverziók elrejtése"
 
 [admin.settings.endpoints.defaultHideUnavailableTools]
-description = "A letiltott eszközök eltávolítása ahelyett, hogy szürkítve jelenjenek meg"
-label = "Nem elérhető eszközök elrejtése alapértelmezetten"
+description = "A kiszolgáló minden felhasználójára vonatkozik. Bekapcsolva az összes felhasználónál eltávolítja a letiltott eszközöket, felülírva az egyéni beállításukat. Kikapcsolva mindenki a saját beállításaiban dönthet."
+label = "Nem elérhető eszközök elrejtése"
 
 [admin.settings.endpoints.groupsToRemove]
 description = "Letiltandó végpontcsoportok kiválasztása"
@@ -1233,9 +1262,21 @@ label = "Újragenerálás indításkor"
 description = "A tanúsítvány érvényességének napokban megadott száma"
 label = "Tanúsítvány érvényessége (nap)"
 
+[admin.settings.features.signatureLogo]
+current = "Jelenlegi aláírási logó"
+customInUse = "A szervezet logója"
+defaultInUse = "Stirling PDF logó (alapértelmezett)"
+description = "Halványan kerül a látható tanúsítványaláírások mögé. A Stirling PDF logója lesz használva, amíg fel nem tölti a szervezetéét. PNG vagy JPEG, legfeljebb 2 MB."
+failed = "Nem sikerült frissíteni az aláírási logót"
+label = "Aláírási logó"
+reset = "A Stirling PDF logó használata"
+resetDone = "Vissza a Stirling PDF logóhoz"
+saved = "Aláírási logó elmentve"
+upload = "Logó feltöltése"
+
 [admin.settings.folderAccess]
 description = "Könyvtárak, amelyekből a mappaforrások és mappakimenetek olvashatnak, illetve amelyekbe írhatnak. Ez biztonsági határ: az automatizálások soha nem mutathatnak a listán kívüli szerverútvonalra."
-securityNote = "Hagyja üresen a mappaforrások és -kimenetek teljes letiltásához. A Stirling saját konfigurációs könyvtára mindig tiltott."
+securityNote = "Hagyja üresen a mappaforrások és -kimenetek teljes letiltásához. A Stirling saját konfigurációs könyvtára, a kiszolgáló fájltára és a pipeline által figyelt mappák mindig tiltottak, és hosztolt (SaaS) módban a mappaelérés mindig le van tiltva."
 title = "Mappahozzáférés"
 
 [admin.settings.folderAccess.roots]
@@ -1456,7 +1497,9 @@ label = "SMTP felhasználónév"
 
 [admin.settings.mcp]
 apikeyNote = "Az ügyfelek egy Stirling API key-t küldenek az X-API-KEY fejlécben (vagy Authorization: Bearer <key>). A kulcs a tulajdonos Stirling felhasználójához van rendelve – csak előre létrehozott fiókok kapnak hozzáférést, és a műveletek az adott felhasználóként kerülnek naplózásra. A kulcsok kezelése: Fiók > API Keys."
+connectorUrl = "Csatlakozó URL ChatGPT-hez és Claude-hoz"
 description = "Tegye elérhetővé a Stirling PDF-eszközeit és AI-ügynökeit MCP kliensek számára egy OAuth-védett végponton keresztül."
+endpointUrl = "MCP végpont URL"
 title = "MCP szerver"
 
 [admin.settings.mcp.acceptedAudiences]
@@ -1471,22 +1514,45 @@ label = "Engedélyezett eszközök"
 description = "Az MCP elől elrejtendő műveletazonosítók (vesszővel vagy szóközzel elválasztva), pl. add-password remove-password. Hagyja üresen az összes engedélyezett eszköz elérhetővé tételéhez."
 label = "Blokkolt eszközök"
 
+[admin.settings.mcp.builtin.cimd]
+description = "Lehetővé teszi, hogy egy kliens, például a ChatGPT, https client_id URL-lel azonosítsa magát. A Stirling ezt a dokumentumot tölti le (csak nyilvános hosztokról) regisztráció helyett."
+label = "Kliens metaadat URL-ek engedélyezése"
+
+[admin.settings.mcp.builtin.dcr]
+description = "Lehetővé teszi az előre nem regisztrálható klienseknek, például a Claude-nak, hogy magukat regisztrálják (RFC 7591)."
+label = "Dinamikus kliensregisztráció engedélyezése"
+
+[admin.settings.mcp.downloadLinks]
+description = "Letöltési hivatkozások az eszközök eredményein. A privát linkekhez bejelentkezés szükséges; a nyilvános linkek bárki számára működnek a lejártukig."
+label = "Eredménylinkek"
+off = "Ki"
+private = "Privát (bejelentkezés szükséges)"
+public = "Nyilvános (bárki, akinél a link van)"
+
 [admin.settings.mcp.enabled]
 description = "Ha ki van kapcsolva (alapértelmezett), nem töltődik be /mcp végpont, metadata vagy MCP bean."
 label = "MCP Server engedélyezése"
 
+[admin.settings.mcp.fileUrlHosts]
+description = "HTTPS hosztok, amelyekről a chatalkalmazások fájlletöltési URL-eket továbbíthatnak (vesszővel vagy szóközzel elválasztva). Utótag szerinti egyezés, * egy címkén belül, vagy önmagában * bármely nyilvános hoszthoz. A privát címek mindig blokkolva vannak. Üresen hagyva a mellékletek kikapcsolnak."
+label = "Melléklet hosztok"
+
 [admin.settings.mcp.guide]
 step1 = "Adja meg fent az OAuth kibocsátót + Resource ID-t, mentse, majd indítsa újra."
 step1ApiKey = "Hozzon létre API key-t a Fiók > API Keys alatt (minden felhasználó a sajátját használja)."
+step1Builtin = "Állítsa a Resource ID-t erre a szerver nyilvános /mcp URL-jére, mentse, majd indítsa újra."
 step2 = "Az MCP kliensben adjon hozzá egy"
 step2b = "szervert, amely ide mutat:"
+step2Builtin = "A ChatGPT-ben vagy a claude.ai-on adjon hozzá egy egyéni csatlakozót a csatlakozó URL-lel:"
 step3 = "A kliens automatikusan felfedezi az OAuth beállításokat innen:"
 step3ApiKey = "Küldje a kulcsot egy"
 step3ApiKeyb = "fejlécben (vagy Authorization: Bearer <key>). OAuth vagy metadata-felderítés nincs használatban."
+step3Builtin = "Jelentkezzen be Stirling-fiókjával, és hagyja jóvá a hozzáférést. Minden felhasználó visszavonhatja az alkalmazásokat a Beállítások > MCP szerver alatt."
 step4 = "Hagyja jóvá a bejelentkezést; a kliens tokennel újrapróbálkozik. Az eszközök csoportosítva jelennek meg: convert, pages, misc, security, ai."
 step4ApiKey = "Az eszközök csoportosítva jelennek meg: convert, pages, misc, security, ai – és minden hívás a kulcs tulajdonosaként kerül naplózásra."
 tip = "Tipp: regisztrálja a Resource ID-t engedélyezett audience-ként az IdP-ben. MCP Inspectorral és Claude Desktop-pal tesztelve."
 tipApiKey = "Tipp: az API-key módhoz nincs szükség külső IdP-re – ez a legegyszerűbb saját üzemeltetéshez. A kulcs a tulajdonos Stirling felhasználójához van rendelve."
+tipBuiltin = "Tipp: a beépített módhoz nem kell külső IdP, és működik csak OAuth-ot használó kliensekkel. A Kapcsolat tesztelése gombbal megnézheti, mit fognak látni."
 title = "MCP kliens csatlakoztatása"
 
 [admin.settings.mcp.issuerUri]
@@ -1500,7 +1566,8 @@ placeholder = "Automatikusan felderítve a kibocsátótól"
 
 [admin.settings.mcp.mode]
 apikey = "API key (Stirling felhasználónkénti kulcs)"
-description = "Az OAuth külső IdP-t igényel. Az API key egy felhasználónkénti Stirling API key-t használ (X-API-KEY) – ez a legegyszerűbb saját üzemeltetéshez."
+builtin = "Beépített OAuth 2.1"
+description = "A Beépített a Stirling saját OAuth szerverét futtatja IdP nélkül – ezt a módot igényli a ChatGPT és a claude.ai csatlakozó. Az OAuth külső IdP-t használ. Az API key egy felhasználónkénti Stirling kulcsot (X-API-KEY) használ, és nem tesz közzé OAuth metaadatot."
 label = "Hitelesítési mód"
 oauth = "OAuth 2.1 (külső IdP)"
 
@@ -1515,6 +1582,18 @@ label = "Erőforrás-azonosító"
 [admin.settings.mcp.scopes]
 description = "mcp.tools.read megkövetelése olvasási műveletekhez, és mcp.tools.write írási/AI műveletekhez."
 label = "OAuth scope-ok kikényszerítése"
+
+[admin.settings.mcp.status]
+off = "Letiltva"
+on = "Engedélyezve"
+
+[admin.settings.mcp.test]
+error = "Nem sikerült lefuttatni a tesztet. Mentse és indítsa újra, ha most módosította ezeket a beállításokat."
+notReady = "Nincs kész – javítsa az alább jelölt elemeket"
+ready = "A kliensek csatlakozhatnak"
+run = "Kapcsolat tesztelése"
+running = "Tesztelés..."
+turnedOff = "Kapcsolja be az MCP szervert, és mentse, mielőtt teszteli a kapcsolatot."
 
 [admin.settings.mcp.usernameClaim]
 description = "JWT claim, amelyet egy Stirling felhasználónévhez illeszt (pl. sub, email, preferred_username)."
@@ -1943,9 +2022,6 @@ title = "Szeretne segíteni a Stirling PDF fejlesztésében?"
 tags = "jegyzetelés,kiemelés,rajzolás,jelölés,megjegyzés,jegyzetek,áttekintés,korrektúra,visszajelzés,jelölő eszközök,öntapadós jegyzetek,alakzatok,nyilak,szövegdoboz,szabadkézi"
 
 [annotation]
-alignCenter = "Középre igazítás"
-alignLeft = "Balra igazítás"
-alignRight = "Jobbra igazítás"
 annotationStyle = "Jelölés stílusa"
 backgroundColor = "Háttérszín"
 borderOff = "Szegély: ki"
@@ -2016,18 +2092,53 @@ underline = "Aláhúzás"
 undoDelete = "Visszavonás"
 width = "Szélesség"
 
+[annotation.align]
+center = "Középre"
+left = "Balra"
+right = "Jobbra"
+
 [app]
 description = "Ingyenes, privát PDF-szerkesztő, amelyet bármilyen infrastruktúrán futtathat."
 
 [appBanner]
 dismiss = "Elvetés"
 
+[archivePdf]
+accessibleFormat = "{{format}} (akadálymentes)"
+signatureWarning = "Ez a PDF digitálisan alá van írva. PDF/A-vá alakításkor az aláírás eltávolításra kerül."
+submit = "Átalakítás PDF/A-vá"
+
+[archivePdf.error]
+failed = "Hiba történt a PDF PDF/A-vá alakítása közben."
+
+[archivePdf.options]
+stepTitle = "Beállítások"
+
+[archivePdf.outputFormat]
+desc = "A PDF/A-2b a legtöbb archívumhoz megfelelő."
+label = "PDF/A verzió"
+
+[archivePdf.results]
+title = "PDF/A eredmények"
+
+[archivePdf.tooltip.description]
+text = "A PDF/A a szabvány a dokumentumok évtizedeken át olvasható megőrzésére. A betűtípusok és színek be vannak ágyazva a fájlba, így mindenhol ugyanúgy nyílik meg."
+
+[archivePdf.tooltip.header]
+title = "A PDF/A-ról"
+
+[archivePdf.tooltip.version]
+bullet1 = "PDF/A-1b: a legrégebbi verzió, szinte mindenhol elfogadják"
+bullet2 = "PDF/A-2b: a legtöbb archívumhoz megfelelő"
+bullet3 = "PDF/A-3b: mellékleteket is tartalmazhat, például egy e-számla mögötti adatokat"
+bullet4 = "Akadálymentes verziók: meg is címkézik a dokumentumot, hogy a képernyőolvasók követhessék"
+text = "Használja az archívuma által kért verziót. Ha nincs megadva, a PDF/A-2b a szokásos választás."
+title = "PDF/A verzió"
+
 [attachments]
 addAttachments = "Mellékletek hozzáadása..."
 convertToPdfA3b = "Átalakítás PDF/A-3b formátumba"
 convertToPdfA3bTooltip = "A PDF/A-3b egy archiválási formátum, amely biztosítja a hosszú távú megőrzést. Lehetővé teszi tetszőleges fájlformátumok mellékletként történő beágyazását. Az átalakításhoz Ghostscript szükséges, és nagy fájloknál hosszabb ideig tarthat."
-convertToPdfA3bTooltipHeader = "A PDF/A-3b átalakításról"
-convertToPdfA3bTooltipTitle = "Mit csinál"
 discardChanges = "Elvetés"
 downloadSingle = "Melléklet letöltése"
 duplicateName = "Már létezik '{{name}}' nevű melléklet."
@@ -2208,7 +2319,6 @@ guest = "Vendég"
 user = "Felhasználó"
 
 [auto-rename]
-description = "Automatikusan megkeresi a PDF tartalmából a címet, és azt használja fájlnévként."
 submit = "Automatikus átnevezés"
 tags = "automatikus felismerés,fejléc alapú,rendszerezés,újracímkézés"
 title = "Automatikus átnevezés"
@@ -2218,21 +2328,6 @@ failed = "Hiba történt a PDF automatikus átnevezése közben."
 
 [auto-rename.results]
 title = "Automatikus átnevezés eredményei"
-
-[auto-rename.settings]
-title = "Leírás"
-
-[auto-rename.tooltip.description]
-title = "Mit csinál"
-
-[auto-rename.tooltip.header]
-title = "Hogyan működik az automatikus átnevezés"
-
-[auto-rename.tooltip.howItWorks]
-bullet1 = "Olyan szöveget keres, amely címnek vagy fejlécként tűnik fel"
-bullet2 = "Tiszta, érvényes fájlnevet hoz létre a felismert címből"
-bullet3 = "Megőrzi az eredeti nevet, ha nem talál megfelelő címet"
-title = "Intelligens átnevezés"
 
 [autoFormDetection]
 loading = "Űrlapmezők felismerése..."
@@ -2279,59 +2374,62 @@ title_one = "{{count}} kitölthető mező hozzáadva"
 title_other = "{{count}} kitölthető mező hozzáadva"
 
 [automate]
-copyToSaved = "Másolás a mentettek közé"
+about = "Az automatizálásról"
+back = "Vissza az automatizálásokhoz"
+backTo = "Vissza ide: {{name}}"
+copyName = "{{name}} (másolat)"
+customize = "Testreszabás"
 desc = "Többlépéses munkafolyamatok építése PDF-műveletek láncolásával. Ideális ismétlődő feladatokhoz."
+duplicate = "Duplikálás"
 export = "Exportálás"
 exportForFolderScanning = "Exportálás mappavizsgálathoz"
-import = "Importálás"
 importPartialSuccess_one = "Importálva {{count}} nem leképezett művelettel: {{ops}}"
 importPartialSuccess_other = "Importálva {{count}} nem leképezett művelettel: {{ops}}"
 importSuccess = "Automatizálás importálva: {{name}}"
-invalidStep = "Érvénytelen lépés"
-reviewTitle = "Automatizálás eredményei"
 tags = "workflow,sorrend,automatizálás,automatizál,batch,batch feldolgozás,pipeline,lánc,többlépéses,ismétlődő,ütemezett,automatikus,több feldolgozása,tömeges műveletek"
 title = "Automatizálás"
 
-[automate.config]
-cancel = "Mégse"
-description = "Állítsa be az eszköz beállításait. Ezek a beállítások az automatizálás futtatásakor lesznek alkalmazva."
-noSettings = "Ehhez az eszközhöz nincs konfigurálható beállítás."
-save = "Beállítás mentése"
-title = "A(z) {{toolName}} beállítása"
-
 [automate.creation]
-createTitle = "Automatizálás létrehozása"
+cancel = "Mégse"
+createTitle = "Új automatizálás"
 editTitle = "Automatizálás szerkesztése"
 export = "Exportálás"
-exportForFolderScanning = "Exportálás mappavizsgálathoz"
-intro = "Az automatizálások egymás után futtatják az eszközöket. Kezdésként adja hozzá az eszközöket a kívánt sorrendben."
-save = "Automatizálás mentése"
+exportAutomate = "Automatizálás JSON"
+exportFolderScanning = "Mappaszkennelés JSON"
+save = "Mentés"
+saveFailed = "Nem sikerült elmenteni ezt az automatizálást."
+
+[automate.creation.blocker]
+name = "A mentéshez nevezze el az automatizálást."
+noSteps = "Adjon hozzá egy lépést a mentéshez."
+stepNeedsConfiguration = "A(z) {{n}}. lépést be kell állítani a mentés előtt."
+stepNoTool = "Válasszon eszközt a(z) {{n}}. lépéshez, vagy távolítsa el."
 
 [automate.creation.description]
-label = "Leírás (opcionális)"
-placeholder = "Írja le, mit csinál ez az automatizálás..."
+label = "Leírás"
+placeholder = "Mit csinál ez az automatizálás?"
 
 [automate.creation.icon]
-label = "Ikon"
+choose = "Ikon kiválasztása"
 
 [automate.creation.name]
-label = "Automatizálás neve"
+label = "Név"
 placeholder = "Saját automatizálás"
 
 [automate.creation.tools]
 add = "Eszköz hozzáadása..."
-addTool = "Eszköz hozzáadása"
-configure = "Eszköz beállítása"
-notConfigured = "! Nincs beállítva"
-remove = "Eszköz eltávolítása"
-selected = "Kiválasztott eszközök"
-selectTool = "Válasszon egy eszközt..."
 
 [automate.creation.unsavedChanges]
+cancel = "Szerkesztés folytatása"
+confirm = "Elvetés"
+message = "Az automatizálás módosításai nincsenek elmentve."
+title = "Elveti a módosításokat?"
+
+[automate.delete]
 cancel = "Mégse"
-confirm = "Visszalépés"
-message = "Mentetlen módosításai vannak. Biztosan visszalép? Minden változás elvész."
-title = "Mentetlen módosítások"
+confirm = "Törlés"
+message = "„{{name}}” eltávolításra kerül a mentett automatizálások közül. Ez nem vonható vissza."
+title = "Törli az automatizálást?"
 
 [automate.entryMenu]
 label = "Menü megnyitása ehhez: {{title}}"
@@ -2353,15 +2451,34 @@ pastePlaceholder = "Illessze ide az automatizálási JSON-t…"
 title = "Automatizálás importálása"
 unresolved = "Le nem képezett: {{ops}}"
 
+[automate.library]
+fromScratch = "Létrehozás a semmiből"
+fromScratchDescription = "Válassza ki az eszközöket és a futtatási sorrendjüket"
+importAutomation = "Automatizálás importálása"
+importDescription = "JSON-ként exportált automatizálás betöltése"
+new = "Új"
+newAutomation = "Új automatizálás"
+title = "Automatizálások"
+
 [automate.run]
-progress = "Folyamat: {{current}}/{{total}}"
-title = "Automatizálás futtatása"
+allDone_one = "{{count}} lépés kész"
+allDone_other = "Mind a(z) {{count}} lépés kész"
+cancel = "Mégse"
+cancelled = "Futtatás megszakítva"
+editStep = "Lépés szerkesztése"
+finishing = "Befejezés…"
+progress = "{{current}}/{{total}} lépés futtatása…"
+progressStep = "{{total}} lépésből a(z) {{current}}. fut: {{tool}}"
+results = "Eredmények"
+retry = "Újra"
+runOn_one = "Futtatás {{count}} fájlon"
+runOn_other = "Futtatás {{count}} fájlon"
+starting = "Indítás…"
+stepDone = "{{total}} lépésből a(z) {{current}}. kész: {{tool}}"
 
-[automate.selection]
-title = "Automatizálás kiválasztása"
-
-[automate.selection.createNew]
-title = "Új automatizálás létrehozása"
+[automate.selection.activity]
+description = "Mentse automatizálásként, és futtassa egy kattintással."
+title = "Gyakori munkafolyamatok"
 
 [automate.selection.saved]
 title = "Mentett"
@@ -2370,13 +2487,32 @@ title = "Mentett"
 title = "Javasolt"
 
 [automate.sequence]
-finish = "Befejezés"
+needsConfiguring = "Szerkessze ezt az automatizálást a lépések beállításának befejezéséhez."
 run = "Automatizálás futtatása"
-running = "Automatizálás futtatása..."
 signInToRun = "Jelentkezzen be az automatizálások futtatásához."
 steps_one = "{{count}} lépés"
 steps_other = "{{count}} lépés"
 unnamed = "Névtelen automatizálás"
+
+[automate.steps]
+add = "Lépés hozzáadása"
+changeTool = "Eszköz cseréje"
+chooseTool = "Válasszon eszközt"
+done = "Kész"
+label = "Lépések"
+menu = "Továbbiak a(z) {{n}}. lépéshez"
+moveDown = "Mozgatás lefelé"
+moveUp = "Mozgatás felfelé"
+needsConfiguration = "Beállítást igényel"
+position = "{{n}}. lépés:"
+remove = "Lépés eltávolítása"
+searchTools = "Eszközök keresése..."
+settings = "Lépés beállításai"
+
+[automate.steps.status]
+completed = "Kész"
+error = "Sikertelen"
+running = "Fut"
 
 [automation.suggested]
 emailPreparation = "E-mail előkészítés"
@@ -2391,7 +2527,6 @@ secureWorkflow = "Biztonsági munkafolyamat"
 secureWorkflowDesc = "Biztonságossá teszi a PDF-eket a potenciálisan rosszindulatú tartalmak (például JavaScript és beágyazott fájlok) eltávolításával, majd jelszóvédelmet ad a jogosulatlan hozzáférés megakadályozására. Alapértelmezett jelszó: 'password'."
 
 [autoRename]
-description = "Ez az eszköz automatikusan átnevezi a PDF-fájlokat a tartalmuk alapján. Elemzi a dokumentumot, hogy a szövegből a legalkalmasabb címet találja meg."
 tags = "automatikus felismerés,fejlécalapú,rendezés,újracímezés,automatikus átnevezés,okos átnevezés,átnevezés tartalom alapján,fájlnév,fájlelnevezés,cím felismerése"
 
 [autoRotate]
@@ -2466,7 +2601,8 @@ tags = "pdf,felosztás,dokumentum,rendszerezés"
 
 [autoSplitPDF]
 dividerDownload2 = "'Automatikus elválasztó (utasításokkal).pdf' letöltése"
-duplexMode = "Duplex mód (Elő- és hátoldali szkennelés)"
+duplexMode = "Kétoldalas mód"
+duplexModeDesc = "Kapcsolja be, ha az oldalakat kétoldalasan szkennelték."
 tags = "QR-alapú,szétválasztás,szkennelt szekció,rendszerezés"
 title = "Automatikus PDF felosztás"
 
@@ -2529,9 +2665,6 @@ tooltip = "Szegélyek hozzáadása minden oldalszakasz köré a vágás és igaz
 label = "Kötőmargó hozzáadása"
 tooltip = "Belső margóterület hozzáadása a kötéshez"
 
-[bookletImposition.advanced]
-toggle = "Speciális beállítások"
-
 [bookletImposition.doubleSided]
 label = "Kétoldalas nyomtatás"
 tooltip = "Elő- és hátoldalak létrehozása a helyes füzetnyomtatáshoz"
@@ -2552,10 +2685,10 @@ manualNote = "Kézi módban nem szükséges – a köteget Ön fordítja meg"
 tooltip = "Engedélyezze rövid élre forgató duplex nyomtatáshoz (csak automatikus duplex – kézi módban figyelmen kívül hagyva)"
 
 [bookletImposition.gutterSize]
-label = "Kötőmargó mérete (pont)"
+label = "Kötéstér mérete"
 
 [bookletImposition.manualDuplex]
-instructions = "Automatikus duplex nélküli nyomtatókhoz. Ezt kétszer kell futtatnia:"
+instructions = "Automatikus kétoldalas nyomtatás nélküli nyomtatókhoz. Futtassa az eszközt kétszer, az alábbi mindkét nyomtatási menethez egyszer."
 title = "Kézi duplex mód"
 
 [bookletImposition.rtlBinding]
@@ -2714,14 +2847,15 @@ chooseJksFile = "JKS fájl kiválasztása"
 chooseP12File = "PKCS12 fájl kiválasztása"
 choosePfxFile = "PFX fájl kiválasztása"
 choosePrivateKey = "Privát kulcsfájl kiválasztása"
+companyLogoHidden = "Nem jelenik meg"
+companyLogoShown = "Megjelenik"
 declined = "Elutasítva"
 fetchFailed = "Az aláírási adatok betöltése sikertelen"
 finalized = "Véglegesítve"
 location = "Hely"
-logoTitle = "Logó"
-name = "Név"
-noLogo = "Nincs logó"
+locationInfo = "A hely, ahol aláírt, például „London Office”. Az aláírás részleteiben tároljuk; nem mozgatja az aláírást az oldalon."
 pageNumber = "Oldalszám"
+pageNumberInfo = "Az oldal, amelyre a látható aláírás kerül. Az első oldal száma 1."
 password = "Tanúsítvány jelszava"
 passwordOptional = "Hagyja üresen, ha nincs jelszó"
 pemCertificateLabel = "Tanúsítvány (.pem / .crt)"
@@ -2729,8 +2863,8 @@ pemPrivateKeyLabel = "Privát kulcs (.pem / .key)"
 pending = "Függőben"
 readyToFinalize = "Készen áll a véglegesítésre"
 reason = "Ok"
+reasonInfo = "Az aláírás oka, például „Jóváhagyás”. Az aláírás részleteiben tároljuk."
 serverCertMessage = "Kiszolgálói tanúsítvány használata - nincs szükség fájlokra vagy jelszóra"
-showLogo = "Logó megjelenítése"
 signatureProgress = "{{signedCount}}/{{totalCount}} aláírás"
 tags = "hitelesítés,PEM,P12,hivatalos,titkosítás,aláírás,tanúsítvány,PKCS12,JKS,szerver,kézi,automatikus"
 title = "Tanúsítvánnyal aláírás"
@@ -2738,12 +2872,63 @@ viewed = "Megtekintve"
 
 [certSign.appearance]
 invisible = "Láthatatlan"
+moreOptions = "További beállítások"
+showOnPage = "Aláírás megjelenítése az oldalon"
 stepTitle = "Aláírás megjelenése"
 visibility = "Láthatóság"
 visible = "Látható"
 
+[certSign.appearance.details]
+locationSaved = "A hely, ahol aláírt, például „London Office”. Az aláírás tulajdonságaiban mentjük."
+locationShown = "A hely, ahol aláírt, például „London Office”. Az oldalon, az aláírás részleteiben kinyomtatjuk, és a tulajdonságaiban is mentjük. Nem mozgatja az aláírást."
+nameSaved = "Az aláírás Name mezőjében kerül mentésre. A PDF-olvasók általában a tanúsítvány nevét jelenítik meg aláíróként."
+nameShown = "Nagy névként kerül kinyomtatásra az aláíráson, és a Name mezőben is mentésre kerül. Hagyja üresen a tanúsítványon szereplő név nyomtatásához. A „Digitally signed by” mindig a tanúsítvány birtokosát nevezi meg, és a PDF‑olvasók általában ezt a nevet jelenítik meg aláíróként."
+nameWithImage = "Az aláírás Name mezőjében kerül mentésre. Nem kerül kinyomtatásra az oldalon, amely ehelyett az Ön aláírását jeleníti meg. A PDF‑olvasók általában a tanúsítvány nevét jelenítik meg aláíróként."
+nameWithoutSignature = "Az aláírás Name mezőjében kerül mentésre. Nem kerül kinyomtatásra az oldalon, amíg az „Saját aláírás hozzáadása” ki van kapcsolva. A PDF‑olvasók általában a tanúsítvány nevét jelenítik meg aláíróként."
+reasonSaved = "Az aláírás oka, például „Jóváhagyás”. Az aláírás tulajdonságaiban mentjük."
+reasonShown = "Az aláírás oka, például „Jóváhagyás”. Az oldalon, az aláírás részleteiben kinyomtatjuk, és a tulajdonságaiban is mentjük."
+
+[certSign.appearance.graphic]
+add = "Hozzáadás"
+certificateDetails = "Tanúsítvány részletei"
+certificateDetailsInfo = "Hozzáad egy sort a tanúsítvány teljes nevével, például: CN=Ada Lovelace, O=Example Ltd."
+image = "Kép"
+imageHint = "Kézzel írt aláírás vagy pecsét, PNG vagy JPEG"
+imageTitle = "Aláírás képe"
+include = "Saját aláírás hozzáadása"
+includeInfo = "Az aláírás részletei mellett jelenik meg: az Ön neve vagy egy Ön által rajzolt, gépelt vagy feltöltött aláírás."
+savedFailed = "Az az aláírás nem használható. Próbáljon másikat, vagy adjon hozzá újat."
+showLess = "Kevesebb megjelenítése"
+showMore = "Több megjelenítése"
+watermark = "Logó az aláírás mögött"
+watermarkInfo = "A szervezet logója, ha egy admin feltöltötte, egyébként a Stirling PDF logója, halványan az aláírás mögött."
+yourName = "Az Ön neve"
+
 [certSign.appearance.options]
-title = "Aláírás részletei"
+signerName = "Aláíró neve"
+
+[certSign.appearance.placement]
+adjust = "Húzza a dobozt az áthelyezéshez, vagy húzza egy sarkát az átméretezéshez."
+chosenField = "Az „{{field}}” mezőbe ír alá"
+clickPage = "Kattintson arra az oldalra, ahová az aláírás kerüljön."
+cornerHint = "Az aláírás ennek az oldalnak a jobb alsó sarkába kerül."
+cornerHintUnplaced = "Alapértelmezésben ennek az oldalnak a jobb alsó sarkába kerül, ha nem helyezi el kézzel az aláírást."
+fieldsTitle = "Üres aláírási mezők"
+guide = "Aláírás pozíciója: húzza az áthelyezéshez, a sarok húzásával méretezhet"
+holderPlaceholder = "(név a tanúsítványából)"
+page = "Oldal"
+place = "Elhelyezés az oldalon"
+rePlace = "Aláírás újbóli elhelyezése"
+signatureField = "Aláírási mező"
+signaturePage = "Aláírás oldala"
+signaturePageHint = "Az oldal, amelyen az aláírás található. Módosítsa, hogy az aláírás arra az oldalra kerüljön."
+stampPreview = "Az aláírás előnézete"
+stepTitle = "Aláírás elhelyezése"
+stop = "Leállítás"
+useCustomPosition = "Egyéni pozíció használata"
+where = "Hova kerüljön az aláírás"
+yourName = "Név a tanúsítványából"
+yourSubject = "(részletek a tanúsítványából)"
 
 [certSign.appearance.tooltip.header]
 title = "Az aláírás megjelenéséről"
@@ -2758,13 +2943,10 @@ title = "Láthatatlan aláírások"
 [certSign.appearance.tooltip.visible]
 bullet1 = "Az aláíró neve és a dátum megjelenik a dokumentumon"
 bullet2 = "Tartalmazhatja az aláírás okát és helyét"
-bullet3 = "Kiválaszthatja, melyik oldalra kerüljön az aláírás"
+bullet3 = "Írjon alá egy üres aláírási mezőben, vagy helyezze és méretezze a mezőt az oldalon"
 bullet4 = "Opcionális logó is hozzáadható"
 text = "Aláírásblokkot jelenít meg a PDF-en az Ön nevével, dátummal és opcionális részletekkel. Hasznos, ha azt szeretné, hogy az olvasók egyértelműen lássák, hogy a dokumentum alá van írva."
 title = "Látható aláírások"
-
-[certSign.certFiles]
-stepTitle = "Tanúsítványfájlok"
 
 [certSign.certType.tooltip.convert]
 text = "Konvertálja a fájlt Java kulcstárrá (.jks) a keytool eszközzel, majd válassza a JKS-t."
@@ -2786,7 +2968,8 @@ text = "Válassza ki az opciót, amely megfelel a tanúsítványfájljának form
 title = "Melyik opciót válasszam?"
 
 [certSign.certTypeStep]
-stepTitle = "Tanúsítvány formátuma"
+formatLabel = "Formátum"
+stepTitle = "Tanúsítvány"
 
 [certSign.collab.addParticipants]
 add_one = "{{count}} résztvevő hozzáadása"
@@ -2970,31 +3153,40 @@ stepTitle = "Ez az eszköz"
 [certSign.error]
 failed = "Hiba történt az aláírások feldolgozása közben."
 
-[certSign.format]
-pkcs11 = "USB token"
-windowsStore = "Windows tanúsítványtár"
-
 [certSign.hardware]
-certificate = "Tanúsítvány"
-customLibrary = "Egyéni illesztőprogram elérési útja…"
-driver = "PKCS#11 illesztőprogram"
-driverPath = "Illesztőprogram könyvtárának elérési útja"
-driverPathPlaceholder = "A PKCS#11 illesztőprogram teljes elérési útja (.dll, .so vagy .dylib)"
-expired = "lejárt"
-expires = "lejár"
-listCerts = "Tanúsítványok listázása"
-loading = "Tanúsítványok beolvasása…"
-noCerts = "Nem található aláíró tanúsítvány"
-noDriver = "Nem észleltünk PKCS#11 illesztőprogramot. Telepítse a token illesztőprogramját (pl. OpenSC), majd nyissa meg újra ezt – vagy adja meg alább kézzel az illesztőprogram útvonalát."
-notYetValid = "még nem érvényes"
-pin = "Token PIN-kód"
-pkcs11Hint = "Válassza ki a token PKCS#11 illesztőprogramját, adja meg a PIN-kódot, majd listázza a tokenen lévő tanúsítványokat."
-pkcs11LoadError = "Nem sikerült beolvasni a tanúsítványokat a tokenről. Ellenőrizze a PIN-kódot és az illesztőprogramot."
-refresh = "Frissítés"
-selectCert = "Tanúsítvány kiválasztása"
-selectDriver = "Illesztőprogram kiválasztása"
+allExpired = "Itt egyik digitális azonosítóval sem lehet ma aláírni."
+backToDigitalIds = "Vissza a digitális azonosítókhoz"
+capabilitiesError = "Nem sikerült ellenőrizni, hogy ez az eszköz mely digitális azonosítókat tudja használni."
+customLibrary = "Más hely…"
+digitalId = "Digitális azonosító"
+driver = "Kártyaszoftver (PKCS#11)"
+driverPath = "Kártyaszoftver elérési útja"
+driverPathPlaceholder = "A PKCS#11 könyvtár teljes elérési útja (.dll, .so vagy .dylib)"
+driverSetup = "Kártya közvetlen olvasása"
+expiredOn = "Lejárt {{date}}"
+expiresOn = "Lejár {{date}}"
+expiresSoon = "Hamarosan lejár {{date}}"
+hideExpired = "Lejárt elrejtése"
+issuedBy = "Kibocsátó: {{issuer}}"
+listCerts = "Digitális azonosítók megjelenítése"
+macLoadError = "Nem sikerült beolvasni a macOS Kulcskarikát"
+noCerts = "Nem található digitális azonosító. Ellenőrizze, hogy a kártya be van-e helyezve, majd frissítsen."
+noDriver = "Nem észleltünk kártyaszoftvert. Telepítse a kártyához kapott szoftvert, majd nyissa meg újra ezt – vagy adja meg alább az elérési útját."
+notListed = "Nem látja az azonosítóját?"
+onDevice = "Ezen az eszközön tárolva"
+onToken = "Biztonsági kulcson vagy okoskártyán"
+osStoreHint = "Helyezze be az okoskártyáját vagy biztonsági kulcsát, majd válassza ki a digitális azonosítóját."
+pin = "PIN"
+pkcs11Hint = "Olyan kártyákhoz, amelyeket a számítógép nem sorol fel. Válassza a kártyához kapott szoftvert, és adja meg a PIN-kódját."
+pkcs11LoadError = "Nem sikerült beolvasni a kártyát. Ellenőrizze a PIN-kódot és a kártyaszoftvert."
+refreshList = "Lista frissítése"
+retry = "Próbálja újra"
+selectDriver = "Kártyaszoftver kiválasztása"
+serial = "Sorozatszám …{{serial}}"
+showExpired = "Mutassa a(z) {{count}} lejárt elemet"
 slot = "Foglalat (opcionális)"
-windowsHint = "Válasszon tanúsítványt a Windows tanúsítványtárból. Az aláírás a kártyán/tokenen lévő kulcsot használja – a Windows bekéri a PIN-kódot."
+useDriver = "A kártya közvetlen olvasása"
+validFrom = "Érvényes ettől: {{date}}"
 windowsLoadError = "Nem sikerült beolvasni a Windows tanúsítványtárat"
 
 [certSign.sessions]
@@ -3034,8 +3226,16 @@ title = "Ökölszabály"
 device = "Ez az eszköz"
 noOtherSources = "Nem érhetők el más tanúsítványforrások."
 server = "Szerver"
+serverCertUnavailable = "A szerver aláíró tanúsítványa nem érhető el."
+signsAs = "Aláír mint"
 stepTitle = "Tanúsítvány forrása"
 upload = "Feltöltés"
+
+[certSign.stamp]
+date = "Dátum:"
+location = "Hely:"
+reason = "Ok:"
+signedBy = "Digitálisan aláírta: {{name}}"
 
 [changeCreds]
 changeUsername = "Felhasználónév frissítése. A frissítés után ki lesz jelentkeztetve."
@@ -3049,11 +3249,11 @@ ssoManaged = "Fiókját az identitásszolgáltató kezeli."
 title = "Hitelesítési adatok módosítása"
 
 [changeMetadata]
-submit = "Módosítás"
+submit = "Metaadatok frissítése"
 tags = "szerkesztés,módosítás,frissítés,metadata,tulajdonságok,dokumentumtulajdonságok,szerző,cím,tárgy,kulcsszavak,létrehozó,előállító,információ,dokumentuminformáció,fájltulajdonságok"
 
 [changeMetadata.advanced]
-title = "Haladó beállítások"
+title = "Speciális"
 
 [changeMetadata.author]
 label = "Szerző"
@@ -3069,7 +3269,6 @@ placeholder = "Dokumentum létrehozója"
 
 [changeMetadata.customFields]
 add = "Mező hozzáadása"
-description = "Egyéni metaadatmezők hozzáadása a dokumentumhoz"
 key = "Kulcs"
 keyPlaceholder = "Egyéni kulcs"
 remove = "Eltávolítás"
@@ -3136,10 +3335,6 @@ bullet2 = "Módosítás dátuma: Amikor utoljára változott"
 text = "Mikor készült és mikor módosították a dokumentumot."
 title = "Dátummezők"
 
-[changeMetadata.tooltip.deleteAll]
-text = "A teljes metaadat törlése az adatvédelem érdekében."
-title = "Meglévő metaadatok eltávolítása"
-
 [changeMetadata.tooltip.standardFields]
 bullet1 = "Cím: Dokumentum neve vagy címsora"
 bullet2 = "Szerző: A dokumentum készítője"
@@ -3188,7 +3383,7 @@ label = "Megjegyzések módosításának megakadályozása"
 label = "Nyomtatás megakadályozása"
 
 [changePermissions.permissions.preventPrintingFaithful]
-label = "Különböző formátumú nyomtatás megakadályozása"
+label = "Magas minőségű nyomtatás megakadályozása"
 
 [changePermissions.results]
 title = "Módosított PDF-ek"
@@ -3200,7 +3395,7 @@ text = "Módosítja a dokumentum jogosultságait, engedélyezve/tiltva a külön
 title = "Jogosultságok módosítása"
 
 [changePermissions.tooltip.warning]
-text = "Ezeket a jogosultságokat tegye megváltoztathatatlanná a \"Jelszó hozzáadása\" eszközzel beállított tulajdonosi jelszóval."
+text = "A kompatibilis PDF-alkalmazások tiszteletben tartják ezeket az engedélyeket. A korlátozások módosításának szabályozásához tartson külön engedélyek jelszavát."
 
 [chat.actions]
 copy = "Üzenet másolása"
@@ -3260,12 +3455,12 @@ usage_limit_reached = "Elérte a használati korlátot. Tekintse meg csomaglehet
 
 [checkAccessibility]
 aboutRow = "A(z) {{label}} névjegye"
-checking = "Ellenőrzés…"
 clauseRef = "{{profile}} §{{clauses}}"
 download = "Akadálymentességi jelentés letöltése"
 fileFailed = "sikertelen"
+noFiles = "Válasszon ki egy PDF-et az ellenőrzéshez."
 pickFile = "Eredmények megjelenítése ehhez"
-submit = "Akadálymentesség ellenőrzése"
+retry = "Ellenőrzés újra"
 
 [checkAccessibility.category]
 altText = "Alternatív szöveg"
@@ -3286,10 +3481,17 @@ structure = "A címkék megmondják a képernyőolvasóknak, hogy az oldal melyi
 [checkAccessibility.checks]
 label = "{{passed}} / {{total}} ellenőrzés sikeres"
 
+[checkAccessibility.claim]
+declared = "PDF/UA-{{part}}-nek megfelelőnek nyilvánítva"
+hint = "A fájl metaadataiban rögzíti, hogy megfelel a PDF/UA-{{part}} szabványnak. Az akadálymentességi ellenőrzők ezt keresik. Csak akkor jelölje be, ha a fájl megfelel a szabványnak."
+label = "Fájl megjelölése PDF/UA-{{part}}-nek megfelelőként"
+
 [checkAccessibility.error]
+conformanceClaim = "A PDF/UA-nyilatkozatot nem sikerült menteni."
 download = "Az akadálymentességi jelentést nem sikerült létrehozni. Próbálja újra."
 fileTitle = "Ezt a fájlt nem sikerült ellenőrizni"
 partial = "Néhány fájlt nem sikerült ellenőrizni."
+unreachable = "A szerver nem válaszolt. Ellenőrizze, hogy fut-e, majd próbálja meg újra."
 
 [checkAccessibility.facts]
 declares = "PDF/UA-t deklarál"
@@ -3312,6 +3514,31 @@ title = "A fájl metaadatai között szerepel a cím."
 [checkAccessibility.figures]
 summary_one = "{{count}} képhez szükséges leírás ({{pages}}. oldal)"
 summary_other = "{{count}} képhez szükséges leírás (oldalak {{pages}})"
+
+[checkAccessibility.fix]
+annotation = "Megjegyzések leírása"
+annotationOnPage = "Megjegyzés leírása a(z) {{page}}. oldalon"
+documentTitle = "Cím javítása"
+documentTitleDone = "Cím javítva"
+formField = "Űrlapmezők címkézése"
+formFieldOnPage = "Űrlapmező címkézése a(z) {{page}}. oldalon"
+heading = "Címsorok javítása"
+headingOnPage = "Címsor javítása a(z) {{page}}. oldalon"
+hide = "Címkéző eszköz elrejtése"
+image = "Képek leírása"
+imageOnPage = "Kép leírása a(z) {{page}}. oldalon"
+link = "Hivatkozások címkézése"
+linkOnPage = "Hivatkozás címkézése a(z) {{page}}. oldalon"
+markedTagged = "Dokumentum megjelölése címkézettként"
+markedTaggedDone = "Címkézettként megjelölve"
+markedTaggedUntagged = "Néhány tartalom még nincs címkézve. Miután a dokumentum meg van jelölve, az olvasóprogramok kihagyhatják azt."
+show = "Címkéző eszköz megjelenítése"
+tabOrder = "A tabulátorsorrend kövesse a címkéket"
+tabOrderDone = "A tabulátorsorrend a címkéket követi"
+tagEverything = "Automatikus címkézés"
+tagging = "Címkézés... {{percent}}%"
+untagged = "Tartalom címkézése"
+untaggedOnPage = "Tartalom címkézése a(z) {{page}}. oldalon"
 
 [checkAccessibility.issue]
 appliesTo = "Érintett"
@@ -3337,6 +3564,10 @@ inProgress = "Folyamatban"
 markAllDone = "Mind megjelölése késznek"
 tip = "Csak ember által eldönthető dolgok, például az olvasási sorrend, vagy hogy a képleírások értelmesek-e. Pipálja ki mindet ellenőrzés után; a pipák bekerülnek a letöltött jelentésbe."
 title = "Kézi ellenőrzések"
+
+[checkAccessibility.markedTagged]
+hint = "A fájlban rögzíti, hogy a címkék teljesek. Az ezt észlelő képernyőolvasók kizárólag a címkéket olvassák, ezért csak akkor jelölje be, ha minden címkézve van."
+label = "Dokumentum megjelölése címkézettként"
 
 [checkAccessibility.objects]
 annotation = "Egy annotáció"
@@ -3465,19 +3696,11 @@ checking = "{{current}} / {{total}} ellenőrzése…"
 complete = "Ellenőrzés kész"
 
 [checkAccessibility.steps]
-results = "Eredmények"
 standard = "Szabvány"
 
-[checkAccessibility.tooltip.header]
-title = "Melyik szabvány ellenőrzése"
-
-[checkAccessibility.tooltip.ua1]
-text = "A PDF/UA első verziója, 2012-ben jelent meg ISO 14289-1-ként, PDF 1.7 fájlokhoz."
-title = "PDF/UA-1"
-
-[checkAccessibility.tooltip.ua2]
-text = "Az újabb verzió, 2024-ben jelent meg ISO 14289-2-ként, PDF 2.0 fájlokhoz. Egy PDF 1.7 fájl elleneőrzésekor elbukja azokat a szabályokat, amelyek csak PDF 2.0-ra vonatkoznak."
-title = "PDF/UA-2"
+[checkAccessibility.title]
+label = "Cím"
+locked = "Ennek a dokumentumnak a címe itt nem módosítható."
 
 [checkAccessibility.where]
 annotation = "{{n}}. annotáció"
@@ -3868,6 +4091,7 @@ title = "Szín kiválasztása"
 transparent = "Átlátszó"
 
 [common]
+aboutField = "A(z) {{field}} névjegye"
 actions = "Műveletek"
 back = "Vissza"
 cancel = "Mégse"
@@ -4056,14 +4280,14 @@ label = "Szürkeárnyalatok alkalmazása tömörítéshez"
 label = "PDF linearizálása a gyors webes megjelenítéshez"
 
 [compress.lineArt]
-description = "ImageMagick használata az oldalak nagy kontrasztú fekete-fehérré alakításához a maximális méretcsökkentés érdekében."
+description = "A képeket nagy kontrasztú fekete-fehérre csökkenti a maximális méretcsökkentés érdekében."
 detailLevel = "Részletesség"
 edgeEmphasis = "Élkiemelés"
 edgeHigh = "Erős"
 edgeLow = "Enyhe"
 edgeMedium = "Kiegyensúlyozott"
 label = "Képek átalakítása vonalrajzzá"
-unavailable = "Az ImageMagick nincs telepítve vagy engedélyezve ezen a szerveren"
+unavailable = "A vonalas grafika átalakítása nem érhető el ezen a kiszolgálón"
 
 [compress.method]
 filesize = "Fájlméret"
@@ -4094,7 +4318,7 @@ title = "Szürkeárnyalatos"
 title = "Tömörítési beállítások áttekintése"
 
 [compress.tooltip.lineArt]
-text = "Az oldalak átalakítása nagy kontrasztú fekete-fehérré az ImageMagick segítségével. A Részletességgel szabályozhatja, mennyi tartalom váljon feketévé, az Élkiemeléssel pedig, mennyire agresszíven történjen az élek felismerése."
+text = "A képeket nagy kontrasztú fekete-fehérré alakítja. A részletességi szinttel szabályozhatja, mennyi tartalom válik feketévé, az élkiemeléssel pedig, mennyire agresszívan érzékeli az éleket."
 title = "Vonalrajz"
 
 [compress.tooltip.qualityAdjustment]
@@ -4206,7 +4430,9 @@ title = "API-kulcsok frissítése"
 warning = "⚠️ Figyelmeztetés: Ez a művelet új API-kulcsokat hoz létre, és a korábbi kulcsokat érvényteleníti."
 
 [config.mcp]
+apiKeyModeNotice = "Ez a szerver API-kulcs módot használ. Azok a kliensek, amelyek tudnak fejlécet küldeni – Claude Desktop, Claude Code, VS Code – működnek az alábbi kódrészletekkel. A ChatGPT és a claude.ai csatlakozó csak az OAuth-ot támogatja, ezért egy rendszergazdának az MCP hitelesítési módot „beépített”-re kell állítania számukra."
 description = "A Model Context Protocol (MCP) lehetővé teszi, hogy az olyan AI asszisztensek, mint a Claude, közvetlenül használják a Stirling PDF eszközeit. Csatlakoztasson egyszer egy klienst, és az asszisztense az Ön nevében konvertálhat, szerkeszthet, biztosíthat és feldolgozhat dokumentumokat."
+disabled = "Az MCP szerver ki van kapcsolva ezen a példányon. Egy rendszergazda a Beállítások > Integrációk alatt engedélyezheti."
 guestInfo = "A vendégfelhasználók nem csatlakoztathatnak MCP klienseket. Hozzon létre fiókot az MCP szerver használatához, és engedje, hogy AI asszisztense az Ön nevében futtassa a Stirling PDF eszközeit."
 navLabel = "MCP szerver"
 tip = "Every action your assistant runs is performed as your account and counts towards your usage, just like using Stirling PDF directly."
@@ -4221,11 +4447,26 @@ tooltip = "{{label}} másolása"
 tooltipCopied = "{{label}} másolva"
 
 [config.mcp.endpoint]
+connectorHint = "A ChatGPT-ben vagy a claude.ai-on adjon hozzá egy egyéni csatlakozót ezzel az URL-lel. A Stirling-fiókjával jelentkezik be és jóváhagyja a hozzáférést."
 label = "Az Ön MCP végpontja"
+
+[config.mcp.grants]
+empty = "Még nincsenek csatlakoztatott alkalmazások. Miután jóváhagy egyet, itt megjelenik, és bármikor visszavonhatja."
+lastUsed = "Utoljára használva: {{when}}"
+loadFailed = "Nem sikerült betölteni a csatlakoztatott alkalmazásokat."
+loading = "Csatlakoztatott alkalmazások betöltése..."
+neverUsed = "Még nem használt"
+revoke = "Visszavonás"
+revokeConfirm = "{{app}} elveszíti a hozzáférést a Stirling PDF fiókjához, és az újbóli csatlakozáshoz ismét a jóváhagyását kell kérnie."
+revokeFailed = "Nem sikerült visszavonni ezt az alkalmazást. Próbálja újra."
+revokeTitle = "Visszavonja ezt az alkalmazást?"
+revoking = "Visszavonás..."
+title = "Csatlakoztatott alkalmazások"
 
 [config.mcp.setup]
 addTo = "Hozzáadás ehhez:"
 hint = "Válassza ki a kliensét, illessze be a részletet a megadott fájlba, majd indítsa újra. Az első használatkor Stirling fiókjával jelentkezik be – nincs másolandó kulcs."
+hintApiKey = "Hozzon létre egy API-kulcsot az API Keys alatt, illessze be a kódrészletet a megadott fájlba, cserélje le a YOUR_API_KEY értéket, majd indítsa újra a klienst."
 title = "AI asszisztens csatlakoztatása"
 
 [config.overview]
@@ -4347,15 +4588,14 @@ imageOptions = "Képbeállítások"
 includeAllRecipients = "CC és BCC címzettek feltüntetése a fejlécben"
 includeAttachments = "E-mail mellékletek csatolása"
 maintainAspectRatio = "Képarány megtartása"
-maxAttachmentSize = "Maximális mellékméret (MB)"
+maxAttachmentSize = "Melléklet maximális mérete"
 multiple = "Több"
-optimizeForEbook = "PDF optimalizálása e-könyv olvasókhoz (Ghostscript használatával)"
+noTablesFound = "Nem találhatók táblázatok itt: {{files}}"
+noTablesFoundHint = "Próbálja ki a Megengedő táblázatfelismerést, vagy futtassa előbb az OCR-t, ha az oldalak be vannak szkennelve."
+nothingToConvert = "Nincs mit konvertálni itt: {{files}}"
+optimizeForEbook = "PDF optimalizálása e-book olvasókhoz"
+optimizeForEbookInfo = "Ghostscriptet használ a fájlméret csökkentésére és az e-könyv-olvasókon való megjelenítés javítására."
 output = "Kimenet"
-outputFormat = "Kimeneti formátum"
-pdfaAccessibleFormat = "{{format}} (akadálymentes)"
-pdfaDigitalSignatureWarning = "A PDF digitális aláírást tartalmaz. Ez a következő lépésben eltávolításra kerül."
-pdfaNote = "A PDF/A-1b kompatibilisebb, a PDF/A-2b több funkciót támogat, a PDF/A-3b pedig beágyazott fájlokat is támogat."
-pdfaOptions = "PDF/A beállítások"
 pdfOptions = "PDF beállítások"
 pdfToCbr = "PDF → CBR"
 pdfToCbz = "PDF → CBZ"
@@ -4369,7 +4609,7 @@ pdfUaFigureLabel = "{{page}}. oldal {{kind}}"
 pdfUaFigurePlaceholder = "Mit mond el ez a kép az olvasónak"
 pdfUaFindImages = "Leírást igénylő képek keresése"
 pdfUaLanguage = "Dokumentum nyelve"
-pdfUaLanguageHelp = "Egy BCP-47 tag, például en-GB. Csak akkor használatos, ha a dokumentum még nem deklarálja a saját nyelvét."
+pdfUaLanguageHelp = "BCP-47 címke, például en-US. Csak akkor használjuk, ha a dokumentum még nem adja meg a saját nyelvét."
 pdfUaNoImagesNeedingText = "Egyetlen képből sem hiányzik leírás."
 pdfUaOptions = "PDF/UA beállítások"
 pdfUaOverrideLanguage = "A dokumentum saját nyelvének cseréje"
@@ -4383,8 +4623,6 @@ settings = "Beállítások"
 signInToUse = "Jelentkezz be a használathoz"
 single = "Egyetlen"
 sourceFormatPlaceholder = "Forrásformátum"
-strictMode = "Szigorú mód"
-strictModeDesc = "Hiba, ha a konverzió nem tökéletes (VeraPDF ellenőrzést használ)"
 svgPdfOptions = "SVG PDF-be beállítások"
 svgToPdf = "SVG → PDF"
 svgVectorNote = "Az SVG fájlok vektorgrafikaként kerülnek renderelésre, így bármilyen felbontáson éles kimenetet adnak. Az SVG méretei határozzák meg a PDF-oldal méretét."
@@ -4394,11 +4632,13 @@ title = "Konvertálás"
 webOptions = "Web to PDF beállítások"
 zoomLevel = "Nagyítási szint"
 
+[convert.csvOptions]
+singleFile = "Minden táblázat egy fájlban"
+singleFileDesc = "Minden táblázat kerüljön egy CSV-be, a táblázatok között üres sorral. Kikapcsolva minden táblázat saját CSV fájlt kap, több fájl esetén ZIP-be csomagolva."
+
 [convert.ebookOptions]
 includePageNumbers = "Oldalszámok hozzáadása"
-includePageNumbersDesc = "Oldalszámok hozzáadása a létrehozott PDF-hez"
 includeTableOfContents = "Tartalomjegyzék hozzáadása"
-includeTableOfContentsDesc = "Létrehozott tartalomjegyzék hozzáadása a kész PDF-hez"
 optimizeForEbookPdf = "Optimalizálás e-könyv olvasókhoz"
 optimizeForEbookPdfDesc = "A PDF optimalizálása e-könyv olvasáshoz (kisebb fájlméret, jobb megjelenítés e-ink eszközökön)"
 
@@ -4407,7 +4647,6 @@ detectChapters = "Fejezetek felismerése"
 detectChaptersDesc = "A fejezeteknek tűnő címsorok felismerése és EPUB oldaltörések beszúrása"
 kindleEink = "Kindle e-Ink (szöveghez optimalizált)"
 outputFormat = "Kimeneti formátum"
-outputFormatDesc = "Válassza ki az e-könyv kimeneti formátumát"
 tabletPhone = "Tablet/Telefon (képekkel)"
 targetDevice = "Cél eszköz"
 targetDeviceDesc = "A felhasználói eszközhöz optimalizált kimeneti profil kiválasztása"
@@ -4429,6 +4668,13 @@ web = "Web"
 any = "Bármely"
 images = "Képek"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Kiegyensúlyozott (ajánlott)"
+detection = "Táblázatfelismerés"
+detectionDesc = "Mennyire kell egy rácsnak egyértelműen táblázatnak látszania ahhoz, hogy táblázatnak számítson. A Szigorú több oldalfejlécet, levélfejlécet és diagramcímkét hagy ki; a Megengedő több kis táblázatot talál meg, de ezekből az elemekből is többet."
+lenient = "Megengedő: a legtöbb táblázatot találja meg"
+strict = "Szigorú: a legkevesebb téves táblázat"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Elfogadom"
@@ -4469,8 +4715,24 @@ description = "Ezek a cookie-k elengedhetetlenek a webhely megfelelő működés
 posthog = "PostHog Analytics"
 scarf = "Scarf Pixel"
 
+[createPdf]
+blank = "Üres oldal"
+blankDesc = "Kezdje az írást egy üres oldalon"
+button = "PDF létrehozása"
+convertFailed = "Ezt a fájlt nem sikerült PDF-be konvertálni."
+convertFailedTitle = "{{name}} konvertálása nem sikerült"
+converting = "Konvertálás..."
+creating = "Létrehozás..."
+failed = "Nem sikerült létrehozni a PDF-et"
+newPdf = "Új PDF létrehozása"
+openFailed = "Az új PDF-et nem sikerült megnyitni."
+source = "Másik fájlból"
+sourceDesc = "Word, Excel, képek és egyebek konvertálása"
+sourceFilter = "Dokumentumok és képek"
+
 [createPortfolio]
 coverTitle = "Borítólap címe"
+coverTitleInfo = "A borítóoldal címsora, amelyre a portfóliót nem támogató olvasók nyitnak."
 coverTitlePlaceholder = "PDF portfólió"
 description = "Minden kiválasztott fájl teljes egészében megmarad az új PDF-ben, típustól függetlenül. Azok az olvasók, amelyek nem támogatják a portfóliókat, borítólapot jelenítenek meg a csatolt fájlokkal."
 goToFileEditor = "Ugrás a fájlszerkesztőhöz"
@@ -4488,6 +4750,9 @@ title = "Mit csinál"
 
 [createPortfolio.tooltip.header]
 title = "A PDF portfóliókról"
+
+[createPortfolio.tooltip.olderReaders]
+title = "Régebbi olvasóprogramok"
 
 [crop]
 autoCrop = "Üres terület automatikus levágása"
@@ -4674,12 +4939,13 @@ clipboardUnavailable = "A vágólap-hozzáférés nem érhető el ebben a böng�
 export = "Könyvjelzők exportálása"
 exportClipboard = "JSON másolása a vágólapra"
 exportJson = "JSON letöltése"
+exportMenu = "Exportálás"
 importClipboard = "JSON beillesztése a vágólapról"
 importJson = "JSON importálása"
+importMenu = "Importálás"
 loadFromPdf = "Betöltés a kiválasztott PDF-ből"
 noFile = "Válasszon egy PDF-et a meglévő könyvjelzők kinyeréséhez."
 selectedFile = "Betöltve innen: {{file}}"
-source = "Könyvjelzők betöltése"
 
 [editTableOfContents.editor]
 addTopLevel = "Felső szintű könyvjelző hozzáadása"
@@ -4736,9 +5002,12 @@ subtitle = "Töltse le a feldolgozott fájlt, vagy vonja vissza a műveletet len
 title = "Frissített PDF könyvjelzőkkel"
 
 [editTableOfContents.settings]
-replaceExisting = "Meglévő könyvjelzők cseréje (kikapcsolva hozzáfűz)"
-replaceExistingHint = "Kikapcsolva az új vázlat a meglévő könyvjelzők után kerül hozzáfűzésre."
+replaceExisting = "Meglévő könyvjelzők cseréje"
+replaceExistingHint = "Ha nincs bejelölve, az új vázlat a jelenlegi könyvjelzők után lesz hozzáfűzve."
 title = "Könyvjelzők és vázlat"
+
+[editTableOfContents.tooltip.header]
+title = "A könyvjelzőkről"
 
 [editTableOfContents.workbench]
 changeFile = "PDF cseréje"
@@ -4753,7 +5022,6 @@ title = "Nyissa meg az eszközt a szerkesztéshez"
 [encryptedPdfUnlock]
 actionIgnored = "{{action}} korlátozása figyelmen kívül hagyva"
 actionUnlocked = "{{action}} feloldva erre a munkamenetre"
-advanced = "Speciális"
 allowed = "Engedélyezett"
 annotations = "Annotációk"
 authoriseAction = "Ez a PDF engedélyt igényel a(z) {{action}} használatához."
@@ -4801,7 +5069,6 @@ restricted = "Korlátozott"
 restrictedActions = "korlátozott műveletek"
 restrictedOperation = "Ehhez a művelethez a jogosultsági jelszó szükséges."
 retainOwnerVerification = "Ellenőrizze a jogosultsági jelszót, hogy változatlanul megtartsa a megnyitási jelszó eltávolítása közben. Ezzel nem távolítja el."
-saveProtection = "Védelem mentése"
 securityChangeFailed = "Nem sikerült módosítani a védelmet. Ellenőrizze a jogosultsági jelszót és az új biztonsági beállításokat."
 sessionDetails = "Megnyitva erre a munkamenetre. A PDF védett marad."
 sessionDetailsLabel = "A munkamenetre szóló feloldásról"
@@ -4811,22 +5078,22 @@ sessionSuccessBodyWithName = "Védelem megtartva ennél: {{fileName}}."
 sessionSuccessTitle = "PDF megnyitva"
 sessionTitle = "PDF megnyitása"
 signedReadOnly = "Ez az aláírt PDF megtekinthető, de itt nem szerkeszthető."
-title = "Jelszó eltávolítása a folytatáshoz"
+title = "Adja meg a PDF jelszavát"
 toolUnavailable = "Ez az eszköz nem támogatja a titkosított PDF-eket. Előbb távolítsa el a jelszót."
 toolUnavailableDetails = "Miért nem érhető el a(z) {{name}}"
-unlock = "Feloldás és folytatás"
+unlock = "Feloldás"
 unlockAll = "Alkalmazza mindegyikre ({{count}})"
 unlockAllPartialFail = "Helytelen jelszó ehhez: {{names}}"
 unlockAllSuccess_one = "{{count}} fájl feloldva."
 unlockAllSuccess_other = "{{count}} fájl feloldva."
 unlockedForSession = "Feloldva erre a munkamenetre a jogosultsági jelszóval."
-unlockPrompt = "Feloldás a folytatáshoz"
+unlockPrompt = "Nyissa meg a PDF-et a folytatáshoz"
 unprotectedCopyConsequence = "A másolatnak nem lesznek jelszavai vagy korlátozásai. Az eredeti védett marad."
 unsupportedTool = "Ez az eszköz még nem tudja megőrizni ennek a PDF-nek a védelmét."
 verifiedForSession = "Ellenőrizve erre a munkamenetre"
 verifyPermissions = "Engedélyek ellenőrzése erre a munkamenetre"
 viewerLocked = "Ez a PDF jelszóval védett"
-viewerUnlock = "Feloldás"
+viewerUnlock = "PDF megnyitása"
 
 [encryptedPdfUnlock.password]
 label = "PDF-jelszó"
@@ -4871,9 +5138,8 @@ title = "Valami hiba történt"
 tryAgain = "Próbálja újra"
 
 [extractImages]
-allowDuplicates = "Ismétlődő képek mentése"
-selectText = "Válassza ki a kinyert képek konvertálási formátumát"
-submit = "Kinyerés"
+selectText = "Képformátum"
+submit = "Képek kinyerése"
 tags = "kép,fotó,mentés,archívum,tömörítés,kinyerés,gyűjtés"
 title = "Képek kinyerése"
 
@@ -4927,12 +5193,15 @@ closeFile = "Fájl bezárása"
 
 [fileEditor]
 closedFile = "{{name}} bezárva"
+filesAdded_one = "Hozzáadva {{count}} fájl"
+filesAdded_other = "Hozzáadva {{count}} fájl"
 filesReordered_one = "Fájl átrendezve"
 filesReordered_other = "{{count}} fájl átrendezve"
 loadedFromStorage_one = "{{count}} fájl betöltve a tárhelyről"
 loadedFromStorage_other = "{{count}} fájl betöltve a tárhelyről"
 loadFromStorageFailed = "Nem sikerült néhány fájlt betölteni a tárhelyről"
 pinnedFile = "{{name}} rögzítve"
+processFilesFailed = "A fájlok feldolgozása nem sikerült"
 savedAndClosed = "{{name}} mentve és bezárva"
 saveFailed = "A mentés sikertelen"
 unpinnedFile = "{{name}} rögzítése feloldva"
@@ -5019,11 +5288,20 @@ locked = "Zárolva"
 previewOf = "{{name}} előnézete"
 
 [files]
+addAtLeast = "Adjon hozzá legalább {{count}} fájlt"
 addFiles = "Fájlok hozzáadása"
 created = "Létrehozva"
 notIncludedInToolRun = "Nem szerepel ebben az eszközfuttatásban"
 size = "Fájlméret"
 title = "Fájlok"
+
+[files.source]
+computer = "Számítógép"
+fromComputer = "Számítógépről"
+fromLibrary = "Könyvtárból"
+fromPhone = "Telefonról"
+library = "Könyvtár"
+phone = "Telefon"
 
 [fileSelectorPicker]
 empty = "Nincsenek elérhető fájlok"
@@ -5050,13 +5328,13 @@ addFiles = "Fájlok hozzáadása"
 addingFiles = "Fájlok hozzáadása…"
 collapse = "Oldalsáv összecsukása"
 customizeGroups = "Csoportok testreszabása"
-dataLostBody = "Ez a böngésző elvesztette ennek a fájlnak a tartalmát. Töltse fel újra, hogy tovább dolgozhasson vele."
+dataLostBody = "Nem található a fájl tartalma. Adja hozzá újra a további munkához."
 dataLostTitle = "A fájladatok nem érhetők el"
 downloadFailed = "A letöltés sikertelen"
 dropHint = "A kezdéshez nyisson meg fájlokat"
 duplicateFailed = "Nem sikerült duplikálni a fájlt"
 expand = "Oldalsáv kinyitása"
-googleDrive = "Google Drive"
+googleDrive = "Megnyitás Google Drive-ból"
 library = "PDF-könyvtár"
 myFiles = "Fájlkönyvtár"
 noFiles = "Még nincsenek fájlok"
@@ -5086,7 +5364,7 @@ title = "Törli a legutóbbiakat?"
 [fileSidebar.fileItem]
 closeViewer = "Megjelenítő bezárása"
 dataLost = "Adatvesztés"
-dataLostTooltip = "Ez a böngésző elvesztette ennek a fájlnak a tartalmát. Töltse fel újra, hogy tovább dolgozhasson vele."
+dataLostTooltip = "Nem található a fájl tartalma. Adja hozzá újra a további munkához."
 delete = "Törlés"
 duplicate = "Duplikálás"
 moreActions = "További műveletek"
@@ -5104,6 +5382,7 @@ subtitle = "Kategóriák megjelenítése vagy elrejtése a fájl oldalsávban."
 title = "Oldalsáv kategóriái"
 
 [fileSidebar.rename]
+action = "A(z) {{name}} átnevezése"
 cancel = "Mégse"
 error = "Nem sikerült átnevezni a fájlt."
 illegalCharacters = "A fájlnév nem tartalmazhatja ezeket: \\ / : * ? \" < > |"
@@ -5525,7 +5804,7 @@ welcomeMessage = "Biztonsági okokból az első bejelentkezéskor meg kell vált
 welcomeTitle = "Üdvözöljük!"
 
 [flatten]
-submit = "Lapítás"
+submit = "PDF lapítása"
 tags = "egyszerűsítés,eltávolítás,interaktív,lapítás,űrlap lapítása,űrlapmezők eltávolítása,statikussá tétel,űrlap véglegesítése,űrlap zárolása,szerkesztés letiltása,konvertálás képpé,nem szerkeszthető"
 title = "Lapítás"
 
@@ -5533,15 +5812,15 @@ title = "Lapítás"
 failed = "Hiba történt a PDF lapítása közben."
 
 [flatten.options]
-stepTitle = "Lapítási beállítások"
+stepTitle = "Beállítások"
 
 [flatten.options.flattenOnlyForms]
 desc = "Csak az űrlapmezők lapítása, a többi interaktív elem változatlanul marad"
 label = "Csak űrlapok lapítása"
 
 [flatten.renderDpi]
-help = "Hagyja üresen a rendszer alapértékének használatához. A magasabb DPI élesebb kimenetet ad, de növeli a feldolgozási időt és a fájlméretet."
-label = "Renderelési DPI (nem kötelező, ajánlott 150 DPI)"
+help = "Opcionális. Hagyja üresen a rendszer alapértékéhez; 150 DPI javasolt. A nagyobb DPI élesebb kimenetet ad, de növeli a feldolgozási időt és a fájlméretet."
+label = "Renderelési DPI"
 placeholder = "pl. 150"
 
 [flatten.results]
@@ -5571,85 +5850,83 @@ discord = "Discord"
 issues = "GitHub"
 
 [formFill]
-allSaved = "Minden mentve"
 analyzingFields = "Űrlapmezők elemzése..."
-applyFailed = "Nem sikerült alkalmazni a módosításokat"
-extractCsvError = "CSV kinyerése sikertelen"
-extractXlsxError = "XLSX kinyerése sikertelen"
-filled = "kitöltve"
+applyFailed = "Nem sikerült menteni a módosításokat"
+buttonHint = "{{label}} ({{action}})"
+buttonScript = "Futtat egy szkriptet"
+buttonSubmit = "Űrlap beküldése"
+buttonSubmitTo = "Beküldés ide: {{url}}"
+exportData = "Űrlapadatok exportálása"
+extractCsvError = "Nem sikerült a CSV exportálása"
+extractXlsxError = "Nem sikerült az XLSX exportálása"
+fieldCount_one = "{{count}} mező"
+fieldCount_other = "{{count}} mező"
+fieldRequiredError = "Ez a mező kötelező."
+fileTooLarge = "A fájl túl nagy. Próbálja először csökkenteni a PDF méretét."
 flattenAfterFilling = "Kitöltés után lapítás"
 goToPage = "Ugrás erre az oldalra"
+moreActions = "További műveletek"
 noFields = "Nem találhatók kitölthető űrlapmezők ebben a PDF-ben."
-page = "Oldal"
-placeholderEnter = "Adja meg"
-placeholderSelect = "Válasszon"
-requiredAbbreviation = "kötelező"
+pageLabel = "{{page}}. oldal"
+progress = "{{filled}} / {{total}} kitöltve"
 requiredFieldsError = "Kérjük, töltse ki az összes kötelező mezőt"
+requiredLeft_one = "Még {{count}} kötelező mező"
+requiredLeft_other = "Még {{count}} kötelező mező"
 rescanFields = "Mezők újraolvasása"
-rescanFormFields = "Űrlapmezők újraolvasása"
 save = "Mentés"
-saveShortcut = "Ctrl+S a mentéshez"
-saving = "Mentés..."
-selectOptionPlaceholder = "— válasszon —"
+selectOptionPlaceholder = "Válasszon..."
 skippedEdits_one = "1 módosítást nem sikerült alkalmazni:"
 skippedEdits_other = "{{count}} módosítást nem sikerült alkalmazni:"
 skippedEditsTruncated = "További {{count}} nincs felsorolva."
-unsavedChanges = "Nem mentett módosítások"
 
 [formFill.create]
-empty = "Még nincs megrajzolt mező."
 goToField = "Ugrás erre a mezőre"
-hint = "Válasszon mezőtípust, majd rajzolja meg az oldalon."
-placing = "Rajzoljon egy {{type}} mezőt az oldalon. A leállításhoz nyomja meg az Esc billentyűt."
+placing = "Rajzoljon egy {{type}} mezőt az oldalra."
 preview = "Tartsa lenyomva az előnézethez"
 previewHelp = "Tartsa lenyomva, hogy szerkesztési körvonalak nélkül lássa, hogyan fognak kinézni a mezők a hozzáadás után."
 removeField = "Mező eltávolítása"
+stop = "Leállítás"
 
 [formFill.editor]
 action = "Gombművelet"
-actionHelp = "Mit tegyen a gomb kattintáskor."
 actionNone = "Nincs"
 actionPrint = "Nyomtatás"
 actionReset = "Űrlap visszaállítása"
 actionSubmit = "Küldés URL-re"
 actionUri = "URL megnyitása"
 actionUrl = "URL"
-actionUrlHelp = "Az a cím, amelyet a gomb megnyit, vagy amelyre elküld."
 addOption = "Opció hozzáadása"
+auto = "Automatikus"
 caption = "Gombfelirat"
-captionHelp = "A gomb felületén megjelenő szöveg."
 defaultValue = "Alapértelmezett érték"
-defaultValueHelp = "Amit a mező tartalmaz, mielőtt bárki kitölti. Üres mezőhöz hagyja üresen."
 fontSize = "Betűméret"
-fontSizeHelp = "A mezőn belüli szöveg mérete. Hagyja üresen, hogy az olvasóprogram igazítsa a méretet."
 label = "Címke"
-labelHelp = "Az űrlapot kitöltő számára megjelenő szöveg. Hagyja üresen, hogy a mező neve legyen használva."
-maxLength = "Maximális hossz (comb)"
+maxLength = "Maximális hossz"
 maxLengthHelp = "Korlátozza a beírható karakterek számát, egyenletesen elosztott mezőkként megjelenítve."
+moreOptions = "További beállítások"
 multiline = "Többsoros"
 multilineHelp = "Több sornyi szöveget engedélyez, és a mező szélénél sort tör."
 multiSelect = "Többszörös kiválasztás engedélyezése"
-multiSelectHelp = "Egyszerre több opció kiválasztását teszi lehetővé."
 name = "Mező neve"
-nameHelp = "A mező belső neve. Adatok exportálásakor vagy az űrlap másik rendszerből történő kitöltésekor használatos, ezért legyen egyedi és szóközmentes."
+nameHelp = "Az exportált adatokban azonosítja a mezőt. Egyedinek kell lennie."
+noLimit = "Nincs korlát"
 optionGap = "Opciók térköze"
-optionGapHelp = "A gombok közötti távolság pontban. Hagyja üresen, hogy egyenletesen legyenek elosztva a dobozban."
+optionGapHelp = "Gombok közötti távolság."
 optionPlaceholder = "{{n}}. opció"
 options = "Opciók"
 optionsEmpty = "Adjon hozzá legalább egy opciót."
-optionsHelp = "A listában felkínált választási lehetőségek. Mindegyik a beírt formában tárolódik, ezért legyenek rövidek és jól megkülönböztethetők."
 optionSize = "Opció mérete"
-optionSizeHelp = "Az egyes gombok szélessége és magassága pontban. Hagyja üresen, hogy illeszkedjenek a megrajzolt dobozhoz."
+optionSizeHelp = "Az egyes gombok szélessége és magassága."
+pointsUnit = "pt"
 readOnly = "Csak olvasható"
 readOnlyHelp = "Megjelenít egy értéket, de megakadályozza a szerkesztését."
 removeOption = "Opció eltávolítása"
 required = "Kötelező"
 requiredHelp = "Az űrlap nem küldhető el, amíg ez a mező nincs kitöltve."
-signatureNote = "Csak helykitöltő - itt nem ír alá. Azt jelöli, hová tartozik az aláírás, hogy egy PDF aláíró (Adobe Acrobat, aláírási szolgáltatás stb.) ide helyezze az aláírást a dokumentum aláírásakor."
+signatureNote = "Ez egy helyőrzőt ad hozzá az aláírás helyének megjelöléséhez."
 tooltip = "Tooltip"
 tooltipHelp = "A PDF olvasóban akkor megjelenő tipp, amikor valaki a mező fölé viszi az egérmutatót."
 type = "Típus"
-typeHelp = "Milyen típusú ez a mező. A módosítása újraépíti a mezőt, ezért az aktuális értéke nem kerül átvitelre."
 
 [formFill.fieldTypes]
 button = "Gomb"
@@ -5657,7 +5934,6 @@ checkbox = "Jelölőnégyzet"
 combobox = "Legördülő lista"
 listbox = "Listamező"
 radio = "Rádiógomb"
-radioGroup = "Rádiógombcsoport"
 signature = "Aláírás"
 text = "Szöveg"
 
@@ -5668,19 +5944,18 @@ label = "Űrlapszerkesztő mód"
 modify = "Módosítás"
 
 [formFill.modify]
-commit = "{{count}} módosítás mentése"
+commit_one = "{{count}} módosítás mentése"
+commit_other = "{{count}} módosítás mentése"
+commit_zero = "Módosítások mentése"
 delete = "Törlés"
 empty = "Ebben a PDF-ben még nincsenek űrlapmezők."
+geometry = "Pozíció és méret"
 groupSizeHint = "Opció méretének használata"
-hint = "Válasszon ki egy mezőt a tulajdonságainak szerkesztéséhez, húzza az oldalon, vagy törölje."
+height = "Magasság"
 restore = "Visszaállítás"
-
-[formFill.sidebar]
-close = "Oldalsáv bezárása"
-empty = "Nem találhatók űrlapmezők ebben a PDF-ben"
-loading = "Űrlapmezők betöltése..."
-pageNumber = "{{page}}. oldal"
-title = "Űrlapmezők"
+width = "Szélesség"
+x = "X pozíció"
+y = "Y pozíció"
 
 [getPdfInfo]
 downloadJson = "JSON letöltése"
@@ -5875,7 +6150,7 @@ title = "Kép hozzáadása"
 
 [home.addPageNumbers]
 desc = "Oldalszámok hozzáadása a dokumentumhoz meghatározott helyen"
-tags = "szám,oldalszámozás,darabszám,oldalszámok hozzáadása,oldalszámozás,oldalszámok,lábléc,fejléc,oldalak számozása,sorrendi,oldalszámozó eszköz"
+tags = "szám,lapozás,számláló,oldalszámok hozzáadása,oldalszámozás,oldalszámok,lábléc,fejléc,oldalak száma,sorrendi,oldalszámozó eszköz,Bates,Bates-számozás,Bates-bélyegző"
 title = "Oldalszámozás hozzáadása"
 
 [home.addPassword]
@@ -5903,6 +6178,11 @@ desc = "Kiemelés, rajzolás, jegyzetek és alakzatok hozzáadása a megjelenít
 tags = "jegyzetelés,kiemelés,rajzolás,jelölés,megjegyzés,jegyzetek,ellenőrzés,korrektúra,visszajelzés,jelölő eszközök,öntapadós jegyzetek,alakzatok,nyilak,szövegdoboz,szabadkézi"
 title = "Jegyzetelés"
 
+[home.archivePdf]
+desc = "PDF-ek konvertálása a PDF/A archiválási szabványra a hosszú távú megőrzéshez"
+tags = "pdf/a,pdfa,archív,archiválás,hosszú távú,megőrzés,iratok,megőrzési idő,iso 19005,megfelelőség,szabvány"
+title = "Archiválásra előkészítés (PDF/A)"
+
 [home.autoFormDetection]
 desc = "Űrlapmezők automatikus felismerése AI segítségével, és a PDF kitölthetővé tétele."
 tags = "űrlap,felismerés,kitölthető,acroform,automatikus felismerés,ai,mezők,kitölthetővé tétel,űrlapfelismerés"
@@ -5917,7 +6197,7 @@ title = "Automatizálás"
 [home.autoRename]
 desc = "Automatikusan átnevezi a PDF fájlt az észlelt fejléc alapján"
 tags = "automatikus felismerés,fejlécalapú,rendezés,újracímezés,automatikus átnevezés,automatikus átnevezés,intelligens átnevezés,átnevezés tartalom alapján,fájlnév,fájlelnevezés,cím felismerése"
-title = "PDF fájl automatikus átnevezése"
+title = "Fájl automatikus átnevezése"
 
 [home.autoRotate]
 desc = "Az egyes oldalak tájolásának felismerése és automatikus függőlegesre forgatása."
@@ -5953,9 +6233,9 @@ tags = "engedélyek,korlátozások,jogok,hozzáférés-vezérlés,engedélyezés
 title = "Jogosultságok módosítása"
 
 [home.checkAccessibility]
-desc = "Pontozza a PDF-et a PDF/UA szerint, és lássa, mi akadályozza a képernyőolvasókat, anélkül hogy módosítaná"
+desc = "Ellenőrizze a PDF-et PDF/UA szerint, majd címkézze és írja le, amit a képernyőolvasók nem érzékelnek"
 tags = "accessibility,a11y,PDF/UA,screen reader,WCAG,Section 508,veraPDF,tagged PDF,alt text,accessibility checker,accessibility report,compliance,UA"
-title = "PDF akadálymentességének ellenőrzése"
+title = "PDF akadálymentesítés"
 
 [home.classify]
 desc = "Azonosítsa, milyen típusú dokumentum ez, és címkézze fel."
@@ -6062,7 +6342,7 @@ title = "PDF többfunkciós eszköz"
 [home.ocr]
 desc = "Szkennelt dokumentumok tisztítása és szövegfelismerés képekből, majd visszaadása szerkeszthető szövegként"
 tags = "kinyerés,szkennelés,OCR,optikai karakterfelismerés,szövegfelismerés,szkennelés szöveggé,kép szöveggé,szkennelt dokumentum,kereshető PDF,kereshetővé tétel,szöveg kinyerése,szöveg felismerése,szkennelt olvasása"
-title = "OCR / tisztítás"
+title = "Szövegfelismerés (OCR)"
 
 [home.overlay-pdfs]
 desc = "Egy PDF ráhelyezése egy másikra"
@@ -6124,7 +6404,7 @@ tags = "törlés,kinyerés,kizárás,oldalak eltávolítása,oldalak törlése,o
 title = "Eltávolítás"
 
 [home.removePassword]
-desc = "Jelszavas védelem eltávolítása a PDF dokumentumból"
+desc = "A megnyitási jelszó, az engedélyek jelszava, vagy mindkettő eltávolítása."
 tags = "feloldás,jelszó eltávolítása,PDF feloldása,visszafejtés,titkosítás eltávolítása,védelem eltávolítása,védett PDF megnyitása,jelszó eltávolítása,védett feloldása,jelszó letiltása,biztonság eltávolítása,tulajdonosi jelszó eltávolítása"
 title = "Jelszó eltávolítása"
 
@@ -6405,6 +6685,9 @@ sort = "Rendez"
 [merge.sortFiles]
 title = "Fájlok rendezése"
 
+[merge.sortFiles.tooltip.header]
+title = "Fájlok sorrendje"
+
 [merge.tooltip.header]
 title = "Összefűzési beállítások áttekintése"
 
@@ -6548,16 +6831,20 @@ title = "Sikertelen hitelesítés"
 message = "Bezárhatja ezt az ablakot, és visszatérhet a Stirling PDF-hez."
 title = "Sikeres hitelesítés"
 
+[oauthAuthorize]
+failed = "Ezt a csatlakozási kérést nem sikerült elindítani. Próbáljon meg újra csatlakozni az alkalmazásából."
+
 [oauthConsent]
 approve = "Hozzáférés engedélyezése"
 approving = "Engedélyezés..."
-decisionFailed = "Nem sikerült elküldeni a döntésedet. Kérjük, próbáld újra."
+decisionFailed = "Nem sikerült befejezni ezt az engedélyezést. Lehet, hogy már felhasználták vagy lejárt – indítsa újra a csatlakozást az alkalmazásából."
 deny = "Elutasítás"
 denying = "Elutasítás..."
 loadFailed = "This authorisation request is invalid or has expired. Close this tab and try connecting again from the app."
 loading = "Loading authorisation request..."
 missingId = "Missing authorisation request. Start the connection from your app and try again."
 redirecting = "Visszairányítunk az alkalmazásba..."
+redirectsElsewhere = "A hozzáférés a(z) {{host}} címre irányul, nem a(z) {{domain}} címre, ezért csak akkor folytassa, ha megbízik abban a webhelyben."
 requesting = "{{app}} hozzá szeretne férni a Stirling PDF-fiókodhoz"
 scopesIntro = "Ez lehetővé teszi {{app}} számára, hogy:"
 signedInAs = "Bejelentkezve mint {{name}}"
@@ -6565,6 +6852,8 @@ signInButton = "Jelentkezz be a folytatáshoz"
 signInPrompt = "Jelentkezz be a Stirling PDF-fiókodba az alkalmazás csatlakoztatásának folytatásához."
 title = "Authorise access"
 unknownApp = "Egy harmadik féltől származó alkalmazás"
+unverifiedApp = "Nem ellenőrzött alkalmazásnév. A hozzáférés a(z) {{host}} címre irányul, ezért csak akkor folytassa, ha megbízik abban a webhelyben."
+verifiedDomain = "Közzétette: {{domain}}"
 
 [oauthConsent.access]
 actAsYou = "A nevedben járjon el – minden, amit {{app}} tesz, a fiókod alatt fut, és beleszámít a használatodba"
@@ -6572,14 +6861,17 @@ tools = "A nevedben használja a Stirling PDF-eszközeidet – dokumentumaid kon
 
 [oauthConsent.scope]
 email = "Megtekintse az email-címedet"
+offlineAccess = "Kapcsolat fenntartása újbóli bejelentkezés nélkül"
 openid = "Megerősítse az azonosságodat"
 phone = "Megtekintse a telefonszámodat"
 profile = "Megtekintse az alapvető profiladataidat"
+toolsRead = "Dokumentumok olvasása és csak olvasható eszközök futtatása"
+toolsWrite = "Dokumentumok konvertálása, szerkesztése, aláírása és védelme"
 
 [ocr]
 desc = "Szkennelt dokumentumok tisztítása és szövegfelismerés képekből, majd visszaadása szerkeszthető szövegként"
 tags = "felismerés,szöveg,kép,szkennelés,olvasás,azonosítás,észlelés,szerkeszthető"
-title = "OCR / Szkennelés tisztítása"
+title = "Szövegfelismerés (OCR)"
 
 [ocr.advanced]
 title = "Speciális"
@@ -6593,23 +6885,21 @@ loading = "Elérhető nyelvek betöltése..."
 viewSetupGuide = "Beállítási útmutató megtekintése →"
 
 [ocr.operation]
-submit = "OCR feldolgozás és ellenőrzés"
+submit = "OCR futtatása"
 
 [ocr.results]
 title = "OCR eredmények"
 
 [ocr.settings]
+deskew = "Ferde oldalak kiegyenesítése"
+rotatePages = "Oldalak automatikus forgatása"
 title = "Beállítások"
 
 [ocr.settings.advancedOptions]
-clean = "Bemeneti fájl tisztítása"
-cleanFinal = "Végső kimenet tisztítása"
-deskew = "Oldalak kiegyenesítése"
-label = "Feldolgozási beállítások"
-sidecar = "Szövegfájl létrehozása"
+sidecar = "Mentés egyszerű szövegfájlként is"
 
 [ocr.settings.compatibilityMode]
-label = "Kompatibilitási mód"
+label = "Kompatibilitás javítása régebbi PDF-olvasókkal"
 
 [ocr.settings.languages]
 label = "Nyelvek"
@@ -6621,28 +6911,32 @@ force = "Kényszerített (minden oldalt újra OCR-ez, szöveg cseréje)"
 label = "OCR mód"
 strict = "Szigorú (megszakítja, ha szöveget talál)"
 
-[ocr.tooltip.advanced.clean]
-text = "Előfeldolgozza a bemenetet zaj eltávolításával, a kontraszt növelésével és a kép optimalizálásával a jobb OCR-felismerés érdekében feldolgozás előtt."
-title = "Bemeneti fájl tisztítása"
-
-[ocr.tooltip.advanced.cleanFinal]
-text = "Utófeldolgozza a végső PDF-et az OCR artefaktok eltávolításával és a szövegréteg optimalizálásával a jobb olvashatóság és kisebb fájlméret érdekében."
-title = "Végső kimenet tisztítása"
+[ocr.settings.scanNoise]
+label = "Szkennelési zaj eltávolítása"
+ocr = "Csak OCR előtt"
+ocrAndOutput = "OCR előtt és a kimenetben"
+off = "Kikapcsolva"
 
 [ocr.tooltip.advanced.compatibility]
-text = "OCR 'sandwich PDF' módot használ: nagyobb fájlokat eredményez, de megbízhatóbb bizonyos nyelveknél és régebbi PDF szoftverekkel. Alapértelmezetten hOCR-t használunk a kisebb, modern PDF-ekhez."
-title = "Kompatibilitási mód"
-
-[ocr.tooltip.advanced.deskew]
-text = "Automatikusan kijavítja a ferde vagy megdőlt oldalakat az OCR pontosságának javítása érdekében. Hasznos a nem tökéletesen igazított szkennelt dokumentumoknál."
-title = "Oldalak kiegyenesítése"
+text = "Megbízhatóbban működik régebbi PDF szoftverekkel és egyes nyelvekkel, de nagyobb fájlokat eredményez."
+title = "Kompatibilitás régebbi PDF-olvasókkal"
 
 [ocr.tooltip.advanced.header]
 title = "Haladó OCR-feldolgozás"
 
+[ocr.tooltip.advanced.scanNoise]
+bullet1 = "A Csak OCR előtt opció csak a szövegfelismeréshez használt másolatot tisztítja. A kimeneti oldalak változatlanok maradnak."
+bullet2 = "Az OCR előtt és a kimenetben opció a megtisztított oldalakat a kimenetbe is beilleszti. Ez esetenként eltávolíthat halvány jeleket, amelyeket meg szeretett volna tartani."
+text = "Eltávolítja a pöttyöket, sötét szegélyeket és más szkennelési hibákat, így a szöveg pontosabban ismerhető fel."
+title = "Szkennelési zaj eltávolítása"
+
 [ocr.tooltip.advanced.sidecar]
 text = "Külön .txt fájlt generál a PDF mellé, amely tartalmazza az összes kinyert szöveges tartalmat a könnyű hozzáférés és feldolgozás érdekében."
-title = "Szövegfájl létrehozása"
+title = "Mentés egyszerű szövegfájlként"
+
+[ocr.tooltip.deskew]
+text = "Automatikusan korrigálja a ferde vagy megdőlt oldalakat az OCR pontosságának javítása érdekében. Hasznos a nem tökéletesen igazított szkennelt dokumentumoknál."
+title = "Ferde oldalak kiegyenesítése"
 
 [ocr.tooltip.header]
 title = "OCR-beállítások áttekintése"
@@ -6658,12 +6952,9 @@ bullet3 = "A Szigorú leáll, ha bármilyen kijelölhető szöveget talál."
 text = "Az OCR (optikai karakterfelismerés) segít a szkennelt vagy képernyőfotózott oldalakat kereshető, másolható vagy kiemelhető szöveggé alakítani."
 title = "OCR mód"
 
-[ocr.tooltip.output]
-bullet1 = "Kereshető PDF a szöveget az eredeti kép mögé ágyazza."
-bullet2 = "HOCR XML strukturált, gép által olvasható fájlt ad vissza."
-bullet3 = "Egyszerű szöveges sidecar külön .txt fájlt hoz létre a nyers tartalommal."
-text = "Döntse el, hogyan legyen a szövegkimenet formázva:"
-title = "Kimenet"
+[ocr.tooltip.rotatePages]
+text = "Felismeri az oldalakat, amelyeket oldalasan vagy fejjel lefelé szkenneltek, és a megfelelő irányba forgatja őket."
+title = "Oldalak automatikus forgatása"
 
 [onboarding]
 activeFiles = "Az <strong>Aktív fájlok</strong> nézet az eszközbe betöltött összes PDF-et mutatja."
@@ -6781,9 +7072,9 @@ roleUser = "Felhasználó"
 title = "Biztonsági ellenőrzés"
 
 [onboarding.serverLicense]
-freeBody = "Az <strong>Open-Core</strong> licencünk ingyenesen tartalmazza az <strong>OAuth SSO</strong> funkciót és legfeljebb <strong>{{freeTierLimit}}</strong> felhasználót. A zavartalan bővüléshez a Stirling Team csomagot ajánljuk — <strong>100 felhasználó</strong> havi 99 dollárért."
+freeBody = "A(z) <strong>Open-Core</strong> licencünk tartalmazza az <strong>OAuth SSO</strong>-t és legfeljebb <strong>{{freeTierLimit}}</strong> felhasználót ingyen. A zavartalan bővüléshez a Stirling Team csomagot ajánljuk – további felhasználók <strong>$1/fő/hó</strong>, vagy $10/fő/év."
 freeTitle = "Team csomag"
-overLimitBody = "Licencelésünk legfeljebb <strong>{{freeTierLimit}}</strong> felhasználót engedélyez ingyenesen. Neked <strong>{{overLimitUserCopy}}</strong> Stirling-felhasználód van. A megszakítás nélküli folytatáshoz válts a Stirling Team csomagra – <strong>100 felhasználó</strong>, PDF-szövegszerkesztés és teljes adminisztrátori vezérlés $99/hó áron."
+overLimitBody = "A licencünk legfeljebb <strong>{{freeTierLimit}}</strong> felhasználót enged ingyen. Önnek <strong>{{overLimitUserCopy}}</strong> Stirling felhasználója van. A zavartalan működéshez váltson Stirling Team csomagra – további felhasználók <strong>$1/fő/hó</strong>, PDF szövegszerkesztés és teljes adminisztrátori vezérlés."
 overLimitTitle = "Team csomag szükséges"
 seePlans = "Csomagok megtekintése →"
 upgrade = "Frissítés most →"
@@ -6833,13 +7124,13 @@ saveAll = "Összes frissítése a OneDrive-ban"
 
 [overlay-pdfs]
 desc = "Egy PDF rávetítése egy másikra"
-submit = "Küldés"
+submit = "PDF-ek átfedése"
 tags = "Átfedés"
 title = "PDF-ek rávetítése"
 
 [overlay-pdfs.counts]
 item = "Darabszám ehhez a fájlhoz"
-label = "Ismétlések száma (rögzített ismétlődő módhoz)"
+label = "Ráfedések száma"
 noFiles = "Adjon hozzá rávetítési fájlokat a darabszámok beállításához"
 
 [overlay-pdfs.error]
@@ -6848,18 +7139,18 @@ failed = "Hiba történt a PDF-ek rávetítése közben."
 [overlay-pdfs.mode]
 fixedRepeat = "Rögzített ismétlődő egymásra helyezés"
 interleaved = "Váltakozó egymásra helyezés"
-label = "Válassza ki az egymásra helyezés módját"
+label = "Átfedési mód"
 sequential = "Szekvenciális egymásra helyezés"
 
 [overlay-pdfs.overlayFiles]
 addMore = "További PDF-ek hozzáadása..."
-label = "Válassza ki a ráhelyezendő PDF fájlokat"
+label = "Ráfedendő fájlok"
 placeholder = "PDF(ek) választása..."
 
 [overlay-pdfs.position]
 background = "Háttér"
 foreground = "Előtér"
-label = "Válassza ki az egymásra helyezés pozícióját"
+label = "Átfedés pozíciója"
 
 [overlay-pdfs.results]
 title = "Rávetítés eredményei"
@@ -6955,7 +7246,11 @@ yourCloudAccess = "Csapattaggá válik, és elveszíti a tulajdonosi hozzáfér�
 
 [pageEdit]
 deselectAll = "Nincs"
-selectAll = "Összes kijelölése"
+selectAll = "Mind bejelölése"
+
+[pageEditor.toolbar]
+redo = "Újra"
+undo = "Visszavonás"
 
 [pageExtracter]
 title = "Oldalak kinyerése"
@@ -6968,11 +7263,11 @@ cols = "Oszlopok"
 colsPlaceholder = "Oszlopok megadása"
 innerMargin = "Belső margó"
 left = "Bal margó"
-pagesPerSheet = "Oldalak laponként:"
+pagesPerSheet = "Oldalak laponként"
 right = "Jobb margó"
 rows = "Sorok"
 rowsPlaceholder = "Sorok megadása"
-submit = "Küldés"
+submit = "Elrendezés létrehozása"
 tags = "egyesítés,kompozit,egyoldalas nézet,rendszerezés"
 title = "Többoldalas elrendezés"
 top = "Felső margó"
@@ -6999,7 +7294,7 @@ title = "Olvasási irány"
 [pageLayout.arrangement]
 byColumns = "Oszlopok szerint"
 byRows = "Sorok szerint"
-label = "Oldalelrendezés:"
+label = "Oldalak elrendezése"
 
 [pageLayout.desc]
 16 = "16 oldal elhelyezése egyetlen lapon (4 × 4 rács)."
@@ -7043,21 +7338,21 @@ title = "Margók"
 [pageLayout.mode]
 custom = "Egyéni"
 default = "Alapértelmezett"
-label = "Mód:"
+label = "Mód"
 
 [pageLayout.orientation]
-label = "Tájolás:"
+label = "Tájolás"
 landscape = "Fekvő"
 portrait = "Álló"
 
 [pageLayout.readingDirection]
-label = "Olvasási irány:"
+label = "Olvasási irány"
 ltr = "Balról jobbra"
 rtl = "Jobbról balra"
 
 [pageLayout.steps]
-advanced = "Speciális beállítások"
-layout = "Elrendezési beállítások"
+advanced = "Speciális"
+layout = "Elrendezés"
 marginsBorders = "Margók és szegélyek"
 
 [pageLayout.tooltip.header]
@@ -7439,7 +7734,10 @@ manageSubscription = "Előfizetés kezelése"
 monthly = "Havi"
 paymentCanceled = "A fizetést megszakították. Terhelés nem történt."
 perMonth = "/hó"
-perUserBlock = "100 felhasználónként"
+perUser = "felhasználónként"
+perUserBlock = "{{users}} felhasználónként"
+perUserMonth = "/felhasználó/hó"
+perUserYear = "/felhasználó/év"
 planPeriodUnavailable = "A kiválasztott csomagidőszak nem érhető el"
 preparing = "Fizetés előkészítése..."
 redirecting = "Átirányítás a biztonságos pénztárhoz..."
@@ -7450,7 +7748,7 @@ syncingLicense = "A frissített licenc szinkronizálása..."
 teamActivated = "A Team kapacitásod aktív"
 teamActivating = "Team kapacitás megerősítése..."
 teamChangeCurrent = "A jelenlegi kereted addig elérhető marad. Tartsd meg a jelenlegi csomagodat a módosítás törléséhez, mielőtt újabb módosítást végeznél."
-teamChangePending = "{{users}} felhasználó · {{period}} ettől: {{date}}"
+teamChangePaidPending = "{{users}} fizetett hely · {{period}} kezdete: {{date}}"
 teamChangeSupport = "A Team előfizetésedhez ütemezett módosítás tartozik, amelynek módosításához számlázási támogatás szükséges."
 teamChangeUnavailable = "Az ütemezett Team módosításokat nem sikerült betölteni. Frissíts, és próbáld újra."
 teamPending = "A Team vásárlásod még feldolgozás alatt áll. Frissítsd hamarosan ezt az oldalt."
@@ -7467,17 +7765,18 @@ yearly = "Éves"
 title = "Team csomag módosítása"
 
 [payment.capacityStage]
-adjustmentNote = "A Stripe megjeleníti a pontos díjat, az esetleges időarányos tételeket és a következő számlázási dátumot, mielőtt megerősíted. Ha elérhető, a mentett fizetési módod lesz használva."
+adjustmentNote = "A jóváírásokat és időarányos díjakat a Stripe-ban ellenőrizze megerősítés előtt."
 billingLabel = "Számlázás"
 continue = "Tovább a fizetéshez"
-currencyAtCheckout = "A Stripe a végső összeget és a fizetési pénznemet a fizetéskor erősíti meg."
+conversionNotice = "A megerősítés az előfizetését felhasználónkénti árképzésre váltja."
 custom = "Egyedi"
 customLabel = "Felhasználók száma"
 dueToday = "Ma esedékes"
 enterpriseQuote = "Vállalati ajánlat kérése"
 enterUsers = "Adjon meg egy felhasználószámot."
 estimatedTotal = "Becsült végösszeg"
-lineItem = "Team · {{price}}{{period}} / {{block}} felhasználó"
+includedSeats = "{{free}} ingyenes + {{paid}} fizetett hely"
+lineItem = "{{price}}{{period}} / {{block}} felhasználó"
 minimumForCurrentUsers = "{{users}} felhasználód van, ezért a csomagnak legalább {{minimum}} felhasználót kell lefednie."
 modalTitle = "Frissítés erre: {{planName}}"
 newPlanTotal = "Új csomag összesen"
@@ -7488,12 +7787,12 @@ overCapacityTitle = "A szervereden több felhasználó van, mint amennyit a csom
 perMonth = "/hó"
 perYear = "/év"
 planName = "Stirling Team"
-reductionNote = "Az alacsonyabb kapacitás a következő megújításkor lép életbe. Addig használhatod a jelenlegi keretedet. A meglévő felhasználók megmaradnak; az új felhasználók le lesznek tiltva, ha a változás életbe lépésekor túlléped a kapacitást."
 renewalNote = "Megújul ezen az áron: {{total}}{{period}}. Bármikor lemondható a Használat és számlázás alatt."
 reviewChange = "Módosítás áttekintése a Stripe-ban"
 roundsUp = "Felfelé kerekítve: {{users}} felhasználó."
+seatLineItem = "{{price}}{{period}}"
+seatSubscriptionTotal = "Új előfizetés összege"
 selfServeLimit = "Itt legfeljebb {{users}} felhasználóig."
-subheading = "Minden meghívottat lefed, {{users}} felhasználós blokkokban."
 subheadingAdd = "A csomagod ma {{current}} felhasználót fed le. Válaszd ki az új összesített számot."
 talkToEnterprise = "Többre beszéljen velünk az Enterprise-ról."
 usersCovered = "lefedett felhasználók"
@@ -7528,7 +7827,7 @@ totalSeats_one = "Összesen ({{count}} hely)"
 totalSeats_other = "Összesen ({{count}} hely)"
 
 [payment.upgradeTeam]
-title = "Frissítés Team csomagra"
+title = "Váltson Stirling Team csomagra"
 
 [pdfOrganiser]
 placeholder = "(pl. 1,3,2 vagy 4-8,2,10-12 vagy 2n-1)"
@@ -7554,8 +7853,8 @@ BOOKLET_SORT = "Oldalak elrendezése füzetnyomtatáshoz (utolsó, első, másod
 CUSTOM = "Egyéni oldalsor vagy kifejezések használata új sorrend meghatározásához."
 DUPLEX_SORT = "Előoldalak, majd hátoldalak összefésülése, mintha egy kétoldalas szkenner először az összes előlapot, majd az összes hátlapot szkennelte volna (1, n, 2, n-1, …)."
 DUPLICATE = "Minden oldal duplikálása az egyéni ismétlésszám szerint (pl. 4 ismétlés esetén minden oldal 4×)."
-ODD_EVEN_MERGE = "Két PDF egyesítése felváltva: az elsőből a páratlan, a másodikból a páros oldalak."
-ODD_EVEN_SPLIT = "A dokumentum felosztása két kimenetre: minden páratlan oldal és minden páros oldal."
+ODD_EVEN_MERGE = "A dokumentum első és második felének oldalait felváltva fűzi össze"
+ODD_EVEN_SPLIT = "A dokumentum oldalait átrendezi úgy, hogy előbb az összes páratlan, majd az összes páros oldal következzen."
 REMOVE_FIRST = "Az első oldal eltávolítása a dokumentumból."
 REMOVE_FIRST_AND_LAST = "Az első és az utolsó oldal eltávolítása a dokumentumból."
 REMOVE_LAST = "Az utolsó oldal eltávolítása a dokumentumból."
@@ -7572,25 +7871,50 @@ title = "PDF szövegszerkesztő"
 unsaved = "(mentetlen)"
 
 [pdfTextEditor.annotations]
+comment = "Megjegyzés"
 freetext = "Megjegyzésszöveg – nem oldalszöveg, ezért itt nem szerkeszthető"
 stamp = "Bélyegző megjegyzés – nem oldalszöveg, ezért itt nem szerkeszthető"
 widget = "Űrlapmező – nem oldalszöveg, ezért itt nem szerkeszthető"
 
 [pdfTextEditor.commands]
+conformanceClaimLocked = "Ennek a fájlnak a PDF/UA-nyilatkozata nem módosítható."
+declareConformanceClaim = "PDF/UA-{{part}} deklarálása"
+documentTitleLocked = "Ennek a fájlnak a címe nem módosítható."
 edit = "Szerkesztés"
 markTagged = "Megjelölés teljesen címkézettként"
 matchScanFont = "A beolvasott szöveg illesztése ehhez: {{face}}"
 mergeRuns_one = "{{count}} szövegrész egyesítése bekezdéssé"
 mergeRuns_other = "{{count}} szövegrész egyesítése bekezdéssé"
 setColour = "Szín beállítása ezen: {{run}}"
+setDocumentTitle = "Cím beállítása"
 setOutline = "Körvonal beállítása ezen: {{run}}"
+structureTabOrder = "A tabulátorsorrend kövesse a címkéket"
+tabOrderLocked = "Ennek a fájlnak a tabulátorsorrendje nem módosítható."
+tagComment = "Megjegyzés címkézése"
 tagFormField = "Űrlapmező címkézése"
 tagLink = "Hivatkozás címkézése"
 tagPageContent = "Oldal automatikus címkézése"
 typeInto = "Gépelés ide: {{run}}"
 ungroupParagraph = "{{run}} bekezdés csoportbontása"
 unmarkTagged = "Megjelölés nem teljesen címkézettként"
+withdrawConformanceClaim = "PDF/UA-nyilatkozat visszavonása"
 wrap = "Sortörés alkalmazása ezen: {{run}}"
+
+[pdfTextEditor.contextMenu]
+addImageHere = "Kép hozzáadása ide"
+addTableHere = "Táblázat hozzáadása ide"
+addTextHere = "Szöveg hozzáadása ide"
+clipboardBlocked = "A böngésző nem engedte a vágólaphoz való hozzáférést."
+copy = "Másolás"
+cut = "Kivágás"
+insertColumnLeft = "Oszlop beszúrása balra"
+insertColumnRight = "Oszlop beszúrása jobbra"
+insertRowAbove = "Sor beszúrása felülre"
+insertRowBelow = "Sor beszúrása alá"
+paste = "Beillesztés"
+saveImage = "Kép mentése"
+table = "Táblázat"
+unlock = "Feloldás"
 
 [pdfTextEditor.discard]
 body = "A(z) {{name}} megnyitása bezárja a szerkesztett dokumentumot. A mentetlen módosításaid elvesznek."
@@ -7599,12 +7923,33 @@ confirm = "Elvetés és megnyitás"
 hint = "Először válaszd a Mégse lehetőséget, majd a PDF mentése gombot, hogy megtartsd őket a munkaterületeden."
 title = "Elveted a mentetlen módosításokat?"
 
+[pdfTextEditor.document]
+locked = "{{count}} zárolva"
+unlockAll = "Összes feloldása"
+unnamedFont = "Beágyazott betűkészlet"
+usedTimes_one = "Egyszer használva"
+usedTimes_other = "{{uses}} alkalommal használva"
+
+[pdfTextEditor.document.tooltip]
+fontsText = "Minden betűkészlet, amit a dokumentum használ, és hogy milyen gyakran. A szabványos betűkészletek illeszkednek bármihez, amit beír. A beágyazott betűkészletek is illeszkednek, kivéve, ha hiányzik belőlük egy betű. A részhalmaz csak néhány betűt tartalmaz, ezért az új betűk eltérően nézhetnek ki."
+groupingAuto = "Auto: az egyenletesen tagolt sorok egy bekezdéssé lesznek"
+groupingLine = "Sor: minden sor külön szövegdoboz"
+groupingText = "Hogyan válnak az oldal sorai szövegdobozokká. Ennek módosítása újraolvassa a dokumentumot és törli a visszavonási előzményeket."
+lockedText = "A zárolt szöveg és képek nem mozgathatók vagy módosíthatók. Az Összes feloldása mindegyiket feloldja."
+lockedTitle = "Zárolt elemek"
+rulersText = "Vonalzók az oldal szélei mentén, és segédvonalak, amelyek megmutatják, ha az elemek igazodnak mozgatás közben."
+widthGrow = "Növelés: a doboz gépelés közben szélesedik, az oldalszélig"
+widthText = "Hogyan méretezi magát az Ön által hozzáadott szövegdoboz gépelés közben."
+widthWrap = "Tördelés: a doboz megtartja a szélességét és új sorokra tördel"
+
 [pdfTextEditor.error]
 decodeImage = "Nem sikerült dekódolni a kiválasztott képet."
+documentLost = "A PDF-motor leállt, ezért ez a dokumentum bezárult, és a nem mentett módosítások elvesztek. Maga a fájl nem változott. Nagyon nagy dokumentumok ezt okozhatják."
 duplicateDropsLetters = "Nem lehet duplikálni ezt a szöveget: nincs elérhető betűtípus, amely az összes betűjét megjeleníti."
 formLiftChangesDrawing = "Nem szerkeszthető: egy olyan csoport részeként van megrajzolva, amelynek vágási vagy grafikai beállításait a szerkesztő nem tudja megőrizni a módosításkor."
 insertImage = "Nem sikerült beszúrni a kiválasztott képet."
 needsShaping = "A szerkesztő még nem tudja helyesen megjeleníteni ennek az írásrendszernek az összekapcsolt betűit és magánhangzójeleit, ezért ez a módosítás nem történt meg."
+reopenLost = "Nyissa meg újra"
 replaceClippedImage = "Nem cserélhető ez a kép: le van vágva, és a csere láthatóvá tenné a kivágás által eltakart részeket."
 scanOffInk = "Ez a szöveg nem szerkeszthető: a felismert szavak nem esnek egybe a szkenneléssel. Futtassa újra az OCR-t."
 unsafeRtlEdit = "Ez a szerkesztés nem végezhető el: a szerkesztő nem tudja újrarajzolni ennek a sornak a jobbról balra írt szövegét anélkül, hogy megváltoztatná."
@@ -7616,6 +7961,7 @@ pngFileType = "PNG-kép"
 close = "Keresősáv bezárása"
 count = "{{current}} / {{total}}"
 findPlaceholder = "Keresés"
+hideReplace = "Csere elrejtése"
 ignoreAccents = "Ékezetek figyelmen kívül hagyása"
 matchCase = "Kis- és nagybetűk egyeztetése"
 next = "Következő találat"
@@ -7625,6 +7971,7 @@ replace = "Csere"
 replaceAll = "Összes cseréje"
 replaced = "{{count}} kicserélve"
 replacePlaceholder = "Csere erre"
+showReplace = "Csere megjelenítése"
 wholeWord = "Teljes szó"
 
 [pdfTextEditor.fontPicker]
@@ -7667,14 +8014,15 @@ weightSemibold = "Semibold"
 weightThin = "Thin"
 
 [pdfTextEditor.fonts]
-allPresent = "Minden betű és szám elérhető"
+allPresent = "Minden betűt és számot tartalmaz."
+coverageUnknown = "Nem lehetett ellenőrizni, mely betűket tartalmazza."
 missing = "Hiányzik: {{glyphs}}"
 title = "Betűtípusok"
 
 [pdfTextEditor.fonts.compat]
-info = "A meglévő szöveg tökéletesen szerkeszthető. Ha egy új karaktert a beágyazott betűtípus nem tartalmaz, egy standard betűtípusra vált vissza."
-ok = "Minden betűtípus tartalmazza a teljes ábécét és a számjegyeket – gépelj szabadon."
-warnOther = "{{count}} betűtípusból hiányzik néhány betű vagy szám – ezek gépelése standard tartalék betűtípust használ."
+info = "Az újonnan begépelt betűk kissé eltérhetnek."
+ok = "Ezeknél a betűkészleteknél bármely betűt vagy számot begépelhet."
+warnOther = "Néhány betűkészletből hiányoznak betűk. Ezek beírásakor kissé eltérőnek fognak látszani."
 
 [pdfTextEditor.fonts.pill]
 info = "Beágyazott"
@@ -7682,12 +8030,15 @@ ok = "Minden karakterjel"
 warn = "{{count}} hiányokkal"
 
 [pdfTextEditor.fonts.status.embedded]
+hint = "A PDF tartalmazza. A hiányzó betűk gépeléskor eltérően fognak kinézni."
 label = "Beágyazott"
 
 [pdfTextEditor.fonts.status.standard]
+hint = "Gyakori betűtípus. Minden, amit gépel, egyezni fog."
 label = "Szabványos"
 
 [pdfTextEditor.fonts.status.subset]
+hint = "Ennek a betűtípusnak csak egy része van benne. Néhány begépelt betű eltérően nézhet ki."
 label = "Részhalmaz"
 
 [pdfTextEditor.help]
@@ -7699,7 +8050,7 @@ tooltip = "Billentyűparancsok (?)"
 copyDesc = "Kijelölt szöveg másolása"
 cutDesc = "Kijelölt kivágása (másolás + törlés)"
 heading = "Vágólap"
-pasteDesc = "Vágólapszöveg beillesztése új szakaszként"
+pasteDesc = "Vágólapról szöveg vagy kép beillesztése"
 pastePlainDesc = "Beillesztés egyszerű szövegként"
 
 [pdfTextEditor.help.document]
@@ -7712,6 +8063,7 @@ saveDesc = "Mentés a munkaterületre"
 boldItalicDesc = "Félkövér / dőlt a kijelölt szavakhoz vagy a teljes szövegdobozhoz"
 deleteDesc = "Kijelölt eltávolítása"
 duplicateDesc = "Kijelölt duplikálása"
+focusSelectionBarDesc = "Ugrás a kijelölés formázási sávjára"
 groupDesc = "Kijelölt szakaszok csoportosítása egy bekezdésbe"
 heading = "Szerkesztés"
 marqueeDesc = "Húzd az üres területen több objektum kijelöléséhez (a Shift hozzáad)"
@@ -7733,49 +8085,33 @@ zoomDesc = "Nagyítás / kicsinyítés"
 
 [pdfTextEditor.inspector]
 document = "Dokumentum"
-fontCompletedClosest = "Beágyazott betűtípus · a hiányzó karakterek a(z) {{name}} betűtípussal kerülnek kirajzolásra, ami a legközelebbi elérhető egyezés."
-fontCompletedOriginal = "Beágyazott betűtípus · a hiányzó karakterek a(z) {{name}} betűtípussal kerülnek kirajzolásra, ugyanazzal a betűtípussal."
-fontEmbedded = "Beágyazott betűtípus · a hiányzó karakter Helvetica betűtípusra vált vissza."
-fontGap = "{{name}} · hiányzik: {{glyphs}} – ezek gépelése Helvetica betűtípusra vált vissza."
-fontUnknownCoverage = "{{name}} · egy hiányzó karakter a(z) {{fallback}} betűtípusra esik vissza."
-formField = "Űrlapmező"
+fontGap = "{{name}} · hiányzik: {{glyphs}} – ezek beírásakor a(z) {{fallback}} lesz használva."
 geometry = "Pozíció és méret"
 height = "Magasság"
 heightHint = "A szövegdoboz magassága a betűméretet és a sorok számát követi."
+heightShort = "H"
 image = "Kép"
-images = "Képek"
-manyImages = "{{count}} kép"
-manyShapes = "{{count}} alakzat"
-manyText = "Szöveg · {{count}} doboz"
-mixed = "{{count}} objektum"
 multiGeometry = "Válassz egyetlen objektumot a pozíció és méret szerkesztéséhez."
 nothingSelected = "Nincs kijelölés"
-nothingSelectedHint = "Kattints bármelyik szövegre, képre vagy alakzatra az oldalon, hogy itt szerkeszthesd."
+nothingSelectedHint = "Kattintson bármelyik szövegre, képre vagy alakzatra az oldalon a szerkesztéshez."
 ocrDocumentChanged = "A dokumentum megváltozott az OCR futása közben. Futtassa újra az OCR-t a legutóbbi módosítások belefoglalásához."
 ocrInvalidResult = "Az OCR nem adott vissza PDF-et. Próbálja újra."
 ocrNoLanguages = "Nincs OCR nyelv telepítve a szerveren."
 ocrProtected = "Az OCR még nem tudja megőrizni ennek a PDF-nek a védelmét. A védett eredeti továbbra is megtekinthető."
 ocrRunning = "Szöveg felismerése..."
 ocrUnavailable = "Az OCR nem érhető el ezen a szerveren."
-oneImage = "Kép"
-oneShape = "Alakzat"
-oneText = "Szöveg"
 outlinedTextHint_one = "Ezen az oldalon a szöveg alakzatként van megrajzolva, ezért nem szerkeszthető. Először futtasson OCR-t, hogy szerkeszthető legyen."
 outlinedTextHint_other = "{{count}} oldalon a szöveg alakzatként van megrajzolva, ezért nem szerkeszthető. Először futtasson OCR-t, hogy szerkeszthető legyen."
-pages = "Oldalak"
 runOcr = "OCR futtatása"
 scanHint_one = "Ez az oldal egy beolvasott kép, szerkeszthető szöveg nélkül. Először futtassa az OCR-t, hogy a szöveg szerkeszthető legyen."
 scanHint_other = "{{count}} oldal beolvasott kép, szerkeszthető szöveg nélkül. Először futtassa az OCR-t, hogy a szövegük szerkeszthető legyen."
-scannedText = "Beolvasott szöveg · a módosított szavak fedésre kerülnek, és megfelelő betűtípussal újrarajzolódnak."
 scannedTextMisaligned = "Beolvasott szöveg · a felismert szavak nem esnek egybe a szkenneléssel, ezért ez a blokk nem szerkeszthető vagy törölhető."
 scannedTextNoFont = "Beolvasott szöveg · az ebben az írásrendszerben gépelt szavak még nem rajzolhatók, ezért nem maradnak meg. A szavak törlése továbbra is működik."
 scannedTextOffInk = "Beolvasott szöveg · a felismert szavak elcsúsznak a szkennelt szavakhoz képest, ezért ez a blokk nem szerkeszthető. Futtassa újra az OCR-t."
-tabDocument = "Dokumentum"
-tabSelected = "Kijelölt"
-textBoxes = "Szövegdobozok"
 unreadPagesHint = "{{count}} oldalon nincs szerkeszthető szöveg: egyesek beolvasott képek, másokon a szöveg alakzatként van megrajzolva. Először futtasson OCR-t, hogy szerkeszthetők legyenek."
 width = "Szélesség"
 widthHint = "A szöveg újratördelődik, hogy illeszkedjen a szélességhez."
+widthShort = "W"
 x = "X"
 y = "Y"
 
@@ -7785,35 +8121,34 @@ applyToOtherPages_one = "Alkalmazza {{count}} másik oldalra"
 applyToOtherPages_other = "Alkalmazza {{count}} másik oldalra"
 artifactGroup = "Képernyőolvasók kihagyják"
 artifactText = "Dekoratív"
+cannotCaption = "Ebből a szövegből nem készíthető képaláírás."
 cannotChange = "A kép akadálymentességi beállításai nem módosíthatók."
+cannotDescribeComment = "Ennek a megjegyzésnek a leírása nem módosítható."
 cannotDescribeFormField = "Ennek az űrlapmezőnek a leírása nem módosítható."
 cannotDescribeLink = "Ennek a hivatkozásnak a leírása nem módosítható."
+cannotGroup = "Ezek a blokkok nem csoportosíthatók."
 cannotRetag = "Ennek a szövegnek a címkéje nem módosítható."
 cannotSetDecorative = "Ez nem jelölhető be/ki dekorációként."
+cannotTagComment = "Ez a megjegyzés nem címkézhető."
 cannotTagFormField = "Ezt az űrlapmezőt nem lehet címkézni."
+cannotTagGraphic = "Ezek az alakzatok nem címkézhetők egyetlen grafikaként."
 cannotTagLink = "Ez a hivatkozás nem címkézhető."
 cannotTagPage = "Ennek az oldalnak a tartalma nem címkézhető."
 contentGroup = "Tartalom"
 customTag = "{{role}} (egyéni címke)"
-decorativeInfo = "A képernyőolvasók kihagyják a dekoratív képeket. Használja szegélyekhez, hátterekhez és más, információt nem hordozó képekhez."
-decorativeLabel = "Dekoratív kép"
-description = "Kép leírása"
-descriptionInfo = "A képernyőolvasók ezt olvassák fel a kép helyett."
+describeLinks_one = "Hivatkozás leírása"
+describeLinks_other = "{{count}} hivatkozás leírása"
 encrypted = "A címkék nem szerkeszthetők titkosított fájlban"
 figureDescription = "Ábra leírása"
 figureDescriptionInfo = "A képernyőolvasók ezt olvassák fel az ábra helyett."
-formFieldDescription = "Mezőleírás"
 formulaDescription = "Képlet leírása"
 formulaDescriptionInfo = "A képernyőolvasók ezt olvassák fel a képlet helyett. Úgy fogalmazd meg, ahogy kimondanád, például: \"x négyzet plusz egy\"."
 heading = "Akadálymentesség"
 innerTagLabel = "Címke {{number}}"
 innerTags = "Címkék ebben a szövegben"
 linkDescription = "Hivatkozás leírása"
-markedTagged = "A dokumentum teljesen címkézett"
-markedTaggedHint = "Azt jelzi a PDF-olvasóknak, hogy használják az akadálymentességi címkéket. Akkor pipálja be, ha mindent címkézett."
-markedWithUntagged = "Egyes tartalmaknak nincs címkéje, ezért a képernyőolvasók kihagyhatják."
 missingDescriptions = "Hiányzó leírások"
-mixedContent = "Az ábra más tartalmat is tartalmaz"
+mixedGraphic = "Ez a fájl ezeket az alakzatokat külön címkézi, ezért nem oszthatnak meg egy közös leírást"
 mixedTags = "Vegyes"
 needsDescriptionBadge = "Nincs leírás"
 nextToReview = "Következő ellenőrizendő"
@@ -7821,22 +8156,18 @@ notFigure = "A szöveg részeként címkézve"
 removeTag = "Címke eltávolítása"
 saveFailed = "Az akadálymentességi módosításokat nem sikerült menteni, ezért a fájl nem lett mentve. Vonja vissza őket, és próbálja újra."
 selectedText = "Kijelölt szöveg"
-tagFormField = "Űrlapmező címkézése"
 tagging = "Oldalak címkézése"
 tagLabel = "Címke"
 tagLinks_one = "Hivatkozás címkézése"
 tagLinks_other = "{{count}} hivatkozás címkézése"
-tagUntagged = "Dokumentum automatikus címkézése"
 tagUntaggedHint = "Automatikusan hozzáadja az akadálymentességi címkéket a dokumentumban. Az eredmény nyers: utána ellenőrizze a címsorokat, listákat és az olvasási sorrendet."
 unknownTag = "Itt nem olvasható"
-unmarkedWithTags = "Egyes PDF-megjelenítők akkor is használják a címkéket, és kihagyhatják a címke nélküli tartalmakat."
 unreadable = "A fájl címkéi nem szerkeszthetők"
 untaggableImages = "Itt nem címkézhető"
 untaggedBadge = "Nincs címkézve"
 untaggedDocument = "A dokumentumnak nincsenek címkéi"
 untaggedImage = "Itt nem címkézhető"
 untaggedImages = "Címkézetlen képek"
-untaggedPages = "Címkézendő oldalak"
 
 [pdfTextEditor.inspector.accessibility.furniture]
 footer = "Lábléc"
@@ -7851,7 +8182,7 @@ heading = "Címsorok"
 mixedNumbering = "Számozott és számozatlan címsorokat kever"
 none = "Nincsenek címsorok"
 onPage = "Címsor a(z) {{page}}. oldalon"
-problems = "Címsorproblémák"
+problemCount = "{{count}} javítandó"
 skippedLevel = "Kihagy egy szintet a Címsor {{previous}} után"
 
 [pdfTextEditor.inspector.accessibility.tagName]
@@ -7906,18 +8237,19 @@ title = "Cím"
 allLanguages = "Minden nyelv"
 cannotSetDocument = "Ennek a dokumentumnak a nyelve nem módosítható."
 cannotSetText = "Ennek a szövegnek a nyelve nem módosítható."
-documentHint = "A nyelv, amit a képernyőolvasók használnak, hacsak a szöveg egy része másikat nem ad meg."
 documentLabel = "Nyelv"
 documentLocked = "Titkosított dokumentum nyelve itt nem módosítható."
 inDocument = "Ebben a dokumentumban"
 innerLabel = "{{number}}. címke nyelve"
 label = "Nyelv"
-missing = "Nincs nyelv beállítva. A képernyőolvasók találgatni fognak, és lehet, hogy az egészet rossz hangon olvassák."
 mixed = "Vegyes"
 noMatch = "Nincs egyező nyelv. Írja be a kódját, pl. mt vagy en-IE."
 placeholder = "Nyelv kiválasztása"
 selectedText = "A kijelölt szöveg nyelve"
 textHint = "A képernyőolvasók erre a nyelvre váltanak hangot és kiejtést."
+
+[pdfTextEditor.lock]
+unlockTip = "Zárolva. Kattintson a feloldáshoz"
 
 [pdfTextEditor.mobile]
 actions = "Szerkesztési műveletek"
@@ -7943,6 +8275,83 @@ renderFailed = "Nem sikerült renderelni az oldalt"
 [pdfTextEditor.password]
 incorrect = "Helytelen jelszó – próbáld újra."
 label = "Jelszó"
+
+[pdfTextEditor.review]
+allDone = "Minden meg van címkézve"
+counting = "még számol"
+left = "Még {{count}} címkézendő"
+next = "Következő címkézetlen (N)"
+previous = "Előző címkézetlen (Shift+N)"
+untaggedCount = "{{count}} címkézetlen"
+untaggedPosition = "{{index}} / {{count}} címkézetlenből"
+
+[pdfTextEditor.review.badge]
+noDescription = "Leírás szükséges"
+untagged = "Címke szükséges"
+
+[pdfTextEditor.review.card]
+annotationTag = "Címke"
+autoAdvance = "Címkézés után a következő elemre ugrik"
+commentPlaceholder = "Írja le a megjegyzést"
+description = "Leírás"
+formFieldPlaceholder = "Például: E-mail-cím"
+formulaPlaceholder = "Például: x négyzet plusz egy"
+goToCaption = "Ugrás a képaláíráshoz"
+goToFigure = "Ugrás az ábrához"
+goToTable = "Ugrás a táblázathoz"
+graphicPlaceholder = "Írja le, mit mutat a grafika"
+graphicType = "Grafika típusa"
+ignored = "Képernyőolvasók figyelmen kívül hagyják"
+imagePlaceholder = "Írja le a képet"
+imageType = "Kép típusa"
+label = "Akadálymentességi ellenőrzés"
+pickHint = "Kattintson az oldalon egy blokkra, képre vagy alakzatra, vagy nyomja meg a nyílbillentyűt a következő, még címkézendő elemhez. Shift+kattintással több elemet is egyszerre címkézhet: az együtt kijelölt alakzatok egyetlen grafikaként lesznek címkézve."
+readAloudAs = "Felolvasásként"
+saveDescription = "Leírás mentése"
+selectedCount_one = "{{count}} blokk kijelölve"
+selectedCount_other = "{{count}} blokk kijelölve"
+shapesSelected_one = "{{count}} alakzat kijelölve"
+shapesSelected_other = "{{count}} alakzat kijelölve, egyetlen grafikaként lesz felolvasva"
+showAllTags = "Címkék megjelenítése minden blokkon"
+textType = "Szöveg típusa"
+
+[pdfTextEditor.review.closePrompt]
+body = "A címkék még nincsenek a munkaterében. Az akadálymentességi beállítások mentés nélküli bezárása esetén elvesznek."
+discard = "Elvetés"
+keep = "Címkézés folytatása"
+save = "Mentés és bezárás"
+title = "Elmenti a címkéket?"
+
+[pdfTextEditor.review.contents]
+asContents_one = "Tartalomjegyzék ({{count}} bejegyzés)"
+asContents_other = "Tartalomjegyzék ({{count}} bejegyzés)"
+
+[pdfTextEditor.review.list]
+asList_one = "Lista ({{count}} elem)"
+asList_other = "Lista ({{count}} elem)"
+cannotEdit = "Ennek a listának a címkéi nem módosíthatók."
+
+[pdfTextEditor.review.summary]
+progress = "Címkézés előrehaladása"
+tagged = "{{done}} / {{total}} címkézve"
+title = "Címkézés"
+untaggedPages = "Címkézetlen tartalmú oldalak"
+
+[pdfTextEditor.review.table]
+asTable = "Táblázat ({{rows}}x{{cols}})"
+asText = "Szöveg"
+bothHeader = "Sor- és oszlopfejléc"
+cannotEdit = "Ennek a táblázatnak a címkéi nem módosíthatók."
+cannotTag = "Ennek a táblázatnak a szövege nem címkézhető táblázatként."
+cellType = "Cella típusa"
+columnHeader = "Oszlopfejléc"
+contentType = "Tartalom típusa"
+dataCell = "Adat"
+header = "Fejléc"
+headerColumn = "Fejlécoszlop"
+headerRow = "Fejléssor"
+rowHeader = "Sorfejléc"
+title = "Táblázat"
 
 [pdfTextEditor.rulers]
 guide = "Igazítási segédvonal itt: {{value}} {{unit}} – eltávolításhoz húzd egy vonalzóra"
@@ -7992,24 +8401,28 @@ score = "{{match}}% egyezés"
 title = "A beolvasott betűtípus illesztése"
 unmeasurable = "Ez a szken túl halvány vagy kicsi a betűtípus-illesztéshez."
 
+[pdfTextEditor.selectionBar]
+fontNamed = "Betűtípus: {{name}}"
+label = "Kijelölés"
+outline = "Körvonal"
+
 [pdfTextEditor.settings]
-advanced = "Speciális"
 find = "Keresés a dokumentumban"
-findTooltip = "Keresés ({{shortcut}})"
-view = "Nézet"
 
 [pdfTextEditor.shape]
 groupedTitle = "A PDF-ben egy csoport része: törölhető, de nem mozgatható."
 
 [pdfTextEditor.sidebar]
 addImage = "Kép hozzáadása"
-addTable = "Táblázat hozzáadása"
-addText = "Szöveg hozzáadása"
+addToPage = "Hozzáadás az oldalhoz"
+awayHint = "A szerkesztés szünetel, amíg egy másik nézet nyitva van."
+awayHintUnsaved = "A szerkesztés szünetel, amíg egy másik nézet nyitva van. A módosítások megmaradnak, amíg el nem menti vagy el nem veti őket."
+awayUntitled = "Dokumentuma"
+backToDocument = "Vissza a dokumentumhoz"
 clickPageToAddTable = "Kattintson az oldalra táblázat hozzáadásához"
 clickPageToAddText = "Kattints az oldalra szöveg hozzáadásához"
 group = "Csoportosítás"
 groupingAuto = "Automatikus"
-groupingAutoHint = "Az egyenlő távolságú sorokat bekezdésekké csoportosítja. Ennek módosítása újraolvassa a dokumentumot és törli a visszavonási előzményeket."
 groupingLine = "Sor"
 groupTooltip = "Kijelölt szakaszok egyesítése egy bekezdésbe ({{shortcut}})"
 groupTooltipDisabled = "Az egyesítéshez válassz ki legalább 2 szakaszt"
@@ -8017,6 +8430,7 @@ image = "Kép"
 noFile = "Nincs betöltött fájl"
 noFileHint = "Válassz egy PDF-et a bal oldali Fájlok panelről, vagy dobj be egyet. A szerkesztő automatikusan megnyitja."
 opening = "Dokumentum megnyitása..."
+pagesRead = "{{current}} / {{total}} oldal beolvasva"
 paragraph = "Bekezdés"
 rulers = "Vonalzók és segédvonalak"
 table = "Táblázat"
@@ -8026,14 +8440,9 @@ textGrouping = "Szövegcsoportosítás"
 ungroup = "Csoport bontása"
 ungroupTooltip = "Bekezdés felosztása soronként egy szakaszra"
 ungroupTooltipDisabled = "A csoport bontásához válassz ki egy többsoros bekezdést"
+unsaved = "Nem mentett módosítások"
 widthGrow = "Növelés"
-widthGrowHint = "A Növelés gépelés közben szélesíti a dobozt; a Tördelés megtartja a szélességet, és új sorokra folyatja a szöveget."
 widthWrap = "Tördelés"
-
-[pdfTextEditor.spellcheck]
-auto = "Automatikus"
-enable = "Helyesírás ellenőrzése gépelés közben"
-language = "Szótár nyelve"
 
 [pdfTextEditor.table]
 addColumn = "Oszlop hozzáadása"
@@ -8055,7 +8464,6 @@ resizeTable = "Húzza a teljes táblázat átméretezéséhez"
 row = "Sor"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Szövegdoboz hozzáadása – majd kattints az oldalra"
 advancedColour = "Speciális szín"
 advancedColourTooltip = "Speciális szín (karakterjel körvonala)"
 alignBottom = "Igazítás alulra"
@@ -8082,18 +8490,18 @@ deleteTooltip = "Törlés (Del vagy Backspace)"
 distributeHorizontally = "Vízszintes elosztás"
 distributeLabel = "Elosztás · legalább 3 objektum szükséges"
 distributeVertically = "Függőleges elosztás"
+duplicate = "Duplikálás"
+duplicateTooltip = "Duplikálás ({{shortcut}})"
 editImageExternally = "Szerkesztés másik alkalmazásban"
 flipHorizontal = "Vízszintes tükrözés"
 flipVertical = "Függőleges tükrözés"
 fontColour = "Betűszín"
 fontSize = "Betűméret"
-formatting = "Szövegformázás"
 italic = "Dőlt"
 italicOnly = "Ennek a betűtípusnak csak dőlt változata van"
 italicUnavailable = "Ennek a betűtípusnak nincs dőlt változata. Töltsd be az eszközbetűtípusaidat, vagy válassz másik betűtípuscsaládot."
 lock = "Kijelölés zárolása"
 lockTooltip = "Kijelölés zárolása – megakadályozza a véletlen szerkesztéseket"
-more = "További műveletek"
 noBoldItalic = "Ennek a betűtípusnak nincs félkövér dőlt változata"
 order = "Sorrend"
 outlineColour = "Körvonalszín"
@@ -8269,7 +8677,7 @@ sso = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Legfeljebb 5 felhasználó"
 upToFiveUsersLowercase = "legfeljebb 5 felhasználó"
 usageTracking = "Használatkövetés"
-usersIncluded = "100 felhasználó benne foglaltatik"
+usersIncluded = "Ingyenes keret és egyénileg fizetett helyek"
 usersLimitedToSeats = "Felhasználók a helyek számához korlátozva"
 
 [plan.free]
@@ -8300,7 +8708,7 @@ selfHostedOnInfrastructure = "Saját infrastruktúrán üzemeltetve"
 ssoOAuth = "SSO (OAuth2/OIDC)"
 upToFiveUsers = "Legfeljebb 5 felhasználó"
 usageTrackingPrometheus = "Használatkövetés és Prometheus"
-usersIncluded = "100 felhasználó benne foglaltatik"
+usersIncluded = "Ingyenes keret és egyénileg fizetett helyek"
 
 [plan.period]
 month = "hónap"
@@ -8343,7 +8751,7 @@ success = "A licenc aktiválva!"
 successMessage = "A licenc sikeresen aktiválva. Most bezárhatja ezt az ablakot."
 
 [plan.team]
-maxUsers = "100 felhasználó"
+individualUsers = "5 felhasználó ingyen, utána $1/felhasználó/hó"
 name = "Team"
 
 [policies.activity]
@@ -8383,17 +8791,6 @@ hideCategory = "Kategória elrejtése"
 labelCount = "címke"
 sharedNote = "Ezek a címkék beépítettek, és az egész csapatával meg vannak osztva."
 showCategory = "Kategória megjelenítése"
-
-[policies.pii]
-account = "Számlaszámok (címkézett)"
-card = "Hitel-/betéti kártyák"
-email = "E-mail-címek"
-fieldLabel = "Kitakarandó PII"
-iban = "IBAN-ok"
-phone = "Telefonszámok"
-placeholder = "PII-típusok kiválasztása"
-routing = "US routing számok (ABA)"
-ssn = "Társadalombiztosítási számok"
 
 [policy]
 badgeEnforcing = "{{name}} érvényesítése..."
@@ -8722,12 +9119,12 @@ rowUsers = "Felhasználók"
 rowWhere = "Hol fut"
 teamData = "Google Drive, saját adatbázis"
 teamName = "Team"
-teamPrice = "$99/hó 100 felhasználónként"
+teamPrice = "$1/fő/hó vagy $10/fő/év"
 teamProcessing = "{{allowance}} havonta, utána használatalapú"
 teamProcessingUnknown = "Nagyobb keret, utána használatalapú"
 teamSignIn = "Ugyanaz"
 teamSupport = "Email"
-teamUsers = "100 blokkonként"
+teamUsers = "Ingyenes keret és egyénileg fizetett helyek"
 teamWhere = "Cloud, asztali vagy saját üzemeltetésű"
 title = "Csomagok összehasonlítása"
 upgradeTeam = "Frissítés Team csomagra"
@@ -8980,14 +9377,14 @@ reachedTitle = "Havi költési limit elérve"
 title = "Nem sikerült megnyitni a Stripe portált"
 
 [portal.billing.team]
-addCapacity = "Kapacitás hozzáadása"
+addSeats = "Helyek hozzáadása"
 fact = "{{licensed}} felhasználóból {{users}}"
 factNoLimit = "{{users}} felhasználó"
-midFree = "A Team csomag 100 felhasználót fedez"
+midFree = "Felhasználók hozzáadása $1/fő/hó áron"
 midFreeSelfHosted = "Az ingyenes szint az első felhasználóit fedezi"
 midIncluded = "A Team alapdíj tartalmazza"
 midLocalCapacity = "A szerver számára elérhető kapacitás"
-midPrice = "$99/hó 100 felhasználónként"
+purchasedCapacity = "Ingyenes keret és megvásárolt helyek"
 rowName = "Felhasználók"
 
 [portal.components.billingUnit]
@@ -9918,7 +10315,7 @@ detailBody = "Natív buildek az Ön disztribúciójához."
 downloadAppImage = "AppImage"
 downloadDeb = ".deb letöltése (Debian, Ubuntu)"
 downloadRpm = ".rpm (Fedora, RHEL)"
-note = "AppImage, .deb és .rpm buildek érhetők el a gyakori disztribúciókhoz."
+note = "64 bites x86 build-ek. Az AppImage a legtöbb más disztrón fut."
 tagline = "Natív asztali alkalmazás az Ön disztribúciójához"
 title = "Linux"
 
@@ -10317,6 +10714,10 @@ title = "Pipeline-ok"
 [portal.pipelines.actions]
 newCustomPipeline = "Új egyéni folyamat"
 
+[portal.pipelines.activity]
+build = "Pipeline létrehozása"
+title = "Gyakori munkafolyamatok"
+
 [portal.pipelines.all]
 title = "Összes folyamat"
 
@@ -10573,10 +10974,6 @@ label = "Megfelelőség"
 description = "Dokumentumok beolvasása, kereshető darabok előkészítése és kézbesítése tudásbázisba vagy exportcélhelyre."
 label = "Betöltés"
 
-[portal.policies.categories.retention]
-desc = "Állítsa be, meddig maradjanak meg a dokumentumok, mikor kerüljenek archiválásra, és mikor legyenek törölve."
-label = "Megőrzés"
-
 [portal.policies.categories.routing]
 desc = "Dokumentumok automatikus irányítása a megfelelő csapathoz, mappához vagy rendszerhez."
 label = "Útválasztás"
@@ -10639,19 +11036,6 @@ label = "Microsoft Purview címke olvasása"
 [portal.policies.config.purviewRead.fields]
 connection = "Purview-bérlő"
 connectionHelp = "Beolvassa a dokumentumon már meglévő címkét, hogy a későbbi lépések ez alapján működhessenek."
-
-[portal.policies.config.retention]
-summary = "Érvényesíti, meddig maradjanak meg a dokumentumok, mikor kerüljenek archiválásra, és mikor legyenek törölve."
-
-[portal.policies.config.retention.fields]
-archiveAfter = "Archiválás ennyi idő után"
-immutableHold = "Megváltoztathatatlan visszatartás"
-keepFor = "Megőrzés időtartama"
-
-[portal.policies.config.retention.rules]
-0 = "Megőrzési visszatartás"
-1 = "Automatikus archiválás"
-2 = "Törlési blokk"
 
 [portal.policies.config.routing]
 summary = "A dokumentumokat típus és osztályozás alapján a megfelelő célhelyre irányítja."
@@ -11099,17 +11483,17 @@ paperEyebrow = "Enterprise ajánlat"
 paperFor = "Készült számára"
 pdfSize = "PDF mérete"
 poNumber = "PO szám"
-poNumberPlaceholder = "Opcionális"
+poNumberPlaceholder = "pl. PO-10042"
 postalCode = "Irányítószám"
 postalCodePlaceholder = "94105"
-posture = "Irányítás"
-posture_count = "~{{count}} házirend"
+posture = "Automatizálás"
+posture_count = "{{count}} pipeline / PDF"
 posture_essentials = "Alapok"
-posture_essentialsSub = "Osztályozás + Megosztás — az alapértelmezések"
+posture_essentialsSub = "Osztályozás és megosztás"
 posture_governed = "Irányított"
 posture_governedSub = "Biztonságot és útválasztást ad hozzá"
 posture_regulated = "Szabályozott"
-posture_regulatedSub = "Minden kategória — Megfelelőség, Megőrzés, Bevitel"
+posture_regulatedSub = "Hozzáad megfelelőséget, megőrzést és betöltést"
 qbr = "Negyedéves üzleti áttekintések"
 qbrSub = "Az Ön SE-je negyedévente áttekinti a használatot és az ütemtervet"
 raiseUsage = "Becsült használat növelése"
@@ -11140,7 +11524,7 @@ slStandard = "Standard"
 slStandardSub = "Következő munkanap · megosztott CSM · tartalmazza"
 stepOf = "{{n}}. lépés / {{total}}"
 taxId = "VAT / adóazonosító"
-taxIdPlaceholder = "Opcionális"
+taxIdPlaceholder = "pl. GB123456789"
 term = "Időtartam"
 termDiscount = "{{pct}}% többéves elköteleződési kedvezmény alkalmazva"
 title = "Ajánlat összeállítása"
@@ -11149,7 +11533,7 @@ trainingSub = "Élő alkalmak a csapat elindításához"
 users = "Összes felhasználó"
 usersPlaceholder = "pl. 250"
 viewEula = "Elolvasás"
-volEstimated = "Becslés {{count}} felhasználó alapján (~2 000 PDF fejenként, automatizálással együtt). Szerkessze, ha pontosabbat tud."
+volEstimated = "{{count}} felhasználó alapján, fejenként kb. évi 2 000 PDF-fel számolva. Ha ismeri a saját értékét, írja be helyette."
 volManual = "Az Ön megadott értékét használjuk. Bármikor újrabecsülheti a csapatméret alapján."
 volNoUsers = "Nem biztos benne? Adja meg a csapat méretét, és megbecsüljük."
 volume = "Éves PDF mennyiség"
@@ -11207,7 +11591,7 @@ inviteTeammates = "Csapattársak meghívása"
 liveSub = "Szervezete kiépítve, licence aktív."
 liveTitle = "Élőben van a Stirling Enterprise-on"
 next = "Következő: {{stage}}"
-open = "Beszerzés megnyitása"
+open = "Open Enterprise"
 scheduleCall = "Hívás ütemezése"
 sentenceAgreement = "a megállapodás áttekintése és aláírása"
 sentenceLive = "kiépítés és bevezetés"
@@ -11296,10 +11680,10 @@ deployment = "Hová legyen telepítve?"
 eula = "Elfogadom a Stirling EULA-t és a kereskedelmi feltételeket."
 fullName = "Teljes név"
 fullNamePlaceholder = "Az Ön neve"
-invites = "Csapattagok meghívása · opcionális"
+invites = "Csapattagok meghívása"
 invitesPlaceholder = "sam@acme.com, lee@acme.com"
 scheduleCall = "Hívás ütemezése"
-seats = "Tesztelő személyek"
+seats = "Hányan fogják kipróbálni?"
 seatsPlaceholder = "pl. 15"
 selfhost = "Saját üzemeltetésű"
 selfhostSub = "Docker vagy Kubernetes"
@@ -11514,7 +11898,7 @@ description = "Új dokumentumok keresése egy FTP vagy FTPS szerver mappájában
 label = "FTP"
 
 [portal.sources.types.googledrive]
-description = "Dokumentumok behúzása megosztott Google Drive mappákból."
+description = "Új dokumentumok figyelése egy Google Drive mappában."
 label = "Google Drive"
 outputDescription = "Mentse az eredményeket egy Google Drive mappába."
 
@@ -11523,7 +11907,7 @@ description = "SMB hálózati megosztás figyelése új dokumentumokhoz."
 label = "Hálózati drive"
 
 [portal.sources.types.onedrive]
-description = "OneDrive mappák figyelése új dokumentumokhoz."
+description = "Új dokumentumok figyelése egy OneDrive mappában."
 label = "OneDrive"
 outputDescription = "Mentse az eredményeket egy OneDrive mappába."
 
@@ -11554,7 +11938,7 @@ description = "Új dokumentumok keresése egy SFTP drop mappában."
 label = "SFTP"
 
 [portal.sources.types.sharepoint]
-description = "Dokumentumok behúzása SharePoint dokumentumtárakból."
+description = "Egy SharePoint dokumentumtár mappájának figyelése."
 label = "SharePoint"
 outputDescription = "Mentse az eredményeket egy SharePoint dokumentumtár mappájába."
 
@@ -11733,7 +12117,7 @@ waiting = "Sorban áll ..."
 
 [provider.googledrive]
 name = "Google Drive"
-scope = "Fájlimport"
+scope = "Fájlok és pipeline-ok"
 
 [provider.googledrive.accountScope]
 description = "drive eléri az összes fájlt (ehhez a Google-nek jóvá kell hagynia a nyilvános alkalmazást); drive.file csak az emberek által kiválasztott vagy a Stirling által létrehozott fájlokhoz"
@@ -11760,8 +12144,8 @@ description = "Lehetővé teszi, hogy az emberek a folyamataikhoz csatlakoztass�
 label = "Kliens titok"
 
 [provider.googledrive.enabled]
-description = "Lehetővé teszi a felhasználóknak, hogy közvetlenül a Google Drive-ból importáljanak fájlokat"
-label = "Google Drive fájlválasztó engedélyezése"
+description = "Kiterjed a fájlok Google Drive-ból való megnyitására a szerkesztőben és egy Google-fiók csatlakoztatására a pipeline-okhoz. A Szervezeti Integrációk alatt lévő kapcsolatok e nélkül is működnek."
+label = "Google Drive engedélyezése"
 
 [provider.googledrive.errors]
 connectFailed = "Nem sikerült csatlakoztatni a Google-fiókját. Próbálja újra a Beállítások > Összekapcsolt fiókok menüpontból."
@@ -12045,9 +12429,6 @@ close = "Dokumentum bezárása"
 comment = "Megjegyzések"
 label = "Olvasási eszközök"
 readAloud = "Felolvasás"
-rotateLeft = "Forgatás balra"
-rotateRight = "Forgatás jobbra"
-search = "Keresés a dokumentumban"
 switchDocument = "Dokumentumváltás"
 thumbnails = "Oldalak"
 
@@ -12062,6 +12443,7 @@ colorLabel = "Doboz színe"
 convertPDFToImageLabel = "PDF konvertálása PDF-Image formátumra"
 customPaddingLabel = "Egyéni extra margó"
 useRegexLabel = "Regex használata"
+useRegexLockedTooltip = "A gyakori típusok reguláris kifejezések, ezért a Use Regex bekapcsolva marad, amíg bármelyik ki van választva."
 wholeWordSearchLabel = "Teljes szó egyezés"
 
 [redact.auto.settings]
@@ -12070,7 +12452,7 @@ title = "Kitakarási beállítások"
 
 [redact.auto.wordsToRedact]
 add = "Hozzáadás"
-examples = "Példák: Bizalmas, Szigorúan titkos"
+info = "Minden egyes szót vagy kifejezést külön-külön keresi meg és takarja ki, például Confidential vagy Top-Secret."
 placeholder = "Adjon meg egy szót"
 title = "Kitakarandó szavak"
 
@@ -12083,7 +12465,6 @@ applyWarning = "⚠️ Végleges alkalmazás, nem vonható vissza, és az alatta
 colorLabel = "Kitakarás színe"
 controlsTitle = "Kézi kitakarás vezérlők"
 instructions = "Jelöljön meg szöveget vagy rajzoljon területeket a PDF-en a kitakarandó tartalom megjelöléséhez."
-notImplemented = "A kézi kitakarási felület itt lesz elérhető, amikor elkészül."
 title = "Kitakaró eszközök"
 
 [redact.modeSelector]
@@ -12092,6 +12473,16 @@ automaticDisabledTooltip = "Válasszon fájlokat a fájlkezelőben több fájl e
 manual = "Kézi"
 mode = "Mód"
 title = "Kitakarási mód"
+
+[redact.presets]
+account = "Címkézett számlaszámok"
+card = "Hitel-/betéti kártyák"
+email = "E-mail-címek"
+iban = "IBAN-ok"
+phone = "Telefonszámok"
+routing = "Amerikai routing számok"
+ssn = "Social Security-számok"
+title = "Gyakori típusok"
 
 [redact.tooltip.advanced.caseSensitive]
 text = "Csak azonos kis- és nagybetűhasználatú szövegre illeszkedjen. Ha engedélyezve van, a 'Secret' nem fog egyezni a 'SECRET' szöveggel, és a [A-Z] egy regexben csak a nagybetűkre illeszkedik."
@@ -12102,7 +12493,7 @@ text = "Testreszabhatja a kitakarási dobozok megjelenését. A fekete az alapé
 title = "Doboz színe és margó"
 
 [redact.tooltip.advanced.convert]
-text = "A kitakarás után a PDF-et képalapú PDF-fé alakítja. Ez biztosítja, hogy a kitakaró dobozok mögötti szöveg teljesen eltávolításra kerüljön és ne legyen visszaállítható."
+text = "Az eltávolítás után minden oldalt képpé alakít, nem hagyva kijelölhető szöveget."
 title = "Konvertálás PDF-Image formátumra"
 
 [redact.tooltip.advanced.header]
@@ -12144,30 +12535,17 @@ title = "Automatikus kitakarás"
 title = "Kitakarási mód"
 
 [redact.tooltip.mode.manual]
-text = "Kattintson és húzással jelölje ki kézzel a kitakarni kívánt területeket. Pontos irányítást ad a kitakarás felett. (Hamarosan)"
+text = "Kattintson és húzással jelölje ki a kitakarandó területeket. Pontos vezérlést ad, mi kerül kitakarásra."
 title = "Kézi kitakarás"
 
-[redact.tooltip.words]
-bullet1 = "Egyszerre egy szót adjon hozzá"
-bullet2 = "Nyomja meg az Entert vagy kattintson az „Új hozzáadása” gombra a hozzáadáshoz"
-bullet3 = "Kattintson az × jelre a szavak eltávolításához"
-
-[redact.tooltip.words.description]
-text = "Adjon meg szavakat vagy kifejezéseket, amelyeket a dokumentumban meg kell találni és ki kell takarni. Minden szó külön-külön kerül keresésre."
-title = "Szövegillesztés"
-
-[redact.tooltip.words.examples]
-text = "Tipikusan kitakarandó szavak: banki adatok, e-mail-címek vagy konkrét nevek."
-title = "Gyakori példák"
-
 [redact.tooltip.words.header]
-title = "Kitakarandó szavak"
+title = "Kitakarási beállítások"
 
 [releases]
 title = "Kiadási jegyzetek"
 
 [removeAnnotations]
-submit = "Eltávolítás"
+submit = "Jegyzetek eltávolítása"
 tags = "megjegyzések,kiemelés,jegyzetek,jelölések,eltávolítás"
 title = "Megjegyzések eltávolítása"
 
@@ -12176,15 +12554,6 @@ failed = "Hiba történt a megjegyzések eltávolítása közben."
 
 [removeAnnotations.info]
 description = "Ez az eszköz eltávolítja az összes megjegyzést (kommentek, kiemelések, jegyzetek stb.) a PDF-dokumentumokból."
-
-[removeAnnotations.settings]
-title = "Beállítások"
-
-[removeAnnotations.tooltip.description]
-title = "Mit csinál"
-
-[removeAnnotations.tooltip.header]
-title = "A Megjegyzések eltávolítása funkcióról"
 
 [removeBlanks]
 submit = "Üres oldalak eltávolítása"
@@ -12217,9 +12586,9 @@ text = "Bekapcsolva létrehoz egy külön PDF-et, amely tartalmazza az összes �
 title = "Észlelt üres oldalak hozzáadása"
 
 [removeBlanks.tooltip.threshold]
-bullet1 = "0 = Tiszta fekete (legszigorúbb)"
-bullet2 = "128 = Középszürke"
-bullet3 = "255 = Tiszta fehér (legkevésbé szigorú)"
+bullet1 = "0 = Csak a tiszta fehér számít (legszigorúbb)"
+bullet2 = "128 = A középszürke és a világosabbak számítanak"
+bullet3 = "255 = Minden pixel számít, még a fekete is (legkevésbé szigorú)"
 text = "Szabályozza, mennyire kell fehérnek lennie egy pixelnek, hogy 'fehérnek' minősüljön. Ez segít meghatározni, mi számít üres területnek az oldalon."
 title = "Pixel fehérségküszöb"
 
@@ -12246,9 +12615,9 @@ failed = "Hiba történt a tanúsítványaláírások eltávolítása közben."
 title = "Tanúsítvány eltávolításának eredményei"
 
 [removeImage]
-submit = "Kép eltávolítása"
+submit = "Képek eltávolítása"
 tags = "eltávolítás,törlés,tisztítás,kép eltávolítása,kép törlése,képek kivétele,képek eltávolítása,fotók törlése,képek tisztítása,méret csökkentése,grafikák eltávolítása"
-title = "Kép eltávolítása"
+title = "Képek eltávolítása"
 
 [removeImage.error]
 failed = "Nem sikerült eltávolítani a képeket a PDF-ből."
@@ -12280,7 +12649,7 @@ title = "Beállítások"
 
 [removePages.tooltip.examples]
 bullet1 = "Első oldal eltávolítása: 1"
-bullet2 = "Utolsó 3 oldal eltávolítása: -3"
+bullet2 = "Oldalblokk eltávolítása: 3-7"
 bullet3 = "Minden második oldal eltávolítása: 2n"
 bullet4 = "Szórtan kiválasztott oldalak eltávolítása: 1,5,10,15"
 text = "Néhány gyakori oldalválasztási minta:"
@@ -12292,7 +12661,7 @@ title = "Oldalak eltávolításának beállításai"
 [removePages.tooltip.pageNumbers]
 bullet1 = "Egyes oldalak: 1,3,5 (az 1., 3. és 5. oldal eltávolítása)"
 bullet2 = "Oldaltartományok: 1-5,10-15 (az 1–5. és 10–15. oldalak eltávolítása)"
-bullet3 = "Matematikai: 2n+1 (páratlan oldalak eltávolítása)"
+bullet3 = "Matematikai: 2n-1 (eltávolítja a páratlan oldalakat)"
 bullet4 = "Nyitott tartományok: 5- (eltávolítás az 5. oldaltól a végéig)"
 text = "Adja meg, mely oldalakat távolítsa el a PDF-ből. Kijelölhet egyes oldalakat, tartományokat vagy használhat matematikai kifejezéseket."
 title = "Oldalválasztás"
@@ -12316,7 +12685,7 @@ label = "Jelenlegi jelszó"
 placeholder = "Adja meg a jelenlegi jelszót"
 
 [removePassword.results]
-title = "Visszafejtett PDF-ek"
+title = "Frissített PDF-ek"
 
 [reorganizePages]
 submit = "Oldalak átrendezése"
@@ -12324,6 +12693,9 @@ tags = "átrendezés,újrarendezés,rendezés,átszervezés,oldalak mozgatása,o
 
 [reorganizePages.error]
 failed = "Az oldalak átrendezése sikertelen"
+
+[reorganizePages.pageOrder]
+info = "Vesszővel elválasztott oldalszámok listája, tartományok (például 4-8) vagy függvények (például 2n+1). A Minden oldal duplikálása esetén adja meg, hány másolat készüljön minden oldalból."
 
 [reorganizePages.results]
 title = "Oldalak átrendezve"
@@ -12344,7 +12716,7 @@ failed = "Hiba történt a PDF javítása közben."
 title = "Javítás eredményei"
 
 [replace-color]
-submit = "Csere"
+submit = "Színek cseréje"
 title = "Szín cseréje/invertálása"
 
 [replace-color.selectText]
@@ -12402,10 +12774,17 @@ title = "Magas kontraszt"
 text = "A PDF összes színének teljes invertálása, negatívhoz hasonló hatással. Hasznos dokumentumok sötét módú változatához vagy a szemfáradás csökkentéséhez gyenge fényviszonyok között."
 title = "Minden szín invertálása"
 
+[revealInFileManager]
+failed = "Nem sikerült megjeleníteni a fájlkezelőben"
+fileExplorer = "Megjelenítés a Fájlkezelőben"
+finder = "Megjelenítés a Finderben"
+folder = "Megjelenítés a mappában"
+
 [rotate]
 rotateLeft = "Forgatás az óramutató járásával ellentétesen"
 rotateRight = "Forgatás az óramutató járásával megegyezően"
-selectRotation = "Válassza ki az elforgatási szöget (óramutató járásával megegyezően)"
+selectRotation = "Forgatási szög"
+selectRotationDirection = "Az oldalak a kiválasztott szögben, az óramutató járásával megegyező irányban lesznek elforgatva."
 submit = "Forgatás alkalmazása"
 tags = "turn,flip,orient,rotate,orientation,landscape,portrait,90 degrees,180 degrees,clockwise,anticlockwise,counter-clockwise,fix orientation"
 title = "PDF forgatása"
@@ -12516,8 +12895,7 @@ title = "Tisztítás"
 failed = "Hiba történt a PDF tisztítása közben."
 
 [sanitize.options]
-note = "Válassza ki, mely elemeket szeretné eltávolítani a PDF-ből. Legalább egy opciót ki kell választani."
-title = "Tisztítási beállítások"
+noneSelected = "Válasszon ki legalább egy eltávolítandó elemet."
 
 [sanitize.options.removeEmbeddedFiles]
 desc = "A PDF-be beágyazott fájlok eltávolítása"
@@ -12609,7 +12987,7 @@ headsUp = "Figyelem"
 headsUpDesc = "Az egymást átfedő fotók vagy a fotókhoz nagyon közeli színű hátterek csökkenthetik a pontosságot—próbáljon világosabb vagy sötétebb hátteret, és hagyjon több helyet."
 problem1 = "Fotók nem észlelhetők → növelje a Toleranciát 30–50-re"
 problem2 = "Túl sok téves észlelés → növelje a Minimális területet 15,000–20,000-re"
-problem3 = "A vágások túl szorosak → növelje a Szegély méretét 5–10-re"
+problem3 = "Háttér maradt a fotók körül → növelje a Szegély méretét 5–10-re"
 problem4 = "A megdőlt fotók nincsenek kiegyenesítve → csökkentse a Szögküszöböt kb. 5°-ra"
 problem5 = "Por/zaj téglalapok → növelje a Minimális kontúrterületet 1000–2000-re"
 quickFixes = "Gyors megoldások"
@@ -12628,16 +13006,16 @@ whatThisDoesDesc = "Automatikusan megtalálja és kinyeri az egyes fotókat egy 
 whenToUse = "Mikor használja"
 
 [ScannerImageSplit.selectText]
-1 = "Szög küszöbérték:"
-10 = "Extra margó (pixelben) minden mentett fotó körül, hogy a szélek ne legyenek levágva."
+1 = "Szögküszöb"
+10 = "Minden elmentett fotó minden széléről ennyi pixelt vág le, hogy eltávolítsa a megmaradt hátteret."
 2 = "A dőlés (fokban), amely szükséges, mielőtt automatikusan kiegyenesítenénk egy fotót."
-3 = "Tolerancia:"
+3 = "Tűrés"
 4 = "Mennyire kell egy színnek egyeznie az oldal hátterével ahhoz, hogy háttérnek számítson. Magasabb = lazább, alacsonyabb = szigorúbb."
-5 = "Minimális terület:"
+5 = "Minimális terület"
 6 = "A legkisebb fotóméret (pixel²), amelyet megtartunk az apró töredékek elkerüléséhez."
-7 = "Minimális kontúr terület:"
+7 = "Minimális kontúrterület"
 8 = "A legkisebb él/alakzat, amelyet figyelembe veszünk fotók keresésekor (kiszűri a port és a pöttyöket)."
-9 = "Keret mérete:"
+9 = "Szegély mérete"
 
 [search]
 noResults = "Nincs találat"
@@ -12649,6 +13027,7 @@ title = "PDF keresése"
 hideTools = "Nem elérhető eszközök elrejtése ▴"
 messageNoFallback = "Az eszközök csak akkor lesznek elérhetők, ha a szervere újra online."
 messageWithFallback = "Néhány eszközhöz szerverkapcsolat szükséges."
+serverSigning = "A Stirling PDF szerver offline. A szerver tanúsítványával történő aláíráshoz erre szükség van, ezért csatlakozzon újra, majd próbálja meg ismét."
 showTools = "Nem elérhető eszközök megtekintése ▾"
 title = "A Stirling-PDF szervere nem érhető el"
 toolNotAvailableLocally = "A Stirling-PDF szervere offline, és a(z) \"{{endpoint}}\" nem érhető el a helyi backenden."
@@ -12926,12 +13305,18 @@ defaultViewerZoom = "Alapértelmezett olvasói nagyítás"
 defaultViewerZoomDescription = "Állítsa be az alapértelmezett nagyítást a PDF-ek olvasóban történő megnyitásakor"
 description = "Általános alkalmazásbeállítások konfigurálása."
 hideUnavailableConversions = "Nem elérhető konverziók elrejtése"
-hideUnavailableConversionsDescription = "A Konvertálás eszközben a letiltott opciók eltávolítása, ahelyett hogy szürkén jelenjenek meg."
+hideUnavailableConversionsDescription = "Csak Önre, ebben a böngészőben hat. Az Átalakítás eszközben eltávolítja a letiltott konverziós opciókat a szürkítés helyett."
+hideUnavailableConversionsEnforcedDescription = "Az adminisztrátor mindenki számára elrejti a letiltott konverziós lehetőségeket ezen a szerveren, ezért ezt itt nem módosíthatja."
 hideUnavailableTools = "Nem elérhető eszközök elrejtése"
-hideUnavailableToolsDescription = "A szerver által letiltott eszközök eltávolítása, ahelyett hogy szürkén jelenjenek meg."
+hideUnavailableToolsDescription = "Csak Önre, ebben a böngészőben hat. Eltávolítja a kiszolgálón letiltott eszközöket a szürkítés helyett."
+hideUnavailableToolsEnforcedDescription = "Az adminisztrátor mindenki számára elrejti a letiltott eszközöket ezen a szerveren, ezért ezt itt nem módosíthatja."
 language = "Nyelv"
 languageDescription = "Válassza ki a megjelenítés nyelvét"
 logout = "Kijelentkezés"
+managedByAdmin = "Rendszergazda kezeli"
+removeMissingRecentFiles = "Törölt fájlok eltávolítása a legutóbbiak listájából"
+removeMissingRecentFilesDescription = "Ha egy fájl törlődik a lemezről, a rendszer eltávolítja a legutóbbiak közül, még akkor is, ha itt szerkesztette. A nem mentett módosításokat tartalmazó fájlok megmaradnak."
+removeMissingRecentFilesLockedDescription = "Ezt a beállítást a rendszergazda állította be ezen a gépen. A módosításhoz vegye fel vele a kapcsolatot."
 setAsDefault = "Beállítás alapértelmezettként"
 theme = "Téma"
 themeAccent = "Kiemelőszín"
@@ -13033,6 +13418,12 @@ title = "Billentyűparancsok"
 [settings.hotkeys.errorModifier]
 mac = "A billentyűparancs tartalmazzon ⌘ (Command), ⌥ (Option) vagy más módosítóbillentyűt."
 windows = "A billentyűparancs tartalmazzon Ctrl, Alt vagy más módosítóbillentyűt."
+
+[settings.leaveDraft]
+leave = "Beállítások megnyitása"
+message = "Az itt szerkesztett tartalom nincs elmentve, és el fog veszni."
+stay = "Marad"
+title = "Kilép mentés nélkül?"
 
 [settings.legal]
 description = "Feltételek, adatvédelmi szabályzat és cookie-beállítások."
@@ -13148,6 +13539,14 @@ description = "Hogyan néz ki és hogyan viselkedik Önnek a szerkesztő, valami
 downloads = "Letöltések"
 editorDefaults = "Szerkesztő alapértelmezései"
 title = "Beállítások"
+
+[settings.privacy]
+title = "Adatvédelem"
+
+[settings.privacy.analytics]
+description = "Osszon meg névtelen használati adatokat a Stirling PDF fejlesztésének támogatásához. A fájlok tartalma és a személyes információk soha nem kerülnek gyűjtésre."
+error = "Nem sikerült frissíteni az analitika beállítását."
+label = "Használati analitika"
 
 [settings.security]
 description = "Frissítse jelszavát fiókja biztonságáért."
@@ -13285,7 +13684,7 @@ active = "Aktív"
 done = "JavaScript kinyerve"
 processing = "JavaScript kinyerése..."
 results = "Eredmény"
-submit = "Megjelenítés"
+submit = "JavaScript megjelenítése"
 tags = "JS"
 title = "JavaScript megjelenítése"
 
@@ -13418,9 +13817,7 @@ image = "Feltöltés"
 text = "Szöveg"
 
 [sign.step]
-createDesc = "Válassza ki, hogyan szeretné létrehozni az aláírást"
 place = "Elhelyezés és mentés"
-placeDesc = "Helyezze el az aláírást a PDF-en"
 
 [sign.steps]
 configure = "Aláírás beállítása"
@@ -13561,7 +13958,6 @@ draftExists = "Először mentse vagy vesse el a nem mentett aláírását"
 initialsFailed = "Nem sikerült menteni a monogramját"
 initialsPartial = "Az aláírása mentve lett, de a monogramja nem. Próbálja külön menteni a monogramját."
 renameFailed = "Nem sikerült átnevezni az aláírást"
-saved = "Mentve az aláírásai közé"
 saveFailed = "Nem sikerült menteni az aláírást"
 saveFailedBody = "Továbbra is készen áll az elhelyezésre ezen a dokumentumon."
 shared = "Megosztva mindenkivel"
@@ -13597,6 +13993,10 @@ rotateLeft = "Forgatás balra"
 rotateRight = "Forgatás jobbra"
 trim = "Vágás az aláíráshoz"
 trimHint = "Levágja a körülötte lévő üres helyet"
+
+[signatureFields]
+customPosition = "Egyéni pozíció"
+page = "{{page}}. oldal"
 
 [signatureSettings.tooltip]
 header = "Aláírás megjelenésének beállításai"
@@ -13874,7 +14274,7 @@ chooseMethod = "Válasszon módszert"
 settings = "Beállítások"
 
 [split.tooltip.byChapters]
-bullet1 = "Könyvjelző szint: Melyik szinten történjen a felosztás (1 = legfelső szint)"
+bullet1 = "Könyvjelző szint: melyik szinten történjen a felosztás (0=felső szint)"
 bullet2 = "Metaadatok megőrzése: Dokumentumtulajdonságok megtartása"
 bullet3 = "Duplikátumok engedélyezése: Ismétlődő könyvjelzőnevek kezelése"
 text = "Használja a PDF könyvjelzőket a fejezet-határoknál történő automatikus felosztáshoz. Könyvjelző-struktúrával rendelkező PDF szükséges."
@@ -13905,9 +14305,9 @@ title = "Felosztás elválasztó oldal szerint"
 
 [split.tooltip.byPages]
 bullet1 = "Egyedi vágási pontok: 3,7 (vágás a 3. és 7. oldal után)"
-bullet2 = "Tartomány vágási pontok: 3-8 (vágás a 3. oldal előtt és a 8. oldal után)"
-bullet3 = "Kevert: 2,5-10,15 (vágás a 2. oldal után, az 5. oldal előtt, a 10. oldal után és a 15. oldal után)"
-text = "Ossza fel a PDF-et meghatározott oldalszámoknál. Az 'n' használatával az n. oldal után vág. Az 'n-m' használatával az n. oldal elé és az m. oldal után vág."
+bullet2 = "Tartomány töréspontjai: 3-8 (a 3 és 8 közötti minden oldal után feldarabol)"
+bullet3 = "Kevert: 2,5-10,15 (2. oldal után, az 5–10 közötti minden oldal után és a 15. oldal után darabol)"
+text = "Ossza fel a PDF-et megadott oldalszámoknál. Az 'n' az n. oldal után vág. Az 'n-m' az n és m közötti minden oldal után vág."
 title = "Vágás oldalszámoknál"
 
 [split.tooltip.byPoster]
@@ -13959,7 +14359,6 @@ placeholder = "Adja meg a vízszintes felosztások számát"
 
 [split-by-sections.splitMode]
 custom = "Egyéni oldalak"
-description = "Válassza ki, hogyan ossza fel az oldalakat"
 label = "Felosztási mód"
 splitAll = "Összes oldal felosztása"
 splitAllExceptFirst = "Összes oldal felosztása az első kivételével"
@@ -14210,11 +14609,9 @@ failed = "Hiba történt a PDF időbélyegzése közben."
 
 [timestampPdf.options]
 note = "A dokumentumából csak a SHA-256 kivonat kerül elküldésre a TSA szervernek; magát a PDF fájlt soha nem küldjük el a TSA szerverre."
-title = "Időbélyeg-szerver (TSA)"
 
 [timestampPdf.options.tsaUrl]
-desc = "Válasszon megbízható időbélyeg-szolgáltatót"
-label = "Válasszon TSA szervert"
+label = "Időbélyeg-szerver"
 
 [timestampPdf.steps]
 settings = "Beállítások"
@@ -14333,6 +14730,20 @@ noTools = "Nem állnak rendelkezésre eszközök"
 [tooltip]
 close = "Eszköztipp bezárása"
 
+[toolWorkflows]
+draftName = "{{first}} + még {{count}} lépés"
+longName = "{{first}} → … → {{last}} ({{count}} lépés)"
+
+[toolWorkflows.ranBy]
+install = "A kollégái ezt {{count, number}} alkalommal hajtották végre."
+team = "A csapata ezt {{count, number}} alkalommal hajtotta végre."
+user = "Ön ezt {{count, number}} alkalommal hajtotta végre."
+
+[toolWorkflows.ranByShort]
+install = "A kollégák {{count, number}} alkalommal futtatták"
+team = "A csapata {{count, number}} alkalommal futtatta"
+user = "Ön {{count, number}} alkalommal futtatta"
+
 [unlockPDFForms]
 description = "Ez az eszköz eltávolítja az írásvédelmet a PDF űrlapmezőkről, így azok szerkeszthetővé és kitölthetővé válnak."
 submit = "Űrlapok feloldása"
@@ -14387,7 +14798,7 @@ urgent = "Sürgős"
 attentionBody = "Az adminnak be kell jelentkeznie a részletek megtekintéséhez. Kérjük, lépjen vele azonnal kapcsolatba."
 attentionBodyAdmin = "Tekintse át a licenckövetelményeket a megfelelőség fenntartásához."
 attentionTitle = "Ez a szerver adminisztrátori figyelmet igényel"
-message = "Hozza ki a legtöbbet a Stirling PDF-ből 100 felhasználóval, PDF-szövegszerkesztéssel és fejlett funkciókkal"
+message = "Felhasználók hozzáadása $1/fő/hó áron, PDF szövegszerkesztéssel és haladó funkciókkal"
 seeInfo = "Infó megtekintése"
 title = "Frissítés Team csomagra"
 upgradeButton = "Frissítés most"
@@ -14607,8 +15018,10 @@ orgOwner = "Szervezettulajdonos"
 teamOwner = "Csapatvezető"
 
 [users.seats]
+add = "Helyek hozzáadása"
 full = "Minden licencelt hely használatban van. Szabadítson fel egyet, vagy növelje a helyek számát, hogy mást is hozzáadhasson."
-update = "Helyek frissítése"
+remaining_one = "{{count}} hely maradt"
+remaining_other = "{{count}} hely maradt"
 
 [users.tabs]
 all = "Összes"
@@ -14632,7 +15045,7 @@ noSignaturesShort = "Nincs aláírás"
 processing = "Aláírások ellenőrzése..."
 reason = "Ok"
 results = "Ellenőrzés eredménye"
-selectCustomCert = "Egyéni X.509 tanúsítványfájl (Opcionális)"
+selectCustomCert = "Megbízható tanúsítvány"
 signatureDate = "Aláírás dátuma"
 signer = "Aláíró"
 submit = "Aláírások ellenőrzése"
@@ -14706,7 +15119,10 @@ signatureDate = "Aláírás dátuma"
 
 [validateSignature.settings]
 certHint = "Töltsön fel egy megbízható X.509 tanúsítványt egyéni megbízhatósági forrásként való ellenőrzéshez."
-title = "Ellenőrzési beállítások"
+certOnly = "Az aláírások ellenőrzése kizárólag ezzel a tanúsítvánnyal történik ({{size}} KB)."
+noCert = "Nincs megbízható tanúsítvány. Az aláírások ellenőrzése a szerver megbízható tanúsítványai alapján történik."
+removeCert = "Tanúsítvány eltávolítása"
+title = "Beállítások"
 
 [validateSignature.signature]
 _value = "Aláírás"
@@ -14723,12 +15139,9 @@ cannotPreviewFile = "A fájl előnézete nem lehetséges"
 copyRestricted = "A másolást a PDF jogosultságai letiltják."
 copyText = "Másolás"
 coverPageView = "Borítólap megjelenítése külön"
-disableColorFilter = "Színszűrő kikapcsolása"
 documentUpdated = "Dokumentum frissítve"
 dualPageView = "Kétoldalas nézet"
 editText = "Szöveg szerkesztése"
-enableDarkFilter = "Sötét szűrő engedélyezése"
-enableSepiaFilter = "Szépia szűrő engedélyezése"
 engineLoadError = "Nem sikerült inicializálni a PDF-megjelenítő motort"
 engineSlowWarning = "A PDF motor inicializálása a vártnál tovább tart. Ellenőrizze a böngésző WebAssembly- és Worker-beállításait, vagy töltse be újra az oldalt."
 firstPage = "Első oldal"
@@ -14736,20 +15149,27 @@ fitPage = "Oldalhoz igazítás"
 fitWidth = "Szélességhez igazítás"
 lastPage = "Utolsó oldal"
 loadingEngine = "PDF Engine betöltése..."
+menuSelected = "Kijelölve"
 moreOptions = "Továbbiak"
 nextPage = "Következő oldal"
 noPdfProvided = "Nincs megadva PDF"
 onlyPdfSupported = "Ez a fájlformátum nem támogatott előnézethez."
 pageNavigation = "Oldalnavigáció"
+pageNumber = "Oldalszám"
 previousPage = "Előző oldal"
 readAloudFromHere = "Felolvasás innen"
+resetZoomFitPage = "Nagyítás visszaállítása: oldalhoz igazítás"
+resetZoomFitWidth = "Nagyítás visszaállítása: szélességhez igazítás"
+resetZoomPercent = "Nagyítás visszaállítása: {{percent}}%"
+rotate = "Forgatás"
 saveChangesErrorBody = "A dokumentumot nem sikerült menteni. Próbálja újra."
 saveChangesErrorTitle = "Nem sikerült menteni a módosításokat"
 singlePageView = "Egyoldalas nézet"
+tools = "Eszközök"
 unknownFile = "Ismeretlen fájl"
-view = "Nézet"
 zoom = "Nagyítás"
 zoomIn = "Nagyítás"
+zoomLevel = "Nagyítási szint"
 zoomOut = "Kicsinyítés"
 
 [viewer.attachments]
@@ -14919,9 +15339,11 @@ previewAlt = "Aláírás előnézete"
 
 [viewer.signatureField]
 badge = "Aláírás"
+clickToSign = "Kattintson ide az aláíráshoz"
 fieldTitle = "Aláírásmező: {{name}}"
 signed = "Aláírva"
 signedWithReason = "Aláírva: {{reason}}"
+signHere = "Aláírás itt: {{name}}"
 unsignedFieldTitle = "Aláíratlan aláírásmező: {{name}}"
 withTime = "{{label}} ({{time}})"
 
@@ -14955,8 +15377,8 @@ title = "Vízjelezés eredménye"
 alphabet = "Betűkészlet/nyelv"
 color = "Vízjel színe"
 convertToImage = "PDF-oldalak képpé lapítása"
-opacity = "Átlátszatlanság (%)"
-rotation = "Forgatás (fok)"
+opacity = "Átlátszatlanság"
+rotation = "Forgatás"
 size = "Méret"
 
 [watermark.settings.image]
@@ -15089,10 +15511,13 @@ partial = "{{restored}} / {{total}} fájl visszaállítva. A többi már nincs t
 
 [workbenchBar]
 activeFiles = "Aktív fájlok"
-annotations = "Annotációk"
+annotate = "Jegyzetelés"
 applyRedactionsFirst = "Először alkalmazza a kitakarásokat"
+attachments = "Mellékletek"
+bookmarks = "Könyvjelzők"
 closeAll = "Összes fájl bezárása"
 closePdf = "PDF bezárása"
+defaultZoom = "Alapértelmezett nagyítás"
 deselectAll = "Összes kijelölés megszüntetése"
 downloadAll = "Összes letöltése"
 editText = "Szöveg szerkesztése"
@@ -15100,18 +15525,26 @@ exitAnnotations = "Kilépés az annotációs módból"
 exitRedaction = "Kilépés a kitakarási módból"
 findReplace = "Keresés és csere"
 formFill = "Űrlapszerkesztő"
-hideToolbar = "Eszköztár elrejtése"
+layers = "Rétegek"
 moreActions = "További műveletek"
+pageColourDark = "Sötét"
+pageColourNormal = "Normál"
+pageColours = "Oldalszínek"
+pageColourSepia = "Szépia"
 pageEditor = "Oldalszerkesztő"
+pageLayout = "Elrendezés"
+pageView = "Nézet"
 panMode = "Mozgatás mód"
 print = "PDF nyomtatása"
 readAloud = "Felolvasás"
 readAloudLanguage = "Nyelv"
 readAloudSpeed = "Sebesség"
 redact = "Kitakarás"
+reviewAccessibility = "Akadálymentesség"
 rotateLeft = "Forgatás balra"
 rotateRight = "Forgatás jobbra"
 ruler = "Vonalzó / Mérés"
+rulerScaleUnset = "Nincs beállítva"
 rulerSettings = "Méretarány beállításai"
 save = "Mentés"
 saveAll = "Összes mentése"
@@ -15123,14 +15556,23 @@ selectLanguage = "Nyelv kiválasztása"
 share = "Megosztás"
 showAllTools = "Összes eszköz megjelenítése"
 showFewerTools = "Eszköztár összecsukása"
-showToolbar = "Eszköztár megjelenítése"
+thumbnails = "Oldalak"
 toggleAnnotations = "Annotációk láthatóságának be-/kikapcsolása"
-toggleAttachments = "Mellékletek be-/kikapcsolása"
-toggleBookmarks = "Könyvjelzők (tartalomjegyzék)"
 toggleComments = "Megjegyzések"
-toggleLayers = "Rétegek be-/kikapcsolása"
-toggleSidebar = "Oldalsáv be-/kikapcsolása"
 viewer = "Megjelenítő"
+
+[workbenchBar.docMenu]
+close = "Dokumentum bezárása"
+compress = "Tömörítés"
+document = "Dokumentum"
+duplicated = "A másolat mentve a fájltárába"
+info = "Dokumentum adatai"
+metadata = "Metaadatok módosítása"
+more = "További dokumentumműveletek"
+password = "Jelszó hozzáadása"
+protect = "Védelem és optimalizálás"
+rename = "Átnevezés…"
+sign = "Aláírás"
 
 [workflow.participant]
 accessExpired = "A dokumentumhoz való hozzáférése lejárt."
