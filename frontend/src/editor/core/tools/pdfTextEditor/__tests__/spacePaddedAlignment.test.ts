@@ -84,3 +84,53 @@ describe("editing a space-padded, right-aligned amount", () => {
     expect(inkSpan(store, id).left).toBeCloseTo(before.left, 0);
   });
 });
+
+// space-padded-kerned-sample.pdf: the same column drawn as payslip exports draw
+// it, one kerned TJ string per character. PDFium's text page drops the padding,
+// so only the object's box shows that the amount starts far left of its ink.
+describe("editing a kerned, space-padded amount", () => {
+  const KERNED_RIGHT = 300;
+
+  // The YTD amount, right of the current-month one that repeats its text.
+  function ytdRun(store: EditorStore, text: string) {
+    const runs = store
+      .document!.page(0)
+      .runs.filter((r) => r.text.includes(text));
+    return runs.reduce((a, b) => (b.bounds.x > a.bounds.x ? b : a)).id;
+  }
+
+  test("keeps the edited amount on the column's right edge", async () => {
+    const store = await fixture("space-padded-kerned-sample.pdf");
+    const id = ytdRun(store, "12,345,678");
+    expect(inkSpan(store, id).right).toBeCloseTo(KERNED_RIGHT, 0);
+    type(store, id, "7,500,000");
+    expect(inkSpan(store, id).right).toBeCloseTo(KERNED_RIGHT, 0);
+  });
+
+  test("grows a longer amount leftwards from the edge", async () => {
+    const store = await fixture("space-padded-kerned-sample.pdf");
+    const id = ytdRun(store, "804,321");
+    const before = inkSpan(store, id);
+    type(store, id, "1,804,321");
+    const after = inkSpan(store, id);
+    expect(after.right).toBeCloseTo(KERNED_RIGHT, 0);
+    expect(after.left).toBeLessThan(before.left);
+    expect(before.left - after.left).toBeLessThan(15);
+  });
+
+  test("stays on the edge through a second edit, undo and redo", async () => {
+    const store = await fixture("space-padded-kerned-sample.pdf");
+    const id = ytdRun(store, "3,141,592");
+    type(store, id, "13,141,592");
+    type(store, id, "9");
+    expect(inkSpan(store, id).right).toBeCloseTo(KERNED_RIGHT, 0);
+    store.undo();
+    expect(inkSpan(store, id).right).toBeCloseTo(KERNED_RIGHT, 0);
+    store.undo();
+    expect(store.document!.page(0).findRun(id)!.text).toContain("3,141,592");
+    expect(inkSpan(store, id).right).toBeCloseTo(KERNED_RIGHT, 0);
+    store.redo();
+    store.redo();
+    expect(inkSpan(store, id).right).toBeCloseTo(KERNED_RIGHT, 0);
+  });
+});

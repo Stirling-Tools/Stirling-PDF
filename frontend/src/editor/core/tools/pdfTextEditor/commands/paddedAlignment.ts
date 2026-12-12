@@ -3,6 +3,10 @@ import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import { collectMemberPtrs } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import { readPageGlyphs } from "@editor/tools/pdfTextEditor/pdfium/drawnGlyphs";
+import {
+  SCRATCH,
+  scratchPtr,
+} from "@editor/tools/pdfTextEditor/util/wasmScratch";
 
 // Report generators (Excel, Crystal Reports, payroll exports) right-align a
 // number by drawing it after a row of spaces in one text object. The reader
@@ -43,7 +47,20 @@ function inkExtent(
     inkLeft: Infinity,
     inkRight: -Infinity,
   };
+  const box = scratchPtr(m, SCRATCH.paddedBbox, 16);
   for (const ptr of collectMemberPtrs(run)) {
+    // The text page can drop a run of padding spaces altogether, so the
+    // object's own box is the other record of where its pen started and ended.
+    if (m.FPDFPageObj_GetBounds(ptr, box, box + 4, box + 8, box + 12)) {
+      extent.penLeft = Math.min(
+        extent.penLeft,
+        m.pdfium.getValue(box, "float"),
+      );
+      extent.penRight = Math.max(
+        extent.penRight,
+        m.pdfium.getValue(box + 8, "float"),
+      );
+    }
     for (const glyph of glyphs.byObject.get(ptr) ?? []) {
       extent.penLeft = Math.min(extent.penLeft, glyph.left);
       extent.penRight = Math.max(extent.penRight, glyph.right);
@@ -58,6 +75,11 @@ function inkExtent(
 // A redraw drops the padding, so a run found padded once stays right-aligned
 // for the session, or its second edit would grow rightwards out of the column.
 const rightAligned = new WeakSet<TextRun>();
+
+/** Whether `run` was found space-padded earlier, so a redraw that left it one object is still right-aligned. */
+export function wasPaddedRight(run: TextRun): boolean {
+  return rightAligned.has(run);
+}
 
 /**
  * The right edge of a space-padded, right-aligned line's visible text, or null

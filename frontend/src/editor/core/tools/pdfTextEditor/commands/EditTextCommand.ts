@@ -118,6 +118,7 @@ import {
 import {
   paddedRightEdge,
   shiftToRightEdge,
+  wasPaddedRight,
 } from "@editor/tools/pdfTextEditor/commands/paddedAlignment";
 
 interface RevertLine {
@@ -458,7 +459,9 @@ export class EditTextCommand implements Command {
       this.keepsAlignment &&
       !isScanRun(run) &&
       !rotationFromMatrix(run.matrix) &&
-      run.paragraphMemberPtrs.length === 0 &&
+      // The first redraw of a padded line leaves it a one-object paragraph.
+      (run.paragraphMemberPtrs.length === 0 ||
+        (run.paragraphMemberPtrs.length === 1 && wasPaddedRight(run))) &&
       lineCount(run.text) === 1 &&
       lineCount(this.nextText) === 1 &&
       !hasRtl(run.text) &&
@@ -700,9 +703,12 @@ export class EditTextCommand implements Command {
       }
     }
 
-    // SURGICAL DIFF PATH (single-line).
+    // SURGICAL DIFF PATH (single-line). A space-padded line is redrawn whole:
+    // a surgical edit keeps the padded object and starts inserted text where
+    // the padding starts, far left of the figure it belongs to.
     if (
       this.partialPlan === null &&
+      this.rightEdge == null &&
       run.mergedFromPtrs.length > 0 &&
       run.paragraphLineSlots.length < 2 &&
       !/\r?\n/.test(this.nextText) &&
