@@ -16,6 +16,7 @@ vi.mock("@editor/tools/pdfTextEditor/pdfium/PdfiumSave", () => ({
 }));
 
 import {
+  findFaceForChar,
   findFontForChar,
   fontIsReusable,
   fontStyleClass,
@@ -242,5 +243,69 @@ describe("findFontForChar", () => {
     });
     expect(findFontForChar("o", ctxFor(m))).toBe(TYPE3);
     expect(fontIsReusable(m, TYPE3)).toBe(false);
+  });
+});
+
+describe("findFaceForChar", () => {
+  const CID = 60;
+  const CID_VARIANT: FakeFont = { name: "ABCDEE+Helvetica", dataLen: 4096 };
+
+  it("takes the family's other face that draws the character", () => {
+    // A Word export embeds one design twice: WinAnsi subset for the ASCII,
+    // Identity-H subset for the diacritics. The glyph is in the document.
+    const m = makeModule([["\u010d", CID]], {
+      ...REAL_FONTS,
+      [CID]: CID_VARIANT,
+    });
+    expect(findFaceForChar("\u010d", ctxFor(m), REGULAR)).toBe(CID);
+  });
+
+  it("refuses a face of another family", () => {
+    // findFontForChar may hand back a style-compatible face of a different
+    // design; that is a substitution the fallback path already makes, so it is
+    // not worth switching the run's typeface for.
+    const OTHER = 40;
+    const m = makeModule([["\u010d", OTHER]], {
+      ...REAL_FONTS,
+      [OTHER]: { name: "AAAAAD+TimesNewRoman", dataLen: 4096 },
+    });
+    expect(findFaceForChar("\u010d", ctxFor(m), REGULAR)).toBe(0);
+  });
+
+  it("refuses the same family in another weight", () => {
+    // findFontForChar's style filter already drops it, but a borrow that went
+    // bold would change the run's look - that is the fallback's job, not this.
+    const m = makeModule([["\u010d", BOLD]], REAL_FONTS);
+    expect(findFaceForChar("\u010d", ctxFor(m), REGULAR)).toBe(0);
+  });
+
+  it("refuses a named Type 3 candidate it cannot lay out in", () => {
+    // A Type 3 face can carry a name that reads as the run's own family, so
+    // the font-program check is the one that has to refuse it.
+    const m = makeModule([["\u010d", TYPE3]], {
+      ...REAL_FONTS,
+      [TYPE3]: { name: "ABCDEE+Helvetica", dataLen: 0 },
+    });
+    expect(findFontForChar("\u010d", ctxFor(m), REGULAR)).toBe(TYPE3);
+    expect(findFaceForChar("\u010d", ctxFor(m), REGULAR)).toBe(0);
+  });
+
+  it("refuses a source face with no name, which vouches for no family", () => {
+    // Without a name there is no family and no style to compare: taking the
+    // first face on the page is how body text once came back bold.
+    const m = makeModule([["\u010d", BOLD]], {
+      ...REAL_FONTS,
+      [TYPE3]: { name: null, dataLen: 0 },
+    });
+    expect(findFaceForChar("\u010d", ctxFor(m), TYPE3)).toBe(0);
+  });
+
+  it("returns 0 for no source face or no character", () => {
+    const m = makeModule([["\u010d", CID]], {
+      ...REAL_FONTS,
+      [CID]: CID_VARIANT,
+    });
+    expect(findFaceForChar("\u010d", ctxFor(m), 0)).toBe(0);
+    expect(findFaceForChar("", ctxFor(m), REGULAR)).toBe(0);
   });
 });

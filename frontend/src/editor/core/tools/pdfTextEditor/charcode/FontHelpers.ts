@@ -207,6 +207,33 @@ export function findFontForChar(
   return null;
 }
 
+/**
+ * A face of the SAME family and style as `likeFontPtr` that can author `ch`,
+ * or 0.
+ *
+ * A Word export embeds one typeface twice: a WinAnsi simple subset covering the
+ * ASCII it used, and an Identity-H CID subset carrying the diacritics. When the
+ * run's own subset cannot encode a typed character, that character is still
+ * drawn by the document - in the family's other face - and borrowing it keeps
+ * the word in the document's typeface instead of a generic fallback face.
+ */
+export function findFaceForChar(
+  ch: string,
+  ctx: ResolverContext,
+  likeFontPtr: number,
+): number {
+  if (!likeFontPtr || !ch) return 0;
+  const m = ctx.module;
+  // An unreadable family or style cannot be vouched for: findFontForChar would
+  // then take the first face on the page, which may be another design or
+  // weight. That is the substitution the fallback already makes.
+  const family = baseFontFamily(readFontName(m, likeFontPtr));
+  if (!family || !fontStyleClass(m, likeFontPtr)) return 0;
+  const found = findFontForChar(ch, ctx, likeFontPtr);
+  if (!found || !fontIsReusable(m, found)) return 0;
+  return baseFontFamily(readFontName(m, found)) === family ? found : 0;
+}
+
 /** Test-only: clear the per-char-font cache. */
 export function _clearFontForCharCacheForTests(): void {
   fontForCharCache.clear();
@@ -228,6 +255,14 @@ function baseFontFamily(name: string | undefined): string | undefined {
 }
 
 const fontNameCache = new Map<number, string | undefined>();
+
+/** A subset face carries a six-letter tag in its name table ("ABCDEE+Calibri"). */
+export function isSubsetFont(
+  m: ResolverContext["module"],
+  fontPtr: number,
+): boolean {
+  return /^[A-Z]{6}\+/.test(readFontName(m, fontPtr) ?? "");
+}
 
 /** Test-only: clear the memoised /BaseFont names. */
 export function _clearFontNameCacheForTests(): void {
