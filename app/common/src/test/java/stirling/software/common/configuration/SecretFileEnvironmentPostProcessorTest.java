@@ -9,10 +9,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 class SecretFileEnvironmentPostProcessorTest {
 
@@ -28,6 +31,23 @@ class SecretFileEnvironmentPostProcessorTest {
 
         assertEquals("s3cr3t", resolved.get("SECURITY_INITIALLOGIN_PASSWORD"));
         assertEquals("s3cr3t", resolved.get("security.initiallogin.password"));
+    }
+
+    @Test
+    @ResourceLock(Resources.LOCALE)
+    void mapsRelaxedKeyUnderTurkishLocale() throws IOException {
+        Path secret = Files.writeString(tempDir.resolve("login_password"), "value");
+        Locale originalLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            Map<String, String> resolved =
+                    SecretFileEnvironmentPostProcessor.resolve(
+                            Map.of("SECURITY_INITIALLOGIN_PASSWORD_FILE", secret.toString()));
+
+            assertEquals("value", resolved.get("security.initiallogin.password"));
+        } finally {
+            Locale.setDefault(originalLocale);
+        }
     }
 
     @Test
@@ -67,6 +87,21 @@ class SecretFileEnvironmentPostProcessorTest {
 
         assertNull(resolved.get("TEST_MISSING_SECRET"));
         assertFalse(resolved.containsKey("test.missing.secret"));
+    }
+
+    @Test
+    void ignoresInvalidPathAndStillLoadsValidSecrets() throws IOException {
+        Path secret = Files.writeString(tempDir.resolve("valid"), "value");
+        Map<String, String> resolved =
+                SecretFileEnvironmentPostProcessor.resolve(
+                        Map.of(
+                                "INVALID_SECRET_FILE",
+                                "invalid\0path",
+                                "VALID_SECRET_FILE",
+                                secret.toString()));
+
+        assertFalse(resolved.containsKey("INVALID_SECRET"));
+        assertEquals("value", resolved.get("valid.secret"));
     }
 
     @Test
