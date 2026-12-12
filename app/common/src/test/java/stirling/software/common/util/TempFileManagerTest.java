@@ -118,10 +118,18 @@ class TempFileManagerTest {
     }
 
     @Test
-    void testGetMaxAgeMillis() {
-        applicationProperties.getSystem().getTempFileManagement().setMaxAgeHours(2);
-        long millis = manager.getMaxAgeMillis();
-        assertEquals(2 * 60 * 60 * 1000L, millis);
+    void testGetMaxAgeMillisOutlastsLongestDefaultTimeout() {
+        // The 60-minute install-app timeout plus the 30-minute margin
+        assertEquals(90 * 60 * 1000L, manager.getMaxAgeMillis());
+    }
+
+    @Test
+    void testGetMaxAgeMillisFollowsRaisedTimeout() {
+        applicationProperties
+                .getProcessExecutor()
+                .getTimeoutMinutes()
+                .setOcrMyPdfTimeoutMinutes(240);
+        assertEquals((240 + 30) * 60 * 1000L, manager.getMaxAgeMillis());
     }
 
     @Test
