@@ -117,6 +117,7 @@ import {
 } from "@editor/tools/pdfTextEditor/commands/pushRunsBelow";
 import {
   paddedRightEdge,
+  rememberRightEdge,
   shiftToRightEdge,
   wasPaddedRight,
 } from "@editor/tools/pdfTextEditor/commands/paddedAlignment";
@@ -388,7 +389,9 @@ export class EditTextCommand implements Command {
     const softBefore = run ? softStartsNow(run) : null;
     if (this.rightEdge === undefined)
       this.rightEdge =
-        run && this.alignable(run) ? paddedRightEdge(doc, page, run) : null;
+        run && this.alignable(page, run)
+          ? paddedRightEdge(doc, page, run)
+          : null;
     this.applyEdit(doc);
     this.keepRightEdge(doc, this.rightEdge);
     if (run && membersBefore && drewUnshaped(doc, page, run, membersBefore)) {
@@ -454,14 +457,14 @@ export class EditTextCommand implements Command {
   }
 
   // One line, drawn upright and left to right: the only shape padding right-aligns.
-  private alignable(run: TextRun): boolean {
+  private alignable(page: Page, run: TextRun): boolean {
     return (
       this.keepsAlignment &&
       !isScanRun(run) &&
       !rotationFromMatrix(run.matrix) &&
       // The first redraw of a padded line leaves it a one-object paragraph.
       (run.paragraphMemberPtrs.length === 0 ||
-        (run.paragraphMemberPtrs.length === 1 && wasPaddedRight(run))) &&
+        (run.paragraphMemberPtrs.length === 1 && wasPaddedRight(page, run))) &&
       lineCount(run.text) === 1 &&
       lineCount(this.nextText) === 1 &&
       !hasRtl(run.text) &&
@@ -484,6 +487,7 @@ export class EditTextCommand implements Command {
         dx,
         dy: 0,
       }).apply(doc);
+    rememberRightEdge(page, run, edge);
   }
 
   private redoPushes(doc: EditorDocument): void {

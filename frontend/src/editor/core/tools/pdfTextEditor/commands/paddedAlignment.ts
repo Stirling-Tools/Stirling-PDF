@@ -1,7 +1,17 @@
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
-import { collectMemberPtrs } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
+import type { Affine } from "@editor/tools/pdfTextEditor/types";
+import {
+  collectContainersByPtr,
+  collectMemberPtrs,
+} from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
+import { chainTo } from "@editor/tools/pdfTextEditor/commands/liftFromForm";
+import { readMatrix } from "@editor/tools/pdfTextEditor/commands/textPieces";
+import {
+  applyAffine,
+  composeAffine,
+} from "@editor/tools/pdfTextEditor/model/affine";
 import { readPageGlyphs } from "@editor/tools/pdfTextEditor/pdfium/drawnGlyphs";
 import {
   SCRATCH,
@@ -18,12 +28,45 @@ import {
 const PADDING_EM = 2;
 /** Trailing blank space, in ems, past which the padding is centring, not right-alignment. */
 const TRAILING_SLACK_EM = 1;
+/** How far, in points, a remembered object's ink may sit from its edge and still be the line that was aligned. */
+const EDGE_SLACK_PT = 0.5;
+
+const IDENTITY: Affine = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 
 interface InkExtent {
   penLeft: number;
   penRight: number;
   inkLeft: number;
   inkRight: number;
+}
+
+// Object bounds are in the space of the form that holds the object, while
+// glyph boxes are in page space; without this a translated form's offset reads
+// as leading padding.
+function formToPage(
+  doc: EditorDocument,
+  page: Page,
+  form: number,
+  cache: Map<number, Affine>,
+): Affine {
+  if (!form) return IDENTITY;
+  const known = cache.get(form);
+  if (known) return known;
+  let toPage = IDENTITY;
+  for (const ptr of chainTo(doc.module, page.pagePtr, form) ?? []) {
+    const mx = readMatrix(doc.module, ptr);
+    if (!mx) continue;
+    toPage = composeAffine(toPage, {
+      a: mx[0],
+      b: mx[1],
+      c: mx[2],
+      d: mx[3],
+      e: mx[4],
+      f: mx[5],
+    });
+  }
+  cache.set(form, toPage);
+  return toPage;
 }
 
 function inkExtent(
@@ -48,18 +91,29 @@ function inkExtent(
     inkRight: -Infinity,
   };
   const box = scratchPtr(m, SCRATCH.paddedBbox, 16);
+  const containers = collectContainersByPtr(run);
+  const transforms = new Map<number, Affine>();
   for (const ptr of collectMemberPtrs(run)) {
     // The text page can drop a run of padding spaces altogether, so the
     // object's own box is the other record of where its pen started and ended.
     if (m.FPDFPageObj_GetBounds(ptr, box, box + 4, box + 8, box + 12)) {
-      extent.penLeft = Math.min(
-        extent.penLeft,
-        m.pdfium.getValue(box, "float"),
+      const [l, b, r, t] = [0, 4, 8, 12].map((o) =>
+        m.pdfium.getValue(box + o, "float"),
       );
-      extent.penRight = Math.max(
-        extent.penRight,
-        m.pdfium.getValue(box + 8, "float"),
+      const toPage = formToPage(
+        doc,
+        page,
+        containers.get(ptr) ?? 0,
+        transforms,
       );
+      const xs = [
+        applyAffine(toPage, l, b).x,
+        applyAffine(toPage, r, b).x,
+        applyAffine(toPage, l, t).x,
+        applyAffine(toPage, r, t).x,
+      ];
+      extent.penLeft = Math.min(extent.penLeft, ...xs);
+      extent.penRight = Math.max(extent.penRight, ...xs);
     }
     for (const glyph of glyphs.byObject.get(ptr) ?? []) {
       extent.penLeft = Math.min(extent.penLeft, glyph.left);
@@ -72,13 +126,38 @@ function inkExtent(
   return Number.isFinite(extent.inkRight) ? extent : null;
 }
 
-// A redraw drops the padding, so a run found padded once stays right-aligned
-// for the session, or its second edit would grow rightwards out of the column.
-const rightAligned = new WeakSet<TextRun>();
+// A redraw drops the padding, so a line found padded once stays right-aligned
+// for the session, or its next edit would grow rightwards out of the column.
+// The run holds the edge through an edit that empties it; the drawn objects
+// hold it through a regrouping, which replaces every run on the page.
+const runEdges = new WeakMap<TextRun, number>();
+const objectEdges = new WeakMap<Page, Map<number, number>>();
+
+function rememberedObjectEdge(page: Page, run: TextRun): number | null {
+  const edges = objectEdges.get(page);
+  const ptrs = collectMemberPtrs(run);
+  if (!edges || ptrs.length === 0) return null;
+  const found = ptrs.map((ptr) => edges.get(ptr));
+  const edge = found[0];
+  if (edge === undefined || found.some((e) => e !== edge)) return null;
+  return edge;
+}
 
 /** Whether `run` was found space-padded earlier, so a redraw that left it one object is still right-aligned. */
-export function wasPaddedRight(run: TextRun): boolean {
-  return rightAligned.has(run);
+export function wasPaddedRight(page: Page, run: TextRun): boolean {
+  return runEdges.has(run) || rememberedObjectEdge(page, run) !== null;
+}
+
+/** Record that `run`, as drawn now, ends on `edge`, so later edits and a regrouped copy of it keep that edge. */
+export function rememberRightEdge(
+  page: Page,
+  run: TextRun,
+  edge: number,
+): void {
+  runEdges.set(run, edge);
+  let edges = objectEdges.get(page);
+  if (!edges) objectEdges.set(page, (edges = new Map()));
+  for (const ptr of collectMemberPtrs(run)) edges.set(ptr, edge);
 }
 
 /**
@@ -92,13 +171,23 @@ export function paddedRightEdge(
   run: TextRun,
 ): number | null {
   const extent = inkExtent(doc, page, run);
+  const known = runEdges.get(run);
+  if (known !== undefined) return extent ? extent.inkRight : known;
   if (!extent) return null;
-  if (rightAligned.has(run)) return extent.inkRight;
+  // A pointer PDFium reused for an unrelated object is told apart by its ink not sitting on the edge.
+  const fromObjects = rememberedObjectEdge(page, run);
+  if (
+    fromObjects !== null &&
+    Math.abs(extent.inkRight - fromObjects) <= EDGE_SLACK_PT
+  ) {
+    runEdges.set(run, extent.inkRight);
+    return extent.inkRight;
+  }
   const em = Math.max(1, run.fontSize);
   const lead = extent.inkLeft - extent.penLeft;
   const trail = extent.penRight - extent.inkRight;
   if (lead < PADDING_EM * em || trail > TRAILING_SLACK_EM * em) return null;
-  rightAligned.add(run);
+  runEdges.set(run, extent.inkRight);
   return extent.inkRight;
 }
 
