@@ -19,4 +19,6 @@
   DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\open"
   DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\print"
   DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\printto"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe"
 !macroend
