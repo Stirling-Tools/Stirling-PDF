@@ -13,11 +13,15 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.security.saml2.core.Saml2X509Credential;
 import org.springframework.security.saml2.core.Saml2X509Credential.Saml2X509CredentialType;
+import org.springframework.security.saml2.provider.service.authentication.logout.OpenSaml5LogoutResponseValidator;
 import org.springframework.security.saml2.provider.service.registration.InMemoryRelyingPartyRegistrationRepository;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
 import org.springframework.security.saml2.provider.service.registration.Saml2MessageBinding;
 import org.springframework.security.saml2.provider.service.web.authentication.OpenSaml5AuthenticationRequestResolver;
+import org.springframework.security.saml2.provider.service.web.authentication.logout.Saml2LogoutRequestResolver;
+import org.springframework.security.saml2.provider.service.web.authentication.logout.Saml2LogoutResponseFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -26,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Security.SAML2;
+import stirling.software.proprietary.security.service.SsoLogoutService;
 import stirling.software.proprietary.security.util.RedirectBaseUrl;
 
 @Configuration
@@ -33,6 +38,8 @@ import stirling.software.proprietary.security.util.RedirectBaseUrl;
 @ConditionalOnProperty(value = "security.saml2.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class Saml2Configuration {
+
+    public static final String SAML_SLO_PATH = "/logout/saml2/slo";
 
     private final ApplicationProperties applicationProperties;
 
@@ -124,15 +131,22 @@ public class Saml2Configuration {
         String entityId =
                 backendUrl + "/saml2/service-provider-metadata/" + samlConf.getRegistrationId();
         String acsLocation = backendUrl + "/login/saml2/sso/{registrationId}";
-        String sloResponseLocation = backendUrl + "/login";
+        // Standard Spring SLO endpoint; IdPs set up with the old "/login" value still land
+        // safely via LegacySamlLogoutResponseFilter
+        String spSloLocation = backendUrl + SAML_SLO_PATH;
 
         RelyingPartyRegistration rp =
                 RelyingPartyRegistration.withRegistrationId(samlConf.getRegistrationId())
                         .signingX509Credentials(c -> c.add(signingCredential))
                         .entityId(entityId)
-                        .singleLogoutServiceBinding(Saml2MessageBinding.POST)
-                        .singleLogoutServiceLocation(samlConf.getIdpSingleLogoutUrl())
-                        .singleLogoutServiceResponseLocation(sloResponseLocation)
+                        // IdPs may answer by either binding; Spring rejects one not listed here
+                        .singleLogoutServiceBindings(
+                                b -> {
+                                    b.add(Saml2MessageBinding.POST);
+                                    b.add(Saml2MessageBinding.REDIRECT);
+                                })
+                        .singleLogoutServiceLocation(spSloLocation)
+                        .singleLogoutServiceResponseLocation(spSloLocation)
                         .assertionConsumerServiceBinding(Saml2MessageBinding.POST)
                         .assertionConsumerServiceLocation(acsLocation)
                         .authnRequestsSigned(true)
@@ -149,8 +163,6 @@ public class Saml2Configuration {
                                                         Saml2MessageBinding.POST)
                                                 .singleLogoutServiceLocation(
                                                         samlConf.getIdpSingleLogoutUrl())
-                                                .singleLogoutServiceResponseLocation(
-                                                        sloResponseLocation)
                                                 .wantAuthnRequestsSigned(true))
                         .build();
 
@@ -190,6 +202,38 @@ public class Saml2Configuration {
                     logHttpRequestDetails(request);
                 });
         return resolver;
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "security.saml2.enabled", havingValue = "true")
+    public Saml2LogoutRequestResolver saml2LogoutRequestResolver(
+            RelyingPartyRegistrationRepository relyingPartyRegistrationRepository) {
+        return new StirlingSaml2LogoutRequestResolver(
+                relyingPartyRegistrationRepository,
+                applicationProperties.getSecurity().getSaml2().getRegistrationId());
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "security.saml2.enabled", havingValue = "true")
+    public SamlLogoutRequestStore samlLogoutRequestStore() {
+        return new SamlLogoutRequestStore();
+    }
+
+    // Validates the IdP's LogoutResponse; the user is already logged out locally by then
+    public static Saml2LogoutResponseFilter logoutResponseFilter(
+            RelyingPartyRegistrationRepository registrations,
+            SamlLogoutRequestStore store,
+            SsoLogoutService ssoLogoutService) {
+        Saml2LogoutResponseFilter filter =
+                new Saml2LogoutResponseFilter(
+                        registrations,
+                        new OpenSaml5LogoutResponseValidator(),
+                        (request, response, authentication) ->
+                                response.sendRedirect(ssoLogoutService.samlLandingUrl(request)));
+        filter.setLogoutRequestRepository(store);
+        filter.setLogoutRequestMatcher(
+                PathPatternRequestMatcher.withDefaults().matcher(SAML_SLO_PATH));
+        return filter;
     }
 
     private static void logAuthnRequestDetails(AuthnRequest authnRequest) {

@@ -4,6 +4,7 @@ import static stirling.software.proprietary.security.model.AuthenticationType.OA
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -13,6 +14,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.SavedRequest;
@@ -34,6 +36,7 @@ import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
+import stirling.software.proprietary.security.service.SsoLogoutService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
 import stirling.software.proprietary.security.util.RedirectBaseUrl;
@@ -136,7 +139,17 @@ public class CustomOAuth2AuthenticationSuccessHandler
 
                 // Generate JWT if v2 is enabled
                 if (jwtService.isJwtEnabled()) {
-                    Map<String, Object> claims = Map.of("authType", AuthenticationType.OAUTH2);
+                    Map<String, Object> claims = new HashMap<>();
+                    claims.put("authType", AuthenticationType.OAUTH2);
+                    // slo: the ID token for OIDC RP-initiated logout, since the JWT is stateless
+                    if (principal instanceof OidcUser oidcUser
+                            && authentication instanceof OAuth2AuthenticationToken token) {
+                        claims.put(
+                                SsoLogoutService.SLO_CLAIM,
+                                SsoLogoutService.oidcClaim(
+                                        token.getAuthorizedClientRegistrationId(),
+                                        oidcUser.getIdToken().getTokenValue()));
+                    }
 
                     // Detect desktop client and issue longer-lived tokens
                     boolean isDesktopClient = DesktopClientUtils.isDesktopClient(request);

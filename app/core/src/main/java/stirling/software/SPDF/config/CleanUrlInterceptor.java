@@ -52,6 +52,11 @@ public class CleanUrlInterceptor implements HandlerInterceptor {
         if (requestURI.startsWith(request.getContextPath() + "/oauth/")) {
             return true;
         }
+        // SAML endpoints carry protocol parameters (RelayState, SAMLRequest/Response) that must
+        // survive.
+        if (requestURI.startsWith(request.getContextPath() + "/saml2/")) {
+            return true;
+        }
 
         String queryString = request.getQueryString();
         if (queryString != null && !queryString.isEmpty()) {

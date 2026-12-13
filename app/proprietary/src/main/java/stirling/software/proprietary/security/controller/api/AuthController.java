@@ -2,6 +2,7 @@ package stirling.software.proprietary.security.controller.api;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,7 @@ import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.LoginLandingService;
 import stirling.software.proprietary.security.service.MfaService;
 import stirling.software.proprietary.security.service.RefreshRateLimitService;
+import stirling.software.proprietary.security.service.SsoLogoutService;
 import stirling.software.proprietary.security.service.TotpService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
@@ -70,6 +73,7 @@ public class AuthController {
     private final TeamLeadLookup teamLeadLookup;
     private final stirling.software.proprietary.service.OrgOwnerService orgOwnerService;
     private final LoginLandingService loginLandingService;
+    private final SsoLogoutService ssoLogoutService;
 
     /**
      * Login endpoint - replaces Supabase signInWithPassword
@@ -296,17 +300,42 @@ public class AuthController {
     public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
         try {
             String username = jwtService.extractUsernameFromRequestAllowExpired(request);
+            Optional<String> idpLogoutUrl = resolveIdpLogoutUrl(request);
             SecurityContextHolder.clearContext();
+            // SAML logins keep a server session (JSESSIONID); end it too so it cannot be reused
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                session.invalidate();
+            }
             aiUserDataService.purgeUserDocuments(username);
 
             log.debug("User logged out successfully (username={})", username);
 
-            return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+            Map<String, Object> body = new HashMap<>();
+            body.put("message", "Logged out successfully");
+            // SSO users: the browser must navigate here so the IdP session ends as well
+            idpLogoutUrl.ifPresent(url -> body.put("logoutUrl", url));
+            return ResponseEntity.ok(body);
 
         } catch (Exception e) {
             log.error("Logout error", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Internal server error"));
+        }
+    }
+
+    private Optional<String> resolveIdpLogoutUrl(HttpServletRequest request) {
+        try {
+            String token = jwtService.extractToken(request);
+            if (token == null || token.isBlank()) {
+                return Optional.empty();
+            }
+            Object sloClaim =
+                    jwtService.extractClaimsAllowExpired(token).get(SsoLogoutService.SLO_CLAIM);
+            return ssoLogoutService.idpLogoutUrl(request, sloClaim);
+        } catch (Exception e) {
+            log.warn("Could not resolve identity provider logout: {}", e.getMessage());
+            return Optional.empty();
         }
     }
 
@@ -377,6 +406,10 @@ public class AuthController {
             Map<String, Object> newClaims = new HashMap<>();
             newClaims.put("authType", user.getAuthenticationType());
             newClaims.put("role", user.getRolesAsString());
+            // Keep the IdP logout details captured at SSO login
+            if (claims.get(SsoLogoutService.SLO_CLAIM) != null) {
+                newClaims.put(SsoLogoutService.SLO_CLAIM, claims.get(SsoLogoutService.SLO_CLAIM));
+            }
 
             // Detect desktop client and issue longer-lived tokens
             boolean isDesktopClient = DesktopClientUtils.isDesktopClient(request);

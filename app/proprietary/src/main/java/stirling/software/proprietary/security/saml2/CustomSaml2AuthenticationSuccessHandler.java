@@ -36,6 +36,7 @@ import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.oauth2.TauriOAuthUtils;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
+import stirling.software.proprietary.security.service.SsoLogoutService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
 
@@ -179,7 +180,13 @@ public class CustomSaml2AuthenticationSuccessHandler
 
                     // Generate JWT if v2 is enabled
                     if (jwtService.isJwtEnabled()) {
-                        Map<String, Object> claims = Map.of("authType", AuthenticationType.SAML2);
+                        // slo: what single logout needs later, since the JWT is stateless
+                        Map<String, Object> claims =
+                                Map.of(
+                                        "authType",
+                                        AuthenticationType.SAML2,
+                                        SsoLogoutService.SLO_CLAIM,
+                                        SsoLogoutService.samlClaim(saml2Principal));
 
                         // Detect desktop client and issue longer-lived tokens
                         boolean isDesktopClient = DesktopClientUtils.isDesktopClient(request);

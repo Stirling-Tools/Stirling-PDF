@@ -14,8 +14,20 @@ public record CustomSaml2AuthenticatedPrincipal(
         Map<String, List<Object>> attributes,
         String nameId,
         List<String> sessionIndexes,
-        String responseValue)
+        String responseValue,
+        // Assertion Subject NameID; nameId above is the username and also the SSO provider id
+        String subjectNameId,
+        String subjectNameIdFormat)
         implements Saml2ResponseAssertionAccessor, AuthenticatedPrincipal, Serializable {
+
+    public CustomSaml2AuthenticatedPrincipal(
+            String name,
+            Map<String, List<Object>> attributes,
+            String nameId,
+            List<String> sessionIndexes,
+            String responseValue) {
+        this(name, attributes, nameId, sessionIndexes, responseValue, null, null);
+    }
 
     @Override
     public String getName() {
