@@ -63,7 +63,9 @@ test.describe("Enterprise SSO logout ends the Keycloak session", () => {
 
     // SP -> Keycloak LogoutRequest -> Keycloak LogoutResponse -> /logout/saml2/slo -> /login
     const sawIdp = page.waitForRequest((req) =>
-      req.url().startsWith(`${KEYCLOAK}/realms/stirling-saml/protocol/saml`),
+      new URL(req.url()).pathname.endsWith(
+        "/realms/stirling-saml/protocol/saml",
+      ),
     );
     await logOutFromMenu(page);
     await sawIdp;
@@ -100,12 +102,11 @@ test.describe("Enterprise SSO logout ends the Keycloak session", () => {
       page.locator('[data-testid="config-button"]').first(),
     ).toBeVisible({ timeout: 30_000 });
 
+    // Match by path: CI's Keycloak advertises kubernetes.docker.internal, not localhost
     const sawEndSession = page.waitForRequest((req) =>
-      req
-        .url()
-        .startsWith(
-          `${KEYCLOAK}/realms/stirling-oauth/protocol/openid-connect/logout`,
-        ),
+      new URL(req.url()).pathname.endsWith(
+        "/realms/stirling-oauth/protocol/openid-connect/logout",
+      ),
     );
     await logOutFromMenu(page);
     expect((await sawEndSession).url()).toContain("id_token_hint=");
