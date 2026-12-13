@@ -221,6 +221,29 @@ class SamlLogoutIntegrationTest {
     }
 
     @Test
+    void missingSessionIndexIsNotSentAsTheStringNull() throws Exception {
+        Saml2Authentication authentication = loginThroughConverter();
+        Map<String, Object> claim =
+                new java.util.HashMap<>(
+                        SsoLogoutService.samlClaim(
+                                (CustomSaml2AuthenticatedPrincipal) authentication.getPrincipal()));
+        claim.put("sessionIndexes", java.util.Arrays.asList(null, "idx-1"));
+
+        String url =
+                ssoLogoutService.idpLogoutUrl(new MockHttpServletRequest(), claim).orElseThrow();
+
+        LogoutRequest logoutRequest =
+                (LogoutRequest)
+                        decode(
+                                formField(
+                                        send(queryParam(url, "RelayState")).getContentAsString(),
+                                        "SAMLRequest"));
+        assertThat(logoutRequest.getSessionIndexes())
+                .extracting(org.opensaml.saml.saml2.core.SessionIndex::getValue)
+                .containsExactly("idx-1");
+    }
+
+    @Test
     void relayStateIsOpaqueAndLandingUsesSeparateFrontend() throws Exception {
         props.getSecurity().getSaml2().setRedirectBaseUrl("https://api.example.com");
         props.getSystem().setFrontendUrl("https://app.example.com");

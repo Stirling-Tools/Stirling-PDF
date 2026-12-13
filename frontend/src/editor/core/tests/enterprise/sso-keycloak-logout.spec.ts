@@ -75,7 +75,7 @@ test.describe("Enterprise SSO logout ends the Keycloak session", () => {
     await expect(page.locator("#username")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("OIDC: Log out ends the Keycloak session via end_session_endpoint", async ({
+  test("OAuth/OIDC: Log out ends the Keycloak session via end_session_endpoint", async ({
     page,
   }) => {
     test.skip(

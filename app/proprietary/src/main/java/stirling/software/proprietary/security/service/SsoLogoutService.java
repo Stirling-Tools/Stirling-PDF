@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -124,7 +125,11 @@ public class SsoLogoutService {
         }
         List<String> sessionIndexes = new ArrayList<>();
         if (claim.get("sessionIndexes") instanceof List<?> indexes) {
-            indexes.forEach(index -> sessionIndexes.add(String.valueOf(index)));
+            // An AuthnStatement without a SessionIndex must not become the string "null"
+            indexes.stream()
+                    .filter(Objects::nonNull)
+                    .map(String::valueOf)
+                    .forEach(sessionIndexes::add);
         }
         CustomSaml2AuthenticatedPrincipal principal =
                 new CustomSaml2AuthenticatedPrincipal(
