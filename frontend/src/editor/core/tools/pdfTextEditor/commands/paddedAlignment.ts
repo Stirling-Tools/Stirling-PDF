@@ -160,6 +160,23 @@ export function rememberRightEdge(
   for (const ptr of collectMemberPtrs(run)) edges.set(ptr, edge);
 }
 
+/** Carry a remembered edge along when `run` is moved `dx` points across, so the next edit ends where the run now is. */
+export function shiftRememberedEdge(
+  page: Page,
+  run: TextRun,
+  dx: number,
+): void {
+  if (dx === 0) return;
+  const known = runEdges.get(run);
+  if (known !== undefined) runEdges.set(run, known + dx);
+  const edges = objectEdges.get(page);
+  if (!edges) return;
+  for (const ptr of new Set(collectMemberPtrs(run))) {
+    const edge = edges.get(ptr);
+    if (edge !== undefined) edges.set(ptr, edge + dx);
+  }
+}
+
 /**
  * The right edge of a space-padded, right-aligned line's visible text, or null
  * when the line is not set that way. Read before the edit: it is the edge the

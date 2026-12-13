@@ -5,6 +5,7 @@ import {
   servePdfiumWasm,
 } from "@editor/tools/pdfTextEditor/__tests__/editorStores";
 import { EditTextCommand } from "@editor/tools/pdfTextEditor/commands/EditTextCommand";
+import { MoveTextRunCommand } from "@editor/tools/pdfTextEditor/commands/MoveTextRunCommand";
 import { collectMemberPtrs } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { readPageGlyphs } from "@editor/tools/pdfTextEditor/pdfium/drawnGlyphs";
@@ -156,6 +157,35 @@ describe("keeping a right-aligned amount's edge across later edits", () => {
     type(store, id, "");
     type(store, id, "99");
     expect(inkSpan(store, id).right).toBeCloseTo(COLUMN_RIGHT, 0);
+  });
+
+  test("after the emptied amount is moved, and back after undoing the move", async () => {
+    const store = await fixture("space-padded-sample.pdf");
+    const id = runWith(store, "12,345,678");
+    type(store, id, "9");
+    type(store, id, "");
+    store.dispatch(
+      new MoveTextRunCommand({ pageIndex: 0, runId: id, dx: 20, dy: 0 }),
+    );
+    type(store, id, "99");
+    expect(inkSpan(store, id).right).toBeCloseTo(COLUMN_RIGHT + 20, 0);
+    store.undo();
+    store.undo();
+    type(store, id, "99");
+    expect(inkSpan(store, id).right).toBeCloseTo(COLUMN_RIGHT, 0);
+  });
+
+  test("after the amount is moved and the page regrouped by line", async () => {
+    const store = await fixture("space-padded-sample.pdf");
+    const first = runWith(store, "12,345,678");
+    type(store, first, "2,345,678");
+    store.dispatch(
+      new MoveTextRunCommand({ pageIndex: 0, runId: first, dx: 20, dy: 0 }),
+    );
+    store.setGroupingMode("line");
+    const id = runWith(store, "2,345,678");
+    type(store, id, "345,678");
+    expect(inkSpan(store, id).right).toBeCloseTo(COLUMN_RIGHT + 20, 0);
   });
 });
 
