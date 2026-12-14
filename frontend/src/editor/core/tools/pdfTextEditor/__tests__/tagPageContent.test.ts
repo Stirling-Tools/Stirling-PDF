@@ -202,7 +202,7 @@ afterAll(() => {
 });
 
 describe("TagPageContentCommand", () => {
-  test("tags text as P and images as Figure in content order, and the rest as artifacts", async () => {
+  test("tags text as P and images as Figure in layout order, not drawing order, and the rest as artifacts", async () => {
     const doc = await open(pagePdf(COLUMNS));
     expect(hasUntaggedContent(doc, 0)).toBe(true);
     new HistoryStack().execute(
@@ -213,8 +213,8 @@ describe("TagPageContentCommand", () => {
 
     const bytes = await savedBytes(doc);
     expect(await savedReading(bytes)).toEqual([
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
     ]);
     const reopened = await open(bytes);
@@ -224,7 +224,7 @@ describe("TagPageContentCommand", () => {
     }
   });
 
-  test("puts the new elements around the page's tagged content as its content orders them", async () => {
+  test("puts the new elements around the page's tagged content as its layout orders them", async () => {
     const doc = await open(partlyTaggedPdf());
     new HistoryStack().execute(
       new TagPageContentCommand({ pageIndex: 0 }),
@@ -232,8 +232,8 @@ describe("TagPageContentCommand", () => {
     );
     expect(await savedReading(await savedBytes(doc))).toEqual([
       "H1: Report",
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
     ]);
   });
@@ -251,8 +251,8 @@ describe("TagPageContentCommand", () => {
 
     const bytes = await savedBytes(doc);
     expect(await savedReading(bytes)).toEqual([
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
     ]);
     const reopened = await open(bytes);
@@ -404,7 +404,7 @@ describe("tagAllPages", () => {
     store.dispose();
   });
 
-  test("never skips a heading level in the order the structure tree reads, which is drawing order", async () => {
+  test("never skips a heading level in the order the structure tree reads, which is layout order", async () => {
     const show = (font: string, size: number, y: number, text: string) =>
       `BT /${font} ${size} Tf 72 ${y} Td (${text}) Tj ET`;
     const body =
@@ -449,7 +449,7 @@ describe("tagAllPages", () => {
     const shown = tagsShown(store.document!, 0);
     expect(
       ["Results", "Quarterly report", "Outlook"].map((text) => shown.get(text)),
-    ).toEqual(["H1", "H1", "H2"]);
+    ).toEqual(["H2", "H1", "H2"]);
     store.dispose();
   });
 

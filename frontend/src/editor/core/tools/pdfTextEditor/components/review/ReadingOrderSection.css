@@ -1,0 +1,122 @@
+.reading-order {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.reading-order__list {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reading-order__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.0625rem 0;
+  border-radius: 0.25rem;
+}
+
+.reading-order__row[data-selected] {
+  background: var(--c-primary-subtle);
+}
+
+.reading-order__row[data-dragged] {
+  opacity: 0.5;
+}
+
+/* Where a dragged row will land: the side of this one it moves to. */
+.reading-order__row[data-lands]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--c-primary);
+  pointer-events: none;
+}
+
+.reading-order__row[data-lands="before"]::after {
+  top: -1px;
+}
+
+.reading-order__row[data-lands="after"]::after {
+  bottom: -1px;
+}
+
+.reading-order__handle {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--c-text-subtle);
+  visibility: hidden;
+  touch-action: none;
+}
+
+.reading-order__handle[data-movable] {
+  visibility: visible;
+  cursor: grab;
+}
+
+.reading-order__number {
+  flex-shrink: 0;
+  min-width: 1.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--c-text-muted);
+}
+
+.reading-order__entry {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.125rem 0.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reading-order__entry:hover:not(:disabled) {
+  background: var(--c-hover);
+}
+
+.reading-order__entry:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+
+.reading-order__entry:disabled {
+  color: var(--c-text-muted);
+  cursor: default;
+}
+
+.reading-order__type {
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--c-text-subtle);
+}
+
+.reading-order__text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

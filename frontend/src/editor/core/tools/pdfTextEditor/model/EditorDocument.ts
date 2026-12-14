@@ -84,13 +84,25 @@ import {
 } from "@editor/tools/pdfTextEditor/model/tableTags";
 import type { DocumentHeading } from "@editor/tools/pdfTextEditor/util/headingOutline";
 import {
+  displayBox,
   precedingTaggedMcid,
   taggedContentInReadingOrder,
   taggedMcidBeforeAnnotation,
+  type DisplayBox,
 } from "@editor/tools/pdfTextEditor/util/elementPlacement";
+import {
+  layoutOrder,
+  textDirection,
+  pageRules,
+} from "@editor/tools/pdfTextEditor/util/layoutOrder";
 import { fieldAnchor } from "@editor/tools/pdfTextEditor/util/formLabel";
 import type { FieldTooltips } from "@editor/tools/pdfTextEditor/model/PageFormFields";
 import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
+import {
+  FileReadingOrder,
+  inSessionOrder,
+  type ReadingUnit,
+} from "@editor/tools/pdfTextEditor/model/readingOrder";
 import { FontRef } from "@editor/tools/pdfTextEditor/model/FontRef";
 import { prepareForEditing } from "@editor/tools/pdfTextEditor/pdfdoc/prepareForEditing";
 import {
@@ -206,6 +218,10 @@ export class EditorDocument {
    * by text on its page it owns, in reading order.
    */
   private readonly groups = new Map<string, SessionGroup>();
+  /** The file's reading units; null when only PDFium's view of the tags is available. */
+  private readonly fileReadingOrder: FileReadingOrder | null;
+  /** The order the session set for each page's reading units, by page index (see setReadingOrder). */
+  private readonly readingOrders = new Map<number, readonly string[]>();
   /** The file's blocks' /Alt, by block key. */
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** See carried: set only while structureEdits runs, so deletions and undo show on the next call. */
@@ -295,6 +311,8 @@ export class EditorDocument {
     this.fileBlockParents = new Map(
       fileStructure?.blocks.map(({ key, parent }) => [key, parent]),
     );
+    this.fileReadingOrder =
+      fileStructure && new FileReadingOrder(fileStructure);
     this.fileCaptions = new Map(
       fileStructure?.blocks.flatMap(({ type, parent, pageIndex, mcids }) => {
         if (type !== "Caption" || !parent) return [];
@@ -1321,6 +1339,234 @@ export class EditorDocument {
     this.republishGroup(members);
   }
 
+  /**
+   * The page's tagged content unit by unit, in the order a screen reader
+   * reads it: the file's tree order with the session's tags applied, then
+   * any order the session set. Null when the page is not read or its tags
+   * cannot be edited.
+   */
+  readingOrder(pageIndex: number): ReadingUnit[] | null {
+    const page = this.pageCache.get(pageIndex);
+    if (!page || !this.fileReadingOrder) return null;
+    const structure = this.structure(pageIndex);
+    if (structure.readOnly) return null;
+    const units = this.treeReadingOrder(pageIndex, page, structure);
+    const keys = this.readingOrders.get(pageIndex);
+    return keys ? inSessionOrder(units, keys) : units;
+  }
+
+  /**
+   * Read the page's units in the order of `keys` (ReadingUnit.key); null
+   * leaves them in the order the tree gives them.
+   */
+  setReadingOrder(pageIndex: number, keys: readonly string[] | null): void {
+    if (keys) this.readingOrders.set(pageIndex, [...keys]);
+    else this.readingOrders.delete(pageIndex);
+    this.pageCache.get(pageIndex)?.bumpRevision();
+  }
+
+  /**
+   * The keys of the page's units (readingOrder) in the order their content
+   * reads on the page, in the direction most of its text is written in
+   * (layoutOrder). Null as for readingOrder.
+   */
+  layoutReadingOrder(pageIndex: number): string[] | null {
+    const units = this.readingOrder(pageIndex);
+    const page = this.pageCache.get(pageIndex);
+    if (!units || !page) return null;
+    const boxes = new Map<number, DisplayBox[]>();
+    for (const { mcid, bounds } of taggedContentInReadingOrder(page)) {
+      boxes.set(mcid, [...(boxes.get(mcid) ?? []), displayBox(page, bounds)]);
+    }
+    return layoutOrder(
+      units.map(({ key, mcids }) => ({
+        key,
+        boxes: mcids.flatMap((mcid) => boxes.get(mcid) ?? []),
+      })),
+      textDirection(page.runs.map((run) => run.text)),
+      pageRules(page),
+    );
+  }
+
+  /** The order the session set for the page, for setReadingOrder to put back; null for none. */
+  sessionReadingOrder(pageIndex: number): readonly string[] | null {
+    return this.readingOrders.get(pageIndex) ?? null;
+  }
+
+  /** As readingOrder, before any order the session set. */
+  private treeReadingOrder(
+    pageIndex: number,
+    page: Page,
+    structure: PageStructure,
+  ): ReadingUnit[] {
+    const content = taggedContentInReadingOrder(page).map(({ mcid }) => mcid);
+    const units = new Map<string, BlockUnit>();
+    for (const mcid of content) {
+      const unit = this.blockUnit(pageIndex, structure, mcid);
+      if (!unit) continue;
+      const known = units.get(unit.key);
+      if (known) known.mcids.push(mcid);
+      else units.set(unit.key, { ...unit, mcids: [mcid] });
+    }
+    const placed = this.placeBlockUnits(pageIndex, structure, units);
+    const merged = this.mergeGroupsAndCaptions(pageIndex, placed);
+    const position = new Map(content.map((mcid, index) => [mcid, index]));
+    for (const unit of merged) {
+      unit.mcids.sort((a, b) => position.get(a)! - position.get(b)!);
+    }
+    return merged;
+  }
+
+  /**
+   * The unit the content `mcid` belongs to, before the session's groups
+   * and captions: a table the session added, an element it added or split
+   * off another, or the file's unit (FileReadingOrder.unitOf), where a cell
+   * or item of a table or list the session untagged stands alone. Null for
+   * content no element holds, or marked decorative.
+   */
+  private blockUnit(
+    pageIndex: number,
+    structure: PageStructure,
+    mcid: number,
+  ): Omit<BlockUnit, "mcids"> | null {
+    const block = structure.block(mcid);
+    if (!block || structure.decorative(mcid)) return null;
+    const table = structure.addedTable(mcid);
+    if (table) {
+      const key = `${pageIndex}/table/${table.key}`;
+      return { key, role: "Table", type: "Table", movable: true, tree: null };
+    }
+    const added = structure.addedBlockMcid(block.key);
+    if (added !== null) {
+      const key = this.documentBlockId(pageIndex, block.key);
+      const own = { ...block, key, movable: true, tree: null };
+      const cut = structure.cutElements().find((c) => c.mcid === added);
+      const owner =
+        cut && this.blockUnit(pageIndex, structure, cut.cut.from[0]);
+      const ownerBlock = cut && structure.block(cut.cut.from[0]);
+      // Split off a block inside a table or list, it stays there.
+      const inside =
+        owner &&
+        ownerBlock &&
+        owner.key !== this.documentBlockId(pageIndex, ownerBlock.key);
+      return inside ? owner : own;
+    }
+    return this.fileBlockUnit(block.key);
+  }
+
+  private fileBlockUnit(key: string): Omit<BlockUnit, "mcids"> | null {
+    const order = this.fileReadingOrder!;
+    if (this.untaggedTables.size > 0 || this.untaggedLists.size > 0) {
+      for (
+        let at: string | undefined = key;
+        at !== undefined;
+        at = this.fileBlockParents.get(at)?.key
+      ) {
+        if (this.untaggedRole(at) !== "paragraph") continue;
+        const tree = order.position(at);
+        return { key: at, role: "P", type: "P", movable: true, tree };
+      }
+    }
+    const unit = order.unitOf(key);
+    const role = unit === null ? null : order.role(unit);
+    if (unit === null || !role) return null;
+    const type = this.retaggedAs(unit) ?? role.type;
+    return {
+      key: unit,
+      role: type ?? role.role,
+      type,
+      movable: order.movable(unit),
+      tree: order.position(unit),
+    };
+  }
+
+  /**
+   * `units` in reading order: the file's as its tree reads them, each the
+   * session added after the content it reads after as the save places it
+   * (addedElementEdits), and each block split off another just after it.
+   */
+  private placeBlockUnits(
+    pageIndex: number,
+    structure: PageStructure,
+    units: ReadonlyMap<string, BlockUnit>,
+  ): BlockUnit[] {
+    const ordered = [...units.values()]
+      .filter((unit) => unit.tree !== null)
+      .sort((a, b) => a.tree! - b.tree!);
+    const keyOf = (mcid: number | null) =>
+      mcid === null
+        ? null
+        : (this.blockUnit(pageIndex, structure, mcid)?.key ?? null);
+    const placeAfter = (mcid: number, anchor: number | null) => {
+      const unit = units.get(keyOf(mcid) ?? "");
+      if (!unit || ordered.includes(unit)) return;
+      const after = keyOf(anchor);
+      ordered.splice(ordered.findIndex((u) => u.key === after) + 1, 0, unit);
+    };
+    for (const edit of this.addedElementEdits(pageIndex, structure)) {
+      placeAfter(edit.mcid, edit.newElement!.after);
+    }
+    for (const { mcid, cut } of structure.cutElements()) {
+      placeAfter(mcid, cut.from[0]);
+    }
+    for (const unit of units.values()) {
+      if (!ordered.includes(unit)) ordered.push(unit);
+    }
+    return ordered;
+  }
+
+  /**
+   * `units` with the blocks the session grouped read as their group, where
+   * the first of them stood, and each block it made a caption read as part
+   * of what it captions.
+   */
+  private mergeGroupsAndCaptions(
+    pageIndex: number,
+    units: readonly BlockUnit[],
+  ): ReadingUnit[] {
+    const merged = new Map<string, ReadingUnit>();
+    const captions: { holder: CaptionHolder; unit: BlockUnit }[] = [];
+    for (const unit of units) {
+      const holder = this.captionOf(pageIndex, unit.mcids[0]);
+      if (holder) {
+        captions.push({ holder, unit });
+        continue;
+      }
+      const group = this.groupOf(pageIndex, unit.mcids[0]);
+      const key = group ? `group:${group.key}` : unit.key;
+      const known = merged.get(key);
+      if (known) known.mcids.push(...unit.mcids);
+      else if (group) {
+        const { type } = group;
+        merged.set(key, readingUnit({ ...unit, key, role: type, type }));
+      } else merged.set(key, readingUnit(unit));
+    }
+    for (const { holder, unit } of captions) {
+      const target =
+        holder.pageIndex === pageIndex
+          ? units.find((u) => u.mcids.includes(holder.mcid))
+          : undefined;
+      const into = target && merged.get(target.key);
+      if (into) into.mcids.push(...unit.mcids);
+      else merged.set(unit.key, readingUnit(unit));
+    }
+    return [...merged.values()];
+  }
+
+  /**
+   * One edit per page the session set an order for, naming each unit by
+   * content it owns on the page.
+   */
+  private readingOrderEdits(): StructureEdit[] {
+    return [...this.readingOrders.keys()].flatMap((pageIndex) => {
+      const order = (this.readingOrder(pageIndex) ?? []).map(
+        (unit) => unit.mcids[0],
+      );
+      if (order.length === 0) return [];
+      return [{ pageIndex, mcid: order[0], decorative: false, order }];
+    });
+  }
+
   /** Every group the session makes, for restoreGroups to put back. */
   groupState(): ReadonlyMap<string, SessionGroup> {
     return new Map(this.groups);
@@ -1935,6 +2181,7 @@ export class EditorDocument {
       ...blockAlts,
       ...this.captionEdits(),
       ...this.groupEdits(),
+      ...this.readingOrderEdits(),
     ];
   }
 
@@ -2260,6 +2507,22 @@ function readInfoTitle(
   } catch {
     return null;
   }
+}
+
+/** A reading unit before the session's groups and captions merge it into another. */
+interface BlockUnit extends ReadingUnit {
+  /** Where the file's tree reads it (FileReadingOrder.position); null for one the session made. */
+  tree: number | null;
+}
+
+function readingUnit({
+  key,
+  role,
+  type,
+  mcids,
+  movable,
+}: BlockUnit): ReadingUnit {
+  return { key, role, type, mcids: [...mcids], movable };
 }
 
 interface OutlineBlock {

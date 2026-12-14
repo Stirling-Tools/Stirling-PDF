@@ -50,6 +50,12 @@ export interface FileBlock extends StructureRole {
   alt: string | null;
   /** The element it is a kid of, and its key; null at the top of the tree. */
   parent: (StructureRole & { key: string }) | null;
+  /**
+   * The key of the block it moves with in the reading order (see
+   * StructureNodes.readingUnit): its own, or the table, list or figure it is
+   * part of. Null when it cannot move.
+   */
+  unit: string | null;
 }
 
 /** An element's /Lang, and its nearest ancestor's. */
@@ -211,7 +217,7 @@ export function fileStructureOf(pdf: RawPdf): FileStructure | null {
       slotCount: items.length,
     });
   });
-  const blocks = readBlocks(pdf, rootBody, nodeFor, byPage);
+  const blocks = readBlocks(pdf, rootBody, nodes, byPage);
   const drawn = firstDrawn(byPage);
   const { tables, tableCells } = readTables(pdf, rootBody, nodes, drawn);
   const { lists, listOf } = readLists(pdf, rootBody, nodes, drawn);
@@ -243,9 +249,10 @@ export function fileStructureOf(pdf: RawPdf): FileStructure | null {
 function readBlocks(
   pdf: RawPdf,
   rootBody: string,
-  nodeFor: (num: number) => ElementNode | null,
+  nodes: StructureNodes,
   pages: Map<number, FilePageStructure>,
 ): FileBlock[] {
+  const nodeFor = (num: number) => nodes.node(num);
   const drawn = new Map<string, { pageIndex: number; mcids: number[] }>();
   for (const [pageIndex, page] of pages) {
     for (const el of page.elements) {
@@ -269,6 +276,7 @@ function readBlocks(
       if (node.block.key === key) {
         const at = drawn.get(key);
         const parent = node.parent === null ? null : nodeFor(node.parent);
+        const unit = nodes.readingUnit(num);
         blocks.push({
           key,
           role: node.role,
@@ -281,6 +289,7 @@ function readBlocks(
             role: parent.role,
             type: parent.type,
           },
+          unit: unit === null ? null : String(unit),
         });
       }
       visit(kidBody);

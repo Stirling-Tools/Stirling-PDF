@@ -17,6 +17,7 @@ function renderSummary(props: Partial<ReviewSummaryProps> = {}) {
         untaggedPages={0}
         headingOutline={null}
         onSelectHeading={vi.fn()}
+        readingOrder={null}
         {...props}
       />
     </MantineProvider>,
