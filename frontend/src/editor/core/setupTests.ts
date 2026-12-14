@@ -1,4 +1,5 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
+import { createRequire } from "node:module";
 import { vi } from "vitest";
 import i18n from "i18next";
 import { installFailOnConsole } from "@editor/tests/failOnConsole";
@@ -6,6 +7,19 @@ import { installFailOnConsole } from "@editor/tests/failOnConsole";
 // jsdom is missing the same APIs WebKit is, so tests must agree with the
 // browser. Same module `src/index.tsx` installs.
 import "@editor/utils/engineShims";
+
+// The save passes read and write XMP with the browser's XML parser, which the
+// node environment some PDF tests run in lacks.
+if (typeof DOMParser === "undefined") {
+  const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
+    JSDOM: new () => {
+      window: Pick<typeof globalThis, "DOMParser" | "XMLSerializer">;
+    };
+  };
+  const { window } = new JSDOM();
+  globalThis.DOMParser = window.DOMParser;
+  globalThis.XMLSerializer = window.XMLSerializer;
+}
 
 // Modules outside React call i18n.t directly; no resources means the English defaults render.
 void i18n.init({
@@ -132,29 +146,37 @@ Object.defineProperty(globalThis, "crypto", {
   configurable: true,
 });
 
-// Mock Worker for tests (Web Workers not available in test environment)
-global.Worker = vi.fn().mockImplementation(() => ({
-  postMessage: vi.fn(),
-  terminate: vi.fn(),
-  addEventListener: vi.fn(),
-  removeEventListener: vi.fn(),
-  onmessage: null,
-  onerror: null,
-}));
+// Mock Worker for tests (Web Workers not available in test environment).
+// These mocks are called with `new`, which vitest only allows for a `function`
+// or `class` implementation: an arrow function throws "is not a constructor".
+global.Worker = vi.fn().mockImplementation(function () {
+  return {
+    postMessage: vi.fn(),
+    terminate: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    onmessage: null,
+    onerror: null,
+  };
+});
 
 // Mock ResizeObserver for Mantine components
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
+global.ResizeObserver = vi.fn().mockImplementation(function () {
+  return {
+    observe: vi.fn(),
+    unobserve: vi.fn(),
+    disconnect: vi.fn(),
+  };
+});
 
 // Mock IntersectionObserver for components that might use it
-global.IntersectionObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
+global.IntersectionObserver = vi.fn().mockImplementation(function () {
+  return {
+    observe: vi.fn(),
+    unobserve: vi.fn(),
+    disconnect: vi.fn(),
+  };
+});
 
 // Mock matchMedia for responsive components
 Object.defineProperty(globalThis, "matchMedia", {

@@ -189,6 +189,25 @@ function planTagging(
 }
 
 /**
+ * The runs and images TagTextCommand would tag as one element with run
+ * `runId`'s text, that run included: those drawn on one of its mark lists.
+ * Null when it cannot tag the text.
+ */
+export function taggedTogether(
+  doc: EditorDocument,
+  pageIndex: number,
+  runId: string,
+): { runIds: string[]; imageIds: string[] } | null {
+  const run = doc.page(pageIndex).findRun(runId);
+  const plan = run ? planTagging(doc, run, "P") : null;
+  if (!plan) return null;
+  return {
+    runIds: plan.runs.map((r) => r.id),
+    imageIds: plan.images.map((image) => image.id),
+  };
+}
+
+/**
  * The other runs, and the images, drawn on one of the mark lists `objects` carry:
  * retagging those objects retags them too.
  */

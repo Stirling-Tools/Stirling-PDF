@@ -92,6 +92,28 @@ it("offers only an upload to OneDrive for a local file", async () => {
   expect(screen.queryByTestId("file-open-onedrive")).toBeNull();
 });
 
+// The menu is portaled, but React still bubbles its keys up to the item.
+it("selects on Enter only when the item itself has focus", async () => {
+  const onClick = vi.fn();
+  renderItem({
+    onClick,
+    hasOneDriveOrigin: true,
+    onOpenInOneDrive: vi.fn(),
+  });
+  openMenu();
+  onClick.mockClear();
+
+  fireEvent.keyDown(await screen.findByTestId("file-open-onedrive"), {
+    key: "Enter",
+  });
+  expect(onClick).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(document.querySelector(".file-sidebar-file-item")!, {
+    key: "Enter",
+  });
+  expect(onClick).toHaveBeenCalledWith(fileId);
+});
+
 // The tail is what stays visible when a long name is cut, so it must carry the
 // extension and the end of the name, where similar files usually differ.
 it("keeps the extension and the end of the name in the tail", () => {

@@ -789,6 +789,16 @@ def step_check_response_zip_file_count(context, file_count):
     ), f"Expected {file_count} files but got {actual_file_count} files"
 
 
+@then("the response CSV should contain {table_count:d} tables")
+def step_check_response_csv_table_count(context, table_count):
+    text = context.response.content.decode("utf-8")
+    # Tables are separated by one blank line; these fixtures have no quoted line breaks.
+    tables = [block for block in re.split(r"\r?\n\s*\r?\n", text) if block.strip()]
+    assert (
+        len(tables) == table_count
+    ), f"Expected {table_count} tables but got {len(tables)}. Response content: {text}"
+
+
 @then(
     "the response ZIP file should contain {doc_count:d} documents each having {pages_per_doc:d} pages"
 )

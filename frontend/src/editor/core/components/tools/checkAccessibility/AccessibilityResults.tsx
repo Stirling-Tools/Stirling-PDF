@@ -10,6 +10,7 @@ import { downloadFile } from "@editor/services/downloadService";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
 import { AccessibilityReportView } from "@editor/components/tools/checkAccessibility/AccessibilityReportView";
 import { ReportLanguageField } from "@editor/components/tools/checkAccessibility/ReportLanguageField";
+import { ReportTitleField } from "@editor/components/tools/checkAccessibility/ReportTitleField";
 import {
   ConformanceClaimContext,
   ConformanceClaimField,
@@ -23,6 +24,15 @@ import {
   useCheckedFileClaim,
   type CheckedFileClaim,
 } from "@editor/hooks/tools/checkAccessibility/useConformanceClaimControl";
+import {
+  TabOrderContext,
+  type CheckedFileTabOrder,
+} from "@editor/hooks/tools/checkAccessibility/useTabOrderControl";
+import {
+  DocumentTitleContext,
+  type CheckedFileTitle,
+} from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import type { CheckAccessibilityOperationHook } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { createAccessibilityReportPdf } from "@editor/hooks/tools/checkAccessibility/accessibilityReportPdf";
 import { assessAccessibilityReport } from "@editor/utils/accessibilityAssessment";
@@ -185,6 +195,32 @@ export function AccessibilityResults({
             openInReview("markedTagged", undefined, false, marked),
         }
       : null;
+  const tabOrder: CheckedFileTabOrder | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          followsStructure: !selected.report.issues.some(
+            (issue) => fixTargetFor(issue) === "tabOrder",
+          ),
+          editable: !selected.report.summary.encrypted,
+          request: () => openInReview("tabOrder"),
+        }
+      : null;
+  const requestTitle = (title: string | null) => {
+    reviewDocumentTitle.set({
+      requested: { fileId: selected.fileId, title },
+    });
+    openInReview(null);
+  };
+  const documentTitle: CheckedFileTitle | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          title: selected.report.summary.title ?? null,
+          editable: !selected.report.summary.encrypted,
+          request: requestTitle,
+        }
+      : null;
   const reportFixes = (report: AccessibilityReport) => {
     const part = profilePart(report.profile);
     return {
@@ -197,6 +233,11 @@ export function AccessibilityResults({
       ),
       metadata: (
         <>
+          <ReportTitleField
+            fileId={selected.fileId}
+            report={report}
+            onOpenInReview={() => openInReview(null)}
+          />
           {part !== null && <ConformanceClaimField part={part} />}
           <MarkedTaggedField untaggedLeft={untaggedLeft} />
         </>
@@ -223,6 +264,8 @@ export function AccessibilityResults({
       fix={reviewAvailable ? fixInDocument : null}
       untaggedLeft={untaggedLeft}
       markedTagged={markedTagged}
+      tabOrder={tabOrder}
+      documentTitle={documentTitle}
       claim={reviewAvailable ? claim : null}
     >
       <div className="a11y-results" data-testid="a11y-results">
@@ -337,12 +380,16 @@ function ReportFixProviders({
   fix,
   untaggedLeft,
   markedTagged,
+  tabOrder,
+  documentTitle,
   claim,
   children,
 }: {
   fix: AccessibilityFixFn | null;
   untaggedLeft: boolean;
   markedTagged: CheckedFileMarkedTagged | null;
+  tabOrder: CheckedFileTabOrder | null;
+  documentTitle: CheckedFileTitle | null;
   claim: CheckedFileClaim | null;
   children: ReactNode;
 }) {
@@ -350,9 +397,13 @@ function ReportFixProviders({
     <AccessibilityFixContext.Provider value={fix}>
       <UntaggedContentContext.Provider value={untaggedLeft}>
         <MarkedTaggedContext.Provider value={markedTagged}>
-          <ConformanceClaimContext.Provider value={claim}>
-            {children}
-          </ConformanceClaimContext.Provider>
+          <TabOrderContext.Provider value={tabOrder}>
+            <DocumentTitleContext.Provider value={documentTitle}>
+              <ConformanceClaimContext.Provider value={claim}>
+                {children}
+              </ConformanceClaimContext.Provider>
+            </DocumentTitleContext.Provider>
+          </TabOrderContext.Provider>
         </MarkedTaggedContext.Provider>
       </UntaggedContentContext.Provider>
     </AccessibilityFixContext.Provider>
