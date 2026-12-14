@@ -214,6 +214,7 @@ export const SignatureAPIBridge = forwardRef<
     signatureConfig,
     storeImageData,
     isPlacementMode,
+    isStampPlacementRequested,
     placementSize,
     setPlacementSize,
     setSignaturesApplied,
@@ -225,10 +226,6 @@ export const SignatureAPIBridge = forwardRef<
   // A pasted image goes where the document was last pressed.
   const lastPageClickRef = useLastPageClick();
   const placedSignatureIdsRef = useRef(new Set<string>());
-  // Set while placement armed through activateSignaturePlacementMode is live. Stamp tools outside
-  // sign mode (Add Image) can arm before their image reaches the config, and need the defaults
-  // refreshed when it does; Annotate arms its own stamps, whose sizing these defaults would override.
-  const placementArmedRef = useRef(false);
 
   useEffect(() => {
     placedSignatureIdsRef.current.clear();
@@ -512,8 +509,7 @@ export const SignatureAPIBridge = forwardRef<
       },
 
       activateSignaturePlacementMode: () => {
-        if (!annotationApi || !signatureConfig) return;
-        placementArmedRef.current = true;
+        if (!annotationApi || !signatureConfig || !documentReady) return;
 
         configureStampDefaults()
           .then(() => {
@@ -593,7 +589,6 @@ export const SignatureAPIBridge = forwardRef<
       },
 
       deactivateTools: () => {
-        placementArmedRef.current = false;
         if (!annotationApi) return;
         annotationApi.setActiveTool(null);
       },
@@ -646,6 +641,7 @@ export const SignatureAPIBridge = forwardRef<
       annotationApi,
       signatureConfig,
       placementSize,
+      documentReady,
       setSignaturesApplied,
       applyStampDefaults,
       configureStampDefaults,
@@ -720,18 +716,18 @@ export const SignatureAPIBridge = forwardRef<
   usePlacedSignatureTracking();
 
   useEffect(() => {
-    if (
-      !(isSignMode || placementArmedRef.current) ||
-      !isPlacementMode ||
-      !documentReady
-    ) {
+    if (!isPlacementMode || !isStampPlacementRequested || !documentReady) {
       return;
     }
 
     let cancelled = false;
     configureStampDefaults()
       .then(() => {
-        if (!cancelled && annotationApi?.getActiveTool()?.id === "stamp") {
+        if (cancelled || !annotationApi) return;
+        // Null covers an arm that never took (document not ready yet) and the
+        // sign-mode reset above; another active tool is the user's choice.
+        const activeToolId = annotationApi.getActiveTool()?.id ?? null;
+        if (activeToolId === null || activeToolId === "stamp") {
           annotationApi.setActiveTool(null);
           annotationApi.setActiveTool("stamp");
         }
@@ -746,8 +742,8 @@ export const SignatureAPIBridge = forwardRef<
       cancelled = true;
     };
   }, [
-    isSignMode,
     isPlacementMode,
+    isStampPlacementRequested,
     annotationApi,
     configureStampDefaults,
     placementSize,
