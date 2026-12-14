@@ -107,6 +107,23 @@ type ColorTarget =
   | "shapeFill"
   | null;
 
+const STROKED_SHAPE_TOOLS: AnnotationToolId[] = [
+  "square",
+  "circle",
+  "line",
+  "lineArrow",
+  "polyline",
+  "polygon",
+];
+const FILLED_SHAPE_TOOLS: AnnotationToolId[] = ["square", "circle", "polygon"];
+// Comment tools draw in the plugin's fixed style, so the panel has nothing to set for them.
+const TOOLS_WITHOUT_STYLE: AnnotationToolId[] = [
+  "select",
+  "textComment",
+  "insertText",
+  "replaceText",
+];
+
 interface AnnotationPanelProps {
   activeTool: AnnotationToolId;
   activateAnnotationTool: (toolId: AnnotationToolId) => void;
@@ -424,6 +441,12 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     </Group>
   );
 
+  const isOpenShape =
+    STROKED_SHAPE_TOOLS.includes(activeTool) &&
+    !FILLED_SHAPE_TOOLS.includes(activeTool);
+  // An arrowhead is drawn at a multiple of the line width, so arrows keep a fixed width.
+  const hasFixedWidth = activeTool === "lineArrow";
+
   const defaultStyleControls = (
     <Paper withBorder p="sm" radius="md">
       <Stack gap="sm">
@@ -539,7 +562,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
             <Group gap="md">
               <Stack gap={4} align="center">
                 <Text size="xs" c="dimmed">
-                  {["square", "circle", "polygon"].includes(activeTool)
+                  {FILLED_SHAPE_TOOLS.includes(activeTool)
                     ? t("annotation.strokeColor", "Stroke Color")
                     : t("annotation.color", "Color")}
                 </Text>
@@ -556,12 +579,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
                             ? strikeoutColor
                             : activeTool === "squiggly"
                               ? squigglyColor
-                              : [
-                                    "square",
-                                    "circle",
-                                    "line",
-                                    "polygon",
-                                  ].includes(activeTool)
+                              : STROKED_SHAPE_TOOLS.includes(activeTool)
                                 ? shapeStrokeColor
                                 : textColor
                   }
@@ -579,12 +597,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
                               ? "strikeout"
                               : activeTool === "squiggly"
                                 ? "squiggly"
-                                : [
-                                      "square",
-                                      "circle",
-                                      "line",
-                                      "polygon",
-                                    ].includes(activeTool)
+                                : STROKED_SHAPE_TOOLS.includes(activeTool)
                                   ? "shapeStroke"
                                   : "text";
                     setColorPickerTarget(target);
@@ -592,7 +605,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
                   }}
                 />
               </Stack>
-              {["square", "circle", "polygon"].includes(activeTool) && (
+              {FILLED_SHAPE_TOOLS.includes(activeTool) && (
                 <Stack gap={4} align="center">
                   <Text size="xs" c="dimmed">
                     {t("annotation.fillColor", "Fill Color")}
@@ -794,7 +807,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
               </Box>
             )}
 
-            {["square", "circle", "line", "polygon"].includes(activeTool) && (
+            {STROKED_SHAPE_TOOLS.includes(activeTool) && (
               <>
                 <Box>
                   <Text size="xs" c="dimmed" mb={4}>
@@ -812,7 +825,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
                   />
                 </Box>
                 <Box>
-                  {activeTool === "line" ? (
+                  {hasFixedWidth ? null : isOpenShape ? (
                     <>
                       <Text size="xs" c="dimmed" mb={4}>
                         {t("annotation.strokeWidth", "Width")}
@@ -1296,7 +1309,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
         {renderToolButtons(otherTools)}
       </Box>
 
-      {activeTool === "stamp" && defaultStyleControls}
+      {!TOOLS_WITHOUT_STYLE.includes(activeTool) && defaultStyleControls}
 
       {colorPickerComponent}
 
