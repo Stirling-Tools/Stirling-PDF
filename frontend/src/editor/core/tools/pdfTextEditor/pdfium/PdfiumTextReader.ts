@@ -1160,8 +1160,10 @@ function readFontFamily(
   // Plenty of embedded fonts expose no name-table family at all. /BaseFont
   // still names the face, and that name is what decides the fallback's
   // serif/sans class - calling it "Unknown" silently substituted Helvetica
-  // into serif documents.
-  const nameRaw = familyRaw ?? baseRaw;
+  // into serif documents. A font the PDF does not embed is drawn by a PDFium
+  // stand-in, whose family ("Chrom Fixed OTF") is not the font the PDF names.
+  const embedded = m.FPDFFont_GetIsEmbedded(fontPtr) === 1;
+  const nameRaw = embedded ? (familyRaw ?? baseRaw) : (baseRaw ?? familyRaw);
   if (nameRaw == null) return { family: "Unknown", subset: false };
   const tagged = SUBSET_TAG_RE.test(nameRaw);
   const family = tagged ? nameRaw.slice(7) : nameRaw;

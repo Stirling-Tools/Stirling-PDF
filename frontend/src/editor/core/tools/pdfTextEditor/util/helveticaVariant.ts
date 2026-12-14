@@ -1,4 +1,5 @@
 import {
+  NAMED_SANS,
   familyOf,
   isDeviceFontId,
 } from "@editor/tools/pdfTextEditor/util/fontFamily";
@@ -15,6 +16,7 @@ export function helveticaVariantFor(fontId: string): string {
   // "roman"/"cmr"/"lmroman" cover LaTeX Computer Modern serif families.
   const serif =
     !mono &&
+    !NAMED_SANS.test(fontId) &&
     /times|serif|roman|georgia|garamond|minion|palatino|cambria|book\s?antiqua|(^|[^a-z])(cmr|lmroman|lmr)/i.test(
       fontId,
     );

@@ -58,6 +58,12 @@ describe("nearestStandardFont", () => {
     expect(nearestStandardFont("JetBrains Mono")).toBe("Courier");
   });
 
+  it("reads Roman as the upright weight of a sans family, not a serif", () => {
+    expect(nearestStandardFont("HelveticaNeue-Roman")).toBe("Helvetica");
+    expect(nearestStandardFont("MicrosoftSansSerif")).toBe("Helvetica");
+    expect(nearestStandardFont("TimesNewRomanPSMT")).toBe("Times-Roman");
+  });
+
   it("carries weight and slant across the substitution", () => {
     expect(nearestStandardFont("Segoe UI Bold")).toBe("Helvetica-Bold");
     expect(nearestStandardFont("Georgia Bold Italic")).toBe("Times-BoldItalic");

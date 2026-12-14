@@ -14,7 +14,10 @@ import {
   rememberNewTextFamily,
   rememberNewTextSize,
 } from "@editor/tools/pdfTextEditor/util/newTextStyle";
-import { isDocumentFontId } from "@editor/tools/pdfTextEditor/util/fontFamily";
+import {
+  familyOf,
+  isDocumentFontId,
+} from "@editor/tools/pdfTextEditor/util/fontFamily";
 
 const SAMPLE = path.join(
   import.meta.dirname,
@@ -137,4 +140,7 @@ test("inserted text is drawn in the family and size it was given", async () => {
   );
   const reread = saved.page(0).runs.find((r) => r.text.includes("New text"))!;
   expect(reread.fontSize).toBeCloseTo(18, 0);
+  // A standard font is written without embedding it, so PDFium draws it with a
+  // stand-in ("Chrom Serif OTF") that must not become the font's name.
+  expect(familyOf(reread.fontId)).toBe("Times-Roman");
 });
