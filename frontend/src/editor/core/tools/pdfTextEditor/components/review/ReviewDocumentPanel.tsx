@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { createPortal } from "react-dom";
-import { ReadingOrderNumbers } from "@editor/tools/pdfTextEditor/components/review/ReadingOrderNumbers";
 import { ReviewSummary } from "@editor/tools/pdfTextEditor/components/review/ReviewSummary";
 import type { Controller } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 import type { ReviewProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
@@ -15,7 +14,7 @@ import { useReviewPanelSlot } from "@editor/tools/pdfTextEditor/store/reviewPane
 
 /**
  * Shows the review's document-wide state in the accessibility tool panel,
- * when that panel is open, and numbers the reading order it lists on the page.
+ * when that panel is open.
  */
 export function ReviewDocumentPanel({
   store,
@@ -45,17 +44,14 @@ export function ReviewDocumentPanel({
   );
   if (!slot) return null;
   return createPortal(
-    <>
-      <ReviewSummary
-        progress={review}
-        review={treatedAsTagged ? controller.accessibilityReview : null}
-        untaggedPages={bulkTagging.untaggedPages}
-        headingOutline={headings.outline}
-        onSelectHeading={headings.selectHeading}
-        readingOrder={readingOrder}
-      />
-      <ReadingOrderNumbers control={readingOrder} />
-    </>,
+    <ReviewSummary
+      progress={review}
+      review={treatedAsTagged ? controller.accessibilityReview : null}
+      untaggedPages={bulkTagging.untaggedPages}
+      headingOutline={headings.outline}
+      onSelectHeading={headings.selectHeading}
+      readingOrder={readingOrder}
+    />,
     slot,
   );
 }

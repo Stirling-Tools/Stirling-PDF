@@ -33,6 +33,7 @@ import {
   type PageAttention,
 } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
 import { AttentionBadge } from "@editor/tools/pdfTextEditor/components/AttentionBadge";
+import { ReadingOrderBadges } from "@editor/tools/pdfTextEditor/components/review/ReadingOrderBadges";
 import { ImageHandle } from "@editor/tools/pdfTextEditor/components/ImageHandle";
 import { readShownImagePixels } from "@editor/tools/pdfTextEditor/util/imagePixels";
 import { visibleImageBounds } from "@editor/tools/pdfTextEditor/util/imageClip";
@@ -690,6 +691,12 @@ export const PageView = memo(function PageView({
               style={besideRun(run, transform, page.height, cssScale)}
             />
           ))}
+        <ReadingOrderBadges
+          document={document}
+          page={page}
+          transform={transform}
+          scale={cssScale}
+        />
         {showRulers && (
           <PageGuides
             pageIndex={page.pageIndex}
