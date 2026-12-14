@@ -20,6 +20,7 @@ interface UseAnnotationSelectionParams {
   setFreehandHighlighterWidth?: (value: number) => void;
   setShapeThickness: (value: number) => void;
   setTextColor: (value: string) => void;
+  setTextSize: (value: number) => void;
   setTextBackgroundColor: (value: string) => void;
   setNoteBackgroundColor: (value: string) => void;
   setInkColor: (value: string) => void;
@@ -103,6 +104,7 @@ export function useAnnotationSelection({
   setInkWidth,
   setShapeThickness,
   setTextColor,
+  setTextSize,
   setTextBackgroundColor,
   setNoteBackgroundColor,
   setInkColor,
@@ -180,6 +182,9 @@ export function useAnnotationSelection({
           setNoteBackgroundColor(background || "");
         } else {
           setTextBackgroundColor(background || "");
+          if (annObject?.fontSize !== undefined) {
+            setTextSize(annObject.fontSize);
+          }
         }
       }
 
@@ -293,6 +298,7 @@ export function useAnnotationSelection({
       setShapeThickness,
       setTextBackgroundColor,
       setTextColor,
+      setTextSize,
       setInkColor,
       setHighlightColor,
       setHighlightOpacity,

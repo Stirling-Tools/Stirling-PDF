@@ -1,5 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnnotationToolId } from "@editor/components/viewer/viewerTypes";
+import {
+  readTextAnnotationStyle,
+  rememberTextAnnotationStyle,
+  type TextAlignment,
+} from "@editor/tools/annotate/textAnnotationStyleStorage";
 
 type Size = { width: number; height: number };
 
@@ -87,12 +92,15 @@ export const useAnnotationStyleState = (
   const [strikeoutOpacity, setStrikeoutOpacity] = useState(100);
   const [squigglyColor, setSquigglyColor] = useState("#00acc1");
   const [squigglyOpacity, setSquigglyOpacity] = useState(100);
-  const [textColor, setTextColor] = useState("#111111");
-  const [textSize, setTextSize] = useState(14);
-  const [textAlignment, setTextAlignment] = useState<
-    "left" | "center" | "right"
-  >("left");
-  const [textBackgroundColor, setTextBackgroundColor] = useState<string>("");
+  const [storedTextStyle] = useState(readTextAnnotationStyle);
+  const [textColor, setTextColor] = useState(storedTextStyle.textColor);
+  const [textSize, setTextSize] = useState(storedTextStyle.textSize);
+  const [textAlignment, setTextAlignment] = useState<TextAlignment>(
+    storedTextStyle.textAlignment,
+  );
+  const [textBackgroundColor, setTextBackgroundColor] = useState(
+    storedTextStyle.textBackgroundColor,
+  );
   const [noteBackgroundColor, setNoteBackgroundColor] = useState("#ffd54f");
   const [shapeStrokeColor, setShapeStrokeColor] = useState("#000000");
   const [shapeFillColor, setShapeFillColor] = useState("transparent");
@@ -100,6 +108,15 @@ export const useAnnotationStyleState = (
   const [shapeStrokeOpacity, setShapeStrokeOpacity] = useState(100);
   const [shapeFillOpacity, setShapeFillOpacity] = useState(100);
   const [shapeThickness, setShapeThickness] = useState(8);
+
+  useEffect(() => {
+    rememberTextAnnotationStyle({
+      textColor,
+      textSize,
+      textAlignment,
+      textBackgroundColor,
+    });
+  }, [textColor, textSize, textAlignment, textBackgroundColor]);
 
   const buildToolOptions = useCallback<BuildToolOptionsFn>(
     (toolId, extras) => {
