@@ -6,6 +6,15 @@ configurations {
     developmentOnly
     runtimeClasspath {
         extendsFrom developmentOnly
+        // tomcat-embed-el (271 KB) is the only EL carrier (starter-jetty-runtime +
+        // spring-boot-validation). Safe ONLY paired with
+        // spring.jpa.properties.jakarta.persistence.validation.mode=NONE in
+        // application.properties: Hibernate ORM's TypeSafeActivator builds a
+        // ValidatorFactory at EMF init and dies HV000183 without EL. Boot's MVC
+        // validation falls back to ParameterMessageInterpolator (literal/{param}
+        // messages only, never ${...}). Scoped to runtimeClasspath so tests calling
+        // Validation.buildDefaultValidatorFactory() keep EL. Keep both sites in sync.
+        exclude group: 'org.apache.tomcat.embed', module: 'tomcat-embed-el'
     }
 }
 
@@ -19,26 +28,13 @@ dependencies {
     }
 
     implementation project(':common')
+    // log4j-api surface (POI et al.) via the in-house SLF4J-forwarding shim;
+    // the real log4j artifacts are excluded in the root build (see there).
+    implementation project(':log4j-shim')
     implementation 'org.springframework.boot:spring-boot-starter-jetty'
     implementation 'org.eclipse.jetty.compression:jetty-compression-server'
-    implementation 'org.eclipse.jetty.http2:jetty-http2-server'
-    implementation 'org.eclipse.jetty:jetty-alpn-java-server'
-    implementation ('org.telegram:telegrambots:6.9.7.1') {
-        // Grizzly server + Jersey JAX-RS stack: only used for webhook mode;
-        // Stirling-PDF uses long-polling mode so these are dead weight (~3 MB)
-        exclude group: 'org.glassfish.jersey.inject'
-        exclude group: 'org.glassfish.jersey.media'
-        exclude group: 'org.glassfish.jersey.containers'
-        exclude group: 'org.glassfish.jersey.core'
-        exclude group: 'org.glassfish.jersey.ext'
-        exclude group: 'org.glassfish.grizzly'
-        exclude group: 'org.glassfish.hk2'
-        exclude group: 'org.glassfish.hk2.external'
-        exclude group: 'org.javassist', module: 'javassist'
-        // Old javax JAX-RS Jackson bindings (not needed, project uses jakarta)
-        exclude group: 'com.fasterxml.jackson.jaxrs'
-        exclude group: 'com.fasterxml.jackson.module', module: 'jackson-module-jaxb-annotations'
-    }
+    // Telegram runs on the hand-rolled TgClient (service.telegram); telegrambots +
+    // telegrambots-meta + Apache HttpClient 4 left the runtime graph with it (~2.4 MB).
     implementation "commons-io:commons-io:$commonsIoVersion"
     implementation "org.bouncycastle:bcprov-jdk18on:$bouncycastleVersion"
     implementation "org.bouncycastle:bcpkix-jdk18on:$bouncycastleVersion"
@@ -88,8 +84,8 @@ dependencies {
 
     // TwelveMonkeys
     runtimeOnly "com.twelvemonkeys.imageio:imageio-batik:$imageioVersion"
-    runtimeOnly "com.twelvemonkeys.imageio:imageio-bmp:$imageioVersion"
-    runtimeOnly "com.twelvemonkeys.imageio:imageio-jpeg:$imageioVersion"
+    // imageio-bmp/-jpeg dropped: the JDK built-in readers/writers handle every format the
+    // app advertises, verified by conversion-matrix probes.
     runtimeOnly "com.twelvemonkeys.imageio:imageio-tiff:$imageioVersion"
     runtimeOnly "com.twelvemonkeys.imageio:imageio-webp:$imageioVersion"
     // runtimeOnly "com.twelvemonkeys.imageio:imageio-hdr:$imageioVersion"
@@ -129,6 +125,9 @@ bootJar {
     enabled = true
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     zip64 = true
+    // Byte-identical jars across builds/variants so Docker layers dedupe by digest.
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
 
     // Don't include all dependencies directly like the old jar task did
     // from {
@@ -151,12 +150,117 @@ bootJar {
             'Enable-Native-Access': 'ALL-UNNAMED'
         )
     }
+
+    // Shared/enterprise split: jars only the proprietary flavour carries get their own
+    // layer, so ultra-lite pulls the shared dependencies blob byte-identically (it is a
+    // strict subset of full's). Enterprise is claimed first; anything unmatched falls
+    // through to the shared dependencies layer. Patterns are group:artifact globs over
+    // the full-vs-ultra runtime graph diff - drift is benign (a missed jar just isn't
+    // deduped), but regenerate the list when the proprietary dependency set changes.
+    layered {
+        dependencies {
+            intoLayer("dependencies-enterprise") {
+                includeProjectDependencies()
+                include "com.bucket4j:bucket4j_jdk17-lettuce:*"
+                include "com.bucket4j:bucket4j_jdk17-redis-common:*"
+                include "com.coveo:*"
+                include "com.github.ben-manes.caffeine:*"
+                include "com.github.mwiede:*"
+                include "com.github.stephenc.jcip:*"
+                include "com.google.code.findbugs:*"
+                include "com.google.guava:*"
+                include "com.google.j2objc:*"
+                include "com.h2database:*"
+                include "com.hierynomus:*"
+                include "com.nimbusds:*"
+                include "com.stirling:stirling-office-convert-lineart:*"
+                include "com.sun.istack:*"
+                include "com.typesafe:*"
+                include "com.zaxxer:HikariCP:*"
+                include "commons-net:*"
+                include "io.dropwizard.metrics:*"
+                include "io.jsonwebtoken:*"
+                include "io.lettuce:*"
+                include "io.netty:*"
+                include "io.projectreactor:*"
+                include "io.prometheus:*"
+                include "jakarta.inject:*"
+                include "jakarta.persistence:*"
+                include "jakarta.transaction:*"
+                include "javax.cache:*"
+                include "net.bytebuddy:*"
+                include "net.engio:*"
+                include "net.minidev:*"
+                include "net.shibboleth:*"
+                include "org.antlr:*"
+                include "org.apache.httpcomponents.client5:*"
+                include "org.apache.httpcomponents.core5:*"
+                include "org.apache.santuario:*"
+                include "org.apache.velocity:*"
+                include "org.checkerframework:*"
+                include "org.cryptacular:*"
+                include "org.glassfish.jaxb:*"
+                include "org.hibernate.models:*"
+                include "org.hibernate.orm:*"
+                include "org.opensaml:*"
+                include "org.osgi:*"
+                include "org.ow2.asm:*"
+                include "org.postgresql:*"
+                include "org.reactivestreams:*"
+                include "org.springframework:spring-aspects:*"
+                include "org.springframework:spring-context-support:*"
+                include "org.springframework:spring-jdbc:*"
+                include "org.springframework:spring-messaging:*"
+                include "org.springframework:spring-orm:*"
+                include "org.springframework:spring-oxm:*"
+                include "org.springframework:spring-tx:*"
+                include "org.springframework.boot:spring-boot-cache:*"
+                include "org.springframework.boot:spring-boot-data-commons:*"
+                include "org.springframework.boot:spring-boot-data-jpa:*"
+                include "org.springframework.boot:spring-boot-data-redis:*"
+                include "org.springframework.boot:spring-boot-hibernate:*"
+                include "org.springframework.boot:spring-boot-jdbc:*"
+                include "org.springframework.boot:spring-boot-jpa:*"
+                include "org.springframework.boot:spring-boot-mail:*"
+                include "org.springframework.boot:spring-boot-netty:*"
+                include "org.springframework.boot:spring-boot-persistence:*"
+                include "org.springframework.boot:spring-boot-security:*"
+                include "org.springframework.boot:spring-boot-security-oauth2-client:*"
+                include "org.springframework.boot:spring-boot-security-oauth2-resource-server:*"
+                include "org.springframework.boot:spring-boot-sql:*"
+                include "org.springframework.boot:spring-boot-starter-jdbc:*"
+                include "org.springframework.boot:spring-boot-starter-security:*"
+                include "org.springframework.boot:spring-boot-transaction:*"
+                include "org.springframework.data:*"
+                include "org.springframework.security:*"
+                include "redis.clients.authentication:*"
+                include "com.microsoft.onnxruntime:*"
+                include "org.apache.commons:commons-pool2:*"
+                include "io.micrometer:micrometer-registry-prometheus:*"
+            }
+            intoLayer("dependencies")
+        }
+        application {
+            intoLayer("spring-boot-loader") {
+                include "org/springframework/boot/loader/**"
+            }
+            intoLayer("snapshot-dependencies")
+            intoLayer("application")
+        }
+        layerOrder = ["dependencies", "dependencies-enterprise", "spring-boot-loader", "snapshot-dependencies", "application"]
+    }
 }
+
 
 // Configure main class for Spring Boot
 springBoot {
     mainClass = 'stirling.software.SPDF.SPDFApplication'
 }
+
+// Docker builds pass -PexcludeBrotliSiblings=true: first boot regenerates .gz siblings for
+// every compressible type (fonts via BundledFontsExtractor, the rest via
+// BundledStaticPrecompressor), so shipping .br copies would duplicate ~23 MB in the jar.
+def excludeBrotliSiblings = project.findProperty('excludeBrotliSiblings')?.toString() == 'true'
 
 // Frontend build tasks - only enabled with -PbuildWithFrontend=true
 def buildWithFrontend = project.hasProperty('buildWithFrontend') && project.property('buildWithFrontend') == 'true'
@@ -299,6 +403,83 @@ tasks.register('copyFrontendAssets', Copy) {
         // processResources; only the precompressed siblings add anything, and
         // copying the raw set back would dirty the source tree on every build.
         exclude 'fonts/*.ttf'
+        // .gz siblings are regenerated once at first boot by
+        // BundledStaticPrecompressor (Docker images set STIRLING_PRECOMPRESS_STATIC=true);
+        // shipping them duplicated ~35 MB in every embedded jar. .br siblings stay.
+        exclude '**/*.gz'
+        // OG preview images serve only link crawlers on hosted deployments;
+        // self-hosted instances are unreachable to crawlers. Desktop already strips them.
+        exclude 'og_images/**'
+        // Prerendered per-route HTML shells serve the same crawler-only purpose;
+        // ReactRoutingController falls back to index.html when one is absent.
+        exclude { element ->
+            element.file.name.endsWith('.html')
+                    && element.file.name != 'index.html'
+                    && element.file.name != 'msal-redirect.html'
+        }
+        // Legacy .woff duplicates of the shipped .woff2 subsets; no browser in the
+        // support window still needs them.
+        exclude '**/*.woff'
+        // pdf.js CMaps: keep only the Uni*/Adobe-UCS2/GBK-EUC tier. Render-verified
+        // pixel-identical to the full 169-file set on UCS2/UTF16 fixtures (dropped
+        // legacy EUC/RKSJ/UTF32 encodings fail silently blank, but only in
+        // pixelCompare — the main viewer sets no cMapUrl). Keep-list duplicated in
+        // docker/frontend/Dockerfile; keep both in sync.
+        exclude { element ->
+            if (element.directory) {
+                return false
+            }
+            def path = element.relativePath.pathString
+            def keepCmaps = [
+                'pdfjs/cmaps/UniCNS-UCS2-H.bcmap', 'pdfjs/cmaps/UniCNS-UCS2-V.bcmap',
+                'pdfjs/cmaps/UniCNS-UTF16-H.bcmap', 'pdfjs/cmaps/UniCNS-UTF16-V.bcmap',
+                'pdfjs/cmaps/UniCNS-UTF8-H.bcmap', 'pdfjs/cmaps/UniCNS-UTF8-V.bcmap',
+                'pdfjs/cmaps/UniGB-UCS2-H.bcmap', 'pdfjs/cmaps/UniGB-UCS2-V.bcmap',
+                'pdfjs/cmaps/UniGB-UTF16-H.bcmap', 'pdfjs/cmaps/UniGB-UTF16-V.bcmap',
+                'pdfjs/cmaps/UniGB-UTF8-H.bcmap', 'pdfjs/cmaps/UniGB-UTF8-V.bcmap',
+                'pdfjs/cmaps/UniJIS-UCS2-H.bcmap', 'pdfjs/cmaps/UniJIS-UCS2-V.bcmap',
+                'pdfjs/cmaps/UniJIS-UCS2-HW-H.bcmap', 'pdfjs/cmaps/UniJIS-UCS2-HW-V.bcmap',
+                'pdfjs/cmaps/UniJIS-UTF16-H.bcmap', 'pdfjs/cmaps/UniJIS-UTF16-V.bcmap',
+                'pdfjs/cmaps/UniJIS-UTF8-H.bcmap', 'pdfjs/cmaps/UniJIS-UTF8-V.bcmap',
+                'pdfjs/cmaps/UniKS-UCS2-H.bcmap', 'pdfjs/cmaps/UniKS-UCS2-V.bcmap',
+                'pdfjs/cmaps/UniKS-UTF16-H.bcmap', 'pdfjs/cmaps/UniKS-UTF16-V.bcmap',
+                'pdfjs/cmaps/UniKS-UTF8-H.bcmap', 'pdfjs/cmaps/UniKS-UTF8-V.bcmap',
+                'pdfjs/cmaps/Adobe-CNS1-UCS2.bcmap', 'pdfjs/cmaps/Adobe-GB1-UCS2.bcmap',
+                'pdfjs/cmaps/Adobe-Japan1-UCS2.bcmap', 'pdfjs/cmaps/Adobe-Korea1-UCS2.bcmap',
+                'pdfjs/cmaps/GBK-EUC-H.bcmap', 'pdfjs/cmaps/GBK-EUC-V.bcmap',
+            ]
+            path.startsWith('pdfjs/cmaps/') && !(path in keepCmaps)
+        }
+        // bo-CN is unreachable: not in supportedLanguages, so i18next can never load it.
+        exclude 'locales/bo-CN/**'
+        // Dead/orphan public assets with no runtime consumer.
+        exclude 'modern-logo/Firstpage.png'
+        exclude 'og-metadata.json'
+        exclude 'og-metadata.saas.json'
+        exclude 'mockServiceWorker.js'
+        exclude 'favicon.png'
+        exclude 'mstile-70x70.png'
+        exclude 'mstile-144x144.png'
+        exclude 'mstile-310x150.png'
+        exclude 'mstile-310x310.png'
+        if (excludeBrotliSiblings) {
+            exclude 'fonts/*.br'
+            exclude 'pdfjs/**/*.br'
+            exclude 'assets/*.br'
+            exclude 'samples/*.pdf.br'
+            // Remaining .br are shadowed by boot-generated fs raw+.gz (fs-first handlers) or
+            // orphaned when their raw was excluded above; scoped, not blanket, so a future
+            // classpath-only handler keeps its encoding source.
+            exclude '**/stats.json'
+        exclude '**/*.html.br'
+            exclude 'css/*.br'
+            exclude 'js/**/*.br'
+            exclude 'mockServiceWorker.js.br'
+            exclude 'og-metadata.json.br'
+            exclude 'og-metadata.saas.json.br'
+            exclude 'modern-logo/*.br'
+            exclude 'images/*.br'
+        }
     }
     into resourcesStaticDir
     duplicatesStrategy = DuplicatesStrategy.INCLUDE  // Let frontend overwrite when needed

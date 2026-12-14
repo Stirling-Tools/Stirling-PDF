@@ -13,7 +13,8 @@ bootRun {
 }
 dependencies {
     implementation project(':common')
-    implementation 'org.apache.httpcomponents.client5:httpclient5'
+    // HTTP clients: JDK java.net.http.HttpClient only (McpMetadataHttp, MiniS3Client and
+    // DefaultCredentialsChain replaced Apache HttpClient 5 and the AWS SDK transports).
     implementation "com.stirling:stirling-office-convert-lineart:$officeConvertVersion"
 
     api 'org.springframework:spring-jdbc'
@@ -55,36 +56,37 @@ dependencies {
 
     implementation "com.google.code.gson:gson:${gsonVersion}"
 
-    // ONNX Runtime (Java) runs Auto Form Detection. The ~42MB multi-platform native is bundled
-    // only with -PbundleOnnxRuntime=true (Docker); without it the tool reports unavailable.
+    // ONNX Runtime (Java) runs Auto Form Detection. Always runtimeOnly so the bootJar manifest
+    // Class-Path is identical across Docker variants; the standard/ultra/backend Dockerfiles
+    // delete the jar in jar-extract (dangling Class-Path entries are ignored), while fat keeps
+    // the slimmed jar for air-gapped deployments.
     compileOnly "com.microsoft.onnxruntime:onnxruntime:$onnxruntimeVersion"
+    runtimeOnly "com.microsoft.onnxruntime:onnxruntime:$onnxruntimeVersion"
     testImplementation "com.microsoft.onnxruntime:onnxruntime:$onnxruntimeVersion"
-    if ((project.findProperty('bundleOnnxRuntime') ?: 'false').toString().toBoolean()) {
-        runtimeOnly "com.microsoft.onnxruntime:onnxruntime:$onnxruntimeVersion"
-    }
 
-    implementation("com.hubspot.jinjava:jinjava:${jinjavaVersion}") {
-        // Compile-time-only annotation artifacts (class-retention annotations, not needed at
-        // runtime) whose declared licences (LGPL / none) fail the licence compatibility check.
-        exclude group: 'com.google.code.findbugs', module: 'annotations'
-        exclude group: 'org.derive4j', module: 'derive4j-annotation'
-        exclude group: 'com.hubspot.immutables', module: 'hubspot-style'
-        exclude group: 'com.hubspot.immutables', module: 'immutable-collection-encodings'
+    api('io.micrometer:micrometer-registry-prometheus') {
+        // Protobuf exposition is only selected by an explicit Accept negotiation nothing here
+        // documents; the text/OpenMetrics writers stay.
+        exclude group: 'io.prometheus', module: 'prometheus-metrics-exposition-formats'
     }
-
-    api 'io.micrometer:micrometer-registry-prometheus'
+    api 'io.prometheus:prometheus-metrics-exposition-textformats'
 
     api "io.jsonwebtoken:jjwt-api:${jwtVersion}"
     runtimeOnly "io.jsonwebtoken:jjwt-impl:${jwtVersion}"
-    runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-gson:${jwtVersion}"
     runtimeOnly 'com.h2database:h2:2.3.232' // Don't upgrade h2database - file format incompatible with 2.4.x, would break existing user databases
     runtimeOnly 'org.postgresql:postgresql:42.7.13'
     implementation('com.coveo:saml-client:5.0.0') {
         exclude group: 'org.opensaml', module: 'opensaml-core'
     }
 
-    implementation "software.amazon.awssdk:s3:${awsSdkVersion}"
-    implementation "software.amazon.awssdk:url-connection-client:${awsSdkVersion}"
+    // S3 runs on the hand-rolled MiniS3Client (cluster.s3); the AWS SDK is test-only
+    // now (MinIO-container admin/fixture setup in tests).
+    testImplementation("software.amazon.awssdk:s3:${awsSdkVersion}") {
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+        exclude group: 'software.amazon.awssdk', module: 'apache5-client'
+    }
+    testImplementation "software.amazon.awssdk:url-connection-client:${awsSdkVersion}"
 
     // Network policy sources (SFTP/FTP/SMB drop folders). All permissively licensed:
     // jsch fork BSD, commons-net Apache-2.0, smbj Apache-2.0 (BouncyCastle already on classpath).
@@ -92,8 +94,8 @@ dependencies {
     implementation "commons-net:commons-net:${commonsNetVersion}"
     implementation "com.hierynomus:smbj:${smbjVersion}"
 
-    // Streaming AEAD (AES-GCM-HKDF segments) for storage encryption at rest. Apache-2.0.
-    implementation "com.google.crypto.tink:tink:${tinkVersion}"
+    // Streaming AEAD (AES-GCM-HKDF segments) for storage encryption at rest is implemented
+    // JDK-only in AesGcmHkdfStreamingCodec (suite-1 wire-compatible with Tink 1.23).
 
     // @DataJpaTest slice (Boot 4 ships test slices as separate starters, like webmvc-test at the
     // root) so policy.source repositories can be exercised against embedded H2.

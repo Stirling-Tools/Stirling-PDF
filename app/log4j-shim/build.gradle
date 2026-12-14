@@ -1,0 +1,11 @@
+// In-house replacement for log4j-api + log4j-to-slf4j (~375 KB): POI (and
+// xmlbeans/commons-logging/jboss-logging/micrometer/spring-boot) reference a
+// small log4j surface, and Stirling's only direct use is TSAClient. The shim
+// forwards to SLF4J (JUL when SLF4J is absent). It must NEVER grow
+// org.apache.logging.log4j.core types: Boot's Log4J2 logging-system probe and
+// Micrometer's Log4JCoreLoggerContextCondition key off their presence, and
+// logback selection depends on both evaluating to not-present.
+// scripts/check-log4j-shim-linkage.py guards the referenced surface in CI.
+dependencies {
+    compileOnly 'org.slf4j:slf4j-api'
+}

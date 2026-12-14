@@ -86,11 +86,12 @@ if (enableSaas && disableAdditional) {
 gradle.ext.disableAdditional = disableAdditional
 gradle.ext.enableSaas = enableSaas
 
-include 'stirling-pdf', 'common', 'proprietary'
+include 'stirling-pdf', 'common', 'proprietary', 'log4j-shim'
 
 project(':stirling-pdf').projectDir = file('app/core')
 project(':common'      ).projectDir = file('app/common')
 project(':proprietary' ).projectDir = file('app/proprietary')
+project(':log4j-shim'  ).projectDir = file('app/log4j-shim')
 
 if (enableSaas) {
     include 'saas'

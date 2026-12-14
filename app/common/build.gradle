@@ -37,28 +37,35 @@ def resolveJpdfiumPlatforms = { String propertyName ->
 }
 
 dependencies {
+    // In-house log4j-api surface for POI/outlook-module (the real log4j artifacts
+    // are excluded globally in the root build). API scope so core/proprietary
+    // compile and test classpaths get it transitively.
+    api project(':log4j-shim')
     // Security-hardening utilities (zip-slip, SSRF, filename sanitization, command injection).
     // Declared as api here so core + proprietary (which depend on common) get it transitively,
     // keeping it off modules that don't need it (e.g. saas).
     api 'io.github.pixee:java-security-toolkit:1.2.3'
-    api "com.google.guava:guava:${guavaVersion}"
     api 'org.springframework.boot:spring-boot-starter-webmvc'
-    api 'org.springframework.boot:spring-boot-starter-aspectj'
+    // Spring AOP proxies the @Aspect beans; the AspectJ weaver (load-time
+    // weaving) is never used, so only the runtime annotations/joinpoint API ship.
+    api('org.springframework.boot:spring-boot-starter-aspectj') {
+        exclude group: 'org.aspectj', module: 'aspectjweaver'
+    }
+    api 'org.aspectj:aspectjrt'
     api 'com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20260924.2'
     api 'com.fathzer:javaluator:3.0.6'
-    api 'com.posthog.java:posthog:1.2.0'
     api "org.apache.commons:commons-lang3:${commonsLang3}"
-    api 'com.drewnoakes:metadata-extractor:2.21.0' // Image metadata extractor
     // In-process HTML to PDF for FileToPdf
     implementation "com.stirling:stirling-office-convert-topdf:$officeConvertVersion"
     api "org.apache.pdfbox:pdfbox:$pdfboxVersion"
     api "org.apache.pdfbox:pdfbox-io:$pdfboxVersion"
     api "org.apache.pdfbox:xmpbox:$pdfboxVersion"
-    api "org.apache.pdfbox:preflight:$pdfboxVersion"
     api 'com.github.junrar:junrar:8.0.0' // RAR archive support for CBR files
     api 'jakarta.servlet:jakarta.servlet-api:6.1.0'
     api 'org.snakeyaml:snakeyaml-engine:3.1.1'
-    api "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0"
+    // 3.2.1 moves swagger-core to Jackson 3 (tools.jackson), dropping the whole
+    // Jackson-2 databind/core/yaml/jsr310 stack from the slim runtime tree.
+    api "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1"
     // Simple Java Mail for EML/MSG parsing (replaces direct Angus Mail usage)
     api 'org.simplejavamail:simple-java-mail:9.3.10'
     // MSG file support; exclude commons-math3 (only HSSF/formula needs it, MSG parsing doesn't)
@@ -74,14 +81,27 @@ dependencies {
         exclude group: 'org.slf4j', module: 'slf4j-simple'
         exclude group: 'org.bouncycastle', module: 'bcprov-jdk15on'
         exclude group: 'com.google.code.gson', module: 'gson'
+        // JAI pair: Tabula's extraction path never touches ImageIO, and every format it
+        // provided has a TM/JDK/libvips fallback (JPX is shadowed by office-convert's reader).
+        // Both must go together or ImageIO init dies on J2KImageWriterSpi.
+        exclude group: 'com.github.jai-imageio', module: 'jai-imageio-core'
+        exclude group: 'com.github.jai-imageio', module: 'jai-imageio-jpeg2000'
     }
 
     api "com.stirling:jpdfium:${jpdfiumVersion}"
+    // libvips-backed ImageCodec for JPDFium: WebP write (and HEIC/AVIF/JXL/JP2
+    // read/write) via ServiceLoader. Natives are glibc Linux only (glibc >= 2.39);
+    // other platforms fall back to ImageIO formats, so WebP conversion reports
+    // canWrite=false there instead of failing to resolve.
+    api "com.stirling:jpdfium-vips:${jpdfiumVersion}"
 
     def jpdfiumPlatforms = resolveJpdfiumPlatforms('jpdfiumPlatforms')
     logger.lifecycle("JPDFium native platforms: ${jpdfiumPlatforms ? jpdfiumPlatforms.join(', ') : 'none'}")
     jpdfiumPlatforms.each { platform ->
         runtimeOnly "com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"
+        if (platform == 'linux-x64' || platform == 'linux-arm64') {
+            runtimeOnly "com.stirling:jpdfium-natives-vips-${platform}:${jpdfiumVersion}"
+        }
     }
     def jpdfiumLicenseOnlyPlatforms = project.hasProperty('jpdfiumNativePlatforms')
             ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms') - jpdfiumPlatforms
@@ -103,6 +123,9 @@ dependencies {
 
     // ArchUnit: enforces module dependency direction (see ArchitectureTest)
     testImplementation "com.tngtech.archunit:archunit-junit5:${archunitVersion}"
+    // ClusterConfig's valkey guard probes for the client class; present here so the
+    // URL-validation tests exercise the URL rules, not the absence guard.
+    testImplementation 'io.lettuce:lettuce-core'
 }
 
 tasks.register('stageJpdfiumNatives') {
