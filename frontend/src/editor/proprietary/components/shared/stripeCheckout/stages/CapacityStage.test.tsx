@@ -61,6 +61,47 @@ it("preserves fractional seat prices in the period picker and renewal amount", (
   expect(screen.getAllByText("CAD1.39/user/month")).toHaveLength(2);
   expect(screen.getByText(/Renews at CAD9.73\/mo/)).toBeInTheDocument();
 });
+it("offers 100, 250 and 500 users as per-user presets", () => {
+  render(
+    <MantineProvider>
+      <CapacityStage
+        selectedPlan={{
+          id: "team",
+          lookupKey: "selfhosted:team:monthly:v2",
+          name: "Team",
+          price: 1,
+          currency: "$",
+          period: "/month",
+          userBlockSize: 1,
+          features: [],
+          highlights: [],
+        }}
+        serverQuantity={95}
+        setServerQuantity={() => {}}
+        onContinue={() => {}}
+        capacity={{
+          freeUsers: 5,
+          purchasedUsers: 0,
+          userBlockSize: 1,
+          interval: null,
+          maxQuantity: 999999,
+        }}
+      />
+    </MantineProvider>,
+  );
+  const pills = document.querySelectorAll(".team-capacity__pill");
+  expect(Array.from(pills, (pill) => pill.textContent)).toEqual([
+    "100",
+    "250",
+    "500",
+    "Custom",
+  ]);
+  expect(screen.getByRole("button", { name: "100" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
 it("allows a reduction at renewal even when current usage exceeds the future allowance", () => {
   render(
     <MantineProvider>
@@ -101,7 +142,7 @@ it.each([
       highlights: [],
     };
     function Picker() {
-      const [quantity, setQuantity] = useState(1);
+      const [quantity, setQuantity] = useState(95);
       return (
         <CapacityStage
           selectedPlan={selectedPlan}
