@@ -918,6 +918,24 @@ class WorkflowSessionServiceMoreTest {
         }
 
         @Test
+        void signRequestDocument_changedContent_isConflict() throws Exception {
+            byte[] recorded = "%PDF-a".getBytes(StandardCharsets.US_ASCII);
+            byte[] stored = "%PDF-b".getBytes(StandardCharsets.US_ASCII);
+            WorkflowSession s = sessionWithOriginal(stored, sha256(recorded));
+            User signer = user("bob", 2L);
+            WorkflowParticipant p = participant(signer, ParticipantStatus.PENDING);
+            p.setWorkflowSession(s);
+            s.getParticipants().add(p);
+
+            assertThatThrownBy(() -> service.getSignRequestDocument("s1", signer))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .satisfies(
+                            e ->
+                                    assertThat(((ResponseStatusException) e).getStatusCode())
+                                            .isEqualTo(HttpStatus.CONFLICT));
+        }
+
+        @Test
         void sessionWithoutRecordedDigest_isReturned() throws Exception {
             byte[] content = "%PDF-a".getBytes(StandardCharsets.US_ASCII);
             sessionWithOriginal(content, null);

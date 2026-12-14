@@ -287,6 +287,10 @@ public class WorkflowSessionService {
                     HttpStatus.BAD_REQUEST, "The document must be a readable, unprotected PDF", e);
         }
 
+        String originalDigest;
+        try (InputStream content = file.getInputStream()) {
+            originalDigest = sha256Hex(content);
+        }
         StoredFile originalFile = storeWorkflowFile(owner, file, FilePurpose.SIGNING_ORIGINAL);
 
         // Create workflow session
@@ -319,9 +323,7 @@ public class WorkflowSessionService {
                         "Invalid workflowMetadata: must be a valid JSON object");
             }
         }
-        try (InputStream content = file.getInputStream()) {
-            workflowMetadata.put(ORIGINAL_DIGEST_KEY, sha256Hex(content));
-        }
+        workflowMetadata.put(ORIGINAL_DIGEST_KEY, originalDigest);
         session.setWorkflowMetadata(workflowMetadata);
 
         // Link file back to session
@@ -943,10 +945,8 @@ public class WorkflowSessionService {
         requireUnexpiredAccess(getParticipantForUser(session, user));
 
         // After finalization, serve the signed document instead of the original
-        StoredFile fileToServe =
-                (session.isFinalized() && session.getProcessedFile() != null)
-                        ? session.getProcessedFile()
-                        : session.getOriginalFile();
+        boolean signed = session.isFinalized() && session.getProcessedFile() != null;
+        StoredFile fileToServe = signed ? session.getProcessedFile() : session.getOriginalFile();
 
         if (fileToServe == null) {
             throw new ResponseStatusException(
@@ -954,7 +954,7 @@ public class WorkflowSessionService {
         }
 
         try {
-            return readBlob(fileToServe.getStorageKey());
+            return signed ? readBlob(fileToServe.getStorageKey()) : readOriginal(session);
         } catch (IOException e) {
             log.error("Failed to retrieve document for session {}", sessionId, e);
             throw new ResponseStatusException(
