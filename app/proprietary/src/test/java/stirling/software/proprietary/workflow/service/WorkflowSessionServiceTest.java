@@ -6,8 +6,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -506,6 +508,52 @@ class WorkflowSessionServiceTest {
         assertThat(captor.getValue().getOwner()).isEqualTo(owner);
         assertThat(captor.getValue().getStatus()).isEqualTo(WorkflowStatus.IN_PROGRESS);
         assertThat(result).isNotNull();
+    }
+
+    @Test
+    void createSession_recordsDigestOfUploadedDocument() throws Exception {
+        byte[] content = {1, 2};
+        MockMultipartFile file =
+                new MockMultipartFile("file", "doc.pdf", "application/pdf", content);
+        WorkflowCreationRequest request = new WorkflowCreationRequest();
+        request.setWorkflowType(WorkflowType.SIGNING);
+        request.setParticipantEmails(List.of("signer@example.test"));
+        request.setWorkflowMetadata("{}");
+        Map<String, Object> supplied = new HashMap<>();
+        supplied.put("showLogo", true);
+        supplied.put("originalSha256", "0000");
+        when(objectMapper.readValue("{}", Map.class)).thenReturn(supplied);
+        when(pdfDocumentFactory.load(
+                        any(org.springframework.web.multipart.MultipartFile.class), eq(true)))
+                .thenAnswer(
+                        invocation -> {
+                            var document = new org.apache.pdfbox.pdmodel.PDDocument();
+                            document.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+                            return document;
+                        });
+        when(storageProvider.store(any(), any()))
+                .thenReturn(
+                        StoredObject.builder()
+                                .storageKey("key-1")
+                                .originalFilename("doc.pdf")
+                                .contentType("application/pdf")
+                                .sizeBytes(2L)
+                                .build());
+        when(storedFileRepository.save(any())).thenReturn(new StoredFile());
+        WorkflowSession savedSession = new WorkflowSession();
+        savedSession.setParticipants(new ArrayList<>());
+        when(workflowSessionRepository.save(any())).thenReturn(savedSession);
+
+        service.createSession(user("alice"), file, request);
+
+        ArgumentCaptor<WorkflowSession> captor = ArgumentCaptor.forClass(WorkflowSession.class);
+        verify(workflowSessionRepository).save(captor.capture());
+        assertThat(captor.getValue().getWorkflowMetadata())
+                .containsEntry("showLogo", true)
+                .containsEntry(
+                        "originalSha256",
+                        HexFormat.of()
+                                .formatHex(MessageDigest.getInstance("SHA-256").digest(content)));
     }
 
     @Test

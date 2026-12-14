@@ -36,6 +36,7 @@ import stirling.software.proprietary.security.service.EmailService;
 import stirling.software.proprietary.security.util.EmailAddresses;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionErrors;
 import stirling.software.proprietary.storage.crypto.StorageKeyRevokedException;
+import stirling.software.proprietary.storage.model.FilePurpose;
 import stirling.software.proprietary.storage.model.FileShare;
 import stirling.software.proprietary.storage.model.FileShareAccess;
 import stirling.software.proprietary.storage.model.FileShareAccessType;
@@ -210,6 +211,10 @@ public class FileStorageService {
         ensureStorageEnabled();
         if (!isOwner(existing, owner)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner can update");
+        }
+        if (isSigningDocument(existing)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Signing documents cannot be replaced");
         }
         validateMainUpload(file);
 
@@ -1293,6 +1298,11 @@ public class FileStorageService {
      * @param user User attempting deletion
      * @throws ResponseStatusException if deletion is not allowed
      */
+    private static boolean isSigningDocument(StoredFile file) {
+        return file.getWorkflowSession() != null
+                || (file.getPurpose() != null && file.getPurpose() != FilePurpose.GENERIC);
+    }
+
     public void validateWorkflowDeletion(StoredFile file, User user) {
         if (isWorkflowFile(file)) {
             throw new ResponseStatusException(

@@ -10,9 +10,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -867,6 +870,83 @@ class WorkflowSessionServiceMoreTest {
             assertThat(p.getStatus()).isEqualTo(ParticipantStatus.DECLINED);
             verify(workflowParticipantRepository).save(p);
             verify(eventPublisher).publishEvent(new SigningResponseEvent(7L, null));
+        }
+    }
+
+    @Nested
+    @DisplayName("original document")
+    class OriginalDocument {
+
+        private WorkflowSession sessionWithOriginal(byte[] stored, String recordedDigest)
+                throws IOException {
+            WorkflowSession s = session("s1", user("alice", 1L));
+            StoredFile original = new StoredFile();
+            original.setStorageKey("1/original");
+            s.setOriginalFile(original);
+            if (recordedDigest != null) {
+                s.getWorkflowMetadata().put("originalSha256", recordedDigest);
+            }
+            when(workflowSessionRepository.findBySessionId("s1")).thenReturn(Optional.of(s));
+            when(storageProvider.load("1/original")).thenReturn(new ByteArrayResource(stored));
+            return s;
+        }
+
+        private String sha256(byte[] content) throws Exception {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+        }
+
+        @Test
+        void matchingContent_isReturned() throws Exception {
+            byte[] content = "%PDF-a".getBytes(StandardCharsets.US_ASCII);
+            sessionWithOriginal(content, sha256(content));
+
+            assertThat(service.getOriginalFile("s1")).isEqualTo(content);
+        }
+
+        @Test
+        void changedContent_isConflict() throws Exception {
+            byte[] recorded = "%PDF-a".getBytes(StandardCharsets.US_ASCII);
+            byte[] stored = "%PDF-b".getBytes(StandardCharsets.US_ASCII);
+            sessionWithOriginal(stored, sha256(recorded));
+
+            assertThatThrownBy(() -> service.getOriginalFile("s1"))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .satisfies(
+                            e ->
+                                    assertThat(((ResponseStatusException) e).getStatusCode())
+                                            .isEqualTo(HttpStatus.CONFLICT));
+        }
+
+        @Test
+        void sessionWithoutRecordedDigest_isReturned() throws Exception {
+            byte[] content = "%PDF-a".getBytes(StandardCharsets.US_ASCII);
+            sessionWithOriginal(content, null);
+
+            assertThat(service.getOriginalFile("s1")).isEqualTo(content);
+        }
+
+        @Test
+        void addParticipants_keepsOnlyRequesterSettings() {
+            User owner = user("alice", 1L);
+            WorkflowSession s = session("s1", owner);
+            s.setStatus(WorkflowStatus.IN_PROGRESS);
+            when(workflowSessionRepository.findBySessionIdForUpdate("s1"))
+                    .thenReturn(Optional.of(s));
+            when(workflowParticipantRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+            Map<String, Object> supplied = new HashMap<>();
+            supplied.put("showSignature", true);
+            supplied.put("wetSignatures", List.of(Map.of("page", 0)));
+            supplied.put("certificateSubmission", Map.of("certType", "SERVER"));
+            when(objectMapper.readValue("{}", Map.class)).thenReturn(supplied);
+
+            ParticipantRequest pr = new ParticipantRequest();
+            pr.setEmail("p@example.com");
+            pr.setParticipantMetadata("{}");
+
+            service.addParticipants("s1", List.of(pr), owner);
+
+            assertThat(s.getParticipants().get(0).getParticipantMetadata())
+                    .containsOnlyKeys("showSignature");
         }
     }
 }

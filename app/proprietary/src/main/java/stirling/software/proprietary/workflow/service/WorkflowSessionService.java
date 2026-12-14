@@ -3,8 +3,13 @@ package stirling.software.proprietary.workflow.service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.security.DigestInputStream;
 import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
@@ -12,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -85,6 +91,10 @@ import tools.jackson.databind.ObjectMapper;
 @Transactional
 public class WorkflowSessionService {
 
+    private static final String ORIGINAL_DIGEST_KEY = "originalSha256";
+    private static final Set<String> SIGNER_ONLY_METADATA_KEYS =
+            Set.of("wetSignatures", "certificateSubmission");
+
     private final WorkflowSessionRepository workflowSessionRepository;
     private final WorkflowParticipantRepository workflowParticipantRepository;
     private final StoredFileRepository storedFileRepository;
@@ -148,9 +158,7 @@ public class WorkflowSessionService {
                     throw new IllegalArgumentException("Wet signature is required");
                 signature.validate();
             }
-            try (PDDocument document =
-                    pdfDocumentFactory.load(
-                            readBlob(session.getOriginalFile().getStorageKey()), true)) {
+            try (PDDocument document = pdfDocumentFactory.load(readOriginal(session), true)) {
                 if (signatures.stream()
                         .anyMatch(
                                 signature -> signature.getPage() >= document.getNumberOfPages())) {
@@ -296,19 +304,25 @@ public class WorkflowSessionService {
         session.setDueDate(request.getDueDate());
         session.setStatus(WorkflowStatus.IN_PROGRESS);
 
-        // Parse workflow metadata from JSON string to Map
+        Map<String, Object> workflowMetadata = new HashMap<>();
         if (request.getWorkflowMetadata() != null && !request.getWorkflowMetadata().isBlank()) {
             try {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> metadataMap =
                         objectMapper.readValue(request.getWorkflowMetadata(), Map.class);
-                session.setWorkflowMetadata(metadataMap);
+                if (metadataMap != null) {
+                    workflowMetadata.putAll(metadataMap);
+                }
             } catch (JacksonException e) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Invalid workflowMetadata: must be a valid JSON object");
             }
         }
+        try (InputStream content = file.getInputStream()) {
+            workflowMetadata.put(ORIGINAL_DIGEST_KEY, sha256Hex(content));
+        }
+        session.setWorkflowMetadata(workflowMetadata);
 
         // Link file back to session
         originalFile.setWorkflowSession(session);
@@ -374,6 +388,9 @@ public class WorkflowSessionService {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> metadataMap =
                             objectMapper.readValue(request.getParticipantMetadata(), Map.class);
+                    if (metadataMap != null) {
+                        metadataMap.keySet().removeAll(SIGNER_ONLY_METADATA_KEYS);
+                    }
                     participant.setParticipantMetadata(metadataMap);
                 } catch (JacksonException e) {
                     log.warn(
@@ -704,7 +721,7 @@ public class WorkflowSessionService {
                     HttpStatus.NOT_FOUND, "Document not available for this session");
         }
         return new ParticipantDocument(
-                readBlob(file.getStorageKey()),
+                signed ? readBlob(file.getStorageKey()) : readOriginal(session),
                 signed ? file.getOriginalFilename() : session.getDocumentName());
     }
 
@@ -719,7 +736,31 @@ public class WorkflowSessionService {
                     HttpStatus.NOT_FOUND,
                     "Original file no longer available (session may be finalized)");
         }
-        return readBlob(session.getOriginalFile().getStorageKey());
+        return readOriginal(session);
+    }
+
+    private byte[] readOriginal(WorkflowSession session) throws IOException {
+        byte[] content = readBlob(session.getOriginalFile().getStorageKey());
+        Map<String, Object> metadata = session.getWorkflowMetadata();
+        Object expected = metadata != null ? metadata.get(ORIGINAL_DIGEST_KEY) : null;
+        if (expected != null && !expected.equals(sha256Hex(new ByteArrayInputStream(content)))) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "The signing document does not match this session");
+        }
+        return content;
+    }
+
+    private static String sha256Hex(InputStream content) throws IOException {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+        try (DigestInputStream in = new DigestInputStream(content, digest)) {
+            in.transferTo(OutputStream.nullOutputStream());
+        }
+        return HexFormat.of().formatHex(digest.digest());
     }
 
     /** Deletes a workflow session and associated files. */
