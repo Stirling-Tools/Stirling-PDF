@@ -97,6 +97,14 @@ app/core/pipeline/
 # Claude Code workspace
 .claude/
 
+# Local agent/dev worktrees and scratch dirs (never build input; a stray
+# .worktrees/ checkout otherwise bloats the context by gigabytes)
+.worktrees/
+.playwright-cli/
+.tmp-walkthrough/
+.walkthrough/
+frontend/editor/
+
 # Python caches
 .pytest_cache/
 .ruff_cache/

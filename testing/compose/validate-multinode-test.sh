@@ -76,16 +76,17 @@ if [ -z "$jwt" ]; then
 else
   ok "logged in via LB, got a JWT (${#jwt} chars)"
   for n in $NODES; do
-    hc=$(docker exec "$n" curl -s -o /dev/null -w '%{http_code}' \
-        -H "Authorization: Bearer $jwt" "http://localhost:8080$PROBE" 2>/dev/null)
-    [ "$hc" = "200" ] && ok "$n accepted the foreign-minted JWT (HTTP 200)" \
-                       || bad "$n rejected the JWT (HTTP $hc) - keys not shared across nodes"
+    if docker exec "$n" timeout 10 /scripts/healthcheck.sh "$PROBE" UP "Authorization: Bearer $jwt" 2>/dev/null; then
+      ok "$n accepted the foreign-minted JWT (HTTP 200)"
+    else
+      bad "$n rejected the JWT - keys not shared across nodes"
+    fi
   done
 fi
 
 echo "== 3. Processor state is shared: each node sees the same sources =="
 count_of() { # $1=node -> number of sources that node reports
-  docker exec "$1" curl -s -H "Authorization: Bearer $jwt" "http://localhost:8080$PROBE" 2>/dev/null \
+  docker exec "$1" python3 -c "import sys,urllib.request; r=urllib.request.Request('http://localhost:8080'+sys.argv[2],headers={'Authorization':'Bearer '+sys.argv[1]}); print(urllib.request.urlopen(r,timeout=10).read().decode())" "$jwt" "$PROBE" 2>/dev/null \
     | grep -o '"id"' | grep -c .
 }
 a=$(count_of multinode-stirling-1); b=$(count_of multinode-stirling-2)
