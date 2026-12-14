@@ -7,17 +7,16 @@ import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Any, assert_never
+from typing import TYPE_CHECKING, Any, assert_never
 
 import httpx
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, infer_model
-from pydantic_ai.models.anthropic import AnthropicModel
-from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.models.wrapper import WrapperModel
-from pydantic_ai.providers.anthropic import AnthropicProvider
-from pydantic_ai.providers.openai import OpenAIProvider
+
+if TYPE_CHECKING:
+    from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.settings import ModelSettings
 
 from stirling.config import ENGINE_ROOT, AppSettings, DocumentsBackend
@@ -25,7 +24,6 @@ from stirling.documents import (
     DocumentService,
     DocumentStore,
     EmbeddingService,
-    PgVectorStore,
     SqliteVecStore,
 )
 from stirling.services.operation_shortlist import OperationShortlist
@@ -62,6 +60,7 @@ _warned_missing_anthropic_key = False
 
 def _anthropic_provider(explicit_key: str | None = None) -> AnthropicProvider:
     """Build the Anthropic provider, tolerating a missing key so an Ollama/OpenAI-only deployment can still boot."""
+    from pydantic_ai.providers.anthropic import AnthropicProvider
     http_client = _build_anthropic_http_client()
     key = explicit_key or os.environ.get("ANTHROPIC_API_KEY")
     if key:
@@ -185,6 +184,16 @@ def _build_document_store(settings: AppSettings) -> DocumentStore:
         logger.info("Document store backend=sqlite, db_path=%s", store_path)
         return SqliteVecStore(db_path=store_path)
     if settings.documents_backend == DocumentsBackend.PGVECTOR:
+        if not settings.documents_pgvector_dsn:
+            raise ValueError("pgvector backend requires a non-empty DSN (STIRLING_DOCUMENTS_PGVECTOR_DSN)")
+        try:
+            from stirling.documents.pgvector_store import PgVectorStore
+        except ImportError as exc:
+            raise RuntimeError(
+                "STIRLING_DOCUMENTS_BACKEND=pgvector but psycopg/pgvector are not installed in"
+                " this image variant. Use the default sqlite backend, or build with the"
+                " engine-pgvector dependency group."
+            ) from exc
         logger.info("Document store backend=pgvector, dsn=<configured>")
         return PgVectorStore(
             dsn=settings.documents_pgvector_dsn,
@@ -249,6 +258,8 @@ def _build_model(
     """Construct a model for ``model_name``; explicit provider/api_key/base_url is the config-push path, else env."""
     if not provider and not api_key and not base_url:
         if model_name.startswith("anthropic:"):
+            from pydantic_ai.models.anthropic import AnthropicModel
+
             bare_name = model_name.removeprefix("anthropic:")
             return AnthropicModel(bare_name, provider=_anthropic_provider())
         return infer_model(model_name)
@@ -256,11 +267,18 @@ def _build_model(
     provider_name = (provider or "").lower()
     key = api_key or None
     if provider_name == "anthropic":
+        from pydantic_ai.models.anthropic import AnthropicModel
+
         return AnthropicModel(model_name, provider=_anthropic_provider(key))
     if provider_name == "openai":
+        from pydantic_ai.models.openai import OpenAIChatModel
+        from pydantic_ai.providers.openai import OpenAIProvider
+
         openai_provider = OpenAIProvider(api_key=key) if key else OpenAIProvider()
         return OpenAIChatModel(model_name, provider=openai_provider)
     if provider_name in ("ollama", "custom"):
+        from pydantic_ai.models.openai import OpenAIChatModel
+        from pydantic_ai.providers.openai import OpenAIProvider
         # OpenAI-compatible endpoint. Ollama ignores the key but the SDK needs a non-empty
         # one, so default to a placeholder; the custom client coerces null assistant content.
         openai_provider = OpenAIProvider(

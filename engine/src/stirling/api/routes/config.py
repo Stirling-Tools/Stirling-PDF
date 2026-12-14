@@ -4,8 +4,13 @@ import ipaddress
 import logging
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, status
-from openai import OpenAIError
 from pydantic_ai.exceptions import UserError
+
+try:
+    from openai import OpenAIError
+except ImportError:  # single-provider flavours may ship without the OpenAI SDK
+    class OpenAIError(Exception):
+        pass
 from pydantic_ai.models import Model
 
 from stirling.api.bootstrap import apply_app_state, build_app_state
@@ -22,7 +27,7 @@ router = APIRouter(prefix="/api/v1/config", tags=["config"])
 
 # Model/provider construction + validation failures. The HTTP route maps these to a
 # 400 (no swap); boot catches them to fall back to env when a cached config is bad.
-CONFIG_APPLY_ERRORS = (ValueError, UserError, OpenAIError)
+CONFIG_APPLY_ERRORS = (ValueError, UserError, OpenAIError, ImportError)
 
 _REINDEX_NOTE = (
     "Embedding model changed; existing indexed documents were embedded with the previous model and "

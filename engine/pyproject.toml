@@ -2,23 +2,23 @@
 name = "engine"
 version = "0.1.0"
 description = "Stirling PDF Python projects"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.12,<3.14"
 dependencies = []
 
 [dependency-groups]
-# Runtime dependencies for the AI document engine service.
-engine = [
+# Runtime dependencies for the AI document engine service, split by provider flavour:
+# engine-common carries everything except the pydantic-ai provider SDKs; the flavour
+# groups add exactly one provider extra each (the `pydantic-ai` meta-package pulls all
+# 20 providers/~230MB — pydantic-ai-slim with explicit extras only). No `voyageai`
+# extra either; stirling.documents.voyage speaks its API directly.
+# `engine` is the union group (both providers) the default images and dev tasks use.
+engine-common = [
     "cryptography>=50.0.2",
     "fastapi>=0.162.2",
     "opentelemetry-sdk>=1.45.2",
-    "pgvector>=0.5.1",
     "posthog>=7.53.0",
-    "psycopg[binary,pool]>=3.3.6",
     "pydantic>=2.14.3",
     # Keep the supported 1.x API while including its security backports.
-    # Explicit extras: the `pydantic-ai` meta-package pulls all 20 providers (~230MB).
-    # No `voyageai` extra either; stirling.documents.voyage speaks its API directly.
-    "pydantic-ai-slim[anthropic,openai]>=1.107.9,<2.0.0",
     "pydantic-settings>=2.16.3",
     "python-dotenv>=1.2.4",
     # Lets the image's init script read aiEngine.enabled from settings.yml before starting us.
@@ -26,8 +26,30 @@ engine = [
     "sqlite-vec>=0.1.9",
     "uvicorn>=0.52.4",
 ]
+engine-openai = [
+    { include-group = "engine-common" },
+    "pydantic-ai-slim[openai]>=1.107.9,<2.0.0",
+]
+engine-anthropic = [
+    { include-group = "engine-common" },
+    "pydantic-ai-slim[anthropic]>=1.107.9,<2.0.0",
+]
+engine = [
+    { include-group = "engine-common" },
+    "pydantic-ai-slim[anthropic,openai]>=1.107.9,<2.0.0",
+]
+# The pgvector document-store backend is opt-in only: the shipped images run the
+# default sqlite-vec store, and `_build_document_store` fails fast with a clear
+# message if STIRLING_DOCUMENTS_BACKEND=pgvector is set without these installed.
+# They live in engine-dev so tests/typecheck keep covering pgvector_store.py.
+engine-pgvector = [
+    "pgvector>=0.5.1",
+    "psycopg[binary,pool]>=3.3.6",
+]
 # Type checking, testing, model generation, and formatting tools for the engine.
 engine-dev = [
+    "pgvector>=0.5.1",
+    "psycopg[binary,pool]>=3.3.6",
     "anyio>=4.16.0",
     "datamodel-code-generator[ruff]==0.97.0",
     "pyrefly==1.4.1",
@@ -80,7 +102,7 @@ default-groups = []
 
 [tool.ruff]
 line-length = 120
-target-version = "py313"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = [
@@ -109,7 +131,7 @@ pythonpath = ["src", "tests"]
 addopts = "--import-mode=importlib"
 
 [tool.pyrefly]
-python-version = "3.13.0"
+python-version = "3.12.0"
 search-path = [
     "src",
     "tests",
