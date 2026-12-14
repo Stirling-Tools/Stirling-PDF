@@ -39,6 +39,7 @@ function EditorPanelDemo({
       revealPage: noop,
       mergeSelection: noop,
       ungroupSelection: noop,
+      changeFontFamily: noop,
     };
     setEditorSession(session);
     return () => clearEditorSession(session);

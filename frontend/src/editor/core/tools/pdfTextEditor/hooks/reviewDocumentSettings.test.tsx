@@ -118,6 +118,7 @@ function fakeSession(): EditorSession {
     revealPage: vi.fn(),
     mergeSelection: vi.fn(),
     ungroupSelection: vi.fn(),
+    changeFontFamily: vi.fn(),
   };
 }
 

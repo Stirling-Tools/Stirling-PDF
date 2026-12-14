@@ -26,6 +26,10 @@ import {
 } from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
 import { deriveToolbarState } from "@editor/tools/pdfTextEditor/util/toolbarState";
 import {
+  rememberNewTextFamily,
+  rememberNewTextSize,
+} from "@editor/tools/pdfTextEditor/util/newTextStyle";
+import {
   rangeFontIds,
   selectedPartOfRun,
 } from "@editor/tools/pdfTextEditor/commands/StyleTextRangeCommand";
@@ -598,10 +602,19 @@ export function useToolbarController(
     canRedo: history.canRedo,
     onUndo: () => store.undo(),
     onRedo: () => store.redo(),
-    onChangeFontSize: sel.changeFontSize,
+    onChangeFontSize: (size: number) => {
+      rememberNewTextSize(store.document, size);
+      sel.changeFontSize(size);
+    },
     onChangeFill: sel.changeFill,
     onChangeOutline: sel.changeOutline,
-    onChangeFontFamily: sel.changeFontFamily,
+    onChangeFontFamily: async (family: string) => {
+      const doc = store.document;
+      const failure = await sel.changeFontFamily(family);
+      if (failure === null || failure === "closestMatch")
+        rememberNewTextFamily(doc, family);
+      return failure;
+    },
     onToggleBold: sel.toggleBold,
     onToggleItalic: sel.toggleItalic,
     onChangeFontWeight: sel.changeFontWeight,

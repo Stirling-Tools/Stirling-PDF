@@ -872,6 +872,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
+      changeFontFamily: (family: string) => void sel.changeFontFamily(family),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),
@@ -888,6 +889,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     reviewing,
     handleMergeSelection,
     handleUngroupSelection,
+    sel.changeFontFamily,
   ]);
 
   const sidebarProps = {

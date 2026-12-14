@@ -21,6 +21,8 @@ export class InsertTextCommand implements Command {
   private readonly x: number;
   private readonly y: number;
   private readonly text: string;
+  private readonly family: string;
+  private readonly fontSize: number;
   private createdRunId: string | null;
   private createdObjPtr: number;
 
@@ -29,11 +31,16 @@ export class InsertTextCommand implements Command {
     x: number;
     y: number;
     text?: string;
+    /** A standard PDF font name: the only kind PDFium builds a text object in. */
+    family?: string;
+    fontSize?: number;
   }) {
     this.pageIndex = opts.pageIndex;
     this.x = opts.x;
     this.y = opts.y;
     this.text = opts.text ?? "Text";
+    this.family = opts.family ?? DEFAULT_FAMILY;
+    this.fontSize = opts.fontSize ?? DEFAULT_SIZE;
     this.createdRunId = null;
     this.createdObjPtr = 0;
   }
@@ -55,18 +62,14 @@ export class InsertTextCommand implements Command {
         doc,
         page,
         this.text,
-        DEFAULT_SIZE,
+        this.fontSize,
         BLACK,
         this.x,
         this.y,
       );
     }
     if (!objPtr) {
-      objPtr = m.FPDFPageObj_NewTextObj(
-        doc.docPtr,
-        DEFAULT_FAMILY,
-        DEFAULT_SIZE,
-      );
+      objPtr = m.FPDFPageObj_NewTextObj(doc.docPtr, this.family, this.fontSize);
       if (!objPtr) return;
       const textPtr = writeUtf16(m, sanitized);
       try {
@@ -104,13 +107,13 @@ export class InsertTextCommand implements Command {
       bounds: {
         x: this.x,
         y: this.y,
-        width: this.text.length * DEFAULT_SIZE * 0.6,
-        height: DEFAULT_SIZE * 1.2,
+        width: this.text.length * this.fontSize * 0.6,
+        height: this.fontSize * 1.2,
       },
       matrix,
       text: this.text,
-      fontId: `base14:${DEFAULT_FAMILY}`,
-      fontSize: DEFAULT_SIZE,
+      fontId: `base14:${this.family}`,
+      fontSize: this.fontSize,
       fill: { ...BLACK },
       fontSubset: false,
     });
