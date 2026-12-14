@@ -37,7 +37,7 @@ RUN mkdir -p /preinstalled-models \
          && echo "${FORM_DETECTION_MODEL_SHA256}  /preinstalled-models/${FORM_DETECTION_MODEL_ID}.onnx" | sha256sum -c -; \
        else \
          echo "No form-detection model pre-bundled (FORM_DETECTION_MODEL_URL unset)"; \
-       fi
+       fi && touch -h -d '@315532800' /preinstalled-models/* 2>/dev/null || true
 
 # JDK 25+: --add-exports is no longer accepted via JAVA_TOOL_OPTIONS; use JDK_JAVA_OPTIONS instead
 ENV JDK_JAVA_OPTIONS="--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED \
@@ -54,6 +54,7 @@ COPY buildSrc/build.gradle                 buildSrc/
 COPY buildSrc/src/main/                    buildSrc/src/main/
 COPY app/core/build.gradle                  app/core/
 COPY app/common/build.gradle                app/common/
+COPY app/log4j-shim/build.gradle          app/log4j-shim/
 COPY app/proprietary/build.gradle           app/proprietary/
 
 # Use system gradle instead of gradlew to avoid SSL issues downloading gradle distribution on emulated arm64
@@ -75,8 +76,12 @@ RUN --mount=type=cache,id=stirling-pdf-npm-cache,target=/root/.npm,sharing=locke
       -PbundleOnnxRuntime=true \
       -PbuildWithPortal=${BUILD_PORTAL} \
       -PjpdfiumPlatforms="$JPDFIUM_PLATFORM" \
+      -PexcludeBrotliSiblings=true \
       -x spotlessApply -x spotlessCheck -x test -x sonarqube \
       --no-daemon
+
+# Normalize restart-helper timestamps for cross-variant layer dedup.
+RUN touch -h -d '@315532800' /app/build/libs/restart-helper.jar
 
 # Stage 2: Extract Spring Boot Layers
 FROM eclipse-temurin:25-jre-noble@sha256:a98128a57de944a72bd31fbc79b898edd5a5864d3652071d5bbd2160ab7d7dce AS jar-extract
@@ -86,35 +91,121 @@ RUN java -Djarmode=tools -jar app.jar extract --layers --destination /layers
 
 # Strip the bundled ONNX Runtime's natives down to the target Linux arch (~42MB jar -> ~8MB).
 COPY scripts/slim-onnxruntime.sh /tmp/slim-onnxruntime.sh
+COPY scripts/slim-jar-surgery.py /tmp/slim-jar-surgery.py
+COPY scripts/check-spi-providers.py /tmp/check-spi-providers.py
+COPY scripts/check-log4j-shim-linkage.py /tmp/check-log4j-shim-linkage.py
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends zip \
+    && apt-get install -y --no-install-recommends zip python3 \
     && rm -rf /var/lib/apt/lists/* \
-    && sh /tmp/slim-onnxruntime.sh /layers/dependencies
+    && sh /tmp/slim-onnxruntime.sh /layers \
+    && python3 /tmp/slim-jar-surgery.py /layers/dependencies/lib --drop-versions --drop-lvt && python3 /tmp/slim-jar-surgery.py /layers/dependencies-enterprise/lib --drop-versions --drop-lvt
+
+# spring-boot-jarmode-tools only serves the build-stage `extract` invocation (the
+# fat jar's own copy runs it); the extracted lib copy is dead at runtime.
+# jetty-xml's XmlConfiguration path only runs on a jetty-web.xml embedded Boot
+# never supplies (XmlParser descriptor classes stay with ee11-servlet).
+# SAML tail jars with zero CP reachability from the POST-binding RP path:
+# velocity (Shibboleth IdP templates), soap api/impl (WS-* bindings), storage
+# api (replay services), shib-security (IdP sealing). Boot smoke gates these.
+RUN for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+      rm -f $d/spring-boot-jarmode-tools-*.jar $d/jetty-xml-*.jar \
+              $d/velocity-engine-core-*.jar $d/shib-velocity-*.jar \
+              $d/opensaml-soap-api-*.jar $d/opensaml-soap-impl-*.jar \
+              $d/opensaml-storage-api-*.jar $d/shib-security-*.jar; \
+    done
+
+# Drop the cluster-only Redis client stack unless INCLUDE_REDIS_CLIENT=true (multinode builds).
+# The valkey beans are property-gated with in-process fallbacks in :common, and ClusterConfig
+# fails fast naming this flag when valkey is configured without the client.
+ARG INCLUDE_REDIS_CLIENT=false
+RUN if [ "$INCLUDE_REDIS_CLIENT" != "true" ]; then \
+      for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+        rm -f $d/lettuce-core-*.jar $d/spring-data-redis-*.jar \
+              $d/spring-boot-data-redis-*.jar $d/commons-pool2-*.jar \
+              $d/bucket4j_jdk17-lettuce-*.jar $d/bucket4j_jdk17-redis-common-*.jar \
+              $d/redis-authx-core-*.jar $d/reactor-core-*.jar \
+              $d/reactive-streams-*.jar $d/spring-boot-netty-*.jar \
+              $d/netty-*.jar; \
+      done; \
+    fi
+# Fail the build if a prune orphaned an SPI provider or auto-configuration.
+RUN python3 /tmp/check-spi-providers.py /layers
+
+# Log4j-shim linkage gate: every log4j reference in the shipped jars must
+# resolve against :log4j-shim (or be an allowlisted probe-gate type).
+RUN mkdir -p /tmp/linklib; \
+    ln -sf /layers/dependencies/lib/*.jar /layers/dependencies-enterprise/lib/*.jar /tmp/linklib/ 2>/dev/null || true; \
+    SHIM_JAR="$(ls /tmp/linklib/log4j-shim-*.jar 2>/dev/null | head -n1)"; \
+    test -n "$SHIM_JAR" && python3 /tmp/check-log4j-shim-linkage.py /tmp/linklib "$SHIM_JAR"
+
+# Normalize extracted-layer timestamps so full/fat/ultra builds produce identical layer
+# digests for identical content (registry dedup across variants and rebuilds).
+RUN find /layers -exec touch -h -d '@315532800' {} +
 
 
-# Stage 2b: AI engine. Built at its final path so the venv resolves after the copy, on uv's
-# managed CPython because the runtime base ships Python 3.12.
-FROM python:3.15-slim-bookworm@sha256:96599df822d0e1c6bb700014a05c7f3c8cabc6e0f7ff3c4f9f69cee033b4b5d9 AS engine-build
+
+# Stage 2b: AI engine. Built at its final path so the venv resolves after the copy, on the
+# base image's system Python 3.12 (no second managed CPython shipped: -28MB compressed).
+# The engine code targets >=3.12 (pyproject floor); init strips PYTHONPATH for the launch
+# so the ocrmypdf venv cannot shadow engine deps now that both share 3.12.
+# Built on plain ubuntu:noble (same cp312 interpreter the slim base ships at
+# /usr/bin/python3.12): the slim base has no apt-get/strip to install build tools with.
+FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS engine-build
 COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /uvx /bin/
-ENV UV_PYTHON_INSTALL_DIR=/opt/stirling-engine/python
 WORKDIR /opt/stirling-engine
 COPY engine/pyproject.toml engine/uv.lock ./
+COPY scripts/patch_pydantic_tiktoken.py /tmp/patch_pydantic_tiktoken.py
+COPY scripts/filter_genai_prices.py /tmp/filter_genai_prices.py
 # One layer: trimming in a second RUN would cache the untrimmed copy too, and this build
 # exports every layer to a GHA cache that is capped repo-wide. Trimming saves ~20MB.
 RUN --mount=type=cache,target=/root/.cache/uv \
     set -eux; \
-    apt-get update && apt-get install -y --no-install-recommends binutils; \
-    uv python install 3.13; \
-    uv sync --frozen --no-dev --no-install-project --group engine --python-preference only-managed; \
-    P="$(ls -d /opt/stirling-engine/python/cpython-*)"; \
-    rm -rf "$P/share" "$P/include" \
-           "$P/lib/python3.13/idlelib" "$P/lib/python3.13/tkinter" \
-           "$P/lib/python3.13/ensurepip" "$P/lib/python3.13/pydoc_data" \
-           "$P/lib/python3.13/test" "$P/lib/python3.13/lib2to3"; \
+    apt-get update && apt-get install -y --no-install-recommends binutils python3; \
+    uv sync --frozen --no-dev --no-install-project --group engine \
+      --python /usr/bin/python3.12 --python-preference only-system; \
+    SP=/opt/stirling-engine/.venv/lib/python3.12/site-packages; \
+    /opt/stirling-engine/.venv/bin/python /tmp/patch_pydantic_tiktoken.py; \
+    /opt/stirling-engine/.venv/bin/python /tmp/filter_genai_prices.py; \
+    rm -rf "$SP/tiktoken" "$SP/tiktoken_ext" "$SP"/tiktoken-*.dist-info \
+           "$SP/regex" "$SP"/regex-*.dist-info \
+           "$SP/posthog/test"; \
+    ln -sf /etc/ssl/certs/ca-certificates.crt "$SP/certifi/cacert.pem"; \
+    find "$SP" -name '*.pyi' -type f -delete; \
+    find "$SP" -path '*.dist-info/RECORD' -type f -delete; \
     find /opt/stirling-engine -name '__pycache__' -type d -prune -exec rm -rf {} + ; \
     find /opt/stirling-engine \( -name '*.so' -o -name '*.so.*' \) -print0 \
       | xargs -0 -r strip --strip-unneeded 2>/dev/null || true; \
     apt-get purge -y binutils; apt-get autoremove -y; rm -rf /var/lib/apt/lists/*
+
+
+# Stage 2c: fat-only exotic-script Noto faces (moved out of the shared base in slim19:
+# full/backend paths resolve via jar-extracted fonts + Liberation/Carlito/Caladea, so
+# single-variant full/backend pulls drop ~7.9 MB compressed). Built on plain
+# ubuntu:noble like engine-build (the slim base has no apt), same snapshot freeze.
+FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS fat-fonts-build
+ARG APT_SNAPSHOT=20261201T000000Z
+COPY --from=jar-extract /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+RUN cp -a /etc/apt/sources.list.d/ubuntu.sources /tmp/ubuntu.sources.live && \
+    sed -i -E "s#^URIs:.*#URIs: https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#" \
+      /etc/apt/sources.list.d/ubuntu.sources && \
+    grep -qx "URIs: https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/" \
+      /etc/apt/sources.list.d/ubuntu.sources && \
+    apt-get update > /tmp/apt-update.log 2>&1 && ! grep -q "Failed to fetch" /tmp/apt-update.log && \
+    apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-mono && \
+    find /usr/share/fonts/truetype/noto -type f ! -name '*Regular*' -delete && \
+    find /usr/share/fonts -name '*SignWriting*' -delete && \
+    find /usr/share/fonts -name '*Tangut*' -delete && \
+    rm -f /usr/share/fonts/truetype/noto/NotoSerifTibetan-Regular.ttf \
+          /usr/share/fonts/truetype/noto/NotoSerifDisplay-Regular.ttf \
+          /usr/share/fonts/truetype/noto/NotoSansDisplay-Regular.ttf \
+          /usr/share/fonts/truetype/noto/NotoSansCuneiform-Regular.ttf \
+          /usr/share/fonts/truetype/noto/NotoSansEgyptianHieroglyphs-Regular.ttf \
+          /usr/share/fonts/truetype/noto/NotoSansGrantha-Regular.ttf \
+          /usr/share/fonts/truetype/noto/NotoSerifGrantha-Regular.ttf && \
+    find /usr/share/fonts -type d -empty -delete && \
+    mkdir -p /stage/usr/share/fonts/truetype && \
+    cp -a /usr/share/fonts/truetype/noto /stage/usr/share/fonts/truetype/ && \
+    rm -rf /var/lib/apt/lists/*
 
 
 # Stage 3: Final runtime image on top of pre-built base
@@ -126,16 +217,18 @@ WORKDIR /app
 
 # Application layers
 COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies/           /app/
-COPY --link --from=jar-extract --chown=1000:1000 /layers/spring-boot-loader/     /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies-enterprise/    /app/
 COPY --link --from=jar-extract --chown=1000:1000 /layers/snapshot-dependencies/  /app/
 COPY --link --from=jar-extract --chown=1000:1000 /layers/application/            /app/
 
 COPY --link --from=app-build --chown=1000:1000 \
      /app/build/libs/restart-helper.jar /restart-helper.jar
-COPY --link --chown=1000:1000 scripts/ /scripts/
+COPY --link --chmod=755 --chown=1000:1000 \
+     scripts/init.sh scripts/init-without-ocr.sh scripts/stirling-diagnostics.sh \
+     scripts/aot-diagnostics.sh scripts/download-security-jar.sh scripts/installFonts.sh scripts/healthcheck.sh \
+     /scripts/
 
 # init-without-ocr.sh starts the engine when this directory exists, so other images are unaffected.
-COPY --link --from=engine-build --chown=1000:1000 /opt/stirling-engine/python /opt/stirling-engine/python
 COPY --link --from=engine-build --chown=1000:1000 /opt/stirling-engine/.venv  /opt/stirling-engine/.venv
 COPY --link --chown=1000:1000 engine/.env  /opt/stirling-engine/.env
 COPY --link --chown=1000:1000 engine/src/  /opt/stirling-engine/src/
@@ -143,12 +236,16 @@ COPY --link --chown=1000:1000 engine/src/  /opt/stirling-engine/src/
 # Baked-in detection model; FormDetectionModelManager seeds it into /configs on startup.
 COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
 
-# Fonts go to system dir, root ownership is correct (world-readable)
-COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
+# Fat-only exotic-script Noto faces (see fat-fonts-build above). No fc-cache at build
+# time: the base ships no fontconfig cache and the extractor regenerates it at boot.
+COPY --link --from=fat-fonts-build /stage/usr/share/fonts/truetype/noto/ /usr/share/fonts/truetype/noto/
+
+# No fonts COPY layer: BundledFontsExtractor extracts /static/fonts from the jar at
+# first boot into /tmp/stirling-pdf/fonts (fontconfig conf.d in the base image points there),
+# so the TTFs ship once, inside the jar, instead of twice.
 
 # Permissions and configuration
 RUN set -eux; \
-    chmod +x /scripts/*; \
     ln -s /logs /app/logs; \
     ln -s /configs /app/configs; \
     ln -s /customFiles /app/customFiles; \
@@ -159,8 +256,7 @@ RUN set -eux; \
     mkdir -p /opt/stirling-engine/data; \
     chown -R stirlingpdfuser:stirlingpdfgroup /opt/stirling-engine/data; \
     chmod 750 /tmp/stirling-pdf; \
-    chmod 750 /tmp/stirling-pdf/heap_dumps; \
-    fc-cache -f
+    chmod 750 /tmp/stirling-pdf/heap_dumps
 
 # Write version to a file so it is readable by scripts without env-var inheritance.
 RUN echo "${VERSION_TAG:-dev}" > /etc/stirling_version
@@ -168,9 +264,11 @@ RUN echo "${VERSION_TAG:-dev}" > /etc/stirling_version
 # Environment variables
 ENV VERSION_TAG=$VERSION_TAG \
     FORMDETECTION_PREINSTALLEDMODELDIR="/opt/stirling/preinstalled-models" \
+    STIRLING_EXTRACT_SYSTEM_FONTS="true" \
+    STIRLING_PRECOMPRESS_STATIC="true" \
     ORT_DISABLE_TELEMETRY=1 \
     STIRLING_AOT_ENABLE="false" \
-    _JVM_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/configs/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational -XX:ShenandoahGCHeuristics=adaptive -XX:ShenandoahUncommitDelay=1000 -XX:ShenandoahGuaranteedYoungGCInterval=10000 -XX:ShenandoahGuaranteedOldGCInterval=30000 -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Dspring.threads.virtual.enabled=true -Djava.awt.headless=true" \
+    _JVM_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/configs/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1PeriodicGCInterval=10000 -XX:G1PeriodicGCSystemLoadThreshold=0.0 -XX:+G1PeriodicGCInvokesConcurrent -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Dspring.threads.virtual.enabled=true -Djdk.httpclient.allowRestrictedHeaders=host -Djava.awt.headless=true" \
     JAVA_CUSTOM_OPTS="" \
     HOME=/home/stirlingpdfuser \
     PUID=1000 \
@@ -185,7 +283,8 @@ ENV VERSION_TAG=$VERSION_TAG \
     TEMP=/tmp/stirling-pdf \
     TMP=/tmp/stirling-pdf \
     DBUS_SESSION_BUS_ADDRESS=/dev/null \
-    SAL_TMP=/tmp/stirling-pdf/libre
+    SAL_TMP=/tmp/stirling-pdf/libre \
+    PYTHONPYCACHEPREFIX=/tmp/stirling-pdf/pycache
 
 # Metadata labels
 LABEL org.opencontainers.image.title="Stirling-PDF Fat" \
@@ -204,7 +303,7 @@ EXPOSE 8080/tcp
 STOPSIGNAL SIGTERM
 
 HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=5 \
-  CMD curl -fs --max-time 10 http://localhost:8080${SYSTEM_ROOTURIPATH:-''}/api/v1/info/status || exit 1
+  CMD ["timeout", "10", "/scripts/healthcheck.sh"]
 
 ENTRYPOINT ["tini", "--", "/scripts/init.sh"]
 CMD []

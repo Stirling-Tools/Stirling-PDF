@@ -125,8 +125,19 @@ cleanup() {
     fi
   fi
 
-  # Kill any remaining children (watchdog, etc.)
-  pkill -P $$ 2>/dev/null || true
+  # Kill any remaining children (watchdog, etc.). procps is not installed in the slim
+  # images, so scan /proc for direct children instead of pkill -P.
+  for stat_file in /proc/[0-9]*/stat; do
+    [ -r "$stat_file" ] || continue
+    local _line _state _ppid _rest
+    _line=$(cat "$stat_file" 2>/dev/null) || continue
+    _line=${_line##*) }
+    read -r _state _ppid _rest <<< "$_line"
+    if [ "$_ppid" = "$$" ]; then
+      local _pid="${stat_file#/proc/}"
+      kill "${_pid%/stat}" 2>/dev/null || true
+    fi
+  done
 
   log "Cleanup complete."
 }
@@ -578,6 +589,29 @@ if [ "$AOT_ENABLED" = "true" ]; then
   JAVA_BASE_OPTS="${JAVA_BASE_OPTS} ${COMPRESSED_OOPS_FLAG}"
 fi
 
+# Deterministic layered classpath. JVM dir/* wildcard order is filesystem-dependent
+# (overlay2 vs containerd readdir), and CDS/AOT validates classpath identity at load:
+# a different order silently invalidates a persisted cache whose fingerprint still
+# matches. Jar mtimes are pinned at image build, so order is the only unstable input.
+# Build once here; training and runtime both use $LAYERED_CP. Keep in sync with
+# scripts/aot-diagnostics.sh (standalone exec, cannot source this file).
+LAYERED_CP=""
+if [ -f /app/app.jar ]; then
+  LAYERED_CP="/app/app.jar"
+  _layered_jars=()
+  if [ -d /app/lib ]; then
+    for _jar in /app/lib/*.jar; do
+      [ -e "$_jar" ] || continue
+      _layered_jars+=("$_jar")
+    done
+  fi
+  if [ ${#_layered_jars[@]} -gt 0 ]; then
+    mapfile -t _layered_jars < <(printf '%s\n' "${_layered_jars[@]}" | LC_ALL=C sort)
+    LAYERED_CP+=":$(IFS=:; printf '%s' "${_layered_jars[*]}")"
+  fi
+  unset _jar _layered_jars
+fi
+
 # ---------- AOT Cache Management (Project Leyden) ----------
 AOT_CACHE="/configs/cache/stirling.aot"
 AOT_GENERATE_BACKGROUND=false
@@ -716,7 +750,13 @@ done
 # ---------- Java ----------
 # Start Stirling PDF Java application.
 log "Starting Stirling PDF"
+# Run Java without LD_LIBRARY_PATH: the export above puts the distro lib dir
+# ahead of DT_RUNPATH, so distro libraries shadow newer ones bundled with the
+# app's natives (libvips' bundled libtiff needs LIBTIFF_4.6.1 symbols the
+# distro libtiff lacks, which silently breaks WebP encoding). System tools
+# keep the export; the JVM's own libs are found via the default search path.
 JAVA_CMD=(
+  env -u LD_LIBRARY_PATH
   java
   -Dfile.encoding=UTF-8
   -Djava.io.tmpdir=/tmp/stirling-pdf
@@ -727,11 +767,11 @@ if [ -f "/app.jar" ]; then
 elif [ -f "/app/app.jar" ]; then
   # Spring Boot 4 layered JAR structure (exploded via extract --layers).
   # Use -cp (not -jar) so the classpath matches the AOT cache exactly.
-  JAVA_CMD+=("-cp" "/app/app.jar:/app/lib/*" "stirling.software.SPDF.SPDFApplication")
+  JAVA_CMD+=("-cp" "$LAYERED_CP" "stirling.software.SPDF.SPDFApplication")
 else
   # Legacy fallback for Spring Boot 3 layered layout
   export JAVA_MAIN_CLASS=org.springframework.boot.loader.launch.JarLauncher
-  JAVA_CMD+=("org.springframework.boot.loader.launch.JarLauncher")
+  JAVA_CMD+=("-cp" "/app" "org.springframework.boot.loader.launch.JarLauncher")
 fi
 
 # ---------- AI engine ----------
@@ -773,7 +813,8 @@ elif [ -x "$STIRLING_ENGINE_HOME/.venv/bin/python" ]; then
     --workers "${STIRLING_ENGINE_WORKERS:-2}"
     --app-dir "$STIRLING_ENGINE_HOME/src"
   )
-  # init.sh exports PYTHONPATH for the 3.12 tool venv; inheriting it breaks the 3.13 engine.
+  # init.sh exports PYTHONPATH for the tool venv; the fat engine shares system
+  # Python 3.12, so inheriting it would shadow engine deps with tool-venv packages.
   if [ "$CURRENT_USER" = "$RUNTIME_USER" ]; then
     env -u PYTHONPATH "${ENGINE_CMD[@]}" &
   elif [ "$CURRENT_UID" -eq 0 ] && command_exists setpriv; then
@@ -838,7 +879,7 @@ if [ "$AOT_GENERATE_BACKGROUND" = true ]; then
         _gen_rc=0
         if [ -f /app/app.jar ] && [ -d /app/lib ]; then
           generate_aot_cache "$AOT_CACHE" \
-            -cp "/app/app.jar:/app/lib/*" stirling.software.SPDF.SPDFApplication || _gen_rc=$?
+            -cp "$LAYERED_CP" stirling.software.SPDF.SPDFApplication || _gen_rc=$?
         elif [ -f /app.jar ]; then
           generate_aot_cache "$AOT_CACHE" -jar /app.jar || _gen_rc=$?
         elif [ -d /app/BOOT-INF ]; then

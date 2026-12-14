@@ -250,11 +250,30 @@ else
   fi
 fi
 
+# Deterministic layered classpath (mirror of init-without-ocr.sh — keep in sync:
+# wildcard expansion order is filesystem-dependent and would break CDS identity).
+LAYERED_CP=""
+if [ -f /app/app.jar ]; then
+  LAYERED_CP="/app/app.jar"
+  _layered_jars=()
+  if [ -d /app/lib ]; then
+    for _jar in /app/lib/*.jar; do
+      [ -e "$_jar" ] || continue
+      _layered_jars+=("$_jar")
+    done
+  fi
+  if [ ${#_layered_jars[@]} -gt 0 ]; then
+    mapfile -t _layered_jars < <(printf '%s\n' "${_layered_jars[@]}" | LC_ALL=C sort)
+    LAYERED_CP+=":$(IFS=:; printf '%s' "${_layered_jars[*]}")"
+  fi
+  unset _jar _layered_jars
+fi
+
 # ── Section 5: JAR Layout Detection ──────────────────────────────────────────
 hdr "JAR Layout"
 if [ -f /app/app.jar ] && [ -d /app/lib ]; then
   pass "Spring Boot 4 layered layout: /app/app.jar + /app/lib/"
-  info "  Classpath: -cp /app/app.jar:/app/lib/* stirling.software.SPDF.SPDFApplication"
+  info "  Classpath: -cp \$LAYERED_CP (deterministic sorted /app/lib/*.jar list)"
   JAR_LAYOUT="layered"
 elif [ -f /app.jar ]; then
   pass "Single JAR layout: /app.jar"
@@ -313,7 +332,7 @@ if [ "$RUN_SMOKE_TEST" = true ]; then
       -Dstirling.datasource.url="jdbc:h2:mem:aotsmoke;DB_CLOSE_DELAY=-1;MODE=PostgreSQL")
 
     case "$JAR_LAYOUT" in
-      layered)  SMOKE_CMD+=(-cp "/app/app.jar:/app/lib/*" stirling.software.SPDF.SPDFApplication) ;;
+      layered)  SMOKE_CMD+=(-cp "$LAYERED_CP" stirling.software.SPDF.SPDFApplication) ;;
       single)   SMOKE_CMD+=(-jar /app.jar) ;;
       exploded) SMOKE_CMD+=(-cp /app org.springframework.boot.loader.launch.JarLauncher) ;;
     esac

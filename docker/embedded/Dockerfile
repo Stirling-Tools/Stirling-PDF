@@ -23,9 +23,12 @@ RUN apt-get update \
     && rm /tmp/task.deb \
     && rm -rf /var/lib/apt/lists/*
 
-# Bake the detection model in so the tool works out of the box (~26MB pull, 35MB on disk).
-# Only weights we may redistribute belong here; FFDetr is Apache-2.0 end to end.
-ARG FORM_DETECTION_MODEL_URL="https://huggingface.co/Frooodle/ffdetr-int8/resolve/ad3223d7c3ae25ce1d1ec8fe972c8ff7630aff45/ffdetr-int8.onnx"
+# The standard image does not bake the detection model or the ONNX runtime: the
+# download-on-first-use path (FormDetectionModelManager) fetches the model by
+# pinned URL+SHA256 when an admin enables the feature. The fat image bakes both
+# for air-gapped deployments. To bake here instead, restore the URL below and pass
+# -PbundleOnnxRuntime=true to the gradle build.
+ARG FORM_DETECTION_MODEL_URL="" 
 ARG FORM_DETECTION_MODEL_SHA256="de43bb39adb08459fe62fa1a7be6bfb4f2d397bb034c46055f3b8fa3d04fc8f4"
 ARG FORM_DETECTION_MODEL_ID="ffdetr"
 RUN mkdir -p /preinstalled-models \
@@ -34,7 +37,7 @@ RUN mkdir -p /preinstalled-models \
          && echo "${FORM_DETECTION_MODEL_SHA256}  /preinstalled-models/${FORM_DETECTION_MODEL_ID}.onnx" | sha256sum -c -; \
        else \
          echo "No form-detection model pre-bundled (FORM_DETECTION_MODEL_URL unset)"; \
-       fi
+       fi && touch -h -d '@315532800' /preinstalled-models/* 2>/dev/null || true
 
 # JDK 25+: --add-exports is no longer accepted via JAVA_TOOL_OPTIONS; use JDK_JAVA_OPTIONS instead
 ENV JDK_JAVA_OPTIONS="--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED \
@@ -51,6 +54,7 @@ COPY buildSrc/build.gradle                 buildSrc/
 COPY buildSrc/src/main/                    buildSrc/src/main/
 COPY app/core/build.gradle                  app/core/
 COPY app/common/build.gradle                app/common/
+COPY app/log4j-shim/build.gradle          app/log4j-shim/
 COPY app/proprietary/build.gradle           app/proprietary/
 
 # Use system gradle instead of gradlew to avoid SSL issues downloading gradle distribution on emulated arm64
@@ -87,9 +91,12 @@ RUN JPDFIUM_PLATFORM="$([ "$TARGETARCH" = arm64 ] && echo linux-arm64 || echo li
       -PbuildWithFrontend=true \
       -PbuildWithPortal=${BUILD_PORTAL} \
       -PjpdfiumPlatforms="$JPDFIUM_PLATFORM" \
-      -PbundleOnnxRuntime=true \
+      -PexcludeBrotliSiblings=true \
       -x spotlessApply -x spotlessCheck -x test -x sonarqube \
       --no-daemon
+
+# Normalize restart-helper timestamps for cross-variant layer dedup.
+RUN touch -h -d '@315532800' /app/build/libs/restart-helper.jar
 
 # Stage 2: Extract Spring Boot Layers
 FROM eclipse-temurin:25-jre-noble@sha256:a98128a57de944a72bd31fbc79b898edd5a5864d3652071d5bbd2160ab7d7dce AS jar-extract
@@ -99,10 +106,119 @@ RUN java -Djarmode=tools -jar app.jar extract --layers --destination /layers
 
 # Strip the bundled ONNX Runtime's natives down to the target Linux arch (~42MB jar -> ~8MB).
 COPY scripts/slim-onnxruntime.sh /tmp/slim-onnxruntime.sh
+COPY scripts/slim-jar-surgery.py /tmp/slim-jar-surgery.py
+COPY scripts/check-spi-providers.py /tmp/check-spi-providers.py
+COPY scripts/check-log4j-shim-linkage.py /tmp/check-log4j-shim-linkage.py
+COPY scripts/strip-app-locales.py /tmp/strip-app-locales.py
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends zip \
+    && apt-get install -y --no-install-recommends zip python3 \
     && rm -rf /var/lib/apt/lists/* \
-    && sh /tmp/slim-onnxruntime.sh /layers/dependencies
+    && sh /tmp/slim-onnxruntime.sh /layers \
+    && python3 /tmp/slim-jar-surgery.py /layers/dependencies/lib --drop-versions --drop-lvt && python3 /tmp/slim-jar-surgery.py /layers/dependencies-enterprise/lib --drop-versions --drop-lvt
+
+# spring-boot-jarmode-tools only serves the build-stage `extract` invocation (the
+# fat jar's own copy runs it); the extracted lib copy is dead at runtime.
+# jetty-xml's XmlConfiguration path only runs on a jetty-web.xml embedded Boot
+# never supplies (XmlParser descriptor classes stay with ee11-servlet).
+# SAML tail jars with zero CP reachability from the POST-binding RP path:
+# velocity (Shibboleth IdP templates), soap api/impl (WS-* bindings), storage
+# api (replay services), shib-security (IdP sealing). Boot smoke gates these.
+RUN for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+      rm -f $d/spring-boot-jarmode-tools-*.jar $d/jetty-xml-*.jar \
+              $d/velocity-engine-core-*.jar $d/shib-velocity-*.jar \
+              $d/opensaml-soap-api-*.jar $d/opensaml-soap-impl-*.jar \
+              $d/opensaml-storage-api-*.jar $d/shib-security-*.jar; \
+    done
+
+# Drop the cluster-only Redis client stack unless INCLUDE_REDIS_CLIENT=true (multinode builds).
+# The valkey beans are property-gated with in-process fallbacks in :common, and ClusterConfig
+# fails fast naming this flag when valkey is configured without the client.
+ARG INCLUDE_REDIS_CLIENT=false
+RUN if [ "$INCLUDE_REDIS_CLIENT" != "true" ]; then \
+      for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+        rm -f $d/lettuce-core-*.jar $d/spring-data-redis-*.jar \
+              $d/spring-boot-data-redis-*.jar $d/commons-pool2-*.jar \
+              $d/bucket4j_jdk17-lettuce-*.jar $d/bucket4j_jdk17-redis-common-*.jar \
+              $d/redis-authx-core-*.jar $d/reactor-core-*.jar \
+              $d/reactive-streams-*.jar $d/spring-boot-netty-*.jar \
+              $d/netty-*.jar; \
+      done; \
+    fi
+# Netty is only reachable via the pruned Redis stack (Lettuce) and optional
+# messaging/RSocket paths that are already absent; spring-messaging likewise has
+# no consumer. Both are hide-test proven on the standard image.
+RUN for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+      rm -f $d/spring-messaging-*.jar; \
+    done
+# Drop the PostgreSQL JDBC driver unless INCLUDE_POSTGRES_DRIVER=true: custom
+# databases are licence-gated and DatabaseConfig fails fast naming this flag.
+ARG INCLUDE_POSTGRES_DRIVER=false
+RUN if [ "$INCLUDE_POSTGRES_DRIVER" != "true" ]; then \
+      for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+        rm -f $d/postgresql-*.jar $d/checker-qual-*.jar; \
+      done; \
+    fi
+# Drop httpclient5-cache + httpcore5-h2: only Shibboleth's caching builders reference
+# the cache jar and nothing enables HTTP/2 (hide-tested: boot + SP metadata + signed
+# AuthnRequest pass without them). httpclient5/httpcore5 core stay: OpenSAML's
+# shib-networking uses them for remote SAML metadata fetch. McpMetadataHttp runs on
+# the JDK client since slim19, so no first-party HC5 consumer remains.
+RUN for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+      rm -f $d/httpclient5-cache-*.jar $d/httpcore5-h2-*.jar; \
+    done
+# Drop the SMTP sending stack unless INCLUDE_MAIL=true: the mail beans are
+# @ConditionalOnProperty(mail.enabled) + string-form @ConditionalOnClass, and
+# MailGuardConfig fails fast naming this flag. jakarta.mail-api stays: it backs
+# EML/MSG parsing (simple-java-mail), not sending.
+ARG INCLUDE_MAIL=false
+RUN if [ "$INCLUDE_MAIL" != "true" ]; then \
+      for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+        rm -f $d/spring-boot-mail-*.jar $d/angus-mail-*.jar; \
+      done; \
+    fi
+# Drop the ONNX runtime jar: onnxruntime is unconditionally on the manifest
+# Class-Path (full/fat app.jar stays byte-identical) but the file ships only in
+# fat. Form detection stays disabled here (model download needs the runtime).
+RUN for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+      rm -f $d/onnxruntime-*.jar; \
+    done
+# Drop veraPDF unless INCLUDE_VERAPDF=true: the validation beans are
+# @ConditionalOnClass-gated and their controllers fail closed with 501.
+ARG INCLUDE_VERAPDF=false
+RUN if [ "$INCLUDE_VERAPDF" != "true" ]; then \
+      rm -f /layers/dependencies/lib/core-1.30.2.jar \
+            /layers/dependencies/lib/parser-1.30.2.jar \
+            /layers/dependencies/lib/pdf-model-1.30.2.jar \
+            /layers/dependencies/lib/validation-model-1.30.2.jar \
+            /layers/dependencies/lib/verapdf-xmp-core-1.30.2.jar \
+            /layers/dependencies/lib/rhino-1.9.1.jar \
+            /layers/dependencies/lib/jaxb-api-2.3.1.jar \
+            /layers/dependencies/lib/jaxb-core-4.0.9.jar \
+            /layers/dependencies/lib/jaxb-impl-2.3.9.jar; \
+    fi
+
+# Strip non-en-US UI locales from app.jar and pin ui.languages to en-US so the
+# offered languages match the shipped files (the fat image keeps every locale).
+ARG STRIP_LOCALES=true
+RUN if [ "$STRIP_LOCALES" = "true" ]; then \
+      APP_JAR="$(find /layers/snapshot-dependencies /layers/application -name 'app.jar' | head -n1)"; \
+      test -n "$APP_JAR" && python3 /tmp/strip-app-locales.py "$APP_JAR"; \
+    fi
+
+# Fail the build if a prune orphaned an SPI provider or auto-configuration.
+RUN python3 /tmp/check-spi-providers.py /layers
+
+# Log4j-shim linkage gate: every log4j reference in the shipped jars must
+# resolve against :log4j-shim (or be an allowlisted probe-gate type).
+RUN mkdir -p /tmp/linklib; \
+    ln -sf /layers/dependencies/lib/*.jar /layers/dependencies-enterprise/lib/*.jar /tmp/linklib/ 2>/dev/null || true; \
+    SHIM_JAR="$(ls /tmp/linklib/log4j-shim-*.jar 2>/dev/null | head -n1)"; \
+    test -n "$SHIM_JAR" && python3 /tmp/check-log4j-shim-linkage.py /tmp/linklib "$SHIM_JAR"
+
+# Normalize extracted-layer timestamps so full/fat/ultra builds produce identical layer
+# digests for identical content (registry dedup across variants and rebuilds).
+RUN find /layers -exec touch -h -d '@315532800' {} +
+
 
 
 # Stage 3: Final runtime image on top of pre-built base
@@ -114,23 +230,26 @@ WORKDIR /app
 
 # Application layers
 COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies/           /app/
-COPY --link --from=jar-extract --chown=1000:1000 /layers/spring-boot-loader/     /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies-enterprise/    /app/
 COPY --link --from=jar-extract --chown=1000:1000 /layers/snapshot-dependencies/  /app/
 COPY --link --from=jar-extract --chown=1000:1000 /layers/application/            /app/
 
 COPY --link --from=app-build --chown=1000:1000 \
      /app/build/libs/restart-helper.jar /restart-helper.jar
-COPY --link --chown=1000:1000 scripts/ /scripts/
+COPY --link --chmod=755 --chown=1000:1000 \
+     scripts/init.sh scripts/init-without-ocr.sh scripts/stirling-diagnostics.sh \
+     scripts/aot-diagnostics.sh scripts/download-security-jar.sh scripts/installFonts.sh scripts/healthcheck.sh \
+     /scripts/
 
 # Baked-in detection model; FormDetectionModelManager seeds it into /configs on startup.
 COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
 
-# Fonts go to system dir, root ownership is correct (world-readable)
-COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
+# No fonts COPY layer: BundledFontsExtractor extracts /static/fonts from the jar at
+# first boot into /tmp/stirling-pdf/fonts (fontconfig conf.d in the base image points there),
+# so the TTFs ship once, inside the jar, instead of twice.
 
 # Permissions and configuration
 RUN set -eux; \
-    chmod +x /scripts/*; \
     ln -s /logs /app/logs; \
     ln -s /configs /app/configs; \
     ln -s /customFiles /app/customFiles; \
@@ -139,8 +258,7 @@ RUN set -eux; \
     chown -h stirlingpdfuser:stirlingpdfgroup /app/logs /app/configs /app/customFiles /app/pipeline /app/storage; \
     chown stirlingpdfuser:stirlingpdfgroup /app; \
     chmod 750 /tmp/stirling-pdf; \
-    chmod 750 /tmp/stirling-pdf/heap_dumps; \
-    fc-cache -f
+    chmod 750 /tmp/stirling-pdf/heap_dumps
 
 # Write version to a file so it is readable by scripts without env-var inheritance.
 # init-without-ocr.sh reads /etc/stirling_version for the AOT cache fingerprint.
@@ -149,9 +267,11 @@ RUN echo "${VERSION_TAG:-dev}" > /etc/stirling_version
 # Environment variables
 ENV VERSION_TAG=$VERSION_TAG \
     FORMDETECTION_PREINSTALLEDMODELDIR="/opt/stirling/preinstalled-models" \
+    STIRLING_EXTRACT_SYSTEM_FONTS="true" \
+    STIRLING_PRECOMPRESS_STATIC="true" \
     ORT_DISABLE_TELEMETRY=1 \
     STIRLING_AOT_ENABLE="false" \
-    _JVM_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/configs/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1PeriodicGCInterval=10000 -XX:G1PeriodicGCSystemLoadThreshold=0.0 -XX:+G1PeriodicGCInvokesConcurrent -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Dspring.threads.virtual.enabled=true -Djava.awt.headless=true" \
+    _JVM_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/configs/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1PeriodicGCInterval=10000 -XX:G1PeriodicGCSystemLoadThreshold=0.0 -XX:+G1PeriodicGCInvokesConcurrent -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Dspring.threads.virtual.enabled=true -Djdk.httpclient.allowRestrictedHeaders=host -Djava.awt.headless=true" \
     JAVA_CUSTOM_OPTS="" \
     HOME=/home/stirlingpdfuser \
     PUID=1000 \
@@ -162,7 +282,8 @@ ENV VERSION_TAG=$VERSION_TAG \
     TEMP=/tmp/stirling-pdf \
     TMP=/tmp/stirling-pdf \
     DBUS_SESSION_BUS_ADDRESS=/dev/null \
-    SAL_TMP=/tmp/stirling-pdf/libre
+    SAL_TMP=/tmp/stirling-pdf/libre \
+    PYTHONPYCACHEPREFIX=/tmp/stirling-pdf/pycache
 
 # Metadata labels
 LABEL org.opencontainers.image.title="Stirling-PDF" \
@@ -181,7 +302,7 @@ EXPOSE 8080/tcp
 STOPSIGNAL SIGTERM
 
 HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=5 \
-  CMD curl -fs --max-time 10 http://localhost:8080${SYSTEM_ROOTURIPATH:-''}/api/v1/info/status || exit 1
+  CMD ["timeout", "10", "/scripts/healthcheck.sh"]
 
 ENTRYPOINT ["tini", "--", "/scripts/init.sh"]
 CMD []

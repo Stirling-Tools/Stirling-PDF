@@ -1,0 +1,11 @@
+services:
+  stirling-pdf:
+    container_name: Stirling-PDF-Slim
+    image: docker.stirlingpdf.com/stirlingtools/stirling-pdf:slim
+    build:
+      context: ../../../
+      dockerfile: docker/embedded/Dockerfile.slim
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../../../stirling/latest/config:/configs:rw

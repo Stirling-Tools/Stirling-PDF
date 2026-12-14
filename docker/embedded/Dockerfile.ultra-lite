@@ -1,4 +1,6 @@
 # syntax=docker/dockerfile:1
+# Frozen apt snapshot for the apt-base stage (reproducible OS layer; bump monthly).
+ARG APT_SNAPSHOT=20261201T000000Z
 
 # Stirling-PDF Dockerfile - Ultra-lite version with embedded frontend
 # Single JAR contains both frontend and backend with minimal dependencies
@@ -33,6 +35,7 @@ COPY buildSrc/build.gradle                 buildSrc/
 COPY buildSrc/src/main/                    buildSrc/src/main/
 COPY app/core/build.gradle                  app/core/
 COPY app/common/build.gradle                app/common/
+COPY app/log4j-shim/build.gradle          app/log4j-shim/
 COPY app/proprietary/build.gradle           app/proprietary/
 
 # JDK 25+: --add-exports is no longer accepted via JAVA_TOOL_OPTIONS; use JDK_JAVA_OPTIONS instead
@@ -61,16 +64,234 @@ RUN --mount=type=cache,id=stirling-pdf-npm-cache,target=/root/.npm,sharing=locke
       -PbuildWithFrontend=true \
       -PbuildWithPortal=${BUILD_PORTAL} \
       -PjpdfiumPlatforms="$JPDFIUM_PLATFORM" \
+      -PexcludeBrotliSiblings=true \
       -x spotlessApply -x spotlessCheck -x test -x sonarqube \
       --no-daemon
 
-# Stage 2: Runtime image
+# Normalize restart-helper timestamps for cross-variant layer dedup.
+RUN touch -h -d '@315532800' /app/build/libs/restart-helper.jar
+
+# Stage 1b: Extract Spring Boot layers so the runtime image shares layer
+# digests with the full image (dependencies layer dedups in the registry).
+FROM eclipse-temurin:25-jre-noble@sha256:a98128a57de944a72bd31fbc79b898edd5a5864d3652071d5bbd2160ab7d7dce AS jar-extract
+WORKDIR /tmp
+COPY --from=build /app/app/core/build/libs/*.jar app.jar
+RUN java -Djarmode=tools -jar app.jar extract --layers --destination /layers
+
+COPY scripts/slim-jar-surgery.py /tmp/slim-jar-surgery.py
+COPY scripts/check-spi-providers.py /tmp/check-spi-providers.py
+COPY scripts/check-log4j-shim-linkage.py /tmp/check-log4j-shim-linkage.py
+COPY scripts/strip-app-locales.py /tmp/strip-app-locales.py
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 /tmp/slim-jar-surgery.py /layers/dependencies/lib --drop-versions --drop-lvt && python3 /tmp/slim-jar-surgery.py /layers/dependencies-enterprise/lib --drop-versions --drop-lvt
+
+# spring-boot-jarmode-tools only serves the build-stage `extract` invocation (the
+# fat jar's own copy runs it); the extracted lib copy is dead at runtime.
+# jetty-xml's XmlConfiguration path only runs on a jetty-web.xml embedded Boot
+# never supplies (XmlParser descriptor classes stay with ee11-servlet).
+# SAML tail jars with zero CP reachability from the POST-binding RP path:
+# velocity (Shibboleth IdP templates), soap api/impl (WS-* bindings), storage
+# api (replay services), shib-security (IdP sealing). Boot smoke gates these.
+RUN for d in /layers/dependencies/lib /layers/dependencies-enterprise/lib; do \
+      rm -f $d/spring-boot-jarmode-tools-*.jar $d/jetty-xml-*.jar \
+              $d/velocity-engine-core-*.jar $d/shib-velocity-*.jar \
+              $d/opensaml-soap-api-*.jar $d/opensaml-soap-impl-*.jar \
+              $d/opensaml-storage-api-*.jar $d/shib-security-*.jar; \
+    done
+
+# Drop veraPDF unless INCLUDE_VERAPDF=true: the validation beans are
+# @ConditionalOnClass-gated and their controllers fail closed with 501.
+ARG INCLUDE_VERAPDF=false
+RUN if [ "$INCLUDE_VERAPDF" != "true" ]; then \
+      rm -f /layers/dependencies/lib/core-1.30.2.jar \
+            /layers/dependencies/lib/parser-1.30.2.jar \
+            /layers/dependencies/lib/pdf-model-1.30.2.jar \
+            /layers/dependencies/lib/validation-model-1.30.2.jar \
+            /layers/dependencies/lib/verapdf-xmp-core-1.30.2.jar \
+            /layers/dependencies/lib/rhino-1.9.1.jar \
+            /layers/dependencies/lib/jaxb-api-2.3.1.jar \
+            /layers/dependencies/lib/jaxb-core-4.0.9.jar \
+            /layers/dependencies/lib/jaxb-impl-2.3.9.jar \
+            /layers/dependencies/lib/jackson-databind-2*.jar \
+            /layers/dependencies/lib/jackson-core-2*.jar \
+            /layers/dependencies/lib/jackson-dataformat-yaml-2*.jar \
+            /layers/dependencies/lib/jackson-datatype-jsr310-2*.jar; \
+    fi
+
+# Drop the SMTP sending stack unless INCLUDE_MAIL=true (guard: MailGuardConfig;
+# jakarta.mail-api stays for EML parsing - see embedded Dockerfile).
+ARG INCLUDE_MAIL=false
+RUN if [ "$INCLUDE_MAIL" != "true" ]; then \
+      rm -f /layers/dependencies/lib/spring-boot-mail-*.jar \
+            /layers/dependencies/lib/angus-mail-*.jar; \
+    fi
+
+# Strip non-en-US UI locales from app.jar and pin ui.languages in the template.
+ARG STRIP_LOCALES=true
+RUN if [ "$STRIP_LOCALES" = "true" ]; then \
+      APP_JAR="$(find /layers/snapshot-dependencies /layers/application -name 'app.jar' | head -n1)"; \
+      test -n "$APP_JAR" && python3 /tmp/strip-app-locales.py "$APP_JAR"; \
+    fi
+
+# Fail the build if a prune orphaned an SPI provider or auto-configuration.
+RUN python3 /tmp/check-spi-providers.py /layers
+
+# Log4j-shim linkage gate: every log4j reference in the shipped jars must
+# resolve against :log4j-shim (or be an allowlisted probe-gate type).
+RUN mkdir -p /tmp/linklib; \
+    ln -sf /layers/dependencies/lib/*.jar /layers/dependencies-enterprise/lib/*.jar /tmp/linklib/ 2>/dev/null || true; \
+    SHIM_JAR="$(ls /tmp/linklib/log4j-shim-*.jar 2>/dev/null | head -n1)"; \
+    test -n "$SHIM_JAR" && python3 /tmp/check-log4j-shim-linkage.py /tmp/linklib "$SHIM_JAR"
+
+# Normalize extracted-layer timestamps so full/fat/ultra builds produce identical layer
+# digests for identical content (registry dedup across variants and rebuilds).
+RUN find /layers -exec touch -h -d '@315532800' {} +
+
+# Stage 2a: Minimal JRE (same module set as docker/base; 191 MB JRE -> ~77 MB).
+FROM eclipse-temurin:25-jdk-noble@sha256:92587adbac1fd834b99eec8f7730ea84cd31e950f298655c43097f156a5583ca AS jre-build
+RUN jlink \
+      --add-modules java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.sql,java.sql.rowset,java.xml,java.xml.crypto,jdk.dynalink,jdk.localedata,jdk.management,jdk.charsets,jdk.net,jdk.unsupported,jdk.zipfs,jdk.xml.dom \
+      --strip-debug --no-man-pages --no-header-files --compress=zip-0 --include-locales=en,de,fr,es,pt,it,nl,pl,ru,ja,ko,zh-cn,zh-tw \
+      --output /opt/jlinked \
+    && find /opt/jlinked -name '*.so' -type f -exec strip --strip-unneeded {} + \
+    && rm -f /opt/jlinked/lib/libawt_xawt.so /opt/jlinked/lib/libsplashscreen.so \
+            /opt/jlinked/lib/libjsound.so /opt/jlinked/lib/libjawt.so \
+            /opt/jlinked/lib/libjsig.so \
+            /opt/jlinked/bin/rmiregistry \
+            /opt/jlinked/conf/sound.properties \
+            /opt/jlinked/conf/jaxp-strict.properties.template \
+            /opt/jlinked/conf/net.properties \
+            /opt/jlinked/conf/security/policy/README.txt \
+            /opt/jlinked/conf/security/policy/unlimited/default_US_export.policy \
+            /opt/jlinked/lib/classlist \
+            /opt/jlinked/lib/jrt-fs.jar \
+            /opt/jlinked/lib/psfont.properties.ja \
+            /opt/jlinked/lib/psfontj2d.properties \
+    && rm -rf /opt/jlinked/conf/sdp /opt/jlinked/conf/security/policy/limited \
+    && find /opt/jlinked -exec touch -h -d '@315532800' {} +
+
+# Stage 2: OS layer, squashed into the runtime image below (the apt layer overwrites
+# and whiteouts ubuntu:noble files; as separate layers those dead bytes are still pulled).
 # glibc base (not Alpine/musl): JPDFium's PDFium natives are glibc-linked.
-FROM eclipse-temurin:25-jre-noble@sha256:a98128a57de944a72bd31fbc79b898edd5a5864d3652071d5bbd2160ab7d7dce
+FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS apt-base
+ARG APT_SNAPSHOT
+# CA bootstrap for the https-only snapshot repos (minimal noble ships no bundle).
+COPY --from=jre-build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 ENV DEBIAN_FRONTEND=noninteractive \
+    LANGUAGE=en_US:en \
     LANG=C.UTF-8 \
-    LC_ALL=C.UTF-8
+    LC_ALL=C.UTF-8 \
+    HOME=/home/stirlingpdfuser
+
+# Environment Variables
+# NOTE: Memory flags (InitialRAMPercentage, MaxRAMPercentage, MaxMetaspaceSize)
+# are computed dynamically by init-without-ocr.sh based on container memory limits.
+ENV VERSION_TAG=$VERSION_TAG \
+    STIRLING_AOT_ENABLE="false" \
+    _JVM_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/configs/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational -XX:ShenandoahGCHeuristics=adaptive -XX:ShenandoahUncommitDelay=1000 -XX:ShenandoahGuaranteedYoungGCInterval=10000 -XX:ShenandoahGuaranteedOldGCInterval=30000 -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Dspring.threads.virtual.enabled=true -Djdk.httpclient.allowRestrictedHeaders=host -Djava.awt.headless=true" \
+    JAVA_CUSTOM_OPTS="" \
+    HOME=/home/stirlingpdfuser \
+    PUID=1000 \
+    PGID=1000 \
+    UMASK=022 \
+    STIRLING_TEMPFILES_DIRECTORY=/tmp/stirling-pdf \
+    TMPDIR=/tmp/stirling-pdf \
+    TEMP=/tmp/stirling-pdf \
+    TMP=/tmp/stirling-pdf \
+    ENDPOINTS_GROUPS_TO_REMOVE=CLI \
+    STIRLING_EXTRACT_SYSTEM_FONTS="true" \
+    STIRLING_PRECOMPRESS_STATIC="true"
+
+# Install minimal dependencies
+RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipeline/finishedFolders /storage /tmp/stirling-pdf /tmp/stirling-pdf/heap_dumps && \
+    mkdir -p /usr/share/fonts/opentype/noto && \
+    cp -a /etc/apt/sources.list.d/ubuntu.sources /tmp/ubuntu.sources.live && \
+    sed -i -E "s#^URIs:.*#URIs: https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/#" \
+      /etc/apt/sources.list.d/ubuntu.sources && \
+    grep -qx "URIs: https://snapshot.ubuntu.com/ubuntu/${APT_SNAPSHOT}/" \
+      /etc/apt/sources.list.d/ubuntu.sources && \
+    apt-get update > /tmp/apt-update.log 2>&1 && ! grep -q "Failed to fetch" /tmp/apt-update.log && \
+    apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends \
+    ca-certificates \
+    tzdata \
+    tini \
+    bash \
+    util-linux \
+    fontconfig \
+    libfreetype6 && \
+    rm -rf /var/lib/apt/lists/* \
+             /usr/share/doc/* /usr/share/man/* /usr/share/info/* \
+             /usr/share/icons/* /usr/share/themes/* /usr/share/X11 \
+             /var/cache/debconf/* /usr/share/ca-certificates && \
+    rm -f /var/lib/dpkg/status-old /var/lib/dpkg/available \
+          /var/lib/apt/extended_states /var/lib/dpkg/info/*.config \
+          /usr/bin/tini-static /usr/bin/localedef \
+          /usr/bin/perl /usr/bin/perl5.38.2 \
+          /usr/bin/ps /usr/bin/top /usr/bin/free /usr/bin/pgrep /usr/bin/pkill \
+          /usr/bin/vmstat /usr/bin/w /usr/bin/uptime /usr/bin/watch \
+          /usr/lib/*-linux-gnu/libprocps* /usr/lib/*-linux-gnu/libproc2* && \
+    rm -rf /usr/lib/*-linux-gnu/perl-base /usr/share/perl5 && \
+    (apt-get purge -y --allow-remove-essential apt gpgv libapt-pkg6.0t64 || true) && \
+    cp -a /tmp/ubuntu.sources.live /etc/apt/sources.list.d/ubuntu.sources && \
+    # User permissions
+    userdel -r ubuntu 2>/dev/null || true && \
+    groupdel ubuntu 2>/dev/null || true && \
+    groupadd -g 1000 stirlingpdfgroup && useradd -u 1000 -d $HOME -s /bin/bash -g stirlingpdfgroup stirlingpdfuser && \
+    chown -R stirlingpdfuser:stirlingpdfgroup $HOME /configs /customFiles /pipeline /storage /tmp/stirling-pdf && \
+    # OS hygiene parity with docker/base apt-base: gconv keep-list (full set
+    # is 18.7 MB raw), dpkg metadata trim,
+    # dpkg/openssl binaries (nothing invokes them), /usr/sbin one-shot sweep.
+    GCONV_DIR=$(find /usr/lib -type d -name gconv 2>/dev/null | head -1); \
+    if [ -n "$GCONV_DIR" ] && [ -d "$GCONV_DIR" ]; then \
+      mkdir -p /tmp/gconv-keep; \
+      for mod in UTF-8.so UTF-16.so UTF-32.so UTF-7.so \
+                 ISO8859-1.so ISO8859-15.so ISO8859-2.so ISO8859-9.so \
+                 UNICODE.so CP1252.so CP1251.so CP1250.so \
+                 EUC-JP.so EUC-KR.so EUC-CN.so \
+                 SJIS.so SHIFT_JISX0213.so EUC-JP-MS.so GB18030.so BIG5.so \
+                 gconv-modules gconv-modules.d gconv-modules.cache; do \
+        [ -e "$GCONV_DIR/$mod" ] && cp -a "$GCONV_DIR/$mod" /tmp/gconv-keep/ 2>/dev/null || true; \
+      done; \
+      rm -rf "$GCONV_DIR"/*; \
+      cp -a /tmp/gconv-keep/* "$GCONV_DIR/" 2>/dev/null || true; \
+      rm -rf /tmp/gconv-keep; \
+    fi; \
+    rm -rf /var/lib/dpkg/info/*.list /var/lib/dpkg/info/*.md5sums \
+           /var/lib/dpkg/info/*.conffiles /var/lib/dpkg/info/*.postinst \
+           /var/lib/dpkg/info/*.preinst /var/lib/dpkg/info/*.prerm \
+           /var/lib/dpkg/info/*.postrm /var/lib/dpkg/info/*.triggers \
+           /var/lib/dpkg/info/*.shlibs /var/lib/dpkg/info/*.symbols \
+           /var/lib/dpkg/info/*.templates /var/log/dpkg.log /var/log/apt/* && \
+    rm -f /usr/bin/dpkg /usr/bin/dpkg-deb /usr/bin/dpkg-query /usr/bin/openssl && \
+    find /usr/sbin -mindepth 1 -maxdepth 1 \( -type f -o -type l \) \
+      ! -name ldconfig ! -name ldconfig.real ! -name useradd ! -name groupadd \
+      ! -name userdel ! -name groupdel ! -name update-ca-certificates -delete; \
+    true
+
+# Stage 3: Runtime image (squashed OS layer + JRE + app layers)
+FROM scratch
+
+COPY --from=apt-base / /
+
+# Pre-create the JRE destination with normalized timestamps so the COPY layer
+# below is byte-identical across variants (registry dedup): COPY stamps any
+# parent dir it creates with build time, which the jre-build touch cannot reach.
+RUN mkdir -p /opt/java/openjdk && touch -h -d '@315532800' /opt /opt/java /opt/java/openjdk
+
+COPY --from=jre-build /opt/jlinked /opt/java/openjdk
+COPY --from=jre-build /__cacert_entrypoint.sh /__cacert_entrypoint.sh
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANGUAGE=en_US:en \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    JAVA_HOME=/opt/java/openjdk \
+    JAVA_VERSION=jdk-25.0.5.1+2 \
+    PATH=/opt/java/openjdk/bin:$PATH
 
 ARG VERSION_TAG
 
@@ -87,57 +308,26 @@ LABEL org.opencontainers.image.title="Stirling-PDF Ultra-Lite" \
       org.opencontainers.image.version="${VERSION_TAG}" \
       org.opencontainers.image.keywords="PDF, manipulation, ultra-lite, API, Spring Boot, React"
 
-# Environment Variables
-# NOTE: Memory flags (InitialRAMPercentage, MaxRAMPercentage, MaxMetaspaceSize)
-# are computed dynamically by init-without-ocr.sh based on container memory limits.
-ENV VERSION_TAG=$VERSION_TAG \
-    STIRLING_AOT_ENABLE="false" \
-    _JVM_OPTS="-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/configs/heap_dumps -XX:+UnlockExperimentalVMOptions -XX:+UseShenandoahGC -XX:ShenandoahGCMode=generational -XX:ShenandoahGCHeuristics=adaptive -XX:ShenandoahUncommitDelay=1000 -XX:ShenandoahGuaranteedYoungGCInterval=10000 -XX:ShenandoahGuaranteedOldGCInterval=30000 -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:+ExplicitGCInvokesConcurrent -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:-UseBASE64Intrinsics -Dspring.threads.virtual.enabled=true -Djava.awt.headless=true" \
-    JAVA_CUSTOM_OPTS="" \
-    HOME=/home/stirlingpdfuser \
-    PUID=1000 \
-    PGID=1000 \
-    UMASK=022 \
-    STIRLING_TEMPFILES_DIRECTORY=/tmp/stirling-pdf \
-    TMPDIR=/tmp/stirling-pdf \
-    TEMP=/tmp/stirling-pdf \
-    TMP=/tmp/stirling-pdf \
-    ENDPOINTS_GROUPS_TO_REMOVE=CLI
-
-# Install minimal dependencies
-RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipeline/finishedFolders /storage /tmp/stirling-pdf /tmp/stirling-pdf/heap_dumps && \
-    mkdir -p /usr/share/fonts/opentype/noto && \
-    apt-get update && \
-    apt-get upgrade -y --no-install-recommends && \
-    apt-get install -y --no-install-recommends \
-    ca-certificates \
-    tzdata \
-    tini \
-    bash \
-    curl \
-    procps \
-    util-linux && \
-    rm -rf /var/lib/apt/lists/* && \
-    # User permissions
-    userdel -r ubuntu 2>/dev/null || true && \
-    groupdel ubuntu 2>/dev/null || true && \
-    groupadd -g 1000 stirlingpdfgroup && useradd -u 1000 -d $HOME -s /bin/bash -g stirlingpdfgroup stirlingpdfuser && \
-    chown -R stirlingpdfuser:stirlingpdfgroup $HOME /configs /customFiles /pipeline /storage /tmp/stirling-pdf
-
 # Copy scripts and built artifacts after OS package layer to maximize cache reuse.
-COPY --chown=1000:1000 scripts/init-without-ocr.sh /scripts/init-without-ocr.sh
-COPY --chown=1000:1000 scripts/installFonts.sh /scripts/installFonts.sh
-COPY --chown=1000:1000 scripts/stirling-diagnostics.sh /scripts/stirling-diagnostics.sh
+COPY --chmod=755 --chown=1000:1000 scripts/init-without-ocr.sh /scripts/init-without-ocr.sh
+COPY --chmod=755 --chown=1000:1000 scripts/installFonts.sh /scripts/installFonts.sh
+COPY --chmod=755 --chown=1000:1000 scripts/stirling-diagnostics.sh /scripts/stirling-diagnostics.sh
+COPY --chmod=755 --chown=1000:1000 scripts/healthcheck.sh /scripts/healthcheck.sh
 
-# Copy built JARs from build stage
-COPY --from=build --chown=1000:1000 \
-     /app/app/core/build/libs/*.jar /app.jar
+# Application layers (same layout and ownership as the full image so the
+# dependencies layer digest matches and dedups in the registry)
+COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies/           /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies-enterprise/    /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/snapshot-dependencies/  /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/application/            /app/
 COPY --from=build --chown=1000:1000 \
      /app/build/libs/restart-helper.jar /restart-helper.jar
 
-RUN chmod +x /scripts/*.sh
 
 EXPOSE 8080/tcp
+
+HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=5 \
+  CMD ["timeout", "10", "/scripts/healthcheck.sh"]
 
 # Set user and run command
 ENTRYPOINT ["tini", "--", "/scripts/init-without-ocr.sh"]

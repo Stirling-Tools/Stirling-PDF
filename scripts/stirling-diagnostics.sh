@@ -132,11 +132,55 @@ write_kv() {
 
 fetch_url() {
   local url="$1" out="$2"
-  if command_exists curl; then
-    curl -fsS --max-time 5 "$url" -o "$out" 2>/dev/null && return 0
-  elif command_exists wget; then
-    wget -q -T 5 -O "$out" "$url" 2>/dev/null && return 0
+  mkdir -p "$(dirname "$out")"
+  if command_exists python3; then
+    python3 - "$url" "$out" <<'PY' && return 0
+import os, sys, urllib.request
+url, out = sys.argv[1], sys.argv[2]
+os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+try:
+    with urllib.request.urlopen(url, timeout=5) as resp:
+        if resp.status != 200:
+            sys.exit(1)
+        data = resp.read()
+except Exception:
+    sys.exit(1)
+with open(out, "wb") as fh:
+    fh.write(data)
+PY
   fi
+  # Bash fallback for http://127.0.0.1:port/path URLs only (all callers here).
+  case "$url" in
+    http://127.0.0.1:*)
+      local rest="${url#http://127.0.0.1:}"
+      local port="${rest%%/*}"
+      local path="/"
+      case "$rest" in
+        */*) path="/${rest#*/}" ;;
+      esac
+      shopt -s execfail
+      { exec 3<>"/dev/tcp/127.0.0.1/${port}"; } 2>/dev/null || { shopt -u execfail; return 1; }
+      shopt -u execfail
+      printf 'GET %s HTTP/1.0
+Host: 127.0.0.1
+Connection: close
+
+' "$path" >&3
+      local status="" line=""
+      IFS= read -r status <&3 || { exec 3>&-; return 1; }
+      case "${status%$''}" in
+        *' 200 '*) ;;
+        *) exec 3>&-; return 1 ;;
+      esac
+      while IFS= read -r line <&3; do
+        [ -z "${line%$''}" ] && break
+      done
+      cat <&3 > "$out"
+      exec 3>&-
+      [ -s "$out" ] && return 0
+      return 1
+      ;;
+  esac
   return 1
 }
 
