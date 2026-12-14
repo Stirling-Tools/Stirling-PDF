@@ -41,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.service.EditorFontReader.ReadFace;
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.util.BundledFontsExtractor;
 
 @Slf4j
 @Service
@@ -346,6 +347,15 @@ public class EditorFontRegistry {
         Resource[] resources;
         try {
             resources = new PathMatchingResourcePatternResolver().getResources(bundledPattern);
+            if (BundledFontsExtractor.isExtractionEnabled() && !hasSupportedFont(resources)) {
+                // Backend image: the jar copy was stripped (the licence txt files stay,
+                // so an empty-string check on resources misses the stripped jar);
+                // extraction in main() populated the extracted dir from the system set.
+                String extractedPattern =
+                        "file:" + BundledFontsExtractor.extractedFontsDir() + "/*.ttf";
+                resources =
+                        new PathMatchingResourcePatternResolver().getResources(extractedPattern);
+            }
         } catch (IOException e) {
             log.warn("Could not list bundled editor fonts: {}", e.getMessage());
             return List.of();
@@ -369,6 +379,16 @@ public class EditorFontRegistry {
             }
         }
         return List.copyOf(faces);
+    }
+
+    private static boolean hasSupportedFont(Resource[] resources) {
+        for (Resource resource : resources) {
+            String filename = resource.getFilename();
+            if (filename != null && EditorFontReader.formatOf(filename) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void publish() {

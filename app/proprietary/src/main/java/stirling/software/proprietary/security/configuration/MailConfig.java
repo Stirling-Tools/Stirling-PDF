@@ -2,6 +2,7 @@ package stirling.software.proprietary.security.configuration;
 
 import java.util.Properties;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.mail.autoconfigure.MailProperties;
@@ -24,6 +25,7 @@ import stirling.software.common.model.ApplicationProperties;
 @Slf4j
 @AllArgsConstructor
 @ConditionalOnProperty(value = "mail.enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnClass(name = "org.springframework.boot.mail.autoconfigure.MailProperties")
 // Declaring a JavaMailSender bean makes MailSenderAutoConfiguration back off, taking its
 // @EnableConfigurationProperties with it, so spring.mail is bound here instead.
 @EnableConfigurationProperties(MailProperties.class)

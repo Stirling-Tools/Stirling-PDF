@@ -1,11 +1,6 @@
 package stirling.software.SPDF.service.telegram;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.MalformedURLException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -21,21 +16,9 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.telegram.telegrambots.bots.TelegramLongPollingBot;
-import org.telegram.telegrambots.meta.TelegramBotsApi;
-import org.telegram.telegrambots.meta.api.methods.GetFile;
-import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
-import org.telegram.telegrambots.meta.api.objects.Chat;
-import org.telegram.telegrambots.meta.api.objects.Document;
-import org.telegram.telegrambots.meta.api.objects.File;
-import org.telegram.telegrambots.meta.api.objects.InputFile;
-import org.telegram.telegrambots.meta.api.objects.Message;
-import org.telegram.telegrambots.meta.api.objects.Update;
-import org.telegram.telegrambots.meta.api.objects.User;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -50,7 +33,7 @@ import stirling.software.common.model.ApplicationProperties;
 @Slf4j
 @Component
 @ConditionalOnProperty(prefix = "telegram", name = "enabled", havingValue = "true")
-public class TelegramPipelineBot extends TelegramLongPollingBot {
+public class TelegramPipelineBot {
 
     private static final String CHAT_PRIVATE = "private";
     private static final String CHAT_GROUP = "group";
@@ -66,46 +49,63 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
 
     private final ApplicationProperties.Telegram telegramProperties;
     private final RuntimePathConfig runtimePathConfig;
-    private final TelegramBotsApi telegramBotsApi;
+    private final TgClient tgClient;
 
     public TelegramPipelineBot(
-            ApplicationProperties applicationProperties,
-            RuntimePathConfig runtimePathConfig,
-            TelegramBotsApi telegramBotsApi) {
+            ApplicationProperties applicationProperties, RuntimePathConfig runtimePathConfig) {
+        this(
+                applicationProperties.getTelegram(),
+                runtimePathConfig,
+                new TgClient(applicationProperties.getTelegram().getBotToken()));
+    }
 
-        super(applicationProperties.getTelegram().getBotToken());
-        this.telegramProperties = applicationProperties.getTelegram();
+    /** Transport-injecting constructor for tests. */
+    TelegramPipelineBot(
+            ApplicationProperties.Telegram telegramProperties,
+            RuntimePathConfig runtimePathConfig,
+            TgClient tgClient) {
+        this.telegramProperties = telegramProperties;
         this.runtimePathConfig = runtimePathConfig;
-        this.telegramBotsApi = telegramBotsApi;
+        this.tgClient = tgClient;
     }
 
     @PostConstruct
     public void register() {
-        if (StringUtils.isAnyBlank(getBotUsername(), this.telegramProperties.getBotToken())) {
+        if (StringUtils.isAnyBlank(getBotUsername(), telegramProperties.getBotToken())) {
             log.warn("Telegram bot disabled because botToken or botUsername is not configured");
             return;
         }
         try {
-            telegramBotsApi.registerBot(this);
+            tgClient.startPolling(this::onUpdates);
             log.info("Telegram pipeline bot registered as {}", getBotUsername());
-        } catch (TelegramApiException e) {
+        } catch (Exception e) {
             log.error("Failed to register Telegram bot", e);
         }
     }
 
-    @Override
-    public void onUpdateReceived(Update update) {
-        Message message = extractMessage(update);
+    @PreDestroy
+    public void shutdown() {
+        tgClient.close();
+    }
+
+    void onUpdates(List<TgClient.TgUpdate> updates) {
+        for (TgClient.TgUpdate update : updates) {
+            handleUpdate(update);
+        }
+    }
+
+    void handleUpdate(TgClient.TgUpdate update) {
+        TgClient.TgMessage message = update.effectiveMessage();
         if (message == null) {
             return;
         }
 
-        Chat chat = message.getChat();
-        if (chat == null || !isSupportedChatType(chat.getType())) {
+        TgClient.Chat chat = message.chat();
+        if (chat == null || !isSupportedChatType(chat.type())) {
             log.info(
                     "Ignoring message {}, unsupported chat type {}",
-                    message.getMessageId(),
-                    chat != null ? chat.getType() : "null");
+                    message.messageId(),
+                    chat != null ? chat.type() : "null");
             return;
         }
 
@@ -113,31 +113,27 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
             return;
         }
 
-        if (update.hasMessage() && update.getMessage().hasText()) {
-            String messageText = update.getMessage().getText();
-            long chatId = update.getMessage().getChatId();
-            if ("/start".equals(messageText)) {
-                sendMessage(
-                        chatId,
-                        """
-                        Welcome to the SPDF Telegram Bot!
+        if ("/start".equals(message.text())) {
+            sendMessage(
+                    chat.id(),
+                    """
+                    Welcome to the SPDF Telegram Bot!
 
-                        To get started, please send me a PDF document that you would like to process.
-                        Make sure the document is in PDF format.
+                    To get started, please send me a PDF document that you would like to process.
+                    Make sure the document is in PDF format.
 
-                        Once I receive your document, I'll begin processing it through the pipeline.
-                        """);
-                return;
-            }
+                    Once I receive your document, I'll begin processing it through the pipeline.
+                    """);
+            return;
         }
 
-        if (message.hasDocument()) {
+        if (message.document() != null) {
             handleIncomingFile(message);
             return;
         }
-        if (feedback(FeedbackEnum.NO_VALID_DOCUMENT, chat.getType())) {
+        if (feedback(FeedbackEnum.NO_VALID_DOCUMENT, chat.type())) {
             sendMessage(
-                    chat.getId(),
+                    chat.id(),
                     "No valid file found in the message. Please send a document to process.");
         }
     }
@@ -184,12 +180,6 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
     // Message Extraction / Chat Type
     // ---------------------------
 
-    private Message extractMessage(Update update) {
-        if (update.hasMessage()) return update.getMessage();
-        if (update.hasChannelPost()) return update.getChannelPost();
-        return null;
-    }
-
     private boolean isSupportedChatType(String type) {
         return type != null && SUPPORTED_CHAT_TYPES.contains(type);
     }
@@ -198,13 +188,13 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
     // Authorization
     // ---------------------------
 
-    private boolean isAuthorized(Message message, Chat chat) {
+    private boolean isAuthorized(TgClient.TgMessage message, TgClient.Chat chat) {
         if (!(telegramProperties.getEnableAllowUserIDs()
                 || telegramProperties.getEnableAllowChannelIDs())) {
             return true;
         }
 
-        return switch (chat.getType()) {
+        return switch (chat.type()) {
             case CHAT_CHANNEL -> checkChannelAccess(message, chat);
             case CHAT_PRIVATE -> checkUserAccess(message, chat);
             case CHAT_GROUP, CHAT_SUPERGROUP -> true; // groups allowed by default
@@ -212,10 +202,10 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
         };
     }
 
-    private boolean checkUserAccess(Message message, Chat chat) {
+    private boolean checkUserAccess(TgClient.TgMessage message, TgClient.Chat chat) {
         if (!telegramProperties.getEnableAllowUserIDs()) return true;
 
-        User from = message.getFrom();
+        Long fromId = message.fromId();
         List<Long> allow = telegramProperties.getAllowUserIDs();
 
         if (allow.isEmpty()) {
@@ -223,13 +213,13 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
             return true;
         }
 
-        if (from == null || !allow.contains(from.getId())) {
+        if (fromId == null || !allow.contains(fromId)) {
             log.info(
                     "Rejecting user {} in private chat {}",
-                    from != null ? from.getId() : "unknown",
-                    chat.getId());
-            if (feedback(FeedbackEnum.ERROR_MESSAGE, chat.getType())) {
-                sendMessage(chat.getId(), "You are not authorized to use this bot.");
+                    fromId != null ? fromId : "unknown",
+                    chat.id());
+            if (feedback(FeedbackEnum.ERROR_MESSAGE, chat.type())) {
+                sendMessage(chat.id(), "You are not authorized to use this bot.");
             }
             return false;
         }
@@ -237,10 +227,10 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
         return true;
     }
 
-    private boolean checkChannelAccess(Message message, Chat chat) {
+    private boolean checkChannelAccess(TgClient.TgMessage message, TgClient.Chat chat) {
         if (!telegramProperties.getEnableAllowChannelIDs()) return true;
 
-        Chat senderChat = message.getSenderChat();
+        Long senderChatId = message.senderChatId();
         List<Long> allow = telegramProperties.getAllowChannelIDs();
 
         if (allow.isEmpty()) {
@@ -248,13 +238,13 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
             return true;
         }
 
-        if (senderChat == null || !allow.contains(senderChat.getId())) {
+        if (senderChatId == null || !allow.contains(senderChatId)) {
             log.info(
                     "Rejecting channel {} in chat {}",
-                    senderChat != null ? senderChat.getId() : "unknown",
-                    chat.getId());
-            if (feedback(FeedbackEnum.ERROR_MESSAGE, chat.getType())) {
-                sendMessage(chat.getId(), "This channel is not authorized to use this bot.");
+                    senderChatId != null ? senderChatId : "unknown",
+                    chat.id());
+            if (feedback(FeedbackEnum.ERROR_MESSAGE, chat.type())) {
+                sendMessage(chat.id(), "This channel is not authorized to use this bot.");
             }
             return false;
         }
@@ -266,25 +256,17 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
     // File Handling
     // ---------------------------
 
-    private void handleIncomingFile(Message message) {
-        Long chatId = message.getChatId();
-        Document doc = message.getDocument();
-        String chatType = message.getChat().getType();
+    private void handleIncomingFile(TgClient.TgMessage message) {
+        long chatId = message.chat().id();
+        TgClient.Document doc = message.document();
+        String chatType = message.chat().type();
 
-        if (doc == null) {
-            if (feedback(FeedbackEnum.NO_VALID_DOCUMENT, chatType)) {
-                sendMessage(chatId, "No document found.");
-            }
-            return;
-        }
-
-        if (doc.getMimeType() != null
-                && !ALLOWED_MIME_TYPES.contains(doc.getMimeType().toLowerCase())) {
+        if (doc.mimeType() != null && !ALLOWED_MIME_TYPES.contains(doc.mimeType().toLowerCase())) {
             if (feedback(FeedbackEnum.NO_VALID_DOCUMENT, chatType)) {
                 sendMessage(
                         chatId,
                         "Unsupported MIME type: "
-                                + doc.getMimeType()
+                                + doc.mimeType()
                                 + "\nAllowed: "
                                 + String.join(", ", ALLOWED_MIME_TYPES));
             }
@@ -321,19 +303,22 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
             }
 
             for (Path file : outputs) {
-                SendDocument out = new SendDocument();
-                out.setChatId(chatId);
-                out.setDocument(new InputFile(file.toFile(), file.getFileName().toString()));
-                execute(out);
+                tgClient.sendDocument(chatId, file, file.getFileName().toString(), null);
             }
 
-        } catch (TelegramApiException e) {
+        } catch (TgClient.TgApiException e) {
             log.error("Telegram API error", e);
             if (feedback(FeedbackEnum.ERROR_MESSAGE, chatType)) {
                 sendMessage(chatId, "Telegram API error occurred.");
             }
         } catch (IOException e) {
             log.error("IO error", e);
+            if (feedback(FeedbackEnum.ERROR_MESSAGE, chatType)) {
+                sendMessage(chatId, "An IO error occurred.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("Interrupted", e);
             if (feedback(FeedbackEnum.ERROR_MESSAGE, chatType)) {
                 sendMessage(chatId, "An IO error occurred.");
             }
@@ -345,31 +330,29 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
         }
     }
 
-    private PipelineFileInfo downloadMessageFile(Message message)
-            throws TelegramApiException, IOException {
-        Document document = message.getDocument();
-        String filename = document.getFileName();
+    private PipelineFileInfo downloadMessageFile(TgClient.TgMessage message)
+            throws IOException, InterruptedException {
+        TgClient.Document document = message.document();
+        String filename = document.fileName();
         String name =
-                StringUtils.isNotBlank(filename) ? filename : document.getFileUniqueId() + ".bin";
+                StringUtils.isNotBlank(filename) ? filename : document.fileUniqueId() + ".bin";
 
-        return downloadFile(document.getFileId(), name, message);
+        return downloadFile(document.fileId(), name, message);
     }
 
-    private PipelineFileInfo downloadFile(String fileId, String originalName, Message message)
-            throws TelegramApiException, IOException {
+    private PipelineFileInfo downloadFile(
+            String fileId, String originalName, TgClient.TgMessage message)
+            throws IOException, InterruptedException {
 
-        Long chatId = message.getChatId();
+        long chatId = message.chat().id();
 
         Path inboxFolder = getInboxFolder(chatId);
 
-        GetFile getFile = new GetFile(fileId);
-        File tgFile = execute(getFile);
+        TgClient.TgFile tgFile = tgClient.getFile(fileId);
 
-        if (tgFile == null || StringUtils.isBlank(tgFile.getFilePath())) {
+        if (tgFile == null || StringUtils.isBlank(tgFile.filePath())) {
             throw new IOException("Telegram did not return a file path.");
         }
-
-        URL url = buildDownloadUrl(tgFile.getFilePath());
 
         String base = FilenameUtils.getBaseName(originalName) + "-" + UUID.randomUUID();
         String ext = FilenameUtils.getExtension(originalName);
@@ -377,31 +360,10 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
 
         Path targetFile = inboxFolder.resolve(outFile);
 
-        try (InputStream in = url.openStream()) {
-            Files.copy(in, targetFile);
-        }
+        tgClient.downloadFilePath(tgFile.filePath(), targetFile);
 
         log.info("Saved Telegram file {} to {}", originalName, targetFile);
         return new PipelineFileInfo(targetFile, base, Instant.now());
-    }
-
-    private URL buildDownloadUrl(String filePath) throws MalformedURLException {
-        try {
-            URI uri =
-                    new URI(
-                            "https",
-                            "api.telegram.org",
-                            "/file/bot" + this.telegramProperties.getBotToken() + "/" + filePath,
-                            null);
-            return uri.toURL();
-        } catch (URISyntaxException e) {
-            throw new MalformedURLException("Failed to build Telegram download URL");
-        } catch (MalformedURLException e) {
-            MalformedURLException sanitized =
-                    new MalformedURLException("Failed to build Telegram download URL");
-            sanitized.initCause(e);
-            throw sanitized;
-        }
     }
 
     // ---------------------------
@@ -499,19 +461,20 @@ public class TelegramPipelineBot extends TelegramLongPollingBot {
     private void sendMessage(Long chatId, String text) {
         if (chatId == null) return;
 
-        SendMessage msg = new SendMessage();
-        msg.setChatId(chatId);
-        msg.setText(text);
         try {
-            execute(msg);
-        } catch (TelegramApiException e) {
+            tgClient.sendMessage(chatId, text);
+        } catch (TgClient.TgApiException e) {
+            log.warn("Failed to send message to {}", chatId, e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("Interrupted while sending message to {}", chatId, e);
+        } catch (IOException e) {
             log.warn("Failed to send message to {}", chatId, e);
         }
     }
 
     private record PipelineFileInfo(Path originalFile, String uniqueBaseName, Instant savedAt) {}
 
-    @Override
     public String getBotUsername() {
         return telegramProperties.getBotUsername();
     }

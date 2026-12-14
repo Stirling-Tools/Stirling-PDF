@@ -8,6 +8,7 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -46,6 +47,7 @@ import stirling.software.proprietary.workflow.repository.WorkflowSessionReposito
 @Slf4j
 @Component
 @ConditionalOnProperty(value = "mail.enabled", havingValue = "true")
+@ConditionalOnClass(name = "org.springframework.boot.mail.autoconfigure.MailProperties")
 public class SigningNotificationListener {
 
     // Must match the frontend routes: getToolUrlPath("sharedSign") and the token-gated participant

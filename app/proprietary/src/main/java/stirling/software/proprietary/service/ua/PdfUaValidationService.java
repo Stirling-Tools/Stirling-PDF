@@ -10,6 +10,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.stereotype.Service;
 import org.verapdf.gf.foundry.VeraGreenfieldFoundryProvider;
 import org.verapdf.pdfa.Foundries;
@@ -37,6 +38,9 @@ import stirling.software.proprietary.pdf.ua.PdfUaProfile;
  */
 @Service
 @Slf4j
+// String form: evaluable without loading this class when veraPDF jars are absent
+// (images built with INCLUDE_VERAPDF=false).
+@ConditionalOnClass(name = "org.verapdf.gf.foundry.VeraGreenfieldFoundryProvider")
 public class PdfUaValidationService {
 
     /** Plain-English text and remediability for the clauses users actually hit. */

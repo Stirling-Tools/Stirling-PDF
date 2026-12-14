@@ -18,6 +18,7 @@ import org.apache.xmpbox.type.Cardinality;
 import org.apache.xmpbox.type.PDFAPropertyType;
 import org.apache.xmpbox.type.PDFASchemaType;
 import org.apache.xmpbox.xml.XmpSerializer;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
@@ -45,7 +46,7 @@ public class PdfaAccessibilityService implements PdfaLevelAServiceInterface {
      */
     private static final int MAX_TAGGABLE_PAGES = 2000;
 
-    private final PdfUaValidationService validationService;
+    private final ObjectProvider<PdfUaValidationService> validationProvider;
 
     /**
      * Tags a converted PDF/A and marks it conformance A, or returns it unchanged rather than
@@ -112,7 +113,9 @@ public class PdfaAccessibilityService implements PdfaLevelAServiceInterface {
             byte[] declared = setConformance(tagged, part, "A");
 
             // Tagging is necessary for level A but not sufficient: Unicode mappings are too.
-            if (!validationService.validatesAsPdfaLevelA(declared, part)) {
+            // Without veraPDF the claim cannot be checked, so it degrades to level B below.
+            PdfUaValidationService validation = validationProvider.getIfAvailable();
+            if (validation == null || !validation.validatesAsPdfaLevelA(declared, part)) {
                 warnings.add(
                         "The document was tagged but does not validate as PDF/A-"
                                 + part
@@ -120,9 +123,9 @@ public class PdfaAccessibilityService implements PdfaLevelAServiceInterface {
                 return new Result(setConformance(tagged, part, "B"), false, warnings);
             }
 
-            if (alsoDeclareUa) {
+            if (alsoDeclareUa && validation != null) {
                 byte[] withUa = declarePdfUaAlongsidePdfa(declared, part);
-                var uaResult = validationService.validate(withUa, PdfUaProfile.UA1);
+                var uaResult = validation.validate(withUa, PdfUaProfile.UA1);
                 if (uaResult.compliant()) {
                     log.info("Upgraded PDF/A-{} to level A and declared PDF/UA", part);
                     return new Result(withUa, true, warnings);

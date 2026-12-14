@@ -1,5 +1,6 @@
 package stirling.software.proprietary.security.controller.api;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,6 +30,7 @@ import stirling.software.proprietary.security.service.EmailService;
 @RequiredArgsConstructor
 @Slf4j
 @ConditionalOnProperty(value = "mail.enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnClass(name = "org.springframework.boot.mail.autoconfigure.MailProperties")
 public class EmailController {
     private final EmailService emailService;
 

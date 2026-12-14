@@ -27,6 +27,8 @@ import stirling.software.common.configuration.AppConfig;
 import stirling.software.common.configuration.ConfigInitializer;
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.BundledFontsExtractor;
+import stirling.software.common.util.BundledStaticPrecompressor;
 import stirling.software.common.util.JpdfiumNativePreloader;
 
 @Slf4j
@@ -61,6 +63,9 @@ public class SPDFApplication {
 
     public static void main(String[] args) throws IOException, InterruptedException {
         JpdfiumNativePreloader.preloadBundledNatives();
+        JpdfiumNativePreloader.initialiseImageCodecs();
+        BundledFontsExtractor.maybeExtractBundledFonts();
+        BundledStaticPrecompressor.maybePrecompressBundledStatic();
         SpringApplication app = new SpringApplication(SPDFApplication.class);
 
         Properties props = new Properties();

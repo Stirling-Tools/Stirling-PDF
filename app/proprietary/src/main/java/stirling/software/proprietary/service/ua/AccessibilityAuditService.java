@@ -9,7 +9,10 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.interactive.viewerpreferences.PDViewerPreferences;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,9 +54,15 @@ public class AccessibilityAuditService {
 
     private static final int MAX_PAGES = 2000;
 
-    private final PdfUaValidationService validationService;
+    private final ObjectProvider<PdfUaValidationService> validationProvider;
 
     public AccessibilityReport audit(byte[] pdfBytes, PdfUaProfile profile) throws IOException {
+        PdfUaValidationService validationService = validationProvider.getIfAvailable();
+        if (validationService == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_IMPLEMENTED,
+                    "PDF/UA validation (veraPDF) is not included in this build");
+        }
         enforceLimits(pdfBytes);
         AccessibilityReport report = new AccessibilityReport();
         report.setProfile(profile.displayName());

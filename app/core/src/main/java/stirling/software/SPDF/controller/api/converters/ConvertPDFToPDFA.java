@@ -41,7 +41,7 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationHighlight;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary;
-import org.apache.pdfbox.preflight.Format;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -82,7 +82,8 @@ public class ConvertPDFToPDFA {
 
     private static final Pattern NON_PRINTABLE_ASCII = Pattern.compile("[^\\x20-\\x7E]");
     private final RuntimePathConfig runtimePathConfig;
-    private final stirling.software.SPDF.service.VeraPDFService veraPDFService;
+    private final ObjectProvider<stirling.software.SPDF.service.VeraPDFService>
+            veraPDFServiceProvider;
     // Level A needs the proprietary tagger; core builds convert at level B instead.
     private final PdfaLevelAServiceInterface pdfaLevelAService;
     private final TempFileManager tempFileManager;
@@ -92,14 +93,14 @@ public class ConvertPDFToPDFA {
 
     public ConvertPDFToPDFA(
             RuntimePathConfig runtimePathConfig,
-            stirling.software.SPDF.service.VeraPDFService veraPDFService,
+            ObjectProvider<stirling.software.SPDF.service.VeraPDFService> veraPDFServiceProvider,
             @Autowired(required = false) PdfaLevelAServiceInterface pdfaLevelAService,
             TempFileManager tempFileManager,
             ApplicationProperties applicationProperties,
             OfficeConversionService officeConversionService) {
         this.runtimePathConfig = runtimePathConfig;
         this.officeConversionService = officeConversionService;
-        this.veraPDFService = veraPDFService;
+        this.veraPDFServiceProvider = veraPDFServiceProvider;
         this.pdfaLevelAService = pdfaLevelAService;
         this.tempFileManager = tempFileManager;
         this.maxConversionPages =
@@ -962,6 +963,13 @@ public class ConvertPDFToPDFA {
 
     private void verifyStrictCompliance(byte[] pdfBytes, PdfaProfile profile, boolean levelAReached)
             throws IOException {
+        stirling.software.SPDF.service.VeraPDFService vera =
+                veraPDFServiceProvider.getIfAvailable();
+        if (vera == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_IMPLEMENTED,
+                    "Strict PDF/A verification requires veraPDF, which this build does not include");
+        }
         // Tagging is the only route to level A, so an untagged file cannot answer a strict request.
         if (!levelAReached) {
             throw new ResponseStatusException(
@@ -972,7 +980,7 @@ public class ConvertPDFToPDFA {
         }
         try (InputStream is = new ByteArrayInputStream(pdfBytes)) {
             List<stirling.software.SPDF.model.api.security.PDFVerificationResult> results =
-                    veraPDFService.validatePDF(is);
+                    vera.validatePDF(is);
             boolean isCompliant =
                     results.stream()
                             .filter(result -> answersRequest(profile, result))
@@ -1657,19 +1665,18 @@ public class ConvertPDFToPDFA {
 
     @Getter
     private enum PdfaProfile {
-        PDF_A_1B(1, "B", "PDF/A-1b", "1.4", Format.PDF_A1B, "pdfa-1"),
-        PDF_A_2B(2, "B", "PDF/A-2b", "1.7", null, "pdfa", "pdfa-2", "pdfa-2b"),
-        PDF_A_3B(3, "B", "PDF/A-3b", "1.7", null, "pdfa-3", "pdfa-3b"),
+        PDF_A_1B(1, "B", "PDF/A-1b", "1.4", "pdfa-1"),
+        PDF_A_2B(2, "B", "PDF/A-2b", "1.7", "pdfa", "pdfa-2", "pdfa-2b"),
+        PDF_A_3B(3, "B", "PDF/A-3b", "1.7", "pdfa-3", "pdfa-3b"),
         // Level A = level B plus tagging, declared language and Unicode text; tagged post-convert.
-        PDF_A_1A(1, "A", "PDF/A-1a", "1.4", Format.PDF_A1B, "pdfa-1a"),
-        PDF_A_2A(2, "A", "PDF/A-2a", "1.7", null, "pdfa-2a"),
-        PDF_A_3A(3, "A", "PDF/A-3a", "1.7", null, "pdfa-3a");
+        PDF_A_1A(1, "A", "PDF/A-1a", "1.4", "pdfa-1a"),
+        PDF_A_2A(2, "A", "PDF/A-2a", "1.7", "pdfa-2a"),
+        PDF_A_3A(3, "A", "PDF/A-3a", "1.7", "pdfa-3a");
 
         private final int part;
         private final String conformanceLevel;
         private final String displayName;
         private final String compatibilityLevel;
-        private final Format preflightFormat;
         private final List<String> requestTokens;
 
         PdfaProfile(
@@ -1677,13 +1684,11 @@ public class ConvertPDFToPDFA {
                 String conformanceLevel,
                 String displayName,
                 String compatibilityLevel,
-                Format preflightFormat,
                 String... requestTokens) {
             this.part = part;
             this.conformanceLevel = conformanceLevel;
             this.displayName = displayName;
             this.compatibilityLevel = compatibilityLevel;
-            this.preflightFormat = preflightFormat;
             this.requestTokens =
                     Arrays.stream(requestTokens)
                             .map(token -> token.toLowerCase(Locale.ROOT))
@@ -1705,10 +1710,6 @@ public class ConvertPDFToPDFA {
                             .findFirst();
 
             return match.orElse(PDF_A_2B);
-        }
-
-        Optional<Format> preflightFormat() {
-            return Optional.ofNullable(preflightFormat);
         }
     }
 

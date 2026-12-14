@@ -9,7 +9,10 @@ import java.util.Locale;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +34,7 @@ import stirling.software.proprietary.pdf.ua.TaggingResult;
 @RequiredArgsConstructor
 public class PdfUaConversionService {
 
-    private final PdfUaValidationService validationService;
+    private final ObjectProvider<PdfUaValidationService> validationProvider;
     private final FontEmbeddingService fontEmbeddingService;
     private final stirling.software.common.service.CustomPDFDocumentFactory pdfDocumentFactory;
 
@@ -42,6 +45,12 @@ public class PdfUaConversionService {
     private static final int MAX_PAGES = 2000;
 
     public PdfUaConversionOutcome convert(byte[] input, TaggingOptions options) throws IOException {
+        PdfUaValidationService validationService = validationProvider.getIfAvailable();
+        if (validationService == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_IMPLEMENTED,
+                    "PDF/UA validation (veraPDF) is not included in this build");
+        }
         if (input.length > MAX_INPUT_BYTES) {
             throw new IOException(
                     "This PDF is "

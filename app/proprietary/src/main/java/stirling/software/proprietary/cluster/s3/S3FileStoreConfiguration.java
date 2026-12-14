@@ -26,11 +26,6 @@ public class S3FileStoreConfiguration {
     public FileStore fileStore(@Value("${cluster.s3.keyPrefix:transient/}") String keyPrefix) {
         ApplicationProperties.Storage.S3 cfg = applicationProperties.getStorage().getS3();
         S3Clients.Bundle bundle = S3Clients.build(cfg, "cluster file store");
-        // FileStore has no signed-URL contract; close the unused presigner immediately.
-        try {
-            bundle.presigner().close();
-        } catch (Exception ignored) {
-        }
         log.info("Cluster FileStore: s3 (bucket={}, keyPrefix={})", cfg.getBucket(), keyPrefix);
         return new S3FileStore(bundle.client(), cfg.getBucket(), keyPrefix, true);
     }

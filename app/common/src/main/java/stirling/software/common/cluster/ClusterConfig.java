@@ -1,6 +1,7 @@
 package stirling.software.common.cluster;
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.ClassUtils;
 
 import jakarta.annotation.PostConstruct;
 
@@ -45,6 +46,14 @@ public class ClusterConfig {
                 case CLUSTER -> validateCluster(valkey);
             }
             validateCommon(valkey, mode);
+            // The Redis client is pruned from the standard Docker image (cluster-only stack);
+            // fail here with the fix named instead of a NoClassDefFoundError downstream.
+            if (!ClassUtils.isPresent("io.lettuce.core.RedisClient", null)) {
+                throw new IllegalStateException(
+                        "cluster.enabled=true with backplane=valkey but this image was built"
+                                + " without the Redis client. Rebuild with"
+                                + " INCLUDE_REDIS_CLIENT=true or use the standard image.");
+            }
         } else if ("inprocess".equalsIgnoreCase(backplane)) {
             // enabled+inprocess only coordinates the local JVM; cross-node lookups will 410.
             log.warn(

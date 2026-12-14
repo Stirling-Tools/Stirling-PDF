@@ -211,6 +211,6 @@ public class StorageProviderConfig {
 
     private S3StorageProvider buildS3Provider(ApplicationProperties.Storage.S3 cfg) {
         S3Clients.Bundle bundle = S3Clients.build(cfg, "storage provider");
-        return new S3StorageProvider(bundle.client(), bundle.presigner(), cfg.getBucket());
+        return new S3StorageProvider(bundle.client(), cfg.getBucket());
     }
 }

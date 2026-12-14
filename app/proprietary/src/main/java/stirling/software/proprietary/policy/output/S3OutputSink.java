@@ -22,22 +22,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.proprietary.cluster.s3.MiniS3Client;
+import stirling.software.proprietary.cluster.s3.S3Exception;
 import stirling.software.proprietary.policy.ledger.ProcessedLedger;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.s3.S3Config;
 import stirling.software.proprietary.policy.s3.S3ConnectionPool;
 import stirling.software.proprietary.policy.s3.S3ConnectionResolver;
 import stirling.software.proprietary.policy.s3.S3Identities;
-
-import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.ObjectLockMode;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectResponse;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
  * Uploads a run's outputs to the bucket and key prefix given in the {@link OutputSpec} (same
@@ -86,7 +78,7 @@ public class S3OutputSink implements PolicyOutputSink {
     public List<ResultFile> deliver(
             OutputDelivery delivery, List<Resource> outputs, OutputSpec spec) throws IOException {
         S3Config config = connectionResolver.resolve(spec.options());
-        S3Client client = connectionPool.clientFor(config);
+        MiniS3Client client = connectionPool.clientFor(config);
 
         List<ResultFile> results = new ArrayList<>();
         for (int i = 0; i < outputs.size(); i++) {
@@ -155,7 +147,7 @@ public class S3OutputSink implements PolicyOutputSink {
      */
     private String upload(
             OutputDelivery delivery,
-            S3Client client,
+            MiniS3Client client,
             S3Config config,
             String name,
             Path staged,
@@ -172,16 +164,11 @@ public class S3OutputSink implements PolicyOutputSink {
             if (delivery.policyId() != null) {
                 processedLedger.recordOutput(delivery.policyId(), identity, predictedGate, null);
             }
-            PutObjectRequest.Builder put =
-                    PutObjectRequest.builder().bucket(config.bucket()).key(key);
-            if (conditionalPuts) {
-                put.ifNoneMatch("*");
-            }
-            applyObjectLock(put, config);
+            MiniS3Client.PutOptions options = putOptions(config, conditionalPuts);
             try {
-                PutObjectResponse response =
-                        client.putObject(put.build(), RequestBody.fromFile(staged));
-                reRecordIfGateDiffers(delivery, identity, predictedGate, response);
+                MiniS3Client.PutResult response =
+                        client.putObjectFile(config.bucket(), key, staged, options);
+                reRecordIfGateDiffers(delivery, identity, predictedGate, response.eTag());
                 return key;
             } catch (S3Exception e) {
                 forgetRecorded(delivery, identity, predictedGate);
@@ -204,9 +191,9 @@ public class S3OutputSink implements PolicyOutputSink {
                     continue;
                 }
                 throw new IOException("Could not upload " + identity + ": " + e.getMessage(), e);
-            } catch (SdkException e) {
+            } catch (IOException e) {
                 forgetRecorded(delivery, identity, predictedGate);
-                throw new IOException("Could not upload " + identity + ": " + e.getMessage(), e);
+                throw e;
             }
         }
     }
@@ -217,14 +204,11 @@ public class S3OutputSink implements PolicyOutputSink {
      * already visible - the narrow race such stores trade for a working self-output skip.
      */
     private void reRecordIfGateDiffers(
-            OutputDelivery delivery,
-            String identity,
-            String predictedGate,
-            PutObjectResponse response) {
+            OutputDelivery delivery, String identity, String predictedGate, String responseETag) {
         if (delivery.policyId() == null) {
             return;
         }
-        String actualGate = S3Identities.gate(response.eTag(), null, null);
+        String actualGate = S3Identities.gate(responseETag, null, null);
         if (!actualGate.equals(predictedGate)) {
             log.debug(
                     "PUT ETag for {} differs from content MD5 (encrypted bucket?); re-recording",
@@ -239,17 +223,17 @@ public class S3OutputSink implements PolicyOutputSink {
         }
     }
 
-    private static boolean exists(S3Client client, String bucket, String key) {
+    private static boolean exists(MiniS3Client client, String bucket, String key) {
         try {
-            client.headObject(HeadObjectRequest.builder().bucket(bucket).key(key).build());
+            client.headObject(bucket, key);
             return true;
-        } catch (NoSuchKeyException e) {
-            return false;
         } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
+            if (e.isNotFound()) {
                 return false;
             }
             throw e;
+        } catch (IOException e) {
+            throw new S3Exception(-1, "IOError", e.getMessage());
         }
     }
 
@@ -280,13 +264,17 @@ public class S3OutputSink implements PolicyOutputSink {
      * the correct outcome - silently storing a deletable object while an operator believes it is
      * locked would be worse than failing.
      */
-    private static void applyObjectLock(PutObjectRequest.Builder put, S3Config config) {
+    private static MiniS3Client.PutOptions putOptions(S3Config config, boolean conditionalPuts) {
+        String ifNoneMatch = conditionalPuts ? "*" : null;
         if (config.objectLockMode() == null || config.retentionDays() == null) {
-            return;
+            return new MiniS3Client.PutOptions(null, java.util.Map.of(), ifNoneMatch, null, null);
         }
-        put.objectLockMode(ObjectLockMode.fromValue(config.objectLockMode()))
-                .objectLockRetainUntilDate(
-                        java.time.Instant.now()
-                                .plus(config.retentionDays(), java.time.temporal.ChronoUnit.DAYS));
+        return new MiniS3Client.PutOptions(
+                null,
+                java.util.Map.of(),
+                ifNoneMatch,
+                config.objectLockMode(),
+                java.time.Instant.now()
+                        .plus(config.retentionDays(), java.time.temporal.ChronoUnit.DAYS));
     }
 }

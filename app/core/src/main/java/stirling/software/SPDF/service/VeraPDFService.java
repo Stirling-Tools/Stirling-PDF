@@ -11,6 +11,7 @@ import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.stereotype.Service;
 import org.verapdf.core.EncryptedPdfException;
 import org.verapdf.core.ModelParsingException;
@@ -33,12 +34,36 @@ import stirling.software.common.util.XmpUtils;
 
 @Service
 @Slf4j
+// String form: the condition must be evaluable without loading this class (its veraPDF
+// types are absent in images built with INCLUDE_VERAPDF=false).
+@ConditionalOnClass(name = "org.verapdf.gf.foundry.VeraGreenfieldFoundryProvider")
 public class VeraPDFService {
 
     private static final COSName XML = COSName.getPDFName("XML");
     private static final String NOT_PDFA_STANDARD_ID = "not-pdfa";
     private static final String NOT_PDFA_STANDARD_NAME =
             "Not PDF/A (no PDF/A identification metadata)";
+
+    // Own unchecked translations of the veraPDF exception types, so callers never reference
+    // vera classes in signatures or catch clauses: this class must stay linkable (and its
+    // controllers loadable) when the veraPDF jars are pruned from an image.
+    public static class ValidationFailedException extends RuntimeException {
+        public ValidationFailedException(Throwable cause) {
+            super(cause.getMessage(), cause);
+        }
+    }
+
+    public static class ModelParseFailedException extends RuntimeException {
+        public ModelParseFailedException(Throwable cause) {
+            super(cause.getMessage(), cause);
+        }
+    }
+
+    public static class EncryptedDocumentException extends RuntimeException {
+        public EncryptedDocumentException(Throwable cause) {
+            super(cause.getMessage(), cause);
+        }
+    }
 
     private static PDFVerificationResult convertToVerificationResult(
             ValidationResult result, PDFAFlavour declaredFlavour, PDFAFlavour validationFlavour) {
@@ -196,7 +221,19 @@ public class VeraPDFService {
         }
     }
 
-    public List<PDFVerificationResult> validatePDF(InputStream pdfStream)
+    public List<PDFVerificationResult> validatePDF(InputStream pdfStream) throws IOException {
+        try {
+            return validateWithVeraPDF(pdfStream);
+        } catch (ValidationException e) {
+            throw new ValidationFailedException(e);
+        } catch (ModelParsingException e) {
+            throw new ModelParseFailedException(e);
+        } catch (EncryptedPdfException e) {
+            throw new EncryptedDocumentException(e);
+        }
+    }
+
+    private List<PDFVerificationResult> validateWithVeraPDF(InputStream pdfStream)
             throws IOException, ValidationException, ModelParsingException, EncryptedPdfException {
 
         byte[] pdfBytes = pdfStream.readAllBytes();

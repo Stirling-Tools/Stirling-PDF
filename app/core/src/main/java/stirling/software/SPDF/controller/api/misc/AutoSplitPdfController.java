@@ -29,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.google.zxing.*;
 import com.google.zxing.common.GlobalHistogramBinarizer;
 import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 
 import io.github.pixee.security.Filenames;
 import io.swagger.v3.oas.annotations.Operation;
@@ -146,7 +147,9 @@ public class AutoSplitPdfController {
      */
     private static String tryDecodeQR(int[] pixels, int width, int height) {
         RGBLuminanceSource source = new RGBLuminanceSource(width, height, pixels);
-        MultiFormatReader reader = new MultiFormatReader();
+        // QR-only by design (DECODE_HINTS restricts POSSIBLE_FORMATS); QRCodeReader
+        // avoids pulling ZXing's other format readers into the image.
+        QRCodeReader reader = new QRCodeReader();
 
         // Strategy 1: HybridBinarizer — good for variable brightness (digital PDFs)
         try {
@@ -154,8 +157,8 @@ public class AutoSplitPdfController {
             Result result = reader.decode(bitmap, DECODE_HINTS);
             log.debug("QR detected via HybridBinarizer: '{}'", result.getText());
             return result.getText();
-        } catch (NotFoundException e) {
-            // continue
+        } catch (NotFoundException | ChecksumException | FormatException e) {
+            // MultiFormatReader folded these into NotFoundException; fall through likewise.
         }
 
         // Strategy 2: GlobalHistogramBinarizer — better for scanned/noisy images
@@ -164,7 +167,7 @@ public class AutoSplitPdfController {
             Result result = reader.decode(bitmap, DECODE_HINTS);
             log.debug("QR detected via GlobalHistogramBinarizer: '{}'", result.getText());
             return result.getText();
-        } catch (NotFoundException e) {
+        } catch (NotFoundException | ChecksumException | FormatException e) {
             return null;
         }
     }

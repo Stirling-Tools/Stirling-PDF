@@ -1,20 +1,18 @@
 package stirling.software.SPDF.controller.api.converters;
 
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.URLConnection;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import org.apache.commons.io.FileUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.rendering.ImageType;
@@ -41,26 +39,29 @@ import stirling.software.SPDF.model.api.converters.ConvertToPdfRequest;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.ConvertApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ApplicationContextProvider;
 import stirling.software.common.util.CbrUtils;
 import stirling.software.common.util.CbzUtils;
-import stirling.software.common.util.CheckProgramInstall;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfToCbrUtils;
 import stirling.software.common.util.PdfToCbzUtils;
 import stirling.software.common.util.PdfUtils;
-import stirling.software.common.util.ProcessExecutor;
-import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.jpdfium.PdfDocument;
+import stirling.software.jpdfium.PdfImageConverter;
+import stirling.software.jpdfium.model.ColorType;
+import stirling.software.jpdfium.model.ImageFormat;
 
 @ConvertApi
 @Slf4j
@@ -111,154 +112,141 @@ public class ConvertImgPDFController {
                         : requestedDpi;
         String pageNumbers = request.getPageNumbers();
         boolean includeAnnotations = Boolean.TRUE.equals(request.getIncludeAnnotations());
-        Path tempFile = null;
-        Path tempOutputDir = null;
-        Path tempPdfPath = null;
         byte[] result = null;
         String[] pageOrderArr =
                 (pageNumbers != null && !pageNumbers.trim().isEmpty())
                         ? pageNumbers.split(",")
                         : new String[] {"all"};
         ;
-        try {
-            // Load the input PDF
-            byte[] newPdfBytes = rearrangePdfPages(file, pageOrderArr);
+        // Load the input PDF
+        byte[] newPdfBytes = rearrangePdfPages(file, pageOrderArr);
 
-            ImageType colorTypeResult = ImageType.RGB;
-            if ("greyscale".equals(colorType) || "grayscale".equals(colorType)) {
-                colorTypeResult = ImageType.GRAY;
-            } else if ("blackwhite".equals(colorType)) {
-                colorTypeResult = ImageType.BINARY;
-            }
-            // returns bytes for image
-            boolean singleImage = "single".equals(singleOrMultiple);
-            String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
-
-            result =
-                    PdfUtils.convertFromPdf(
-                            pdfDocumentFactory,
-                            newPdfBytes,
-                            "webp".equalsIgnoreCase(imageFormat)
-                                    ? "png"
-                                    : imageFormat.toUpperCase(Locale.ROOT),
-                            colorTypeResult,
-                            singleImage,
-                            dpi,
-                            filename,
-                            includeAnnotations);
-            if (result == null || result.length == 0) {
-                log.error("resultant bytes for {} is null, error converting ", filename);
-            }
-            if ("webp".equalsIgnoreCase(imageFormat) && !CheckProgramInstall.isPythonAvailable()) {
-                throw ExceptionUtils.createPythonRequiredForWebpException();
-            } else if ("webp".equalsIgnoreCase(imageFormat)
-                    && CheckProgramInstall.isPythonAvailable()) {
-                // Write the output stream to a temp file
-                tempFile = Files.createTempFile("temp_png", ".png");
-                try (FileOutputStream fos = new FileOutputStream(tempFile.toFile())) {
-                    fos.write(result);
-                    fos.flush();
-                }
-
-                String pythonVersion = CheckProgramInstall.getAvailablePythonCommand();
-                Path pngToWebpScript = GeneralUtils.extractScript("png_to_webp.py");
-
-                List<String> command = new ArrayList<>();
-                command.add(pythonVersion);
-                command.add(
-                        pngToWebpScript
-                                .toAbsolutePath()
-                                .toString()); // Python script to handle the conversion
-
-                // Create a temporary directory for the output WebP files
-                tempOutputDir = Files.createTempDirectory("webp_output");
-                if (singleImage) {
-                    // Run the Python script to convert PNG to WebP
-                    command.add(tempFile.toString());
-                    command.add(tempOutputDir.toString());
-                    command.add("--single");
-                } else {
-                    // Save the uploaded PDF to a temporary file
-                    tempPdfPath = Files.createTempFile("temp_pdf", ".pdf");
-                    file.transferTo(tempPdfPath.toFile());
-                    // Run the Python script to convert PDF to WebP
-                    command.add(tempPdfPath.toString());
-                    command.add(tempOutputDir.toString());
-                }
-                command.add("--dpi");
-                command.add(String.valueOf(dpi));
-                ProcessExecutorResult resultProcess =
-                        ProcessExecutor.getInstance(ProcessExecutor.Processes.PYTHON_OPENCV)
-                                .runCommandWithOutputHandling(command);
-
-                // Find all WebP files in the output directory
-                List<Path> webpFiles;
-                try (Stream<Path> walkStream = Files.walk(tempOutputDir)) {
-                    webpFiles =
-                            walkStream.filter(path -> path.toString().endsWith(".webp")).toList();
-                }
-
-                if (webpFiles.isEmpty()) {
-                    log.error("No WebP files were created in: {}", tempOutputDir.toString());
-                    throw new IOException(
-                            "No WebP files were created. " + resultProcess.getMessages());
-                }
-
-                if (webpFiles.size() == 1) {
-                    Path webpFilePath = webpFiles.getFirst();
-                    byte[] webpBytes = Files.readAllBytes(webpFilePath);
-                    Files.deleteIfExists(tempFile);
-                    tempFile = null;
-                    FileUtils.deleteDirectory(tempOutputDir.toFile());
-                    tempOutputDir = null;
-                    String docName = filename + "." + imageFormat;
-                    MediaType mediaType = MediaType.parseMediaType(getMediaType(imageFormat));
-                    return WebResponseUtils.bytesToWebResponse(webpBytes, docName, mediaType);
-                } else {
-                    ByteArrayOutputStream zipBAOS = new ByteArrayOutputStream();
-                    try (ZipOutputStream zos = new ZipOutputStream(zipBAOS)) {
-                        for (Path webpFile : webpFiles) {
-                            zos.putNextEntry(new ZipEntry(webpFile.getFileName().toString()));
-                            Files.copy(webpFile, zos);
-                            zos.closeEntry();
-                        }
-                    }
-                    Files.deleteIfExists(tempFile);
-                    tempFile = null;
-                    FileUtils.deleteDirectory(tempOutputDir.toFile());
-                    tempOutputDir = null;
-                    String zipFilename = filename + ".zip";
-                    return WebResponseUtils.bytesToWebResponse(
-                            zipBAOS.toByteArray(), zipFilename, MediaType.APPLICATION_OCTET_STREAM);
-                }
-            }
-
-            if (singleImage) {
-                String docName = filename + "." + imageFormat;
-                MediaType mediaType = MediaType.parseMediaType(getMediaType(imageFormat));
-                return WebResponseUtils.bytesToWebResponse(result, docName, mediaType);
-            } else {
-                String zipFilename = filename + ".zip";
-                return WebResponseUtils.bytesToWebResponse(
-                        result, zipFilename, MediaType.APPLICATION_OCTET_STREAM);
-            }
-
-        } finally {
-            try {
-                // Clean up temporary files
-                if (tempFile != null) {
-                    Files.deleteIfExists(tempFile);
-                }
-                if (tempPdfPath != null) {
-                    Files.deleteIfExists(tempPdfPath);
-                }
-                if (tempOutputDir != null) {
-                    FileUtils.deleteDirectory(tempOutputDir.toFile());
-                }
-            } catch (Exception e) {
-                log.error("Error cleaning up temporary files", e);
-            }
+        ImageType colorTypeResult = ImageType.RGB;
+        if ("greyscale".equals(colorType) || "grayscale".equals(colorType)) {
+            colorTypeResult = ImageType.GRAY;
+        } else if ("blackwhite".equals(colorType)) {
+            colorTypeResult = ImageType.BINARY;
         }
+        // returns bytes for image
+        boolean singleImage = "single".equals(singleOrMultiple);
+        String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
+
+        if ("webp".equalsIgnoreCase(imageFormat)) {
+            return convertPdfToWebp(newPdfBytes, colorTypeResult, singleImage, dpi, filename);
+        }
+
+        result =
+                PdfUtils.convertFromPdf(
+                        pdfDocumentFactory,
+                        newPdfBytes,
+                        imageFormat.toUpperCase(Locale.ROOT),
+                        colorTypeResult,
+                        singleImage,
+                        dpi,
+                        filename,
+                        includeAnnotations);
+        if (result == null || result.length == 0) {
+            log.error("resultant bytes for {} is null, error converting ", filename);
+        }
+
+        if (singleImage) {
+            String docName = filename + "." + imageFormat;
+            MediaType mediaType = MediaType.parseMediaType(getMediaType(imageFormat));
+            return WebResponseUtils.bytesToWebResponse(result, docName, mediaType);
+        } else {
+            String zipFilename = filename + ".zip";
+            return WebResponseUtils.bytesToWebResponse(
+                    result, zipFilename, MediaType.APPLICATION_OCTET_STREAM);
+        }
+    }
+
+    private ResponseEntity<?> convertPdfToWebp(
+            byte[] pdfBytes, ImageType colorType, boolean singleImage, int dpi, String filename)
+            throws Exception {
+        int maxSafeDpi = 500;
+        ApplicationProperties properties =
+                ApplicationContextProvider.getBean(ApplicationProperties.class);
+        if (properties != null && properties.getSystem() != null) {
+            maxSafeDpi = properties.getSystem().getMaxDPI();
+        }
+        if (dpi > maxSafeDpi) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.dpiExceedsLimit",
+                    "DPI value {0} exceeds maximum safe limit of {1}. High DPI values can cause"
+                            + " memory issues and crashes. Please use a lower DPI value.",
+                    dpi,
+                    maxSafeDpi);
+        }
+        if (!PdfImageConverter.canWrite(ImageFormat.WEBP)) {
+            throw new IllegalStateException(
+                    "WebP encoding is not available on this platform (requires the"
+                            + " JPDFium libvips codec, bundled for Linux only)");
+        }
+        ColorType jpdfiumColorType =
+                switch (colorType) {
+                    case GRAY -> ColorType.GRAY;
+                    case BINARY -> ColorType.BINARY;
+                    default -> ColorType.RGB;
+                };
+        try (PdfDocument document = PdfDocument.open(pdfBytes)) {
+            if (singleImage) {
+                byte[] webpBytes = renderWebpPage(document, 0, dpi, jpdfiumColorType);
+                String docName = filename + ".webp";
+                return WebResponseUtils.bytesToWebResponse(
+                        webpBytes, docName, MediaType.parseMediaType(getMediaType("webp")));
+            }
+            ByteArrayOutputStream zipBAOS = new ByteArrayOutputStream();
+            try (ZipOutputStream zos = new ZipOutputStream(zipBAOS)) {
+                for (int page = 0; page < document.pageCount(); page++) {
+                    zos.putNextEntry(new ZipEntry("temp_page_" + page + ".webp"));
+                    zos.write(renderWebpPage(document, page, dpi, jpdfiumColorType));
+                    zos.closeEntry();
+                }
+            }
+            return WebResponseUtils.bytesToWebResponse(
+                    zipBAOS.toByteArray(), filename + ".zip", MediaType.APPLICATION_OCTET_STREAM);
+        }
+    }
+
+    private byte[] renderWebpPage(PdfDocument document, int page, int dpi, ColorType colorType)
+            throws IOException {
+        BufferedImage image = PdfImageConverter.pageToImage(document, page, dpi);
+        if (colorType == ColorType.GRAY) {
+            image = convertImageType(image, BufferedImage.TYPE_BYTE_GRAY);
+        } else if (colorType == ColorType.BINARY) {
+            image = convertImageType(image, BufferedImage.TYPE_BYTE_BINARY);
+        }
+        // WebP frames are limited to 16383px per side; the old Python path
+        // downscaled oversized renders the same way.
+        int maxSide = Math.max(image.getWidth(), image.getHeight());
+        if (maxSide > 16383) {
+            double scale = 16383.0 / maxSide;
+            int width = Math.max(1, (int) (image.getWidth() * scale));
+            int height = Math.max(1, (int) (image.getHeight() * scale));
+            BufferedImage scaled = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics = scaled.createGraphics();
+            try {
+                graphics.setRenderingHint(
+                        RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                graphics.drawImage(image, 0, 0, width, height, null);
+            } finally {
+                graphics.dispose();
+            }
+            image = scaled;
+        }
+        return PdfImageConverter.imageToBytes(image, ImageFormat.WEBP, 90);
+    }
+
+    private BufferedImage convertImageType(BufferedImage image, int type) {
+        BufferedImage converted = new BufferedImage(image.getWidth(), image.getHeight(), type);
+        Graphics2D graphics = converted.createGraphics();
+        try {
+            graphics.drawImage(image, 0, 0, null);
+        } finally {
+            graphics.dispose();
+        }
+        return converted;
     }
 
     @AutoJobPostMapping(

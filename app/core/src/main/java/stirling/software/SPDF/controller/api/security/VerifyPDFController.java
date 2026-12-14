@@ -4,13 +4,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.multipart.MultipartFile;
-import org.verapdf.core.EncryptedPdfException;
-import org.verapdf.core.ModelParsingException;
-import org.verapdf.core.ValidationException;
+import org.springframework.web.server.ResponseStatusException;
 
 import io.swagger.v3.oas.annotations.Operation;
 
@@ -32,7 +32,7 @@ import stirling.software.common.util.ExceptionUtils;
 @Slf4j
 public class VerifyPDFController {
 
-    private final VeraPDFService veraPDFService;
+    private final ObjectProvider<VeraPDFService> veraPDFServiceProvider;
 
     @ToolIO(produces = ToolFormat.JSON)
     @Operation(
@@ -55,6 +55,13 @@ public class VerifyPDFController {
                     "error.pdfRequired", "PDF file is required", null);
         }
 
+        VeraPDFService veraPDFService = veraPDFServiceProvider.getIfAvailable();
+        if (veraPDFService == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_IMPLEMENTED,
+                    "PDF validation (veraPDF) is not included in this build");
+        }
+
         try {
             log.info("Detecting and verifying standards in PDF '{}'", file.getOriginalFilename());
 
@@ -70,15 +77,15 @@ public class VerifyPDFController {
 
             return ResponseEntity.ok(results);
 
-        } catch (ValidationException e) {
+        } catch (VeraPDFService.ValidationFailedException e) {
             log.error("Validation exception for file: {}", file.getOriginalFilename(), e);
             throw ExceptionUtils.createRuntimeException(
                     "error.validationFailed", "PDF validation failed: {0}", e, e.getMessage());
-        } catch (ModelParsingException e) {
+        } catch (VeraPDFService.ModelParseFailedException e) {
             log.error("Model parsing exception for file: {}", file.getOriginalFilename(), e);
             throw ExceptionUtils.createRuntimeException(
                     "error.modelParsingFailed", "PDF model parsing failed: {0}", e, e.getMessage());
-        } catch (EncryptedPdfException e) {
+        } catch (VeraPDFService.EncryptedDocumentException e) {
             log.error("Encrypted PDF exception for file: {}", file.getOriginalFilename(), e);
             throw ExceptionUtils.createRuntimeException(
                     "error.encryptedPdf",

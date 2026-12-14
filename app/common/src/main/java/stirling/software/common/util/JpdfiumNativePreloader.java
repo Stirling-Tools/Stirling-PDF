@@ -8,6 +8,9 @@ import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.jpdfium.PdfImageConverter;
+import stirling.software.jpdfium.model.ImageFormat;
+
 @Slf4j
 public final class JpdfiumNativePreloader {
 
@@ -33,6 +36,27 @@ public final class JpdfiumNativePreloader {
                     "Preloaded {} JPDFium natives from {}",
                     libraries.size(),
                     libraries.get(0).getParent());
+        }
+    }
+
+    /**
+     * Resolves JPDFium's image codecs (the libvips WebP encoder) once, here on the startup thread.
+     * JPDFium loads them through {@code ServiceLoader} on first use and caches the result —
+     * including a miss — for the life of the process. Request threads carry a context classloader
+     * that cannot see the application jars, so a first touch there caches "no codec" permanently
+     * and WebP conversion stays unavailable. Must run before any other JPDFium codec access; called
+     * from {@code SPDFApplication.main} alongside {@link #preloadBundledNatives()}.
+     */
+    public static void initialiseImageCodecs() {
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(JpdfiumNativePreloader.class.getClassLoader());
+        try {
+            boolean webpAvailable = PdfImageConverter.canWrite(ImageFormat.WEBP);
+            log.info("JPDFium libvips WebP encode available at startup: {}", webpAvailable);
+        } catch (Throwable e) {
+            log.debug("JPDFium image codec initialisation skipped: {}", e.getMessage());
+        } finally {
+            Thread.currentThread().setContextClassLoader(previous);
         }
     }
 

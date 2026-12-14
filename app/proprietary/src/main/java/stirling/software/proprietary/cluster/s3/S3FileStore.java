@@ -8,26 +8,12 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.FileStore;
 import stirling.software.common.util.ExceptionUtils;
-
-import software.amazon.awssdk.core.ResponseInputStream;
-import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
  * S3-backed {@link FileStore} for transient job-result files. Objects are namespaced under a
@@ -40,16 +26,16 @@ public class S3FileStore implements FileStore, AutoCloseable {
     public static final String DEFAULT_KEY_PREFIX = "transient/";
     static final String OWNER_METADATA_KEY = "owner";
 
-    private final S3Client s3Client;
+    private final MiniS3Client s3Client;
     private final String bucket;
     private final String keyPrefix;
     private final boolean ownsClient;
 
-    public S3FileStore(S3Client s3Client, String bucket) {
+    public S3FileStore(MiniS3Client s3Client, String bucket) {
         this(s3Client, bucket, DEFAULT_KEY_PREFIX, true);
     }
 
-    public S3FileStore(S3Client s3Client, String bucket, String keyPrefix) {
+    public S3FileStore(MiniS3Client s3Client, String bucket, String keyPrefix) {
         this(s3Client, bucket, keyPrefix, true);
     }
 
@@ -57,7 +43,7 @@ public class S3FileStore implements FileStore, AutoCloseable {
      * @param ownsClient when true, {@link #close()} will close the supplied client. Set to false in
      *     tests that share the client with another consumer.
      */
-    public S3FileStore(S3Client s3Client, String bucket, String keyPrefix, boolean ownsClient) {
+    public S3FileStore(MiniS3Client s3Client, String bucket, String keyPrefix, boolean ownsClient) {
         if (bucket == null || bucket.isBlank()) {
             throw new IllegalArgumentException("S3 bucket must be configured");
         }
@@ -79,14 +65,17 @@ public class S3FileStore implements FileStore, AutoCloseable {
                 Files.copy(src, tempFile, StandardCopyOption.REPLACE_EXISTING);
             }
             size = Files.size(tempFile);
-            PutObjectRequest.Builder builder =
-                    PutObjectRequest.builder().bucket(bucket).key(resolveKey(fileId));
-            if (owner != null && !owner.isBlank()) {
-                builder.metadata(Map.of(OWNER_METADATA_KEY, owner));
-            }
+            Map<String, String> metadata =
+                    owner != null && !owner.isBlank()
+                            ? Map.of(OWNER_METADATA_KEY, owner)
+                            : Map.of();
             try {
-                s3Client.putObject(builder.build(), RequestBody.fromFile(tempFile));
-            } catch (SdkException e) {
+                s3Client.putObjectFile(
+                        bucket,
+                        resolveKey(fileId),
+                        tempFile,
+                        new MiniS3Client.PutOptions(null, metadata, null, null, null));
+            } catch (S3Exception e) {
                 throw new IOException("Failed to upload object to S3", e);
             }
         } finally {
@@ -102,14 +91,13 @@ public class S3FileStore implements FileStore, AutoCloseable {
     @Override
     public InputStream retrieve(String fileId) throws IOException {
         validateFileId(fileId);
-        GetObjectRequest request =
-                GetObjectRequest.builder().bucket(bucket).key(resolveKey(fileId)).build();
         try {
-            ResponseInputStream<GetObjectResponse> stream = s3Client.getObject(request);
-            return new BufferedInputStream(stream);
-        } catch (NoSuchKeyException e) {
-            throw ExceptionUtils.createFileNotFoundException(fileId, e);
-        } catch (SdkException e) {
+            return new BufferedInputStream(
+                    s3Client.getObject(bucket, resolveKey(fileId), null).body());
+        } catch (S3Exception e) {
+            if (e.isNotFound()) {
+                throw ExceptionUtils.createFileNotFoundException(fileId, e);
+            }
             throw new IOException("Failed to load object from S3", e);
         }
     }
@@ -117,13 +105,12 @@ public class S3FileStore implements FileStore, AutoCloseable {
     @Override
     public byte[] retrieveBytes(String fileId) throws IOException {
         validateFileId(fileId);
-        GetObjectRequest request =
-                GetObjectRequest.builder().bucket(bucket).key(resolveKey(fileId)).build();
-        try (ResponseInputStream<GetObjectResponse> stream = s3Client.getObject(request)) {
+        try (InputStream stream = s3Client.getObject(bucket, resolveKey(fileId), null).body()) {
             return stream.readAllBytes();
-        } catch (NoSuchKeyException e) {
-            throw ExceptionUtils.createFileNotFoundException(fileId, e);
-        } catch (SdkException e) {
+        } catch (S3Exception e) {
+            if (e.isNotFound()) {
+                throw ExceptionUtils.createFileNotFoundException(fileId, e);
+            }
             throw new IOException("Failed to load object from S3", e);
         }
     }
@@ -131,19 +118,13 @@ public class S3FileStore implements FileStore, AutoCloseable {
     @Override
     public long size(String fileId) throws IOException {
         validateFileId(fileId);
-        HeadObjectRequest request =
-                HeadObjectRequest.builder().bucket(bucket).key(resolveKey(fileId)).build();
         try {
-            HeadObjectResponse response = s3Client.headObject(request);
-            return Optional.ofNullable(response.contentLength()).orElse(0L);
-        } catch (NoSuchKeyException e) {
-            throw ExceptionUtils.createFileNotFoundException(fileId, e);
+            long length = s3Client.headObject(bucket, resolveKey(fileId)).contentLength();
+            return length < 0 ? 0L : length;
         } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
+            if (e.isNotFound()) {
                 throw ExceptionUtils.createFileNotFoundException(fileId, e);
             }
-            throw new IOException("Failed to head object in S3", e);
-        } catch (SdkException e) {
             throw new IOException("Failed to head object in S3", e);
         }
     }
@@ -157,10 +138,9 @@ public class S3FileStore implements FileStore, AutoCloseable {
             return false;
         }
         try {
-            s3Client.deleteObject(
-                    DeleteObjectRequest.builder().bucket(bucket).key(resolveKey(fileId)).build());
+            s3Client.deleteObject(bucket, resolveKey(fileId));
             return true;
-        } catch (SdkException e) {
+        } catch (S3Exception | IOException e) {
             log.error("Error deleting file with ID: {}", fileId, e);
             return false;
         }
@@ -173,20 +153,16 @@ public class S3FileStore implements FileStore, AutoCloseable {
         } catch (IllegalArgumentException e) {
             return false;
         }
-        HeadObjectRequest request =
-                HeadObjectRequest.builder().bucket(bucket).key(resolveKey(fileId)).build();
         try {
-            s3Client.headObject(request);
+            s3Client.headObject(bucket, resolveKey(fileId));
             return true;
-        } catch (NoSuchKeyException e) {
-            return false;
         } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
+            if (e.isNotFound()) {
                 return false;
             }
             log.warn("Error checking existence for file ID: {}", fileId, e);
             return false;
-        } catch (SdkException e) {
+        } catch (IOException e) {
             log.warn("Error checking existence for file ID: {}", fileId, e);
             return false;
         }
@@ -199,25 +175,21 @@ public class S3FileStore implements FileStore, AutoCloseable {
         } catch (IllegalArgumentException e) {
             return null;
         }
-        HeadObjectRequest request =
-                HeadObjectRequest.builder().bucket(bucket).key(resolveKey(fileId)).build();
         try {
-            HeadObjectResponse response = s3Client.headObject(request);
             Map<String, String> metadata =
-                    Optional.ofNullable(response.metadata()).orElse(Collections.emptyMap());
+                    s3Client.headObject(bucket, resolveKey(fileId)).metadata();
+            if (metadata == null) {
+                metadata = Collections.emptyMap();
+            }
             String owner = metadata.get(OWNER_METADATA_KEY);
             if (owner != null && !owner.isBlank()) {
                 return owner;
             }
             return null;
-        } catch (NoSuchKeyException e) {
-            return null;
         } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
+            if (e.isNotFound()) {
                 return null;
             }
-            throw new IOException("Failed to read owner metadata from S3", e);
-        } catch (SdkException e) {
             throw new IOException("Failed to read owner metadata from S3", e);
         }
     }

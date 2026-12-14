@@ -210,20 +210,6 @@
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         },
         {
-            "moduleName": "com.github.jai-imageio:jai-imageio-core",
-            "moduleUrl": "https://github.com/jai-imageio/jai-imageio-core",
-            "moduleVersion": "1.4.0",
-            "moduleLicense": "BSD 3-clause License w/nuclear disclaimer",
-            "moduleLicenseUrl": "LICENSE.txt"
-        },
-        {
-            "moduleName": "com.github.jai-imageio:jai-imageio-jpeg2000",
-            "moduleUrl": "https://github.com/jai-imageio/jai-imageio-jpeg2000",
-            "moduleVersion": "1.4.0",
-            "moduleLicense": "BSD 3-clause License w/nuclear disclaimer AND JJ2000",
-            "moduleLicenseUrl": "LICENSE-Sun.txt"
-        },
-        {
             "moduleName": "com.github.junrar:junrar",
             "moduleUrl": "https://github.com/junrar/junrar",
             "moduleVersion": "8.0.0",
@@ -273,13 +259,6 @@
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         },
         {
-            "moduleName": "com.google.crypto.tink:tink",
-            "moduleUrl": "http://github.com/tink-crypto/tink-java",
-            "moduleVersion": "1.23.0",
-            "moduleLicense": "Apache License, Version 2.0",
-            "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
             "moduleName": "com.google.errorprone:error_prone_annotations",
             "moduleUrl": "https://errorprone.info/error_prone_annotations",
             "moduleVersion": "2.50.0",
@@ -312,20 +291,6 @@
             "moduleVersion": "3.1",
             "moduleLicense": "Apache License, Version 2.0",
             "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "com.google.protobuf:protobuf-java",
-            "moduleUrl": "https://developers.google.com/protocol-buffers/",
-            "moduleVersion": "4.36.2",
-            "moduleLicense": "BSD-3-Clause",
-            "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
-        },
-        {
-            "moduleName": "com.google.re2j:re2j",
-            "moduleUrl": "http://github.com/google/re2j",
-            "moduleVersion": "1.2",
-            "moduleLicense": "Go License",
-            "moduleLicenseUrl": "https://golang.org/LICENSE"
         },
         {
             "moduleName": "com.google.zxing:core",
@@ -377,27 +342,6 @@
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
         },
         {
-            "moduleName": "com.hubspot.immutables:immutables-exceptions",
-            "moduleUrl": "https://github.com/HubSpot/hubspot-immutables/tree/58628096ac99b286fe4f8bfe12aa3cff0f0589d3",
-            "moduleVersion": "1.9",
-            "moduleLicense": "The Apache License, Version 2.0",
-            "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "com.hubspot.jinjava:jinjava",
-            "moduleUrl": "https://github.com/HubSpot/jinjava",
-            "moduleVersion": "2.8.5",
-            "moduleLicense": "The Apache License, Version 2.0",
-            "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "com.hubspot:algebra",
-            "moduleUrl": "https://github.com/HubSpot/algebra/tree/5d42983fd3a26539df9ba2cbeac32a1bddce0494",
-            "moduleVersion": "1.5",
-            "moduleLicense": "The Apache License, Version 2.0",
-            "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
             "moduleName": "com.nimbusds:content-type",
             "moduleUrl": "https://connect2id.com",
             "moduleVersion": "2.3",
@@ -438,13 +382,6 @@
             "moduleVersion": "1.6.1",
             "moduleLicense": "The Apache License, Version 2.0",
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "com.posthog.java:posthog",
-            "moduleUrl": "http://github.com/PostHog/posthog-java",
-            "moduleVersion": "1.2.0",
-            "moduleLicense": "MIT License",
-            "moduleLicenseUrl": "http://www.opensource.org/licenses/mit-license.php"
         },
         {
             "moduleName": "com.sanctionco.jmail:jmail",
@@ -587,12 +524,6 @@
             "moduleLicenseUrl": "https://github.com/haraldk/TwelveMonkeys#license"
         },
         {
-            "moduleName": "com.twelvemonkeys.imageio:imageio-bmp",
-            "moduleVersion": "3.15.3",
-            "moduleLicense": "The BSD License",
-            "moduleLicenseUrl": "https://github.com/haraldk/TwelveMonkeys#license"
-        },
-        {
             "moduleName": "com.twelvemonkeys.imageio:imageio-core",
             "moduleVersion": "3.15.2",
             "moduleLicense": "The BSD License",
@@ -600,12 +531,6 @@
         },
         {
             "moduleName": "com.twelvemonkeys.imageio:imageio-core",
-            "moduleVersion": "3.15.3",
-            "moduleLicense": "The BSD License",
-            "moduleLicenseUrl": "https://github.com/haraldk/TwelveMonkeys#license"
-        },
-        {
-            "moduleName": "com.twelvemonkeys.imageio:imageio-jpeg",
             "moduleVersion": "3.15.3",
             "moduleLicense": "The BSD License",
             "moduleLicenseUrl": "https://github.com/haraldk/TwelveMonkeys#license"
@@ -853,13 +778,6 @@
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
         },
         {
-            "moduleName": "io.netty:netty-codec-protobuf",
-            "moduleUrl": "https://netty.io/",
-            "moduleVersion": "4.2.19.Final",
-            "moduleLicense": "Apache License, Version 2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
-        },
-        {
             "moduleName": "io.netty:netty-common",
             "moduleUrl": "https://netty.io/",
             "moduleVersion": "4.2.19.Final",
@@ -923,12 +841,6 @@
         },
         {
             "moduleName": "io.prometheus:prometheus-metrics-core",
-            "moduleVersion": "1.7.0",
-            "moduleLicense": "The Apache Software License, Version 2.0",
-            "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "io.prometheus:prometheus-metrics-exposition-formats",
             "moduleVersion": "1.7.0",
             "moduleLicense": "The Apache Software License, Version 2.0",
             "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
@@ -1050,20 +962,6 @@
             "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
         },
         {
-            "moduleName": "jakarta.websocket:jakarta.websocket-api",
-            "moduleUrl": "https://repo1.maven.org/maven2/jakarta/websocket/jakarta.websocket-api/2.2.0/jakarta.websocket-api-2.2.0-sources.jar",
-            "moduleVersion": "2.2.0",
-            "moduleLicense": "Eclipse Public License v. 2.0",
-            "moduleLicenseUrl": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt"
-        },
-        {
-            "moduleName": "jakarta.websocket:jakarta.websocket-client-api",
-            "moduleUrl": "https://repo1.maven.org/maven2/jakarta/websocket/jakarta.websocket-client-api/2.2.0/jakarta.websocket-client-api-2.2.0-sources.jar",
-            "moduleVersion": "2.2.0",
-            "moduleLicense": "Eclipse Public License v. 2.0",
-            "moduleLicenseUrl": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt"
-        },
-        {
             "moduleName": "jakarta.xml.bind:jakarta.xml.bind-api",
             "moduleUrl": "https://www.eclipse.org",
             "moduleVersion": "4.0.5",
@@ -1112,13 +1010,6 @@
             "moduleLicenseUrl": "http://www.opensource.org/licenses/mit-license.php"
         },
         {
-            "moduleName": "net.java.dev.stax-utils:stax-utils",
-            "moduleUrl": "http://java.net/projects/stax-utils/",
-            "moduleVersion": "20070216",
-            "moduleLicense": "BSD",
-            "moduleLicenseUrl": "http://www.opensource.org/licenses/bsd-license.html"
-        },
-        {
             "moduleName": "net.minidev:accessors-smart",
             "moduleUrl": "https://urielch.github.io/",
             "moduleVersion": "2.6.0",
@@ -1131,13 +1022,6 @@
             "moduleVersion": "2.6.0",
             "moduleLicense": "The Apache Software License, Version 2.0",
             "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "net.sf.saxon:Saxon-HE",
-            "moduleUrl": "https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/12.8/Saxon-HE-12.8-sources.jar",
-            "moduleVersion": "12.8",
-            "moduleLicense": "Mozilla Public License Version 2.0",
-            "moduleLicenseUrl": "http://www.mozilla.org/MPL/2.0/"
         },
         {
             "moduleName": "net.shibboleth:shib-networking",
@@ -1197,13 +1081,6 @@
             "moduleVersion": "3.20.0",
             "moduleLicense": "Apache-2.0",
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.apache.commons:commons-math3",
-            "moduleUrl": "http://commons.apache.org/proper/commons-math/",
-            "moduleVersion": "3.6.1",
-            "moduleLicense": "Apache License, Version 2.0",
-            "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
         },
         {
             "moduleName": "org.apache.commons:commons-pool2",
@@ -1602,41 +1479,6 @@
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         },
         {
-            "moduleName": "org.eclipse.jetty.ee11.websocket:jetty-ee11-websocket-jakarta-client",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.ee11.websocket:jetty-ee11-websocket-jakarta-common",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.ee11.websocket:jetty-ee11-websocket-jakarta-server",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.ee11.websocket:jetty-ee11-websocket-jetty-server",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.ee11.websocket:jetty-ee11-websocket-servlet",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
             "moduleName": "org.eclipse.jetty.ee11:jetty-ee11-annotations",
             "moduleUrl": "https://jetty.org/",
             "moduleVersion": "12.1.14",
@@ -1693,55 +1535,6 @@
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         },
         {
-            "moduleName": "org.eclipse.jetty.websocket:jetty-websocket-core-client",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.websocket:jetty-websocket-core-common",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.websocket:jetty-websocket-core-server",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.websocket:jetty-websocket-jetty-api",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.websocket:jetty-websocket-jetty-common",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty.websocket:jetty-websocket-jetty-server",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty:jetty-alpn-client",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
             "moduleName": "org.eclipse.jetty:jetty-alpn-java-server",
             "moduleUrl": "https://jetty.org/",
             "moduleVersion": "12.1.14",
@@ -1757,13 +1550,6 @@
         },
         {
             "moduleName": "org.eclipse.jetty:jetty-annotations",
-            "moduleUrl": "https://jetty.org/",
-            "moduleVersion": "12.1.14",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.eclipse.jetty:jetty-client",
             "moduleUrl": "https://jetty.org/",
             "moduleVersion": "12.1.14",
             "moduleLicense": "Apache-2.0",
@@ -1886,13 +1672,6 @@
             "moduleUrl": "https://hibernate.org/validator",
             "moduleVersion": "9.1.5.Final",
             "moduleLicense": "Apache License, Version 2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
-        },
-        {
-            "moduleName": "org.javassist:javassist",
-            "moduleUrl": "https://www.javassist.org/",
-            "moduleVersion": "3.30.2-GA",
-            "moduleLicense": "Apache License 2.0",
             "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
         },
         {
@@ -2704,20 +2483,6 @@
             "moduleLicenseUrl": "https://opensource.org/licenses/MPL-2.0"
         },
         {
-            "moduleName": "org.verapdf:feature-reporting",
-            "moduleUrl": "https://repo1.maven.org/maven2/org/verapdf/feature-reporting/1.30.2/feature-reporting-1.30.2-sources.jar",
-            "moduleVersion": "1.30.2",
-            "moduleLicense": "Mozilla Public License 2.0 (MPL-2.0)",
-            "moduleLicenseUrl": "https://opensource.org/licenses/MPL-2.0"
-        },
-        {
-            "moduleName": "org.verapdf:metadata-fixer",
-            "moduleUrl": "https://repo1.maven.org/maven2/org/verapdf/metadata-fixer/1.30.2/metadata-fixer-1.30.2-sources.jar",
-            "moduleVersion": "1.30.2",
-            "moduleLicense": "Mozilla Public License 2.0 (MPL-2.0)",
-            "moduleLicenseUrl": "https://opensource.org/licenses/MPL-2.0"
-        },
-        {
             "moduleName": "org.verapdf:parser",
             "moduleUrl": "https://repo1.maven.org/maven2/org/verapdf/parser/1.30.2/parser-1.30.2-sources.jar",
             "moduleVersion": "1.30.2",
@@ -2760,13 +2525,6 @@
             "moduleLicenseUrl": "https://github.com/webjars/webjars-locator-lite/blob/main/LICENSE.md"
         },
         {
-            "moduleName": "org.xmlresolver:xmlresolver",
-            "moduleUrl": "https://github.com/xmlresolver/xmlresolver",
-            "moduleVersion": "5.3.3",
-            "moduleLicense": "Apache License version 2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
-        },
-        {
             "moduleName": "org.yaml:snakeyaml",
             "moduleUrl": "https://bitbucket.org/snakeyaml/snakeyaml",
             "moduleVersion": "2.6",
@@ -2782,12 +2540,6 @@
         },
         {
             "moduleName": "software.amazon.awssdk:annotations",
-            "moduleVersion": "2.55.14",
-            "moduleLicense": "Apache License, Version 2.0",
-            "moduleLicenseUrl": "https://aws.amazon.com/apache2.0"
-        },
-        {
-            "moduleName": "software.amazon.awssdk:apache5-client",
             "moduleVersion": "2.55.14",
             "moduleLicense": "Apache License, Version 2.0",
             "moduleLicenseUrl": "https://aws.amazon.com/apache2.0"
@@ -2909,12 +2661,6 @@
             "moduleLicenseUrl": "https://aws.amazon.com/apache2.0"
         },
         {
-            "moduleName": "software.amazon.awssdk:netty-nio-client",
-            "moduleVersion": "2.55.14",
-            "moduleLicense": "Apache License, Version 2.0",
-            "moduleLicenseUrl": "https://aws.amazon.com/apache2.0"
-        },
-        {
             "moduleName": "software.amazon.awssdk:profiles",
             "moduleUrl": "https://aws.amazon.com/sdkforjava",
             "moduleVersion": "2.55.14",
@@ -3022,13 +2768,6 @@
             "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
         },
         {
-            "moduleName": "xml-apis:xml-apis",
-            "moduleUrl": "http://xml.apache.org/commons/components/external/",
-            "moduleVersion": "1.4.01",
-            "moduleLicense": "The Apache Software License, Version 2.0 AND The SAX License AND The W3C License",
-            "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
             "moduleName": "xml-apis:xml-apis-ext",
             "moduleUrl": "http://xml.apache.org/commons/components/external/",
             "moduleVersion": "1.3.04",
@@ -3036,7 +2775,5 @@
             "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0.txt"
         }
     ],
-    "importedModules": [
-        
-    ]
+    "importedModules": []
 }

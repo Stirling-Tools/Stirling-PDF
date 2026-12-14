@@ -6,14 +6,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.multipart.MultipartFile;
-import org.verapdf.core.EncryptedPdfException;
-import org.verapdf.core.ModelParsingException;
-import org.verapdf.core.ValidationException;
+import org.springframework.web.server.ResponseStatusException;
 
 import io.swagger.v3.oas.annotations.Operation;
 
@@ -50,7 +50,7 @@ public class ValidateComplianceController {
     private static final int MAX_FAILURE_MESSAGE_LENGTH = 120;
     private static final int MAX_DETAIL_LENGTH = 460;
 
-    private final VeraPDFService veraPDFService;
+    private final ObjectProvider<VeraPDFService> veraPDFServiceProvider;
 
     @PostMapping(value = "/validate-compliance", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ToolIO(produces = ToolFormat.PDF)
@@ -70,6 +70,13 @@ public class ValidateComplianceController {
             throw ExceptionUtils.createPdfFileRequiredException();
         }
 
+        VeraPDFService veraPDFService = veraPDFServiceProvider.getIfAvailable();
+        if (veraPDFService == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_IMPLEMENTED,
+                    "PDF validation (veraPDF) is not included in this build");
+        }
+
         String filename = resolveFilename(file.getOriginalFilename());
 
         byte[] bytes;
@@ -78,12 +85,13 @@ public class ValidateComplianceController {
             // Read once: the same bytes feed validation and the pass-through response.
             bytes = file.getBytes();
             results = veraPDFService.validatePDF(new ByteArrayInputStream(bytes));
-        } catch (ValidationException | ModelParsingException e) {
+        } catch (VeraPDFService.ValidationFailedException
+                | VeraPDFService.ModelParseFailedException e) {
             // Typed, not a bare RuntimeException: an uncoded one is rendered as "an unexpected
             // error occurred", losing the sentence that says which document is unreadable.
             log.error("Could not parse '{}' for compliance validation", filename, e);
             throw ExceptionUtils.createPdfCorruptedException("during compliance validation", e);
-        } catch (EncryptedPdfException e) {
+        } catch (VeraPDFService.EncryptedDocumentException e) {
             log.error("Cannot validate compliance of encrypted file: {}", filename, e);
             throw ExceptionUtils.createPdfEncryptionException(e);
         }

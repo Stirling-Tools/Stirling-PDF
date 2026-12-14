@@ -20,12 +20,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
-import com.posthog.java.PostHog;
-
 import jakarta.annotation.PreDestroy;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.configuration.PostHogCaptureClient;
 import stirling.software.common.configuration.PostHogClientFactory;
 import stirling.software.common.model.ApplicationProperties;
 
@@ -43,7 +42,7 @@ public class PostHogService {
     // Under postHogClientLock. shutdown() is final: a late capture must not resurrect the queue
     // thread, while a runtime telemetry disable stays recoverable by design.
     private boolean closed;
-    private volatile PostHog postHog;
+    private volatile PostHogCaptureClient postHog;
 
     public PostHogService(
             PostHogClientFactory postHogClientFactory,
@@ -68,8 +67,8 @@ public class PostHogService {
      * is enabled. The constructor's system-info capture creates it during startup when telemetry is
      * on, so an enabled install still reports its startup snapshot as the first event.
      */
-    private PostHog client() {
-        PostHog client = postHog;
+    private PostHogCaptureClient client() {
+        PostHogCaptureClient client = postHog;
         if (client == null) {
             synchronized (postHogClientLock) {
                 client = postHog;
@@ -99,7 +98,7 @@ public class PostHogService {
     }
 
     private void shutdownClientIfDisabled() {
-        PostHog client;
+        PostHogCaptureClient client;
         synchronized (postHogClientLock) {
             if (postHog == null || telemetryEnabled()) {
                 return;
@@ -113,7 +112,7 @@ public class PostHogService {
 
     @PreDestroy
     public void shutdown() {
-        PostHog client;
+        PostHogCaptureClient client;
         synchronized (postHogClientLock) {
             closed = true;
             client = postHog;

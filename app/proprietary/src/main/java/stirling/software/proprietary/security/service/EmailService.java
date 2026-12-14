@@ -1,5 +1,6 @@
 package stirling.software.proprietary.security.service;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -26,6 +27,7 @@ import stirling.software.proprietary.security.model.api.Email;
 @Service
 @RequiredArgsConstructor
 @ConditionalOnProperty(value = "mail.enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnClass(name = "org.springframework.boot.mail.autoconfigure.MailProperties")
 public class EmailService {
 
     /** Content id {@link #sendBrandedEmail} attaches the brand lockup under. */

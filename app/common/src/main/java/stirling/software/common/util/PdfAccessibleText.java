@@ -10,7 +10,6 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.documentinterchange.markedcontent.PDPropertyList;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
-import org.springframework.core.io.ClassPathResource;
 
 /** Helpers for drawing text that stays PDF/UA and PDF/A safe: embedded fonts, tagged artifacts. */
 public final class PdfAccessibleText {
@@ -47,7 +46,7 @@ public final class PdfAccessibleText {
 
     /** Embeds a subset of {@code face}; call once per document, as each call adds a font. */
     public static PDFont embedFont(PDDocument document, Face face) throws IOException {
-        try (InputStream in = new ClassPathResource(face.path).getInputStream()) {
+        try (InputStream in = BundledFontsExtractor.openBundledFont(face.path)) {
             return PDType0Font.load(document, in);
         }
     }

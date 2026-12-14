@@ -4,42 +4,26 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
+import java.util.function.Supplier;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
-import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3ClientBuilder;
-import software.amazon.awssdk.services.s3.S3Configuration;
-import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-
 /**
- * Shared factory for {@link S3Client} and {@link S3Presigner} instances used by both {@code
- * S3StorageProvider} and {@code S3FileStore}, so endpoint/region/credentials wiring lives in
- * exactly one place.
+ * Shared factory for {@link MiniS3Client} instances used by both {@code S3StorageProvider} and
+ * {@code S3FileStore}, so endpoint/region/credentials wiring lives in exactly one place. (This is
+ * the hand-rolled replacement for the AWS SDK factory pair this class used to assemble.)
  */
 @Slf4j
 public final class S3Clients {
 
     private S3Clients() {}
 
-    /** Paired client and presigner with coordinated lifecycle. */
-    public record Bundle(S3Client client, S3Presigner presigner) implements AutoCloseable {
+    /** A built client with its lifecycle. Presigning is a method on the client, not a peer. */
+    public record Bundle(MiniS3Client client) implements AutoCloseable {
         @Override
         public void close() {
-            try {
-                presigner.close();
-            } catch (Exception e) {
-                log.warn("Error closing S3 presigner", e);
-            }
             try {
                 client.close();
             } catch (Exception e) {
@@ -48,7 +32,7 @@ public final class S3Clients {
         }
     }
 
-    /** Build a client+presigner pair from the shared S3 config block. */
+    /** Build a client from the shared S3 config block. */
     public static Bundle build(ApplicationProperties.Storage.S3 cfg, String usage) {
         if (cfg == null) {
             throw new IllegalStateException(
@@ -62,29 +46,8 @@ public final class S3Clients {
                         ? "us-east-1"
                         : cfg.getRegion();
 
-        S3Configuration s3Configuration =
-                S3Configuration.builder().pathStyleAccessEnabled(cfg.isPathStyleAccess()).build();
-
-        RequestChecksumCalculation requestChecksum =
-                parseRequestChecksum(cfg.getRequestChecksumCalculation());
-        ResponseChecksumValidation responseChecksum =
-                parseResponseChecksum(cfg.getResponseChecksumValidation());
-
-        S3ClientBuilder clientBuilder =
-                S3Client.builder()
-                        .httpClient(UrlConnectionHttpClient.create())
-                        .region(Region.of(region))
-                        .serviceConfiguration(s3Configuration)
-                        .requestChecksumCalculation(requestChecksum)
-                        .responseChecksumValidation(responseChecksum);
-
-        S3Presigner.Builder presignerBuilder =
-                S3Presigner.builder()
-                        .region(Region.of(region))
-                        .serviceConfiguration(s3Configuration);
-
+        URI endpoint = null;
         if (cfg.getEndpoint() != null && !cfg.getEndpoint().isBlank()) {
-            URI endpoint;
             try {
                 endpoint = new URI(cfg.getEndpoint());
             } catch (URISyntaxException e) {
@@ -92,8 +55,6 @@ public final class S3Clients {
                         "Invalid storage.s3.endpoint: " + cfg.getEndpoint(), e);
             }
             validateEndpointHost(endpoint, cfg.isAllowPrivateEndpoints());
-            clientBuilder.endpointOverride(endpoint);
-            presignerBuilder.endpointOverride(endpoint);
         }
 
         boolean hasStaticCreds =
@@ -101,15 +62,13 @@ public final class S3Clients {
                         && !cfg.getAccessKey().isBlank()
                         && cfg.getSecretKey() != null
                         && !cfg.getSecretKey().isBlank();
+        Supplier<MiniS3Client.Credentials> credentials;
         if (hasStaticCreds) {
-            AwsBasicCredentials credentials =
-                    AwsBasicCredentials.create(cfg.getAccessKey(), cfg.getSecretKey());
-            StaticCredentialsProvider provider = StaticCredentialsProvider.create(credentials);
-            clientBuilder.credentialsProvider(provider);
-            presignerBuilder.credentialsProvider(provider);
+            MiniS3Client.Credentials staticCreds =
+                    new MiniS3Client.Credentials(cfg.getAccessKey(), cfg.getSecretKey(), null);
+            credentials = () -> staticCreds;
         } else {
-            clientBuilder.credentialsProvider(DefaultCredentialsProvider.create());
-            presignerBuilder.credentialsProvider(DefaultCredentialsProvider.create());
+            credentials = new DefaultCredentialsChain();
         }
 
         log.debug(
@@ -122,14 +81,20 @@ public final class S3Clients {
                         : cfg.getEndpoint(),
                 cfg.isPathStyleAccess());
 
-        return new Bundle(clientBuilder.build(), presignerBuilder.build());
+        return new Bundle(
+                new MiniS3Client(
+                        endpoint,
+                        region,
+                        credentials,
+                        cfg.isPathStyleAccess(),
+                        shouldSendRequestChecksum(cfg.getRequestChecksumCalculation())));
     }
 
     /**
      * Block SSRF via the S3 endpoint setting. An admin who can edit config could otherwise point
-     * the SDK at the cloud metadata service (e.g. {@code http://169.254.169.254/}) and exfiltrate
-     * instance-role credentials. Reject any endpoint whose host resolves to a loopback, link-local,
-     * or RFC1918 private address unless the operator has explicitly opted in via {@code
+     * the client at the cloud metadata service (e.g. {@code http://169.254.169.254/}) and
+     * exfiltrate instance-role credentials. Reject any endpoint whose host resolves to a loopback,
+     * link-local, or RFC1918 private address unless the operator has explicitly opted in via {@code
      * storage.s3.allow-private-endpoints=true}.
      */
     static void validateEndpointHost(URI endpoint, boolean allowPrivate) {
@@ -184,33 +149,27 @@ public final class S3Clients {
                 || address.isMulticastAddress();
     }
 
-    static RequestChecksumCalculation parseRequestChecksum(String value) {
+    /**
+     * Maps the {@code storage.s3.request-checksum-calculation} setting onto whether PUTs carry a
+     * CRC32 checksum header: WHEN_SUPPORTED (default) and unknown values send one, WHEN_REQUIRED
+     * does not. (Response checksum validation has no equivalent in the hand-rolled client; GET
+     * bodies are no longer checksum-verified.)
+     */
+    static boolean shouldSendRequestChecksum(String value) {
         if (value == null || value.isBlank()) {
-            return RequestChecksumCalculation.WHEN_SUPPORTED;
+            return true;
         }
-        try {
-            return RequestChecksumCalculation.valueOf(
-                    value.trim().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            log.warn(
-                    "Unknown storage.s3.request-checksum-calculation value '{}', falling back to WHEN_SUPPORTED",
-                    value);
-            return RequestChecksumCalculation.WHEN_SUPPORTED;
-        }
-    }
-
-    static ResponseChecksumValidation parseResponseChecksum(String value) {
-        if (value == null || value.isBlank()) {
-            return ResponseChecksumValidation.WHEN_SUPPORTED;
-        }
-        try {
-            return ResponseChecksumValidation.valueOf(
-                    value.trim().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            log.warn(
-                    "Unknown storage.s3.response-checksum-validation value '{}', falling back to WHEN_SUPPORTED",
-                    value);
-            return ResponseChecksumValidation.WHEN_SUPPORTED;
-        }
+        String normalized = value.trim().toUpperCase(java.util.Locale.ROOT);
+        return switch (normalized) {
+            case "WHEN_SUPPORTED" -> true;
+            case "WHEN_REQUIRED" -> false;
+            default -> {
+                log.warn(
+                        "Unknown storage.s3.request-checksum-calculation value '{}',"
+                                + " falling back to WHEN_SUPPORTED",
+                        value);
+                yield true;
+            }
+        };
     }
 }

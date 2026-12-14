@@ -30,6 +30,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.BundledFontsExtractor;
 
 @Configuration
 @RequiredArgsConstructor
@@ -73,6 +74,22 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(pdfMetricsInterceptor);
     }
 
+    // When font extraction is enabled (Docker images), BundledFontsExtractor has written raw
+    // fonts plus .gz siblings into the extracted dir, so serve filesystem-first like every
+    // other handler and let the encoding resolver pick the sibling. The classpath location
+    // stays as fallback: raw TTFs always ship in the jar, so extraction failure degrades to
+    // identity serving, never to 404s. Extraction off (desktop/dev) keeps today's
+    // classpath-only behaviour byte-for-byte.
+    private static String[] fontsResourceLocations() {
+        if (BundledFontsExtractor.isExtractionEnabled()) {
+            return new String[] {
+                "file:" + BundledFontsExtractor.extractedFontsDir() + "/",
+                "classpath:/static/fonts/"
+            };
+        }
+        return new String[] {"classpath:/static/fonts/"};
+    }
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         String staticPath =
@@ -82,8 +99,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         // 1. Service worker and PWA metadata (never store)
         // Browsers revalidate SW bytes anyway; no-store is the safest for atomic updates.
-        registry.addResourceHandler(
-                        "/sw.js", "/manifest.json", "/site.webmanifest", "/browserconfig.xml")
+        registry.addResourceHandler("/sw.js", "/manifest.json", "/browserconfig.xml")
                 .addResourceLocations(staticPath, "classpath:/static/")
                 .setCacheControl(CacheControl.noStore())
                 .resourceChain(true)
@@ -108,7 +124,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .resourceChain(true)
                 .addResolver(new PreferredEncodingResourceResolver());
         registry.addResourceHandler("/fonts/**")
-                .addResourceLocations("classpath:/static/fonts/")
+                .addResourceLocations(fontsResourceLocations())
                 .setCacheControl(STABLE_ONE_DAY)
                 .resourceChain(true)
                 .addResolver(new PreferredEncodingResourceResolver());

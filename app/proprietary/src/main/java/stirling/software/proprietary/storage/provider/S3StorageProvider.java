@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Optional;
@@ -18,37 +17,23 @@ import org.springframework.web.multipart.MultipartFile;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.proprietary.cluster.s3.MiniS3Client;
+import stirling.software.proprietary.cluster.s3.S3Exception;
 import stirling.software.proprietary.security.model.User;
-
-import software.amazon.awssdk.core.ResponseInputStream;
-import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.http.ContentStreamProvider;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 /** {@link StorageProvider} backed by an S3-compatible object store. */
 @Slf4j
 public class S3StorageProvider implements StorageProvider, AutoCloseable {
 
     private static final Pattern CONTROL_CHARACTER_PATTERN = Pattern.compile("\\p{Cntrl}");
-    private final S3Client s3Client;
-    private final S3Presigner s3Presigner;
+    private final MiniS3Client s3Client;
     private final String bucket;
 
-    public S3StorageProvider(S3Client s3Client, S3Presigner s3Presigner, String bucket) {
+    public S3StorageProvider(MiniS3Client s3Client, String bucket) {
         if (bucket == null || bucket.isBlank()) {
             throw new IllegalArgumentException("S3 bucket must be configured");
         }
         this.s3Client = s3Client;
-        this.s3Presigner = s3Presigner;
         this.bucket = bucket;
     }
 
@@ -63,22 +48,21 @@ public class S3StorageProvider implements StorageProvider, AutoCloseable {
         // The display name is preserved in StoredObject.originalFilename and the DB row.
         String storageKey = owner.getId() + "/" + UUID.randomUUID();
 
-        PutObjectRequest.Builder request =
-                PutObjectRequest.builder().bucket(bucket).key(storageKey);
-        if (file.getContentType() != null && !file.getContentType().isBlank()) {
-            request.contentType(file.getContentType());
-        }
-        // Reopen the upload per attempt: SDK retries cannot rewind a stream without mark/reset.
-        ContentStreamProvider content =
-                ContentStreamProvider.fromInputStreamSupplier(() -> openUploadStream(file));
+        String contentType =
+                file.getContentType() != null && !file.getContentType().isBlank()
+                        ? file.getContentType()
+                        : MediaType.APPLICATION_OCTET_STREAM_VALUE;
         try {
+            // The client reopens the stream per attempt (hash pass + send retries), so a
+            // retry never needs mark/reset on the upload stream.
             s3Client.putObject(
-                    request.build(),
-                    RequestBody.fromContentProvider(
-                            content, file.getSize(), MediaType.APPLICATION_OCTET_STREAM_VALUE));
+                    bucket,
+                    storageKey,
+                    () -> openUploadStream(file),
+                    new MiniS3Client.PutOptions(contentType, java.util.Map.of(), null, null, null));
         } catch (UncheckedIOException e) {
             throw e.getCause();
-        } catch (SdkException e) {
+        } catch (S3Exception e) {
             throw new IOException("Failed to upload object to S3", e);
         }
 
@@ -92,33 +76,26 @@ public class S3StorageProvider implements StorageProvider, AutoCloseable {
 
     @Override
     public Resource load(String storageKey) throws IOException {
-        GetObjectRequest request =
-                GetObjectRequest.builder().bucket(bucket).key(storageKey).build();
         try {
-            ResponseInputStream<GetObjectResponse> stream = s3Client.getObject(request);
-            long contentLength =
-                    stream.response().contentLength() != null
-                            ? stream.response().contentLength()
-                            : -1;
-            return new InputStreamResource(stream) {
+            MiniS3Client.GetResult result = s3Client.getObject(bucket, storageKey, null);
+            long contentLength = result.contentLength();
+            return new InputStreamResource(result.body()) {
                 @Override
                 public long contentLength() {
                     return contentLength;
                 }
             };
-        } catch (NoSuchKeyException e) {
-            throw new IOException("File not found", e);
-        } catch (SdkException e) {
-            throw new IOException("Failed to load object from S3", e);
+        } catch (S3Exception e) {
+            throw new IOException(
+                    e.isNotFound() ? "File not found" : "Failed to load object from S3", e);
         }
     }
 
     @Override
     public void delete(String storageKey) throws IOException {
         try {
-            s3Client.deleteObject(
-                    DeleteObjectRequest.builder().bucket(bucket).key(storageKey).build());
-        } catch (SdkException e) {
+            s3Client.deleteObject(bucket, storageKey);
+        } catch (S3Exception e) {
             throw new IOException("Failed to delete object from S3", e);
         }
     }
@@ -138,20 +115,10 @@ public class S3StorageProvider implements StorageProvider, AutoCloseable {
         Duration effectiveTtl =
                 ttl == null || ttl.isZero() || ttl.isNegative() ? Duration.ofMinutes(5) : ttl;
         try {
-            GetObjectRequest.Builder getBuilder =
-                    GetObjectRequest.builder().bucket(bucket).key(storageKey);
             String disposition = buildContentDisposition(inline, originalFilename);
-            if (disposition != null) {
-                getBuilder.responseContentDisposition(disposition);
-            }
-            GetObjectPresignRequest presignRequest =
-                    GetObjectPresignRequest.builder()
-                            .signatureDuration(effectiveTtl)
-                            .getObjectRequest(getBuilder.build())
-                            .build();
-            PresignedGetObjectRequest presigned = s3Presigner.presignGetObject(presignRequest);
-            return Optional.of(presigned.url().toURI());
-        } catch (SdkException | URISyntaxException e) {
+            return Optional.of(
+                    s3Client.presignGetObject(bucket, storageKey, effectiveTtl, disposition));
+        } catch (IOException e) {
             log.warn("Failed to create presigned S3 GET URL for key {}", storageKey, e);
             return Optional.empty();
         }
@@ -180,11 +147,6 @@ public class S3StorageProvider implements StorageProvider, AutoCloseable {
 
     @Override
     public void close() {
-        try {
-            s3Presigner.close();
-        } catch (Exception e) {
-            log.warn("Error closing S3 presigner", e);
-        }
         try {
             s3Client.close();
         } catch (Exception e) {

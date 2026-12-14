@@ -24,8 +24,6 @@ import org.springframework.core.io.AbstractResource;
 import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.google.crypto.tink.subtle.AesGcmHkdfStreaming;
-
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.util.TempFileManager;
@@ -104,7 +102,8 @@ public class EncryptingStorageProvider implements StorageProvider {
             long plaintextBytes;
             try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(spool))) {
                 out.write(header.serialize());
-                OutputStream encrypting = streamingAead(dek).newEncryptingStream(out, aad);
+                OutputStream encrypting =
+                        AesGcmHkdfStreamingCodec.newEncryptingStream(out, dek, aad);
                 try (InputStream in = file.getInputStream()) {
                     plaintextBytes = in.transferTo(encrypting);
                 }
@@ -252,21 +251,8 @@ public class EncryptingStorageProvider implements StorageProvider {
         }
     }
 
-    /**
-     * Uses Tink's {@code subtle} API directly rather than the keyset/StreamingAead registry:
-     * keysets would store DEKs in Tink's own serialisation and key-management model, while this
-     * format keeps the (already-wrapped) DEK in our header. {@code subtle} is outside Tink's
-     * stability guarantee — the pinned version plus the round-trip tests are what make upgrades
-     * safe; re-run them on any Tink bump.
-     */
-    private static AesGcmHkdfStreaming streamingAead(byte[] dek) throws GeneralSecurityException {
-        return new AesGcmHkdfStreaming(
-                dek,
-                "HMACSHA256",
-                EncryptedFileFormat.DEK_LENGTH_BYTES,
-                EncryptedFileFormat.SEGMENT_SIZE_BYTES,
-                0);
-    }
+    // Payload AEAD is suite 1 (see AesGcmHkdfStreamingCodec): the DEK stays in our wrapped
+    // header, never in a keyset store, so no keyset/registry layer is involved.
 
     // ---- load helpers --------------------------------------------------------------------
 
@@ -313,7 +299,9 @@ public class EncryptingStorageProvider implements StorageProvider {
             byte[] dek = unwrapDek(header);
             InputStream decrypting;
             try {
-                decrypting = streamingAead(dek).newDecryptingStream(in, header.associatedData());
+                decrypting =
+                        AesGcmHkdfStreamingCodec.newDecryptingStream(
+                                in, dek, header.associatedData());
             } catch (GeneralSecurityException e) {
                 throw new StorageEncryptionException("Failed to open decrypting stream", e);
             }
@@ -351,7 +339,8 @@ public class EncryptingStorageProvider implements StorageProvider {
             InputStream in = ciphertext.getInputStream();
             try {
                 in.skipNBytes(EncryptedFileFormat.HEADER_LENGTH);
-                return streamingAead(dek).newDecryptingStream(in, header.associatedData());
+                return AesGcmHkdfStreamingCodec.newDecryptingStream(
+                        in, dek, header.associatedData());
             } catch (GeneralSecurityException | IOException e) {
                 in.close();
                 throw e instanceof IOException io

@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.proprietary.cluster.s3.MiniS3Client;
+import stirling.software.proprietary.cluster.s3.S3Exception;
 import stirling.software.proprietary.policy.model.InputSpec;
 import stirling.software.proprietary.policy.model.PolicyInputs;
 import stirling.software.proprietary.policy.s3.S3Config;
@@ -20,18 +22,6 @@ import stirling.software.proprietary.policy.s3.S3ConnectionPool;
 import stirling.software.proprietary.policy.s3.S3ConnectionResolver;
 import stirling.software.proprietary.policy.s3.S3Identities;
 import stirling.software.proprietary.policy.source.Source;
-
-import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
-import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
-import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.S3Exception;
-import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * Reads input files from an Amazon S3 (or S3-compatible) bucket; each listed object is its own unit
@@ -74,8 +64,10 @@ public class S3InputSource implements InputSource {
     public void validate(InputSpec spec) {
         S3Config config = connectionResolver.resolve(spec.options());
         try {
-            connectionPool.clientFor(config).listObjectsV2(listRequest(config).maxKeys(1).build());
-        } catch (SdkException e) {
+            connectionPool
+                    .clientFor(config)
+                    .listObjectsV2(config.bucket(), config.prefix(), null, 0);
+        } catch (S3Exception | IOException e) {
             throw new IllegalArgumentException(
                     "cannot access s3://"
                             + config.bucket()
@@ -97,10 +89,10 @@ public class S3InputSource implements InputSource {
     @Override
     public List<ResolvedInput> resolve(InputSpec spec, ResolveContext ctx) throws IOException {
         S3Config config = connectionResolver.resolve(spec.options());
-        S3Client client = connectionPool.clientFor(config);
+        MiniS3Client client = connectionPool.clientFor(config);
         // A listing failure propagates so the sweep reads it as "could not list" (which vetoes
         // presence cleanup), never as "verifiably no objects".
-        List<S3Object> objects = listObjects(client, config);
+        List<MiniS3Client.S3ObjectInfo> objects = listObjects(client, config);
 
         if (config.snapshot()) {
             return objects.stream()
@@ -121,7 +113,7 @@ public class S3InputSource implements InputSource {
 
         boolean track = "track".equals(String.valueOf(spec.options().get("mode")).trim());
         List<ResolvedInput> work = new ArrayList<>();
-        for (S3Object object : objects) {
+        for (MiniS3Client.S3ObjectInfo object : objects) {
             String identity = S3Identities.identity(config.bucket(), object.key());
             String gate = S3Identities.gate(object.eTag(), object.size(), object.lastModified());
             if (!ctx.claim(identity, gate, null)) {
@@ -153,7 +145,7 @@ public class S3InputSource implements InputSource {
      */
     private void complete(
             ResolveContext ctx,
-            S3Client client,
+            MiniS3Client client,
             S3Config config,
             String key,
             String identity,
@@ -165,38 +157,37 @@ public class S3InputSource implements InputSource {
             return;
         }
         try {
-            HeadObjectResponse head =
-                    client.headObject(
-                            HeadObjectRequest.builder().bucket(config.bucket()).key(key).build());
+            MiniS3Client.HeadResult head = client.headObject(config.bucket(), key);
             String currentGate =
                     S3Identities.gate(head.eTag(), head.contentLength(), head.lastModified());
             if (currentGate.equals(claimGate) && ctx.allSettledDone(identity)) {
-                client.deleteObject(
-                        DeleteObjectRequest.builder().bucket(config.bucket()).key(key).build());
+                client.deleteObject(config.bucket(), key);
             }
-        } catch (NoSuchKeyException alreadyGone) {
-            // Removed by the user or a co-watching policy's own consensus delete: nothing to do.
         } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
+            if (e.isNotFound()) {
+                // Removed by the user or a co-watching policy's own consensus delete: nothing to
+                // do.
                 return;
             }
             log.warn("Could not remove consumed S3 object {}: {}", identity, e.getMessage());
-        } catch (SdkException e) {
+        } catch (IOException e) {
             log.warn("Could not remove consumed S3 object {}: {}", identity, e.getMessage());
         }
     }
 
     /** Every ingestible object under the configured prefix, across all listing pages. */
-    private static List<S3Object> listObjects(S3Client client, S3Config config) {
-        List<S3Object> objects = new ArrayList<>();
+    private static List<MiniS3Client.S3ObjectInfo> listObjects(MiniS3Client client, S3Config config)
+            throws IOException {
+        List<MiniS3Client.S3ObjectInfo> objects = new ArrayList<>();
         String continuationToken = null;
         do {
-            ListObjectsV2Request.Builder request = listRequest(config);
-            if (continuationToken != null) {
-                request.continuationToken(continuationToken);
-            }
-            ListObjectsV2Response page = client.listObjectsV2(request.build());
-            for (S3Object object : page.contents()) {
+            MiniS3Client.ListResult page =
+                    client.listObjectsV2(
+                            config.bucket(),
+                            config.prefix().isEmpty() ? null : config.prefix(),
+                            continuationToken,
+                            0);
+            for (MiniS3Client.S3ObjectInfo object : page.contents()) {
                 if (ingestible(object)) {
                     objects.add(object);
                 }
@@ -206,20 +197,11 @@ public class S3InputSource implements InputSource {
         return objects;
     }
 
-    private static ListObjectsV2Request.Builder listRequest(S3Config config) {
-        ListObjectsV2Request.Builder request =
-                ListObjectsV2Request.builder().bucket(config.bucket());
-        if (!config.prefix().isEmpty()) {
-            request.prefix(config.prefix());
-        }
-        return request;
-    }
-
     /**
      * Folder-placeholder keys (ending "/") and keys with a dot-prefixed segment are skipped, so a
      * hidden convention (e.g. a future output sink's staging prefix) is never re-ingested.
      */
-    private static boolean ingestible(S3Object object) {
+    private static boolean ingestible(MiniS3Client.S3ObjectInfo object) {
         String key = object.key();
         if (key.isEmpty() || key.endsWith("/")) {
             return false;
@@ -232,7 +214,8 @@ public class S3InputSource implements InputSource {
         return true;
     }
 
-    private static Resource objectResource(S3Client client, S3Config config, S3Object object) {
+    private static Resource objectResource(
+            MiniS3Client client, S3Config config, MiniS3Client.S3ObjectInfo object) {
         return new S3ObjectResource(client, config.bucket(), object);
     }
 
@@ -243,13 +226,14 @@ public class S3InputSource implements InputSource {
      */
     private static final class S3ObjectResource extends AbstractResource {
 
-        private final S3Client client;
+        private final MiniS3Client client;
         private final String bucket;
         private final String key;
         private final String eTag;
         private final Long size;
 
-        private S3ObjectResource(S3Client client, String bucket, S3Object object) {
+        private S3ObjectResource(
+                MiniS3Client client, String bucket, MiniS3Client.S3ObjectInfo object) {
             this.client = client;
             this.bucket = bucket;
             this.key = object.key();
@@ -259,15 +243,12 @@ public class S3InputSource implements InputSource {
 
         @Override
         public InputStream getInputStream() throws IOException {
-            GetObjectRequest.Builder request = GetObjectRequest.builder().bucket(bucket).key(key);
-            if (eTag != null && !eTag.isBlank()) {
-                request.ifMatch(eTag);
-            }
             try {
-                return client.getObject(request.build());
-            } catch (NoSuchKeyException e) {
-                throw new FileNotFoundException(getDescription() + " no longer exists");
-            } catch (SdkException e) {
+                return client.getObject(bucket, key, eTag).body();
+            } catch (S3Exception e) {
+                if (e.isNotFound()) {
+                    throw new FileNotFoundException(getDescription() + " no longer exists");
+                }
                 throw new IOException(
                         "Could not read " + getDescription() + ": " + e.getMessage(), e);
             }

@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.util.ClassUtils;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -117,20 +118,39 @@ public class DatabaseConfig {
             throws UnsupportedProviderException {
         log.info("Using custom database configuration");
 
+        String driverClassName = null;
         if (!datasource.getCustomDatabaseUrl().isBlank()) {
             if (datasource.getCustomDatabaseUrl().contains("postgresql")) {
-                dataSourceBuilder.driverClassName(DatabaseDriver.POSTGRESQL.getDriverClassName());
+                driverClassName = DatabaseDriver.POSTGRESQL.getDriverClassName();
+                dataSourceBuilder.driverClassName(driverClassName);
             }
 
             dataSourceBuilder.url(datasource.getCustomDatabaseUrl());
         } else {
-            dataSourceBuilder.driverClassName(getDriverClassName(datasource.getType()));
+            driverClassName = getDriverClassName(datasource.getType());
+            dataSourceBuilder.driverClassName(driverClassName);
             dataSourceBuilder.url(
                     generateCustomDataSourceUrl(
                             datasource.getType(),
                             datasource.getHostName(),
                             datasource.getPort(),
                             datasource.getName()));
+        }
+        if (driverClassName == null) {
+            // Boot derives the driver from the JDBC URL at build() time; resolve it the same way
+            // so the guard below sees the effective driver for mixed-case postgresql URLs too.
+            driverClassName =
+                    DatabaseDriver.fromJdbcUrl(datasource.getCustomDatabaseUrl())
+                            .getDriverClassName();
+        }
+        if (DatabaseDriver.POSTGRESQL.getDriverClassName().equals(driverClassName)
+                && !ClassUtils.isPresent(driverClassName, DatabaseConfig.class.getClassLoader())) {
+            throw new IllegalStateException(
+                    "system.datasource.enableCustomDatabase=true selects PostgreSQL, but this"
+                            + " image was built without the PostgreSQL JDBC driver (custom"
+                            + " databases require a Team or Enterprise licence). Use the fat"
+                            + " image, rebuild with INCLUDE_POSTGRES_DRIVER=true, or disable"
+                            + " enableCustomDatabase to use the built-in H2 database.");
         }
         dataSourceBuilder.username(datasource.getUsername());
         dataSourceBuilder.password(datasource.getPassword());

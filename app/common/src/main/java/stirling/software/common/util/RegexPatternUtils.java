@@ -1,12 +1,11 @@
 package stirling.software.common.util;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
-
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import com.google.common.util.concurrent.UncheckedExecutionException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -14,9 +13,17 @@ import lombok.extern.slf4j.Slf4j;
 public final class RegexPatternUtils {
 
     private static final RegexPatternUtils INSTANCE = new RegexPatternUtils();
-    private static final long MAX_CACHED_PATTERNS = 512;
-    private final Cache<PatternKey, Pattern> patternCache =
-            CacheBuilder.newBuilder().maximumSize(MAX_CACHED_PATTERNS).build();
+    private static final int MAX_CACHED_PATTERNS = 512;
+    // Bounded LRU map in place of a Guava Cache: the only own-code Guava use was this cache,
+    // and dropping the dependency entirely is worth ~2.9 MB in the ultra-lite image.
+    private final Map<PatternKey, Pattern> patternCache =
+            Collections.synchronizedMap(
+                    new LinkedHashMap<>(MAX_CACHED_PATTERNS, 0.75f, true) {
+                        @Override
+                        protected boolean removeEldestEntry(Map.Entry<PatternKey, Pattern> eldest) {
+                            return size() > MAX_CACHED_PATTERNS;
+                        }
+                    });
 
     private static final String WHITESPACE_REGEX = "\\s++";
     private static final String EXTENSION_REGEX = "\\.(?:[^.]*+)?$";
@@ -103,7 +110,7 @@ public final class RegexPatternUtils {
      * @return true if pattern is cached, false otherwise
      */
     public boolean isCached(String regex, int flags) {
-        return regex != null && patternCache.getIfPresent(new PatternKey(regex, flags)) != null;
+        return regex != null && patternCache.get(new PatternKey(regex, flags)) != null;
     }
 
     /**
@@ -112,7 +119,7 @@ public final class RegexPatternUtils {
      * @return number of patterns currently cached
      */
     public int getCacheSize() {
-        return (int) patternCache.size();
+        return patternCache.size();
     }
 
     /**
@@ -120,7 +127,7 @@ public final class RegexPatternUtils {
      * useful for testing or memory cleanup in long-running applications.
      */
     public void clearCache() {
-        patternCache.invalidateAll();
+        patternCache.clear();
         log.debug("Regex pattern cache cleared");
     }
 
@@ -146,8 +153,7 @@ public final class RegexPatternUtils {
             return false;
         }
         PatternKey key = new PatternKey(regex, flags);
-        boolean removed = patternCache.getIfPresent(key) != null;
-        patternCache.invalidate(key);
+        boolean removed = patternCache.remove(key) != null;
         if (removed) {
             log.debug("Removed regex pattern from cache: {} (flags: {})", regex, flags);
         }
@@ -155,21 +161,15 @@ public final class RegexPatternUtils {
     }
 
     private Pattern getOrCompile(PatternKey key) {
-        try {
-            return patternCache.get(key, () -> compilePattern(key));
-        } catch (UncheckedExecutionException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof PatternSyntaxException patternSyntaxException) {
-                throw patternSyntaxException;
-            }
-            throw e;
-        } catch (java.util.concurrent.ExecutionException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof PatternSyntaxException patternSyntaxException) {
-                throw patternSyntaxException;
-            }
-            throw new IllegalStateException("Failed to compile regex pattern", cause);
+        Pattern cached = patternCache.get(key);
+        if (cached != null) {
+            return cached;
         }
+        // Concurrent compiles of the same pattern are harmless: compilation is pure and the
+        // last put wins.
+        Pattern compiled = compilePattern(key);
+        patternCache.put(key, compiled);
+        return compiled;
     }
 
     /**

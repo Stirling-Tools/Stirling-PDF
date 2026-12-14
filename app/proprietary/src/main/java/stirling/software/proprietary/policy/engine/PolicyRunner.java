@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.cluster.s3.S3Exception;
 import stirling.software.proprietary.failure.FailureKind;
 import stirling.software.proprietary.failure.PolicyFailureRecorder;
 import stirling.software.proprietary.policy.RepeatedFailureFilter;
@@ -38,9 +39,6 @@ import stirling.software.proprietary.policy.source.Source;
 import stirling.software.proprietary.policy.source.SourceDocCounter;
 import stirling.software.proprietary.policy.source.SourceStore;
 import stirling.software.proprietary.security.configuration.ee.DatabaseLicenseGuard;
-
-import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
-import software.amazon.awssdk.awscore.exception.AwsServiceException;
 
 /**
  * Turns a policy's referenced sources into runs: each {@code sourceId} is resolved live to its
@@ -448,13 +446,8 @@ public class PolicyRunner {
     }
 
     private static String failureSignature(Exception e) {
-        if (e instanceof AwsServiceException aws) {
-            AwsErrorDetails details = aws.awsErrorDetails();
-            return aws.getClass().getName()
-                    + ":"
-                    + aws.statusCode()
-                    + ":"
-                    + (details == null ? null : details.errorCode());
+        if (e instanceof S3Exception s3) {
+            return s3.getClass().getName() + ":" + s3.statusCode() + ":" + s3.errorCode();
         }
         return e.getClass().getName() + ":" + e.getMessage();
     }

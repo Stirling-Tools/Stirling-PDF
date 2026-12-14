@@ -43,6 +43,7 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.xml.XmpParsingException;
 import org.apache.xmpbox.xml.XmpSerializer;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -86,7 +87,7 @@ public class GetInfoOnPDF {
     private static final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final VeraPDFService veraPDFService;
+    private final ObjectProvider<VeraPDFService> veraPDFServiceProvider;
 
     /**
      * Outline links come from the file and can form cycles through /Next or /First, so each item is
@@ -1127,12 +1128,15 @@ public class GetInfoOnPDF {
         MultipartFile inputFile = request.getFileInput();
 
         List<PDFVerificationResult> verificationResults = null;
-        try {
-            try (InputStream in = inputFile.getInputStream()) {
-                verificationResults = veraPDFService.validatePDF(in);
+        VeraPDFService veraPDFService = veraPDFServiceProvider.getIfAvailable();
+        if (veraPDFService != null) {
+            try {
+                try (InputStream in = inputFile.getInputStream()) {
+                    verificationResults = veraPDFService.validatePDF(in);
+                }
+            } catch (Exception e) {
+                log.error("VeraPDF validation failed", e);
             }
-        } catch (Exception e) {
-            log.error("VeraPDF validation failed", e);
         }
 
         boolean readonly = true;
