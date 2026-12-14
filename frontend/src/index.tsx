@@ -6,7 +6,7 @@ import "@editor/utils/patchDomForTranslators";
 // WebKit is missing several APIs the app assumes (ReadableStream async
 // iteration, which pdf.js needs for all text extraction; requestIdleCallback).
 import "@editor/utils/engineShims";
-import "@mantine/core/styles.css";
+import "./mantineStyles"; // oxlint-disable-line no-restricted-imports -- entry-only CSS import; sits beside index.tsx, not in an @editor path
 import "@mantine/dates/styles.css";
 import "../vite-env.d.ts"; // oxlint-disable-line no-restricted-imports -- Outside app paths
 import "@editor/styles/index.css"; // Import global styles

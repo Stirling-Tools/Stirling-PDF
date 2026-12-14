@@ -190,7 +190,7 @@ async function handle(
 // another request is still rendering from.
 let queue: Promise<unknown> = Promise.resolve();
 
-self.onmessage = ({ data }: MessageEvent<PdfRenderRequest>) => {
+export function handlePdfRenderMessage(data: PdfRenderRequest): void {
   queue = queue.then(async () => {
     let response: PdfRenderResponse;
     try {
@@ -208,4 +208,8 @@ self.onmessage = ({ data }: MessageEvent<PdfRenderRequest>) => {
     }
     self.postMessage(response);
   });
+}
+
+self.onmessage = (event: MessageEvent<PdfRenderRequest>) => {
+  handlePdfRenderMessage(event.data);
 };

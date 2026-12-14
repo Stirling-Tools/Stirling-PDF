@@ -199,17 +199,17 @@ export interface PixelCompareWorkerErrors {
 export type PixelRgb = [number, number, number];
 
 export interface PixelCompareWorkerRequest {
-  type: "pixel-compare";
+  type: "pixel-compare-page";
   payload: {
-    // File objects (not ArrayBuffers): structured-cloning a File is O(1) since
-    // the underlying blob storage is reference-counted, so we avoid reading
-    // the whole PDF into memory on the main thread before posting.
-    baseFile: File;
-    comparisonFile: File;
-    dpi: number;
+    pageNumber: number;
+    width: number;
+    height: number;
+    baseImageData: ImageData;
+    comparisonImageData: ImageData;
     threshold: number;
-    concurrency?: number;
-    warnings: PixelCompareWorkerWarnings;
+    sizeMismatch: boolean;
+    missingBase?: boolean;
+    missingComparison?: boolean;
     errors: PixelCompareWorkerErrors;
     // Colour for pixels removed from the base (content in base, missing in comparison).
     diffColor: PixelRgb;
@@ -235,13 +235,7 @@ export interface PixelCompareWorkerPagePayload {
 }
 
 export type PixelCompareWorkerResponse =
-  | { type: "progress"; pageNumber: number; totalPages: number }
   | { type: "page"; page: PixelCompareWorkerPagePayload }
-  | {
-      type: "success";
-      totals: Omit<CompareResultPixelData["totals"], "processedAt">;
-      warnings: string[];
-    }
   | { type: "error"; message: string };
 
 export interface CompareDocumentPaneProps {

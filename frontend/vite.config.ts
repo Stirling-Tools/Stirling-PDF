@@ -37,6 +37,10 @@ const COMPRESSION_EXCLUDED_EXTENSIONS = [
   ".ico",
   ".woff",
   ".woff2",
+  // Locale TOMLs: raw in the jar they deflate well; Jetty gzips them on the fly
+  // (application/toml in server.compression.mime-types). Precompressed siblings
+  // only duplicated ~15 MB in the jar.
+  ".toml",
 ];
 const COMPRESSION_EXCLUDE_REGEX = new RegExp(
   `\\.(${COMPRESSION_EXCLUDED_EXTENSIONS.map((e) => e.slice(1)).join("|")})$`,
@@ -740,6 +744,8 @@ export default defineConfig(async ({ mode, command }) => {
     build: {
       target: "esnext",
       modulePreload: {
+        // esnext target: every supported browser has native modulepreload.
+        polyfill: false,
         // Lazy chunks can import the entry again. An upfront link lets Vite reuse
         // its preload instead of fetching an already-running module in WebKit.
         resolveDependencies: (filename, deps, { hostType }) =>
@@ -776,7 +782,10 @@ export default defineConfig(async ({ mode, command }) => {
             // Only the lazily opened viewer needs the engine and the plugins;
             // the startup graph needs just the pdfium glue and the shared
             // enums, so they get their own chunks.
-            if (pkg === "@embedpdf/engines") return "vendor-embedpdf";
+            // Own chunk: useLocalPdfiumEngine dynamically imports the engine, but
+            // filing it into vendor-embedpdf nullified that split -- the 714 KB
+            // worker-string module landed in the viewer chunk parse instead.
+            if (pkg === "@embedpdf/engines") return "vendor-embedpdf-engines";
             if (pkg === "@embedpdf/pdfium") return "vendor-pdfium";
             if (
               pkg === "@embedpdf/core" ||
@@ -813,6 +822,11 @@ export default defineConfig(async ({ mode, command }) => {
               return "vendor-posthog";
             if (pkg === "@cantoo/pdf-lib" || pkg === "pdf-lib")
               return "vendor-pdflib";
+            // use-sync-external-store is shared by recharts (lazy) and the entry
+            // graph (fileHooks). Unmatched, Rollup filed it into vendor-charts,
+            // which made the entry statically import the whole charts chunk --
+            // pin it to vendor-ui so recharts stays lazy-only.
+            if (pkg === "use-sync-external-store") return "vendor-ui";
             if (
               pkg === "recharts" ||
               pkg === "d3" ||

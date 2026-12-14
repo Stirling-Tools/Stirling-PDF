@@ -6,22 +6,6 @@ import {
   useState,
 } from "react";
 import { Icon } from "@editor/ui/Icon";
-import {
-  type ColumnDef,
-  createColumnHelper,
-  createSortedRowModel,
-  flexRender,
-  type Header,
-  type HeaderGroup,
-  type Row,
-  type RowData,
-  rowSortingFeature,
-  sortFn_alphanumeric,
-  sortFn_basic,
-  type SortingState,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@editor/ui/Skeleton";
 import {
@@ -43,19 +27,107 @@ interface ColumnMeta {
   srHeader?: string;
 }
 
-/**
- * Feature registry for every DataTable, built once. Sorting is always
- * registered so any column can opt in; the core row model defaults in.
- */
-const DATA_TABLE_FEATURES = tableFeatures({
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-  columnMeta: {} as ColumnMeta,
-  // Register the comparators the column vocabulary uses. Without this v9 falls
-  // back to a case-sensitive `basic` sort and warns per column.
-  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
-});
-type DataTableFeatures = typeof DATA_TABLE_FEATURES;
+type SortValue = string | number | boolean | null | undefined;
+
+/** Single-column sort state (the only ordering DataTable ever applied). */
+type SortState = { key: string; desc: boolean } | null;
+
+function sortStringValue(value: unknown): string {
+  if (typeof value === "number") {
+    return Number.isNaN(value) || value === Infinity || value === -Infinity
+      ? ""
+      : String(value);
+  }
+  return typeof value === "string" ? value : "";
+}
+
+function compareBasic(a: SortValue, b: SortValue): number {
+  if (a === b) return 0;
+  if (a === null || a === undefined) return -1;
+  if (b === null || b === undefined) return 1;
+  return a > b ? 1 : -1;
+}
+
+function isDigit(charCode: number): boolean {
+  return charCode >= 48 && charCode <= 57;
+}
+
+function findChunkEnd(str: string, start: number, numeric: boolean): number {
+  let end = start + 1;
+  while (end < str.length && isDigit(str.charCodeAt(end)) === numeric) end++;
+  return end;
+}
+
+function compareAlphanumeric(aStr: string, bStr: string): number {
+  let ai = 0;
+  let bi = 0;
+  while (ai < aStr.length && bi < bStr.length) {
+    const aNumeric = isDigit(aStr.charCodeAt(ai));
+    const bNumeric = isDigit(bStr.charCodeAt(bi));
+    const aEnd = findChunkEnd(aStr, ai, aNumeric);
+    const bEnd = findChunkEnd(bStr, bi, bNumeric);
+    if (!aNumeric && !bNumeric) {
+      const minLength = Math.min(aEnd - ai, bEnd - bi);
+      for (let i = 0; i < minLength; i++) {
+        const aCode = aStr.charCodeAt(ai + i);
+        const bCode = bStr.charCodeAt(bi + i);
+        if (aCode !== bCode) return aCode > bCode ? 1 : -1;
+      }
+      if (aEnd - ai !== bEnd - bi) return aEnd - ai > bEnd - bi ? 1 : -1;
+      ai = aEnd;
+      bi = bEnd;
+      continue;
+    }
+    if (aNumeric !== bNumeric) return aNumeric ? 1 : -1;
+    let aStart = ai;
+    while (aStart < aEnd && aStr.charCodeAt(aStart) === 48) aStart++;
+    let bStart = bi;
+    while (bStart < bEnd && bStr.charCodeAt(bStart) === 48) bStart++;
+    const aLen = aEnd - aStart;
+    const bLen = bEnd - bStart;
+    if (aLen !== 0 || bLen !== 0) {
+      if (aLen <= 15 && bLen <= 15) {
+        let an = 0;
+        for (let i = aStart; i < aEnd; i++)
+          an = an * 10 + (aStr.charCodeAt(i) - 48);
+        let bn = 0;
+        for (let i = bStart; i < bEnd; i++)
+          bn = bn * 10 + (bStr.charCodeAt(i) - 48);
+        if (an !== bn) return an > bn ? 1 : -1;
+      } else {
+        const an = parseInt(aStr.slice(ai, aEnd), 10);
+        const bn = parseInt(bStr.slice(bi, bEnd), 10);
+        if (an !== bn) return an > bn ? 1 : -1;
+      }
+    }
+    ai = aEnd;
+    bi = bEnd;
+  }
+  const countRemaining = (str: string, start: number) => {
+    let count = 0;
+    let index = start;
+    while (index < str.length) {
+      count++;
+      index = findChunkEnd(str, index, isDigit(str.charCodeAt(index)));
+    }
+    return count;
+  };
+  return countRemaining(aStr, ai) - countRemaining(bStr, bi);
+}
+
+function compareSortValues(
+  a: SortValue,
+  b: SortValue,
+  kind: "alphanumeric" | "basic",
+): number {
+  if (kind === "alphanumeric") {
+    return compareAlphanumeric(
+      sortStringValue(a).toLowerCase(),
+      sortStringValue(b).toLowerCase(),
+    );
+  }
+  return compareBasic(a, b);
+}
 
 /** Closed appearance dial — the only look choice a call-site may make. */
 export type DataTableVariant = "default" | "compact" | "comfortable";
@@ -142,7 +214,7 @@ type RowPropsFn<T> = (
  * here, and the only look choice exposed is the closed `variant`. Behaviour -
  * sorting today, more later - is opt-in per column or via props.
  */
-export function DataTable<T extends RowData>({
+export function DataTable<T>({
   columns,
   rows = [],
   groups,
@@ -166,11 +238,17 @@ export function DataTable<T extends RowData>({
       t("common.showAllTotal", "Show all {{total}}", { total }),
     showLess: t("common.showLess", "Show less"),
   };
-  const [sorting, setSorting] = useState<SortingState>(
+  const [sorting, setSorting] = useState<SortState>(
     defaultSort
-      ? [{ id: defaultSort.key, desc: defaultSort.direction === "desc" }]
-      : [],
+      ? { key: defaultSort.key, desc: defaultSort.direction === "desc" }
+      : null,
   );
+  const toggleSort = (key: string) =>
+    setSorting((prev) => {
+      if (!prev || prev.key !== key) return { key, desc: false };
+      if (!prev.desc) return { key, desc: true };
+      return null;
+    });
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const toggleGroup = (key: string) =>
     setOpenGroups((prev) => {
@@ -215,51 +293,49 @@ export function DataTable<T extends RowData>({
     ];
   }, [columns, showChevron, isRowInteractive]);
 
-  const tanstackColumns = useMemo<ColumnDef<DataTableFeatures, T>[]>(() => {
-    const helper = createColumnHelper<DataTableFeatures, T>();
-    return effectiveColumns.map((c) => {
-      // A blank header (trailing affordance/action columns) still needs an
-      // accessible name for assistive tech.
-      const srHeader = c.header
-        ? undefined
-        : c.key === CHEVRON_COLUMN_KEY
-          ? t("common.open", "Open")
-          : t("common.actions", "Actions");
-      const meta: ColumnMeta = {
-        align: c.align,
-        nowrap: c.nowrap,
-        fit: c.fit,
-        srHeader,
-      };
-      if (c.sortable && c.sortValue) {
-        const sortValue = c.sortValue;
-        return helper.accessor((row: T): unknown => sortValue(row), {
-          id: c.key,
-          header: () => c.header,
-          cell: (ctx) => c.renderCell(ctx.row.original),
-          enableSorting: true,
-          sortUndefined: "last",
-          sortFn: c.sortFn ?? "basic",
-          meta,
-        });
-      }
-      return helper.display({
-        id: c.key,
-        header: () => c.header,
-        cell: (ctx) => c.renderCell(ctx.row.original),
-        meta,
-      });
-    });
-  }, [effectiveColumns, t]);
+  const columnsWithMeta = useMemo(
+    () =>
+      effectiveColumns.map((c) => {
+        // A blank header (trailing affordance/action columns) still needs an
+        // accessible name for assistive tech.
+        const srHeader = c.header
+          ? undefined
+          : c.key === CHEVRON_COLUMN_KEY
+            ? t("common.open", "Open")
+            : t("common.actions", "Actions");
+        const meta: ColumnMeta = {
+          align: c.align,
+          nowrap: c.nowrap,
+          fit: c.fit,
+          srHeader,
+        };
+        return { column: c, meta };
+      }),
+    [effectiveColumns, t],
+  );
 
-  const table = useTable({
-    features: DATA_TABLE_FEATURES,
-    data: flatRows,
-    columns: tanstackColumns,
-    state: { sorting },
-    onSortingChange: setSorting,
-    getRowId: (row) => rowKey(row),
-  });
+  const sortedFlatRows = useMemo(() => {
+    if (!sorting) return flatRows;
+    const column = effectiveColumns.find((c) => c.key === sorting.key);
+    if (!column?.sortable || !column.sortValue) return flatRows;
+    const sortValue = column.sortValue;
+    const kind = column.sortFn ?? "basic";
+    return flatRows
+      .map((row, index) => ({ row, index, value: sortValue(row) }))
+      .sort((x, y) => {
+        const aUndefined = x.value === undefined;
+        const bUndefined = y.value === undefined;
+        if (aUndefined || bUndefined) {
+          if (aUndefined && bUndefined) return x.index - y.index;
+          // sortUndefined: "last" — undefined sinks in both directions.
+          return aUndefined ? 1 : -1;
+        }
+        const compared = compareSortValues(x.value, y.value, kind);
+        if (compared !== 0) return sorting.desc ? -compared : compared;
+        return x.index - y.index;
+      })
+      .map((entry) => entry.row);
+  }, [flatRows, sorting, effectiveColumns]);
 
   // Shared row wiring so grouped rows behave like flat ones (interactivity +
   // the affordance column) instead of being a second-class path.
@@ -298,11 +374,15 @@ export function DataTable<T extends RowData>({
         <div className="sui-datatable__scroll">
           <table className="sui-datatable__table">
             <DataTableCaption caption={caption} />
-            <DataTableHead headerGroups={table.getHeaderGroups()} />
+            <DataTableHead
+              columns={columnsWithMeta}
+              sorting={sorting}
+              onToggleSort={toggleSort}
+            />
             <tbody>
               <BodyRows
                 columns={effectiveColumns}
-                sortedRows={table.getRowModel().rows}
+                sortedRows={sortedFlatRows}
                 groups={groups}
                 loading={loading}
                 skeletonRows={skeletonRows}
@@ -332,83 +412,114 @@ function DataTableCaption({ caption }: { caption?: string }) {
   return <caption className="sui-datatable__caption">{caption}</caption>;
 }
 
-function DataTableHead<T extends RowData>({
-  headerGroups,
+function DataTableHead<T>({
+  columns,
+  sorting,
+  onToggleSort,
 }: {
-  headerGroups: HeaderGroup<DataTableFeatures, T>[];
+  columns: { column: DataTableColumn<T>; meta: ColumnMeta }[];
+  sorting: SortState;
+  onToggleSort: (key: string) => void;
 }) {
   return (
     <thead>
-      {headerGroups.map((headerGroup) => (
-        <tr key={headerGroup.id}>
-          {headerGroup.headers.map((header) => (
-            <HeaderCell key={header.id} header={header} />
-          ))}
-        </tr>
-      ))}
+      <tr>
+        {columns.map(({ column, meta }) => (
+          <HeaderCell
+            key={column.key}
+            column={column}
+            meta={meta}
+            sorted={
+              sorting?.key === column.key
+                ? sorting.desc
+                  ? "desc"
+                  : "asc"
+                : false
+            }
+            onToggleSort={onToggleSort}
+          />
+        ))}
+      </tr>
     </thead>
   );
 }
 
-function HeaderCell<T extends RowData>({
-  header,
+function HeaderCell<T>({
+  column,
+  meta,
+  sorted,
+  onToggleSort,
 }: {
-  header: Header<DataTableFeatures, T>;
+  column: DataTableColumn<T>;
+  meta: ColumnMeta;
+  sorted: false | "asc" | "desc";
+  onToggleSort: (key: string) => void;
 }) {
-  const meta = header.column.columnDef.meta;
+  const canSort = Boolean(column.sortable && column.sortValue);
   return (
     <th
       scope="col"
-      className={headerClass(meta?.align ?? "left", meta?.fit ?? false)}
-      aria-sort={ariaSort(header)}
+      className={headerClass(meta.align, meta.fit)}
+      aria-sort={
+        canSort
+          ? sorted
+            ? sorted === "asc"
+              ? "ascending"
+              : "descending"
+            : "none"
+          : undefined
+      }
     >
-      <HeaderContent header={header} />
+      <HeaderContent
+        column={column}
+        meta={meta}
+        canSort={canSort}
+        sorted={sorted}
+        onToggleSort={onToggleSort}
+      />
     </th>
   );
 }
 
-function HeaderContent<T extends RowData>({
-  header,
+function HeaderContent<T>({
+  column,
+  meta,
+  canSort,
+  sorted,
+  onToggleSort,
 }: {
-  header: Header<DataTableFeatures, T>;
+  column: DataTableColumn<T>;
+  meta: ColumnMeta;
+  canSort: boolean;
+  sorted: false | "asc" | "desc";
+  onToggleSort: (key: string) => void;
 }) {
-  const label = header.isPlaceholder
-    ? null
-    : flexRender(header.column.columnDef.header, header.getContext());
-  if (header.column.getCanSort()) {
+  const label = column.header;
+  if (canSort) {
     return (
       <button
         type="button"
         className="sui-datatable__sort"
-        onClick={header.column.getToggleSortingHandler()}
+        onClick={() => onToggleSort(column.key)}
       >
         {label}
         <span
-          className={`sui-datatable__sort-icon sui-datatable__sort-icon--${header.column.getIsSorted() || "none"}`}
+          className={`sui-datatable__sort-icon sui-datatable__sort-icon--${sorted || "none"}`}
         >
           <SortGlyph />
         </span>
       </button>
     );
   }
-  const srHeader = header.column.columnDef.meta?.srHeader;
-  if (srHeader) {
-    return <span className="sui-datatable__th-sr">{srHeader}</span>;
+  if (meta.srHeader) {
+    return <span className="sui-datatable__th-sr">{meta.srHeader}</span>;
   }
   return label;
 }
 
-function ariaSort<T extends RowData>(header: Header<DataTableFeatures, T>) {
-  if (!header.column.getCanSort()) return undefined;
-  const sorted = header.column.getIsSorted();
-  if (sorted === "asc") return "ascending";
-  if (sorted === "desc") return "descending";
-  return "none";
-}
-
-interface BodyRowsProps<T extends RowData> {
+interface BodyRowsProps<T> {
   columns: DataTableColumn<T>[];
-  sortedRows: Row<DataTableFeatures, T>[];
+  sortedRows: T[];
   groups?: DataTableGroup<T>[];
   loading: boolean;
   skeletonRows: number;
@@ -421,7 +532,7 @@ interface BodyRowsProps<T extends RowData> {
   collapseLabels: CollapseLabels;
 }
 
-function BodyRows<T extends RowData>({
+function BodyRows<T>({
   columns,
   sortedRows,
   groups,
@@ -463,7 +574,14 @@ function BodyRows<T extends RowData>({
       </>
     );
   }
-  return <FlatRows rows={sortedRows} rowProps={rowProps} />;
+  return (
+    <FlatRows
+      rows={sortedRows}
+      columns={columns}
+      rowKey={rowKey}
+      rowProps={rowProps}
+    />
+  );
 }
 
 function SkeletonRows<T>({
@@ -639,32 +757,26 @@ function GroupToggleRow({
   );
 }
 
-function FlatRows<T extends RowData>({
+function FlatRows<T>({
   rows,
+  columns,
+  rowKey,
   rowProps,
 }: {
-  rows: Row<DataTableFeatures, T>[];
+  rows: T[];
+  columns: DataTableColumn<T>[];
+  rowKey: (row: T) => string;
   rowProps: RowPropsFn<T>;
 }) {
   return (
     <>
       {rows.map((row) => (
-        <tr key={row.id} data-row-key={row.id} {...rowProps(row.original)}>
-          {row.getAllCells().map((cell) => {
-            const meta = cell.column.columnDef.meta;
-            return (
-              <td
-                key={cell.id}
-                className={cellClass(
-                  meta?.align ?? "left",
-                  meta?.nowrap ?? false,
-                  meta?.fit ?? false,
-                )}
-              >
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </td>
-            );
-          })}
+        <tr key={rowKey(row)} data-row-key={rowKey(row)} {...rowProps(row)}>
+          {columns.map((c) => (
+            <td key={c.key} className={cellClass(c.align, c.nowrap, c.fit)}>
+              {c.renderCell(row)}
+            </td>
+          ))}
         </tr>
       ))}
     </>

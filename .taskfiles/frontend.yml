@@ -711,6 +711,11 @@ tasks:
     cmds:
       - node scripts/generate-og-metadata.mjs --check
 
+  bundle:check:
+    desc: "Fail if the initial-load bundle exceeds its budgets (scripts/budgets.json)"
+    cmds:
+      - node scripts/check-bundle-size.mjs
+
   check:all:
     desc: "Full CI quality gate"
     cmds:
@@ -721,6 +726,7 @@ tasks:
       - task: lint
       - task: format:check
       - task: build
+      - task: bundle:check
       - task: test
       - task: storybook:build
 

@@ -3,7 +3,7 @@
  * while files are added, and gives the PDFium heap a lifetime: WASM memory never
  * shrinks, so the worker is terminated once idle and its whole heap goes with it.
  */
-import PdfRenderWorker from "@editor/workers/pdfRenderWorker?worker";
+import PdfiumWorker from "@editor/workers/pdfiumWorker?worker";
 import type {
   PageRender,
   PdfRenderRequest,
@@ -119,7 +119,7 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
   if (worker && ready) return { target: worker, ready };
   let target: Worker;
   try {
-    target = new PdfRenderWorker();
+    target = new PdfiumWorker();
   } catch (error) {
     unavailable = true;
     throw new RenderWorkerUnavailable(error);

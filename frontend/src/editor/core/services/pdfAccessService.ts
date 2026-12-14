@@ -1,7 +1,7 @@
 /** Owns session access, file lifetimes and local inspection. Credentials are never persisted. */
 import type { FileId } from "@editor/types/file";
 import { combineAbortSignals } from "@editor/utils/combineAbortSignals";
-import PdfAccessWorker from "@editor/workers/pdfAccessWorker?worker";
+import PdfiumWorker from "@editor/workers/pdfiumWorker?worker";
 import type {
   PdfAccessRequest,
   PdfAccessResponse,
@@ -274,7 +274,7 @@ function parkWorker(worker: Worker): void {
 }
 
 function startSpareWorker(): void {
-  const worker = new PdfAccessWorker();
+  const worker = new PdfiumWorker();
   parkWorker(worker);
   void pdfiumWasmModulePromise.then((wasmModule) => {
     if (!idleWorkers.includes(worker)) return;
@@ -401,7 +401,7 @@ function runInspection(
         inspectingBytes += file.size;
         startTimer();
         try {
-          worker = idleWorkers.pop() ?? new PdfAccessWorker();
+          worker = idleWorkers.pop() ?? new PdfiumWorker();
           worker.onmessage = onMessage;
           worker.onerror = () =>
             fail(new Error("Unable to inspect PDF security locally"));

@@ -1,0 +1,73 @@
+{
+  "comment": "Initial-load budgets (raw bytes in dist, .gz/.br excluded) for the default `vite build` that frontend:check:all runs. warn = measured x bands.warnRatio, fail = measured x bands.failRatio at generation time. Regenerate after an intentional change with: node scripts/check-bundle-size.mjs --update  (then review the diff). forbiddenInInitial chunks must never enter the static entry closure; chunk matching is by exact chunk name, so vendor-embedpdf does not match vendor-embedpdf-core.",
+  "bands": {
+    "warnRatio": 1.02,
+    "failRatio": 1.05
+  },
+  "budgets": {
+    "initialJs": {
+      "warnBytes": 1928055,
+      "failBytes": 1984763
+    },
+    "initialCss": {
+      "warnBytes": 340804,
+      "failBytes": 350828
+    }
+  },
+  "forbiddenInInitial": [
+    {
+      "chunk": "vendor-posthog",
+      "package": "posthog-js, @posthog/*",
+      "reason": "analytics-only; loaded by dynamic import() in usePosthogTracking (~230 KB)"
+    },
+    {
+      "chunk": "vendor-pdfjs",
+      "package": "pdfjs-dist",
+      "reason": "only the lazily opened viewer needs pdf.js"
+    },
+    {
+      "chunk": "vendor-embedpdf",
+      "package": "@embedpdf/* (engine and plugins)",
+      "reason": "only the lazily opened viewer needs the engine; startup uses vendor-embedpdf-core enums (chunk-name equality, so vendor-embedpdf-core does not match)"
+    },
+    {
+      "chunk": "vendor-embedpdf-engines",
+      "package": "@embedpdf/engines",
+      "reason": "dynamically imported by useLocalPdfiumEngine at viewer open; filing it into vendor-embedpdf previously nullified that split, so it has its own chunk that must stay lazy"
+    },
+    {
+      "chunk": "vendor-pdfium",
+      "package": "@embedpdf/pdfium",
+      "reason": "pdfium glue loaded on the viewer/WASM warm-up path, not the static entry graph"
+    },
+    {
+      "chunk": "vendor-markdown",
+      "package": "react-markdown + remark/micromark closure",
+      "reason": "only needed when a disclaimer, document or chat message renders"
+    },
+    {
+      "chunk": "vendor-charts",
+      "package": "recharts, d3/*",
+      "reason": "tool screens only"
+    },
+    {
+      "chunk": "vendor-pdflib",
+      "package": "@cantoo/pdf-lib, pdf-lib",
+      "reason": "tool screens only"
+    },
+    {
+      "chunk": "vendor-zip",
+      "package": "jszip, pako",
+      "reason": "download/tool paths only"
+    },
+    {
+      "chunk": "vendor-supabase",
+      "package": "@supabase/*",
+      "reason": "auth flows only; not in today's static entry graph"
+    }
+  ],
+  "measuredAtGeneration": {
+    "initialJsBytes": 1890250,
+    "initialCssBytes": 334121
+  }
+}

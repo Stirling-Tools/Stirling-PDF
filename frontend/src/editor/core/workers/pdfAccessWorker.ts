@@ -85,9 +85,9 @@ async function copyIntoHeap(
   }
 }
 
-self.onmessage = async ({
-  data,
-}: MessageEvent<PdfAccessRequest | PdfAccessWarmup>) => {
+export async function handlePdfAccessMessage(
+  data: PdfAccessRequest | PdfAccessWarmup,
+): Promise<void> {
   if ("warmup" in data) {
     pdfium ??= loadPdfium(data);
     await pdfium.catch(() => {
@@ -154,4 +154,7 @@ self.onmessage = async ({
       error: "Unable to inspect PDF security locally",
     } satisfies PdfAccessResponse);
   }
-};
+}
+
+self.onmessage = (event: MessageEvent<PdfAccessRequest | PdfAccessWarmup>) =>
+  handlePdfAccessMessage(event.data);
