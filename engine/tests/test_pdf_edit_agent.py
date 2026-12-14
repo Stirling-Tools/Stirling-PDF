@@ -394,6 +394,12 @@ def test_a_plan_written_out_once_per_file_has_its_single_pass() -> None:
     assert per_file_copy_single_pass(operations, 2) == [ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN]
 
 
+def test_selection_prompt_says_every_step_runs_on_all_the_files(runtime: AppRuntime) -> None:
+    agent = StubPdfEditAgent(runtime, _ANY_SELECTION)
+    prompt = agent._build_selection_prompt(PdfEditRequest(user_message="anything", files=_pdf_files(2)), [])
+    assert "Files (every step runs on all of them together): report-0.pdf, report-1.pdf" in prompt
+
+
 def test_plan_selection_schema_tells_the_model_the_plan_runs_on_every_file() -> None:
     description = PdfEditPlanSelection.model_json_schema()["properties"]["operations"]["description"]
     assert "every selected file" in description
