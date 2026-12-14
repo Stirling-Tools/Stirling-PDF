@@ -1290,6 +1290,11 @@ public class FileStorageService {
         return files.stream().mapToLong(this::totalStoredBytes).sum();
     }
 
+    private static boolean isSigningDocument(StoredFile file) {
+        return file.getWorkflowSession() != null
+                || (file.getPurpose() != null && file.getPurpose() != FilePurpose.GENERIC);
+    }
+
     /**
      * Validates that a user can delete a file, considering workflow constraints. Files in active
      * workflows cannot be deleted until the workflow completes.
@@ -1298,11 +1303,6 @@ public class FileStorageService {
      * @param user User attempting deletion
      * @throws ResponseStatusException if deletion is not allowed
      */
-    private static boolean isSigningDocument(StoredFile file) {
-        return file.getWorkflowSession() != null
-                || (file.getPurpose() != null && file.getPurpose() != FilePurpose.GENERIC);
-    }
-
     public void validateWorkflowDeletion(StoredFile file, User user) {
         if (isWorkflowFile(file)) {
             throw new ResponseStatusException(
