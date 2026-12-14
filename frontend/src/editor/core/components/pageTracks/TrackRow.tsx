@@ -138,7 +138,49 @@ export interface TrackRowProps {
   onClose: (fileId: FileId) => void;
 }
 
-function TrackRowImpl({
+// Like the page tiles, the dnd-kit hooks sit in a wrapper, so the row, with
+// every tile in it, renders only when its own props change.
+function TrackRowImpl(props: TrackRowProps) {
+  const { track } = props;
+  const { setNodeRef } = useDroppable({
+    id: trackDroppableId(track.fileId),
+    data: { type: "track", fileId: track.fileId },
+  });
+
+  // Reordering tracks: the header is the handle, the whole section the target.
+  // Only the pointer listeners are applied, not dnd-kit's ARIA
+  // attributes: those would make the header a role="button" whose accessible
+  // name is everything inside it, with the real controls nested inside.
+  const { listeners: handleListeners, setNodeRef: setHandleRef } = useDraggable(
+    {
+      id: trackHandleId(track.fileId),
+      data: { type: "trackHandle", fileId: track.fileId },
+    },
+  );
+  const { setNodeRef: setZoneRef } = useDroppable({
+    id: trackZoneId(track.fileId),
+    data: { type: "zone", fileId: track.fileId },
+  });
+
+  return (
+    <TrackRowBody
+      {...props}
+      setNodeRef={setNodeRef}
+      setHandleRef={setHandleRef}
+      handleListeners={handleListeners}
+      setZoneRef={setZoneRef}
+    />
+  );
+}
+
+interface TrackRowBodyProps extends TrackRowProps {
+  setNodeRef: (element: HTMLElement | null) => void;
+  setHandleRef: (element: HTMLElement | null) => void;
+  handleListeners: ReturnType<typeof useDraggable>["listeners"];
+  setZoneRef: (element: HTMLElement | null) => void;
+}
+
+const TrackRowBody = React.memo(function TrackRowBody({
   track,
   name,
   versionNumber,
@@ -165,27 +207,12 @@ function TrackRowImpl({
   onDuplicate,
   onShiftPage,
   onClose,
-}: TrackRowProps) {
+  setNodeRef,
+  setHandleRef,
+  handleListeners,
+  setZoneRef,
+}: TrackRowBodyProps) {
   const { t } = useTranslation();
-  const { setNodeRef, isOver } = useDroppable({
-    id: trackDroppableId(track.fileId),
-    data: { type: "track", fileId: track.fileId },
-  });
-
-  // Reordering tracks: the header is the handle, the whole section the target.
-  // Only the pointer listeners are applied, deliberately NOT dnd-kit's ARIA
-  // attributes: those would make the header a role="button" whose accessible
-  // name is everything inside it, with the real controls nested inside.
-  const { listeners: handleListeners, setNodeRef: setHandleRef } = useDraggable(
-    {
-      id: trackHandleId(track.fileId),
-      data: { type: "trackHandle", fileId: track.fileId },
-    },
-  );
-  const { setNodeRef: setZoneRef } = useDroppable({
-    id: trackZoneId(track.fileId),
-    data: { type: "zone", fileId: track.fileId },
-  });
 
   // A lane can hold hundreds of pages. Mounting them all is what made a single
   // click cost ~700ms and a drag ~300ms per pointer move: every tile is a
@@ -384,11 +411,7 @@ function TrackRowImpl({
     <section
       ref={setZoneRef}
       style={geometry.cssVars}
-      className={[
-        styles.track,
-        isOver ? styles.trackDropActive : "",
-        trackDragging ? styles.trackDragging : "",
-      ]
+      className={[styles.track, trackDragging ? styles.trackDragging : ""]
         .filter(Boolean)
         .join(" ")}
       data-track-file-id={track.fileId}
@@ -678,7 +701,7 @@ function TrackRowImpl({
       )}
     </section>
   );
-}
+});
 
 export const TrackRow = React.memo(TrackRowImpl);
 export default TrackRow;
