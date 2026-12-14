@@ -73,18 +73,16 @@ class PdfEditNeedContentSelection(ApiModel):
     max_characters: int | None = None
 
 
-def collapse_per_file_repetition(operations: list[ToolEndpoint], file_count: int) -> list[ToolEndpoint]:
-    """The plan as one pass, if it is the same sequence written out once per selected file.
+def per_file_copy_single_pass(operations: list[ToolEndpoint], file_count: int) -> list[ToolEndpoint] | None:
+    """The one pass a plan repeats, if it is the same sequence written out once per selected file.
 
-    The backend runs a plan as one pipeline over all the files, so a per-file copy would apply
-    each step to every file ``file_count`` times. Anything that is not an exact repetition, one
-    copy per file, is returned unchanged. A repetition alone does not prove a copy: callers decide
-    whether it was meant.
+    None when the plan is not an exact repetition, one copy per file. A repetition alone does not
+    prove the copy was a mistake: the caller decides that.
     """
     if file_count < 2 or len(operations) % file_count:
-        return operations
+        return None
     single_pass = operations[: len(operations) // file_count]
-    return single_pass if single_pass * file_count == operations else operations
+    return single_pass if single_pass * file_count == operations else None
 
 
 type PdfEditPlanOutput = (
@@ -251,6 +249,7 @@ class PdfEditAgent:
         # One retry, told exactly which transition fails. Cheaper than carrying the whole
         # compatibility matrix in the prompt.
         repair_note = ""
+        per_file_copy = False
         for attempt in range(2):
             selection = await self._select_plan(
                 request,
@@ -258,6 +257,7 @@ class PdfEditAgent:
                 unavailable_operations,
                 allow_need_content=allow_need_content,
                 repair_note=repair_note,
+                per_file_copy=per_file_copy,
             )
             if isinstance(selection, EditClarificationRequest | EditCannotDoResponse):
                 logger.info("[pdf-edit] selection -> %s: %s", selection.outcome, Pretty(selection))
@@ -276,33 +276,23 @@ class PdfEditAgent:
                         + ", ".join(op.name for op in unsupported)
                     )
                 )
-            operations = selection.operations
-            problems = self._chain_problems(operations)
-            if problems:
-                # A chain that only lines up as one pass cannot have been meant as written, so it
-                # is a per-file copy. One that runs as written is kept: rotating 90 degrees twice
-                # is indistinguishable from a copy, even with its parameters chosen.
-                single_pass = collapse_per_file_repetition(operations, len(request.files))
-                if single_pass != operations and not self._chain_problems(single_pass):
-                    logger.info(
-                        "[pdf-edit] plan repeated %s once per file; running it once",
-                        [op.name for op in single_pass],
-                    )
-                    operations, problems = single_pass, ""
+            problems = self._chain_problems(selection.operations)
             if not problems:
                 break
             logger.warning("[pdf-edit] plan rejected on attempt %d: %s", attempt + 1, problems)
             repair_note = problems
+            single_pass = per_file_copy_single_pass(selection.operations, len(request.files))
+            per_file_copy = single_pass is not None and not self._chain_problems(single_pass)
         else:
             return EditCannotDoResponse(
                 reason=("No workable order of the available operations achieves this: " + repair_note)
             )
-        logger.info("[pdf-edit] plan: %s", [op.name for op in operations])
+        logger.info("[pdf-edit] plan: %s", [op.name for op in selection.operations])
         steps: list[ToolOperationStep] = []
-        for operation_index, operation_id in enumerate(operations):
+        for operation_index, operation_id in enumerate(selection.operations):
             parameters = await self.parameter_selector.select(
                 request,
-                operations,
+                selection.operations,
                 operation_index,
                 steps,
             )
@@ -326,6 +316,7 @@ class PdfEditAgent:
         *,
         allow_need_content: bool = True,
         repair_note: str = "",
+        per_file_copy: bool = False,
     ) -> PdfEditPlanOutput:
         can_request_content = allow_need_content and not has_page_text(request.page_text)
         available = list(supported_operations)
@@ -340,7 +331,9 @@ class PdfEditAgent:
             unavailable_operations,
             allow_need_content=can_request_content,
         )
-        return await agent.select(self._build_selection_prompt(request, candidates, repair_note))
+        return await agent.select(
+            self._build_selection_prompt(request, candidates, repair_note, per_file_copy=per_file_copy)
+        )
 
     def _build_selection_agent(
         self,
@@ -387,17 +380,31 @@ class PdfEditAgent:
         request: PdfEditRequest,
         supported_operations: Iterable[ToolEndpoint],
         repair_note: str = "",
+        *,
+        per_file_copy: bool = False,
     ) -> str:
-        repair_line = (
-            f"A previous attempt planned operations in an order that cannot run: {repair_note}\n"
-            "If running them in a different order still gives the user what they asked for, "
-            "return that plan. If it would not - reordering changes the result, or no order "
-            "works - return cannot_do and say plainly which step cannot accept the previous "
-            "step's output. This is the one case where cannot_do is right even though some "
-            "order of these operations would run.\n"
-            if repair_note
-            else ""
-        )
+        """``per_file_copy``: the rejected plan is its steps written out once per selected file, and
+        would run with each step listed once. The retry is then told how files are handled: told
+        only about step order, a model returns the same per-file plan.
+        """
+        if per_file_copy:
+            repair_line = (
+                f"A previous attempt wrote the same steps out once for each of the "
+                f"{len(request.files)} selected files, and that plan cannot run: {repair_note}\n"
+                "The plan runs once, over all the selected files together, so every step already "
+                "applies to every file. List each step once.\n"
+            )
+        elif repair_note:
+            repair_line = (
+                f"A previous attempt planned operations in an order that cannot run: {repair_note}\n"
+                "If running them in a different order still gives the user what they asked for, "
+                "return that plan. If it would not - reordering changes the result, or no order "
+                "works - return cannot_do and say plainly which step cannot accept the previous "
+                "step's output. This is the one case where cannot_do is right even though some "
+                "order of these operations would run.\n"
+            )
+        else:
+            repair_line = ""
         return (
             f"Supported operations:\n{self._get_supported_operations_prompt(supported_operations)}\n"
             f"{repair_line}"

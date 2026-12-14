@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import pytest
 
 from stirling.agents import PdfEditAgent, PdfEditParameterSelector, PdfEditPlanSelection
-from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput, collapse_per_file_repetition
+from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput, per_file_copy_single_pass
 from stirling.contracts import (
     AiFile,
     ConversationMessage,
@@ -85,6 +85,7 @@ class StubPdfEditAgent(PdfEditAgent):
         # Selections handed out on retry, in order, so a test can drive the repair loop.
         self.later_selections = list(later_selections or [])
         self.repair_notes: list[str] = []
+        self.per_file_copies: list[bool] = []
         if parameter_selector is not None:
             self.parameter_selector = parameter_selector
 
@@ -103,8 +104,10 @@ class StubPdfEditAgent(PdfEditAgent):
         *,
         allow_need_content: bool = True,
         repair_note: str = "",
+        per_file_copy: bool = False,
     ) -> PdfEditPlanOutput:
         self.repair_notes.append(repair_note)
+        self.per_file_copies.append(per_file_copy)
         if repair_note and self.later_selections:
             return self.later_selections.pop(0)
         return self.selection
@@ -257,9 +260,9 @@ def _pdf_files(count: int) -> list[AiFile]:
 
 
 @pytest.mark.anyio
-async def test_pdf_edit_agent_runs_an_operation_repeated_once_per_file_as_one_step(runtime: AppRuntime) -> None:
-    # A converter repeated per file fails the chain check (each copy accepts PDF but gets CSV),
-    # and the retry alone does not fix it, so this must be settled before that check runs.
+async def test_pdf_edit_agent_retries_a_per_file_copy_telling_the_model_each_step_runs_on_every_file(
+    runtime: AppRuntime,
+) -> None:
     parameter_selector = RecordingParameterSelector([PdfToCsvParams(page_numbers="2-4")])
     agent = StubPdfEditAgent(
         runtime,
@@ -268,28 +271,62 @@ async def test_pdf_edit_agent_runs_an_operation_repeated_once_per_file_as_one_st
             summary="Convert each PDF to CSV.",
             rationale="One conversion per file.",
         ),
+        later_selections=[
+            PdfEditPlanSelection(
+                operations=[ToolEndpoint.PDF_TO_CSV],
+                summary="Convert the PDFs to CSV.",
+                rationale="One conversion runs on every file.",
+            )
+        ],
         parameter_selector=parameter_selector,
     )
-    request = PdfEditRequest(
-        user_message="Convert all of these to CSV, only pages 2 to 4.",
-        files=_pdf_files(3),
-    )
 
-    response = await agent.handle(request)
+    response = await agent.handle(
+        PdfEditRequest(user_message="Convert all of these to CSV, only pages 2 to 4.", files=_pdf_files(3))
+    )
 
     assert isinstance(response, EditPlanResponse)
     assert response.steps == [
         ToolOperationStep(tool=ToolEndpoint.PDF_TO_CSV, parameters=PdfToCsvParams(page_numbers="2-4"))
     ]
-    assert agent.repair_notes == [""]
+    assert agent.per_file_copies == [False, True]
     assert [call.operation_plan for call in parameter_selector.calls] == [[ToolEndpoint.PDF_TO_CSV]]
-    assert parameter_selector.calls[0].request == request
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_gives_a_broken_single_pass_the_reorder_note(runtime: AppRuntime) -> None:
+    # Listing each step once would not fix this plan, so it is not treated as a per-file copy.
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.EXTRACT_IMAGES, ToolEndpoint.ROTATE_PDF] * 2,
+            summary="Extract the images, then rotate.",
+            rationale="Per file.",
+        ),
+    )
+
+    await agent.handle(PdfEditRequest(user_message="Pull out the images and rotate them.", files=_pdf_files(2)))
+
+    assert agent.per_file_copies == [False, False]
+
+
+def test_per_file_copy_prompt_says_each_step_runs_on_every_file(runtime: AppRuntime) -> None:
+    agent = StubPdfEditAgent(runtime, _ANY_SELECTION)
+    prompt = agent._build_selection_prompt(
+        PdfEditRequest(user_message="anything", files=_pdf_files(3)),
+        list(OPERATIONS),
+        "step 2 (PDF_TO_CSV) accepts PDF but the previous step produces CSV.",
+        per_file_copy=True,
+    )
+    assert "once for each of the 3 selected files" in prompt
+    assert "List each step once." in prompt
+    assert "different order" not in prompt
 
 
 @pytest.mark.anyio
 async def test_pdf_edit_agent_keeps_a_valid_chain_that_repeats_with_the_same_settings(runtime: AppRuntime) -> None:
-    # Rotating 90 degrees twice is the same plan as a per-file copy, so a chain that runs as
-    # written is never collapsed.
+    # Rotating 90 degrees twice is the same plan as a per-file copy, so a plan that runs is run as
+    # the model wrote it.
     rotate = RotatePdfParams(angle=Angle(90))
     agent = StubPdfEditAgent(
         runtime,
@@ -346,22 +383,15 @@ async def test_pdf_edit_agent_keeps_a_step_repeated_with_different_settings(runt
         ([ToolEndpoint.MERGE_PDFS], 4),
     ],
 )
-def test_plans_that_are_not_a_per_file_repetition_are_kept(operations: list[ToolEndpoint], file_count: int) -> None:
-    assert collapse_per_file_repetition(operations, file_count) == operations
+def test_plans_that_are_not_a_per_file_repetition_have_no_single_pass(
+    operations: list[ToolEndpoint], file_count: int
+) -> None:
+    assert per_file_copy_single_pass(operations, file_count) is None
 
 
-def test_parameter_prompt_carries_the_user_settings_for_a_collapsed_plan(runtime: AppRuntime) -> None:
-    selector = PdfEditParameterSelector(runtime)
-    request = PdfEditRequest(
-        user_message="Convert all of these to CSV, only pages 2 to 4.",
-        files=_pdf_files(3),
-    )
-
-    prompt = selector._build_parameter_prompt(request, [ToolEndpoint.PDF_TO_CSV], 0, [])
-
-    assert "User request: Convert all of these to CSV, only pages 2 to 4." in prompt
-    assert "Operation plan: PDF_TO_CSV\n" in prompt
-    assert "Selected operation index: 1 of 1" in prompt
+def test_a_plan_written_out_once_per_file_has_its_single_pass() -> None:
+    operations = [ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN] * 2
+    assert per_file_copy_single_pass(operations, 2) == [ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN]
 
 
 def test_plan_selection_schema_tells_the_model_the_plan_runs_on_every_file() -> None:
