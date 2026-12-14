@@ -1,7 +1,12 @@
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
+import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import { isScanRun } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
+import { collectMemberPtrs } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
+import { readTextSource } from "@editor/tools/pdfTextEditor/commands/textPieces";
+import { documentFontIdAt } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
 import {
+  documentFontHandle,
   familyOf,
   isDocumentFontId,
 } from "@editor/tools/pdfTextEditor/util/fontFamily";
@@ -42,42 +47,117 @@ export function rememberNewTextSize(
   picked.set(doc, { ...picked.get(doc), size });
 }
 
+interface DrawnText {
+  fontId: string;
+  /** The PDFium font handle, or 0 when the text could not be read per object. */
+  font: number;
+  size: number;
+  chars: number;
+}
+
+/**
+ * The text of a run split by the objects that draw it. A grouped line or
+ * paragraph keeps the font of its first object, so a bold lead-in would
+ * otherwise claim every character of the line.
+ */
+function drawnTextOf(
+  doc: EditorDocument,
+  textPage: number,
+  run: TextRun,
+): DrawnText[] {
+  const m = doc.module;
+  const pieces: DrawnText[] = [];
+  for (const ptr of collectMemberPtrs(run)) {
+    const source = readTextSource(m, ptr);
+    if (!source) continue;
+    // Bytes of UTF-16 including the terminator; the length is returned however small the buffer.
+    const bytes = m.FPDFTextObj_GetText(ptr, textPage, 0, 0);
+    const chars = Math.max(0, bytes / 2 - 1);
+    if (chars === 0) continue;
+    const [a, b] = source.matrix;
+    pieces.push({
+      fontId: documentFontIdAt(source.font) ?? run.fontId,
+      font: source.font,
+      size: source.size * (Math.hypot(a, b) || 1),
+      chars,
+    });
+  }
+  if (pieces.length > 0) return pieces;
+  return [
+    {
+      fontId: run.fontId,
+      font: documentFontHandle(run.fontId),
+      size: run.fontSize,
+      chars: run.text.trim().length,
+    },
+  ];
+}
+
 function pickerFamily(fontId: string): string {
   return isDocumentFontId(fontId) ? fontId : familyOf(fontId);
 }
 
-/** The font and size that draw the most characters on the page, or null for a page with no editable text. */
-export function bodyTextStyle(page: Page): NewTextStyle | null {
+// Half-point steps, but never down to zero for very small text.
+function roundedSize(size: number): number {
+  return Math.round(size * 2) / 2 || size;
+}
+
+interface PageText {
+  body: NewTextStyle | null;
+  fonts: Set<number>;
+}
+
+function readPageText(doc: EditorDocument, page: Page): PageText {
+  const m = doc.module;
   const tally = new Map<string, NewTextStyle & { chars: number }>();
+  const fonts = new Set<number>();
   let body: (NewTextStyle & { chars: number }) | null = null;
-  for (const run of page.runs) {
-    if (isScanRun(run) || !(run.fontSize > 0)) continue;
-    const chars = run.text.trim().length;
-    if (chars === 0) continue;
-    const size = Math.round(run.fontSize * 2) / 2;
-    const key = `${run.fontId}\u0000${size}`;
-    const entry = tally.get(key) ?? {
-      family: pickerFamily(run.fontId),
-      size,
-      chars: 0,
-    };
-    entry.chars += chars;
-    tally.set(key, entry);
-    if (!body || entry.chars > body.chars) body = entry;
+  const textPage = m.FPDFText_LoadPage(page.pagePtr);
+  try {
+    for (const run of page.runs) {
+      if (isScanRun(run)) continue;
+      for (const piece of drawnTextOf(doc, textPage, run)) {
+        if (piece.font) fonts.add(piece.font);
+        if (!(piece.size > 0) || piece.chars === 0) continue;
+        const size = roundedSize(piece.size);
+        const key = `${piece.fontId}\u0000${size}`;
+        const entry = tally.get(key) ?? {
+          family: pickerFamily(piece.fontId),
+          size,
+          chars: 0,
+        };
+        entry.chars += piece.chars;
+        tally.set(key, entry);
+        if (!body || entry.chars > body.chars) body = entry;
+      }
+    }
+  } finally {
+    if (textPage) m.FPDFText_ClosePage(textPage);
   }
-  return body ? { family: body.family, size: body.size } : null;
+  return {
+    body: body ? { family: body.family, size: body.size } : null,
+    fonts,
+  };
+}
+
+/** The font and size that draw the most characters on the page, or null for a page with no editable text. */
+export function bodyTextStyle(
+  doc: EditorDocument,
+  page: Page,
+): NewTextStyle | null {
+  return readPageText(doc, page).body;
 }
 
 /** What the user last picked in this document, filled in from the page's own text, then the fallback. */
 export function newTextStyle(doc: EditorDocument, page: Page): NewTextStyle {
-  const base = bodyTextStyle(page) ?? FALLBACK_NEW_TEXT_STYLE;
+  const { body, fonts } = readPageText(doc, page);
+  const base = body ?? FALLBACK_NEW_TEXT_STYLE;
   const { family, size } = picked.get(doc) ?? {};
   // A document font's handle is only valid while some object draws with it,
   // so a picked one is reused only on a page that still does.
   const familyUsable =
     family !== undefined &&
-    (!isDocumentFontId(family) ||
-      page.runs.some((run) => run.fontId === family));
+    (!isDocumentFontId(family) || fonts.has(documentFontHandle(family)));
   return {
     family: familyUsable ? family : base.family,
     size: size ?? base.size,

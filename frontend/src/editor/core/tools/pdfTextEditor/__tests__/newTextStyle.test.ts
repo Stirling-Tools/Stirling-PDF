@@ -67,12 +67,23 @@ test("new text starts in the font and size of the page's body text", async () =>
   expect(isDocumentFontId(body.fontId)).toBe(true);
 });
 
+test("the body font is counted from the objects that draw the text, not the run's first font", async () => {
+  const doc = await open();
+  const page = doc.page(0);
+  const body = page.runs.find((run) => run.text !== HEADING)!;
+  const drawnIn = body.fontId;
+  // A grouped line keeps its first object's font, which a bold lead-in would set.
+  body.fontId = "pdf:1:Lead-in Bold";
+
+  expect(newTextStyle(doc, page).family).toBe(drawnIn);
+});
+
 test("a page with no text falls back to the standard style", async () => {
   const doc = await open();
   const page = doc.page(0);
   page.setRuns([]);
 
-  expect(bodyTextStyle(page)).toBeNull();
+  expect(bodyTextStyle(doc, page)).toBeNull();
   expect(newTextStyle(doc, page)).toEqual(FALLBACK_NEW_TEXT_STYLE);
 });
 
@@ -87,7 +98,7 @@ test("what the user picked wins, in that document only", async () => {
     size: 9,
   });
   expect(newTextStyle(other, other.page(0))).toEqual(
-    bodyTextStyle(other.page(0)),
+    bodyTextStyle(other, other.page(0)),
   );
 });
 
@@ -100,7 +111,7 @@ test("a picked document font is dropped on a page that no longer draws with it",
   page.setRuns(page.runs.filter((run) => run.fontId !== heading.fontId));
 
   expect(newTextStyle(doc, page)).toEqual({
-    family: bodyTextStyle(page)?.family ?? FALLBACK_NEW_TEXT_STYLE.family,
+    family: bodyTextStyle(doc, page)?.family ?? FALLBACK_NEW_TEXT_STYLE.family,
     size: 20,
   });
 });
