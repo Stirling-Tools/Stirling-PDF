@@ -73,7 +73,7 @@ class PdfEditNeedContentSelection(ApiModel):
     max_characters: int | None = None
 
 
-def collapse_per_file_repetition(operations: list[ToolEndpoint], file_count: int) -> list[ToolEndpoint]:
+def collapse_per_file_repetition[T](items: list[T], file_count: int) -> list[T]:
     """The plan as one pass, when the model wrote the same sequence out once per selected file.
 
     The backend runs a plan as one pipeline over all the files, so a per-file copy would apply
@@ -81,10 +81,10 @@ def collapse_per_file_repetition(operations: list[ToolEndpoint], file_count: int
     copy per file, is returned unchanged: with one file, or another count, a repeated step may be
     meant.
     """
-    if file_count < 2 or len(operations) % file_count:
-        return operations
-    single_pass = operations[: len(operations) // file_count]
-    return single_pass if single_pass * file_count == operations else operations
+    if file_count < 2 or len(items) % file_count:
+        return items
+    single_pass = items[: len(items) // file_count]
+    return single_pass if single_pass * file_count == items else items
 
 
 type PdfEditPlanOutput = (
@@ -276,13 +276,19 @@ class PdfEditAgent:
                         + ", ".join(op.name for op in unsupported)
                     )
                 )
-            operations = collapse_per_file_repetition(selection.operations, len(request.files))
-            if operations != selection.operations:
-                logger.info(
-                    "[pdf-edit] plan repeated %s once per file; running it once",
-                    [op.name for op in operations],
-                )
+            operations = selection.operations
             problems = self._chain_problems(operations)
+            if problems:
+                # A chain that only lines up as one pass cannot have been meant as written, so it
+                # is a per-file copy. One that runs as written may repeat a step on purpose, and
+                # waits for its parameters to tell.
+                single_pass = collapse_per_file_repetition(operations, len(request.files))
+                if single_pass != operations and not self._chain_problems(single_pass):
+                    logger.info(
+                        "[pdf-edit] plan repeated %s once per file; running it once",
+                        [op.name for op in single_pass],
+                    )
+                    operations, problems = single_pass, ""
             if not problems:
                 break
             logger.warning("[pdf-edit] plan rejected on attempt %d: %s", attempt + 1, problems)
@@ -306,10 +312,18 @@ class PdfEditAgent:
                     parameters=parameters,
                 )
             )
+        # Compared with parameters, not tool IDs alone: the same tool twice with different
+        # settings (two watermarks) is two steps the user asked for.
+        single_pass_steps = collapse_per_file_repetition(steps, len(request.files))
+        if single_pass_steps != steps:
+            logger.info(
+                "[pdf-edit] plan repeated %s once per file with the same settings; running it once",
+                [step.tool.name for step in single_pass_steps],
+            )
         return EditPlanResponse(
             summary=selection.summary,
             rationale=selection.rationale,
-            steps=steps,
+            steps=single_pass_steps,
         )
 
     async def _select_plan(

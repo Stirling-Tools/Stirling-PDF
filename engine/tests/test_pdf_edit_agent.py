@@ -24,6 +24,7 @@ from stirling.contracts import (
 )
 from stirling.models import OPERATIONS, FileId, ParamToolModel
 from stirling.models.tool_models import (
+    AddWatermarkParams,
     Angle,
     FlattenParams,
     PdfToCsvParams,
@@ -288,6 +289,8 @@ async def test_pdf_edit_agent_runs_an_operation_repeated_once_per_file_as_one_st
 @pytest.mark.anyio
 async def test_pdf_edit_agent_runs_a_chain_repeated_once_per_file_once(runtime: AppRuntime) -> None:
     # PDF to PDF chains pass the chain check, so without this each file would be rotated twice.
+    rotate = RotatePdfParams(angle=Angle(90))
+    flatten = FlattenParams(flatten_only_forms=False, render_dpi=None)
     agent = StubPdfEditAgent(
         runtime,
         PdfEditPlanSelection(
@@ -295,13 +298,44 @@ async def test_pdf_edit_agent_runs_a_chain_repeated_once_per_file_once(runtime: 
             summary="Rotate and flatten each PDF.",
             rationale="Rotate and flatten per file.",
         ),
-        parameter_selector=RecordingParameterSelector(),
+        parameter_selector=RecordingParameterSelector([rotate, flatten] * 2),
     )
 
     response = await agent.handle(PdfEditRequest(user_message="Rotate and flatten both.", files=_pdf_files(2)))
 
     assert isinstance(response, EditPlanResponse)
-    assert [step.tool for step in response.steps] == [ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN]
+    assert response.steps == [
+        ToolOperationStep(tool=ToolEndpoint.ROTATE_PDF, parameters=rotate),
+        ToolOperationStep(tool=ToolEndpoint.FLATTEN, parameters=flatten),
+    ]
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_keeps_a_step_repeated_with_different_settings(runtime: AppRuntime) -> None:
+    draft = AddWatermarkParams(watermark_text="DRAFT", custom_color="#FF0000")
+    confidential = AddWatermarkParams(watermark_text="CONFIDENTIAL", custom_color="#0000FF")
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.ADD_WATERMARK] * 2,
+            summary="Add two watermarks.",
+            rationale="One watermark per text and colour.",
+        ),
+        parameter_selector=RecordingParameterSelector([draft, confidential]),
+    )
+
+    response = await agent.handle(
+        PdfEditRequest(
+            user_message="Add DRAFT in red and CONFIDENTIAL in blue to both.",
+            files=_pdf_files(2),
+        )
+    )
+
+    assert isinstance(response, EditPlanResponse)
+    assert response.steps == [
+        ToolOperationStep(tool=ToolEndpoint.ADD_WATERMARK, parameters=draft),
+        ToolOperationStep(tool=ToolEndpoint.ADD_WATERMARK, parameters=confidential),
+    ]
 
 
 @pytest.mark.parametrize(
