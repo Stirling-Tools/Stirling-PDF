@@ -287,27 +287,26 @@ async def test_pdf_edit_agent_runs_an_operation_repeated_once_per_file_as_one_st
 
 
 @pytest.mark.anyio
-async def test_pdf_edit_agent_runs_a_chain_repeated_once_per_file_once(runtime: AppRuntime) -> None:
-    # PDF to PDF chains pass the chain check, so without this each file would be rotated twice.
+async def test_pdf_edit_agent_keeps_a_valid_chain_that_repeats_with_the_same_settings(runtime: AppRuntime) -> None:
+    # Rotating 90 degrees twice is the same plan as a per-file copy, so a chain that runs as
+    # written is never collapsed.
     rotate = RotatePdfParams(angle=Angle(90))
-    flatten = FlattenParams(flatten_only_forms=False, render_dpi=None)
     agent = StubPdfEditAgent(
         runtime,
         PdfEditPlanSelection(
-            operations=[ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN] * 2,
-            summary="Rotate and flatten each PDF.",
-            rationale="Rotate and flatten per file.",
+            operations=[ToolEndpoint.ROTATE_PDF] * 2,
+            summary="Rotate both PDFs 90 degrees twice.",
+            rationale="Two quarter turns.",
         ),
-        parameter_selector=RecordingParameterSelector([rotate, flatten] * 2),
+        parameter_selector=RecordingParameterSelector([rotate, rotate]),
     )
 
-    response = await agent.handle(PdfEditRequest(user_message="Rotate and flatten both.", files=_pdf_files(2)))
+    response = await agent.handle(
+        PdfEditRequest(user_message="Rotate both 90 degrees, then 90 degrees again.", files=_pdf_files(2))
+    )
 
     assert isinstance(response, EditPlanResponse)
-    assert response.steps == [
-        ToolOperationStep(tool=ToolEndpoint.ROTATE_PDF, parameters=rotate),
-        ToolOperationStep(tool=ToolEndpoint.FLATTEN, parameters=flatten),
-    ]
+    assert response.steps == [ToolOperationStep(tool=ToolEndpoint.ROTATE_PDF, parameters=rotate)] * 2
 
 
 @pytest.mark.anyio
