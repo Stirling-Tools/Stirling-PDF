@@ -16,6 +16,12 @@ export const DEFAULT_TEXT_ANNOTATION_STYLE: TextAnnotationStyle = {
 
 const STORAGE_KEY = "stirling.annotate.textStyle";
 const ALIGNMENTS: TextAlignment[] = ["left", "center", "right"];
+// The colour picker and the annotation plugin both use hex colours.
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+function isHexColor(value: unknown): value is string {
+  return typeof value === "string" && HEX_COLOR.test(value);
+}
 
 /**
  * The text-box style last used in the Annotate tool, so the next text box
@@ -32,7 +38,7 @@ export function readTextAnnotationStyle(): TextAnnotationStyle {
       return style;
     }
     const stored = parsed as Record<string, unknown>;
-    if (typeof stored.textColor === "string" && stored.textColor) {
+    if (isHexColor(stored.textColor)) {
       style.textColor = stored.textColor;
     }
     if (
@@ -45,7 +51,10 @@ export function readTextAnnotationStyle(): TextAnnotationStyle {
     if (ALIGNMENTS.includes(stored.textAlignment as TextAlignment)) {
       style.textAlignment = stored.textAlignment as TextAlignment;
     }
-    if (typeof stored.textBackgroundColor === "string") {
+    if (
+      stored.textBackgroundColor === "" ||
+      isHexColor(stored.textBackgroundColor)
+    ) {
       style.textBackgroundColor = stored.textBackgroundColor;
     }
     return style;

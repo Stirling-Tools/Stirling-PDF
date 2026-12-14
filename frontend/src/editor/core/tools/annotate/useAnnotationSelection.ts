@@ -182,8 +182,9 @@ export function useAnnotationSelection({
           setNoteBackgroundColor(background || "");
         } else {
           setTextBackgroundColor(background || "");
-          if (annObject?.fontSize !== undefined) {
-            setTextSize(annObject.fontSize);
+          const size = annObject?.fontSize;
+          if (typeof size === "number" && Number.isFinite(size) && size > 0) {
+            setTextSize(size);
           }
         }
       }

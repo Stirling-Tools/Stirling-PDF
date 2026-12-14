@@ -58,6 +58,22 @@ describe("useAnnotationStyleState text style", () => {
     });
   });
 
+  it("drops stored colours that are not hex colours", () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        textColor: "not-a-color",
+        textBackgroundColor: "not-a-color",
+        textSize: 20,
+      }),
+    );
+    const { result } = renderHook(() => useAnnotationStyleState());
+    expect(result.current.styleState).toMatchObject({
+      ...DEFAULT_TEXT_ANNOTATION_STYLE,
+      textSize: 20,
+    });
+  });
+
   it("ignores an entry that is not JSON", () => {
     window.localStorage.setItem(STORAGE_KEY, "{not json");
     const { result } = renderHook(() => useAnnotationStyleState());
