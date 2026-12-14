@@ -1,3 +1,4 @@
+use crate::commands::license::LICENSE_KEY_KEY;
 use crate::state::connection_state::{AppConnectionState, ConnectionMode, ServerConfig};
 use crate::utils::{add_log, app_data_dir, system_provisioning_dir};
 use serde::{Deserialize, Serialize};
@@ -216,6 +217,8 @@ struct ProvisioningConfig {
     local_processing_only: Option<bool>,
     login_agreement_enabled: Option<bool>,
     block_signed_pdf_edits: Option<bool>,
+    /// Offline Keygen licence key; verified at read time, so storing an invalid one unlocks nothing.
+    license_key: Option<String>,
     /// Optional headless-install update policy (`"prompt"`, `"auto"`, `"disabled"`).
     /// When omitted the existing stored mode is left unchanged.
     update_mode: Option<UpdateMode>,
@@ -385,6 +388,16 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         ));
     }
 
+    let license_key = parsed
+        .license_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(key) = license_key {
+        store.set(LICENSE_KEY_KEY, serde_json::json!(key));
+        add_log("🧩 Provisioned licence key".to_string());
+    }
+
     let server_url = parsed
         .server_url
         .map(|value| value.trim().to_string())
@@ -400,6 +413,7 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         && parsed.cloud_only.is_none()
         && parsed.local_processing_only.is_none()
         && parsed.block_signed_pdf_edits.is_none()
+        && license_key.is_none()
     {
         add_log(
             "⚠️ Provisioning file has no actionable fields (serverUrl/updateMode/loginAgreement); skipping apply"

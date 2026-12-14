@@ -203,3 +203,19 @@ fn privacy_policy_is_independent_preserved_and_explicitly_removable() {
     assert_eq!(file.read()["localProcessingOnly"], false);
     assert_eq!(file.read()["cloudOnly"], true);
 }
+
+#[test]
+fn license_key_is_written_and_blank_key_is_ignored() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--license-key", "  key/abc.def  "])
+        .status
+        .success());
+    assert_eq!(file.read()["licenseKey"], "key/abc.def");
+
+    assert!(file
+        .run(&["--license-key", "", "--require-sign-in", "1"])
+        .status
+        .success());
+    assert_eq!(file.read()["licenseKey"], "key/abc.def");
+}

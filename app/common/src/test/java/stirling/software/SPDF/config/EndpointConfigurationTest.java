@@ -45,6 +45,19 @@ class EndpointConfigurationTest {
     }
 
     @Test
+    void pdfBoxFallbacksStayEnabledWithoutGhostscriptOrQpdf() {
+        EndpointConfiguration endpoints =
+                new EndpointConfiguration(new ApplicationProperties(), false, null, null);
+        for (String group : List.of("Ghostscript", "qpdf", "tesseract", "OCRmyPDF")) {
+            endpoints.disableGroup(group);
+        }
+        for (String endpoint : List.of("repair", "scanner-effect", "replace-invert-pdf")) {
+            assertTrue(endpoints.isEndpointEnabled(endpoint), endpoint);
+        }
+        assertFalse(endpoints.isEndpointEnabled("ocr-pdf"));
+    }
+
+    @Test
     void groupsNamingRetiredToolsLeaveTheirFeaturesEnabled() {
         ApplicationProperties properties = new ApplicationProperties();
         properties

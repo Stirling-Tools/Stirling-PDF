@@ -579,6 +579,12 @@ public class EndpointConfiguration {
         // Multi-tool endpoints - endpoints that can be handled by multiple tools
         addEndpointAlternative("repair", "qpdf");
         addEndpointAlternative("repair", "Ghostscript");
+        // PDFBox fallbacks; Ghostscript is only needed for invert's CMYK option
+        addEndpointAlternative("repair", "Java");
+        addEndpointAlternative("scanner-effect", "Ghostscript");
+        addEndpointAlternative("scanner-effect", "Java");
+        addEndpointAlternative("replace-invert-pdf", "Ghostscript");
+        addEndpointAlternative("replace-invert-pdf", "Java");
         addEndpointAlternative("compress-pdf", "qpdf");
         addEndpointAlternative("compress-pdf", "Java");
         addEndpointAlternative("crop", "Ghostscript");
