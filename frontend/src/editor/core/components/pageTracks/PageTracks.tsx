@@ -83,6 +83,11 @@ const TRACK_PREFIX = "track:";
 const ZONE_PREFIX = "zone:";
 const HANDLE_PREFIX = "trackhandle:";
 
+// A short distance keeps plain clicks (select) from starting a drag. dnd-kit
+// memoises the sensor on this object, so a fresh one per render would hand
+// every tile new listeners.
+const POINTER_OPTIONS = { activationConstraint: { distance: 6 } };
+
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3.0;
 const ZOOM_STEP = 0.1;
@@ -555,10 +560,7 @@ export default function PageTracks() {
     [dispatch],
   );
 
-  const sensors = useSensors(
-    // A short distance threshold keeps plain clicks (select) from starting a drag.
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-  );
+  const sensors = useSensors(useSensor(PointerSensor, POINTER_OPTIONS));
 
   // dnd-kit measures the grabbed node again after the drag's first render, by
   // which time the other selected pages have left and the tile has moved up
