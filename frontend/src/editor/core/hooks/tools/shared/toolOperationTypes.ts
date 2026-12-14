@@ -59,6 +59,16 @@ export interface CustomProcessorResult {
    * When false/undefined, uses filename-based mapping to determine which inputs succeeded.
    */
   consumedAllInputs?: boolean;
+  /**
+   * The inputs, as passed to the processor, that produced output. Replaces the filename-based
+   * mapping, which cannot pair an output named differently from its input.
+   */
+  succeededInputs?: File[];
+  /**
+   * Inputs that completed but had nothing to produce, such as a PDF with no tables: left in place
+   * and not flagged as failed.
+   */
+  skippedInputs?: File[];
 }
 
 /**

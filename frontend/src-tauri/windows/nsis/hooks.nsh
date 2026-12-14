@@ -9,9 +9,16 @@
 !macro NSIS_HOOK_POSTINSTALL
   !insertmacro STIRLING_PRINT_VERBS "PDF Document"
   !insertmacro STIRLING_PRINT_VERBS "Applications\${MAINBINARYNAME}.exe"
+  ; A shell key without open makes Explorer fall back to print on double-click (#9301).
+  WriteRegStr SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell" "" "open"
+  WriteRegStr SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  DeleteRegValue SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell" ""
+  DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\open"
   DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\print"
   DeleteRegKey SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell\printto"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe\shell"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\Applications\${MAINBINARYNAME}.exe"
 !macroend
