@@ -17,8 +17,8 @@ const MANTINE_PACKAGES = Object.keys(frontendPackage.dependencies).filter(
   (name) => name.startsWith("@mantine/"),
 );
 
-// Projects do NOT inherit the root test options, so every project silently ran
-// at vitest's 5s default and printed all app stdout. Spread these into each one.
+// Spread into every project explicitly, so a project never depends on what it
+// inherits from the root.
 const TEST_DEFAULTS = {
   testTimeout: 10000,
   hookTimeout: 10000,
@@ -28,10 +28,8 @@ const TEST_DEFAULTS = {
   // Mantine is hundreds of small ESM files that every component test re-imports;
   // pre-bundled it is one module (~250ms -> ~25ms of collect per file).
   deps: {
-    optimizer: { web: { enabled: true, include: MANTINE_PACKAGES } },
+    optimizer: { client: { enabled: true, include: MANTINE_PACKAGES } },
   },
-  // All our tests are designed to run in the browser
-  testTransformMode: { web: ["**/*"] },
   onConsoleLog(_log: string, type: "stdout" | "stderr") {
     if (type === "stdout" && !process.env.VITEST_CONSOLE) return false;
   },
@@ -39,9 +37,11 @@ const TEST_DEFAULTS = {
 
 export default defineConfig({
   test: {
+    // Inline projects extend this root config and array options concatenate, so
+    // anything here (setupFiles above all) runs in every project. Keep
+    // per-layer setup on the project.
     globals: true,
     environment: "jsdom",
-    setupFiles: ["./src/editor/core/setupTests.ts"],
     css: false,
     exclude: [
       "node_modules/",

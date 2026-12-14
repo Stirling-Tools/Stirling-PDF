@@ -34,7 +34,10 @@ import { scanEditOf } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import { setTextTagCommand } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { matchingRuns } from "@editor/tools/pdfTextEditor/util/pageFurniture";
-import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
+import {
+  textTag,
+  type TextTag,
+} from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import { imageAccessibility } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
 import {
   buildClassicPdf,
@@ -666,16 +669,17 @@ function linesPdf(pages: readonly string[][]): Uint8Array {
   );
 }
 
+function shownTag(tag: TextTag) {
+  if (tag.kind === "artifact") return tag.furniture ?? "artifact";
+  if (tag.kind === "tagged") return tag.block.type;
+  return tag.kind;
+}
+
 function tagsShown(doc: EditorDocument, pageIndex: number) {
   return new Map(
     doc.page(pageIndex).runs.map((run) => {
       const tag = textTag(doc, run.snapshot());
-      const shown =
-        tag.kind === "artifact"
-          ? (tag.furniture ?? "artifact")
-          : tag.kind === "tagged"
-            ? tag.block.type
-            : tag.kind;
+      const shown = shownTag(tag);
       return [run.text.trim(), shown];
     }),
   );

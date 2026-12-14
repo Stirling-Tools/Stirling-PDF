@@ -1,6 +1,7 @@
 import { Badge, Box, Group, ScrollArea, Stack, Text } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
@@ -178,6 +179,15 @@ function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
   );
 }
 
+function coverageTone(
+  fontsWithGaps: number,
+  allConfirmedFull: boolean,
+): "warn" | "ok" | "info" {
+  if (fontsWithGaps > 0) return "warn";
+  if (allConfirmedFull) return "ok";
+  return "info";
+}
+
 /** One pill for how well the fonts cover new typing, its detail on hover. */
 function CoveragePill({ fonts }: { fonts: PageFont[] }) {
   const { t } = useTranslation();
@@ -187,7 +197,7 @@ function CoveragePill({ fonts }: { fonts: PageFont[] }) {
   const allConfirmedFull = fonts.every(
     (f) => f.coverage.known && f.coverage.missing.length === 0,
   );
-  const tone = withGaps.length > 0 ? "warn" : allConfirmedFull ? "ok" : "info";
+  const tone = coverageTone(withGaps.length, allConfirmedFull);
   const summary = {
     ok: {
       color: "green",
@@ -322,21 +332,27 @@ function FontRow({ font, uses }: { font: PageFont; uses: number }) {
   );
 }
 
+function coverageText(known: boolean, missing: string[], t: TFunction): string {
+  if (!known) {
+    return t(
+      "pdfTextEditor.fonts.coverageUnknown",
+      "Couldn't check which letters it has.",
+    );
+  }
+  if (missing.length > 0) {
+    return t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
+      glyphs: formatMissing(missing),
+    });
+  }
+  return t("pdfTextEditor.fonts.allPresent", "Has every letter and number.");
+}
+
 /** The font's status as a tag, with everything known about the font on hover. */
 function FontStatusTag({ font, name }: { font: PageFont; name: string }) {
   const { t } = useTranslation();
   const status = FONT_STATUS[font.status];
   const { known, missing } = font.coverage;
-  const coverage = !known
-    ? t(
-        "pdfTextEditor.fonts.coverageUnknown",
-        "Couldn't check which letters it has.",
-      )
-    : missing.length > 0
-      ? t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
-          glyphs: formatMissing(missing),
-        })
-      : t("pdfTextEditor.fonts.allPresent", "Has every letter and number.");
+  const coverage = coverageText(known, missing, t);
   return (
     <Tooltip
       maxWidth={240}

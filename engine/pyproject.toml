@@ -20,8 +20,8 @@ engine = [
     # Explicit extras: the `pydantic-ai` meta-package pulls all 20 providers (~230MB).
     # No `voyageai` extra either; stirling.documents.voyage speaks its API directly.
     "pydantic-ai-slim[anthropic,openai]>=2.77.0,<3.0.0",
-    "pydantic-settings>=2.16.2",
-    "python-dotenv>=1.2.3",
+    "pydantic-settings>=2.16.3",
+    "python-dotenv>=1.2.4",
     # Lets the image's init script read aiEngine.enabled from settings.yml before starting us.
     "pyyaml>=6.0.3",
     "sqlite-vec>=0.1.9",
@@ -40,8 +40,6 @@ engine-dev = [
 cucumber = [
     "behave>=1.3.3",
     "behave-html-formatter>=0.9.10",
-    "opencv-python-headless>=5.0.0.93",
-    "pdf2image>=1.17.0",
     "pillow>=13.0.0",
     "pypdf[crypto]>=6.19.0",
     "qrcode[pil]>=8.2",
@@ -51,7 +49,6 @@ cucumber = [
 # Shared Python utilities used by repository scripts and CI workflows.
 tools = [
     "brotli>=1.2.1",
-    "deep-translator>=1.11.4",
     "defusedxml>=0.7.1",
     "fpdf2>=2.9.0",
     "openai>=3.19.2",

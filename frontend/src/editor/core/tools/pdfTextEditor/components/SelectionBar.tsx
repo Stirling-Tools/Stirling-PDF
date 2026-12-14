@@ -28,6 +28,18 @@ import "@editor/tools/pdfTextEditor/components/SelectionBar.css";
 const GAP_PX = 8;
 const EDGE_PX = 12;
 
+function barAnchor(
+  onScreen: boolean,
+  below: boolean,
+  clipTop: number,
+  top: number,
+  bottom: number,
+): number {
+  if (!onScreen) return clipTop + GAP_PX;
+  if (below) return bottom + GAP_PX;
+  return top - GAP_PX;
+}
+
 interface Placement {
   left: number;
   top: number;
@@ -125,11 +137,7 @@ function useSelectionPlacement(
           ? (left + right) / 2
           : clip.left + clip.width / 2;
         const below = !onScreen || top - GAP_PX - height < clip.top;
-        const anchor = !onScreen
-          ? clip.top + GAP_PX
-          : below
-            ? bottom + GAP_PX
-            : top - GAP_PX;
+        const anchor = barAnchor(onScreen, below, clip.top, top, bottom);
         next = {
           left: Math.min(
             Math.max(centre, clip.left + EDGE_PX + half),

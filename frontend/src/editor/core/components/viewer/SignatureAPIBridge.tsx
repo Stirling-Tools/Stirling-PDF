@@ -4,21 +4,31 @@ import {
   useEffect,
   useCallback,
   useRef,
-  useState,
 } from "react";
 import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
+import { useRegistry } from "@embedpdf/core/react";
 import {
+  PdfAnnotationName,
   PdfAnnotationSubtype,
+  getImageMetadata,
   uuidV4,
   type PdfAnnotationObject,
+  type PdfStampAnnoObject,
 } from "@embedpdf/models";
 import { useSignature } from "@editor/contexts/SignatureContext";
+import {
+  rectCentredOnPage,
+  turnImage,
+  uprightTurns,
+} from "@editor/components/viewer/uprightImageStampHandler";
+import { useLastPageClick } from "@editor/components/viewer/hooks/useLastPageClick";
+import { SIGNATURE_IMAGE_SUBJECT } from "@editor/components/viewer/hooks/usePlacedSignatureTracking";
 import type {
+  PressedPagePoint,
   SignatureAPI,
   AnnotationRect,
 } from "@editor/components/viewer/viewerTypes";
 import type { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
-import { useViewer } from "@editor/contexts/ViewerContext";
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
 import { usePlacedSignatureTracking } from "@editor/components/viewer/hooks/usePlacedSignatureTracking";
 
@@ -186,6 +196,9 @@ const createTextStampImage = (
   };
 };
 
+/** Largest share of the page's width and height a directly placed image takes. */
+const PLACED_IMAGE_PAGE_FRACTION = 0.5;
+
 interface SignatureAPIBridgeProps {
   /** When true (sign tool context), the general ink/pen annotation tool is blocked. */
   isSignMode?: boolean;
@@ -196,31 +209,35 @@ export const SignatureAPIBridge = forwardRef<
   SignatureAPIBridgeProps
 >(function SignatureAPIBridge({ isSignMode = false }, ref) {
   const { provides: annotationApi } = useAnnotationCapability();
+  const { registry } = useRegistry();
   const {
     signatureConfig,
     storeImageData,
     isPlacementMode,
-    placementPreviewSize,
+    isStampPlacementRequested,
+    placementSize,
+    setPlacementSize,
     setSignaturesApplied,
     setSignatureApiReady,
     isApplyingSignatures,
   } = useSignature();
-  const { getZoomState, registerImmediateZoomUpdate } = useViewer();
   const documentReady = useDocumentReady();
-  const [currentZoom, setCurrentZoom] = useState(
-    () => getZoomState()?.currentZoom ?? 1,
-  );
   const lastStampImageRef = useRef<string | null>(null);
+  // A pasted image goes where the document was last pressed.
+  const lastPageClickRef = useLastPageClick();
+  const placedSignatureIdsRef = useRef(new Set<string>());
 
   useEffect(() => {
-    setCurrentZoom(getZoomState()?.currentZoom ?? 1);
-    const unregister = registerImmediateZoomUpdate((percent) => {
-      setCurrentZoom(Math.max(percent / 100, 0.01));
-    });
-    return () => {
-      unregister?.();
-    };
-  }, [getZoomState, registerImmediateZoomUpdate]);
+    placedSignatureIdsRef.current.clear();
+  }, [
+    signatureConfig?.signatureType,
+    signatureConfig?.signatureData,
+    signatureConfig?.signerName,
+    signatureConfig?.fontFamily,
+    signatureConfig?.fontSize,
+    signatureConfig?.textColor,
+    signatureConfig?.textAlign,
+  ]);
 
   // Runs after the imperative handle is attached, so callers can use it straight away.
   const apiReady = Boolean(annotationApi && documentReady);
@@ -237,18 +254,6 @@ export const SignatureAPIBridge = forwardRef<
     }
   }, [isSignMode, annotationApi, documentReady]);
 
-  const cssToPdfSize = useCallback(
-    (size: { width: number; height: number }) => {
-      const zoom = currentZoom || 1;
-      const factor = 1 / zoom;
-      return {
-        width: size.width * factor,
-        height: size.height * factor,
-      };
-    },
-    [currentZoom],
-  );
-
   const applyStampDefaults = useCallback(
     (
       imageSrc: string,
@@ -257,18 +262,13 @@ export const SignatureAPIBridge = forwardRef<
     ) => {
       if (!annotationApi) return;
 
-      annotationApi.setActiveTool(null);
-      annotationApi.setActiveTool("stamp");
-      const stampTool = annotationApi.getActiveTool();
-      if (stampTool && stampTool.id === "stamp") {
-        annotationApi.setToolDefaults("stamp", {
-          imageSrc,
-          subject,
-          ...(size
-            ? { imageSize: { width: size.width, height: size.height } }
-            : {}),
-        });
-      }
+      annotationApi.setToolDefaults("stamp", {
+        imageSrc,
+        subject,
+        ...(size
+          ? { imageSize: { width: size.width, height: size.height } }
+          : {}),
+      });
     },
     [annotationApi],
   );
@@ -283,48 +283,35 @@ export const SignatureAPIBridge = forwardRef<
         signatureConfig.signatureType === "text" &&
         signatureConfig.signerName
       ) {
-        const textStamp = createTextStampImage(
-          signatureConfig,
-          placementPreviewSize,
-        );
+        const textStamp = createTextStampImage(signatureConfig, placementSize);
         if (textStamp) {
-          const displaySize = placementPreviewSize ?? {
+          const displaySize = placementSize ?? {
             width: textStamp.displayWidth,
             height: textStamp.displayHeight,
           };
-          const pdfSize = cssToPdfSize(displaySize);
           lastStampImageRef.current = textStamp.dataUrl;
           applyStampDefaults(
             textStamp.dataUrl,
             `Text Signature - ${signatureConfig.signerName}`,
-            pdfSize,
+            displaySize,
           );
         }
         return;
       }
 
       if (signatureConfig.signatureData) {
-        const pdfSize = placementPreviewSize
-          ? cssToPdfSize(placementPreviewSize)
-          : undefined;
         lastStampImageRef.current = signatureConfig.signatureData;
         applyStampDefaults(
           signatureConfig.signatureData,
           `Digital Signature - ${signatureConfig.reason || "Document signing"}`,
-          pdfSize,
+          placementSize ?? undefined,
         );
         return;
       }
     } catch (error) {
       console.error("Error preparing signature defaults:", error);
     }
-  }, [
-    annotationApi,
-    signatureConfig,
-    placementPreviewSize,
-    applyStampDefaults,
-    cssToPdfSize,
-  ]);
+  }, [annotationApi, signatureConfig, placementSize, applyStampDefaults]);
 
   // Enable keyboard deletion of selected annotations
   useEffect(() => {
@@ -433,6 +420,74 @@ export const SignatureAPIBridge = forwardRef<
           imageData: signatureData, // Try imageData field
           appearance: signatureData, // Try appearance field
         });
+        setSignaturesApplied(false);
+      },
+
+      getPressedPagePoint: () => {
+        const click = lastPageClickRef.current;
+        const documentId = registry?.getStore().getState()
+          .core.activeDocumentId;
+        return click && documentId ? { ...click, documentId } : null;
+      },
+
+      placeImage: async (pastedDataUrl: string, click: PressedPagePoint) => {
+        const page = registry?.getStore().getState().core.documents[
+          click.documentId
+        ]?.document?.pages[click.pageIndex];
+        if (!annotationApi || !page) return false;
+        const pageIndex = click.pageIndex;
+        let dataUrl = pastedDataUrl;
+        let buffer = await (await fetch(dataUrl)).arrayBuffer();
+        // On a page with its own rotation the image itself is turned, as the
+        // stamp tool's click does, so it shows upright.
+        const turns = uprightTurns(page.rotation);
+        if (turns !== 0) {
+          const turned = await turnImage(buffer, turns);
+          if (!turned) return false;
+          ({ buffer, dataUrl } = turned);
+        }
+        const meta = getImageMetadata(buffer);
+        if (!meta || meta.mimeType === "application/pdf") return false;
+        // The annotation calls below act on whichever document is active.
+        if (
+          registry?.getStore().getState().core.activeDocumentId !==
+          click.documentId
+        )
+          return false;
+        const scale = Math.min(
+          1,
+          (page.size.width * PLACED_IMAGE_PAGE_FRACTION) / meta.width,
+          (page.size.height * PLACED_IMAGE_PAGE_FRACTION) / meta.height,
+        );
+        const width = meta.width * scale;
+        const height = meta.height * scale;
+        // The same annotation the stamp tool commits on a click, so it renders,
+        // is tracked and is applied the same way.
+        const annotation: PdfStampAnnoObject & { imageSrc: string } = {
+          type: PdfAnnotationSubtype.STAMP,
+          name: PdfAnnotationName.Image,
+          subject: SIGNATURE_IMAGE_SUBJECT,
+          flags: ["print"],
+          imageSrc: dataUrl,
+          pageIndex,
+          id: uuidV4(),
+          created: new Date(),
+          rect: rectCentredOnPage(
+            { x: click.x * page.size.width, y: click.y * page.size.height },
+            { width, height },
+            page.size,
+          ),
+        };
+        // Before the create, whose listener would otherwise fall back to the
+        // last stamp the tool was armed with.
+        storeImageData(annotation.id, dataUrl);
+        lastStampImageRef.current = dataUrl;
+        annotationApi.setActiveTool(null);
+        annotationApi.createAnnotation(pageIndex, annotation, { data: buffer });
+        annotationApi.selectAnnotation(pageIndex, annotation.id);
+        // The create listener marks only stamps placed in placement mode.
+        setSignaturesApplied(false);
+        return true;
       },
 
       activateDrawMode: () => {
@@ -454,11 +509,16 @@ export const SignatureAPIBridge = forwardRef<
       },
 
       activateSignaturePlacementMode: () => {
-        if (!annotationApi || !signatureConfig) return;
+        if (!annotationApi || !signatureConfig || !documentReady) return;
 
-        configureStampDefaults().catch((error) => {
-          console.error("Error activating signature tool:", error);
-        });
+        configureStampDefaults()
+          .then(() => {
+            annotationApi.setActiveTool(null);
+            annotationApi.setActiveTool("stamp");
+          })
+          .catch((error) => {
+            console.error("Error activating signature tool:", error);
+          });
       },
 
       updateDrawSettings: (color: string, size: number) => {
@@ -580,9 +640,12 @@ export const SignatureAPIBridge = forwardRef<
     [
       annotationApi,
       signatureConfig,
-      placementPreviewSize,
+      placementSize,
+      documentReady,
+      setSignaturesApplied,
       applyStampDefaults,
       configureStampDefaults,
+      registry,
     ],
   );
 
@@ -604,8 +667,20 @@ export const SignatureAPIBridge = forwardRef<
       }
 
       // Mark signatures as not applied when a new signature is placed
-      if (event.type === "create") {
+      const isSignatureStamp =
+        annotation?.type === PdfAnnotationSubtype.STAMP &&
+        isSignMode &&
+        isPlacementMode &&
+        signatureConfig !== null;
+
+      if (event.type === "create" && isSignatureStamp) {
         setSignaturesApplied(false);
+        placedSignatureIdsRef.current.add(annotationId);
+      } else if (placedSignatureIdsRef.current.has(annotationId)) {
+        const size = annotation?.rect?.size;
+        if (size?.width > 0 && size?.height > 0) {
+          setPlacementSize({ width: size.width, height: size.height });
+        }
       }
 
       const directData =
@@ -627,29 +702,51 @@ export const SignatureAPIBridge = forwardRef<
     return () => {
       unsubscribe?.();
     };
-  }, [annotationApi, storeImageData, setSignaturesApplied, documentReady]);
+  }, [
+    annotationApi,
+    storeImageData,
+    setSignaturesApplied,
+    setPlacementSize,
+    isSignMode,
+    isPlacementMode,
+    signatureConfig,
+    documentReady,
+  ]);
 
   usePlacedSignatureTracking();
 
   useEffect(() => {
-    if (!isPlacementMode || !documentReady) {
+    if (!isPlacementMode || !isStampPlacementRequested || !documentReady) {
       return;
     }
 
     let cancelled = false;
-    configureStampDefaults().catch((error) => {
-      if (!cancelled) {
-        console.error("Error updating signature defaults:", error);
-      }
-    });
+    configureStampDefaults()
+      .then(() => {
+        if (cancelled || !annotationApi) return;
+        // Null covers an arm that never took (document not ready yet) and the
+        // sign-mode reset above; another active tool is the user's choice.
+        const activeToolId = annotationApi.getActiveTool()?.id ?? null;
+        if (activeToolId === null || activeToolId === "stamp") {
+          annotationApi.setActiveTool(null);
+          annotationApi.setActiveTool("stamp");
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error("Error updating signature defaults:", error);
+        }
+      });
 
     return () => {
       cancelled = true;
     };
   }, [
     isPlacementMode,
+    isStampPlacementRequested,
+    annotationApi,
     configureStampDefaults,
-    placementPreviewSize,
+    placementSize,
     signatureConfig,
     documentReady,
   ]);

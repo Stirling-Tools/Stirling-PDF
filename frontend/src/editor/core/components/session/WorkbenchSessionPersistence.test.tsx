@@ -694,4 +694,19 @@ describe("writer", () => {
       "f1",
     ]);
   });
+
+  it("flushes when the page goes away before the debounce settles", () => {
+    vi.useFakeTimers();
+    const store = makeStore();
+    mount(store);
+
+    store.state.files.ids = ["f1" as never];
+    store.state.files.byId = { f1: stub("f1", "f1") };
+    act(() => store.notify());
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(JSON.parse(sessionStorage.getItem(SESSION_KEY)!).fileIds).toEqual([
+      "f1",
+    ]);
+  });
 });

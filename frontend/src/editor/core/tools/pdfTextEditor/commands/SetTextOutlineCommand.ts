@@ -81,13 +81,12 @@ export class SetTextOutlineCommand implements Command {
     // An invisible OCR layer stays invisible, and a clipping mode (4-7) keeps
     // clipping - changing either would alter far more than an outline.
     const preserveMode = run.renderMode === 3 || run.renderMode >= 4;
-    const nextMode = preserveMode
-      ? run.renderMode
-      : outlined
-        ? FILL_AND_STROKE
-        : STROKING_MODES.has(this.prev.renderMode)
-          ? FILL_ONLY
-          : run.renderMode;
+    const nextMode = nextRenderMode(
+      run.renderMode,
+      preserveMode,
+      outlined,
+      this.prev.renderMode,
+    );
 
     run.stroke = outlined && this.nextStroke ? { ...this.nextStroke } : null;
     run.strokeWidth = outlined ? this.nextWidth : 0;
@@ -163,6 +162,18 @@ interface OutlineModule {
   ) => boolean;
   FPDFPageObj_SetStrokeWidth?: (obj: number, width: number) => boolean;
   FPDFTextObj_GetTextRenderMode?: (obj: number) => number;
+}
+
+function nextRenderMode(
+  mode: number,
+  preserveMode: boolean,
+  outlined: boolean,
+  prevMode: number,
+): number {
+  if (preserveMode) return mode;
+  if (outlined) return FILL_AND_STROKE;
+  if (STROKING_MODES.has(prevMode)) return FILL_ONLY;
+  return mode;
 }
 
 function readMemberInk(
