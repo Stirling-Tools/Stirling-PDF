@@ -117,25 +117,11 @@ function ShiftButton({
   );
 }
 
-function TrackPageTileImpl({
-  page,
-  trackFileId,
-  position,
-  isLast,
-  offsetX,
-  offsetY,
-  selected,
-  dragging,
-  thumbnails,
-  onSelect,
-  onViewPage,
-  onRotate,
-  onDelete,
-  onDuplicate,
-  onShift,
-}: TrackPageTileProps) {
-  const { t } = useTranslation();
-  const isMobile = useIsMobile();
+// dnd-kit hands every draggable and droppable a new context each time the
+// target under the pointer changes, so the hooks sit in this wrapper and the
+// tile itself renders only when its own props change.
+function TrackPageTileImpl(props: TrackPageTileProps) {
+  const { page, trackFileId, thumbnails } = props;
   const dragData = { type: "page", pageId: page.id, fileId: trackFileId };
   const {
     attributes,
@@ -156,6 +142,46 @@ function TrackPageTileImpl({
     [setDragRef, setDropRef, thumbnails, page],
   );
 
+  return (
+    <TileBody
+      {...props}
+      setRefs={setRefs}
+      attributes={attributes}
+      listeners={listeners}
+    />
+  );
+}
+
+type DraggableBindings = ReturnType<typeof useDraggable>;
+
+interface TileBodyProps extends TrackPageTileProps {
+  setRefs: (element: HTMLElement | null) => void;
+  attributes: DraggableBindings["attributes"];
+  listeners: DraggableBindings["listeners"];
+}
+
+const TileBody = React.memo(function TileBody({
+  page,
+  trackFileId,
+  position,
+  isLast,
+  offsetX,
+  offsetY,
+  selected,
+  dragging,
+  thumbnails,
+  onSelect,
+  onViewPage,
+  onRotate,
+  onDelete,
+  onDuplicate,
+  onShift,
+  setRefs,
+  attributes,
+  listeners,
+}: TileBodyProps) {
+  const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const thumbnail = useTrackThumbnail(thumbnails, page);
 
   const handleClick = useCallback(
@@ -245,61 +271,53 @@ function TrackPageTileImpl({
         }
       }}
     >
-      {dragging ? (
-        // The page itself travels with the pointer, so its slot shows only
-        // where it will land.
-        <div className={styles.thumbBox}>
-          <div className={styles.dragGap} />
-        </div>
-      ) : (
-        <div className={styles.thumbBox}>
-          <div className={styles.tileCheckbox} onClick={stop}>
-            <Checkbox
-              checked={selected}
-              aria-label={t("pageTracks.selectPage", "Select page {{number}}", {
-                number: position,
-              })}
-              onChange={() => onSelect(trackFileId, page.id, { shift: false })}
-            />
-          </div>
-
-          <div className={styles.pageShadow}>
-            <PageImage page={page} thumbnail={thumbnail} />
-          </div>
-
-          {position > 1 && (
-            <ShiftButton
-              direction="left"
-              label={t("pageTracks.moveLeft", "Move left")}
-              forceVisible={isMobile}
-              onShift={() => onShift(page.id, -1)}
-            />
-          )}
-          {!isLast && (
-            <ShiftButton
-              direction="right"
-              label={t("pageTracks.moveRight", "Move right")}
-              forceVisible={isMobile}
-              onShift={() => onShift(page.id, 1)}
-            />
-          )}
-
-          <HoverActionMenu
-            show={isMobile}
-            actions={hoverActions}
-            position="inside"
-            visibility="cssHover"
-            className={styles.pagePill}
+      <div className={styles.thumbBox}>
+        <div className={styles.tileCheckbox} onClick={stop}>
+          <Checkbox
+            checked={selected}
+            aria-label={t("pageTracks.selectPage", "Select page {{number}}", {
+              number: position,
+            })}
+            onChange={() => onSelect(trackFileId, page.id, { shift: false })}
           />
         </div>
-      )}
+
+        <div className={styles.pageShadow}>
+          <PageImage page={page} thumbnail={thumbnail} />
+        </div>
+
+        {position > 1 && (
+          <ShiftButton
+            direction="left"
+            label={t("pageTracks.moveLeft", "Move left")}
+            forceVisible={isMobile}
+            onShift={() => onShift(page.id, -1)}
+          />
+        )}
+        {!isLast && (
+          <ShiftButton
+            direction="right"
+            label={t("pageTracks.moveRight", "Move right")}
+            forceVisible={isMobile}
+            onShift={() => onShift(page.id, 1)}
+          />
+        )}
+
+        <HoverActionMenu
+          show={isMobile}
+          actions={hoverActions}
+          position="inside"
+          visibility="cssHover"
+          className={styles.pagePill}
+        />
+      </div>
 
       <div className={styles.pageNumber} data-page-index={position}>
-        {dragging ? null : position}
+        {position}
       </div>
     </div>
   );
-}
+});
 
 export const TrackPageTile = React.memo(TrackPageTileImpl);
 export default TrackPageTile;

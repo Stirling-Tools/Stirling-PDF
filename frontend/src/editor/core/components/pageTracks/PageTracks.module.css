@@ -39,11 +39,6 @@
   overflow: hidden;
 }
 
-.trackDropActive {
-  border-color: var(--c-primary);
-  box-shadow: inset 0 0 0 1px var(--c-primary);
-}
-
 /* An open file the page editor can't edit (not a PDF): greyed so it stays
    visible but clearly out of scope, like a disabled file in Active Files. */
 .trackDisabled {
@@ -171,13 +166,29 @@
   z-index: 6;
 }
 
-/* The slot a dragged page will land in, the size of the page box. */
-.dragGap {
-  width: 70%;
-  height: 86%;
-  border: 2px dashed color-mix(in srgb, var(--c-primary) 55%, transparent);
-  border-radius: 0.5rem;
+/* The slot a dragged page will land in: the page itself travels with the
+   pointer, so its tile keeps only the page box, outlined, laid out and turned
+   like the page, with the picture shifted out of it. */
+.tile[data-drag-gap] .thumb,
+.tile[data-drag-gap] .thumbPending,
+.tile[data-drag-gap] .blankPage {
+  object-position: -100vw 0;
+  outline: 2px dashed color-mix(in srgb, var(--c-primary) 55%, transparent);
+  outline-offset: -2px;
   background: color-mix(in srgb, var(--c-primary) 6%, transparent);
+  box-shadow: none;
+  color: transparent;
+}
+
+.tile[data-drag-gap] .pageShadow {
+  filter: none;
+}
+
+.tile[data-drag-gap] .tileCheckbox,
+.tile[data-drag-gap] .shiftButton,
+.tile[data-drag-gap] .pagePill,
+.tile[data-drag-gap] .pageNumber {
+  visibility: hidden;
 }
 
 /* A transparent, fixed-size centring area (so rows stay virtualisable). The
