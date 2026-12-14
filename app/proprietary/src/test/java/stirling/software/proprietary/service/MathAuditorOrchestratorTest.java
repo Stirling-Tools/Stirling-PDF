@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.Duration;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -179,16 +180,26 @@ class MathAuditorOrchestratorTest {
         }
 
         @Test
-        @DisplayName("requesting tables triggers table extraction for that page")
+        @DisplayName("tables are read from a private copy of the upload, deleted after the round")
         void tableRequisitionFulfilled() throws IOException {
+            PdfContentExtractor watched = spy(pdfContentExtractor);
+            MathAuditorOrchestrator withWatchedTables =
+                    new MathAuditorOrchestrator(
+                            aiEngineClient, pdfDocumentFactory, watched, objectMapper, userService);
             when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(loadedDocument());
             when(aiEngineClient.post(eq(EXAMINE_PATH), anyString(), nullable(String.class)))
-                    .thenReturn(requisitionJson("[]", "[0]", "[]"));
+                    .thenReturn(requisitionJson("[]", "[0, 1]", "[]"));
             when(aiEngineClient.post(contains("deliberate"), anyString(), nullable(String.class)))
                     .thenReturn(verdictJson(true));
 
-            Verdict verdict = orchestrator.audit(pdfFile(), new BigDecimal("0.01"));
+            Verdict verdict = withWatchedTables.audit(pdfFile(), new BigDecimal("0.01"));
+
             assertThat(verdict).isNotNull();
+            ArgumentCaptor<Path> copies = ArgumentCaptor.forClass(Path.class);
+            verify(watched, times(2))
+                    .extractTablesAsCsv(copies.capture(), anyInt(), any(Duration.class));
+            assertThat(copies.getAllValues()).containsOnly(copies.getValue());
+            assertThat(copies.getValue()).doesNotExist();
         }
 
         @Test
@@ -197,7 +208,7 @@ class MathAuditorOrchestratorTest {
             PdfContentExtractor failing = spy(pdfContentExtractor);
             doThrow(new IOException("conversion failed"))
                     .when(failing)
-                    .extractTablesAsCsv(any(PDDocument.class), anyInt(), any(Duration.class));
+                    .extractTablesAsCsv(any(Path.class), anyInt(), any(Duration.class));
             MathAuditorOrchestrator withFailingTables =
                     new MathAuditorOrchestrator(
                             aiEngineClient, pdfDocumentFactory, failing, objectMapper, userService);
@@ -231,7 +242,7 @@ class MathAuditorOrchestratorTest {
 
             withNoTime.audit(pdfFile(), new BigDecimal("0.01"));
             verify(noTime, never())
-                    .extractTablesAsCsv(any(PDDocument.class), anyInt(), any(Duration.class));
+                    .extractTablesAsCsv(any(Path.class), anyInt(), any(Duration.class));
             assertThat(evidence.getValue()).contains("\"unauditablePages\":[0,1]");
         }
 

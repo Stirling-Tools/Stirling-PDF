@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import stirling.software.common.model.ApplicationProperties;
@@ -50,8 +53,16 @@ class PdfContentExtractorTest {
 
     private PdfContentExtractor extractor;
 
+    @TempDir private Path tempDir;
+
     private PdfContentExtractor newExtractor() {
         return new PdfContentExtractor(new ApplicationProperties());
+    }
+
+    private Path saved(PDDocument doc) throws IOException {
+        Path file = Files.createTempFile(tempDir, "tables-", ".pdf");
+        doc.save(file.toFile());
+        return file;
     }
 
     // ------------------------------------------------------------------
@@ -208,7 +219,7 @@ class PdfContentExtractorTest {
         void noTablesReturnsEmpty() throws IOException {
             extractor = newExtractor();
             try (PDDocument doc = textDocument("no tables here")) {
-                assertThat(extractor.extractTablesAsCsv(doc, 1, MINUTE)).isEmpty();
+                assertThat(extractor.extractTablesAsCsv(saved(doc), 1, MINUTE)).isEmpty();
             }
         }
 
@@ -231,7 +242,7 @@ class PdfContentExtractorTest {
                     drawTable(cs, font, 520f, "B");
                 }
 
-                List<String> tables = extractor.extractTablesAsCsv(doc, 2, MINUTE);
+                List<String> tables = extractor.extractTablesAsCsv(saved(doc), 2, MINUTE);
 
                 assertThat(tables).hasSize(2);
                 assertThat(tables.get(0).lines())
@@ -242,7 +253,7 @@ class PdfContentExtractorTest {
                                 "A-3,Item 3,3,30.00",
                                 "A-4,Item 4,4,40.00");
                 assertThat(tables.get(1)).startsWith("Code,Name,Qty,Price").contains("B-4");
-                assertThat(extractor.extractTablesAsCsv(doc, 1, MINUTE)).isEmpty();
+                assertThat(extractor.extractTablesAsCsv(saved(doc), 1, MINUTE)).isEmpty();
             }
         }
 
@@ -294,7 +305,7 @@ class PdfContentExtractorTest {
                     }
                 }
 
-                List<String> tables = extractor.extractTablesAsCsv(doc, 1, MINUTE);
+                List<String> tables = extractor.extractTablesAsCsv(saved(doc), 1, MINUTE);
 
                 assertThat(tables).hasSize(1);
                 assertThat(tables.getFirst().lines())

@@ -1,7 +1,11 @@
 package stirling.software.proprietary.service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -98,7 +102,7 @@ public class MathAuditorOrchestrator {
                     requisition.rationale());
 
             // Round 2: fulfil the requisition and get verdict
-            Evidence evidence = fulfil(document, sessionId, requisition, 2, true);
+            Evidence evidence = fulfil(document, pdfFile, sessionId, requisition, 2, true);
             Verdict verdict = callDeliberate(evidence, tolerance);
 
             if (verdict == null) {
@@ -164,6 +168,7 @@ public class MathAuditorOrchestrator {
 
     private Evidence fulfil(
             PDDocument document,
+            MultipartFile pdfFile,
             String sessionId,
             Requisition requisition,
             int round,
@@ -181,37 +186,38 @@ public class MathAuditorOrchestrator {
         }
         List<Folio> folios = new ArrayList<>();
         List<Integer> unauditablePages = new ArrayList<>();
-        TableBudget tableBudget = new TableBudget(pdfContentExtractor.tableTimeout().toNanos());
+        try (RoundTables roundTables =
+                new RoundTables(pdfFile, pdfContentExtractor.tableTimeout().toNanos(), sessionId)) {
+            for (int page : allPages) {
+                // Page indices from Python are 0-based; PdfContentExtractor uses 1-based
+                int pageNumber = page + 1;
+                String text = null;
+                List<String> tables = null;
+                String ocrText = null;
 
-        for (int page : allPages) {
-            // Page indices from Python are 0-based; PdfContentExtractor uses 1-based
-            int pageNumber = page + 1;
-            String text = null;
-            List<String> tables = null;
-            String ocrText = null;
-
-            if (contains(requisition.needText(), page)) {
-                text = pdfContentExtractor.extractPageTextRaw(document, pageNumber);
-            }
-            if (contains(requisition.needTables(), page)) {
-                tables = tablesOrNull(document, pageNumber, tableBudget, sessionId);
-                if (tables == null) {
-                    unauditablePages.add(page);
+                if (contains(requisition.needText(), page)) {
+                    text = pdfContentExtractor.extractPageTextRaw(document, pageNumber);
                 }
-            }
-            if (contains(requisition.needOcr(), page)) {
-                log.warn(
-                        "[math-auditor-agent] session={} OCR requested for page {} but not yet"
-                                + " wired - marking unauditable",
-                        sessionId,
-                        page);
-                if (!unauditablePages.contains(page)) {
-                    unauditablePages.add(page);
+                if (contains(requisition.needTables(), page)) {
+                    tables = tablesOrNull(pageNumber, roundTables);
+                    if (tables == null) {
+                        unauditablePages.add(page);
+                    }
                 }
-            }
+                if (contains(requisition.needOcr(), page)) {
+                    log.warn(
+                            "[math-auditor-agent] session={} OCR requested for page {} but not yet"
+                                    + " wired - marking unauditable",
+                            sessionId,
+                            page);
+                    if (!unauditablePages.contains(page)) {
+                        unauditablePages.add(page);
+                    }
+                }
 
-            if (text != null || tables != null) {
-                folios.add(new Folio(page, text, tables, ocrText, null));
+                if (text != null || tables != null) {
+                    folios.add(new Folio(page, text, tables, ocrText, null));
+                }
             }
         }
 
@@ -231,41 +237,78 @@ public class MathAuditorOrchestrator {
      * at most one Office Convert timeout per round rather than one per page. Only time spent here,
      * failed calls included, counts against the budget, so text extraction never uses it up.
      */
-    private List<String> tablesOrNull(
-            PDDocument document, int pageNumber, TableBudget budget, String sessionId)
-            throws IOException {
-        Duration left = Duration.ofNanos(budget.nanosLeft);
+    private List<String> tablesOrNull(int pageNumber, RoundTables round) throws IOException {
+        Duration left = Duration.ofNanos(round.nanosLeft);
         if (left.isNegative() || left.isZero()) {
             log.warn(
                     "[math-auditor-agent] session={} table time used up before page {}",
-                    sessionId,
+                    round.sessionId,
                     pageNumber);
             return null;
         }
         long start = System.nanoTime();
         try {
-            return pdfContentExtractor.extractTablesAsCsv(document, pageNumber, left);
+            return pdfContentExtractor.extractTablesAsCsv(round.pdf(), pageNumber, left);
         } catch (IOException | RuntimeException e) {
             if (Thread.currentThread().isInterrupted()) {
                 throw e;
             }
             log.warn(
                     "[math-auditor-agent] session={} tables on page {} could not be read: {}",
-                    sessionId,
+                    round.sessionId,
                     pageNumber,
                     e.getMessage());
             return null;
         } finally {
-            budget.nanosLeft -= System.nanoTime() - start;
+            round.nanosLeft -= System.nanoTime() - start;
         }
     }
 
-    /** Office Convert time left for one round's table extraction, in nanoseconds. */
-    private static final class TableBudget {
+    /**
+     * One round's table extraction: the Office Convert time it has left, in nanoseconds, and a
+     * private copy of the upload for the conversions to open, written on first use. The copy keeps
+     * the audit's own {@link PDDocument} away from a timed-out worker that is still reading.
+     */
+    private static final class RoundTables implements AutoCloseable {
+        private final MultipartFile upload;
+        private final String sessionId;
         private long nanosLeft;
+        private Path copy;
 
-        private TableBudget(long nanosLeft) {
+        private RoundTables(MultipartFile upload, long nanosLeft, String sessionId) {
+            this.upload = upload;
             this.nanosLeft = nanosLeft;
+            this.sessionId = sessionId;
+        }
+
+        private Path pdf() throws IOException {
+            if (copy == null) {
+                Path file = Files.createTempFile("math-auditor-", ".pdf");
+                try (InputStream in = upload.getInputStream()) {
+                    Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException | RuntimeException e) {
+                    Files.deleteIfExists(file);
+                    throw e;
+                }
+                copy = file;
+            }
+            return copy;
+        }
+
+        @Override
+        public void close() {
+            if (copy == null) {
+                return;
+            }
+            try {
+                Files.deleteIfExists(copy);
+            } catch (IOException e) {
+                // Windows refuses while an abandoned worker still holds the file open
+                log.debug(
+                        "[math-auditor-agent] session={} table copy still open, deleting at exit",
+                        sessionId);
+                copy.toFile().deleteOnExit();
+            }
         }
     }
 

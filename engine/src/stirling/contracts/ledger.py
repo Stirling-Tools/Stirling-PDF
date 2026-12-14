@@ -180,9 +180,9 @@ class Verdict(ApiModel):
     unauditable_pages: list[int] = Field(
         default_factory=list,
         description=(
-            "0-indexed pages that could not be audited — typically because OCR was "
-            "requested but is not yet wired. Java populates this by omitting the folio "
-            "and the Auditor echoes the page number here so the client knows coverage "
+            "0-indexed pages that could not be audited: OCR was requested but is not "
+            "yet wired, or the page's tables could not be read. Java lists them in the "
+            "Evidence and the Auditor echoes them here so the client knows coverage "
             "is incomplete."
         ),
     )

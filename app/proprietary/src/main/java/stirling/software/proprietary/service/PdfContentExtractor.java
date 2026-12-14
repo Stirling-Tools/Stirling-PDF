@@ -1,9 +1,9 @@
 package stirling.software.proprietary.service;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -104,29 +104,39 @@ public class PdfContentExtractor {
     }
 
     /**
-     * Extract all tables from a single page as CSV strings, one per table; empty if the page has
-     * none. Cells keep their printed text, except that text a spreadsheet would evaluate as a
-     * formula is prefixed with {@code '}; signed and bracketed numbers are left as they are.
+     * Extract all tables from one page of the PDF at {@code pdf} as CSV strings, one per table;
+     * empty if the page has none. Cells keep their printed text, except that text a spreadsheet
+     * would evaluate as a formula is prefixed with {@code '}; signed and bracketed numbers are left
+     * as they are.
+     *
+     * <p>Takes a file, not an open document, so the conversion loads a copy of its own: a timed-out
+     * Office Convert worker can go on reading its input after this throws, and a {@link PDDocument}
+     * it shared would then be read on two threads and closed under it. The file must stay readable
+     * until that worker stops; deleting it on POSIX is safe.
      *
      * @param pageNumber 1-based page number
      * @param timeout how long the conversion may run before it fails with an {@link IOException}
      */
-    public List<String> extractTablesAsCsv(PDDocument document, int pageNumber, Duration timeout)
+    public List<String> extractTablesAsCsv(Path pdf, int pageNumber, Duration timeout)
             throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
         OfficeConvert.Settings settings =
                 OfficeConvert.Settings.defaults()
                         .timeout(timeout)
                         .pages(pageNumber, pageNumber)
                         .csvFiles(PdfToXlsx.CsvFiles.PER_TABLE);
-        OfficeConvert.convert(document, out, OfficeConvert.Format.CSV, settings);
-        List<String> tables = new ArrayList<>();
-        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(out.toByteArray()))) {
-            while (zip.getNextEntry() != null) {
-                tables.add(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+        Path zipFile = Files.createTempFile("math-auditor-tables-", ".zip");
+        try {
+            OfficeConvert.convert(pdf, zipFile, OfficeConvert.Format.CSV, settings);
+            List<String> tables = new ArrayList<>();
+            try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(zipFile))) {
+                while (zip.getNextEntry() != null) {
+                    tables.add(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+                }
             }
+            return tables;
+        } finally {
+            Files.deleteIfExists(zipFile);
         }
-        return tables;
     }
 
     /** The configured Office Convert timeout, which table extraction for one request shares. */
