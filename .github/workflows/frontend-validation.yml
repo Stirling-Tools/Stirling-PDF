@@ -122,6 +122,7 @@ jobs:
         with:
           name: vitest-blob-${{ strategy.job-index }}
           path: frontend/.vitest-reports/
+          include-hidden-files: true
           retention-days: 1
 
   coverage:
