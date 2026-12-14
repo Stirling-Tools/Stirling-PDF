@@ -14,9 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.cluster.s3.MiniS3Client;
 import stirling.software.proprietary.cluster.s3.S3Clients;
-
-import software.amazon.awssdk.services.s3.S3Client;
 
 class S3ConnectionPoolTest {
 
@@ -53,7 +52,7 @@ class S3ConnectionPoolTest {
                         properties,
                         config -> {
                             built.incrementAndGet();
-                            return mock(S3Client.class);
+                            return mock(MiniS3Client.class);
                         });
 
         assertThatThrownBy(() -> pool.clientFor(LOOPBACK_ENDPOINT))
@@ -71,7 +70,7 @@ class S3ConnectionPoolTest {
                         properties,
                         config -> {
                             built.incrementAndGet();
-                            return mock(S3Client.class);
+                            return mock(MiniS3Client.class);
                         });
 
         properties.getPolicies().setAllowPrivateS3Endpoints(true);
@@ -94,7 +93,7 @@ class S3ConnectionPoolTest {
                         properties,
                         config -> {
                             built.incrementAndGet();
-                            return mock(S3Client.class);
+                            return mock(MiniS3Client.class);
                         });
 
         try (MockedStatic<S3Clients> s3Clients = mockStatic(S3Clients.class)) {

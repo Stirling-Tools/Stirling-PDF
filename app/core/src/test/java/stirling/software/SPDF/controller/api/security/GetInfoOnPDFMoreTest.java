@@ -66,6 +66,16 @@ class GetInfoOnPDFMoreTest {
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @Mock private VeraPDFService veraPDFService;
 
+    @Mock
+    private org.springframework.beans.factory.ObjectProvider<VeraPDFService> veraPDFServiceProvider;
+
+    @org.junit.jupiter.api.BeforeEach
+    void stubVeraProvider() {
+        org.mockito.Mockito.lenient()
+                .when(veraPDFServiceProvider.getIfAvailable())
+                .thenReturn(veraPDFService);
+    }
+
     @InjectMocks private GetInfoOnPDF getInfoOnPDF;
 
     private final ObjectMapper om = JsonMapper.builder().build();

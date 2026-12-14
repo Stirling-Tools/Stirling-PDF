@@ -68,7 +68,7 @@ class PdfUaRealCorpusTest {
         validation.initialise();
         service =
                 new PdfUaConversionService(
-                        validation,
+                        providerOf(validation),
                         new FontEmbeddingService(),
                         new CustomPDFDocumentFactory(mock(PdfMetadataService.class)));
         repoRoot = findRepoRoot();
@@ -284,5 +284,19 @@ class PdfUaRealCorpusTest {
                             outcome.artifacts()));
         }
         return sb.toString();
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

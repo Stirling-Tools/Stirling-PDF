@@ -60,11 +60,11 @@ class PdfUaServicesTest {
         fonts = new FontEmbeddingService();
         conversion =
                 new PdfUaConversionService(
-                        validation,
+                        providerOf(validation),
                         fonts,
                         new CustomPDFDocumentFactory(
                                 org.mockito.Mockito.mock(PdfMetadataService.class)));
-        audit = new AccessibilityAuditService(validation);
+        audit = new AccessibilityAuditService(providerOf(validation));
     }
 
     /** Uses a standard 14 font deliberately: never embedded, which clause 7.21 forbids. */
@@ -483,5 +483,19 @@ class PdfUaServicesTest {
             PdfUaConversionOutcome second = conversion.convert(first.pdfBytes(), options);
             assertEquals(first.declared(), second.declared());
         }
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

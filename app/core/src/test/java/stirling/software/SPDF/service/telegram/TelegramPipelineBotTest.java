@@ -2,7 +2,13 @@ package stirling.software.SPDF.service.telegram;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,14 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.telegram.telegrambots.meta.TelegramBotsApi;
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
-import org.telegram.telegrambots.meta.api.objects.Chat;
-import org.telegram.telegrambots.meta.api.objects.Document;
-import org.telegram.telegrambots.meta.api.objects.Message;
-import org.telegram.telegrambots.meta.api.objects.Update;
-import org.telegram.telegrambots.meta.api.objects.User;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
@@ -27,27 +25,38 @@ import stirling.software.common.model.ApplicationProperties;
 @ExtendWith(MockitoExtension.class)
 class TelegramPipelineBotTest {
 
-    @Mock private TelegramBotsApi telegramBotsApi;
+    @Mock private TgClient tgClient;
     @Mock private RuntimePathConfig runtimePathConfig;
 
-    private ApplicationProperties applicationProperties;
     private ApplicationProperties.Telegram telegramProps;
     private TelegramPipelineBot bot;
 
     @BeforeEach
     void setUp() {
-        applicationProperties = new ApplicationProperties();
         telegramProps = new ApplicationProperties.Telegram();
         telegramProps.setBotToken("test-token");
         telegramProps.setBotUsername("test-bot");
         telegramProps.setEnableAllowUserIDs(false);
         telegramProps.setEnableAllowChannelIDs(false);
-        applicationProperties.setTelegram(telegramProps);
 
-        bot =
-                spy(
-                        new TelegramPipelineBot(
-                                applicationProperties, runtimePathConfig, telegramBotsApi));
+        bot = new TelegramPipelineBot(telegramProps, runtimePathConfig, tgClient);
+    }
+
+    private static TgClient.TgUpdate updateOf(TgClient.TgMessage message) {
+        return new TgClient.TgUpdate(1, message, null);
+    }
+
+    private static TgClient.TgUpdate channelUpdateOf(TgClient.TgMessage message) {
+        return new TgClient.TgUpdate(1, null, message);
+    }
+
+    private static TgClient.TgMessage message(
+            TgClient.Chat chat,
+            Long fromId,
+            Long senderChatId,
+            String text,
+            TgClient.Document doc) {
+        return new TgClient.TgMessage(1L, chat, fromId, senderChatId, text, doc);
     }
 
     // ---------------------------
@@ -55,174 +64,101 @@ class TelegramPipelineBotTest {
     // ---------------------------
 
     @Test
-    void register_successfulRegistration() throws TelegramApiException {
+    void register_successfulRegistration() {
         bot.register();
-        verify(telegramBotsApi).registerBot(bot);
+        verify(tgClient).startPolling(any());
     }
 
     @Test
-    void register_blankBotUsername_doesNotRegister() throws TelegramApiException {
+    void register_blankBotUsername_doesNotRegister() {
         telegramProps.setBotUsername("");
-        bot =
-                spy(
-                        new TelegramPipelineBot(
-                                applicationProperties, runtimePathConfig, telegramBotsApi));
+        bot = new TelegramPipelineBot(telegramProps, runtimePathConfig, tgClient);
 
         bot.register();
-        verify(telegramBotsApi, never()).registerBot(any());
+        verify(tgClient, never()).startPolling(any());
     }
 
     @Test
-    void register_blankBotToken_doesNotRegister() throws TelegramApiException {
+    void register_blankBotToken_doesNotRegister() {
         telegramProps.setBotToken("");
-        bot =
-                spy(
-                        new TelegramPipelineBot(
-                                applicationProperties, runtimePathConfig, telegramBotsApi));
+        bot = new TelegramPipelineBot(telegramProps, runtimePathConfig, tgClient);
 
         bot.register();
-        verify(telegramBotsApi, never()).registerBot(any());
+        verify(tgClient, never()).startPolling(any());
     }
 
     @Test
-    void register_telegramApiException_doesNotThrow() throws TelegramApiException {
-        doThrow(new TelegramApiException("fail")).when(telegramBotsApi).registerBot(any());
+    void register_telegramApiException_doesNotThrow() {
+        doThrow(new IllegalStateException("fail")).when(tgClient).startPolling(any());
         // Should not throw
         bot.register();
-        verify(telegramBotsApi).registerBot(bot);
+        verify(tgClient).startPolling(any());
     }
 
     // ---------------------------
-    // onUpdateReceived() - message extraction
+    // handleUpdate() - message extraction
     // ---------------------------
 
     @Test
-    void onUpdateReceived_noMessageNoChannelPost_returnsEarly() {
-        Update update = mock(Update.class);
-        when(update.hasMessage()).thenReturn(false);
-        when(update.hasChannelPost()).thenReturn(false);
-
-        bot.onUpdateReceived(update);
-        // No exception, no interaction with execute
+    void onUpdateReceived_noMessageNoChannelPost_returnsEarly() throws Exception {
+        bot.handleUpdate(new TgClient.TgUpdate(1, null, null));
+        verify(tgClient, never()).sendMessage(anyLong(), anyString());
     }
 
     @Test
-    void onUpdateReceived_unsupportedChatType_returnsEarly() throws TelegramApiException {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
+    void onUpdateReceived_unsupportedChatType_returnsEarly() throws Exception {
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(1L, "unknown_type"), null, null, null, null);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("unknown_type");
-
-        bot.onUpdateReceived(update);
-        verify(bot, never()).execute(any(SendMessage.class));
+        bot.handleUpdate(updateOf(message));
+        verify(tgClient, never()).sendMessage(anyLong(), anyString());
     }
 
     @Test
-    void onUpdateReceived_nullChat_returnsEarly() throws TelegramApiException {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(null);
-
-        bot.onUpdateReceived(update);
-        verify(bot, never()).execute(any(SendMessage.class));
+    void onUpdateReceived_nullChat_returnsEarly() throws Exception {
+        bot.handleUpdate(updateOf(message(null, null, null, null, null)));
+        verify(tgClient, never()).sendMessage(anyLong(), anyString());
     }
 
     // ---------------------------
-    // onUpdateReceived() - /start command
+    // handleUpdate() - /start command
     // ---------------------------
 
     @Test
-    void onUpdateReceived_startCommand_sendsWelcome() throws TelegramApiException {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
+    void onUpdateReceived_startCommand_sendsWelcome() throws Exception {
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(123L, "private"), null, null, "/start", null);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(message.hasText()).thenReturn(true);
-        when(message.getText()).thenReturn("/start");
-        when(message.getChatId()).thenReturn(123L);
+        bot.handleUpdate(updateOf(message));
 
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
-
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("Welcome")
-                                                        && "123".equals(sm.getChatId());
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient).sendMessage(eq(123L), argThat((String text) -> text.contains("Welcome")));
     }
 
     // ---------------------------
-    // onUpdateReceived() - no document, feedback message
+    // handleUpdate() - no document, feedback message
     // ---------------------------
 
     @Test
-    void onUpdateReceived_noDocumentPrivateChat_sendsNoValidDocumentMessage()
-            throws TelegramApiException {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
+    void onUpdateReceived_noDocumentPrivateChat_sendsNoValidDocumentMessage() throws Exception {
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(456L, "private"), null, null, null, null);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(chat.getId()).thenReturn(456L);
-        when(message.hasText()).thenReturn(false);
-        when(message.hasDocument()).thenReturn(false);
+        bot.handleUpdate(updateOf(message));
 
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
-
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("No valid file");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient)
+                .sendMessage(eq(456L), argThat((String text) -> text.contains("No valid file")));
     }
 
     @Test
-    void onUpdateReceived_noDocumentChannelFeedbackDisabled_noMessage()
-            throws TelegramApiException {
+    void onUpdateReceived_noDocumentChannelFeedbackDisabled_noMessage() throws Exception {
         telegramProps.getFeedback().getChannel().setNoValidDocument(false);
 
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(1L, "channel"), null, null, null, null);
 
-        when(update.hasMessage()).thenReturn(false);
-        when(update.hasChannelPost()).thenReturn(true);
-        when(update.getChannelPost()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("channel");
-        when(message.hasDocument()).thenReturn(false);
+        bot.handleUpdate(channelUpdateOf(message));
 
-        bot.onUpdateReceived(update);
-
-        verify(bot, never()).execute(any(SendMessage.class));
+        verify(tgClient, never()).sendMessage(anyLong(), anyString());
     }
 
     // ---------------------------
@@ -230,113 +166,47 @@ class TelegramPipelineBotTest {
     // ---------------------------
 
     @Test
-    void onUpdateReceived_userIdFilterEnabled_unauthorizedUser_rejected()
-            throws TelegramApiException {
+    void onUpdateReceived_userIdFilterEnabled_unauthorizedUser_rejected() throws Exception {
         telegramProps.setEnableAllowUserIDs(true);
         telegramProps.setAllowUserIDs(List.of(999L));
 
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-        User user = mock(User.class);
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(123L, "private"), 111L, null, null, null);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(chat.getId()).thenReturn(123L);
-        when(message.getFrom()).thenReturn(user);
-        when(user.getId()).thenReturn(111L);
+        bot.handleUpdate(updateOf(message));
 
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
-
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("not authorized");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient)
+                .sendMessage(eq(123L), argThat((String text) -> text.contains("not authorized")));
     }
 
     @Test
-    void onUpdateReceived_userIdFilterEnabled_authorizedUser_proceeds()
-            throws TelegramApiException {
+    void onUpdateReceived_userIdFilterEnabled_authorizedUser_proceeds() throws Exception {
         telegramProps.setEnableAllowUserIDs(true);
         telegramProps.setAllowUserIDs(List.of(111L));
 
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-        User user = mock(User.class);
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(123L, "private"), 111L, null, null, null);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(chat.getId()).thenReturn(123L);
-        when(message.getFrom()).thenReturn(user);
-        when(user.getId()).thenReturn(111L);
-        when(message.hasText()).thenReturn(false);
-        when(message.hasDocument()).thenReturn(false);
-
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
+        bot.handleUpdate(updateOf(message));
 
         // Should get past authorization and reach the "no valid document" message
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("No valid file");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient)
+                .sendMessage(eq(123L), argThat((String text) -> text.contains("No valid file")));
     }
 
     @Test
-    void onUpdateReceived_userIdFilterEnabled_emptyAllowList_allowsAll()
-            throws TelegramApiException {
+    void onUpdateReceived_userIdFilterEnabled_emptyAllowList_allowsAll() throws Exception {
         telegramProps.setEnableAllowUserIDs(true);
         telegramProps.setAllowUserIDs(new ArrayList<>());
 
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-        User user = mock(User.class);
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(123L, "private"), null, null, null, null);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(chat.getId()).thenReturn(123L);
-        when(message.getFrom()).thenReturn(user);
-        when(message.hasText()).thenReturn(false);
-        when(message.hasDocument()).thenReturn(false);
-
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
+        bot.handleUpdate(updateOf(message));
 
         // Empty allow list = allow all, so we should reach "no valid file" message
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("No valid file");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient)
+                .sendMessage(eq(123L), argThat((String text) -> text.contains("No valid file")));
     }
 
     // ---------------------------
@@ -344,39 +214,17 @@ class TelegramPipelineBotTest {
     // ---------------------------
 
     @Test
-    void onUpdateReceived_channelIdFilterEnabled_unauthorizedChannel_rejected()
-            throws TelegramApiException {
+    void onUpdateReceived_channelIdFilterEnabled_unauthorizedChannel_rejected() throws Exception {
         telegramProps.setEnableAllowChannelIDs(true);
         telegramProps.setAllowChannelIDs(List.of(999L));
 
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-        Chat senderChat = mock(Chat.class);
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(123L, "channel"), null, 111L, null, null);
 
-        when(update.hasMessage()).thenReturn(false);
-        when(update.hasChannelPost()).thenReturn(true);
-        when(update.getChannelPost()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("channel");
-        when(chat.getId()).thenReturn(123L);
-        when(message.getSenderChat()).thenReturn(senderChat);
-        when(senderChat.getId()).thenReturn(111L);
+        bot.handleUpdate(channelUpdateOf(message));
 
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
-
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("not authorized");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient)
+                .sendMessage(eq(123L), argThat((String text) -> text.contains("not authorized")));
     }
 
     // ---------------------------
@@ -384,37 +232,18 @@ class TelegramPipelineBotTest {
     // ---------------------------
 
     @Test
-    void onUpdateReceived_groupChat_alwaysAuthorized() throws TelegramApiException {
+    void onUpdateReceived_groupChat_alwaysAuthorized() throws Exception {
         telegramProps.setEnableAllowUserIDs(true);
         telegramProps.setEnableAllowChannelIDs(true);
 
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(123L, "group"), null, null, null, null);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("group");
-        when(chat.getId()).thenReturn(123L);
-        when(message.hasText()).thenReturn(false);
-        when(message.hasDocument()).thenReturn(false);
-
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
+        bot.handleUpdate(updateOf(message));
 
         // Groups are always authorized, so should reach "no valid file"
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("No valid file");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient)
+                .sendMessage(eq(123L), argThat((String text) -> text.contains("No valid file")));
     }
 
     // ---------------------------
@@ -422,38 +251,17 @@ class TelegramPipelineBotTest {
     // ---------------------------
 
     @Test
-    void onUpdateReceived_unsupportedMimeType_sendsUnsupportedMessage()
-            throws TelegramApiException {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-        Document document = mock(Document.class);
+    void onUpdateReceived_unsupportedMimeType_sendsUnsupportedMessage() throws Exception {
+        TgClient.Document document =
+                new TgClient.Document("file-id", "uniq", "x.png", "image/png", 10L);
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(123L, "private"), null, null, null, document);
 
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(message.hasText()).thenReturn(false);
-        when(message.hasDocument()).thenReturn(true);
-        when(message.getDocument()).thenReturn(document);
-        when(message.getChatId()).thenReturn(123L);
-        when(document.getMimeType()).thenReturn("image/png");
+        bot.handleUpdate(updateOf(message));
 
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
-
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText()
-                                                        .contains("Unsupported MIME type");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient)
+                .sendMessage(
+                        eq(123L), argThat((String text) -> text.contains("Unsupported MIME type")));
     }
 
     // ---------------------------
@@ -470,60 +278,13 @@ class TelegramPipelineBotTest {
     // ---------------------------
 
     @Test
-    void onUpdateReceived_channelPost_extractedCorrectly() throws TelegramApiException {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
+    void onUpdateReceived_channelPost_extractedCorrectly() throws Exception {
+        TgClient.TgMessage message =
+                message(new TgClient.Chat(789L, "channel"), null, null, null, null);
 
-        when(update.hasMessage()).thenReturn(false);
-        when(update.hasChannelPost()).thenReturn(true);
-        when(update.getChannelPost()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("channel");
-        when(chat.getId()).thenReturn(789L);
-        when(message.hasDocument()).thenReturn(false);
-
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
+        bot.handleUpdate(channelUpdateOf(message));
 
         // Channel post was extracted and processed (reached no valid doc feedback)
-        verify(bot).execute(any(SendMessage.class));
-    }
-
-    // ---------------------------
-    // handleIncomingFile - null document
-    // ---------------------------
-
-    @Test
-    void onUpdateReceived_hasDocumentButDocIsNull_sendsNoDocumentMessage()
-            throws TelegramApiException {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(message.hasText()).thenReturn(false);
-        when(message.hasDocument()).thenReturn(true);
-        when(message.getDocument()).thenReturn(null);
-        when(message.getChatId()).thenReturn(123L);
-
-        doReturn(null).when(bot).execute(any(SendMessage.class));
-
-        bot.onUpdateReceived(update);
-
-        verify(bot)
-                .execute(
-                        (SendMessage)
-                                argThat(
-                                        arg -> {
-                                            if (arg instanceof SendMessage sm) {
-                                                return sm.getText().contains("No document found");
-                                            }
-                                            return false;
-                                        }));
+        verify(tgClient).sendMessage(anyLong(), anyString());
     }
 }

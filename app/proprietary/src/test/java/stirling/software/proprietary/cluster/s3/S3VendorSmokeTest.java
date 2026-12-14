@@ -3,6 +3,8 @@ package stirling.software.proprietary.cluster.s3;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -18,11 +20,6 @@ import org.testcontainers.utility.DockerImageName;
 
 import stirling.software.common.cluster.FileStore;
 import stirling.software.common.model.ApplicationProperties;
-
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.services.s3.model.S3Exception;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 /**
  * End-to-end smoke against the full {@link S3Clients#build} path. Defaults to a LocalStack
@@ -112,26 +109,26 @@ class S3VendorSmokeTest {
         String key = "smoke/presign-" + System.currentTimeMillis() + ".txt";
         byte[] payload = ("presigned by " + vendorLabel).getBytes(StandardCharsets.UTF_8);
 
-        bundle.client().putObject(p -> p.bucket(bucket).key(key), RequestBody.fromBytes(payload));
+        bundle.client()
+                .putObject(
+                        bucket,
+                        key,
+                        () -> new ByteArrayInputStream(payload),
+                        MiniS3Client.PutOptions.none());
         try {
-            PresignedGetObjectRequest presigned =
-                    bundle.presigner()
-                            .presignGetObject(
-                                    GetObjectPresignRequest.builder()
-                                            .signatureDuration(Duration.ofMinutes(5))
-                                            .getObjectRequest(g -> g.bucket(bucket).key(key))
-                                            .build());
+            URI presigned =
+                    bundle.client().presignGetObject(bucket, key, Duration.ofMinutes(5), null);
 
             HttpResponse<byte[]> resp =
                     HttpClient.newHttpClient()
                             .send(
-                                    HttpRequest.newBuilder(presigned.url().toURI()).GET().build(),
+                                    HttpRequest.newBuilder(presigned).GET().build(),
                                     HttpResponse.BodyHandlers.ofByteArray());
 
             assertThat(resp.statusCode()).isEqualTo(200);
             assertThat(resp.body()).isEqualTo(payload);
         } finally {
-            bundle.client().deleteObject(d -> d.bucket(bucket).key(key));
+            bundle.client().deleteObject(bucket, key);
         }
     }
 
@@ -145,16 +142,24 @@ class S3VendorSmokeTest {
     }
 
     private static void ensureBucketExists(String b) {
+        boolean exists;
         try {
-            bundle.client().headBucket(h -> h.bucket(b));
+            exists = bundle.client().headBucket(b);
         } catch (S3Exception e) {
             if (e.statusCode() == 404 || e.statusCode() == 301 || e.statusCode() == 400) {
-                try {
-                    bundle.client().createBucket(c -> c.bucket(b));
-                } catch (S3Exception ignored) {
-                    // Bucket already exists or vendor disallows runtime create (Supabase/R2 often
-                    // require pre-create). Caller is expected to have pre-created it in that case.
-                }
+                exists = false;
+            } else {
+                throw e;
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        if (!exists) {
+            try {
+                bundle.client().createBucket(b);
+            } catch (S3Exception | IOException ignored) {
+                // Bucket already exists or vendor disallows runtime create (Supabase/R2 often
+                // require pre-create). Caller is expected to have pre-created it in that case.
             }
         }
     }

@@ -39,7 +39,7 @@ class PdfUaConversionIntegrationTest {
         validation.initialise();
         service =
                 new PdfUaConversionService(
-                        validation,
+                        providerOf(validation),
                         new FontEmbeddingService(),
                         new CustomPDFDocumentFactory(
                                 org.mockito.Mockito.mock(PdfMetadataService.class)));
@@ -227,5 +227,19 @@ class PdfUaConversionIntegrationTest {
         corpus.put("rotated", PdfUaTestDocuments::rotatedDocument);
         corpus.put("offsetMediaBox", PdfUaTestDocuments::offsetMediaBoxDocument);
         return corpus;
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

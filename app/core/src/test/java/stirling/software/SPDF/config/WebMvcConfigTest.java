@@ -13,14 +13,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -237,6 +242,58 @@ class WebMvcConfigTest {
                     new ClassPathResource("static/Fonts/DejaVuSans.ttf").exists() ? 200 : 404;
             mvc.perform(get(URI.create("/Fonts/DejaVuSans.ttf")))
                     .andExpect(status().is(bundledStatus));
+        }
+
+        @Test
+        @DisplayName("serves extracted fonts gzip-first when extraction is enabled")
+        void extractedFontsServeGzipSiblings(@TempDir Path root, @TempDir Path tmpRoot)
+                throws Exception {
+            // Mirrors the Docker layout: BundledFontsExtractor writes raw+.gz into
+            // <java.io.tmpdir>/fonts and the /fonts/** handler resolves filesystem-first.
+            Path extracted = Files.createDirectories(tmpRoot.resolve("stirling-pdf/fonts"));
+            byte[] raw = "extracted-font-bytes".getBytes(StandardCharsets.UTF_8);
+            Files.write(extracted.resolve("DejaVuSans.ttf"), raw);
+            ByteArrayOutputStream gzBytes = new ByteArrayOutputStream();
+            try (GZIPOutputStream gz = new GZIPOutputStream(gzBytes)) {
+                gz.write(raw);
+            }
+            Files.write(extracted.resolve("DejaVuSans.ttf.gz"), gzBytes.toByteArray());
+            Files.writeString(
+                    Files.createDirectories(root.resolve("fonts")).resolve("Custom.ttf"), "custom");
+
+            String originalTmpDir = System.getProperty("java.io.tmpdir");
+            String originalExtract = System.getProperty("stirling.extract-system-fonts");
+            System.setProperty("java.io.tmpdir", tmpRoot.resolve("stirling-pdf").toString());
+            System.setProperty("stirling.extract-system-fonts", "true");
+            try {
+                MockMvc mvc = resourceMvc(root);
+                byte[] served =
+                        mvc.perform(get("/fonts/DejaVuSans.ttf").header("Accept-Encoding", "gzip"))
+                                .andExpect(status().isOk())
+                                .andExpect(header().string(HttpHeaders.CONTENT_ENCODING, "gzip"))
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsByteArray();
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (GZIPInputStream in =
+                        new GZIPInputStream(new java.io.ByteArrayInputStream(served))) {
+                    in.transferTo(out);
+                }
+                assertThat(out.toByteArray()).isEqualTo(raw);
+                // Operator custom fonts under the static dir stay private, as before.
+                mvc.perform(get("/fonts/Custom.ttf")).andExpect(status().isNotFound());
+            } finally {
+                restoreProperty("java.io.tmpdir", originalTmpDir);
+                restoreProperty("stirling.extract-system-fonts", originalExtract);
+            }
+        }
+
+        private static void restoreProperty(String key, String value) {
+            if (value == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, value);
+            }
         }
 
         @Test

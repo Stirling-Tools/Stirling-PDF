@@ -105,4 +105,101 @@ class DatabaseConfigTest {
         String driver = (String) m.invoke(databaseConfig, "h2");
         assertEquals(org.springframework.boot.jdbc.DatabaseDriver.H2.getDriverClassName(), driver);
     }
+
+    @Test
+    void postgresUrl_driverAbsent_throwsNamingFlag() {
+        when(datasource.isEnableCustomDatabase()).thenReturn(true);
+        when(datasource.getCustomDatabaseUrl()).thenReturn("jdbc:postgresql://db:5432/app");
+
+        try (var mocked =
+                org.mockito.Mockito.mockStatic(
+                        org.springframework.util.ClassUtils.class,
+                        org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(
+                            () ->
+                                    org.springframework.util.ClassUtils.isPresent(
+                                            org.mockito.ArgumentMatchers.eq(
+                                                    "org.postgresql.Driver"),
+                                            org.mockito.ArgumentMatchers.any()))
+                    .thenReturn(false);
+
+            var ex = assertThrows(IllegalStateException.class, databaseConfig::dataSource);
+            assertTrue(ex.getMessage().contains("INCLUDE_POSTGRES_DRIVER"));
+        }
+    }
+
+    @Test
+    void postgresType_driverAbsent_throwsNamingFlag() {
+        when(datasource.isEnableCustomDatabase()).thenReturn(true);
+        when(datasource.getCustomDatabaseUrl()).thenReturn("");
+        when(datasource.getType()).thenReturn("postgresql");
+        when(datasource.getHostName()).thenReturn("db");
+        when(datasource.getPort()).thenReturn(5432);
+        when(datasource.getName()).thenReturn("app");
+
+        try (var mocked =
+                org.mockito.Mockito.mockStatic(
+                        org.springframework.util.ClassUtils.class,
+                        org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(
+                            () ->
+                                    org.springframework.util.ClassUtils.isPresent(
+                                            org.mockito.ArgumentMatchers.eq(
+                                                    "org.postgresql.Driver"),
+                                            org.mockito.ArgumentMatchers.any()))
+                    .thenReturn(false);
+
+            var ex = assertThrows(IllegalStateException.class, databaseConfig::dataSource);
+            assertTrue(ex.getMessage().contains("INCLUDE_POSTGRES_DRIVER"));
+        }
+    }
+
+    @Test
+    void customH2_driverAbsent_stillBuilds() throws Exception {
+        when(datasource.isEnableCustomDatabase()).thenReturn(true);
+        when(datasource.getCustomDatabaseUrl()).thenReturn("jdbc:h2:mem:guard;DB_CLOSE_DELAY=-1");
+        when(datasource.getUsername()).thenReturn("sa");
+        when(datasource.getPassword()).thenReturn("");
+
+        try (var mocked =
+                org.mockito.Mockito.mockStatic(
+                        org.springframework.util.ClassUtils.class,
+                        org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(
+                            () ->
+                                    org.springframework.util.ClassUtils.isPresent(
+                                            org.mockito.ArgumentMatchers.eq(
+                                                    "org.postgresql.Driver"),
+                                            org.mockito.ArgumentMatchers.any()))
+                    .thenReturn(false);
+
+            var result = databaseConfig.dataSource();
+            assertInstanceOf(DataSource.class, result);
+            ((com.zaxxer.hikari.HikariDataSource) result).close();
+        }
+    }
+
+    @Test
+    void defaultConfig_typePostgresql_driverAbsent_stillBuildsH2() throws Exception {
+        when(datasource.isEnableCustomDatabase()).thenReturn(false);
+        // Lenient: the default path must never consult the type (template ships postgresql).
+        org.mockito.Mockito.lenient().when(datasource.getType()).thenReturn("postgresql");
+
+        try (var mocked =
+                org.mockito.Mockito.mockStatic(
+                        org.springframework.util.ClassUtils.class,
+                        org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(
+                            () ->
+                                    org.springframework.util.ClassUtils.isPresent(
+                                            org.mockito.ArgumentMatchers.eq(
+                                                    "org.postgresql.Driver"),
+                                            org.mockito.ArgumentMatchers.any()))
+                    .thenReturn(false);
+
+            var result = databaseConfig.dataSource();
+            assertInstanceOf(DataSource.class, result);
+            ((com.zaxxer.hikari.HikariDataSource) result).close();
+        }
+    }
 }

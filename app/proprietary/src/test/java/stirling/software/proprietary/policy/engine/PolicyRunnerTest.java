@@ -40,6 +40,7 @@ import org.springframework.core.io.ByteArrayResource;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.proprietary.cluster.s3.S3Exception;
 import stirling.software.proprietary.failure.FailureKind;
 import stirling.software.proprietary.failure.PolicyFailureRecorder;
 import stirling.software.proprietary.policy.config.FolderAccessDeniedException;
@@ -70,8 +71,6 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
  * Tests for {@link PolicyRunner}: the one place that turns a policy's sources into runs, and the
@@ -321,17 +320,9 @@ class PolicyRunnerTest {
     }
 
     private static S3Exception accessDenied(String requestId) {
-        return (S3Exception)
-                S3Exception.builder()
-                        .statusCode(403)
-                        .requestId(requestId)
-                        .awsErrorDetails(
-                                AwsErrorDetails.builder()
-                                        .serviceName("S3")
-                                        .errorCode("AccessDenied")
-                                        .errorMessage("Access Denied")
-                                        .build())
-                        .build();
+        // Our S3Exception carries no request id, so differing ids collapse to one
+        // failure signature by construction (the dedup the runner test asserts).
+        return new S3Exception(403, "AccessDenied", "Access Denied (" + requestId + ")");
     }
 
     @Test

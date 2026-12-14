@@ -22,6 +22,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import stirling.software.proprietary.cluster.s3.MiniS3Client;
 import stirling.software.proprietary.security.model.User;
 
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -29,9 +30,7 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
-import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 @Testcontainers(disabledWithoutDocker = true)
 class S3StorageProviderTest {
@@ -48,35 +47,36 @@ class S3StorageProviderTest {
                     .withUserName(ACCESS_KEY)
                     .withPassword(SECRET_KEY);
 
-    private static S3Client s3Client;
-    private static S3Presigner s3Presigner;
+    private static MiniS3Client s3Client;
     private static S3StorageProvider provider;
 
     @BeforeAll
     static void setUp() {
         URI endpoint = URI.create(minio.getS3URL());
-        AwsBasicCredentials creds = AwsBasicCredentials.create(ACCESS_KEY, SECRET_KEY);
-        S3Configuration s3Config = S3Configuration.builder().pathStyleAccessEnabled(true).build();
+        MiniS3Client.Credentials creds = new MiniS3Client.Credentials(ACCESS_KEY, SECRET_KEY, null);
+        s3Client = new MiniS3Client(endpoint, "us-east-1", () -> creds, true, true);
 
-        s3Client =
+        // Bucket creation stays on the SDK admin client (test-only; MiniS3Client has no
+        // bucket-level operations by design).
+        S3Client admin =
                 S3Client.builder()
                         .endpointOverride(endpoint)
                         .httpClient(UrlConnectionHttpClient.create())
                         .region(Region.US_EAST_1)
-                        .credentialsProvider(StaticCredentialsProvider.create(creds))
-                        .serviceConfiguration(s3Config)
+                        .credentialsProvider(
+                                StaticCredentialsProvider.create(
+                                        AwsBasicCredentials.create(ACCESS_KEY, SECRET_KEY)))
+                        .serviceConfiguration(
+                                software.amazon.awssdk.services.s3.S3Configuration.builder()
+                                        .pathStyleAccessEnabled(true)
+                                        .build())
                         .build();
-
-        s3Presigner =
-                S3Presigner.builder()
-                        .endpointOverride(endpoint)
-                        .region(Region.US_EAST_1)
-                        .credentialsProvider(StaticCredentialsProvider.create(creds))
-                        .serviceConfiguration(s3Config)
-                        .build();
-
-        s3Client.createBucket(CreateBucketRequest.builder().bucket(BUCKET).build());
-        provider = new S3StorageProvider(s3Client, s3Presigner, BUCKET);
+        try {
+            admin.createBucket(CreateBucketRequest.builder().bucket(BUCKET).build());
+        } finally {
+            admin.close();
+        }
+        provider = new S3StorageProvider(s3Client, BUCKET);
     }
 
     @AfterAll
@@ -88,9 +88,9 @@ class S3StorageProviderTest {
 
     @Test
     void blankBucket_constructorRejects() {
-        assertThatThrownBy(() -> new S3StorageProvider(s3Client, s3Presigner, ""))
+        assertThatThrownBy(() -> new S3StorageProvider(s3Client, ""))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new S3StorageProvider(s3Client, s3Presigner, null))
+        assertThatThrownBy(() -> new S3StorageProvider(s3Client, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

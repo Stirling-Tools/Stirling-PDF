@@ -17,14 +17,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.controller.api.converters.ConvertPdfToPdfUa;
 import stirling.software.proprietary.controller.api.security.AccessibilityReportController;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Exercises the endpoints over HTTP, not through the service layer. Covers route mapping, multipart
@@ -34,7 +35,7 @@ class PdfUaHttpEndpointTest {
 
     private static MockMvc convertMvc;
     private static MockMvc reportMvc;
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     @BeforeAll
     static void setUp() throws Exception {
@@ -42,7 +43,7 @@ class PdfUaHttpEndpointTest {
         validation.initialise();
         PdfUaConversionService conversion =
                 new PdfUaConversionService(
-                        validation,
+                        providerOf(validation),
                         new FontEmbeddingService(),
                         new CustomPDFDocumentFactory(
                                 org.mockito.Mockito.mock(PdfMetadataService.class)));
@@ -62,7 +63,7 @@ class PdfUaHttpEndpointTest {
         reportMvc =
                 MockMvcBuilders.standaloneSetup(
                                 new AccessibilityReportController(
-                                        new AccessibilityAuditService(validation)))
+                                        new AccessibilityAuditService(providerOf(validation))))
                         .setControllerAdvice(advice)
                         .build();
     }
@@ -198,5 +199,19 @@ class PdfUaHttpEndpointTest {
         try (PDDocument document = Loader.loadPDF(result.getResponse().getContentAsByteArray())) {
             assertEquals("en-US", document.getDocumentCatalog().getLanguage());
         }
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

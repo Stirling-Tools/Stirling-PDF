@@ -29,7 +29,7 @@ class PdfUa2ProfileTest {
         validation.initialise();
         conversion =
                 new PdfUaConversionService(
-                        validation,
+                        providerOf(validation),
                         new FontEmbeddingService(),
                         new CustomPDFDocumentFactory(
                                 org.mockito.Mockito.mock(PdfMetadataService.class)));
@@ -88,5 +88,19 @@ class PdfUa2ProfileTest {
     void undescribedImageBlocksTheUa2Claim() throws Exception {
         PdfUaConversionOutcome outcome = convertUa2(PdfUaTestDocuments.imageDocument());
         assertFalse(outcome.declared(), "an undescribed image must block the claim");
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

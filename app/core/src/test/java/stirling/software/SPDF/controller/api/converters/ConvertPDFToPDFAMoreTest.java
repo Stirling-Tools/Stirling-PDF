@@ -73,7 +73,7 @@ class ConvertPDFToPDFAMoreTest {
     private ConvertPDFToPDFA newController() {
         return new ConvertPDFToPDFA(
                 runtimePathConfig,
-                veraPDFService,
+                providerOf(veraPDFService),
                 pdfaLevelAService,
                 tempFileManager,
                 new ApplicationProperties(),
@@ -384,5 +384,19 @@ class ConvertPDFToPDFAMoreTest {
             ctor.setAccessible(true);
             return ctor.newInstance(rgb, gray);
         }
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

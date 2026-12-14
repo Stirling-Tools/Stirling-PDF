@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -26,13 +28,6 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.provider.S3StorageProvider;
 import stirling.software.proprietary.storage.provider.StoredObject;
-
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.S3Exception;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 /**
  * Comprehensive live-vendor test against a real S3-compatible endpoint specified via {@code
@@ -72,7 +67,7 @@ class S3VendorComprehensiveTest {
         bucket = cfg.getBucket();
         vendorLabel = System.getenv().getOrDefault("S3_SMOKE_LABEL", "external");
         bundle = S3Clients.build(cfg, "comprehensive[" + vendorLabel + "]");
-        provider = new S3StorageProvider(bundle.client(), bundle.presigner(), bucket);
+        provider = new S3StorageProvider(bundle.client(), bucket);
 
         owner = new User();
         owner.setId(7L);
@@ -84,7 +79,7 @@ class S3VendorComprehensiveTest {
         if (bundle != null) {
             for (String key : keysToCleanup) {
                 try {
-                    bundle.client().deleteObject(d -> d.bucket(bucket).key(key));
+                    bundle.client().deleteObject(bucket, key);
                 } catch (Exception e) {
                     // Best-effort cleanup; ignore.
                 }
@@ -263,15 +258,25 @@ class S3VendorComprehensiveTest {
     }
 
     @Test
-    void sameKey_overwrite_returnsLatestPayload() {
+    void sameKey_overwrite_returnsLatestPayload() throws IOException {
         String key = PREFIX + "overwrite-" + UUID.randomUUID() + ".txt";
         track(key);
 
         byte[] first = "FIRST".getBytes(StandardCharsets.UTF_8);
         byte[] second = "SECOND".getBytes(StandardCharsets.UTF_8);
 
-        bundle.client().putObject(p -> p.bucket(bucket).key(key), RequestBody.fromBytes(first));
-        bundle.client().putObject(p -> p.bucket(bucket).key(key), RequestBody.fromBytes(second));
+        bundle.client()
+                .putObject(
+                        bucket,
+                        key,
+                        () -> new ByteArrayInputStream(first),
+                        MiniS3Client.PutOptions.none());
+        bundle.client()
+                .putObject(
+                        bucket,
+                        key,
+                        () -> new ByteArrayInputStream(second),
+                        MiniS3Client.PutOptions.none());
 
         assertThat(getRaw(key)).isEqualTo(second);
     }
@@ -283,19 +288,13 @@ class S3VendorComprehensiveTest {
         track(putRaw(key, "presign expiry"));
 
         // 2-second TTL, then wait long enough that any vendor clock skew tolerance is also past.
-        PresignedGetObjectRequest presigned =
-                bundle.presigner()
-                        .presignGetObject(
-                                GetObjectPresignRequest.builder()
-                                        .signatureDuration(Duration.ofSeconds(2))
-                                        .getObjectRequest(g -> g.bucket(bucket).key(key))
-                                        .build());
+        URI presigned = bundle.client().presignGetObject(bucket, key, Duration.ofSeconds(2), null);
 
         // Confirm it works while valid - rules out unrelated failures.
         HttpResponse<byte[]> ok =
                 HttpClient.newHttpClient()
                         .send(
-                                HttpRequest.newBuilder(presigned.url().toURI()).GET().build(),
+                                HttpRequest.newBuilder(presigned).GET().build(),
                                 HttpResponse.BodyHandlers.ofByteArray());
         assertThat(ok.statusCode()).isEqualTo(200);
         assertThat(ok.body()).isEqualTo(payload);
@@ -305,7 +304,7 @@ class S3VendorComprehensiveTest {
         HttpResponse<byte[]> expired =
                 HttpClient.newHttpClient()
                         .send(
-                                HttpRequest.newBuilder(presigned.url().toURI()).GET().build(),
+                                HttpRequest.newBuilder(presigned).GET().build(),
                                 HttpResponse.BodyHandlers.ofByteArray());
         assertThat(expired.statusCode())
                 .as("presigned URL must be rejected after TTL expires")
@@ -403,17 +402,15 @@ class S3VendorComprehensiveTest {
         track(oldKey);
         track(newKey);
         bundle.client()
-                .putObject(p -> p.bucket(bucket).key(oldKey), RequestBody.fromBytes(payload));
+                .putObject(
+                        bucket,
+                        oldKey,
+                        () -> new ByteArrayInputStream(payload),
+                        MiniS3Client.PutOptions.none());
 
         // Simulate move: server-side copy + delete original.
-        bundle.client()
-                .copyObject(
-                        c ->
-                                c.sourceBucket(bucket)
-                                        .sourceKey(oldKey)
-                                        .destinationBucket(bucket)
-                                        .destinationKey(newKey));
-        bundle.client().deleteObject(d -> d.bucket(bucket).key(oldKey));
+        bundle.client().copyObject(bucket, oldKey, bucket, newKey);
+        bundle.client().deleteObject(bucket, oldKey);
 
         assertThat(headOrNull(oldKey)).isNull();
         assertThat(getRaw(newKey)).isEqualTo(payload);
@@ -429,7 +426,7 @@ class S3VendorComprehensiveTest {
         bad.setSecretKey("definitely-not-the-real-secret-" + UUID.randomUUID());
 
         try (S3Clients.Bundle badBundle = S3Clients.build(bad, "wrong-secret")) {
-            assertThatThrownBy(() -> badBundle.client().headBucket(h -> h.bucket(bucket)))
+            assertThatThrownBy(() -> badBundle.client().headBucket(bucket))
                     .isInstanceOf(S3Exception.class)
                     .satisfies(e -> assertThat(((S3Exception) e).statusCode()).isIn(401, 403, 400));
         }
@@ -438,8 +435,15 @@ class S3VendorComprehensiveTest {
     @Test
     void nonExistentBucket_throwsOnHeadOrPut() {
         String fakeBucket = "stirling-no-such-bucket-" + UUID.randomUUID();
-        assertThatThrownBy(() -> bundle.client().headBucket(h -> h.bucket(fakeBucket)))
-                .isInstanceOfAny(NoSuchBucketException.class, S3Exception.class);
+        assertThatThrownBy(
+                        () ->
+                                bundle.client()
+                                        .putObject(
+                                                fakeBucket,
+                                                "x",
+                                                () -> new ByteArrayInputStream(new byte[0]),
+                                                MiniS3Client.PutOptions.none()))
+                .isInstanceOf(S3Exception.class);
     }
 
     @Test
@@ -472,8 +476,9 @@ class S3VendorComprehensiveTest {
     @Test
     void getMissingKey_returnsNoSuchKey() {
         String missing = PREFIX + "missing-" + UUID.randomUUID();
-        assertThatThrownBy(() -> bundle.client().getObject(g -> g.bucket(bucket).key(missing)))
-                .isInstanceOfAny(NoSuchKeyException.class, S3Exception.class);
+        assertThatThrownBy(() -> bundle.client().getObject(bucket, missing, null))
+                .isInstanceOf(S3Exception.class)
+                .satisfies(e -> assertThat(((S3Exception) e).isNotFound()).isTrue());
     }
 
     // ==========================================================================================
@@ -492,21 +497,25 @@ class S3VendorComprehensiveTest {
     // Internal helpers (using the bundle directly for prefix/folder simulation)
     // ==========================================================================================
 
-    private String putRaw(String key, String body) {
+    private String putRaw(String key, String body) throws IOException {
         bundle.client()
                 .putObject(
-                        p -> p.bucket(bucket).key(key),
-                        RequestBody.fromBytes(body.getBytes(StandardCharsets.UTF_8)));
+                        bucket,
+                        key,
+                        () -> new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)),
+                        MiniS3Client.PutOptions.none());
         return key;
     }
 
-    private byte[] getRaw(String key) {
-        return bundle.client().getObjectAsBytes(g -> g.bucket(bucket).key(key)).asByteArray();
+    private byte[] getRaw(String key) throws IOException {
+        try (InputStream in = bundle.client().getObject(bucket, key, null).body()) {
+            return in.readAllBytes();
+        }
     }
 
     private Object headOrNull(String key) {
         try {
-            return bundle.client().headObject(h -> h.bucket(bucket).key(key));
+            return bundle.client().headObject(bucket, key);
         } catch (Exception e) {
             return null;
         }
@@ -514,16 +523,16 @@ class S3VendorComprehensiveTest {
 
     private byte[] tryGetBytes(String key) {
         try {
-            return bundle.client().getObjectAsBytes(g -> g.bucket(bucket).key(key)).asByteArray();
+            return getRaw(key);
         } catch (Exception e) {
             return null;
         }
     }
 
-    private void deleteAllUnderPrefix(String prefix) {
-        var listing = bundle.client().listObjectsV2(l -> l.bucket(bucket).prefix(prefix));
-        for (var obj : listing.contents()) {
-            bundle.client().deleteObject(d -> d.bucket(bucket).key(obj.key()));
+    private void deleteAllUnderPrefix(String prefix) throws IOException {
+        MiniS3Client.ListResult listing = bundle.client().listObjectsV2(bucket, prefix, null, 0);
+        for (MiniS3Client.S3ObjectInfo obj : listing.contents()) {
+            bundle.client().deleteObject(bucket, obj.key());
         }
     }
 
@@ -532,14 +541,18 @@ class S3VendorComprehensiveTest {
     // ==========================================================================================
 
     @Test
-    void key_trailingSlash_storesAsZeroByteFolderMarker() {
+    void key_trailingSlash_storesAsZeroByteFolderMarker() throws IOException {
         String key = PREFIX + "folder-marker-" + UUID.randomUUID() + "/";
         track(key);
 
         // S3 spec: trailing slash is legal and creates a 0-byte "folder marker" object.
         // Some vendors normalize it away; capture either behavior.
         bundle.client()
-                .putObject(p -> p.bucket(bucket).key(key), RequestBody.fromBytes(new byte[0]));
+                .putObject(
+                        bucket,
+                        key,
+                        () -> new ByteArrayInputStream(new byte[0]),
+                        MiniS3Client.PutOptions.none());
         Object head = headOrNull(key);
         // Either: vendor accepts the marker (head is non-null) or normalizes to bare key.
         assertThat(head != null || headOrNull(key.substring(0, key.length() - 1)) != null)
@@ -548,13 +561,15 @@ class S3VendorComprehensiveTest {
     }
 
     @Test
-    void key_doubleSlash_normalizedOrStoredVerbatim() {
+    void key_doubleSlash_normalizedOrStoredVerbatim() throws IOException {
         String key = PREFIX + "double//slash-" + UUID.randomUUID() + ".txt";
         track(key);
         bundle.client()
                 .putObject(
-                        p -> p.bucket(bucket).key(key),
-                        RequestBody.fromBytes("ds".getBytes(StandardCharsets.UTF_8)));
+                        bucket,
+                        key,
+                        () -> new ByteArrayInputStream("ds".getBytes(StandardCharsets.UTF_8)),
+                        MiniS3Client.PutOptions.none());
 
         // Either GET-with-the-exact-key works, or vendor normalized -> single-slash form works.
         String alt = key.replace("//", "/");
@@ -567,7 +582,7 @@ class S3VendorComprehensiveTest {
     }
 
     @Test
-    void key_200Chars_isStoredAndRetrievable() {
+    void key_200Chars_isStoredAndRetrievable() throws IOException {
         // Stirling production keys are ~45 chars ({ownerId}/{uuid}). 200 chars exceeds that by
         // ~5x but stays inside every vendor's documented limit. The S3 spec max is 1024 bytes
         // but some vendors (Supabase) impose stricter caps (~250-byte total path including
@@ -581,12 +596,16 @@ class S3VendorComprehensiveTest {
 
         byte[] payload = "long-key".getBytes(StandardCharsets.UTF_8);
         bundle.client()
-                .putObject(p -> p.bucket(bucket).key(longKey), RequestBody.fromBytes(payload));
+                .putObject(
+                        bucket,
+                        longKey,
+                        () -> new ByteArrayInputStream(payload),
+                        MiniS3Client.PutOptions.none());
         assertThat(getRaw(longKey)).isEqualTo(payload);
     }
 
     @Test
-    void key_safeSpecialChars_areSignedAndRetrievableViaSdk() {
+    void key_safeSpecialChars_areSignedAndRetrievableViaSdk() throws IOException {
         // Restrict to chars every S3-compatible vendor accepts: dot, dash, underscore.
         // Stirling's production key format ({ownerId}/{uuid}) is even narrower; this test
         // confirms the SDK SigV4 signer copes with slightly more exotic ASCII-safe keys.
@@ -601,13 +620,15 @@ class S3VendorComprehensiveTest {
 
         bundle.client()
                 .putObject(
-                        p -> p.bucket(bucket).key(key),
-                        RequestBody.fromBytes("safe".getBytes(StandardCharsets.UTF_8)));
+                        bucket,
+                        key,
+                        () -> new ByteArrayInputStream("safe".getBytes(StandardCharsets.UTF_8)),
+                        MiniS3Client.PutOptions.none());
         assertThat(getRaw(key)).isEqualTo("safe".getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
-    void documentsVendorKeyRestrictions_tolerantTest() {
+    void documentsVendorKeyRestrictions_tolerantTest() throws IOException {
         // Documents - rather than enforces - which key characters cause vendor rejection.
         // Stirling production code is safe because S3StorageProvider always emits an
         // ASCII-safe UUID-only key. If you ever change that, this test becomes a canary.
@@ -626,8 +647,12 @@ class S3VendorComprehensiveTest {
             try {
                 bundle.client()
                         .putObject(
-                                p -> p.bucket(bucket).key(k),
-                                RequestBody.fromBytes("x".getBytes(StandardCharsets.UTF_8)));
+                                bucket,
+                                k,
+                                () ->
+                                        new ByteArrayInputStream(
+                                                "x".getBytes(StandardCharsets.UTF_8)),
+                                MiniS3Client.PutOptions.none());
                 accepted++;
             } catch (S3Exception e) {
                 assertThat(e.statusCode())
@@ -644,21 +669,21 @@ class S3VendorComprehensiveTest {
     // ==========================================================================================
 
     @Test
-    void presignedGet_ttlExceeding7Days_isRejectedAtSigningTime() {
+    void presignedGet_ttlExceeding7Days_isRejectedByVendor() throws Exception {
         String key = PREFIX + "ttl-overflow-" + UUID.randomUUID() + ".txt";
         track(putRaw(key, "x"));
 
-        // SigV4 caps presigned URL TTL at 7 days. SDK should refuse to sign anything larger.
-        assertThatThrownBy(
-                        () ->
-                                bundle.presigner()
-                                        .presignGetObject(
-                                                GetObjectPresignRequest.builder()
-                                                        .signatureDuration(Duration.ofDays(8))
-                                                        .getObjectRequest(
-                                                                g -> g.bucket(bucket).key(key))
-                                                        .build()))
-                .isInstanceOfAny(IllegalArgumentException.class, RuntimeException.class);
+        // SigV4 caps presigned URL TTL at 7 days; the signer signs anything, the vendor
+        // must reject an over-long expiry at request time.
+        URI presigned = bundle.client().presignGetObject(bucket, key, Duration.ofDays(8), null);
+        HttpResponse<byte[]> resp =
+                HttpClient.newHttpClient()
+                        .send(
+                                HttpRequest.newBuilder(presigned).GET().build(),
+                                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(resp.statusCode())
+                .as("vendor must reject a presigned URL whose TTL exceeds 7 days")
+                .isIn(400, 403);
     }
 
     @Test
@@ -718,26 +743,20 @@ class S3VendorComprehensiveTest {
     // ==========================================================================================
 
     @Test
-    void listObjectsV2_paginationWithMaxKeys_returnsContinuationToken() {
+    void listObjectsV2_paginationWithMaxKeys_returnsContinuationToken() throws IOException {
         // Stage 3 objects under a unique sub-prefix.
         String prefix = PREFIX + "page-" + UUID.randomUUID() + "/";
         for (int i = 0; i < 3; i++) {
             track(putRaw(prefix + "obj-" + i, "p" + i));
         }
 
-        var first = bundle.client().listObjectsV2(l -> l.bucket(bucket).prefix(prefix).maxKeys(1));
+        MiniS3Client.ListResult first = bundle.client().listObjectsV2(bucket, prefix, null, 1);
         assertThat(first.contents()).hasSize(1);
         assertThat(first.isTruncated()).isTrue();
         assertThat(first.nextContinuationToken()).isNotBlank();
 
-        var second =
-                bundle.client()
-                        .listObjectsV2(
-                                l ->
-                                        l.bucket(bucket)
-                                                .prefix(prefix)
-                                                .maxKeys(2)
-                                                .continuationToken(first.nextContinuationToken()));
+        MiniS3Client.ListResult second =
+                bundle.client().listObjectsV2(bucket, prefix, first.nextContinuationToken(), 2);
         assertThat(second.contents()).hasSize(2);
         assertThat(second.isTruncated()).isFalse();
     }
@@ -745,7 +764,7 @@ class S3VendorComprehensiveTest {
     @Test
     void headObject_missingKey_throwsNoSuchKeyOr404() {
         String missing = PREFIX + "head-missing-" + UUID.randomUUID();
-        assertThatThrownBy(() -> bundle.client().headObject(h -> h.bucket(bucket).key(missing)))
+        assertThatThrownBy(() -> bundle.client().headObject(bucket, missing))
                 .isInstanceOf(S3Exception.class)
                 .satisfies(e -> assertThat(((S3Exception) e).statusCode()).isEqualTo(404));
     }
@@ -759,18 +778,12 @@ class S3VendorComprehensiveTest {
         byte[] payload = "direct presign".getBytes(StandardCharsets.UTF_8);
         track(putRaw(key, "direct presign"));
 
-        PresignedGetObjectRequest presigned =
-                bundle.presigner()
-                        .presignGetObject(
-                                GetObjectPresignRequest.builder()
-                                        .signatureDuration(Duration.ofMinutes(2))
-                                        .getObjectRequest(g -> g.bucket(bucket).key(key))
-                                        .build());
+        URI presigned = bundle.client().presignGetObject(bucket, key, Duration.ofMinutes(2), null);
 
         HttpResponse<byte[]> resp =
                 HttpClient.newHttpClient()
                         .send(
-                                HttpRequest.newBuilder(presigned.url().toURI()).GET().build(),
+                                HttpRequest.newBuilder(presigned).GET().build(),
                                 HttpResponse.BodyHandlers.ofByteArray());
 
         assertThat(resp.statusCode()).isEqualTo(200);

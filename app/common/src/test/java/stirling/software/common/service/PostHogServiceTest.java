@@ -18,8 +18,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.mock.env.MockEnvironment;
 
-import com.posthog.java.PostHog;
-
+import stirling.software.common.configuration.PostHogCaptureClient;
 import stirling.software.common.configuration.PostHogClientFactory;
 import stirling.software.common.model.ApplicationProperties;
 
@@ -30,7 +29,7 @@ class PostHogServiceTest {
     private static final String UUID = "test-uuid-1234";
     private static final String APP_VERSION = "9.9.9";
 
-    @Mock PostHog postHog;
+    @Mock PostHogCaptureClient postHog;
     @Mock PostHogClientFactory postHogClientFactory;
     @Mock UserServiceInterface userService;
 
@@ -513,7 +512,7 @@ class PostHogServiceTest {
         @Test
         @DisplayName("a fresh client is created if telemetry is re-enabled after a shutdown")
         void clientRecreatedAfterReenable() {
-            PostHog secondClient = mock(PostHog.class);
+            PostHogCaptureClient secondClient = mock(PostHogCaptureClient.class);
             when(postHogClientFactory.create()).thenReturn(postHog, secondClient);
             ApplicationProperties appProps = props(true);
             PostHogService service = newDirectService(appProps, userService, false, env());

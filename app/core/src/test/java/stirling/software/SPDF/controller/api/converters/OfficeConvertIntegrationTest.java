@@ -338,7 +338,9 @@ class OfficeConvertIntegrationTest {
     void attachmentsConvertAnOpenDocumentToCompliantPdfA3() throws Exception {
         VeraPDFService validator = new VeraPDFService();
         validator.initialize();
-        var controller = new ConvertPDFToPDFA(null, validator, null, tempFiles, properties, office);
+        var controller =
+                new ConvertPDFToPDFA(
+                        null, providerOf(validator), null, tempFiles, properties, office);
 
         byte[] output;
         try (PDDocument pdf = document()) {
@@ -627,7 +629,9 @@ class OfficeConvertIntegrationTest {
             throws Exception {
         VeraPDFService validator = new VeraPDFService();
         validator.initialize();
-        var controller = new ConvertPDFToPDFA(null, validator, null, tempFiles, properties, office);
+        var controller =
+                new ConvertPDFToPDFA(
+                        null, providerOf(validator), null, tempFiles, properties, office);
         PdfToPdfARequest request = new PdfToPdfARequest();
         request.setOutputFormat(format);
         request.setStrict(true);
@@ -876,5 +880,19 @@ class OfficeConvertIntegrationTest {
         try (PDDocument pdf = Loader.loadPDF(bytes)) {
             assertThat(new PDFTextStripper().getText(pdf)).contains(TEXT);
         }
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

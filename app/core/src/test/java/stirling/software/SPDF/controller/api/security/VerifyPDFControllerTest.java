@@ -26,9 +26,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
-import org.verapdf.core.EncryptedPdfException;
-import org.verapdf.core.ModelParsingException;
-import org.verapdf.core.ValidationException;
 
 import stirling.software.SPDF.model.api.security.PDFVerificationRequest;
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
@@ -40,6 +37,16 @@ import stirling.software.SPDF.service.VeraPDFService;
 class VerifyPDFControllerTest {
 
     @Mock private VeraPDFService veraPDFService;
+
+    @Mock
+    private org.springframework.beans.factory.ObjectProvider<VeraPDFService> veraPDFServiceProvider;
+
+    @org.junit.jupiter.api.BeforeEach
+    void stubVeraProvider() {
+        org.mockito.Mockito.lenient()
+                .when(veraPDFServiceProvider.getIfAvailable())
+                .thenReturn(veraPDFService);
+    }
 
     @InjectMocks private VerifyPDFController verifyPDFController;
 
@@ -186,7 +193,9 @@ class VerifyPDFControllerTest {
             request.setFileInput(pdfFile);
 
             when(veraPDFService.validatePDF(any(InputStream.class)))
-                    .thenThrow(new ValidationException("Validation error"));
+                    .thenThrow(
+                            new VeraPDFService.ValidationFailedException(
+                                    new RuntimeException("Validation error")));
 
             assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
         }
@@ -205,7 +214,9 @@ class VerifyPDFControllerTest {
             request.setFileInput(pdfFile);
 
             when(veraPDFService.validatePDF(any(InputStream.class)))
-                    .thenThrow(new ModelParsingException("Parsing error"));
+                    .thenThrow(
+                            new VeraPDFService.ModelParseFailedException(
+                                    new RuntimeException("Parsing error")));
 
             assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
         }
@@ -224,7 +235,9 @@ class VerifyPDFControllerTest {
             request.setFileInput(pdfFile);
 
             when(veraPDFService.validatePDF(any(InputStream.class)))
-                    .thenThrow(new EncryptedPdfException("Encrypted PDF"));
+                    .thenThrow(
+                            new VeraPDFService.EncryptedDocumentException(
+                                    new RuntimeException("Encrypted PDF")));
 
             assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
         }

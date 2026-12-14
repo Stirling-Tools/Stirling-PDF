@@ -8,9 +8,6 @@ import java.net.URI;
 
 import org.junit.jupiter.api.Test;
 
-import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
-import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
-
 class S3ClientsTest {
 
     @Test
@@ -84,56 +81,26 @@ class S3ClientsTest {
                 .contains("storage.s3.allow-private-endpoints");
     }
 
-    // ----- requestChecksumCalculation parsing -----
+    // ----- request checksum sending -----
 
     @Test
-    void parseRequestChecksum_nullOrBlank_defaultsToWhenSupported() {
-        assertThat(S3Clients.parseRequestChecksum(null))
-                .isEqualTo(RequestChecksumCalculation.WHEN_SUPPORTED);
-        assertThat(S3Clients.parseRequestChecksum(""))
-                .isEqualTo(RequestChecksumCalculation.WHEN_SUPPORTED);
-        assertThat(S3Clients.parseRequestChecksum("   "))
-                .isEqualTo(RequestChecksumCalculation.WHEN_SUPPORTED);
+    void shouldSendRequestChecksum_nullOrBlank_defaultsToSending() {
+        assertThat(S3Clients.shouldSendRequestChecksum(null)).isTrue();
+        assertThat(S3Clients.shouldSendRequestChecksum("")).isTrue();
+        assertThat(S3Clients.shouldSendRequestChecksum("   ")).isTrue();
     }
 
     @Test
-    void parseRequestChecksum_caseInsensitive_andTrimmed() {
-        assertThat(S3Clients.parseRequestChecksum("when_required"))
-                .isEqualTo(RequestChecksumCalculation.WHEN_REQUIRED);
-        assertThat(S3Clients.parseRequestChecksum("  WHEN_REQUIRED  "))
-                .isEqualTo(RequestChecksumCalculation.WHEN_REQUIRED);
-        assertThat(S3Clients.parseRequestChecksum("When_Supported"))
-                .isEqualTo(RequestChecksumCalculation.WHEN_SUPPORTED);
+    void shouldSendRequestChecksum_caseInsensitive_andTrimmed() {
+        assertThat(S3Clients.shouldSendRequestChecksum("when_required")).isFalse();
+        assertThat(S3Clients.shouldSendRequestChecksum("  WHEN_REQUIRED  ")).isFalse();
+        assertThat(S3Clients.shouldSendRequestChecksum("When_Supported")).isTrue();
     }
 
     @Test
-    void parseRequestChecksum_unknownValue_fallsBackToDefault() {
-        assertThat(S3Clients.parseRequestChecksum("yes-please"))
-                .isEqualTo(RequestChecksumCalculation.WHEN_SUPPORTED);
-        assertThat(S3Clients.parseRequestChecksum("disabled-completely"))
-                .isEqualTo(RequestChecksumCalculation.WHEN_SUPPORTED);
-    }
-
-    // ----- responseChecksumValidation parsing -----
-
-    @Test
-    void parseResponseChecksum_nullOrBlank_defaultsToWhenSupported() {
-        assertThat(S3Clients.parseResponseChecksum(null))
-                .isEqualTo(ResponseChecksumValidation.WHEN_SUPPORTED);
-        assertThat(S3Clients.parseResponseChecksum(""))
-                .isEqualTo(ResponseChecksumValidation.WHEN_SUPPORTED);
-    }
-
-    @Test
-    void parseResponseChecksum_explicitWhenRequired_returnedAsEnum() {
-        assertThat(S3Clients.parseResponseChecksum("WHEN_REQUIRED"))
-                .isEqualTo(ResponseChecksumValidation.WHEN_REQUIRED);
-    }
-
-    @Test
-    void parseResponseChecksum_unknownValue_fallsBackToDefault() {
-        assertThat(S3Clients.parseResponseChecksum("nope"))
-                .isEqualTo(ResponseChecksumValidation.WHEN_SUPPORTED);
+    void shouldSendRequestChecksum_unknownValue_fallsBackToSending() {
+        assertThat(S3Clients.shouldSendRequestChecksum("yes-please")).isTrue();
+        assertThat(S3Clients.shouldSendRequestChecksum("disabled-completely")).isTrue();
     }
 
     private static String catchMessage(Runnable r) {

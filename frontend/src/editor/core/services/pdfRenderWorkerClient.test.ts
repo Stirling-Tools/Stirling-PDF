@@ -13,7 +13,7 @@ const workers = vi.hoisted(
 );
 const wasm = vi.hoisted(() => ({ promise: Promise.resolve(null) }));
 
-vi.mock("@editor/workers/pdfRenderWorker?worker", () => ({
+vi.mock("@editor/workers/pdfiumWorker?worker", () => ({
   default: class {
     onmessage: ((e: { data: unknown }) => void) | null = null;
     onerror: ((e: { message: string }) => void) | null = null;

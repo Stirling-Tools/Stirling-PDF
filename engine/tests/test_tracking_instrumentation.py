@@ -19,7 +19,7 @@ from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from stirling.models import UserId
-from stirling.services.tracking import PostHogSpanProcessor, current_user_id
+from stirling.services.tracking import current_user_id, make_posthog_span_processor
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def tracking_capture() -> Iterator[tuple[TracerProvider, Mock, InMemorySpanExpor
     client = Mock(spec=Client)
     exporter = InMemorySpanExporter()
     provider = TracerProvider()
-    provider.add_span_processor(PostHogSpanProcessor(client))
+    provider.add_span_processor(make_posthog_span_processor(client))
     provider.add_span_processor(SimpleSpanProcessor(exporter))
     token = current_user_id.set(UserId("tracking-test-user"))
     try:

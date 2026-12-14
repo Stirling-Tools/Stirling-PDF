@@ -571,6 +571,58 @@ class EditorFontRegistryTest {
         return families.stream().filter(f -> f.family().equals(name)).findFirst().orElseThrow();
     }
 
+    @Test
+    void fallsBackToExtractedFontsWhenBundledJarFontsAreStripped(@TempDir Path tmp)
+            throws IOException {
+        Path extracted = tmp.resolve("stirling-pdf/fonts");
+        copyFixture("DejaVuSans.ttf", extracted.resolve("DejaVuSans.ttf"));
+        String previousTmp = System.getProperty("java.io.tmpdir");
+        String previousMode = System.getProperty("stirling.extract-system-fonts");
+        System.setProperty("java.io.tmpdir", tmp.toString());
+        System.setProperty("stirling.extract-system-fonts", "true");
+        try {
+            // Matches only the licence .txt files that survive the jar font strip.
+            EditorFontRegistry stripped =
+                    new EditorFontRegistry(root, "classpath:static/fonts/*.txt", clock);
+
+            List<EditorFontFamily> families = stripped.snapshot().manifest().families();
+
+            assertThat(families)
+                    .extracting(EditorFontFamily::family)
+                    .containsExactly("DejaVu Sans");
+        } finally {
+            restoreProperty("java.io.tmpdir", previousTmp);
+            restoreProperty("stirling.extract-system-fonts", previousMode);
+        }
+    }
+
+    @Test
+    void doesNotUseExtractedDirWhenExtractionIsDisabled(@TempDir Path tmp) throws IOException {
+        Path extracted = tmp.resolve("stirling-pdf/fonts");
+        copyFixture("DejaVuSans.ttf", extracted.resolve("DejaVuSans.ttf"));
+        String previousTmp = System.getProperty("java.io.tmpdir");
+        String previousMode = System.getProperty("stirling.extract-system-fonts");
+        System.setProperty("java.io.tmpdir", tmp.toString());
+        System.setProperty("stirling.extract-system-fonts", "false");
+        try {
+            EditorFontRegistry stripped =
+                    new EditorFontRegistry(root, "classpath:static/fonts/*.txt", clock);
+
+            assertThat(stripped.snapshot().manifest().families()).isEmpty();
+        } finally {
+            restoreProperty("java.io.tmpdir", previousTmp);
+            restoreProperty("stirling.extract-system-fonts", previousMode);
+        }
+    }
+
+    private static void restoreProperty(String key, String value) {
+        if (value == null) {
+            System.clearProperty(key);
+        } else {
+            System.setProperty(key, value);
+        }
+    }
+
     private static void copyFixture(String name, Path target) throws IOException {
         Files.createDirectories(target.getParent());
         try (InputStream in =

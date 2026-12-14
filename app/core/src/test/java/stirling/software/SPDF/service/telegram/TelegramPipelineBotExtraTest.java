@@ -1,15 +1,15 @@
 package stirling.software.SPDF.service.telegram;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,25 +26,21 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.telegram.telegrambots.meta.TelegramBotsApi;
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
 
 /**
  * Network-free coverage for {@link TelegramPipelineBot} private helpers: feedback resolution per
- * chat type, inbox folder layout, the download-URL builder, JSON-config detection, pipeline-output
- * matching/freshness, and the sendMessage failure swallow. The Telegram client {@code execute(...)}
- * boundary is stubbed on a spy.
+ * chat type, inbox folder layout, JSON-config detection, pipeline-output matching/freshness, and
+ * the sendMessage failure swallow. The {@link TgClient} boundary is mocked.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("TelegramPipelineBot helper coverage")
 class TelegramPipelineBotExtraTest {
 
-    @Mock private TelegramBotsApi telegramBotsApi;
+    @Mock private TgClient tgClient;
     @Mock private RuntimePathConfig runtimePathConfig;
 
     @TempDir Path watchedRoot;
@@ -69,10 +65,7 @@ class TelegramPipelineBotExtraTest {
         when(runtimePathConfig.getPipelineFinishedFoldersPath())
                 .thenReturn(finishedRoot.toString());
 
-        bot =
-                spy(
-                        new TelegramPipelineBot(
-                                applicationProperties, runtimePathConfig, telegramBotsApi));
+        bot = new TelegramPipelineBot(telegramProps, runtimePathConfig, tgClient);
     }
 
     private Object invoke(String name, Class<?>[] sig, Object... args) throws Exception {
@@ -143,26 +136,6 @@ class TelegramPipelineBotExtraTest {
             Path folder = inbox(99L);
             assertThat(folder).isEqualTo(watchedRoot.resolve("telegram").resolve("99"));
             assertThat(Files.isDirectory(folder)).isTrue();
-        }
-    }
-
-    @Nested
-    @DisplayName("buildDownloadUrl")
-    class BuildDownloadUrl {
-
-        @Test
-        @DisplayName("builds an https api.telegram.org url embedding the bot token and file path")
-        void buildsUrl() throws Exception {
-            URL url =
-                    (URL)
-                            invoke(
-                                    "buildDownloadUrl",
-                                    new Class<?>[] {String.class},
-                                    "documents/file_1.pdf");
-            assertThat(url.getProtocol()).isEqualTo("https");
-            assertThat(url.getHost()).isEqualTo("api.telegram.org");
-            assertThat(url.getPath()).contains("/file/botsecret-token/");
-            assertThat(url.getPath()).contains("documents/file_1.pdf");
         }
     }
 
@@ -275,27 +248,29 @@ class TelegramPipelineBotExtraTest {
         }
 
         @Test
-        @DisplayName("a null chat id is a no-op and never calls execute")
+        @DisplayName("a null chat id is a no-op and never calls the client")
         void nullChatIdNoOp() throws Exception {
             sendMessage(null, "hi");
-            verify(bot, org.mockito.Mockito.never()).execute(any(SendMessage.class));
+            verify(tgClient, never()).sendMessage(anyLong(), anyString());
         }
 
         @Test
-        @DisplayName("a TelegramApiException from execute is swallowed")
+        @DisplayName("a TgApiException from the client is swallowed")
         void swallowsApiException() throws Exception {
-            doThrow(new TelegramApiException("boom")).when(bot).execute(any(SendMessage.class));
+            doThrow(new TgClient.TgApiException(400, "boom", null))
+                    .when(tgClient)
+                    .sendMessage(anyLong(), anyString());
             // must not propagate
             sendMessage(123L, "hello");
-            verify(bot).execute(any(SendMessage.class));
+            verify(tgClient).sendMessage(123L, "hello");
         }
 
         @Test
-        @DisplayName("a successful send invokes execute once")
+        @DisplayName("a successful send invokes the client once")
         void successfulSend() throws Exception {
-            doReturn(null).when(bot).execute(any(SendMessage.class));
+            doReturn(null).when(tgClient).sendMessage(anyLong(), anyString());
             sendMessage(456L, "ok");
-            verify(bot).execute(any(SendMessage.class));
+            verify(tgClient).sendMessage(456L, "ok");
         }
     }
 }

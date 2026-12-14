@@ -10,7 +10,6 @@ from typing import Any
 import httpx
 import pytest
 from pydantic_ai import Embedder
-from pydantic_ai.providers.openai import OpenAIProvider
 
 from stirling.documents.embedder import _build_embedder
 from stirling.documents.voyage import VOYAGE_BASE_URL, VoyageEmbeddingModel, build_voyage_model
@@ -47,8 +46,9 @@ def _recording_model(sent: list[SentRequest]) -> VoyageEmbeddingModel:
         return httpx.Response(200, json=VOYAGE_RESPONSE)
 
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    provider = OpenAIProvider(base_url=VOYAGE_BASE_URL, api_key="pa-test-key", http_client=client)
-    return VoyageEmbeddingModel("voyage-4", provider=provider)
+    return VoyageEmbeddingModel(
+        "voyage-4", api_key="pa-test-key", base_url=VOYAGE_BASE_URL, http_client=client
+    )
 
 
 @pytest.mark.anyio

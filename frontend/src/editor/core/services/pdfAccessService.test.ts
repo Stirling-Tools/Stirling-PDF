@@ -36,7 +36,7 @@ const workers = vi.hoisted(
     }[],
 );
 
-vi.mock("@editor/workers/pdfAccessWorker?worker", () => ({
+vi.mock("@editor/workers/pdfiumWorker?worker", () => ({
   default: class {
     postMessage = vi.fn();
     terminate = vi.fn();

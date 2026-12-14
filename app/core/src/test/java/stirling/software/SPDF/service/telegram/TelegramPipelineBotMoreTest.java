@@ -1,12 +1,11 @@
 package stirling.software.SPDF.service.telegram;
 
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,28 +23,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.telegram.telegrambots.meta.TelegramBotsApi;
-import org.telegram.telegrambots.meta.api.methods.GetFile;
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
-import org.telegram.telegrambots.meta.api.objects.Chat;
-import org.telegram.telegrambots.meta.api.objects.Document;
-import org.telegram.telegrambots.meta.api.objects.Message;
-import org.telegram.telegrambots.meta.api.objects.Update;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
 
 /**
- * Additional gap tests for {@link TelegramPipelineBot}. The Telegram client boundary (the {@code
- * execute(...)} calls) is stubbed on a spy so no network traffic occurs. File handling uses an
- * on-disk {@link TempDir} inbox.
+ * Additional gap tests for {@link TelegramPipelineBot}. The {@link TgClient} boundary is mocked so
+ * no network traffic occurs. File handling uses an on-disk {@link TempDir} inbox.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class TelegramPipelineBotMoreTest {
 
-    @Mock private TelegramBotsApi telegramBotsApi;
+    @Mock private TgClient tgClient;
     @Mock private RuntimePathConfig runtimePathConfig;
 
     @TempDir Path watchedRoot;
@@ -71,48 +61,28 @@ class TelegramPipelineBotMoreTest {
         when(runtimePathConfig.getPipelineFinishedFoldersPath())
                 .thenReturn(finishedRoot.toString());
 
-        bot =
-                spy(
-                        new TelegramPipelineBot(
-                                applicationProperties, runtimePathConfig, telegramBotsApi));
+        bot = new TelegramPipelineBot(telegramProps, runtimePathConfig, tgClient);
     }
 
-    private Update textUpdate(String text, String chatType, long chatId) {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn(chatType);
-        when(chat.getId()).thenReturn(chatId);
-        when(message.hasText()).thenReturn(true);
-        when(message.getText()).thenReturn(text);
-        when(message.hasDocument()).thenReturn(false);
-        return update;
+    private TgClient.TgUpdate textUpdate(String text, String chatType, long chatId) {
+        return new TgClient.TgUpdate(
+                1,
+                new TgClient.TgMessage(
+                        1L, new TgClient.Chat(chatId, chatType), null, null, text, null),
+                null);
     }
 
-    private Update documentUpdate(String mimeType, String fileName, long chatId) {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
-        Chat chat = mock(Chat.class);
-        Document document = mock(Document.class);
-
-        when(update.hasMessage()).thenReturn(true);
-        when(update.getMessage()).thenReturn(message);
-        when(message.getChat()).thenReturn(chat);
-        when(chat.getType()).thenReturn("private");
-        when(chat.getId()).thenReturn(chatId);
-        when(message.hasText()).thenReturn(false);
-        when(message.hasDocument()).thenReturn(true);
-        when(message.getDocument()).thenReturn(document);
-        when(message.getChatId()).thenReturn(chatId);
-        when(document.getMimeType()).thenReturn(mimeType);
-        when(document.getFileName()).thenReturn(fileName);
-        when(document.getFileId()).thenReturn("file-id-123");
-        when(document.getFileUniqueId()).thenReturn("uniq-123");
-        return update;
+    private TgClient.TgUpdate documentUpdate(String mimeType, String fileName, long chatId) {
+        return new TgClient.TgUpdate(
+                1,
+                new TgClient.TgMessage(
+                        1L,
+                        new TgClient.Chat(chatId, "private"),
+                        null,
+                        null,
+                        null,
+                        new TgClient.Document("file-id-123", "uniq-123", fileName, mimeType, 4L)),
+                null);
     }
 
     private Path inboxFolder() {
@@ -131,29 +101,20 @@ class TelegramPipelineBotMoreTest {
 
         @Test
         @DisplayName("unknown text command falls through to the no-valid-file feedback")
-        void unknownText_sendsNoValidFile() throws TelegramApiException {
-            doReturn(null).when(bot).execute(any(SendMessage.class));
+        void unknownText_sendsNoValidFile() throws Exception {
+            bot.handleUpdate(textUpdate("/help", "private", 100L));
 
-            bot.onUpdateReceived(textUpdate("/help", "private", 100L));
-
-            verify(bot)
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText()
-                                                                    .contains("No valid file")));
+            verify(tgClient)
+                    .sendMessage(
+                            eq(100L), argThat((String text) -> text.contains("No valid file")));
         }
 
         @Test
         @DisplayName("arbitrary text falls through to the no-valid-file feedback")
-        void arbitraryText_sendsNoValidFile() throws TelegramApiException {
-            doReturn(null).when(bot).execute(any(SendMessage.class));
+        void arbitraryText_sendsNoValidFile() throws Exception {
+            bot.handleUpdate(textUpdate("hello bot", "private", 101L));
 
-            bot.onUpdateReceived(textUpdate("hello bot", "private", 101L));
-
-            verify(bot, atLeastOnce()).execute(any(SendMessage.class));
+            verify(tgClient, atLeastOnce()).sendMessage(anyLong(), anyString());
         }
     }
 
@@ -163,61 +124,40 @@ class TelegramPipelineBotMoreTest {
 
         @Test
         @DisplayName("missing JSON config sends the contact-administrator message")
-        void noJsonConfig_sendsAdminMessage() throws TelegramApiException {
-            doReturn(null).when(bot).execute(any(SendMessage.class));
+        void noJsonConfig_sendsAdminMessage() throws Exception {
             // No json written to the inbox folder.
 
-            bot.onUpdateReceived(documentUpdate("application/pdf", "doc.pdf", 200L));
+            bot.handleUpdate(documentUpdate("application/pdf", "doc.pdf", 200L));
 
-            verify(bot)
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText()
-                                                                    .contains(
-                                                                            "No JSON"
-                                                                                    + " configuration")));
+            verify(tgClient)
+                    .sendMessage(
+                            eq(200L),
+                            argThat((String text) -> text.contains("No JSON configuration")));
         }
 
         @Test
         @DisplayName("uppercase PDF mime type is accepted and passes the mime guard")
-        void uppercaseMime_passesGuard() throws TelegramApiException {
-            doReturn(null).when(bot).execute(any(SendMessage.class));
+        void uppercaseMime_passesGuard() throws Exception {
             // No json config -> still stops at the JSON guard, proving the mime guard passed.
 
-            bot.onUpdateReceived(documentUpdate("APPLICATION/PDF", "doc.pdf", 201L));
+            bot.handleUpdate(documentUpdate("APPLICATION/PDF", "doc.pdf", 201L));
 
-            verify(bot)
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText()
-                                                                    .contains(
-                                                                            "No JSON"
-                                                                                    + " configuration")));
+            verify(tgClient)
+                    .sendMessage(
+                            eq(201L),
+                            argThat((String text) -> text.contains("No JSON configuration")));
         }
 
         @Test
         @DisplayName("null mime type skips the mime guard and reaches the JSON guard")
-        void nullMime_reachesJsonGuard() throws TelegramApiException {
-            doReturn(null).when(bot).execute(any(SendMessage.class));
+        void nullMime_reachesJsonGuard() throws Exception {
 
-            bot.onUpdateReceived(documentUpdate(null, "doc.pdf", 202L));
+            bot.handleUpdate(documentUpdate(null, "doc.pdf", 202L));
 
-            verify(bot)
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText()
-                                                                    .contains(
-                                                                            "No JSON"
-                                                                                    + " configuration")));
+            verify(tgClient)
+                    .sendMessage(
+                            eq(202L),
+                            argThat((String text) -> text.contains("No JSON configuration")));
         }
     }
 
@@ -229,36 +169,22 @@ class TelegramPipelineBotMoreTest {
         @DisplayName("with config present, processing message is sent then GetFile failure errors")
         void processingThenTelegramError() throws Exception {
             writeJsonInInbox();
-            doReturn(null).when(bot).execute(any(SendMessage.class));
-            // GetFile execution fails -> caught as TelegramApiException -> error reply.
-            doThrow(new TelegramApiException("get file failed"))
-                    .when(bot)
-                    .execute(any(GetFile.class));
+            // getFile fails -> caught as TgApiException -> error reply.
+            when(tgClient.getFile(anyString()))
+                    .thenThrow(new TgClient.TgApiException(400, "get file failed", null));
 
-            bot.onUpdateReceived(documentUpdate("application/pdf", "doc.pdf", 300L));
+            bot.handleUpdate(documentUpdate("application/pdf", "doc.pdf", 300L));
 
             // "File received. Starting processing..." processing feedback was sent.
-            verify(bot)
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText()
-                                                                    .contains(
-                                                                            "Starting"
-                                                                                    + " processing")));
+            verify(tgClient)
+                    .sendMessage(
+                            eq(300L),
+                            argThat((String text) -> text.contains("Starting processing")));
             // The Telegram API error reply was sent.
-            verify(bot)
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText()
-                                                                    .contains(
-                                                                            "Telegram API"
-                                                                                    + " error")));
+            verify(tgClient)
+                    .sendMessage(
+                            eq(300L),
+                            argThat((String text) -> text.contains("Telegram API error")));
         }
 
         @Test
@@ -266,45 +192,29 @@ class TelegramPipelineBotMoreTest {
         void processingFeedbackDisabled_noProcessingMessage() throws Exception {
             writeJsonInInbox();
             telegramProps.getFeedback().getUser().setProcessing(false);
-            doReturn(null).when(bot).execute(any(SendMessage.class));
-            doThrow(new TelegramApiException("get file failed"))
-                    .when(bot)
-                    .execute(any(GetFile.class));
+            when(tgClient.getFile(anyString()))
+                    .thenThrow(new TgClient.TgApiException(400, "get file failed", null));
 
-            bot.onUpdateReceived(documentUpdate("application/pdf", "doc.pdf", 301L));
+            bot.handleUpdate(documentUpdate("application/pdf", "doc.pdf", 301L));
 
-            verify(bot, never())
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText()
-                                                                    .contains(
-                                                                            "Starting"
-                                                                                    + " processing")));
+            verify(tgClient, never())
+                    .sendMessage(
+                            eq(301L),
+                            argThat((String text) -> text.contains("Starting processing")));
         }
 
         @Test
         @DisplayName("GetFile returning null path raises an IO error reply")
         void getFileNullPath_sendsIoError() throws Exception {
             writeJsonInInbox();
-            doReturn(null).when(bot).execute(any(SendMessage.class));
-            // Telegram returns a File with no path -> IOException -> IO error reply.
-            org.telegram.telegrambots.meta.api.objects.File tgFile =
-                    mock(org.telegram.telegrambots.meta.api.objects.File.class);
-            when(tgFile.getFilePath()).thenReturn(null);
-            doReturn(tgFile).when(bot).execute(any(GetFile.class));
+            // Telegram returns a file with no path -> IOException -> IO error reply.
+            when(tgClient.getFile(anyString()))
+                    .thenReturn(new TgClient.TgFile("file-id-123", "uniq-123", null, 0L));
 
-            bot.onUpdateReceived(documentUpdate("application/pdf", "doc.pdf", 302L));
+            bot.handleUpdate(documentUpdate("application/pdf", "doc.pdf", 302L));
 
-            verify(bot)
-                    .execute(
-                            (SendMessage)
-                                    org.mockito.ArgumentMatchers.argThat(
-                                            arg ->
-                                                    arg instanceof SendMessage sm
-                                                            && sm.getText().contains("IO error")));
+            verify(tgClient)
+                    .sendMessage(eq(302L), argThat((String text) -> text.contains("IO error")));
         }
     }
 }

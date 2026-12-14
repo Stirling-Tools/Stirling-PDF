@@ -76,7 +76,8 @@ class S3StorageProviderRetryTest {
 
         assertThat(stored.getSizeBytes()).isEqualTo(PAYLOAD.length);
         assertThat(putAttempts).hasValue(2);
-        assertThat(opened).hasSize(2).allMatch(NoMarkInputStream::isClosed);
+        // Hash pass + two send attempts (one per reopen); every opened stream is closed.
+        assertThat(opened).hasSize(3).allMatch(NoMarkInputStream::isClosed);
         assertThat(storedContentTypes).containsExactly("application/pdf");
         assertThat(storedBodies).hasSize(1);
         assertThat(storedBodies.get(0)).isEqualTo(PAYLOAD);
@@ -112,7 +113,7 @@ class S3StorageProviderRetryTest {
         cfg.setAllowPrivateEndpoints(true);
         cfg.setRequestChecksumCalculation(checksumMode);
         S3Clients.Bundle bundle = S3Clients.build(cfg, "retry test");
-        provider = new S3StorageProvider(bundle.client(), bundle.presigner(), BUCKET);
+        provider = new S3StorageProvider(bundle.client(), BUCKET);
     }
 
     private void handle(HttpExchange exchange) throws IOException {

@@ -27,21 +27,14 @@ import org.springframework.core.io.Resource;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.proprietary.cluster.s3.MiniS3Client;
+import stirling.software.proprietary.cluster.s3.S3Exception;
 import stirling.software.proprietary.policy.ledger.ClaimState;
 import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
 import stirling.software.proprietary.policy.ledger.ProcessedFileStatus;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.s3.S3ConnectionPool;
 import stirling.software.proprietary.policy.s3.S3TestConnections;
-
-import software.amazon.awssdk.awscore.exception.AwsServiceException;
-import software.amazon.awssdk.core.exception.SdkClientException;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectResponse;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
  * Tests for {@link S3OutputSink}: the ledger row exists before the object is visible, collisions
@@ -55,11 +48,12 @@ class S3OutputSinkTest {
     private static final OutputDelivery DELIVERY = new OutputDelivery("run-1", POLICY);
     private static final OutputDelivery AD_HOC = new OutputDelivery("run-2", null);
 
-    @Mock private S3Client s3Client;
+    @Mock private MiniS3Client s3Client;
 
     private S3OutputSink sink;
     private InProcessProcessedLedger ledger;
-    private final List<PutObjectRequest> puts = new ArrayList<>();
+    private final List<MiniS3Client.PutOptions> puts = new ArrayList<>();
+    private final List<String> putKeys = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -76,13 +70,14 @@ class S3OutputSinkTest {
         // The row for the exact key must already be settled DONE at the moment the PUT runs -
         // record-before-visible, asserted from inside the upload itself.
         List<ClaimState> stateAtPutTime = new ArrayList<>();
-        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+        when(s3Client.putObjectFile(any(), any(), any(), any()))
                 .thenAnswer(
                         invocation -> {
-                            PutObjectRequest request = invocation.getArgument(0);
-                            puts.add(request);
-                            stateAtPutTime.add(stateFor(identity(request.key())));
-                            return PutObjectResponse.builder().eTag(quotedMd5("data")).build();
+                            MiniS3Client.PutOptions options = invocation.getArgument(3);
+                            puts.add(options);
+                            putKeys.add(invocation.getArgument(1));
+                            stateAtPutTime.add(stateFor(identity(invocation.getArgument(1))));
+                            return new MiniS3Client.PutResult(quotedMd5("data"));
                         });
 
         List<ResultFile> results =
@@ -99,15 +94,15 @@ class S3OutputSinkTest {
 
     @Test
     void aTakenKeyIsForgottenAndRePicked() throws IOException {
-        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+        when(s3Client.putObjectFile(any(), any(), any(), any()))
                 .thenAnswer(
                         invocation -> {
-                            PutObjectRequest request = invocation.getArgument(0);
-                            puts.add(request);
+                            puts.add(invocation.getArgument(3));
+                            putKeys.add(invocation.getArgument(1));
                             if (puts.size() == 1) {
                                 throw s3Error(412, "PreconditionFailed");
                             }
-                            return PutObjectResponse.builder().eTag(quotedMd5("data")).build();
+                            return new MiniS3Client.PutResult(quotedMd5("data"));
                         });
 
         List<ResultFile> results =
@@ -121,8 +116,8 @@ class S3OutputSinkTest {
 
     @Test
     void anEncryptedBucketETagIsReRecordedAtTheActualGate() throws IOException {
-        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
-                .thenReturn(PutObjectResponse.builder().eTag("\"kms-opaque-etag\"").build());
+        when(s3Client.putObjectFile(any(), any(), any(), any()))
+                .thenReturn(new MiniS3Client.PutResult("\"kms-opaque-etag\""));
 
         sink.deliver(DELIVERY, List.of(output("doc.pdf", "data")), spec());
 
@@ -131,8 +126,8 @@ class S3OutputSinkTest {
 
     @Test
     void anAdHocDeliveryRecordsNothing() throws IOException {
-        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
-                .thenReturn(PutObjectResponse.builder().eTag(quotedMd5("data")).build());
+        when(s3Client.putObjectFile(any(), any(), any(), any()))
+                .thenReturn(new MiniS3Client.PutResult(quotedMd5("data")));
 
         sink.deliver(AD_HOC, List.of(output("doc.pdf", "data")), spec());
 
@@ -140,9 +135,9 @@ class S3OutputSinkTest {
     }
 
     @Test
-    void aFailedUploadForgetsItsRowAndThrows() {
-        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
-                .thenThrow(SdkClientException.create("connection refused"));
+    void aFailedUploadForgetsItsRowAndThrows() throws IOException {
+        when(s3Client.putObjectFile(any(), any(), any(), any()))
+                .thenThrow(new IOException("connection refused"));
 
         assertThrows(
                 IOException.class,
@@ -153,16 +148,17 @@ class S3OutputSinkTest {
 
     @Test
     void aStoreWithoutConditionalPutsFallsBackToExistenceChecks() throws IOException {
-        when(s3Client.headObject(any(HeadObjectRequest.class))).thenThrow(s3Error(404, "NotFound"));
-        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+        when(s3Client.headObject(any(), any())).thenThrow(s3Error(404, "NotFound"));
+        when(s3Client.putObjectFile(any(), any(), any(), any()))
                 .thenAnswer(
                         invocation -> {
-                            PutObjectRequest request = invocation.getArgument(0);
-                            puts.add(request);
-                            if (request.ifNoneMatch() != null) {
+                            MiniS3Client.PutOptions options = invocation.getArgument(3);
+                            puts.add(options);
+                            putKeys.add(invocation.getArgument(1));
+                            if (options.ifNoneMatch() != null) {
                                 throw s3Error(501, "NotImplemented");
                             }
-                            return PutObjectResponse.builder().eTag(quotedMd5("data")).build();
+                            return new MiniS3Client.PutResult(quotedMd5("data"));
                         });
 
         List<ResultFile> results =
@@ -177,16 +173,17 @@ class S3OutputSinkTest {
 
     @Test
     void aBarePrefixGetsItsSlash() throws IOException {
-        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+        when(s3Client.putObjectFile(any(), any(), any(), any()))
                 .thenAnswer(
                         invocation -> {
-                            puts.add(invocation.getArgument(0));
-                            return PutObjectResponse.builder().eTag(quotedMd5("data")).build();
+                            puts.add(invocation.getArgument(3));
+                            putKeys.add(invocation.getArgument(1));
+                            return new MiniS3Client.PutResult(quotedMd5("data"));
                         });
 
         sink.deliver(DELIVERY, List.of(output("doc.pdf", "data")), spec("processed"));
 
-        assertEquals("processed/doc.pdf", puts.get(0).key());
+        assertEquals("processed/doc.pdf", putKeys.get(0));
     }
 
     @Test
@@ -263,7 +260,7 @@ class S3OutputSinkTest {
         return "\"" + md5(content) + "\"";
     }
 
-    private static AwsServiceException s3Error(int status, String code) {
-        return S3Exception.builder().statusCode(status).message(code).build();
+    private static S3Exception s3Error(int status, String code) {
+        return new S3Exception(status, code, code);
     }
 }

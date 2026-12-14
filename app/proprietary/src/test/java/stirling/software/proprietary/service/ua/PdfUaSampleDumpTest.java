@@ -35,7 +35,7 @@ class PdfUaSampleDumpTest {
         validation.initialise();
         service =
                 new PdfUaConversionService(
-                        validation,
+                        providerOf(validation),
                         new FontEmbeddingService(),
                         new CustomPDFDocumentFactory(
                                 org.mockito.Mockito.mock(PdfMetadataService.class)));
@@ -99,5 +99,19 @@ class PdfUaSampleDumpTest {
         Files.write(out.resolve("manifest.tsv"), manifest);
         System.out.println("Wrote " + written + " before/after pairs to " + out);
         assertTrue(written > 10, "expected a usable sample set, wrote " + written);
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

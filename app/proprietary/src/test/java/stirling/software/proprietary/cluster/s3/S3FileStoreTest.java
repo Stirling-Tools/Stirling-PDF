@@ -29,8 +29,6 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 @Testcontainers(disabledWithoutDocker = true)
 class S3FileStoreTest {
@@ -47,25 +45,32 @@ class S3FileStoreTest {
                     .withUserName(ACCESS_KEY)
                     .withPassword(SECRET_KEY);
 
-    private static S3Client s3Client;
+    private static MiniS3Client s3Client;
     private static S3FileStore store;
 
     @BeforeAll
     static void setUp() {
         URI endpoint = URI.create(minio.getS3URL());
-        AwsBasicCredentials creds = AwsBasicCredentials.create(ACCESS_KEY, SECRET_KEY);
-        S3Configuration s3Config = S3Configuration.builder().pathStyleAccessEnabled(true).build();
+        MiniS3Client.Credentials creds = new MiniS3Client.Credentials(ACCESS_KEY, SECRET_KEY, null);
+        s3Client = new MiniS3Client(endpoint, "us-east-1", () -> creds, true, true);
 
-        s3Client =
+        // Bucket creation stays on the SDK admin client (test-only).
+        S3Client admin =
                 S3Client.builder()
                         .endpointOverride(endpoint)
                         .httpClient(UrlConnectionHttpClient.create())
                         .region(Region.US_EAST_1)
-                        .credentialsProvider(StaticCredentialsProvider.create(creds))
-                        .serviceConfiguration(s3Config)
+                        .credentialsProvider(
+                                StaticCredentialsProvider.create(
+                                        AwsBasicCredentials.create(ACCESS_KEY, SECRET_KEY)))
+                        .serviceConfiguration(
+                                S3Configuration.builder().pathStyleAccessEnabled(true).build())
                         .build();
-
-        s3Client.createBucket(CreateBucketRequest.builder().bucket(BUCKET).build());
+        try {
+            admin.createBucket(CreateBucketRequest.builder().bucket(BUCKET).build());
+        } finally {
+            admin.close();
+        }
         store = new S3FileStore(s3Client, BUCKET, "transient/", false);
     }
 
@@ -111,18 +116,10 @@ class S3FileStoreTest {
 
         String prefixed = store.resolveKey(stored.fileId());
         assertThat(prefixed).startsWith("transient/");
-        s3Client.headObject(HeadObjectRequest.builder().bucket(BUCKET).key(prefixed).build());
+        s3Client.headObject(BUCKET, prefixed);
 
-        assertThatThrownBy(
-                        () ->
-                                s3Client.headObject(
-                                        HeadObjectRequest.builder()
-                                                .bucket(BUCKET)
-                                                .key(stored.fileId())
-                                                .build()))
-                .isInstanceOfAny(
-                        NoSuchKeyException.class,
-                        software.amazon.awssdk.services.s3.model.S3Exception.class);
+        assertThatThrownBy(() -> s3Client.headObject(BUCKET, stored.fileId()))
+                .isInstanceOf(S3Exception.class);
     }
 
     @Test

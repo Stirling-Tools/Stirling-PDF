@@ -12,10 +12,11 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import stirling.software.proprietary.formdetection.model.ModelCatalogEntry;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Parity tests for the RF-DETR decode path. The fixture holds real tensors from the exported ONNX
@@ -32,7 +33,7 @@ class RfDetrTest {
             float thr) {}
 
     private static Fixture load() throws Exception {
-        ObjectMapper mapper = new ObjectMapper();
+        ObjectMapper mapper = JsonMapper.builder().build();
         JsonNode root;
         try (InputStream in = RfDetrTest.class.getResourceAsStream(FIXTURE)) {
             assertNotNull(in, "missing fixture " + FIXTURE);

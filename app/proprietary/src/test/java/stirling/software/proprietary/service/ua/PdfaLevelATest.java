@@ -35,7 +35,7 @@ class PdfaLevelATest {
     static void setUp() {
         PdfUaValidationService uaValidation = new PdfUaValidationService();
         uaValidation.initialise();
-        service = new PdfaAccessibilityService(uaValidation);
+        service = new PdfaAccessibilityService(providerOf(uaValidation));
         repoRoot = Path.of("").toAbsolutePath();
         while (repoRoot != null && !Files.exists(repoRoot.resolve("settings.gradle"))) {
             repoRoot = repoRoot.getParent();
@@ -198,5 +198,19 @@ class PdfaLevelATest {
         assertNotNull(PDFAFlavour.PDFA_1_A);
         assertNotNull(PDFAFlavour.PDFA_2_A);
         assertNotNull(PDFAFlavour.PDFA_3_A);
+    }
+
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> providerOf(T bean) {
+        return new org.springframework.beans.factory.ObjectProvider<>() {
+            @Override
+            public T getObject() {
+                return bean;
+            }
+
+            @Override
+            public T getIfAvailable() {
+                return bean;
+            }
+        };
     }
 }

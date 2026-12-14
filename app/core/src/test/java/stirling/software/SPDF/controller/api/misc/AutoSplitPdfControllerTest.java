@@ -15,8 +15,11 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -44,8 +47,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.google.zxing.BarcodeFormat;
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.ChecksumException;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.EncodeHintType;
+import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.common.BitMatrix;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
@@ -406,6 +415,63 @@ class AutoSplitPdfControllerTest {
                             pixels,
                             w,
                             h);
+            assertNull(result);
+        }
+
+        @Test
+        @DisplayName("tryDecodeQR returns null for a QR whose checksum fails")
+        void checksumFailureReturnsNull() throws Exception {
+            QRCodeWriter writer = new QRCodeWriter();
+            Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            hints.put(EncodeHintType.MARGIN, 4);
+            BitMatrix original = writer.encode(VALID_QR, BarcodeFormat.QR_CODE, 0, 0, hints);
+            BitMatrix damaged = new BitMatrix(original.getWidth(), original.getHeight());
+            for (int y = 0; y < original.getHeight(); y++) {
+                for (int x = 0; x < original.getWidth(); x++) {
+                    if (original.get(x, y)) {
+                        damaged.set(x, y);
+                    }
+                }
+            }
+            Random random = new Random(3);
+            for (int i = 0; i < 20; i++) {
+                damaged.flip(
+                        5 + random.nextInt(damaged.getWidth() - 10),
+                        5 + random.nextInt(damaged.getHeight() - 10));
+            }
+            int scale = 10;
+            int width = damaged.getWidth() * scale;
+            int height = damaged.getHeight() * scale;
+            int[] pixels = new int[width * height];
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    pixels[y * width + x] =
+                            damaged.get(x / scale, y / scale) ? 0xFF000000 : 0xFFFFFFFF;
+                }
+            }
+
+            Map<DecodeHintType, Object> decodeHints = new EnumMap<>(DecodeHintType.class);
+            decodeHints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
+            decodeHints.put(DecodeHintType.POSSIBLE_FORMATS, List.of(BarcodeFormat.QR_CODE));
+            assertThrows(
+                    ChecksumException.class,
+                    () ->
+                            new QRCodeReader()
+                                    .decode(
+                                            new BinaryBitmap(
+                                                    new HybridBinarizer(
+                                                            new RGBLuminanceSource(
+                                                                    width, height, pixels))),
+                                            decodeHints));
+
+            Object result =
+                    invokeStatic(
+                            "tryDecodeQR",
+                            new Class<?>[] {int[].class, int.class, int.class},
+                            pixels,
+                            width,
+                            height);
             assertNull(result);
         }
     }

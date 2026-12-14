@@ -13,16 +13,15 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.apache.hc.client5.http.classic.methods.HttpGet;
-import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.HttpClients;
-import org.apache.hc.core5.io.CloseMode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -80,7 +79,7 @@ class McpMetadataBodyCleanupTest {
     private static final class SlowResponse implements AutoCloseable {
         private final ServerSocket listener =
                 new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
-        private final CloseableHttpClient client = HttpClients.createDefault();
+        private final HttpClient client = HttpClient.newHttpClient();
         private final CountDownLatch disconnected = new CountDownLatch(1);
         private final AtomicReference<Throwable> failure = new AtomicReference<>();
         private final Thread server;
@@ -144,7 +143,10 @@ class McpMetadataBodyCleanupTest {
                                 null);
                 response =
                         McpMetadataHttp.response(
-                                client, client.executeOpen(null, new HttpGet(uri), null));
+                                client,
+                                client.send(
+                                        HttpRequest.newBuilder(uri).GET().build(),
+                                        HttpResponse.BodyHandlers.ofInputStream()));
             } catch (Exception exception) {
                 close();
                 throw exception;
@@ -153,7 +155,7 @@ class McpMetadataBodyCleanupTest {
 
         @Override
         public void close() throws Exception {
-            client.close(CloseMode.IMMEDIATE);
+            client.shutdownNow();
             listener.close();
             if (connection != null) connection.close();
             server.join(2000);

@@ -47,10 +47,6 @@ class ExceptionUtilsCodedFactoriesTest {
                         ExceptionUtils::createOcrToolsUnavailableException,
                         IOException.class),
                 coded(
-                        "E062",
-                        ExceptionUtils::createPythonRequiredForWebpException,
-                        IOException.class),
-                coded(
                         "E064",
                         () -> ExceptionUtils.createGhostscriptRequiredException("PDF/X"),
                         IOException.class),

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,23 +27,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.cluster.s3.MiniS3Client;
 import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
 import stirling.software.proprietary.policy.model.InputSpec;
 import stirling.software.proprietary.policy.s3.S3ConnectionPool;
 import stirling.software.proprietary.policy.s3.S3TestConnections;
-
-import software.amazon.awssdk.core.ResponseInputStream;
-import software.amazon.awssdk.core.exception.SdkClientException;
-import software.amazon.awssdk.http.AbortableInputStream;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
-import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
-import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
-import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
-import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * Tests for {@link S3InputSource}: consume mode tracks objects in place through the ledger and
@@ -55,7 +44,7 @@ class S3InputSourceTest {
     private static final String POLICY = "p1";
     private static final String BUCKET = "inbox-bucket";
 
-    @Mock private S3Client s3Client;
+    @Mock private MiniS3Client s3Client;
 
     private S3InputSource source;
     private InProcessProcessedLedger ledger;
@@ -77,8 +66,8 @@ class S3InputSourceTest {
         InputSpec tracked = new InputSpec("s3", options(Map.of("mode", "track")));
         source.resolve(tracked, ctx).getFirst().onComplete().accept(true);
         assertTrue(source.resolve(tracked, ctx).isEmpty());
-        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
-        verify(s3Client, never()).headObject(any(HeadObjectRequest.class));
+        verify(s3Client, never()).deleteObject(any(), any());
+        verify(s3Client, never()).headObject(any(), any());
         listingReturns(object("doc.pdf", "etag-2"));
         assertEquals(1, source.resolve(tracked, ctx).size());
     }
@@ -96,7 +85,7 @@ class S3InputSourceTest {
         assertTrue(source.resolve(spec(), ctx).isEmpty());
 
         work.get(0).onComplete().accept(true);
-        verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+        verify(s3Client).deleteObject(any(), any());
         assertTrue(source.resolve(spec(), ctx).isEmpty());
     }
 
@@ -111,7 +100,7 @@ class S3InputSourceTest {
 
         // The delete is version-guarded: the replacement is not the object that ran, so it stays
         // and is claimed as fresh work instead of being marked processed.
-        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+        verify(s3Client, never()).deleteObject(any(), any());
         listingReturns(object("doc.pdf", "\"etag-2\""));
         assertEquals(1, source.resolve(spec(), ctx).size());
     }
@@ -129,10 +118,10 @@ class S3InputSourceTest {
 
         mine.get(0).onComplete().accept(true);
         // The other policy's claim is still in flight, so the first finisher must not delete.
-        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+        verify(s3Client, never()).deleteObject(any(), any());
 
         theirs.get(0).onComplete().accept(true);
-        verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+        verify(s3Client).deleteObject(any(), any());
     }
 
     @Test
@@ -141,7 +130,7 @@ class S3InputSourceTest {
 
         source.resolve(spec(), ctx).get(0).onComplete().accept(false);
 
-        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+        verify(s3Client, never()).deleteObject(any(), any());
         assertTrue(source.resolve(spec(), ctx).isEmpty());
 
         // A new upload carries a new ETag, which reads as a new version and retries.
@@ -160,7 +149,7 @@ class S3InputSourceTest {
 
         assertEquals(1, first.size());
         assertEquals(1, second.size());
-        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+        verify(s3Client, never()).deleteObject(any(), any());
         assertTrue(ctx.present.isEmpty());
     }
 
@@ -180,36 +169,35 @@ class S3InputSourceTest {
 
     @Test
     void listingPagesAreAllRead() throws IOException {
-        ListObjectsV2Response firstPage =
-                ListObjectsV2Response.builder()
-                        .contents(object("a.pdf", "\"etag-a\""))
-                        .nextContinuationToken("next")
-                        .build();
-        ListObjectsV2Response secondPage =
-                ListObjectsV2Response.builder().contents(object("b.pdf", "\"etag-b\"")).build();
-        when(s3Client.listObjectsV2(any(ListObjectsV2Request.class)))
+        MiniS3Client.ListResult firstPage =
+                new MiniS3Client.ListResult(List.of(object("a.pdf", "\"etag-a\"")), "next", true);
+        MiniS3Client.ListResult secondPage =
+                new MiniS3Client.ListResult(List.of(object("b.pdf", "\"etag-b\"")), null, false);
+        when(s3Client.listObjectsV2(any(), any(), any(), anyInt()))
                 .thenReturn(firstPage, secondPage);
 
         assertEquals(2, source.resolve(spec(), ctx).size());
     }
 
     @Test
-    void aListingFailurePropagatesSoTheSweepVetoesCleanup() {
-        when(s3Client.listObjectsV2(any(ListObjectsV2Request.class)))
-                .thenThrow(SdkClientException.create("connection refused"));
+    void aListingFailurePropagatesSoTheSweepVetoesCleanup() throws IOException {
+        when(s3Client.listObjectsV2(any(), any(), any(), anyInt()))
+                .thenThrow(new IOException("connection refused"));
 
-        assertThrows(SdkClientException.class, () -> source.resolve(spec(), ctx));
+        assertThrows(IOException.class, () -> source.resolve(spec(), ctx));
     }
 
     @Test
     void resourceStreamsTheObjectAndNamesItByKeyBasename() throws IOException {
         listingReturns(object("incoming/doc.pdf", "\"etag-1\""));
         byte[] payload = "data".getBytes(StandardCharsets.UTF_8);
-        when(s3Client.getObject(any(GetObjectRequest.class)))
+        when(s3Client.getObject(any(), any(), any()))
                 .thenReturn(
-                        new ResponseInputStream<>(
-                                GetObjectResponse.builder().build(),
-                                AbortableInputStream.create(new ByteArrayInputStream(payload))));
+                        new MiniS3Client.GetResult(
+                                new ByteArrayInputStream(payload),
+                                4L,
+                                "application/pdf",
+                                "\"etag-1\""));
 
         var resource = source.resolve(spec(), ctx).get(0).inputs().primary().get(0);
 
@@ -224,11 +212,11 @@ class S3InputSourceTest {
     @Test
     void aMissingETagFallsBackToSizeAndLastModified() throws IOException {
         Instant modified = Instant.parse("2026-01-01T00:00:00Z");
-        listingReturns(S3Object.builder().key("doc.pdf").size(4L).lastModified(modified).build());
+        listingReturns(new MiniS3Client.S3ObjectInfo("doc.pdf", null, 4L, modified));
 
         assertEquals(1, source.resolve(spec(), ctx).size());
         // The same gate on the next sweep reads as already claimed.
-        listingReturns(S3Object.builder().key("doc.pdf").size(4L).lastModified(modified).build());
+        listingReturns(new MiniS3Client.S3ObjectInfo("doc.pdf", null, 4L, modified));
         assertTrue(source.resolve(spec(), ctx).isEmpty());
     }
 
@@ -260,9 +248,9 @@ class S3InputSourceTest {
     }
 
     @Test
-    void validateRejectsAnUnreachableBucket() {
-        when(s3Client.listObjectsV2(any(ListObjectsV2Request.class)))
-                .thenThrow(SdkClientException.create("connection refused"));
+    void validateRejectsAnUnreachableBucket() throws IOException {
+        when(s3Client.listObjectsV2(any(), any(), any(), anyInt()))
+                .thenThrow(new IOException("connection refused"));
 
         assertThrows(IllegalArgumentException.class, () -> source.validate(spec()));
     }
@@ -280,28 +268,24 @@ class S3InputSourceTest {
         return options;
     }
 
-    private static S3Object object(String key, String eTag) {
-        return S3Object.builder()
-                .key(key)
-                .eTag(eTag)
-                .size(4L)
-                .lastModified(Instant.parse("2026-01-01T00:00:00Z"))
-                .build();
+    private static MiniS3Client.S3ObjectInfo object(String key, String eTag) {
+        return new MiniS3Client.S3ObjectInfo(key, eTag, 4L, Instant.parse("2026-01-01T00:00:00Z"));
     }
 
-    private void listingReturns(S3Object... objects) {
-        when(s3Client.listObjectsV2(any(ListObjectsV2Request.class)))
-                .thenReturn(ListObjectsV2Response.builder().contents(objects).build());
+    private void listingReturns(MiniS3Client.S3ObjectInfo... objects) throws IOException {
+        when(s3Client.listObjectsV2(any(), any(), any(), anyInt()))
+                .thenReturn(new MiniS3Client.ListResult(List.of(objects), null, false));
     }
 
-    private void headReturns(String key, String eTag) {
-        when(s3Client.headObject(any(HeadObjectRequest.class)))
+    private void headReturns(String key, String eTag) throws IOException {
+        when(s3Client.headObject(any(), any()))
                 .thenReturn(
-                        HeadObjectResponse.builder()
-                                .eTag(eTag)
-                                .contentLength(4L)
-                                .lastModified(Instant.parse("2026-01-01T00:00:00Z"))
-                                .build());
+                        new MiniS3Client.HeadResult(
+                                4L,
+                                "application/pdf",
+                                eTag,
+                                Instant.parse("2026-01-01T00:00:00Z"),
+                                Map.of()));
     }
 
     private class RecordingContext implements ResolveContext {
