@@ -2,7 +2,13 @@ import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDoc
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import { isScanRun } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
-import { collectMemberPtrs } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
+import {
+  collectContainersByPtr,
+  collectMemberPtrs,
+} from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
+import { composeAffine } from "@editor/tools/pdfTextEditor/model/affine";
+import { formTransformsOf } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
+import type { Affine } from "@editor/tools/pdfTextEditor/types";
 import { readTextSource } from "@editor/tools/pdfTextEditor/commands/textPieces";
 import { documentFontIdAt } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
 import {
@@ -64,9 +70,11 @@ function drawnTextOf(
   doc: EditorDocument,
   textPage: number,
   run: TextRun,
+  forms: () => Map<number, Affine>,
 ): DrawnText[] {
   const m = doc.module;
   const pieces: DrawnText[] = [];
+  const containers = collectContainersByPtr(run);
   for (const ptr of collectMemberPtrs(run)) {
     const source = readTextSource(m, ptr);
     if (!source) continue;
@@ -74,11 +82,11 @@ function drawnTextOf(
     const bytes = m.FPDFTextObj_GetText(ptr, textPage, 0, 0);
     const chars = Math.max(0, bytes / 2 - 1);
     if (chars === 0) continue;
-    const [a, b] = source.matrix;
     pieces.push({
       fontId: documentFontIdAt(source.font) ?? run.fontId,
       font: source.font,
-      size: source.size * (Math.hypot(a, b) || 1),
+      size:
+        source.size * onPageScale(source.matrix, containers.get(ptr), forms),
       chars,
     });
   }
@@ -91,6 +99,18 @@ function drawnTextOf(
       chars: run.text.trim().length,
     },
   ];
+}
+
+// A text object's matrix is local to the form that draws it; the form's own transform scales it onto the page.
+function onPageScale(
+  local: Float32Array,
+  container: number | undefined,
+  forms: () => Map<number, Affine>,
+): number {
+  const [a, b, c, d, e, f] = local;
+  const form = container ? forms().get(container) : undefined;
+  const matrix = form ? composeAffine(form, { a, b, c, d, e, f }) : { a, b };
+  return Math.hypot(matrix.a, matrix.b) || 1;
 }
 
 function pickerFamily(fontId: string): string {
@@ -113,10 +133,12 @@ function readPageText(doc: EditorDocument, page: Page): PageText {
   const fonts = new Set<number>();
   let body: (NewTextStyle & { chars: number }) | null = null;
   const textPage = m.FPDFText_LoadPage(page.pagePtr);
+  let formTransforms: Map<number, Affine> | null = null;
+  const forms = () => (formTransforms ??= formTransformsOf(m, page.pagePtr));
   try {
     for (const run of page.runs) {
       if (isScanRun(run)) continue;
-      for (const piece of drawnTextOf(doc, textPage, run)) {
+      for (const piece of drawnTextOf(doc, textPage, run, forms)) {
         if (piece.font) fonts.add(piece.font);
         if (!(piece.size > 0) || piece.chars === 0) continue;
         const size = roundedSize(piece.size);

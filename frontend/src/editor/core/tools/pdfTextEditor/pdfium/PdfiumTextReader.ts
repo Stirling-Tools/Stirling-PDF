@@ -559,6 +559,9 @@ function alignToText(text: string, glyphs: PlacedGlyph[]): Alignment | null {
     : null;
 }
 
+/** How many forms deep the reader looks for text; {@link formTransformsOf} must stop at the same depth. */
+const FORM_MAX_DEPTH = 4;
+
 /** Walk a list of PDFium page objects, collecting text and image objects. */
 type PdfiumWithForms = WrappedPdfiumModule & {
   FPDFFormObj_CountObjects: (formObj: number) => number;
@@ -647,7 +650,6 @@ function walkObjects(
   textPagePtr: number,
   companions: Map<number, number[]>,
 ): void {
-  const MAX_DEPTH = 4;
   const formModule = m as PdfiumWithForms;
   // Container pointer for the current depth - either the page (path=[])
   // or the form xobject we're recursing into.
@@ -721,7 +723,7 @@ function walkObjects(
         path,
       );
       if (img) images.push(img);
-    } else if (type === FPDF_PAGEOBJ_FORM && depth < MAX_DEPTH) {
+    } else if (type === FPDF_PAGEOBJ_FORM && depth < FORM_MAX_DEPTH) {
       let formCount: number;
       try {
         formCount = formModule.FPDFFormObj_CountObjects(objPtr);
@@ -1045,6 +1047,47 @@ function readBounds(m: WrappedPdfiumModule, objPtr: number): PageRect | null {
     width: Math.abs(right - left),
     height: Math.abs(top - bottom),
   };
+}
+
+/**
+ * Every form XObject the reader descends into on the page, mapped to the
+ * transform from its own space to the page, nested forms composed. A text
+ * object's matrix is local to its form, so its on-page size needs this.
+ */
+export function formTransformsOf(
+  m: WrappedPdfiumModule,
+  pagePtr: number,
+): Map<number, Affine> {
+  const forms = new Map<number, Affine>();
+  const formModule = m as PdfiumWithForms;
+  const visit = (
+    container: number,
+    count: number,
+    transform: Affine,
+    depth: number,
+  ) => {
+    for (let i = 0; i < count; i++) {
+      const objPtr = container
+        ? formModule.FPDFFormObj_GetObject(container, i)
+        : m.FPDFPage_GetObject(pagePtr, i);
+      if (!objPtr || m.FPDFPageObj_GetType(objPtr) !== FPDF_PAGEOBJ_FORM) {
+        continue;
+      }
+      const own = composeAffine(transform, readMatrix(m, objPtr));
+      forms.set(objPtr, own);
+      let formCount = 0;
+      try {
+        formCount = formModule.FPDFFormObj_CountObjects(objPtr);
+      } catch {
+        formCount = 0;
+      }
+      if (formCount > 0 && depth + 1 < FORM_MAX_DEPTH) {
+        visit(objPtr, formCount, own, depth + 1);
+      }
+    }
+  };
+  visit(0, m.FPDFPage_CountObjects(pagePtr), IDENTITY, 0);
+  return forms;
 }
 
 function readMatrix(m: WrappedPdfiumModule, objPtr: number): Affine {

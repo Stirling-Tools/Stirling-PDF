@@ -18,6 +18,10 @@ import {
   familyOf,
   isDocumentFontId,
 } from "@editor/tools/pdfTextEditor/util/fontFamily";
+import {
+  buildClassicPdf,
+  streamBody,
+} from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
 const SAMPLE = path.join(
   import.meta.dirname,
@@ -143,4 +147,48 @@ test("inserted text is drawn in the family and size it was given", async () => {
   // A standard font is written without embedding it, so PDFium draws it with a
   // stand-in ("Chrom Serif OTF") that must not become the font's name.
   expect(familyOf(reread.fontId)).toBe("Times-Roman");
+});
+
+// 4pt text drawn by a form at 1.5x, itself drawn by the page at 2x: 12pt on the page.
+function nestedFormBodyPdf(): Uint8Array {
+  return buildClassicPdf(
+    [
+      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+          "/Resources << /XObject << /Fm0 7 0 R >> >> >>",
+      },
+      { num: 4, body: streamBody("", "q 2 0 0 2 72 500 cm /Fm0 Do Q\n") },
+      {
+        num: 5,
+        body: streamBody(
+          "/Type /XObject /Subtype /Form /BBox [0 0 200 100] " +
+            "/Resources << /Font << /F1 6 0 R >> >>",
+          "BT /F1 4 Tf 0 40 Td (Body text drawn inside a scaled form) Tj " +
+            "0 -6 Td (and a second line of the same body text) Tj ET\n",
+        ),
+      },
+      {
+        num: 6,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+      },
+      {
+        num: 7,
+        body: streamBody(
+          "/Type /XObject /Subtype /Form /BBox [0 0 300 150] " +
+            "/Resources << /XObject << /Fm1 5 0 R >> >>",
+          "q 1.5 0 0 1.5 0 0 cm /Fm1 Do Q\n",
+        ),
+      },
+    ],
+    1,
+  );
+}
+
+test("text inside scaled forms is measured at its size on the page", async () => {
+  const doc = await open(nestedFormBodyPdf());
+  expect(bodyTextStyle(doc, doc.page(0))?.size).toBe(12);
 });
