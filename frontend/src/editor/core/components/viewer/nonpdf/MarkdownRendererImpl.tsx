@@ -11,6 +11,7 @@ const SHEET_SURFACE = "#f1f3f5";
 const SHEET_BORDER = "#dee2e6";
 const SHEET_INK = "#212529";
 const SHEET_MUTED = "#495057";
+const SHEET_LINK = "#1d4ed8";
 
 function CopyButton({ text }: { text: string }) {
   const { t } = useTranslation();
@@ -45,6 +46,9 @@ function CopyButton({ text }: { text: string }) {
 }
 
 const components: Components = {
+  a: ({ node: _node, style, ...props }) => (
+    <a {...props} style={{ color: SHEET_LINK, ...style }} />
+  ),
   pre: ({ children }) => {
     const codeText = React.isValidElement(children)
       ? String((children.props as { children?: unknown }).children ?? "")

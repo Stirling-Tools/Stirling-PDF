@@ -36,6 +36,7 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
   const [renderMd, setRenderMd] = useState(isMarkdown);
   const [query, setQuery] = useState("");
   const [activeMatch, setActiveMatch] = useState(0);
+  const [scrollRequest, setScrollRequest] = useState(0);
   const parentRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -88,19 +89,21 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
   useEffect(() => {
     const lineIndex = matchLines[activeMatch];
     if (lineIndex === undefined) return;
-    const key = `${deferredQuery}:${activeMatch}:${lineIndex}`;
+    const key = `${deferredQuery}:${activeMatch}:${lineIndex}:${scrollRequest}`;
     if (scrolledMatchRef.current === key) return;
     scrolledMatchRef.current = key;
     rowVirtualizer.scrollToIndex(lineIndex, { align: "center" });
-  }, [activeMatch, deferredQuery, matchLines, rowVirtualizer]);
+  }, [activeMatch, deferredQuery, matchLines, rowVirtualizer, scrollRequest]);
 
   useEffect(() => {
     if (renderedMarkdown !== null) return;
     const focusSearch = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+        const input = searchInputRef.current;
+        if (!input) return;
         event.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+        input.focus();
+        input.select();
       }
     };
     window.addEventListener("keydown", focusSearch);
@@ -110,8 +113,9 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
   const stepMatch = (delta: number) => {
     if (matchLines.length === 0) return;
     setActiveMatch(
-      (activeMatch + delta + matchLines.length) % matchLines.length,
+      (current) => (current + delta + matchLines.length) % matchLines.length,
     );
+    setScrollRequest((request) => request + 1);
   };
 
   if (content === "") {

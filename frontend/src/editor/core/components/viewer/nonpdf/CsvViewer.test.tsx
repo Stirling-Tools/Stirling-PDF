@@ -35,6 +35,11 @@ describe("compareCsvValues", () => {
     expect(compareCsvValues("12", "item-2")).toBeLessThan(0);
     expect(compareCsvValues("item-2", "item-10")).toBeLessThan(0);
   });
+
+  it("treats equal infinite values as equal", () => {
+    expect(compareCsvValues("Infinity", "Infinity")).toBe(0);
+    expect(compareCsvValues("-Infinity", "Infinity")).toBeLessThan(0);
+  });
 });
 
 describe("CsvViewer", () => {

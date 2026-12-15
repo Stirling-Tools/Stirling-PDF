@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -91,7 +92,10 @@ export function compareCsvValues(a: string, b: string): number {
   const numericA = a !== "" && !Number.isNaN(numberA);
   const numericB = b !== "" && !Number.isNaN(numberB);
 
-  if (numericA && numericB) return numberA - numberB;
+  if (numericA && numericB) {
+    if (numberA === numberB) return 0;
+    return numberA < numberB ? -1 : 1;
+  }
   if (numericA) return -1;
   if (numericB) return 1;
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
@@ -133,8 +137,16 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [query, setQuery] = useState("");
   const [activeMatch, setActiveMatch] = useState(0);
+  const [scrollRequest, setScrollRequest] = useState(0);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
   const parentRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const setParentNode = useCallback((node: HTMLDivElement | null) => {
+    parentRef.current = node;
+    setScrollContainer(node);
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -239,14 +251,13 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   const [layoutVersion, setLayoutVersion] = useState(0);
 
   useEffect(() => {
-    const container = parentRef.current;
-    if (!container) return;
+    if (!scrollContainer) return;
     const observer = new ResizeObserver(() => {
       setLayoutVersion((version) => version + 1);
     });
-    observer.observe(container);
+    observer.observe(scrollContainer);
     return () => observer.disconnect();
-  }, []);
+  }, [scrollContainer]);
 
   useEffect(() => {
     setActiveMatch(0);
@@ -255,11 +266,17 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
 
   useEffect(() => {
     if (activeRowIndex === undefined) return;
-    const key = `${deferredQuery}:${activeMatch}:${activeRowIndex}`;
+    const key = `${deferredQuery}:${activeMatch}:${activeRowIndex}:${scrollRequest}`;
     if (scrolledMatchRef.current === key) return;
     scrolledMatchRef.current = key;
     rowVirtualizer.scrollToIndex(activeRowIndex, { align: "center" });
-  }, [activeMatch, activeRowIndex, deferredQuery, rowVirtualizer]);
+  }, [
+    activeMatch,
+    activeRowIndex,
+    deferredQuery,
+    rowVirtualizer,
+    scrollRequest,
+  ]);
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   useEffect(() => {
@@ -285,15 +302,18 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
     activeRowIndex,
     deferredQuery,
     layoutVersion,
+    scrollRequest,
     virtualRows,
   ]);
 
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+        const input = searchInputRef.current;
+        if (!input) return;
         event.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+        input.focus();
+        input.select();
       }
     };
     window.addEventListener("keydown", focusSearch);
@@ -307,7 +327,10 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
 
   const stepMatch = (delta: number) => {
     if (matchRows.length === 0) return;
-    setActiveMatch((activeMatch + delta + matchRows.length) % matchRows.length);
+    setActiveMatch(
+      (current) => (current + delta + matchRows.length) % matchRows.length,
+    );
+    setScrollRequest((request) => request + 1);
   };
 
   if (loading) {
@@ -382,7 +405,7 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
 
       {/* TanStack Table with virtualized scrolling */}
       <div
-        ref={parentRef}
+        ref={setParentNode}
         style={{
           flex: 1,
           overflow: "auto",
