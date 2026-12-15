@@ -107,8 +107,10 @@ export interface TableHeaders {
 export function tableHeaders(cells: readonly TableCellTags[]): TableHeaders {
   const allHeaders = (line: readonly TableCellTags[], corner: boolean) => {
     const rest = line.filter((cell) => !(cell.row === 0 && cell.col === 0));
-    const check = rest.length > 0 ? rest : corner ? line : [];
-    return check.length > 0 && check.every((cell) => cell.type === "TH");
+    if (rest.length > 0) return rest.every((cell) => cell.type === "TH");
+    return (
+      corner && line.length > 0 && line.every((cell) => cell.type === "TH")
+    );
   };
   return {
     row: allHeaders(

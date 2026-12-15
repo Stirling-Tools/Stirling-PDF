@@ -18,12 +18,22 @@ interface Letter {
 
 const X: Letter = { width: 8, top: 12, bottom: 0 };
 
-const widthOf = (ch: string) =>
-  /[il]/.test(ch) ? 3 : /[mw]/.test(ch) ? 14 : /[A-Z]/.test(ch) ? 12 : 8;
+function widthOf(ch: string): number {
+  if (/[il]/.test(ch)) return 3;
+  if (/[mw]/.test(ch)) return 14;
+  if (/[A-Z]/.test(ch)) return 12;
+  return 8;
+}
+
+function topOf(ch: string): number {
+  if (/[A-Z0-9]/.test(ch)) return 17;
+  if (/[bdfhijkl]/.test(ch)) return 18;
+  return 12;
+}
 
 const letterOf = (ch: string): Letter => ({
   width: widthOf(ch),
-  top: /[A-Z0-9]/.test(ch) ? 17 : /[bdfhijkl]/.test(ch) ? 18 : 12,
+  top: topOf(ch),
   bottom: 0,
 });
 

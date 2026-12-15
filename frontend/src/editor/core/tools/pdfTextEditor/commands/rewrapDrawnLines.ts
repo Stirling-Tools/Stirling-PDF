@@ -2,7 +2,10 @@ import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { EditTextCommand } from "@editor/tools/pdfTextEditor/commands/EditTextCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
-import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
+import {
+  sourceObjectPtrs,
+  type TextRun,
+} from "@editor/tools/pdfTextEditor/model/TextRun";
 import {
   softStartsFor,
   softStartsOf,
@@ -33,13 +36,7 @@ export function rewrapDrawnLines(
   run: TextRun,
   maxWidthPt: number,
 ): string | null {
-  const ptrs = new Set(
-    run.paragraphLeafPtrs.length > 0
-      ? run.paragraphLeafPtrs
-      : run.mergedFromPtrs.length > 0
-        ? run.mergedFromPtrs
-        : [run.pdfiumObjPtr],
-  );
+  const ptrs = new Set(sourceObjectPtrs(run));
   page.flushGenerate(doc.module);
   const boxes = letterBoxes(doc, page, ptrs);
   if (!boxes) return null;

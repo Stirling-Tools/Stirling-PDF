@@ -52,4 +52,19 @@ class ApplicationPropertiesSaml2ResourceTest {
         assertNotNull(pkFs);
         assertTrue(pkFs.exists());
     }
+
+    @Test
+    void filePrefix_is_stripped_for_saml_resources() throws Exception {
+        var s = new ApplicationProperties.Security.SAML2();
+        Path tmp = Files.createTempFile("spdf-cert-", ".pem");
+        Files.writeString(tmp, "CERT");
+
+        s.setIdpCert("file:" + tmp);
+        s.setSpCert("file:" + tmp);
+        s.setPrivateKey("file:" + tmp);
+
+        assertTrue(s.getIdpCert().exists());
+        assertTrue(s.getSpCert().exists());
+        assertTrue(s.getPrivateKey().exists());
+    }
 }
