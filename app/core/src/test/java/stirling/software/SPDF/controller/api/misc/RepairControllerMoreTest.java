@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -37,10 +38,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
+import stirling.software.SPDF.model.api.security.PDFPasswordRequest;
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.ExceptionUtils.PdfPasswordException;
 import stirling.software.common.util.ExceptionUtils.PdfUnrepairableException;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
@@ -81,8 +83,8 @@ class RepairControllerMoreTest {
         }
     }
 
-    private static PDFFile pdfFileFrom(MockMultipartFile multipartFile) {
-        PDFFile pdfFile = new PDFFile();
+    private static PDFPasswordRequest pdfFileFrom(MockMultipartFile multipartFile) {
+        PDFPasswordRequest pdfFile = new PDFPasswordRequest();
         pdfFile.setFileInput(multipartFile);
         return pdfFile;
     }
@@ -390,6 +392,158 @@ class RepairControllerMoreTest {
                 mockedFactory.verify(
                         () -> ProcessExecutor.getInstance(eq(ProcessExecutor.Processes.QPDF)),
                         never());
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Protected input (password supplied)")
+    class ProtectedInput {
+
+        private PDFPasswordRequest protectedRequest() throws IOException {
+            return protectedRequest("secret");
+        }
+
+        private PDFPasswordRequest protectedRequest(String password) throws IOException {
+            PDFPasswordRequest request = pdfFileFrom(inputPdf(1));
+            request.setPassword(password);
+            return request;
+        }
+
+        private ProcessExecutor mockQpdf(MockedStatic<ProcessExecutor> mockedFactory) {
+            ProcessExecutor qpdfExecutor = mock(ProcessExecutor.class);
+            mockedFactory
+                    .when(() -> ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF))
+                    .thenReturn(qpdfExecutor);
+            return qpdfExecutor;
+        }
+
+        @Test
+        @DisplayName("only qpdf runs, without --qdf, and the password never reaches the command")
+        void qpdfKeepsEncryption() throws Exception {
+            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+
+            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
+                ProcessExecutor qpdfExecutor = mockQpdf(mockedFactory);
+                ProcessExecutorResult warnings = resultWithRc(3);
+                List<List<String>> commands = new ArrayList<>();
+                List<String> passwordFileContents = new ArrayList<>();
+                when(qpdfExecutor.runCommandWithOutputHandling(any()))
+                        .thenAnswer(
+                                inv -> {
+                                    List<String> cmd = inv.getArgument(0);
+                                    commands.add(cmd);
+                                    String passwordArg = cmd.get(1);
+                                    passwordFileContents.add(
+                                            Files.readString(
+                                                    Path.of(
+                                                            passwordArg.substring(
+                                                                    "--password-file=".length()))));
+                                    writeValidPdfTo(Path.of(cmd.getLast()));
+                                    return warnings;
+                                });
+
+                ResponseEntity<Resource> response = repairController.repairPdf(protectedRequest());
+
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertEquals(1, commands.size());
+                List<String> cmd = commands.getFirst();
+                assertTrue(cmd.get(1).startsWith("--password-file="));
+                assertFalse(cmd.contains("--qdf"));
+                assertFalse(String.join(" ", cmd).contains("secret"));
+                assertEquals(List.of("secret"), passwordFileContents);
+                mockedFactory.verify(
+                        () -> ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT),
+                        never());
+                verify(pdfDocumentFactory, never()).load(any(File.class));
+            }
+        }
+
+        @Test
+        @DisplayName("an empty password still keeps encryption: owner-only files open without one")
+        void emptyPasswordUsesQpdf() throws Exception {
+            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+
+            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
+                ProcessExecutor qpdfExecutor = mockQpdf(mockedFactory);
+                ProcessExecutorResult ok = resultWithRc(0);
+                when(qpdfExecutor.runCommandWithOutputHandling(any()))
+                        .thenAnswer(
+                                inv -> {
+                                    List<String> cmd = inv.getArgument(0);
+                                    writeValidPdfTo(Path.of(cmd.getLast()));
+                                    return ok;
+                                });
+
+                ResponseEntity<Resource> response =
+                        repairController.repairPdf(protectedRequest(""));
+
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                mockedFactory.verify(
+                        () -> ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT),
+                        never());
+            }
+        }
+
+        @Test
+        @DisplayName("a password qpdf rejects is reported as a password error")
+        void wrongPasswordIsPasswordError() throws Exception {
+            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+
+            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
+                ProcessExecutor qpdfExecutor = mockQpdf(mockedFactory);
+                ProcessExecutorResult stillRequired = resultWithRc(0);
+                when(qpdfExecutor.runCommandWithOutputHandling(any()))
+                        .thenAnswer(
+                                inv -> {
+                                    List<String> cmd = inv.getArgument(0);
+                                    if (cmd.contains("--requires-password")) return stillRequired;
+                                    throw new IOException("invalid password");
+                                });
+
+                assertThrows(
+                        PdfPasswordException.class,
+                        () -> repairController.repairPdf(protectedRequest()));
+            }
+        }
+
+        @Test
+        @DisplayName("a qpdf failure with an accepted password is unrepairable")
+        void otherFailureIsUnrepairable() throws Exception {
+            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+
+            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
+                ProcessExecutor qpdfExecutor = mockQpdf(mockedFactory);
+                ProcessExecutorResult passwordAccepted = resultWithRc(3);
+                when(qpdfExecutor.runCommandWithOutputHandling(any()))
+                        .thenAnswer(
+                                inv -> {
+                                    List<String> cmd = inv.getArgument(0);
+                                    if (cmd.contains("--requires-password"))
+                                        return passwordAccepted;
+                                    throw new IOException("unable to find trailer dictionary");
+                                });
+
+                assertThrows(
+                        PdfUnrepairableException.class,
+                        () -> repairController.repairPdf(protectedRequest()));
+            }
+        }
+
+        @Test
+        @DisplayName("without qpdf a protected file is refused rather than written unencrypted")
+        void noQpdfFailsClosed() throws Exception {
+            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(false);
+
+            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
+                assertThrows(
+                        PdfUnrepairableException.class,
+                        () -> repairController.repairPdf(protectedRequest()));
+                mockedFactory.verify(() -> ProcessExecutor.getInstance(any()), never());
+                verify(pdfDocumentFactory, never()).load(any(File.class));
             }
         }
     }

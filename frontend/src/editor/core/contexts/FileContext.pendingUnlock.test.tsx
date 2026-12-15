@@ -387,6 +387,133 @@ describe("deferred opening inspection", () => {
   });
 });
 
+describe("damaged protected PDFs", () => {
+  const damaged = () =>
+    Object.assign(new Error("The PDF file is corrupted"), { code: 3 });
+
+  async function openDamaged() {
+    observed.requiresOpeningPassword = undefined;
+    localInspection.mockRejectedValueOnce(damaged());
+    const hook = renderHook(
+      () => ({ ...useFileActions(), selectors: useFileSelectors() }),
+      { wrapper },
+    );
+    const original = new File(["damaged encrypted"], "broken.pdf");
+    let loading!: ReturnType<typeof hook.result.current.actions.addFiles>;
+    await act(async () => {
+      loading = hook.result.current.actions.addFiles([original]);
+    });
+    return { ...hook, original, loading };
+  }
+
+  it("repairs with the entered password and admits the still-protected copy", async () => {
+    const persist = vi
+      .spyOn(fileStorage, "persistVersionedOutputs")
+      .mockResolvedValue();
+    const { result, original, loading } = await openDamaged();
+    expect(screen.queryByText("Retry inspection")).not.toBeInTheDocument();
+    expect(screen.queryByText("Remove Password")).not.toBeInTheDocument();
+    expect(result.current.selectors.getAllFileIds()).toEqual([]);
+
+    const post = vi.mocked(apiClient.post);
+    post.mockResolvedValueOnce({ data: new Blob(["repaired encrypted"]) });
+    localInspection.mockResolvedValueOnce({
+      data: {
+        encrypted: true,
+        signed: false,
+        openingAuthenticated: true,
+        ownerAuthenticated: false,
+        requiresOpeningPassword: true,
+        permissions: -4,
+        pageCount: 3,
+      },
+    });
+    fireEvent.change(screen.getByLabelText("PDF password"), {
+      target: { value: "reader" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText("Unlock"));
+      await loading;
+    });
+
+    const [copy] = await loading;
+    const [url, form] = post.mock.calls[0];
+    expect(url).toBe("/api/v1/misc/repair");
+    expect((form as FormData).get("password")).toBe("reader");
+    expect((form as FormData).get("fileInput")).toBe(original);
+    expect(copy.name).toBe("broken.pdf");
+    expect(localInspection).toHaveBeenLastCalledWith(
+      copy,
+      "reader",
+      expect.any(AbortSignal),
+    );
+    expect(getPdfAccess(copy)).toMatchObject({
+      encrypted: true,
+      password: "reader",
+    });
+    expect(result.current.selectors.getAllFileIds()).toEqual([copy.fileId]);
+    expect(
+      result.current.selectors.getStirlingFileStub(copy.fileId),
+    ).toMatchObject({ processedFile: { isEncrypted: true } });
+    expect(isAwaitingUnlock(id)).toBe(false);
+    persist.mockRestore();
+  });
+
+  it("shows Repair's own reason when the file is beyond repair", async () => {
+    const { loading } = await openDamaged();
+    vi.mocked(apiClient.post).mockRejectedValueOnce(
+      Object.assign(new Error("Request failed with status code 422"), {
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: new Blob([
+            JSON.stringify({
+              type: "/errors/pdf-unrepairable",
+              detail:
+                "This document is damaged in a way the repair tools cannot fix.",
+            }),
+          ]),
+        },
+      }),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByText("Unlock"));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This document is damaged in a way the repair tools cannot fix.",
+    );
+    expect(isAwaitingUnlock(id)).toBe(true);
+    await act(async () => fireEvent.click(screen.getByText("Cancel opening")));
+    await expect(loading).resolves.toEqual([]);
+  });
+
+  it("a rejected password keeps the damaged file pending", async () => {
+    const { result, loading } = await openDamaged();
+    vi.mocked(apiClient.post).mockRejectedValueOnce(
+      Object.assign(new Error("Request failed"), {
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: { type: "/errors/pdf-password" },
+        },
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("PDF password"), {
+      target: { value: "wrong" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText("Unlock"));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "encryptedPdfUnlock.incorrectPassword",
+    );
+    expect(result.current.selectors.getAllFileIds()).toEqual([]);
+    expect(isAwaitingUnlock(id)).toBe(true);
+    await act(async () => fireEvent.click(screen.getByText("Cancel opening")));
+    await expect(loading).resolves.toEqual([]);
+  });
+});
+
 describe("protected tool replacements", () => {
   beforeEach(() => {
     observed.isEncrypted = false;
