@@ -797,6 +797,29 @@ describe("useSelectionActions font changes", () => {
     expect(dispatchedChanges(dispatch)).toEqual(["a:pdf:7:Garamond"]);
   });
 
+  it("reports only the step a font change itself recorded, not a later pick's", async () => {
+    const finishDownload = holdDownloads();
+    await loadServerFonts();
+    const { store, dispatch } = fakeStore(
+      [run("a", "device:Acme Sans")],
+      ["a"],
+    );
+    const actions = actionsFor(store);
+    const firstRecorded = vi.fn();
+    const laterRecorded = vi.fn();
+
+    const pending = actions.changeFontFamily("Acme Sans Italic", firstRecorded);
+    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await actions.changeFontFamily("pdf:7:Garamond", laterRecorded);
+    finishDownload(fontBytes());
+    await pending;
+
+    expect(firstRecorded).not.toHaveBeenCalled();
+    expect(laterRecorded).toHaveBeenCalledExactlyOnceWith(
+      dispatch.mock.calls[0][0],
+    );
+  });
+
   it("drops a font still loading once the runs were rebuilt under the same ids", async () => {
     const finishDownload = holdDownloads();
     await loadServerFonts();

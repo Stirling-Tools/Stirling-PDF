@@ -1,3 +1,4 @@
+import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { useSyncExternalStore } from "react";
 import type { PagePoint } from "@editor/tools/pdfTextEditor/store/contextMenu";
 
@@ -15,8 +16,11 @@ export interface EditorSession {
   mergeSelection: () => void;
   /** Splits the one selected paragraph back into a run per line. */
   ungroupSelection: () => void;
-  /** Redraws the selected text in `family`, embedding it first when it is not a standard font; a refused change leaves the text as it was. Settles once the change has been made or refused. */
-  changeFontFamily: (family: string) => Promise<void>;
+  /** Redraws the selected text in `family`, embedding it first when it is not a standard font; a refused change leaves the text as it was. Settles once the change has been made or refused. `onRecorded` gets the undo step it recorded; it is not called when the change is refused, records nothing, or is overtaken by a later pick for the same text. */
+  changeFontFamily: (
+    family: string,
+    onRecorded?: (step: Command) => void,
+  ) => Promise<void>;
 }
 
 let current: EditorSession | null = null;

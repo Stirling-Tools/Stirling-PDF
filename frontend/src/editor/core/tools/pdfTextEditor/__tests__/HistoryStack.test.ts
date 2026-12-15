@@ -12,7 +12,6 @@ function makeCmd(type = "test") {
 }
 
 const fakeDoc = {} as unknown as EditorDocument;
-const claimAll = () => true;
 
 describe("HistoryStack", () => {
   it("starts empty and reports neither undo nor redo", () => {
@@ -234,7 +233,7 @@ describe("HistoryStack coalescing", () => {
     h.execute(before.cmd, fakeDoc);
     h.execute(insert.cmd, fakeDoc);
     h.execute(font.cmd, fakeDoc);
-    expect(h.foldTopInto(insert.cmd, claimAll)).toBe(true);
+    expect(h.foldTopInto(insert.cmd, font.cmd)).toBe(true);
     expect(h.size().undo).toBe(2);
     h.undo(fakeDoc);
     expect(font.revert).toHaveBeenCalledOnce();
@@ -250,20 +249,21 @@ describe("HistoryStack coalescing", () => {
     h.execute(insert.cmd, fakeDoc);
     h.execute(other.cmd, fakeDoc);
     h.execute(font.cmd, fakeDoc);
-    expect(h.foldTopInto(insert.cmd, claimAll)).toBe(false);
+    expect(h.foldTopInto(insert.cmd, font.cmd)).toBe(false);
     expect(h.size().undo).toBe(3);
   });
 
-  it("foldTopInto keeps a top step the caller does not claim, such as a lock made while the font loaded", () => {
+  it("foldTopInto keeps a top step that is not the given one, such as a lock or another font pick", () => {
     const h = new HistoryStack();
     const insert = makeCmd("insert");
-    const lock = makeCmd("lock");
+    const initialFont = makeCmd("font");
+    const laterPick = makeCmd("pick");
     h.execute(insert.cmd, fakeDoc);
-    h.execute(lock.cmd, fakeDoc);
-    expect(h.foldTopInto(insert.cmd, (top) => top.type === "font")).toBe(false);
+    h.execute(laterPick.cmd, fakeDoc);
+    expect(h.foldTopInto(insert.cmd, initialFont.cmd)).toBe(false);
     expect(h.size().undo).toBe(2);
     h.undo(fakeDoc);
-    expect(lock.revert).toHaveBeenCalledOnce();
+    expect(laterPick.revert).toHaveBeenCalledOnce();
     expect(insert.revert).not.toHaveBeenCalled();
   });
 
@@ -274,7 +274,7 @@ describe("HistoryStack coalescing", () => {
     h.execute(before.cmd, fakeDoc);
     h.execute(insert.cmd, fakeDoc);
     h.undo(fakeDoc);
-    expect(h.foldTopInto(insert.cmd, claimAll)).toBe(false);
+    expect(h.foldTopInto(insert.cmd, before.cmd)).toBe(false);
     expect(h.size()).toEqual({ undo: 1, redo: 1 });
   });
 
@@ -284,8 +284,9 @@ describe("HistoryStack coalescing", () => {
     const a = makeCmd("a");
     const b = makeCmd("b");
     h.execute(insert.cmd, fakeDoc);
-    h.record(new CompositeCommand([a.cmd, b.cmd]));
-    h.foldTopInto(insert.cmd, claimAll);
+    const group = new CompositeCommand([a.cmd, b.cmd]);
+    h.record(group);
+    h.foldTopInto(insert.cmd, group);
     expect(h.replayFrom(b.cmd, fakeDoc)).toBe(true);
     expect(b.revert).toHaveBeenCalledOnce();
     expect(b.apply).toHaveBeenCalledOnce();

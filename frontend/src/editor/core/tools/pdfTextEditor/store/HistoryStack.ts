@@ -102,14 +102,14 @@ export class HistoryStack {
   }
 
   /**
-   * Fold the top undo step into the one directly below it when that one holds
-   * `cmd` and `belongs` claims the top step, so a single undo takes both back.
-   * False, changing nothing, when any other step sits between them, `cmd` is
-   * no longer applied, or the top step is not the caller's.
+   * Fold `step`, the top undo step, into the one directly below it when that
+   * one holds `cmd`, so a single undo takes both back. False, changing
+   * nothing, when `step` is not the top step, any other step sits between
+   * them, or `cmd` is no longer applied.
    */
-  foldTopInto(cmd: Command, belongs: (top: Command) => boolean): boolean {
+  foldTopInto(cmd: Command, step: Command): boolean {
     const count = this.undoStack.length;
-    if (count < 2 || !belongs(this.undoStack[count - 1])) return false;
+    if (count < 2 || this.undoStack[count - 1] !== step) return false;
     const below = this.undoStack[count - 2];
     const holdsCmd =
       below === cmd ||

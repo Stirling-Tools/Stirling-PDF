@@ -106,6 +106,8 @@ interface FamilyChange {
 
 /** How many runs a font change reached, how many it left as they were and why, and how many of the changed ones the new font lacks letters of. */
 interface FamilyChangeOutcome {
+  /** The undo step the change dispatched, or null when it dispatched none. */
+  recorded: Command | null;
   applied: number;
   undrawable: number;
   wouldLoseText: number;
@@ -467,7 +469,8 @@ export function useSelectionActions(store: EditorStore) {
           drawsSomeOf(familyCoverage(doc, change.family), change.text),
       );
       const changing = new Set(drawable.map((change) => change.runId));
-      const outcome = {
+      const outcome: FamilyChangeOutcome = {
+        recorded: null,
         applied: 0,
         undrawable: shapeable.length - drawable.length,
         wouldLoseText: 0,
@@ -477,7 +480,7 @@ export function useSelectionActions(store: EditorStore) {
       };
       if (doc) await loadScriptFacesFor(doc, drawable);
       if (store.document !== doc) return outcome;
-      await dispatchAfterScanFit(
+      outcome.recorded = await dispatchAfterScanFit(
         fit.filter((target) => changing.has(target.run.id)),
         () => {
           // A font picked for a run while these bytes loaded wins; applying this one now would undo it.
@@ -582,7 +585,10 @@ export function useSelectionActions(store: EditorStore) {
   );
 
   const changeFontFamily = useCallback(
-    async (family: string): Promise<FontPickFailure | null> => {
+    async (
+      family: string,
+      onRecorded?: (step: Command) => void,
+    ): Promise<FontPickFailure | null> => {
       const doc = store.document;
       const part = selectedPartOfRun(doc, store.selection.value);
       if (part) {
@@ -668,6 +674,7 @@ export function useSelectionActions(store: EditorStore) {
         changes.filter((change) => !unchanged.has(change.runId)),
         fit,
       );
+      if (outcome.recorded) onRecorded?.(outcome.recorded);
       const { applied, undrawable, wouldLoseText, notRestored, unshapeable } =
         outcome;
       if (unshapeable > 0) return "needsShaping";

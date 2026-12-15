@@ -1,3 +1,4 @@
+import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import {
   assertFilesNotBlocked,
   policySourceIds,
@@ -872,8 +873,10 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
-      changeFontFamily: (family: string) =>
-        warnAboutFontChange(() => sel.changeFontFamily(family)),
+      changeFontFamily: (
+        family: string,
+        onRecorded?: (step: Command) => void,
+      ) => warnAboutFontChange(() => sel.changeFontFamily(family, onRecorded)),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),
