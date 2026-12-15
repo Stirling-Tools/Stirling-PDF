@@ -33,8 +33,8 @@ export function resetDocumentFontStyles(): void {
 clearOnDocumentClose(resetDocumentFontStyles);
 
 /**
- * Record a document font's weight and slant. A fontId names the family from
- * the font's own name table when it has one, which leaves the style out
+ * Record a document font's weight and slant. An embedded font's fontId names
+ * the family from its own name table when it has one, which leaves the style out
  * ("Georgia" for Georgia Bold Italic), so the style is read from where the PDF
  * states it: the /BaseFont name first, then the descriptor's flags.
  */
@@ -80,9 +80,10 @@ export function isItalicFont(fontId: string): boolean {
 }
 
 /**
- * The family a document font's /BaseFont names, or null for any other font or
- * one not read yet. A fontId names the family PDFium loaded, which for a font
- * the PDF does not embed is the stand-in PDFium drew it with.
+ * The family a document font's /BaseFont names, without its style ("Georgia"
+ * for "Georgia-BoldItalic"), or null for any other font or one not read yet.
+ * For an embedded font this can differ from the family in its fontId, which
+ * comes from the font's own name table.
  */
 export function documentFontFamily(fontId: string): string | null {
   return styleByHandle.get(documentFontHandle(fontId))?.family || null;

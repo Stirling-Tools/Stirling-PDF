@@ -130,6 +130,9 @@ export function encodesInBase14(cp: number): boolean {
   );
 }
 
+/** A name that says sans outright, so its "Roman" ("HelveticaNeue-Roman") is the upright weight, not a serif. */
+export const NAMED_SANS = /helvetica|arial|sans|gothic|grotesk/i;
+
 // The standard PDF font that best stands in for an arbitrary family: PDFium
 // can only build a text object for one of the 14, so approximate, don't drop.
 export function nearestStandardFont(family: string): string {
@@ -141,6 +144,7 @@ export function nearestStandardFont(family: string): string {
     return base14Name("Courier", bold, italic);
   }
   if (
+    !NAMED_SANS.test(name) &&
     /serif|times|georgia|garamond|book|roman|minion|cambria|palatino/.test(name)
   ) {
     return base14Name("Times", bold, italic);
