@@ -381,6 +381,22 @@ const FileEditor = ({
   const [viewportHeight, setViewportHeight] = useState(0);
   const [rowHeight, setRowHeight] = useState(() => rowHeightPx(true));
   const [gridGap, setGridGap] = useState(0);
+  const [pinnedFileIds, setPinnedFileIds] = useState<Set<FileId>>(
+    () => new Set(),
+  );
+
+  const handleInteractionChange = useCallback(
+    (fileId: FileId, active: boolean) => {
+      setPinnedFileIds((previous) => {
+        if (previous.has(fileId) === active) return previous;
+        const next = new Set(previous);
+        if (active) next.add(fileId);
+        else next.delete(fileId);
+        return next;
+      });
+    },
+    [],
+  );
 
   useLayoutEffect(() => {
     const el = scrollContainerRef.current;
@@ -444,6 +460,32 @@ const FileEditor = ({
   const effectiveEnd = isVirtualActive
     ? range.end
     : Math.min(range.end, initialItemCap);
+  const startFileIndex = Math.max(0, range.start - 1);
+  const endFileIndex = Math.max(0, effectiveEnd - 1);
+  const visibleRecords = activeStirlingFileStubs.slice(
+    startFileIndex,
+    endFileIndex,
+  );
+  const visibleFileIds = new Set(visibleRecords.map((record) => record.id));
+  const renderedFiles = [
+    ...visibleRecords.map((record, sliceIndex) => ({
+      record,
+      index: startFileIndex + sliceIndex,
+      hidden: false,
+    })),
+    ...(pinnedFileIds.size > 0
+      ? activeStirlingFileStubs
+          .filter(
+            (record) =>
+              pinnedFileIds.has(record.id) && !visibleFileIds.has(record.id),
+          )
+          .map((record) => ({
+            record,
+            index: activeStirlingFileStubs.indexOf(record),
+            hidden: true,
+          }))
+      : []),
+  ];
 
   return (
     <Box
@@ -488,33 +530,27 @@ const FileEditor = ({
               />
             )}
 
-            {activeStirlingFileStubs
-              .slice(
-                Math.max(0, range.start - 1),
-                Math.max(0, effectiveEnd - 1),
-              )
-              .map((record, sliceIndex) => {
-                const index = Math.max(0, range.start - 1) + sliceIndex;
-                return (
-                  <FileEditorThumbnail
-                    key={record.id}
-                    file={record}
-                    index={index}
-                    totalFiles={activeStirlingFileStubs.length}
-                    onCloseFile={handleCloseFile}
-                    onViewFile={handleViewFile}
-                    onReorderFiles={handleReorderFiles}
-                    onDownloadFile={handleDownloadFile}
-                    onSaveFile={handleSaveFile}
-                    unsaved={saver.isUnsaved(record)}
-                    saveTarget={saver.targetFor(record)}
-                    onUnzipFile={handleUnzipFile}
-                    toolMode={toolMode}
-                    isSupported={isFileSupported(record.name)}
-                    policies={policyFileBadges.get(record.id) ?? EMPTY_POLICIES}
-                  />
-                );
-              })}
+            {renderedFiles.map(({ record, index, hidden }) => (
+              <FileEditorThumbnail
+                key={record.id}
+                file={record}
+                index={index}
+                totalFiles={activeStirlingFileStubs.length}
+                onCloseFile={handleCloseFile}
+                onViewFile={handleViewFile}
+                onReorderFiles={handleReorderFiles}
+                onDownloadFile={handleDownloadFile}
+                onSaveFile={handleSaveFile}
+                unsaved={saver.isUnsaved(record)}
+                saveTarget={saver.targetFor(record)}
+                onUnzipFile={handleUnzipFile}
+                toolMode={toolMode}
+                isSupported={isFileSupported(record.name)}
+                policies={policyFileBadges.get(record.id) ?? EMPTY_POLICIES}
+                hidden={hidden}
+                onInteractionChange={handleInteractionChange}
+              />
+            ))}
 
             {padBottom > gridGap && (
               <div

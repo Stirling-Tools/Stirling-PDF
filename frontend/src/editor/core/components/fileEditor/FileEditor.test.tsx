@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -73,7 +73,32 @@ vi.mock("@editor/hooks/usePolicyFileBadges", () => ({
   usePolicyFileBadges: () => new Map(),
 }));
 vi.mock("@editor/components/fileEditor/FileEditorThumbnail", () => ({
-  default: () => <div data-testid="file-thumbnail" />,
+  default: ({
+    file,
+    hidden,
+    onInteractionChange,
+  }: {
+    file: { id: string };
+    hidden?: boolean;
+    onInteractionChange?: (fileId: string, active: boolean) => void;
+  }) => (
+    <div
+      data-testid="file-thumbnail"
+      data-file-id={file.id}
+      data-hidden={hidden ? "true" : undefined}
+    >
+      <button
+        type="button"
+        data-testid={`open-interaction-${file.id}`}
+        onClick={() => onInteractionChange?.(file.id, true)}
+      />
+      <button
+        type="button"
+        data-testid={`close-interaction-${file.id}`}
+        onClick={() => onInteractionChange?.(file.id, false)}
+      />
+    </div>
+  ),
 }));
 vi.mock("@editor/components/fileEditor/AddFileCard", () => ({
   default: () => null,
@@ -171,6 +196,27 @@ it("keeps thumbnails mounted across column-count changes", () => {
   expect(container.querySelector('[data-testid="file-thumbnail"]')).toBe(
     firstThumbnail,
   );
+});
+
+it("keeps an active card mounted off-flow when it leaves the rendered slice", () => {
+  const { container, rerender } = renderEditor();
+  const activeCard = container.querySelector('[data-file-id="a"]');
+  expect(activeCard).toBeTruthy();
+  fireEvent.click(screen.getByTestId("open-interaction-a"));
+
+  virtualState.range = { start: 2, end: 3 };
+  rerender(
+    <MantineProvider>
+      <FileEditor />
+    </MantineProvider>,
+  );
+
+  const hiddenCard = container.querySelector('[data-file-id="a"]');
+  expect(hiddenCard).toBe(activeCard);
+  expect(hiddenCard?.getAttribute("data-hidden")).toBe("true");
+
+  fireEvent.click(screen.getByTestId("close-interaction-a"));
+  expect(container.querySelector('[data-file-id="a"]')).toBeNull();
 });
 
 it("caps the inactive grid by viewport rows and column count", () => {
