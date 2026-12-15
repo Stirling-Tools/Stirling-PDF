@@ -186,8 +186,7 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
       column.text({
         key: "license",
         header: t("settings.licenses.license", "License"),
-        get: (d) =>
-          resolveLicenseDisplay(d.moduleLicense, d.moduleName).short,
+        get: (d) => resolveLicenseDisplay(d.moduleLicense, d.moduleName).short,
         sortBy: (d) =>
           resolveLicenseDisplay(d.moduleLicense, d.moduleName).short,
         sortable: true,
@@ -210,10 +209,7 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
               href: licenseUrl,
             });
           }
-          const display = resolveLicenseDisplay(
-            d.moduleLicense,
-            d.moduleName,
-          );
+          const display = resolveLicenseDisplay(d.moduleLicense, d.moduleName);
           for (const link of resolveAboutLinks(display)) {
             linksList.push({
               label: `${t("settings.licenses.licenseAbout", "About")} ${link.short}`,
@@ -229,10 +225,7 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
           d.moduleLicenseText
             ? [
                 {
-                  label: t(
-                    "settings.licenses.viewLicense",
-                    "View license",
-                  ),
+                  label: t("settings.licenses.viewLicense", "View license"),
                   onClick: () => setSelected(d),
                 },
               ]
@@ -317,10 +310,7 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
           </Stack>
         </Paper>
       </Stack>
-      <LicenseModal
-        dependency={selected}
-        onClose={() => setSelected(null)}
-      />
+      <LicenseModal dependency={selected} onClose={() => setSelected(null)} />
     </>
   );
 }

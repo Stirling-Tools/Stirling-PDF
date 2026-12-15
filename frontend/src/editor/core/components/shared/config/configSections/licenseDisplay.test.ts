@@ -151,7 +151,9 @@ describe("resolveModuleLicenseUrl", () => {
 describe("resolveModuleProjectUrl", () => {
   it("uses module URLs and homepages without labelling a license URL as a project", () => {
     expect(
-      resolveModuleProjectUrl(dependency("ICU (International Components for Unicode)")),
+      resolveModuleProjectUrl(
+        dependency("ICU (International Components for Unicode)"),
+      ),
     ).toBe("https://icu.unicode.org/");
     expect(
       resolveModuleProjectUrl({
