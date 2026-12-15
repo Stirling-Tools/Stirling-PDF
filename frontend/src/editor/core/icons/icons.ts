@@ -185,6 +185,7 @@ import LineSquiggle from "lucide-static/icons/line-squiggle.svg?react";
 import Link from "lucide-static/icons/link.svg?react";
 import List from "lucide-static/icons/list.svg?react";
 import ListChecks from "lucide-static/icons/list-checks.svg?react";
+import ListOrdered from "lucide-static/icons/list-ordered.svg?react";
 import ListSortDescending from "lucide-static/icons/list-sort-descending.svg?react";
 import ListTodo from "lucide-static/icons/list-todo.svg?react";
 import LocateFixed from "lucide-static/icons/locate-fixed.svg?react";
@@ -635,6 +636,7 @@ export const ICONS = {
   link: { Component: Link, kind: "lucide" },
   list: { Component: List, kind: "lucide" },
   "list-checks": { Component: ListChecks, kind: "lucide" },
+  "list-ordered": { Component: ListOrdered, kind: "lucide" },
   "list-sort-descending": { Component: ListSortDescending, kind: "lucide" },
   "list-todo": { Component: ListTodo, kind: "lucide" },
   "locate-fixed": { Component: LocateFixed, kind: "lucide" },

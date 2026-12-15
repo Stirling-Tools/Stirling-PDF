@@ -59,7 +59,10 @@ import {
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
-import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  reviewMode,
+  useReviewMode,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import { reviewPanelSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
 
@@ -82,6 +85,7 @@ export function AccessibilityResults({
   const { setActiveFileId } = useViewer();
   const { actions: navigationActions } = useNavigationActions();
   const reviewAvailable = useReviewAvailable();
+  const { reviewing, editingReadingOrder } = useReviewMode();
 
   const options = useMemo(
     () =>
@@ -150,6 +154,16 @@ export function AccessibilityResults({
     selected?.report ?? null,
     onSelectFile,
   );
+
+  const liveSlot = <div ref={reviewPanelSlot.attach} className="a11y-live" />;
+  // The review's reading order takes the whole panel, and outlasts the re-check a save starts.
+  if (reviewing && editingReadingOrder) {
+    return (
+      <div className="a11y-results" data-testid="a11y-results">
+        {liveSlot}
+      </div>
+    );
+  }
 
   if (!selected) {
     return isLoading ? (
@@ -297,7 +311,7 @@ export function AccessibilityResults({
             report={selected.report}
             manualTicked={manualTicks[selected.fileId] ?? NO_TICKS}
             fixes={reviewAvailable ? reportFixes(selected.report) : undefined}
-            live={<div ref={reviewPanelSlot.attach} className="a11y-live" />}
+            live={liveSlot}
             onToggleManual={(index) => toggleManual(selected.fileId, index)}
             onSetAllManual={(done) =>
               setManualTicks((current) => ({

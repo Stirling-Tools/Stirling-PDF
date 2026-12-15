@@ -4,8 +4,6 @@ import { Icon, type IconName } from "@editor/ui/Icon";
 import { ProgressBar } from "@editor/ui/ProgressBar";
 import { SectionHeader } from "@editor/ui/SectionHeader";
 import { HeadingOutlineSection } from "@editor/tools/pdfTextEditor/components/inspector/HeadingOutlineSection";
-import { ReadingOrderSection } from "@editor/tools/pdfTextEditor/components/review/ReadingOrderSection";
-import type { ReadingOrderControl } from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
 import type { AccessibilityProgress } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import type { AccessibilityReview } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
 import {
@@ -23,8 +21,8 @@ export interface ReviewSummaryProps {
   /** Null when there is nothing to check. */
   headingOutline: HeadingOutline | null;
   onSelectHeading: (index: number) => void;
-  /** The reading order of the page the review is on; null when it cannot be ordered. */
-  readingOrder: ReadingOrderControl | null;
+  /** Opens the reading order in the panel; null when the file's tags cannot be ordered. */
+  onOpenReadingOrder: (() => void) | null;
 }
 
 /** What the review knows about the whole document, live as it is tagged: progress, what is left, headings. */
@@ -34,7 +32,7 @@ export function ReviewSummary({
   untaggedPages,
   headingOutline,
   onSelectHeading,
-  readingOrder,
+  onOpenReadingOrder,
 }: ReviewSummaryProps) {
   const { t } = useTranslation();
   return (
@@ -98,24 +96,23 @@ export function ReviewSummary({
           />
         </section>
       )}
-      <ReadingOrder control={readingOrder} />
+      {onOpenReadingOrder && (
+        <section className="review-summary__section">
+          <button
+            type="button"
+            className="review-summary__row review-summary__link"
+            onClick={onOpenReadingOrder}
+            data-testid="pdf-editor-reading-order-open"
+          >
+            <Icon name="list-ordered" size={16} />
+            <span className="review-summary__label">
+              {t("pdfTextEditor.review.readingOrder.title", "Reading order")}
+            </span>
+            <Icon name="chevron-right" size={16} />
+          </button>
+        </section>
+      )}
     </div>
-  );
-}
-
-function ReadingOrder({ control }: { control: ReadingOrderControl | null }) {
-  const { t } = useTranslation();
-  if (!control) return null;
-  return (
-    <section className="review-summary__section">
-      <SectionHeader
-        title={t("pdfTextEditor.review.readingOrder.title", "Reading order")}
-        count={t("pdfTextEditor.review.readingOrder.page", "Page {{page}}", {
-          page: control.pageIndex + 1,
-        })}
-      />
-      <ReadingOrderSection control={control} />
-    </section>
   );
 }
 

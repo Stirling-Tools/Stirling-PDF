@@ -57,13 +57,13 @@ function renderBadges() {
 describe("ReadingOrderBadges", () => {
   afterEach(() => {
     act(() => {
-      reviewMode.set({ reviewing: false });
+      reviewMode.set({ reviewing: false, editingReadingOrder: false });
       reviewPanelSlot.attach(null);
     });
   });
 
   it("numbers each unit at the top-left corner of its content", () => {
-    reviewMode.set({ reviewing: true });
+    reviewMode.set({ reviewing: true, editingReadingOrder: true });
     reviewPanelSlot.attach(window.document.createElement("div"));
     const badges = renderBadges();
     expect(badges.map((badge) => badge.textContent)).toEqual(["1", "2"]);
@@ -72,7 +72,13 @@ describe("ReadingOrderBadges", () => {
   });
 
   it("shows nothing while the panel that lists the order is closed", () => {
+    reviewMode.set({ reviewing: true, editingReadingOrder: true });
+    expect(renderBadges()).toEqual([]);
+  });
+
+  it("shows nothing while the panel shows something other than the order", () => {
     reviewMode.set({ reviewing: true });
+    reviewPanelSlot.attach(window.document.createElement("div"));
     expect(renderBadges()).toEqual([]);
   });
 });

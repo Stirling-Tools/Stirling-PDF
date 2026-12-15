@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import i18n from "i18next";
 import { useViewer } from "@editor/contexts/ViewerContext";
+import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
 import { SetReadingOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetReadingOrderCommand";
+import { slicer } from "@editor/tools/pdfTextEditor/hooks/useBulkTagging";
+import {
+  ensurePageRead,
+  publishAllPages,
+} from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
+import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { ReadingUnit } from "@editor/tools/pdfTextEditor/model/readingOrder";
+import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import type {
   EditorStore,
   EditorViewState,
@@ -24,22 +33,38 @@ export interface ReadingOrderRow extends ReadingUnit {
   target: UnitTarget | null;
 }
 
-export interface ReadingOrderControl {
+export interface ReadingOrderPage {
   pageIndex: number;
-  rows: ReadingOrderRow[];
+  open: boolean;
+  /** Null while the page is closed or not read yet. */
+  rows: ReadingOrderRow[] | null;
+  /** False when the rows already read in the order the page lays them out. */
+  canOrderByLayout: boolean;
+}
+
+export interface ReadingOrderControl {
+  pages: ReadingOrderPage[];
   /** The row holding the selection; null for none. */
   selectedKey: string | null;
-  /** False when the units already read in the order the page lays them out. */
-  canOrderByLayout: boolean;
-  move: (from: number, to: number) => void;
-  orderByLayout: () => void;
-  select: (row: ReadingOrderRow) => void;
+  /** Opens or closes a page's rows, reading the page first. */
+  toggle: (pageIndex: number) => void;
+  move: (pageIndex: number, from: number, to: number) => void;
+  orderByLayout: (pageIndex: number) => void;
+  /** Reads every page, behind the loading overlay, and orders each as one undo step. */
+  orderAllByLayout: () => void;
+  select: (pageIndex: number, row: ReadingOrderRow) => void;
+}
+
+interface PageOrder {
+  rows: ReadingOrderRow[];
+  layout: string[];
 }
 
 /**
- * The reading order of the page the review is on: the selected item's, or
- * else the one in view. Null when that page's tags cannot be ordered, or
- * `shown` is false: it is rebuilt on every page change.
+ * The document's reading order, page by page. The page the review is on (the
+ * selected item's, or else the one in view) is open; the user opens and
+ * closes the others. Null while `shown` is false, or when the file's tags
+ * cannot be ordered: open pages are rebuilt on every page change.
  */
 export function useReadingOrder(
   store: EditorStore,
@@ -48,56 +73,167 @@ export function useReadingOrder(
   shown: boolean,
 ): ReadingOrderControl | null {
   const viewerPage = useViewerPage();
-  const pageIndex = current?.pageIndex ?? viewerPage;
-  const page = state.pages[pageIndex];
-  const doc = store.document;
+  const currentPage = current?.pageIndex ?? viewerPage;
+  const doc =
+    shown && store.document?.canSetReadingOrder() ? store.document : null;
+  const [toggled, setToggled] = useState<ReadonlyMap<number, boolean>>(
+    () => new Map(),
+  );
+  const isOpen = useCallback(
+    (pageIndex: number) => toggled.get(pageIndex) ?? pageIndex === currentPage,
+    [toggled, currentPage],
+  );
 
-  const order = useMemo(() => {
-    if (!shown || !doc || !page) return null;
-    const units = doc.readingOrder(pageIndex);
-    if (!units) return null;
-    const layout = doc.layoutReadingOrder(pageIndex) ?? [];
-    const keys = units.map((unit) => unit.key);
-    return {
-      rows: readingOrderRows(units, page),
-      canOrderByLayout: layout.some((key, i) => key !== keys[i]),
-      layout,
-    };
-    // page is new whenever the page is read or edited.
-  }, [shown, doc, page, pageIndex]);
+  const orders = useMemo(() => {
+    const byPage = new Map<number, PageOrder>();
+    if (!doc) return byPage;
+    for (const page of state.pages) {
+      if (!isOpen(page.pageIndex) || !doc.pageRead(page.pageIndex)) continue;
+      byPage.set(page.pageIndex, pageOrder(doc, page));
+    }
+    return byPage;
+    // state.pages is new whenever a page is read or edited.
+  }, [doc, state.pages, isOpen]);
+
+  useEffect(() => {
+    if (!doc) return;
+    for (const { pageIndex } of state.pages) {
+      if (isOpen(pageIndex) && !doc.pageRead(pageIndex)) {
+        ensurePageRead(store, pageIndex);
+      }
+    }
+  }, [doc, store, state.pages, isOpen]);
+
+  const toggle = useCallback(
+    (pageIndex: number) =>
+      setToggled((previous) =>
+        new Map(previous).set(pageIndex, !isOpen(pageIndex)),
+      ),
+    [isOpen],
+  );
 
   const move = useCallback(
-    (from: number, to: number) => {
+    (pageIndex: number, from: number, to: number) => {
+      const order = orders.get(pageIndex);
       if (!order || from === to) return;
       const keys = order.rows.map((row) => row.key);
       const [moved] = keys.splice(from, 1);
       keys.splice(to, 0, moved);
       store.dispatch(new SetReadingOrderCommand(pageIndex, keys));
     },
-    [order, pageIndex, store],
+    [orders, store],
   );
 
-  const orderByLayout = useCallback(() => {
-    if (order?.canOrderByLayout) {
-      store.dispatch(new SetReadingOrderCommand(pageIndex, order.layout));
-    }
-  }, [order, pageIndex, store]);
+  const orderByLayout = useCallback(
+    (pageIndex: number) => {
+      const order = orders.get(pageIndex);
+      if (order && !inOrder(order)) {
+        store.dispatch(new SetReadingOrderCommand(pageIndex, order.layout));
+      }
+    },
+    [orders, store],
+  );
+
+  const orderAllByLayout = useCallback(
+    () => void orderAllPagesByLayout(store),
+    [store],
+  );
 
   const select = useCallback(
-    (row: ReadingOrderRow) => selectUnit(store, pageIndex, row),
-    [store, pageIndex],
+    (pageIndex: number, row: ReadingOrderRow) => {
+      // The page open now stays open, so the row clicked does not move away
+      // from under the pointer as the selection opens its own page.
+      if (pageIndex !== currentPage) {
+        setToggled((previous) => new Map(previous).set(currentPage, true));
+      }
+      selectUnit(store, pageIndex, row);
+    },
+    [store, currentPage],
   );
 
-  if (!order) return null;
+  if (!doc) return null;
   return {
-    pageIndex,
-    rows: order.rows,
-    selectedKey: selectedRow(order.rows, page, current)?.key ?? null,
-    canOrderByLayout: order.canOrderByLayout,
+    pages: state.pages.map(({ pageIndex }) => {
+      const order = orders.get(pageIndex);
+      return {
+        pageIndex,
+        open: isOpen(pageIndex),
+        rows: order?.rows ?? null,
+        canOrderByLayout: !!order && !inOrder(order),
+      };
+    }),
+    selectedKey: selectedKey(orders, state.pages, current),
+    toggle,
     move,
     orderByLayout,
+    orderAllByLayout,
     select,
   };
+}
+
+function pageOrder(doc: EditorDocument, page: PageSnapshot): PageOrder {
+  return {
+    rows: readingOrderRows(doc.readingOrder(page.pageIndex) ?? [], page),
+    layout: doc.layoutReadingOrder(page.pageIndex) ?? [],
+  };
+}
+
+function inOrder({ rows, layout }: PageOrder): boolean {
+  return layout.every((key, i) => key === rows[i]?.key);
+}
+
+/**
+ * Read every page behind the loading overlay, a slice at a time so its
+ * progress paints, and give each the order its layout reads in, as one undo
+ * step. Every page ordered is put back when one fails.
+ */
+export async function orderAllPagesByLayout(store: EditorStore): Promise<void> {
+  const doc = store.document;
+  if (!doc || store.getState().loading) return;
+  const pageIndices = store.getState().pages.map((p) => p.pageIndex);
+  const stage = i18n.t(
+    "pdfTextEditor.review.readingOrder.ordering",
+    "Ordering pages",
+  );
+  const applied: SetReadingOrderCommand[] = [];
+  store.setLoading(true);
+  try {
+    const slices = slicer(() => store.document === doc);
+    for (const [done, pageIndex] of pageIndices.entries()) {
+      const total = pageIndices.length;
+      if (
+        !(await slices(() =>
+          store.setProgress({ stage, current: done, total }),
+        ))
+      ) {
+        return;
+      }
+      const page = doc.page(pageIndex);
+      if (!page.loaded) {
+        PdfiumTextReader.populate(doc, page, store.groupingMode);
+      }
+      const keys = doc.readingOrder(pageIndex)?.map((unit) => unit.key);
+      const layout = doc.layoutReadingOrder(pageIndex);
+      if (!keys || !layout || layout.every((key, i) => key === keys[i])) {
+        continue;
+      }
+      const command = new SetReadingOrderCommand(pageIndex, layout);
+      command.apply(doc);
+      applied.push(command);
+    }
+    publishAllPages(store);
+    if (applied.length > 0) {
+      store.recordApplied(
+        applied.length === 1 ? applied[0] : new CompositeCommand(applied),
+      );
+    }
+  } catch (err) {
+    for (const command of applied.reverse()) command.revert(doc);
+    publishAllPages(store);
+    store.setError(err instanceof Error ? err.message : String(err));
+  } finally {
+    if (store.document === doc) store.setLoading(false);
+  }
 }
 
 /** Each unit with its text and what on the page shows it first. */
@@ -137,18 +273,20 @@ export function readingOrderRows(
   }));
 }
 
-function selectedRow(
-  rows: readonly ReadingOrderRow[],
-  page: PageSnapshot,
+function selectedKey(
+  orders: ReadonlyMap<number, PageOrder>,
+  pages: readonly PageSnapshot[],
   current: ReviewItem | null,
-): ReadingOrderRow | null {
-  if (!current || current.pageIndex !== page.pageIndex) return null;
+): string | null {
+  const page = current && pages[current.pageIndex];
+  const rows = current && orders.get(current.pageIndex)?.rows;
+  if (!page || !rows) return null;
   const mcid =
     page.runs.find((run) => run.id === current.id)?.mcid ??
     page.images.find((image) => image.id === current.id)?.mcid ??
     page.shapes.find((shape) => shape.id === current.id)?.mcid;
   if (mcid === undefined) return null;
-  return rows.find((row) => row.mcids.includes(mcid)) ?? null;
+  return rows.find((row) => row.mcids.includes(mcid))?.key ?? null;
 }
 
 function selectUnit(

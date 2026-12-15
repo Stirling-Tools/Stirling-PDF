@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ReviewSummary,
@@ -17,7 +17,7 @@ function renderSummary(props: Partial<ReviewSummaryProps> = {}) {
         untaggedPages={0}
         headingOutline={null}
         onSelectHeading={vi.fn()}
-        readingOrder={null}
+        onOpenReadingOrder={null}
         {...props}
       />
     </MantineProvider>,
@@ -111,5 +111,17 @@ describe("ReviewSummary", () => {
       headingOutline: { entries: [], mixesNumbering: false },
     });
     expect(screen.getByTestId("pdf-editor-heading-outline")).toBeVisible();
+  });
+
+  it("opens the reading order from its row, when the file's tags can be ordered", () => {
+    const onOpenReadingOrder = vi.fn();
+    renderSummary({ onOpenReadingOrder });
+    fireEvent.click(screen.getByTestId("pdf-editor-reading-order-open"));
+    expect(onOpenReadingOrder).toHaveBeenCalled();
+  });
+
+  it("offers no reading order when the file's tags cannot be ordered", () => {
+    renderSummary();
+    expect(screen.queryByTestId("pdf-editor-reading-order-open")).toBeNull();
   });
 });

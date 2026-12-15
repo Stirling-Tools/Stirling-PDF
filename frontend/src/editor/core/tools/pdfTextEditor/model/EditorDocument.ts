@@ -1347,12 +1347,22 @@ export class EditorDocument {
    */
   readingOrder(pageIndex: number): ReadingUnit[] | null {
     const page = this.pageCache.get(pageIndex);
-    if (!page || !this.fileReadingOrder) return null;
+    if (!page?.loaded || !this.fileReadingOrder) return null;
     const structure = this.structure(pageIndex);
     if (structure.readOnly) return null;
     const units = this.treeReadingOrder(pageIndex, page, structure);
     const keys = this.readingOrders.get(pageIndex);
     return keys ? inSessionOrder(units, keys) : units;
+  }
+
+  /** False when only PDFium's view of the tags is available, so no page's reading order can be read or set. */
+  canSetReadingOrder(): boolean {
+    return this.fileReadingOrder !== null;
+  }
+
+  /** Whether the page's content has been read (see readingOrder). */
+  pageRead(pageIndex: number): boolean {
+    return this.pageCache.get(pageIndex)?.loaded ?? false;
   }
 
   /**

@@ -8335,7 +8335,8 @@ asList_other = "List ({{count}} items)"
 cannotEdit = "This list's tags can't be changed."
 
 [pdfTextEditor.review.readingOrder]
-byLayout = "Order by layout"
+actions = "Reading order actions"
+allByLayout = "Order all pages by layout"
 earlier = "Read {{label}} earlier"
 graphic = "Graphic"
 image = "Image"
@@ -8343,7 +8344,9 @@ later = "Read {{label}} later"
 moved = "Moved to {{position}} of {{count}}"
 none = "Nothing on this page is tagged yet"
 noText = "No text"
+ordering = "Ordering pages"
 page = "Page {{page}}"
+pageByLayout = "Order page {{page}} by layout"
 title = "Reading order"
 
 [pdfTextEditor.review.summary]

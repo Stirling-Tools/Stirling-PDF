@@ -5,7 +5,7 @@ import {
   readingOrderRows,
   type UnitTarget,
 } from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
-import { useReviewing } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { useReviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { useReviewPanelSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
 import type { PageRect, PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import { visibleImageBounds } from "@editor/tools/pdfTextEditor/util/imageClip";
@@ -20,8 +20,8 @@ interface Props {
 
 /**
  * Numbers the page's reading order at the top-left corner of what first shows
- * each unit, while the review panel that lists the order is open. The caller's
- * box must be positioned.
+ * each unit, while the review panel shows the order. The caller's box must be
+ * positioned.
  */
 export function ReadingOrderBadges({
   document,
@@ -29,18 +29,18 @@ export function ReadingOrderBadges({
   transform,
   scale,
 }: Props) {
-  const reviewing = useReviewing();
-  const listed = useReviewPanelSlot() !== null;
+  const { reviewing, editingReadingOrder } = useReviewMode();
+  const slot = useReviewPanelSlot();
+  const listed = reviewing && editingReadingOrder && slot !== null;
   const badges = useMemo(() => {
-    const units =
-      reviewing && listed ? document.readingOrder(page.pageIndex) : null;
+    const units = listed ? document.readingOrder(page.pageIndex) : null;
     return readingOrderRows(units ?? [], page).flatMap(
       ({ key, target }, index) => {
         const rect = target && targetBounds(page, target);
         return rect ? [{ key, position: index + 1, rect }] : [];
       },
     );
-  }, [document, page, reviewing, listed]);
+  }, [document, page, listed]);
 
   return badges.map(({ key, position, rect }) => {
     const { x, y } = topLeft(rect, transform);
