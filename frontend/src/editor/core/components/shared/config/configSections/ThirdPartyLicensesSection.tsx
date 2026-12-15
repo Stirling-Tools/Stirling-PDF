@@ -168,6 +168,11 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
     );
   }, [query, sortedDependencies]);
 
+  const hasLicenseText = useMemo(
+    () => sortedDependencies.some((dependency) => dependency.moduleLicenseText),
+    [sortedDependencies],
+  );
+
   const columns = useMemo<DataTableColumn<DependencyRow>[]>(
     () => [
       column.text({
@@ -219,20 +224,27 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
           return linksList;
         },
       }),
-      column.actions({
-        key: "licenseText",
-        get: (d) =>
-          d.moduleLicenseText
-            ? [
-                {
-                  label: t("settings.licenses.viewLicense", "View license"),
-                  onClick: () => setSelected(d),
-                },
-              ]
-            : [],
-      }),
+      ...(hasLicenseText
+        ? [
+            column.actions<DependencyRow>({
+              key: "licenseText",
+              get: (d) =>
+                d.moduleLicenseText
+                  ? [
+                      {
+                        label: t(
+                          "settings.licenses.viewLicense",
+                          "View license",
+                        ),
+                        onClick: () => setSelected(d),
+                      },
+                    ]
+                  : [],
+            }),
+          ]
+        : []),
     ],
-    [t, setSelected],
+    [t, setSelected, hasLicenseText],
   );
 
   const emptyLabel =
