@@ -1,27 +1,37 @@
 import { render } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { StirlingFile } from "@editor/types/fileContext";
 
 const virtualRows = vi.hoisted(() => vi.fn());
-const virtualState = vi.hoisted(() => ({ padTop: 0 }));
-const stubs = vi.hoisted(() => [
-  { id: "a", name: "a.pdf" } as unknown as StirlingFile,
-  { id: "b", name: "b.pdf" } as unknown as StirlingFile,
-]);
+const virtualState = vi.hoisted(() => ({
+  range: { start: 0, end: 3 },
+  padTop: 0,
+  padBottom: 0,
+  columns: 1,
+  active: true,
+}));
+const stubs = vi.hoisted(() => ({
+  items: [
+    { id: "a", name: "a.pdf" },
+    { id: "b", name: "b.pdf" },
+  ],
+}));
 
 vi.mock("@editor/components/filesPage/useVirtualFileRows", () => ({
   useVirtualFileRows: (...args: unknown[]) => {
     virtualRows(...args);
     return {
-      range: { start: 0, end: 3 },
+      range: virtualState.range,
       padTop: virtualState.padTop,
-      padBottom: 0,
-      columns: 1,
-      active: false,
+      padBottom: virtualState.padBottom,
+      columns: virtualState.columns,
+      active: virtualState.active,
       setContainer: () => {},
+      measureElement: () => {},
     };
   },
+  rowHeightPx: (isGrid: boolean) => (isGrid ? 224 : 48),
 }));
 
 vi.mock("@editor/contexts/FileContext", () => {
@@ -31,7 +41,7 @@ vi.mock("@editor/contexts/FileContext", () => {
     ui: { isProcessing: false },
   };
   const selectors = {
-    getStirlingFileStubs: () => stubs,
+    getStirlingFileStubs: () => stubs.items as unknown as StirlingFile[],
     getFile: () => null,
   };
   return {
@@ -63,7 +73,7 @@ vi.mock("@editor/hooks/usePolicyFileBadges", () => ({
   usePolicyFileBadges: () => new Map(),
 }));
 vi.mock("@editor/components/fileEditor/FileEditorThumbnail", () => ({
-  default: () => null,
+  default: () => <div data-testid="file-thumbnail" />,
 }));
 vi.mock("@editor/components/fileEditor/AddFileCard", () => ({
   default: () => null,
@@ -86,31 +96,89 @@ vi.mock("@editor/hooks/useSaveStoredFile", () => ({
 
 import FileEditor from "@editor/components/fileEditor/FileEditor";
 
-it("virtualises the grid with the thumbnail card's own row pitch", () => {
+const renderEditor = () =>
   render(
     <MantineProvider>
       <FileEditor />
     </MantineProvider>,
   );
 
-  // 422px card (FileEditorThumbnail.module.css) + the grid's 24px row gap.
-  // The shared grid estimate would under-count rows for a scrolled viewport.
-  expect(virtualRows).toHaveBeenCalledWith(3, 446, true);
+beforeEach(() => {
+  virtualRows.mockClear();
+  virtualState.range = { start: 0, end: 3 };
+  virtualState.padTop = 0;
+  virtualState.padBottom = 0;
+  virtualState.columns = 1;
+  virtualState.active = true;
+  stubs.items = [
+    { id: "a", name: "a.pdf" },
+    { id: "b", name: "b.pdf" },
+  ];
 });
 
-it("subtracts the grid's own row gap from the top spacer", () => {
-  virtualState.padTop = 446;
-  const { container } = render(
-    <MantineProvider>
-      <FileEditor />
-    </MantineProvider>,
-  );
-  virtualState.padTop = 0;
+it("measures rendered row height and reads the grid gap from computed styles", () => {
+  const rectSpy = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({
+      width: 260,
+      height: 400,
+      top: 0,
+      left: 0,
+      right: 260,
+      bottom: 400,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+  try {
+    renderEditor();
 
-  // One row above: 446px pitch, minus the 24px gap the grid adds after the
-  // spacer, keeps the first rendered row on its virtual offset.
-  const spacer = container.querySelector(
+    expect(virtualRows).toHaveBeenLastCalledWith(3, 400, true, { gap: 24 });
+  } finally {
+    rectSpy.mockRestore();
+  }
+});
+
+it("subtracts the measured grid gap from both spacers", () => {
+  virtualState.range = { start: 0, end: 2 };
+  virtualState.padTop = 400;
+  virtualState.padBottom = 300;
+
+  const { container } = renderEditor();
+
+  const spacers = container.querySelectorAll(
     '[aria-hidden="true"][class*="virtualPad"]',
   );
-  expect(spacer?.getAttribute("style")).toContain("height: 422px");
+  expect(spacers).toHaveLength(2);
+  expect(spacers[0]?.getAttribute("style")).toContain("height: 376px");
+  expect(spacers[1]?.getAttribute("style")).toContain("height: 276px");
+});
+
+it("caps the inactive grid by viewport rows and column count", () => {
+  stubs.items = Array.from({ length: 20 }, (_, index) => ({
+    id: `file-${index}`,
+    name: `file-${index}.pdf`,
+  }));
+  virtualState.range = { start: 0, end: 21 };
+  virtualState.columns = 2;
+  virtualState.active = false;
+  const originalHeight = window.innerHeight;
+  Object.defineProperty(window, "innerHeight", {
+    configurable: true,
+    value: 1000,
+  });
+  try {
+    const { container } = renderEditor();
+
+    // 1000px viewport / 224px estimate = 5 rows x 2 columns = 10 items,
+    // of which the first is the AddFileCard.
+    expect(
+      container.querySelectorAll('[data-testid="file-thumbnail"]').length,
+    ).toBe(9);
+  } finally {
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: originalHeight,
+    });
+  }
 });

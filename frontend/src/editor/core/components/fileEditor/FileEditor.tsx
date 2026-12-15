@@ -1,4 +1,11 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { Center, Box, LoadingOverlay } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,49 +21,32 @@ import { detectFileExtension } from "@editor/utils/fileUtils";
 import FileEditorThumbnail from "@editor/components/fileEditor/FileEditorThumbnail";
 import AddFileCard from "@editor/components/fileEditor/AddFileCard";
 import FilePickerModal from "@editor/components/shared/FilePickerModal";
-import { reorderFileIds } from "@editor/components/fileEditor/reorderFileIds";
 import { FileId, StirlingFile } from "@editor/types/fileContext";
 import { alert } from "@editor/components/toast";
 import { downloadFileWithPolicy as downloadFile } from "@editor/services/exportWithPolicy";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
-import { useVirtualFileRows } from "@editor/components/filesPage/useVirtualFileRows";
 import { useSaveStoredFile } from "@editor/hooks/useSaveStoredFile";
 import type { FileItemPolicyRef } from "@editor/components/shared/PolicyBadges";
+import {
+  rowHeightPx,
+  useVirtualFileRows,
+} from "@editor/components/filesPage/useVirtualFileRows";
 import styles from "@editor/components/fileEditor/FileEditor.module.css";
 
 const EMPTY_POLICIES: FileItemPolicyRef[] = [];
-const DEFAULT_SUPPORTED_EXTENSIONS = ["pdf"];
 
-/**
- * Row pitch of the file-editor grid, matching the thumbnail card in
- * FileEditorThumbnail.module.css: 10px top padding + 26px toolchain bar +
- * 310px thumb wrap + 76px bottom padding, plus the grid's 24px row gap. The
- * shared grid estimate is a third of this, which leaves the virtualizer
- * rendering too few rows for a scrolled-in viewport.
- */
-const FILE_EDITOR_ROW_PITCH = 446;
-
-/**
- * The grid's rowGap in px (1.5rem). The pitch above already counts the gap
- * between card rows, so the top spacer must subtract the gap the grid adds
- * after it; otherwise the first rendered row sits a gap below its virtual
- * offset.
- */
-const FILE_EDITOR_GRID_GAP = 24;
-
-function normalizeMaxFiles(
-  toolMode: boolean,
-  rawMax: number | null | undefined,
-): number {
-  if (!toolMode || rawMax == null || rawMax < 0) return Infinity;
-  if (!Number.isFinite(rawMax)) return Infinity;
-  return Math.floor(rawMax);
-}
-
-function limitSelection(ids: FileId[], maxFiles: number): FileId[] {
-  if (!Number.isFinite(maxFiles) || ids.length <= maxFiles) return ids;
-  return maxFiles === 0 ? [] : ids.slice(-maxFiles);
+function readGridGap(grid: HTMLElement): number {
+  const value = getComputedStyle(grid).rowGap;
+  const numeric = Number.parseFloat(value);
+  if (!Number.isFinite(numeric)) return 0;
+  if (value.trim().endsWith("rem")) {
+    const rootFontSize =
+      Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
+      16;
+    return numeric * rootFontSize;
+  }
+  return numeric;
 }
 
 interface FileEditorProps {
@@ -68,7 +58,7 @@ interface FileEditorProps {
 
 const FileEditor = ({
   toolMode = false,
-  supportedExtensions = DEFAULT_SUPPORTED_EXTENSIONS,
+  supportedExtensions = ["pdf"],
 }: FileEditorProps) => {
   const { t } = useTranslation();
   const policyFileBadges = usePolicyFileBadges();
@@ -89,18 +79,14 @@ const FileEditor = ({
 
   const activeStirlingFileStubs = useMemo(
     () => selectors.getStirlingFileStubs(),
-    [selectors, state.files.byId, state.files.ids],
+    [state.files.byId, state.files.ids],
   );
 
-  // Keep latest state available for async and reorder callbacks without invalidating memos.
+  // Stable callbacks read current stubs and selection without invalidating memoized thumbnails.
   const stubsRef = useRef(activeStirlingFileStubs);
+  stubsRef.current = activeStirlingFileStubs;
   const selectedFileIdsRef = useRef(selectedFileIds);
-  useEffect(() => {
-    stubsRef.current = activeStirlingFileStubs;
-  }, [activeStirlingFileStubs]);
-  useEffect(() => {
-    selectedFileIdsRef.current = selectedFileIds;
-  }, [selectedFileIds]);
+  selectedFileIdsRef.current = selectedFileIds;
 
   const { actions: navActions } = useNavigationActions();
 
@@ -136,26 +122,23 @@ const FileEditor = ({
 
   const { selectedTool } = useToolWorkflow();
 
-  const maxAllowed = useMemo<number>(
-    () => normalizeMaxFiles(toolMode, selectedTool?.maxFiles),
-    [selectedTool?.maxFiles, toolMode],
-  );
+  const maxAllowed = useMemo<number>(() => {
+    const rawMax = selectedTool?.maxFiles;
+    return !toolMode || rawMax == null || rawMax < 0 ? Infinity : rawMax;
+  }, [selectedTool?.maxFiles, toolMode]);
 
   const [showFilePickerModal, setShowFilePickerModal] = useState(false);
 
   const handleFileUpload = useCallback(
     async (uploadedFiles: File[]) => {
       try {
-        if (uploadedFiles.length > 0) {
-          await addFiles(uploadedFiles, { selectFiles: true });
-          if (Number.isFinite(maxAllowed)) {
-            const nowSelectedIds = selectors
-              .getSelectedStirlingFileStubs()
-              .map((r) => r.id);
-            const limited = limitSelection(nowSelectedIds, maxAllowed);
-            if (limited.length !== nowSelectedIds.length) {
-              setSelectedFiles(limited);
-            }
+        await addFiles(uploadedFiles, { selectFiles: true });
+        if (Number.isFinite(maxAllowed)) {
+          const nowSelectedIds = selectors
+            .getSelectedStirlingFileStubs()
+            .map((r) => r.id);
+          if (nowSelectedIds.length > maxAllowed) {
+            setSelectedFiles(nowSelectedIds.slice(-maxAllowed));
           }
         }
         showStatus(
@@ -187,44 +170,64 @@ const FileEditor = ({
   );
 
   useEffect(() => {
-    if (Number.isFinite(maxAllowed)) {
-      const limited = limitSelection(selectedFileIds, maxAllowed);
-      if (limited.length !== selectedFileIds.length) {
-        setSelectedFiles(limited);
-      }
+    if (Number.isFinite(maxAllowed) && selectedFileIds.length > maxAllowed) {
+      setSelectedFiles(selectedFileIds.slice(-maxAllowed));
     }
   }, [maxAllowed, selectedFileIds, setSelectedFiles]);
 
   const handleReorderFiles = useCallback(
-    (sourceFileId: FileId, targetFileId: FileId) => {
+    (sourceFileId: FileId, targetFileId: FileId, selectedFileIds: FileId[]) => {
       const currentIds = stubsRef.current.map((r) => r.id);
-      const nextOrder = reorderFileIds(currentIds, sourceFileId, targetFileId);
 
-      if (nextOrder === currentIds) {
+      const sourceIndex = currentIds.findIndex((id) => id === sourceFileId);
+      const targetIndex = currentIds.findIndex((id) => id === targetFileId);
+
+      if (sourceIndex === -1 || targetIndex === -1) {
+        console.warn("Could not find source or target file for reordering");
         return;
       }
 
-      reorderFiles(nextOrder);
+      const filesToMove =
+        selectedFileIds.length > 1
+          ? selectedFileIds.filter((id) => currentIds.includes(id))
+          : [sourceFileId];
 
+      const newOrder = [...currentIds];
+
+      // Remove files to move from their current positions (in reverse order to maintain indices)
+      const sourceIndices = filesToMove
+        .map((id) => newOrder.findIndex((nId) => nId === id))
+        .sort((a, b) => b - a); // Sort descending
+
+      sourceIndices.forEach((index) => {
+        newOrder.splice(index, 1);
+      });
+
+      let insertIndex = newOrder.findIndex((id) => id === targetFileId);
+      if (insertIndex !== -1) {
+        const isMovingForward = sourceIndex < targetIndex;
+        if (isMovingForward) {
+          insertIndex += 1;
+        }
+      } else {
+        insertIndex = newOrder.length;
+      }
+
+      newOrder.splice(insertIndex, 0, ...filesToMove);
+
+      // View transitions can crash WebKitGTK when accelerated compositing is unavailable.
+      reorderFiles(newOrder);
+
+      const moveCount = filesToMove.length;
       showStatus(
         t("fileEditor.filesReordered", {
-          count: 2,
+          count: moveCount,
           defaultValue_one: "File reordered",
           defaultValue_other: "{{count}} files reordered",
         }),
       );
     },
     [reorderFiles, showStatus, t],
-  );
-
-  const handleSaveFile = useCallback(
-    async (fileId: FileId) => {
-      const record = stubsRef.current.find((r) => r.id === fileId);
-      if (!record) return false;
-      const file = selectors.getFile(fileId) ?? undefined;
-      return (await saver.saveStoredFile(record, file)) === "saved";
-    },
-    [saver, selectors],
   );
 
   const handleCloseFile = useCallback(
@@ -245,40 +248,33 @@ const FileEditor = ({
     async (fileId: FileId) => {
       const record = stubsRef.current.find((r) => r.id === fileId);
       const file = record ? selectors.getFile(record.id) : null;
-      console.log("[FileEditor] handleDownloadFile called:", {
+      if (!record || !file) return;
+      // Beside a save to another home this is a one-off copy, not a new disk link.
+      const linksToDisk = !saver.targetFor(record);
+      const result = await downloadFile({
+        data: file,
+        filename: record.name,
+        localPath: linksToDisk ? record.localFilePath : undefined,
         fileId,
-        hasRecord: !!record,
-        hasFile: !!file,
-        localFilePath: record?.localFilePath,
-        isDirty: record?.isDirty,
       });
-      if (record && file) {
-        const result = await downloadFile({
-          data: file,
-          filename: file.name,
-          localPath: record.localFilePath,
-          fileId,
+      if (linksToDisk && result.savedPath) {
+        fileActions.updateStirlingFileStub(fileId, {
+          localFilePath: record.localFilePath ?? result.savedPath,
+          isDirty: false,
         });
-        console.log("[FileEditor] Download complete, checking dirty state:", {
-          localFilePath: record.localFilePath,
-          isDirty: record.isDirty,
-          savedPath: result.savedPath,
-        });
-        if (result.savedPath) {
-          console.log("[FileEditor] Marking file as clean:", fileId);
-          fileActions.updateStirlingFileStub(fileId, {
-            localFilePath: record.localFilePath ?? result.savedPath,
-            isDirty: false,
-          });
-        } else {
-          console.log("[FileEditor] Skipping clean mark:", {
-            savedPath: result.savedPath,
-            isDirty: record.isDirty,
-          });
-        }
       }
     },
-    [selectors, fileActions],
+    [selectors, fileActions, saver],
+  );
+
+  const handleSaveFile = useCallback(
+    async (fileId: FileId) => {
+      const record = stubsRef.current.find((r) => r.id === fileId);
+      if (!record) return false;
+      const file = selectors.getFile(fileId) ?? undefined;
+      return (await saver.saveStoredFile(record, file)) === "saved";
+    },
+    [saver, selectors],
   );
 
   const handleUnzipFile = useCallback(
@@ -293,7 +289,9 @@ const FileEditor = ({
           );
 
           if (result.success && result.extractedStubs.length > 0) {
-            await fileActions.addStirlingFileStubs(result.extractedStubs);
+            await fileActions.addStirlingFileStubs(result.extractedStubs, {
+              selectFiles: true,
+            });
 
             removeFiles([fileId], false);
 
@@ -378,23 +376,83 @@ const FileEditor = ({
     [showStatus, showError, t],
   );
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [rowHeight, setRowHeight] = useState(() => rowHeightPx(true));
+  const [gridGap, setGridGap] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const update = () => setViewportHeight(el.clientHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const totalItems =
-    activeStirlingFileStubs.length > 0 ? activeStirlingFileStubs.length + 1 : 0;
+    activeStirlingFileStubs.length > 0
+      ? activeStirlingFileStubs.length + 1
+      : 0;
 
   const {
     range,
     padTop,
     padBottom,
+    columns,
     active: isVirtualActive,
     setContainer,
-  } = useVirtualFileRows(totalItems, FILE_EDITOR_ROW_PITCH, true);
+    measureElement,
+  } = useVirtualFileRows(totalItems, rowHeight, true, { gap: gridGap });
 
-  // Before virtualization activates (before scroll container attaches and measures),
-  // avoid mounting the entire dataset on frame 0. Once active, always render the exact virtual range.
-  const effectiveEnd = !isVirtualActive && totalItems > 13 ? 13 : range.end;
+  const setGridContainer = useCallback(
+    (el: HTMLDivElement | null) => {
+      gridRef.current = el;
+      setContainer(el);
+    },
+    [setContainer],
+  );
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const gap = readGridGap(grid);
+    setGridGap((prev) => (prev === gap ? prev : gap));
+
+    const card = grid.querySelector<HTMLElement>(
+      '[data-testid="file-thumbnail"]',
+    );
+    if (!card) return;
+    const measure = () => {
+      const height = Math.round(card.getBoundingClientRect().height);
+      if (height > 0) {
+        setRowHeight((prev) => (prev === height ? prev : height));
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [range.start, range.end, totalItems]);
+
+  const fallbackViewportHeight =
+    viewportHeight ||
+    (typeof window !== "undefined" ? window.innerHeight : 0) ||
+    rowHeight;
+  const initialItemCap =
+    Math.max(1, Math.ceil(fallbackViewportHeight / rowHeight)) *
+    Math.max(1, columns);
+  const effectiveEnd = isVirtualActive
+    ? range.end
+    : Math.min(range.end, initialItemCap);
+  const startRow = Math.floor(range.start / Math.max(1, columns));
+  const endRow = Math.ceil(effectiveEnd / Math.max(1, columns));
 
   return (
     <Box
+      ref={scrollContainerRef}
       className="file-editor-content"
       pos="relative"
       style={{ overflow: "auto", height: "100%", width: "100%" }}
@@ -410,7 +468,7 @@ const FileEditor = ({
           </Center>
         ) : (
           <div
-            ref={setContainer}
+            ref={setGridContainer}
             data-file-count={activeStirlingFileStubs.length}
             style={{
               display: "grid",
@@ -420,55 +478,79 @@ const FileEditor = ({
               pointerEvents: "auto",
             }}
           >
-            {padTop > 0 && (
+            {padTop > gridGap && (
               <div
                 aria-hidden="true"
                 className={styles.virtualPad}
-                style={{ height: Math.max(0, padTop - FILE_EDITOR_GRID_GAP) }}
+                style={{ height: padTop - gridGap }}
               />
             )}
 
-            {/* Index 0 is AddFileCard when range covers it */}
-            {range.start === 0 && (
-              <AddFileCard
-                key="add-file-card"
-                onFilesSelected={(files) => void handleFileUpload(files)}
-              />
-            )}
+            {Array.from({ length: endRow - startRow }, (_, rowOffset) => {
+              const rowIndex = startRow + rowOffset;
+              const rowStart = rowIndex * columns;
+              const rowEnd = Math.min(
+                rowStart + columns,
+                activeStirlingFileStubs.length + 1,
+              );
+              return (
+                <div
+                  key={rowIndex}
+                  data-index={rowIndex}
+                  ref={measureElement}
+                  style={{
+                    gridColumn: "1 / -1",
+                    display: "grid",
+                    gridTemplateColumns:
+                      "repeat(auto-fill, minmax(276px, 1fr))",
+                  }}
+                >
+                  {Array.from({ length: rowEnd - rowStart }, (_, cellOffset) => {
+                    const itemIndex = rowStart + cellOffset;
+                    if (itemIndex === 0) {
+                      return (
+                        <AddFileCard
+                          key="add-file-card"
+                          onFilesSelected={(files) =>
+                            void handleFileUpload(files)
+                          }
+                        />
+                      );
+                    }
+                    const fileIndex = itemIndex - 1;
+                    const record = activeStirlingFileStubs[fileIndex];
+                    if (!record) return null;
+                    return (
+                      <FileEditorThumbnail
+                        key={record.id}
+                        file={record}
+                        index={fileIndex}
+                        totalFiles={activeStirlingFileStubs.length}
+                        onCloseFile={handleCloseFile}
+                        onViewFile={handleViewFile}
+                        onReorderFiles={handleReorderFiles}
+                        onDownloadFile={handleDownloadFile}
+                        onSaveFile={handleSaveFile}
+                        unsaved={saver.isUnsaved(record)}
+                        saveTarget={saver.targetFor(record)}
+                        onUnzipFile={handleUnzipFile}
+                        toolMode={toolMode}
+                        isSupported={isFileSupported(record.name)}
+                        policies={
+                          policyFileBadges.get(record.id) ?? EMPTY_POLICIES
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              );
+            })}
 
-            {activeStirlingFileStubs
-              .slice(
-                Math.max(0, range.start - 1),
-                Math.max(0, effectiveEnd - 1),
-              )
-              .map((record, sliceIdx) => {
-                const index = Math.max(0, range.start - 1) + sliceIdx;
-                return (
-                  <FileEditorThumbnail
-                    key={record.id}
-                    file={record}
-                    index={index}
-                    totalFiles={activeStirlingFileStubs.length}
-                    onCloseFile={handleCloseFile}
-                    onViewFile={handleViewFile}
-                    onReorderFiles={handleReorderFiles}
-                    onDownloadFile={handleDownloadFile}
-                    onSaveFile={handleSaveFile}
-                    unsaved={saver.isUnsaved(record)}
-                    saveTarget={saver.targetFor(record)}
-                    onUnzipFile={handleUnzipFile}
-                    toolMode={toolMode}
-                    isSupported={isFileSupported(record.name)}
-                    policies={policyFileBadges.get(record.id) ?? EMPTY_POLICIES}
-                  />
-                );
-              })}
-
-            {padBottom > 0 && (
+            {padBottom > gridGap && (
               <div
                 aria-hidden="true"
                 className={styles.virtualPad}
-                style={{ height: padBottom }}
+                style={{ height: padBottom - gridGap }}
               />
             )}
           </div>

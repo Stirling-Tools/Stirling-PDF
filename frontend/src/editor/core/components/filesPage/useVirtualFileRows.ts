@@ -36,6 +36,11 @@ function useScrollParent(el: HTMLElement | null): HTMLElement | null {
   return parent;
 }
 
+interface VirtualFileRowsOptions {
+  /** CSS gap between rows, passed to the virtualizer so measured rows line up with flow layout. */
+  gap?: number;
+}
+
 interface VirtualFileRows {
   /** The slice to render, or every index when virtualisation is standing down. */
   range: { start: number; end: number };
@@ -46,6 +51,8 @@ interface VirtualFileRows {
   /** True when the scrolling ancestor has been attached and virtual rows are active. */
   active: boolean;
   setContainer: (el: HTMLDivElement | null) => void;
+  /** Attach to a rendered row element carrying `data-index` to measure its real height. */
+  measureElement: (el: HTMLElement | null) => void;
 }
 
 /**
@@ -56,23 +63,27 @@ export function useVirtualFileRows(
   itemCount: number,
   rowHeightEstimate: number,
   isGrid: boolean,
+  options?: VirtualFileRowsOptions,
 ): VirtualFileRows {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const scrollParent = useScrollParent(container);
   const measuredColumns = useColumnCount(isGrid ? container : null);
   const columns = isGrid ? measuredColumns : 1;
   const rowCount = Math.ceil(itemCount / columns);
+  const gap = options?.gap ?? 0;
 
   const getScrollElement = useCallback(() => scrollParent, [scrollParent]);
-  const virtualizer = useVirtualizer({
+  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
     count: rowCount,
     getScrollElement,
     estimateSize: () => rowHeightEstimate,
     overscan: OVERSCAN,
+    gap,
   });
 
   const rows = virtualizer.getVirtualItems();
   const active = Boolean(scrollParent) && rows.length > 0;
+  const measureElement = virtualizer.measureElement;
 
   if (!active) {
     return {
@@ -82,6 +93,7 @@ export function useVirtualFileRows(
       columns,
       active: false,
       setContainer,
+      measureElement,
     };
   }
 
@@ -97,6 +109,7 @@ export function useVirtualFileRows(
     columns,
     active: true,
     setContainer,
+    measureElement,
   };
 }
 
