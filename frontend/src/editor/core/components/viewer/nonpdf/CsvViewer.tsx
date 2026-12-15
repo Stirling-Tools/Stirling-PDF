@@ -207,10 +207,10 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   const matchRows = useMemo(
     () =>
       findCsvMatches(
-        sortedRows.map((row) => row.original.cells),
+        sortedRows.map((row) => row.original.cells.slice(0, headers.length)),
         deferredQuery,
       ),
-    [sortedRows, deferredQuery],
+    [sortedRows, headers.length, deferredQuery],
   );
   const scrolledMatchRef = useRef("");
 

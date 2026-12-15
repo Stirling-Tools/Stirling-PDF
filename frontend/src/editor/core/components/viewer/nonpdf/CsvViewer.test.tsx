@@ -61,6 +61,22 @@ describe("CsvViewer", () => {
     expect(count).toHaveAttribute("data-active", "0");
   });
 
+  it("ignores cells beyond the displayed header columns when searching", async () => {
+    renderViewer(
+      <CsvViewer
+        file={csvFile("Name,City\nAlice,Paris,hidden-needle")}
+        isTsv={false}
+      />,
+    );
+
+    await flushFileRead();
+    const input = await screen.findByTestId("nonpdf-search-input");
+    fireEvent.change(input, { target: { value: "hidden-needle" } });
+
+    const count = await screen.findByTestId("nonpdf-search-count");
+    expect(count).toHaveAttribute("data-total", "0");
+  });
+
   it("focuses the in-file search on Ctrl+F", async () => {
     renderViewer(
       <CsvViewer file={csvFile("Name,City\nAlice,Paris")} isTsv={false} />,
