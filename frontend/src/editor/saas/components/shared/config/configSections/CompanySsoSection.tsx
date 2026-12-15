@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   Alert,
-  Checkbox,
   CopyButton,
   FileInput,
   Group,
@@ -18,7 +17,6 @@ import axios from "axios";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
-import { StatusBadge } from "@editor/ui/StatusBadge";
 import { startCompanySignIn } from "@editor/services/companySsoLogin";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { useTranslation } from "@editor/hooks/useTranslation";
@@ -200,7 +198,6 @@ export default function CompanySsoSection() {
   const replaceLabel = t("companySso.replaceXml", "Replace XML");
   const [settings, setSettings] = useState<CompanySsoSettings | null>(null);
   const [metadata, setMetadata] = useState<File | null>(null);
-  const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<{
     message: string;
@@ -239,10 +236,7 @@ export default function CompanySsoSection() {
     }
   }
   const saved = !!settings?.connectionId && !metadata;
-  const selectMetadata = (file: File | null) => {
-    setMetadata(file);
-    setAcknowledged(false);
-  };
+  const tested = saved && settings?.tested;
   const metadataError =
     metadata && metadata.size > 131072
       ? t(
@@ -344,7 +338,7 @@ export default function CompanySsoSection() {
                       )}
                       help={t(
                         "companySso.metadataHelp",
-                        "Upload your provider's metadata XML, up to 128 KB. It contains the issuer, sign-in URL and public signing certificate. Replacing the file requires a new test.",
+                        "Upload your provider's metadata XML (up to 128 KB). It contains the issuer, sign-in URL and public signing certificate. Replacement files must use the same issuer (Entity ID). Test again after saving.",
                       )}
                     />
                     {saved ? (
@@ -370,9 +364,7 @@ export default function CompanySsoSection() {
                           accept={xmlTypes}
                           disabled={busy}
                           onChange={(event) =>
-                            selectMetadata(
-                              event.currentTarget.files?.[0] ?? null,
-                            )
+                            setMetadata(event.currentTarget.files?.[0] ?? null)
                           }
                         />
                         <Button
@@ -405,7 +397,7 @@ export default function CompanySsoSection() {
                         accept={xmlTypes}
                         value={metadata}
                         disabled={busy}
-                        onChange={selectMetadata}
+                        onChange={setMetadata}
                         error={metadataError}
                       />
                     )}
@@ -428,7 +420,7 @@ export default function CompanySsoSection() {
                               metadataXml: await metadata.text(),
                             });
                             setSettings(null);
-                            selectMetadata(null);
+                            setMetadata(null);
                             await reload();
                           })
                         }
@@ -460,17 +452,19 @@ export default function CompanySsoSection() {
                             )}
                           </Title>
                           <ToolInfoTooltip
-                            label={t(
-                              "companySso.testIntro",
-                              "Sign in with your provider to connect your company identity to this Stirling account. Only the leader who passes the test can require SSO.",
-                            )}
+                            label={
+                              settings.accountLinked
+                                ? t(
+                                    "companySso.testAgainHelp",
+                                    "Use the same work account. Testing again won’t change which account is linked.",
+                                  )
+                                : t(
+                                    "companySso.testIntro",
+                                    "A successful test links your company sign-in to this Stirling account. You keep your role and can sign in as before until SSO is required. You can’t unlink the account in Settings.",
+                                  )
+                            }
                           />
                         </Group>
-                        {settings.tested && saved && (
-                          <StatusBadge tone="success">
-                            {t("companySso.testReady", "Test passed")}
-                          </StatusBadge>
-                        )}
                         <Button
                           style={{ marginInlineStart: "auto" }}
                           variant="secondary"
@@ -486,23 +480,35 @@ export default function CompanySsoSection() {
                             })
                           }
                         >
-                          {t("companySso.test", "Test connection")}
+                          {settings.accountLinked
+                            ? t("companySso.testAgain", "Test again")
+                            : t("companySso.test", "Test and link my account")}
                         </Button>
                       </Group>
-                      {settings.tested && saved && (
+                      {(settings.accountLinked || tested) && (
                         <Stack gap="xs">
                           {[
-                            t("companySso.testSignIn", "SAML sign-in verified"),
-                            t(
-                              "companySso.testIdentity",
-                              "Company identity received",
-                            ),
-                            settings.emailReceived &&
+                            settings.accountLinked &&
+                              t(
+                                "companySso.testIdentity",
+                                "Your Stirling account is linked to SSO",
+                              ),
+                            tested &&
+                              t(
+                                "companySso.testSignIn",
+                                "SAML sign-in verified",
+                              ),
+                            tested &&
+                              settings.emailReceived &&
                               t(
                                 "companySso.testEmail",
                                 "Email address received",
                               ),
-                            t("companySso.testLeader", "Team leader verified"),
+                            tested &&
+                              t(
+                                "companySso.testLeader",
+                                "Team leader verified",
+                              ),
                           ].map(
                             (check) =>
                               check && (
@@ -516,7 +522,7 @@ export default function CompanySsoSection() {
                                 </Group>
                               ),
                           )}
-                          {settings.emailReceived === false && (
+                          {tested && settings.emailReceived === false && (
                             <Alert role="alert">
                               {t(
                                 "companySso.testMissingEmail",
@@ -529,51 +535,38 @@ export default function CompanySsoSection() {
                     </Stack>
                   </Paper>
                   <Paper withBorder radius="md" p="md">
-                    <Stack gap="sm">
-                      <Title order={2} size="h5">
-                        {t(
-                          "companySso.enableStep",
-                          "3. Require SSO for the team",
-                        )}
-                      </Title>
-                      <Text size="sm" c="dimmed">
-                        {t(
-                          "companySso.enableImpact",
-                          "Members will be asked to use company SSO. Existing members must connect their account once. New users assigned to your SAML app join as Members while Enterprise access is active.",
-                        )}
-                      </Text>
-                      <Checkbox
-                        checked={acknowledged}
-                        disabled={setupDisabled || !settings.tested}
-                        onChange={(e) =>
-                          setAcknowledged(e.currentTarget.checked)
-                        }
-                        label={t(
-                          "companySso.enableAcknowledgement",
-                          "I have tested my own access and told members how to connect their accounts.",
-                        )}
-                      />
-                      <Group justify="flex-end">
-                        <Button
-                          disabled={
-                            setupDisabled || !settings.tested || !acknowledged
-                          }
-                          loading={busy}
-                          onClick={() =>
-                            void run(async () => {
-                              await companySsoRequest(
-                                "activate",
-                                await token(),
-                                {},
-                              );
-                              await reload();
-                            })
-                          }
-                        >
-                          {t("companySso.enable", "Require company SSO")}
-                        </Button>
+                    <Group gap="xs">
+                      <Group gap="xs" wrap="nowrap">
+                        <Title order={2} size="h5">
+                          {t("companySso.enableStep", "3. Team sign-in")}
+                        </Title>
+                        <ToolInfoTooltip
+                          label={t(
+                            "companySso.enableImpact",
+                            "Everyone on this team will need SSO to sign in. Existing members link their Stirling account the first time they use SSO.",
+                          )}
+                        />
                       </Group>
-                    </Stack>
+                      <Button
+                        style={{ marginInlineStart: "auto" }}
+                        disabled={
+                          setupDisabled || !tested || !settings.accountLinked
+                        }
+                        loading={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            await companySsoRequest(
+                              "activate",
+                              await token(),
+                              {},
+                            );
+                            await reload();
+                          })
+                        }
+                      >
+                        {t("companySso.enable", "Require SSO for this team")}
+                      </Button>
+                    </Group>
                   </Paper>
                 </>
               )}

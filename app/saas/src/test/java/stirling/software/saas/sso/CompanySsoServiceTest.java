@@ -121,6 +121,42 @@ class CompanySsoServiceTest {
     }
 
     @Test
+    void leaderLinkSurvivesMetadataChangesAndIsScopedToTheSignedInUser() {
+        when(store.team(7))
+                .thenReturn(
+                        Optional.of(
+                                new CompanySsoStore.Connection(
+                                        connectionId, 7, provider, false, 2, null)));
+        when(store.connectedUsers(7)).thenReturn(List.of(9L)).thenReturn(List.of(9L, 4L));
+        assertThat(service.settings(original()).accountLinked()).isFalse();
+        var linked = service.settings(original());
+        assertThat(linked.accountLinked()).isTrue();
+        assertThat(linked.tested()).isFalse();
+        assertThat(linked.active()).isFalse();
+    }
+
+    @Test
+    void retestingCannotReplaceTheLeadersLinkedIdentity() {
+        connection(false, 1);
+        attempt(4L, 1, now.plusSeconds(600));
+        when(store.userBinding(4))
+                .thenReturn(Optional.of(new CompanySsoStore.Binding(UUID.randomUUID(), 4, 7)));
+
+        assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
+                .hasMessageContaining("already has a company identity");
+        verify(store, never()).bind(any(), anyLong(), anyLong());
+        verify(store, never()).tested(any(), anyLong());
+    }
+
+    @Test
+    void evenALeaderCannotReplaceAnActiveConnection() {
+        assertThatThrownBy(() -> service.save(original(), "metadata"))
+                .hasMessageContaining("active SSO connection");
+        verify(admin, never()).save(any(), any());
+        verify(store, never()).save(any());
+    }
+
+    @Test
     void emailMatchRequiresOriginalAccountProof() {
         when(users.findByEmailIgnoreCase("company@example.com")).thenReturn(Optional.of(user));
         assertThatThrownBy(() -> service.complete(token, saml(provider), null))

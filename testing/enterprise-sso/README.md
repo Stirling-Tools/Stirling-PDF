@@ -53,10 +53,10 @@ task e2e:company-sso:test -- --headed
 
 `test` **saves and activates SSO on the configured test team**. Activation remains in place so you can explore the UI afterward. The suite:
 
-1. Opens Settings with the leader's ordinary Stirling session, uploads metadata, checks the saved issuer and **Replace XML** control, then selects **Test connection**.
+1. Opens Settings with the leader's ordinary Stirling session, uploads metadata, checks the saved issuer and **Replace XML** control, then selects **Test and link my account**.
 2. Follows the direct SAML redirect and checks that the leader returns to Settings with a successful test and SSO still optional.
 3. Checks the original local user ID, leadership, team and canonical Supabase billing UUID are preserved while the SAML auth UUID is separate.
-4. Checks the application loads the correct team, acknowledges and activates SSO, then verifies the ordinary password session receives `COMPANY_SSO_REQUIRED`.
+4. Checks the application loads the correct team, selects **Require SSO for this team**, then verifies the ordinary password session receives `COMPANY_SSO_REQUIRED`.
 5. Signs in the employee, proves its unadmitted session cannot access the app, then confirms admission and enters the application in the expected team as Member.
 6. Verifies that leaving is rejected without changing membership.
 7. Refreshes the employee session, removes it as the leader, and rejects both old tokens and a new refresh after removal.
@@ -74,13 +74,13 @@ The suite can be rerun against its own active connection using `checkpoint.json`
 
 ## Manual UI walkthrough
 
-After `configure`, you can run the same stories manually: open **Settings → Workspace → Single Sign On**, upload `.test-state/enterprise-sso/idp.xml`, select **Save SAML connection**, then **Test connection**, and sign in to Keycloak as `owner`. When Settings shows **Test passed**, enable SSO and use a private browser window with the company link to sign in as `employee`. The generated password is in `config.json`. Use the [intended customer guide](../../docs/developer/enterprise-sso-user-guide.md) to check the wording and navigation.
+After `configure`, you can run the same stories manually: open **Settings → Workspace → Single Sign On**, upload `.test-state/enterprise-sso/idp.xml`, select **Save SAML connection**, then **Test and link my account**, and sign in to Keycloak as `owner`. If the leader is already linked, use **Test again** with the same identity. After the connection checks appear, select **Require SSO for this team** and use a private browser window with the company link to sign in as `employee`. The generated password is in `config.json`. Use the [intended customer guide](../../docs/developer/enterprise-sso-user-guide.md) to check the wording and navigation.
 
 For Entra, set `idp` to `entra`, configure a **test enterprise application** with the Entity ID/ACS from Supabase, assign distinct owner and employee test accounts, and download its federation metadata. Set `entraMetadataPath` to that file's absolute path, then run `configure`, `doctor` and `test`. The browser opens visibly and waits up to five minutes at each company-login step for you to complete Entra sign-in/MFA. It never asks for or stores an Entra password. The lab signs in to Stirling once with the leader's ordinary password before setup. Use a fresh test project/team when switching providers; an active connection cannot be overwritten.
 
 ## Additional release acceptance
 
-On 11 December 2026, real Keycloak/Supabase preview tests passed conversion, app/team access, joining, rejected leave, removal, refreshed-session denial and fresh rejoining. Settings UI replay also passed metadata upload/save, test, acknowledgment and activation against an existing draft; the initial provider registration used the API. The expanded suite passed canonical Data API identity, avatar access, uncached Storage/new-signing denial, no-customer billing admission and MCP PDF rotation/download. Ordinary, unadmitted, removed and refreshed sessions were rejected across those authorization boundaries; cached-avatar behavior is recorded separately. See the [SAML-01–08 requirements and evidence](../../docs/developer/ENTERPRISE_SSO.md#acceptance-requirements).
+On 11 December 2026, real Keycloak/Supabase preview tests passed conversion, app/team access, joining, rejected leave, removal, refreshed-session denial and fresh rejoining. Settings UI replay also passed metadata upload/save, test and activation against an existing draft; the initial provider registration used the API. The expanded suite passed canonical Data API identity, avatar access, uncached Storage/new-signing denial, no-customer billing admission and MCP PDF rotation/download. Ordinary, unadmitted, removed and refreshed sessions were rejected across those authorization boundaries; cached-avatar behavior is recorded separately. See the [SAML-01–08 requirements and evidence](../../docs/developer/ENTERPRISE_SSO.md#acceptance-requirements).
 
 A separate live fixture check passed mid-ceremony expiry of a removed employee's rejoin: admission was blocked, the current owner could freshly sign in, password access and activation stayed denied, and restoring the exact trial allowed fresh rejoining without reviving the old session. The standard harness does not change entitlement or run this scenario. To repeat it, use only the disposable team, record its exact trial state, start SAML before expiring the trial, confirm admission is denied, test existing-member access, and restore the recorded state before checking renewal. Brand-new admission and first-time existing-member conversion during expiry still need live acceptance.
 

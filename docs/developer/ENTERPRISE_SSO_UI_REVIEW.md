@@ -2,7 +2,7 @@
 
 Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 15 December 2026. The implementation follows [SAML-01–08](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
 
-The main changes are consistent sign-in controls, a clear order for account verification, three setup steps, and explicit explanations where company policy makes an action unavailable. Optional guidance uses Stirling info tooltips instead of subtitles. Activation consequences, membership restrictions and errors remain visible.
+The main changes are consistent sign-in controls, a clear order for account verification, three setup steps, and explicit explanations where company policy makes an action unavailable. Optional guidance uses Stirling info tooltips instead of subtitles. The activation button names the team-wide change. Membership restrictions and errors remain visible.
 
 ## Screenshot provenance
 
@@ -62,7 +62,7 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 | --- | --- |
 | ![The empty file picker after a successful save](enterprise-sso-ui/before-settings-start.jpg) | ![Saved issuer and Replace XML button](enterprise-sso-ui/after-settings-start.jpg) |
 
-**Test connection** opens the provider directly. Stirling returns the leader to these settings and shows the results in step 2. Selecting a replacement file hides the results and blocks testing and activation until the leader clears or saves the file. Saving a replacement requires a new test.
+**Test and link my account** opens the provider directly. Step 2 shows the account link and each completed check. A linked leader sees **Test again** without another Stirling sign-in. The leader can then select **Require SSO for this team** to require SSO immediately. The Stirling tooltip beside **Team sign-in** explains what this means for members. Selecting a replacement file hides the test results while preserving the account link. Saving a replacement requires a new test.
 
 | Before | After |
 | --- | --- |
@@ -75,7 +75,13 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 | --- | --- |
 | ![Saved issuer in dark mode](enterprise-sso-ui/after-settings-saved-dark.jpg) | ![Pending file with testing disabled until saved or cleared](enterprise-sso-ui/after-settings-replacing-dark.jpg) |
 
+| Team sign-in after testing | Keyboard help for team sign-in |
+| --- | --- |
+| ![Completed checks and one activation action in dark mode](enterprise-sso-ui/after-settings-tested-dark.jpg) | ![Team sign-in tooltip explaining the effect on members](enterprise-sso-ui/after-settings-activation-tip.jpg) |
+
 ![Expanded Microsoft Entra ID instructions](enterprise-sso-ui/after-settings-guide.jpg)
+
+![What linking your account means before the provider test](enterprise-sso-ui/after-settings-link-tip.jpg)
 
 ![Metadata requirements in the Stirling tooltip on keyboard focus](enterprise-sso-ui/after-settings-tooltip.jpg)
 

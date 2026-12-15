@@ -12,14 +12,20 @@ You need an active Stirling Enterprise plan or trial, permission to manage the t
 2. Open **Setup guide** and choose **Microsoft Entra ID** or **Other SAML**. In Entra, create a non-gallery enterprise application for Stirling and choose **Single sign-on → SAML**.
 3. Copy the **Identifier (Entity ID)** and **Reply URL (ACS)** from Stirling into the matching fields in **Basic SAML Configuration**. In **Attributes & Claims**, use a persistent Name ID and map the email address claim to `user.mail`. Check that your users have a work email. Set **Assignment required** to **Yes** and assign yourself under **Users and groups**.
 4. Under **SAML Certificates**, download the application's **Federation Metadata XML**. This file contains Entra's issuer, sign-in URL and public signing certificate. Upload it unchanged to Stirling and select **Save SAML connection**. Files can be up to 128 KB.
-5. Under **Federation Metadata XML**, check that **Issuer** matches your identity provider. Select **Test connection**. In the same tab, sign in to your company provider with your own work account. Stirling connects that identity to your signed-in leader account and returns you to Settings.
-6. Look for **Test passed**. Check that Stirling received your email address. If it’s missing, check the email claim with your identity provider and test again. Your team, role, billing and data stay with your existing account.
-7. Assign employees in Entra and tell existing members how to connect their accounts. When you’re ready, tick the acknowledgment and select **Require company SSO**. Only the leader who passed the test can do this.
+5. Under **Federation Metadata XML**, check that **Issuer** matches your identity provider. Select **Test and link my account** and sign in with your own work account. This links your work sign-in to the Stirling account you’re using now. Your role, billing and data stay with that account. You can still sign in as before until you require SSO for the team.
+6. When you return to Settings, look for **Your Stirling account is linked to SSO** and check that Stirling received your email address. If the address is missing, check the email claim with your provider and select **Test again**.
+7. Assign employees in Entra and tell existing members how to connect their accounts. When you’re ready for everyone on the team to use SSO, select **Require SSO for this team**. This takes effect immediately. Only the leader who passed the test can do this.
 8. Copy the **Company sign-in link** and share it with employees assigned to the SAML application.
 
-Before you require SSO, select **Replace XML** to choose a different file. Clear the selection to keep your saved settings, or select **Save SAML connection** and test again. Your team’s sign-in stays the same until you require SSO. For changes to an active connection, contact Stirling support.
-
 Hover over or focus an info icon beside a field for help. The copy buttons copy the full Entity ID, ACS URL or company link.
+
+### Change a connection
+
+**Test again** checks the same work account. If you choose another account, the test fails and the original link stays in place. Contact Stirling support if you linked the wrong account.
+
+**Before rollout**, use **Replace XML** to update a signing certificate or sign-in URL for the same issuer (Entity ID). Clear the selection to keep your saved settings. Saving the replacement keeps your account link and requires a new test. To switch to a different issuer, contact Stirling support.
+
+**After rollout**, you can’t edit or disable SSO in Settings. Contact Stirling support before changing your signing certificate, issuer or Name ID in Entra. A change in Entra can prevent the next sign-in even while existing sessions keep working.
 
 ## Join as a new employee
 

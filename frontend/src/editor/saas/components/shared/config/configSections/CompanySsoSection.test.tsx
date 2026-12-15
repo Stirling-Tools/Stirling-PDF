@@ -51,6 +51,7 @@ function settings(
     providerEntityId: "urn:example:company",
     active: false,
     tested: true,
+    accountLinked: true,
     connectedUserIds: [4],
     entityId: "https://example.com/saml/metadata",
     acsUrl: "https://example.com/saml/acs",
@@ -70,7 +71,7 @@ function renderSettings(overrides: Partial<CompanySsoSettings> = {}) {
 it("SAML-01 shows the saved issuer and replacement control on a fresh settings read", async () => {
   renderSettings();
   expect(
-    await screen.findByRole("button", { name: "Test connection" }),
+    await screen.findByRole("button", { name: "Test again" }),
   ).toBeEnabled();
   expect(screen.queryByText("Saved")).toBeNull();
   expect(screen.getByText("urn:example:company")).toBeVisible();
@@ -79,23 +80,42 @@ it("SAML-01 shows the saved issuer and replacement control on a fresh settings r
   expect(screen.queryByText("Save SAML connection")).toBeNull();
 });
 
-it("SAML-01 keeps setup help available on keyboard focus and activation consequences visible", async () => {
+it.each([
+  "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.",
+  "A successful test links your company sign-in to this Stirling account. You keep your role and can sign in as before until SSO is required. You can’t unlink the account in Settings.",
+  "Everyone on this team will need SSO to sign in. Existing members link their Stirling account the first time they use SSO.",
+])("SAML-01 explains setup on keyboard focus: %s", async (help) => {
+  renderSettings({ accountLinked: false, tested: false });
+  const button = await screen.findByRole("button", { name: help });
+  expect(screen.queryByText(help)).toBeNull();
+  fireEvent.focus(button);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(help);
+});
+
+it("SAML-01 shows the checks and activates only when the tested leader chooses to require SSO", async () => {
   renderSettings();
-  await screen.findByLabelText("Federation Metadata XML");
-  const setupHelp =
-    "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.";
-  expect(screen.queryByText(setupHelp)).toBeNull();
+  expect(await screen.findByText("Team leader verified")).toBeVisible();
   expect(
-    screen.getByText(
-      "Members will be asked to use company SSO. Existing members must connect their account once. New users assigned to your SAML app join as Members while Enterprise access is active.",
-    ),
+    screen.getByText("Your Stirling account is linked to SSO"),
   ).toBeVisible();
-  fireEvent.focus(screen.getByRole("button", { name: setupHelp }));
-  expect(await screen.findByRole("tooltip")).toHaveTextContent(setupHelp);
+  expect(screen.queryByText("Test passed")).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  const activate = screen.getByRole("button", {
+    name: "Require SSO for this team",
+  });
+  expect(activate).toBeEnabled();
+  expect(request).toHaveBeenCalledTimes(1);
+  request
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValue(settings({ active: true }));
+  fireEvent.click(activate);
+  expect(await screen.findByLabelText("Company sign-in link")).toBeVisible();
+  expect(request).toHaveBeenNthCalledWith(2, "activate", "leader", {});
+  expect(request).toHaveBeenCalledTimes(3);
 });
 
 it("SAML-08 keeps provider instructions optional and specific to the chosen guide", async () => {
-  renderSettings({ connectionId: null, tested: false });
+  renderSettings({ connectionId: null, tested: false, accountLinked: false });
   const guide = await screen.findByRole("button", { name: "Setup guide" });
   expect(screen.queryByRole("alert")).toBeNull();
   expect(guide).toHaveAttribute("aria-expanded", "false");
@@ -144,8 +164,13 @@ it("SAML-08 retries a failed settings read without sending the leader to sign in
 });
 
 it("SAML-01 launches SAML with the current team leader session directly from Settings", async () => {
-  renderSettings({ tested: false });
-  const test = await screen.findByRole("button", { name: "Test connection" });
+  renderSettings({ tested: false, accountLinked: false });
+  const test = await screen.findByRole("button", {
+    name: "Test and link my account",
+  });
+  expect(
+    screen.queryByText("Your Stirling account is linked to SSO"),
+  ).toBeNull();
   request.mockResolvedValueOnce({
     attempt: "test-attempt",
     providerId: "provider-1",
@@ -171,7 +196,7 @@ it("SAML-01 launches SAML with the current team leader session directly from Set
     "Provider unavailable",
   );
   expect(
-    screen.getByRole("button", { name: "Require company SSO" }),
+    screen.getByRole("button", { name: "Require SSO for this team" }),
   ).toBeDisabled();
 });
 
@@ -193,7 +218,11 @@ it.each([true, false])(
 );
 
 it("SAML-01 saves the metadata using the leader session without a second login", async () => {
-  const { container } = renderSettings({ connectionId: null, tested: false });
+  const { container } = renderSettings({
+    connectionId: null,
+    tested: false,
+    accountLinked: false,
+  });
   const save = await screen.findByRole("button", {
     name: "Save SAML connection",
   });
@@ -203,11 +232,13 @@ it("SAML-01 saves the metadata using the leader session without a second login",
   const file = new File([xml], "metadata.xml");
   file.text = async () => xml;
   fireEvent.change(input, { target: { files: [file] } });
-  request
-    .mockResolvedValueOnce(undefined)
-    .mockResolvedValue(
-      settings({ tested: false, providerEntityId: "urn:example:new" }),
-    );
+  request.mockResolvedValueOnce(undefined).mockResolvedValue(
+    settings({
+      tested: false,
+      accountLinked: false,
+      providerEntityId: "urn:example:new",
+    }),
+  );
   fireEvent.click(save);
   await waitFor(() =>
     expect(request).toHaveBeenCalledWith("settings", "leader", {
@@ -216,17 +247,33 @@ it("SAML-01 saves the metadata using the leader session without a second login",
   );
   expect(await screen.findByText("urn:example:new")).toBeVisible();
   expect(screen.getByRole("button", { name: "Replace XML" })).toBeEnabled();
-  expect(screen.queryByText("Test passed")).toBeNull();
+  expect(screen.queryByText("SAML sign-in verified")).toBeNull();
   expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
+});
+
+it("SAML-02 preserves the leader's link when a new configuration needs testing", async () => {
+  renderSettings({ tested: false, accountLinked: true });
+  expect(
+    await screen.findByText("Your Stirling account is linked to SSO"),
+  ).toBeVisible();
+  expect(screen.queryByText("SAML sign-in verified")).toBeNull();
+  expect(screen.getByRole("button", { name: "Test again" })).toBeEnabled();
+  const help =
+    "Use the same work account. Testing again won’t change which account is linked.";
+  fireEvent.focus(screen.getByRole("button", { name: help }));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(help);
+  expect(
+    screen.getByRole("button", { name: "Require SSO for this team" }),
+  ).toBeDisabled();
+  expect(request).toHaveBeenCalledTimes(1);
 });
 
 it("SAML-01 explains oversized metadata and prevents testing or activating unsaved changes", async () => {
   const { container } = renderSettings();
-  await screen.findByRole("button", { name: "Test connection" });
-  expect(screen.getByText("Test passed")).toBeVisible();
-  fireEvent.click(screen.getByRole("checkbox"));
+  await screen.findByRole("button", { name: "Test again" });
+  expect(screen.getByText("SAML sign-in verified")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Require company SSO" }),
+    screen.getByRole("button", { name: "Require SSO for this team" }),
   ).toBeEnabled();
   const input = () =>
     container.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -244,15 +291,13 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
       "Save this metadata before testing or requiring SSO.",
     ),
   ).toBeVisible();
-  expect(screen.queryByText("Test passed")).toBeNull();
+  expect(screen.queryByText("SAML sign-in verified")).toBeNull();
   expect(
     screen.getByRole("button", { name: "Save SAML connection" }),
   ).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Test again" })).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Test connection" }),
-  ).toBeDisabled();
-  expect(
-    screen.getByRole("button", { name: "Require company SSO" }),
+    screen.getByRole("button", { name: "Require SSO for this team" }),
   ).toBeDisabled();
   fireEvent.change(input(), {
     target: {
@@ -269,20 +314,17 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
   expect(
     screen.getByRole("button", { name: "Save SAML connection" }),
   ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Test again" })).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Test connection" }),
+    screen.getByRole("button", { name: "Require SSO for this team" }),
   ).toBeDisabled();
-  expect(
-    screen.getByRole("button", { name: "Require company SSO" }),
-  ).toBeDisabled();
-  expect(screen.getByRole("checkbox")).not.toBeChecked();
   expect(screen.queryByText("urn:example:company")).toBeNull();
   fireEvent.click(
     screen.getByRole("button", { name: "Clear selected XML file" }),
   );
   expect(screen.getByText("urn:example:company")).toBeVisible();
-  expect(screen.getByText("Test passed")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Test connection" })).toBeEnabled();
+  expect(screen.getByText("SAML sign-in verified")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Test again" })).toBeEnabled();
   expect(request).toHaveBeenCalledTimes(1);
 });
 
@@ -329,7 +371,7 @@ it("hides draft setup and activation when Enterprise access ends", async () => {
     screen.queryByRole("button", { name: "Save SAML connection" }),
   ).toBeNull();
   expect(
-    screen.queryByRole("button", { name: "Require company SSO" }),
+    screen.queryByRole("button", { name: "Require SSO for this team" }),
   ).toBeNull();
 });
 
@@ -348,7 +390,7 @@ it("keeps the company link visible after expiry and explains the admission restr
     ),
   ).toBeVisible();
   expect(
-    screen.queryByRole("button", { name: "Require company SSO" }),
+    screen.queryByRole("button", { name: "Require SSO for this team" }),
   ).toBeNull();
 });
 

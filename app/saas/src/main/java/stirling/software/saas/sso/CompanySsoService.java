@@ -58,6 +58,7 @@ public class CompanySsoService {
             String providerEntityId,
             boolean active,
             boolean tested,
+            boolean accountLinked,
             Boolean emailReceived,
             List<Long> connectedUserIds,
             String entityId,
@@ -77,6 +78,7 @@ public class CompanySsoService {
         boolean eligible = properties.isEnabled() && enterprise.isActive(teamId);
         var connection = store.team(teamId).orElse(null);
         boolean tested = connection != null && user.getId().equals(connection.testedBy());
+        List<Long> connected = connection == null ? List.of() : store.connectedUsers(teamId);
         String email = jwt.getClaimAsString("email");
         return new Settings(
                 properties.isEnabled(),
@@ -87,8 +89,9 @@ public class CompanySsoService {
                         : store.providerEntityId(connection.providerId()).orElse(null),
                 connection != null && connection.active(),
                 tested,
+                connected.contains(user.getId()),
                 tested && CompanySsoClaims.isSaml(jwt) ? email != null && !email.isBlank() : null,
-                connection == null ? List.of() : store.connectedUsers(teamId),
+                connected,
                 supabase.getIssuer() + "/sso/saml/metadata",
                 supabase.getIssuer() + "/sso/saml/acs");
     }

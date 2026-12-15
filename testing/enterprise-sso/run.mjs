@@ -136,7 +136,7 @@ async function main() {
         await expect(page.getByRole("button", { name: "Replace XML", exact: true })).toBeVisible();
         checkpoint.connectionId = settings.connectionId;
         await save("checkpoint.json", checkpoint);
-        await expect(page.getByRole("button", { name: "Require company SSO", exact: true })).toBeDisabled();
+        await expect(page.getByRole("button", { name: "Require SSO for this team", exact: true })).toBeDisabled();
       } else {
         step = `SAML-03: ${username} opens company sign-in`;
         await page.goto(`${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`);
@@ -145,7 +145,8 @@ async function main() {
       const startResponse = page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/company-sso/start") && response.request().method() === "POST",
       );
-      await page.getByRole("button", { name: connect ? "Test connection" : "Continue with company SSO", exact: true }).click();
+      const testButton = settings.accountLinked ? "Test again" : "Test and link my account";
+      await page.getByRole("button", { name: connect ? testButton : "Continue with company SSO", exact: true }).click();
       const started = await startResponse;
       assert.equal(started.status(), 200, "The company sign-in attempt was rejected.");
       const start = await started.json();
@@ -163,6 +164,7 @@ async function main() {
       if (connect) {
         step = "SAML-01/02: return directly to Settings after the leader test";
         await expect(page.getByText("Email address received", { exact: true })).toBeVisible({ timeout });
+        await expect(page.getByText("Your Stirling account is linked to SSO", { exact: true })).toBeVisible();
         assert.equal(new URL(page.url()).pathname, "/settings/identity");
         session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
         assertSaml(session, start.providerId);
@@ -193,12 +195,10 @@ async function main() {
       assert.equal(currentTeam.isLeader, username === "owner", "SAML-02/03: The application has the wrong team role.");
       await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).not.toBeVisible();
       if (connect) {
-        step = "SAML-01: tested leader acknowledges and requires company SSO";
-        const activate = page.getByRole("button", { name: "Require company SSO", exact: true });
-        await expect(activate).toBeDisabled();
-        await page
-          .getByLabel("I have tested my own access and told members how to connect their accounts.", { exact: true })
-          .check();
+        step = "SAML-01: tested leader requires SSO for the team";
+        const activate = page.getByRole("button", { name: "Require SSO for this team", exact: true });
+        await expect(page.getByText("Team leader verified", { exact: true })).toBeVisible();
+        await expect(activate).toBeEnabled();
         const activationResponse = page.waitForResponse(
           (response) => response.url().endsWith("/api/v1/company-sso/activate") && response.request().method() === "POST",
         );
@@ -207,7 +207,7 @@ async function main() {
         await expect(page.getByLabel("Company sign-in link", { exact: true })).toHaveValue(
           `${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`,
         );
-        pass("SAML-01: Tested leader acknowledges activation and receives the company link");
+        pass("SAML-01: Tested leader requires SSO and receives the company link");
       }
       return { session, provider: start.providerId };
     } finally {
