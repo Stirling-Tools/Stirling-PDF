@@ -23,15 +23,12 @@ interface AnnotationToolRowProps {
   flyout: StyleFlyout;
   style: AnnotationStyle;
   onActivate: (tool: AnnotationToolId) => void;
-  onStyleChange: (
-    tool: AnnotationToolId,
-    patch: Partial<AnnotationStyle>,
-  ) => void;
+  onStyleChange: (patch: Partial<AnnotationStyle>) => void;
 }
 
 /**
- * A row of tool buttons. A tool with a style shows it in a flyout under the
- * row: on hover, on a click of the tool already in use, or with ArrowDown.
+ * A row of tool buttons. The tool in use shows its style in a flyout under the
+ * row: when a mouse click picks it, on later hovers or clicks, or with ArrowDown.
  */
 export function AnnotationToolRow({
   tools,
@@ -67,24 +64,23 @@ export function AnnotationToolRow({
   }, [openToolId, close]);
 
   const handleClick = (tool: AnnotationToolId) => {
-    if (tool === activeTool && TOOL_CONTROLS[tool]) {
-      flyout.open(tool);
-      return;
-    }
-    if (flyout.openTool !== tool) close();
-    onActivate(tool);
+    const inUse = tool === activeTool;
+    const hasStyle = tool in TOOL_CONTROLS;
+    if (!inUse || !hasStyle) onActivate(tool);
+    if (hasStyle && (inUse || flyout.isHovering(tool))) flyout.open(tool);
+    else close();
   };
 
   const renderButton = (tool: AnnotationTool) => {
     const hasStyle = tool.id in TOOL_CONTROLS;
+    const inUse = tool.id === activeTool;
     const button = (
       <ActionIcon
-        key={tool.id}
         ref={(element: HTMLButtonElement | null) => {
           if (element) buttons.current.set(tool.id, element);
           else buttons.current.delete(tool.id);
         }}
-        variant={activeTool === tool.id && !disabled ? "primary" : "tertiary"}
+        variant={inUse && !disabled ? "primary" : "tertiary"}
         onClick={() => handleClick(tool.id)}
         disabled={disabled}
         aria-label={tool.label}
@@ -95,6 +91,7 @@ export function AnnotationToolRow({
           onKeyDown: (event: React.KeyboardEvent) => {
             if (event.key !== "ArrowDown") return;
             event.preventDefault();
+            if (!inUse) onActivate(tool.id);
             flyout.open(tool.id, true);
           },
         })}
@@ -102,10 +99,14 @@ export function AnnotationToolRow({
         <Icon name={tool.icon} size="1.25rem" />
       </ActionIcon>
     );
-    return hasStyle ? (
-      button
-    ) : (
-      <Tooltip key={tool.id} label={tool.label} withArrow>
+    return (
+      <Tooltip
+        key={tool.id}
+        label={tool.label}
+        withArrow
+        // The flyout carries the tool's name.
+        disabled={hasStyle && inUse}
+      >
         {button}
       </Tooltip>
     );
@@ -146,7 +147,7 @@ export function AnnotationToolRow({
             tool={openTool.id}
             toolLabel={openTool.label}
             style={style}
-            onStyleChange={(patch) => onStyleChange(openTool.id, patch)}
+            onStyleChange={onStyleChange}
           />
         )}
       </Popover.Dropdown>

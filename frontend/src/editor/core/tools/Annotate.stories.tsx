@@ -87,13 +87,14 @@ export const MoreActionsTooltip: Story = {
   play: openTooltip({ info: "More actions" }),
 };
 
-/** Hovers a tool the way a user does, which opens its style flyout. */
+/** Picks a tool with the mouse, which opens its style flyout. */
 function openStyle(tool: string) {
   return async (context: PlayContext) => {
     const panel = await waitForPanelText(context, "Shapes");
     const button = panel.getByRole("button", { name: tool });
     button.scrollIntoView({ block: "center" });
-    await userEvent.hover(button);
+    await waitFor(() => expect(button).toBeEnabled(), STAGE_TIMEOUT);
+    await userEvent.click(button);
     return bodyOf(context).findByRole(
       "dialog",
       { name: `${tool} style` },

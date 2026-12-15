@@ -73,7 +73,6 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
   const [isClearingDocumentAnnotations, setIsClearingDocumentAnnotations] =
     useState(false);
   const [isApplyingChanges, setIsApplyingChanges] = useState(false);
-  const flyout = useStyleFlyout();
 
   const {
     activeTool,
@@ -97,6 +96,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     onApplyChanges,
     applyDisabled,
   } = props;
+  const flyout = useStyleFlyout(activeTool);
 
   const textMarkupTools: AnnotationTool[] = [
     {
@@ -247,14 +247,6 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     }
   };
 
-  const changeStyle = (
-    tool: AnnotationToolId,
-    patch: Partial<AnnotationStyle>,
-  ) => {
-    applyStyle(patch);
-    if (tool !== activeTool) activateAnnotationTool(tool);
-  };
-
   const renderToolRow = (tools: AnnotationTool[]) => (
     <AnnotationToolRow
       tools={tools}
@@ -263,7 +255,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
       flyout={flyout}
       style={styleState}
       onActivate={activateAnnotationTool}
-      onStyleChange={changeStyle}
+      onStyleChange={applyStyle}
     />
   );
 

@@ -40,24 +40,24 @@ export interface ToolControls {
 
 const INK: Palette = {
   black: "#000000",
-  red: "#cc0000",
-  orange: "#cc6600",
-  green: "#009900",
-  blue: "#0066cc",
-  purple: "#6600cc",
+  red: "#cc0000", // theme-allow-color drawn into the PDF
+  orange: "#cc6600", // theme-allow-color drawn into the PDF
+  green: "#009900", // theme-allow-color drawn into the PDF
+  blue: "#0066cc", // theme-allow-color drawn into the PDF
+  purple: "#6600cc", // theme-allow-color drawn into the PDF
 };
 const PASTEL: Palette = {
-  yellow: "#ffd54f",
-  orange: "#ffb74d",
-  pink: "#f48fb1",
-  green: "#aed581",
-  blue: "#4fc3f7",
+  yellow: "#ffd54f", // theme-allow-color drawn into the PDF
+  orange: "#ffb74d", // theme-allow-color drawn into the PDF
+  pink: "#f48fb1", // theme-allow-color drawn into the PDF
+  green: "#aed581", // theme-allow-color drawn into the PDF
+  blue: "#4fc3f7", // theme-allow-color drawn into the PDF
 };
 
 const highlightColor: ColorControl = {
   key: "highlightColor",
   role: "color",
-  palette: { ...PASTEL, purple: "#ce93d8" },
+  palette: { ...PASTEL, purple: "#ce93d8" }, // theme-allow-color drawn into the PDF
 };
 const shapeStroke: ColorControl = {
   key: "shapeStrokeColor",
@@ -95,7 +95,7 @@ export const TOOL_CONTROLS: Partial<Record<AnnotationToolId, ToolControls>> = {
       {
         key: "underlineColor",
         role: "color",
-        palette: { ...INK, orange: "#ffb300" },
+        palette: { ...INK, orange: "#ffb300" }, // theme-allow-color drawn into the PDF
       },
     ],
     opacity: ["underlineOpacity"],
@@ -105,7 +105,7 @@ export const TOOL_CONTROLS: Partial<Record<AnnotationToolId, ToolControls>> = {
       {
         key: "strikeoutColor",
         role: "color",
-        palette: { ...INK, red: "#e53935" },
+        palette: { ...INK, red: "#e53935" }, // theme-allow-color drawn into the PDF
       },
     ],
     opacity: ["strikeoutOpacity"],
@@ -119,7 +119,7 @@ export const TOOL_CONTROLS: Partial<Record<AnnotationToolId, ToolControls>> = {
           black: INK.black,
           red: INK.red,
           orange: INK.orange,
-          teal: "#00acc1",
+          teal: "#00acc1", // theme-allow-color drawn into the PDF
           blue: INK.blue,
           purple: INK.purple,
         },
@@ -129,7 +129,7 @@ export const TOOL_CONTROLS: Partial<Record<AnnotationToolId, ToolControls>> = {
   },
   ink: {
     colors: [
-      { key: "inkColor", role: "color", palette: { ...INK, black: "#1f2933" } },
+      { key: "inkColor", role: "color", palette: { ...INK, black: "#1f2933" } }, // theme-allow-color drawn into the PDF
     ],
     width: { key: "inkWidth", choices: [1, 2, 4, 8, 12] },
   },
@@ -147,7 +147,7 @@ export const TOOL_CONTROLS: Partial<Record<AnnotationToolId, ToolControls>> = {
   lineArrow: { colors: openShape.colors, opacity: openShape.opacity },
   text: {
     colors: [
-      { key: "textColor", role: "text", palette: { ...INK, black: "#111111" } },
+      { key: "textColor", role: "text", palette: { ...INK, black: "#111111" } }, // theme-allow-color drawn into the PDF
       {
         key: "textBackgroundColor",
         role: "background",

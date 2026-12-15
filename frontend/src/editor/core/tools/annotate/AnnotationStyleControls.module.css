@@ -13,8 +13,8 @@
   display: grid;
   place-items: center;
   height: 4rem;
-  color: var(--p-gray-700);
-  background: var(--p-white);
+  color: var(--c-text-on-light);
+  background: var(--c-document-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-md);
 }
@@ -46,23 +46,23 @@
   background: linear-gradient(
       to top right,
       transparent 46%,
-      var(--p-red-600) 46% 54%,
+      var(--c-danger) 46% 54%,
       transparent 54%
     )
-    var(--p-white);
+    var(--c-document-bg);
 }
 
 .swatch[data-custom] {
   background:
     radial-gradient(circle, var(--swatch, transparent) 52%, transparent 54%),
     conic-gradient(
-      var(--p-red-500),
-      var(--p-amber-400),
-      var(--p-green-500),
-      var(--p-cyan-400),
-      var(--p-blue-500),
-      var(--p-pink-500),
-      var(--p-red-500)
+      var(--c-hue-red),
+      var(--c-hue-amber),
+      var(--c-hue-green),
+      var(--c-hue-cyan),
+      var(--c-hue-blue),
+      var(--c-hue-pink),
+      var(--c-hue-red)
     );
 }
 
