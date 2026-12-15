@@ -117,6 +117,7 @@ import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.KeyDerivationLimits;
+import stirling.software.common.util.KeystoreLimits;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -722,8 +723,15 @@ public class CertSignController {
     // A wrong password surfaces as an IOException caused by UnrecoverableKeyException.
     private static void loadKeyStore(KeyStore ks, MultipartFile file, String password, String label)
             throws IOException, NoSuchAlgorithmException, CertificateException {
-        try (InputStream in = file.getInputStream()) {
-            ks.load(in, password.toCharArray());
+        try {
+            byte[] keystore = file.getBytes();
+            if (!KeystoreLimits.allows(keystore, password.toCharArray())) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.invalidArgument",
+                        "Invalid argument: {0}",
+                        label + " - unsupported encryption parameters");
+            }
+            ks.load(new ByteArrayInputStream(keystore), password.toCharArray());
         } catch (IOException e) {
             if (e.getCause() instanceof UnrecoverableKeyException) {
                 throw wrongPassword(label);

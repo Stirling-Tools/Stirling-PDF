@@ -32,6 +32,9 @@ import org.bouncycastle.asn1.cryptopro.CryptoProObjectIdentifiers;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
 import org.bouncycastle.asn1.misc.ScryptParams;
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.AuthenticatedSafe;
+import org.bouncycastle.asn1.pkcs.ContentInfo;
+import org.bouncycastle.asn1.pkcs.EncryptedData;
 import org.bouncycastle.asn1.pkcs.EncryptedPrivateKeyInfo;
 import org.bouncycastle.asn1.pkcs.EncryptionScheme;
 import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
@@ -39,6 +42,7 @@ import org.bouncycastle.asn1.pkcs.PBES2Parameters;
 import org.bouncycastle.asn1.pkcs.PBKDF2Params;
 import org.bouncycastle.asn1.pkcs.PKCS12PBEParams;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.Pfx;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.cms.CMSProcessableByteArray;
@@ -783,6 +787,55 @@ class CertSignControllerTest {
                         new AlgorithmIdentifier(
                                 PKCSObjectIdentifiers.pbeWithSHAAnd3_KeyTripleDES_CBC,
                                 new PKCS12PBEParams(new byte[8], 1_500_001))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PKCS12", "PFX", "JKS"})
+    void testSignPdfWithOutOfRangeKeystoreEncryptionThrowsError(String certType) throws Exception {
+        MockMultipartFile keystore =
+                new MockMultipartFile("file", "c.p12", "application/x-pkcs12", outOfRangeP12());
+        SignPDFWithCertRequest request = new SignPDFWithCertRequest();
+        request.setFileInput(
+                new MockMultipartFile(
+                        "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes));
+        request.setCertType(certType);
+        request.setP12File(keystore);
+        request.setJksFile(keystore);
+        request.setPassword("password");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> certSignController.signPDFWithCert(request, httpRequest));
+
+        assertTrue(exception.getMessage().contains("encryption parameters"));
+    }
+
+    private static byte[] outOfRangeP12() throws Exception {
+        ContentInfo section =
+                new ContentInfo(
+                        PKCSObjectIdentifiers.encryptedData,
+                        new EncryptedData(
+                                PKCSObjectIdentifiers.data,
+                                new AlgorithmIdentifier(
+                                        PKCSObjectIdentifiers.id_PBES2,
+                                        new PBES2Parameters(
+                                                new KeyDerivationFunc(
+                                                        PKCSObjectIdentifiers.id_PBKDF2,
+                                                        new PBKDF2Params(
+                                                                new byte[8], 5_000_000, 32)),
+                                                new EncryptionScheme(
+                                                        NISTObjectIdentifiers.id_aes256_CBC,
+                                                        new DEROctetString(new byte[16])))),
+                                new DEROctetString(new byte[32])));
+        return new Pfx(
+                        new ContentInfo(
+                                PKCSObjectIdentifiers.data,
+                                new DEROctetString(
+                                        new AuthenticatedSafe(new ContentInfo[] {section})
+                                                .getEncoded())),
+                        null)
+                .getEncoded();
     }
 
     private static AlgorithmIdentifier pbes2(KeyDerivationFunc kdf) {
