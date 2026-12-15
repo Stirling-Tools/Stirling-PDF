@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -129,7 +130,7 @@ it("measures rendered row height and reads the grid gap from computed styles", (
       x: 0,
       y: 0,
       toJSON: () => ({}),
-    } as DOMRect);
+    });
   try {
     renderEditor();
 

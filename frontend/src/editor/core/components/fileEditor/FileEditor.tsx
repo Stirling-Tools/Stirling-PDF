@@ -393,9 +393,7 @@ const FileEditor = ({
   }, []);
 
   const totalItems =
-    activeStirlingFileStubs.length > 0
-      ? activeStirlingFileStubs.length + 1
-      : 0;
+    activeStirlingFileStubs.length > 0 ? activeStirlingFileStubs.length + 1 : 0;
 
   const {
     range,
@@ -505,43 +503,46 @@ const FileEditor = ({
                       "repeat(auto-fill, minmax(276px, 1fr))",
                   }}
                 >
-                  {Array.from({ length: rowEnd - rowStart }, (_, cellOffset) => {
-                    const itemIndex = rowStart + cellOffset;
-                    if (itemIndex === 0) {
+                  {Array.from(
+                    { length: rowEnd - rowStart },
+                    (_, cellOffset) => {
+                      const itemIndex = rowStart + cellOffset;
+                      if (itemIndex === 0) {
+                        return (
+                          <AddFileCard
+                            key="add-file-card"
+                            onFilesSelected={(files) =>
+                              void handleFileUpload(files)
+                            }
+                          />
+                        );
+                      }
+                      const fileIndex = itemIndex - 1;
+                      const record = activeStirlingFileStubs[fileIndex];
+                      if (!record) return null;
                       return (
-                        <AddFileCard
-                          key="add-file-card"
-                          onFilesSelected={(files) =>
-                            void handleFileUpload(files)
+                        <FileEditorThumbnail
+                          key={record.id}
+                          file={record}
+                          index={fileIndex}
+                          totalFiles={activeStirlingFileStubs.length}
+                          onCloseFile={handleCloseFile}
+                          onViewFile={handleViewFile}
+                          onReorderFiles={handleReorderFiles}
+                          onDownloadFile={handleDownloadFile}
+                          onSaveFile={handleSaveFile}
+                          unsaved={saver.isUnsaved(record)}
+                          saveTarget={saver.targetFor(record)}
+                          onUnzipFile={handleUnzipFile}
+                          toolMode={toolMode}
+                          isSupported={isFileSupported(record.name)}
+                          policies={
+                            policyFileBadges.get(record.id) ?? EMPTY_POLICIES
                           }
                         />
                       );
-                    }
-                    const fileIndex = itemIndex - 1;
-                    const record = activeStirlingFileStubs[fileIndex];
-                    if (!record) return null;
-                    return (
-                      <FileEditorThumbnail
-                        key={record.id}
-                        file={record}
-                        index={fileIndex}
-                        totalFiles={activeStirlingFileStubs.length}
-                        onCloseFile={handleCloseFile}
-                        onViewFile={handleViewFile}
-                        onReorderFiles={handleReorderFiles}
-                        onDownloadFile={handleDownloadFile}
-                        onSaveFile={handleSaveFile}
-                        unsaved={saver.isUnsaved(record)}
-                        saveTarget={saver.targetFor(record)}
-                        onUnzipFile={handleUnzipFile}
-                        toolMode={toolMode}
-                        isSupported={isFileSupported(record.name)}
-                        policies={
-                          policyFileBadges.get(record.id) ?? EMPTY_POLICIES
-                        }
-                      />
-                    );
-                  })}
+                    },
+                  )}
                 </div>
               );
             })}
