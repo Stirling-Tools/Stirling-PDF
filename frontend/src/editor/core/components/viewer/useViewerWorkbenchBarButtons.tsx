@@ -8,7 +8,11 @@ import {
   useWorkbenchBarButtons,
   WorkbenchBarButtonWithAction,
 } from "@editor/hooks/useWorkbenchBarButtons";
-import { Icon, type IconName } from "@editor/ui/Icon";
+import { Icon } from "@editor/ui/Icon";
+import {
+  VIEWER_CONTROL_ICONS,
+  type ViewerControlId,
+} from "@editor/components/viewer/viewerControlIcons";
 import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { BarButton } from "@editor/components/viewer/ViewerBarControls";
 import { ViewerDocumentMenu } from "@editor/components/viewer/ViewerDocumentMenu";
@@ -39,6 +43,12 @@ import {
   useEditOrReview,
   useReviewAvailable,
 } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
+
+function panelPopoverPosition(isPhone: boolean, railOwned: boolean) {
+  if (isPhone) return "bottom-end" as const;
+  if (railOwned) return "left-start" as const;
+  return "top" as const;
+}
 
 export function useViewerWorkbenchBarButtons(
   isRulerActive?: boolean,
@@ -139,7 +149,6 @@ export function useViewerWorkbenchBarButtons(
   const isFormFillActive = (selectedTool as string) === "formFill";
   const isTextEditActive = selectedTool === "pdfTextEditor";
   const pageTool = useViewerPageTool();
-  const pageToolActive = pageTool != null;
   // While a page tool with its own find is open, the search button opens that.
   const searchLabel = pageTool?.onToggleFind
     ? t("workbenchBar.findReplace", "Find & replace")
@@ -249,14 +258,14 @@ export function useViewerWorkbenchBarButtons(
           viewer.panActions.disablePan();
         }
       });
-    const popoverPosition = isPhone
-      ? ("bottom-end" as const)
-      : railOwned
-        ? ("left-start" as const)
-        : ("top" as const);
+    const toggleTextEdit = () => {
+      if (isTextEditActive) handleBackToTools();
+      else if (reviewing) startEditing();
+      else handleToolSelect("pdfTextEditor");
+    };
+    const popoverPosition = panelPopoverPosition(isPhone, railOwned);
     const panelToggle = (
-      id: string,
-      icon: IconName,
+      id: ViewerControlId,
       label: string,
       active: boolean,
       onToggle: () => void,
@@ -276,7 +285,7 @@ export function useViewerWorkbenchBarButtons(
         ? undefined
         : ({ disabled }) => (
             <BarButton
-              icon={icon}
+              icon={VIEWER_CONTROL_ICONS[id]}
               label={label}
               iconOnly
               tooltipPosition={tooltipPosition}
@@ -384,7 +393,9 @@ export function useViewerWorkbenchBarButtons(
         section: railSection,
         order: 16,
         active: isReadingAloud,
-        icon: <Icon name="volume-2" size="1rem" />,
+        icon: (
+          <Icon name={VIEWER_CONTROL_ICONS["viewer-read-aloud"]} size="1rem" />
+        ),
         disabled: typeof window === "undefined" || !window.speechSynthesis,
         onClick: handleReadAloud,
         foldsIntoMenu: foldsIntoMenu && !railOwned,
@@ -400,7 +411,11 @@ export function useViewerWorkbenchBarButtons(
           >
             <Popover.Target>
               <BarButton
-                icon={isReadingAloud ? "square" : "volume-2"}
+                icon={
+                  isReadingAloud
+                    ? "square"
+                    : VIEWER_CONTROL_ICONS["viewer-read-aloud"]
+                }
                 label={readAloudLabel}
                 iconOnly
                 size={pageButtonSize}
@@ -469,7 +484,6 @@ export function useViewerWorkbenchBarButtons(
       // own content panels on the left, page thumbnails beside its menu.
       panelToggle(
         "viewer-toggle-bookmarks",
-        "bookmark",
         bookmarksLabel,
         isBookmarkSidebarVisible,
         viewer.toggleBookmarkSidebar,
@@ -478,7 +492,6 @@ export function useViewerWorkbenchBarButtons(
       ),
       panelToggle(
         "viewer-toggle-comments",
-        "message-square",
         commentsLabel,
         isCommentsSidebarVisible,
         toggleCommentsSidebar,
@@ -487,7 +500,6 @@ export function useViewerWorkbenchBarButtons(
       ),
       panelToggle(
         "viewer-toggle-attachments",
-        "paperclip",
         attachmentsLabel,
         isAttachmentSidebarVisible,
         viewer.toggleAttachmentSidebar,
@@ -498,7 +510,6 @@ export function useViewerWorkbenchBarButtons(
         ? [
             panelToggle(
               "viewer-toggle-layers",
-              "layers",
               layersLabel,
               isLayerSidebarVisible,
               viewer.toggleLayerSidebar,
@@ -509,7 +520,6 @@ export function useViewerWorkbenchBarButtons(
         : []),
       panelToggle(
         "viewer-toggle-sidebar",
-        "list",
         thumbnailsLabel,
         isThumbnailSidebarVisible,
         viewer.toggleThumbnailSidebar,
@@ -576,13 +586,7 @@ export function useViewerWorkbenchBarButtons(
             tooltipPosition={tooltipPosition}
             active={isTextEditActive}
             disabled={disabled}
-            onClick={() =>
-              isTextEditActive
-                ? handleBackToTools()
-                : reviewing
-                  ? startEditing()
-                  : handleToolSelect("pdfTextEditor")
-            }
+            onClick={toggleTextEdit}
             onPointerEnter={preloadTextEditor}
             onFocus={preloadTextEditor}
             testId="viewer-edit-text"
@@ -690,22 +694,6 @@ export function useViewerWorkbenchBarButtons(
         order: 60,
         render: ({ disabled }) => <ViewerDocumentMenu disabled={disabled} />,
       },
-      // Not drawn in the bar, where the page bar holds them; registered for
-      // reading mode's rail, which acts on them by id.
-      ...(
-        [
-          {
-            id: "viewer-rotate-left",
-            disabled: pageToolActive,
-            onClick: () => viewer.rotationActions.rotateBackward(),
-          },
-          {
-            id: "viewer-rotate-right",
-            disabled: pageToolActive,
-            onClick: () => viewer.rotationActions.rotateForward(),
-          },
-        ] satisfies WorkbenchBarButtonWithAction[]
-      ).map((button) => ({ ...button, visible: false })),
     ];
 
     return buttons;
@@ -756,7 +744,6 @@ export function useViewerWorkbenchBarButtons(
     reviewAvailable,
     isTextEditActive,
     pageTool,
-    pageToolActive,
     leaveTextEditThen,
     rulerLabel,
     rulerSettingsLabel,

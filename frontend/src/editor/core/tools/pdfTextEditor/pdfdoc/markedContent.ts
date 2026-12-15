@@ -242,6 +242,13 @@ export class ParentTreeWriter {
     return this.pages.get(pageNum)?.slots ?? null;
   }
 
+  /** The element the edits so far leave owning MCID `mcid` on page `pageIndex`; null for none. */
+  owner(pageIndex: number, mcid: number): number | null {
+    const pageNum = this.pdf.pageNumberAt(pageIndex);
+    const slots = pageNum === null ? null : this.slots(pageNum);
+    return referencedObject(slots?.[mcid] ?? "");
+  }
+
   /**
    * The changed arrays, or the nodes that hold them directly. A node another
    * pass already rewrote in `bodies` is merged there instead, so the revision

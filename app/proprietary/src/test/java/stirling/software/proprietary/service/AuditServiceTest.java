@@ -42,6 +42,7 @@ import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
+import stirling.software.proprietary.util.SecretMasker;
 
 @ExtendWith(MockitoExtension.class)
 class AuditServiceTest {
@@ -873,5 +874,38 @@ class AuditServiceTest {
     /** Simple controller used as join-point target. */
     public static class SampleController {
         public void sample() {}
+    }
+
+    @Test
+    void masksTheValueOfASecretSettingChangedOnItsOwn() {
+        ProceedingJoinPoint jp = org.mockito.Mockito.mock(ProceedingJoinPoint.class);
+        MethodSignature sig = org.mockito.Mockito.mock(MethodSignature.class);
+        org.mockito.Mockito.when(jp.getSignature()).thenReturn(sig);
+        org.mockito.Mockito.when(sig.getParameterNames())
+                .thenReturn(new String[] {"key", "request"});
+        org.mockito.Mockito.when(jp.getArgs())
+                .thenReturn(new Object[] {"premium.key", Map.of("value", "licence-abc")});
+        Map<String, Object> data = new HashMap<>();
+
+        service.addMethodArguments(data, jp, AuditLevel.VERBOSE);
+
+        assertThat(data).containsEntry("arg_key", "premium.key");
+        assertThat(data).containsEntry("arg_request", SecretMasker.REDACTED);
+    }
+
+    @Test
+    void keepsTheValueOfAnOrdinarySettingChangedOnItsOwn() {
+        ProceedingJoinPoint jp = org.mockito.Mockito.mock(ProceedingJoinPoint.class);
+        MethodSignature sig = org.mockito.Mockito.mock(MethodSignature.class);
+        org.mockito.Mockito.when(jp.getSignature()).thenReturn(sig);
+        org.mockito.Mockito.when(sig.getParameterNames())
+                .thenReturn(new String[] {"key", "request"});
+        org.mockito.Mockito.when(jp.getArgs())
+                .thenReturn(new Object[] {"ui.appName", Map.of("value", "Docs")});
+        Map<String, Object> data = new HashMap<>();
+
+        service.addMethodArguments(data, jp, AuditLevel.VERBOSE);
+
+        assertThat(String.valueOf(data.get("arg_request"))).contains("Docs");
     }
 }

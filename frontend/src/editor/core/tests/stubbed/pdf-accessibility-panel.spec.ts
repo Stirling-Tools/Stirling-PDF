@@ -136,7 +136,7 @@ test("flags the document as tagged from the report's fix, saved with Save, and u
   // The report shows the unsaved flag, as it does an unsaved PDF/UA claim.
   await expect(markFix).toBeDisabled();
   await expect(markFix).toHaveText("Marked as tagged");
-  const save = page.getByTestId("pdf-editor-trail-save");
+  const save = page.getByTestId("pdf-review-save");
   await expect(save).toBeEnabled();
   expect(checks).toBe(1);
   await save.click();

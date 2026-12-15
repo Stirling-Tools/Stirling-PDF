@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Session-state contract for the phone-side signature page: a missing or
  * expired session shows one clear error instead of a canvas whose Send would

@@ -18,6 +18,10 @@ import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.List;
 
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.DEROctetString;
+import org.bouncycastle.asn1.x509.CertificatePolicies;
+import org.bouncycastle.asn1.x509.PolicyInformation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -164,6 +168,95 @@ class HardwareKeyStoreServiceTest {
     void hidesEncryptionOnlyCertificates() {
         assertFalse(HardwareKeyStoreService.canSign(withKeyUsage(usage(2))));
         assertFalse(HardwareKeyStoreService.canSign(withKeyUsage(usage(3))));
+    }
+
+    @Test
+    void resolvesExactDriverPathsOnlyWhenTheFileExists(@TempDir Path dir) throws Exception {
+        Path driver = Files.createFile(dir.resolve("vendor.dll"));
+        assertEquals(
+                driver.toString(),
+                HardwareKeyStoreService.resolveCandidate(driver.toString()).orElseThrow());
+        assertTrue(
+                HardwareKeyStoreService.resolveCandidate(dir.resolve("missing.dll").toString())
+                        .isEmpty());
+    }
+
+    @Test
+    void resolvesVersionedDriverNamesToTheHighestMatchInThatFolder(@TempDir Path dir)
+            throws Exception {
+        Files.createFile(dir.resolve("TRUSTKEYP11_ND_v33.dll"));
+        Path newest = Files.createFile(dir.resolve("TRUSTKEYP11_ND_v34.dll"));
+        Files.createFile(dir.resolve("other.dll"));
+        Files.createDirectory(dir.resolve("TRUSTKEYP11_dir.dll"));
+        String pattern = dir + java.io.File.separator + "TRUSTKEYP11*.dll";
+        assertEquals(
+                newest.toString(), HardwareKeyStoreService.resolveCandidate(pattern).orElseThrow());
+        assertTrue(
+                HardwareKeyStoreService.resolveCandidate(
+                                dir + java.io.File.separator + "nothing*.dll")
+                        .isEmpty());
+    }
+
+    @Test
+    void marksPivAuthenticationPolicyAsLogin() throws Exception {
+        X509Certificate cert = loginCandidate(usage(0), null, "2.16.840.1.101.3.2.1.3.13");
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void marksPivICardAuthenticationAsLogin() throws Exception {
+        X509Certificate byPolicy = loginCandidate(usage(0), null, "2.16.840.1.101.3.2.1.3.19");
+        X509Certificate byUsage = loginCandidate(usage(0), List.of("2.16.840.1.101.3.6.8"));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(byPolicy));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(byUsage));
+    }
+
+    @Test
+    void keepsDocumentSigningPurposeAsSigning() throws Exception {
+        X509Certificate cert =
+                loginCandidate(usage(0), List.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.5.5.7.3.36"));
+        assertFalse(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void keepsPivSignaturePolicyAsSigning() throws Exception {
+        X509Certificate cert = loginCandidate(usage(1), null, "2.16.840.1.101.3.2.1.3.7");
+        assertFalse(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void marksSmartcardLogonWithoutSigningPurposeAsLogin() throws Exception {
+        X509Certificate cert =
+                loginCandidate(usage(0), List.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.4.1.311.20.2.2"));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void keepsCertsWithASigningPurposeOrNonRepudiationAsSigning() throws Exception {
+        assertFalse(
+                HardwareKeyStoreService.isLoginCertificate(
+                        loginCandidate(
+                                usage(0), List.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.5.5.7.3.4"))));
+        assertFalse(
+                HardwareKeyStoreService.isLoginCertificate(
+                        loginCandidate(usage(1), List.of("1.3.6.1.5.5.7.3.2"))));
+        assertFalse(HardwareKeyStoreService.isLoginCertificate(loginCandidate(null, null)));
+    }
+
+    private static X509Certificate loginCandidate(
+            boolean[] keyUsage, List<String> extendedUsages, String... policies) throws Exception {
+        X509Certificate cert = mock(X509Certificate.class);
+        lenient().when(cert.getKeyUsage()).thenReturn(keyUsage);
+        lenient().when(cert.getExtendedKeyUsage()).thenReturn(extendedUsages);
+        if (policies.length > 0) {
+            PolicyInformation[] info = new PolicyInformation[policies.length];
+            for (int i = 0; i < policies.length; i++) {
+                info[i] = new PolicyInformation(new ASN1ObjectIdentifier(policies[i]));
+            }
+            byte[] value = new DEROctetString(new CertificatePolicies(info)).getEncoded();
+            lenient().when(cert.getExtensionValue("2.5.29.32")).thenReturn(value);
+        }
+        return cert;
     }
 
     private static boolean[] usage(int bit) {

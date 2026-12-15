@@ -27,8 +27,7 @@ const OCRAutomationSettings = ({
     <Divider />
 
     <AdvancedOCRSettings
-      advancedOptions={parameters.additionalOptions}
-      ocrRenderType={parameters.ocrRenderType}
+      parameters={parameters}
       onParameterChange={onParameterChange}
       disabled={disabled}
     />

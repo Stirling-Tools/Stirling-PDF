@@ -19,6 +19,8 @@ export interface HardwareCertificateInfo {
   onToken?: boolean | null;
   /** SHA-256 fingerprint, lowercase hex; sent back so signing refuses any other certificate. */
   sha256?: string;
+  /** A login (authentication) certificate rather than the card's document-signing one. */
+  loginOnly?: boolean;
 }
 
 export interface Pkcs11LibraryInfo {

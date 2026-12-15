@@ -33,6 +33,10 @@ import {
 import { useLicense } from "@editor/contexts/LicenseContext";
 import { getPreferredCurrency } from "@editor/utils/currencyDetection";
 import {
+  getTeamCheckoutCapacity,
+  type TeamCheckoutCapacity,
+} from "@editor/services/serverPlanCheckout";
+import {
   usePlanFeatures,
   usePlanHighlights,
 } from "@editor/constants/planConstants";
@@ -92,6 +96,7 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
   const [selectedPlanGroup, setSelectedPlanGroup] =
     useState<PlanTierGroup | null>(null);
   const [minimumSeats, setMinimumSeats] = useState<number>(1);
+  const [capacity, setCapacity] = useState<TeamCheckoutCapacity>();
   const [currentCurrency, setCurrentCurrency] = useState(() => {
     return defaultCurrency || getPreferredCurrency();
   });
@@ -432,11 +437,29 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
           throw new Error(`No ${tier} plan available`);
         }
 
+        const teamCapacity =
+          tier === "server" ? await getTeamCheckoutCapacity() : undefined;
+        setCapacity(teamCapacity);
+
         // Store options for callbacks
         paid.current = false;
         setCurrentOptions(options);
         setMinimumSeats(calculatedMinSeats);
-        setSelectedPlanGroup(planGroup);
+        if (teamCapacity?.interval) {
+          const period =
+            teamCapacity.interval === "month" ? "monthly" : "yearly";
+          if (!planGroup[period])
+            throw new Error(
+              "The current billing period has no available Team price",
+            );
+          setSelectedPlanGroup({
+            ...planGroup,
+            monthly: period === "monthly" ? planGroup.monthly : null,
+            yearly: period === "yearly" ? planGroup.yearly : null,
+          });
+        } else {
+          setSelectedPlanGroup(planGroup);
+        }
         setIsOpen(true);
       } catch (err) {
         const errorMessage =
@@ -513,6 +536,7 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
             opened={isOpen}
             onClose={closeCheckout}
             planGroup={selectedPlanGroup}
+            capacity={capacity}
             minimumSeats={minimumSeats}
             combinedChoose={currentOptions.combinedChoose}
             currentLimit={currentOptions.currentLimit ?? null}

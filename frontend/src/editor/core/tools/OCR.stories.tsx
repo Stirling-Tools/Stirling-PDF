@@ -21,7 +21,7 @@ import {
 } from "@editor/components/tools/toolPanelStory/toolPanelStoryPlay";
 
 const meta = {
-  title: "Tools/OCR & Cleanup scans/Panel",
+  title: "Tools/Recognize Text/Panel",
   ...toolPanelMeta("ocr", { files: ["scanned-no-ocr.pdf"] }),
 };
 export default meta;
@@ -42,12 +42,14 @@ const WITHOUT_ENGLISH = toolPanelServer(
   installedLanguages(["deu", "fra", "spa"]),
 );
 
-const PROCESSING_OPTIONS = [
-  "Compatibility Mode",
-  "Create a text file",
-  "Deskew pages",
-  "Clean input file",
-  "Clean final output",
+const PAGE_CORRECTIONS = [
+  "Automatically rotate pages",
+  "Straighten tilted pages",
+];
+
+const ADVANCED_OPTIONS = [
+  "Also save as a Plain Text file",
+  "Improve compatibility with older PDF readers",
 ];
 
 async function openLanguages(context: PlayContext, current: string) {
@@ -71,7 +73,7 @@ async function searchLanguages(context: PlayContext, term: string) {
 async function openAdvanced(context: PlayContext) {
   await waitForPanelText(context, "English");
   await openStep(context, "Advanced");
-  return waitForPanelText(context, "Processing Options");
+  return waitForPanelText(context, ADVANCED_OPTIONS[0]);
 }
 
 export const Panel: Story = {
@@ -82,7 +84,11 @@ export const Panel: Story = {
       "Auto (skip text layers)",
     );
     await expect(panel.getByText("Languages")).toBeVisible();
-    await expect(panel.queryByText("Processing Options")).toBeNull();
+    for (const option of PAGE_CORRECTIONS)
+      await expect(
+        panel.getByRole("checkbox", { name: option }),
+      ).not.toBeChecked();
+    await expect(panel.queryByText(ADVANCED_OPTIONS[0])).toBeNull();
   },
 };
 
@@ -133,6 +139,15 @@ export const StrictMode: Story = {
   },
 };
 
+export const PageCorrectionsChosen: Story = {
+  parameters: WITH_ENGLISH,
+  play: async (context) => {
+    await waitForPanelText(context, "English");
+    for (const option of PAGE_CORRECTIONS)
+      await toggle(context, "checkbox", option);
+  },
+};
+
 export const LanguageOptions: Story = {
   // The language picker's checkboxes have no label.
   parameters: { ...WITH_ENGLISH, ...knownA11yIssues("label") },
@@ -180,7 +195,10 @@ export const AdvancedStep: Story = {
   parameters: WITH_ENGLISH,
   play: async (context) => {
     const panel = await openAdvanced(context);
-    for (const option of PROCESSING_OPTIONS)
+    await expect(
+      panel.getByRole("textbox", { name: "Remove scan noise" }),
+    ).toHaveValue("Off");
+    for (const option of ADVANCED_OPTIONS)
       await expect(
         panel.getByRole("checkbox", { name: option }),
       ).not.toBeChecked();
@@ -192,8 +210,23 @@ export const AdvancedOptionsChosen: Story = {
   parameters: WITH_ENGLISH,
   play: async (context) => {
     await openAdvanced(context);
-    for (const option of PROCESSING_OPTIONS)
+    await selectOption(
+      context,
+      "Remove scan noise",
+      "Before OCR and in output",
+    );
+    for (const option of ADVANCED_OPTIONS)
       await toggle(context, "checkbox", option);
+  },
+};
+
+export const ScanNoiseOptions: Story = {
+  parameters: WITH_ENGLISH,
+  play: async (context) => {
+    await openAdvanced(context);
+    const options = await openSelect(context, "Remove scan noise");
+    for (const option of ["Off", "Before OCR only", "Before OCR and in output"])
+      await expect(options.getByRole("option", { name: option })).toBeVisible();
   },
 };
 

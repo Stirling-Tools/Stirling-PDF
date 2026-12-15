@@ -24,16 +24,16 @@ export async function setDocumentLanguage(
   if (!pdf) throw new Error("The file could not be read");
   if (pdf.encrypted) throw new Error("The file is encrypted");
   const catalog = pdf.objectBody(pdf.rootNum);
-  const updated =
-    catalog === null
-      ? null
-      : lang === null
-        ? removeDictEntry(catalog, "Lang")
-        : setDictEntry(catalog, "Lang", encodeTextString(lang));
+  const updated = catalog === null ? null : withLang(catalog, lang);
   if (updated === null) throw new Error("The catalog is not a dictionary");
   const out = appendRevision(pdf, [
     { num: pdf.rootNum, body: plainObject(updated) },
   ]);
   if (!out) throw new Error("The file cannot be extended");
   return out;
+}
+
+function withLang(catalog: string, lang: string | null): string | null {
+  if (lang === null) return removeDictEntry(catalog, "Lang");
+  return setDictEntry(catalog, "Lang", encodeTextString(lang));
 }

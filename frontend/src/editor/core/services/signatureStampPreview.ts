@@ -12,6 +12,11 @@ const FONT = "'Noto Sans', 'Helvetica Neue', Arial, sans-serif";
 
 /** The server's box when the user has not sized one, in PDF points. */
 export const DEFAULT_STAMP_SIZE = { width: 200, height: 50 };
+/**
+ * How far the server's default box sits in from the bottom-right corner, in PDF points. Must
+ * match DEFAULT_MARGIN in SignatureStampPlacement.java.
+ */
+export const DEFAULT_STAMP_MARGIN = 36;
 
 export interface StampPreviewContent {
   name: string;
@@ -21,7 +26,17 @@ export interface StampPreviewContent {
   image: HTMLImageElement | null;
   /** The logo drawn faded behind everything, or null for none. */
   watermark: HTMLImageElement | null;
+  /**
+   * True while `name` labels a name not yet known, such as an uploaded
+   * certificate's, which is read only when signing. It is drawn as a dashed
+   * slot so it cannot be mistaken for text that will be printed.
+   */
+  namePlaceholder?: boolean;
 }
+
+// Fraction of the fitted size a placeholder label is drawn at, inside its slot.
+const PLACEHOLDER_SCALE = 0.6;
+const PLACEHOLDER_OPACITY = 0.55;
 
 // Faint enough that the text over it stays easy to read; must match CertSignController.
 const WATERMARK_OPACITY = 0.2;
@@ -380,12 +395,54 @@ export function renderStampPreview(
   for (const text of [layout.name, layout.details]) {
     if (!text) continue;
     ctx.font = `${text.fontSize}px ${FONT}`;
+    if (text === layout.name && content.namePlaceholder) {
+      drawPlaceholderSlot(ctx, text, height);
+      continue;
+    }
     text.lines.forEach((line, index) => {
       ctx.direction = text.rightToLeft[index] ? "rtl" : "ltr";
       ctx.fillText(line, text.lefts[index], height - text.baselines[index]);
     });
   }
   return canvas.toDataURL("image/png");
+}
+
+/** A dashed box where the fitted text would sit, with the label smaller and faded inside it. */
+function drawPlaceholderSlot(
+  ctx: CanvasRenderingContext2D,
+  text: TextBlock,
+  height: number,
+) {
+  const widths = text.lines.map((line) => ctx.measureText(line).width);
+  const left = Math.min(...text.lefts);
+  const right = Math.max(...text.lefts.map((x, index) => x + widths[index]));
+  const top = height - text.baselines[0] - text.fontSize * ASCENT;
+  const bottom =
+    height -
+    text.baselines[text.baselines.length - 1] +
+    text.fontSize * (1 - ASCENT);
+  const size = text.fontSize * PLACEHOLDER_SCALE;
+
+  ctx.save();
+  ctx.globalAlpha = PLACEHOLDER_OPACITY;
+  ctx.strokeStyle = "black";
+  ctx.lineWidth = Math.max(text.fontSize * 0.03, 0.4);
+  ctx.setLineDash([size * 0.4, size * 0.3]);
+  ctx.strokeRect(left, top, right - left, bottom - top);
+  ctx.font = `${size}px ${FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const leading = size * LEADING;
+  const middle = (top + bottom) / 2;
+  text.lines.forEach((line, index) => {
+    ctx.direction = text.rightToLeft[index] ? "rtl" : "ltr";
+    ctx.fillText(
+      line,
+      (left + right) / 2,
+      middle + (index - (text.lines.length - 1) / 2) * leading,
+    );
+  });
+  ctx.restore();
 }
 
 /** The sign time as the stamp writes it: `2026.11.24 10:12:05 +01'00'` in `timeZone`. */

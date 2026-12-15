@@ -42,6 +42,7 @@ qpdf --encrypt open-pass owner-pass 256 --print=none --modify=none --extract=n -
 - `signature-rewritten.pdf`: `signature-one.pdf` rewritten by `update-metadata`, so its byte range no longer fits the file.
 - `signature-timestamp.pdf`: an RFC 3161 document timestamp from `timestamp-pdf` (DigiCert TSA).
 - `signature-empty-field.pdf`: an empty signature field with no signature value.
+- `signature-visible-empty-field.pdf`: `signature-empty-field.pdf` with the field given a 200x60pt box on page 1, so it can be signed into.
 
 ## Required Test Files
 

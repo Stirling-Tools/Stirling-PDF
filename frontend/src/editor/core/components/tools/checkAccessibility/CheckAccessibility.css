@@ -393,6 +393,20 @@
   min-width: 0;
 }
 
+.a11y-panel-footer__review {
+  padding: 0.75rem 1rem 0.75rem 1.5rem;
+}
+
+.a11y-panel-footer__review:empty {
+  display: none;
+}
+
+/* Under the report's actions it reads as their next row. */
+.a11y-panel-footer__report:not(:empty) + .a11y-panel-footer__review {
+  padding-top: 0;
+  margin-top: -0.25rem;
+}
+
 /* The review fills this while it has the file open; until then it takes no gap. */
 .a11y-live:empty {
   display: none;

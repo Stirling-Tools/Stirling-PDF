@@ -7,7 +7,7 @@ import {
 } from "@editor/hooks/tools/ocr/useOCRParameters";
 
 const meta = {
-  title: "Tools/OCR & Cleanup scans/Parts/OCRAutomationSettings",
+  title: "Tools/Recognize Text/Parts/OCRAutomationSettings",
   component: OCRAutomationSettings,
   parameters: {
     msw: {

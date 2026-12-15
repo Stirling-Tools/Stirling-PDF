@@ -136,7 +136,7 @@ test("sets the document language from the report's Language area", async ({
     );
   expect(await dirty()).toBe(true);
   expect(checks).toBe(1);
-  await page.getByTestId("pdf-editor-trail-save").click();
+  await page.getByTestId("pdf-review-save").click();
   await expect.poll(dirty, { timeout: 30_000 }).toBe(false);
   await expect.poll(() => checks, { timeout: 30_000 }).toBe(2);
 });

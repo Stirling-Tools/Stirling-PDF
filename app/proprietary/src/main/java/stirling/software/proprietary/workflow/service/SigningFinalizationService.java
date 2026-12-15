@@ -1186,6 +1186,9 @@ public class SigningFinalizationService {
         List<WetSignatureMetadata> signatures = new ArrayList<>();
 
         for (WorkflowParticipant participant : session.getParticipants()) {
+            if (participant.getStatus() != ParticipantStatus.SIGNED) {
+                continue;
+            }
             // Reload from DB for fresh metadata
             WorkflowParticipant fresh;
             try {

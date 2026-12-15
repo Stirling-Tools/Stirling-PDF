@@ -1,6 +1,6 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { delay, http, HttpResponse, type RequestHandler } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   appConfig,
   fixtureResponse,
@@ -12,6 +12,7 @@ import {
   bodyOf,
   choose,
   dragOnPage,
+  openMenu,
   openSelect,
   openTooltip,
   panelOf,
@@ -48,8 +49,8 @@ export const SignedPdfLocked: Story = {
 
 export const CreateMode: Story = {
   play: async (context) => {
-    await choose(context, "Create");
-    await waitForPanelText(context, "No fields drawn yet.");
+    const panel = await choose(context, "Create");
+    await panel.findByTestId("form-create-type-text", undefined, STAGE_TIMEOUT);
   },
 };
 
@@ -57,10 +58,7 @@ export const CreateModeArmed: Story = {
   play: async (context) => {
     const panel = await choose(context, "Create");
     await userEvent.click(panel.getByRole("button", { name: "Text" }));
-    await waitForPanelText(
-      context,
-      "Draw a Text field on the page. Press Esc to stop.",
-    );
+    await waitForPanelText(context, "Draw a Text field on the page.");
   },
 };
 
@@ -196,7 +194,7 @@ export const FieldsLoading: Story = {
       return new HttpResponse(null);
     }),
   ]),
-  play: untilPanelShows("Analysing form fields..."),
+  play: untilPanelShows("Analyzing form fields..."),
 };
 
 export const FieldsFailedToLoad: Story = {
@@ -214,11 +212,11 @@ export const FieldsFailedToLoad: Story = {
 export const NoFieldsOpensCreate: Story = {
   ...formOnViewer([http.post(FIELDS_ENDPOINT, () => HttpResponse.json([]))]),
   play: async (context) => {
-    const panel = await waitForPanelText(
-      context,
-      "Pick a field type, then draw it on the page.",
+    const panel = await panelOf(context);
+    await waitFor(
+      () => expect(panel.getByRole("radio", { name: "Create" })).toBeChecked(),
+      STAGE_TIMEOUT,
     );
-    await expect(panel.getByRole("radio", { name: "Create" })).toBeChecked();
   },
 };
 
@@ -232,11 +230,15 @@ export const FillModeRequiredFilled: Story = {
   play: async (context) => {
     const panel = await fieldsLoaded(context);
     await userEvent.type(
-      panel.getByPlaceholderText("As it appears on your passport"),
+      panel.getByRole("textbox", { name: "Full name" }),
       "Ada Lovelace",
     );
-    await userEvent.type(panel.getByPlaceholderText("Enter Email"), "a@b.co");
-    await panel.findByText("(2/2 req.)", { exact: false });
+    await userEvent.type(
+      panel.getByRole("textbox", { name: "Email" }),
+      "a@b.co",
+    );
+    await panel.findByText("2 of 6 filled");
+    await expect(panel.queryByText(/required left/)).toBeNull();
   },
 };
 
@@ -244,7 +246,10 @@ export const FillModeRequiredMissing: Story = {
   ...inFillModeWithFields,
   play: async (context) => {
     const panel = await fieldsLoaded(context);
-    await userEvent.type(panel.getByPlaceholderText("Enter Email"), "a@b.co");
+    await userEvent.type(
+      panel.getByRole("textbox", { name: "Email" }),
+      "a@b.co",
+    );
     const save = panel.getByRole("button", { name: "Save" });
     await waitFor(() => expect(save).toBeEnabled(), STAGE_TIMEOUT);
     await userEvent.click(save);
@@ -257,22 +262,37 @@ export const FillModeFlatten: Story = {
   play: async (context) => {
     const panel = await fieldsLoaded(context);
     await userEvent.click(
-      panel.getByRole("switch", { name: "Flatten after filling" }),
+      panel.getByRole("checkbox", { name: "Flatten after filling" }),
     );
-    await panel.findByText("Unsaved changes");
+    await waitFor(
+      () => expect(panel.getByRole("button", { name: "Save" })).toBeEnabled(),
+      STAGE_TIMEOUT,
+    );
   },
 };
 
-export const ReScanFieldsTooltip: Story = {
-  ...inFillModeWithFields,
-  play: openTooltip({ info: "Re-scan form fields" }, { after: fieldsLoaded }),
+export const FillMoreActionsMenu: Story = {
+  // The open menu holds a focusable div that is not a menuitem.
+  ...formOnViewer(
+    [serveFormFields],
+    "aria-progressbar-name",
+    "aria-required-children",
+  ),
+  play: async (context) => {
+    await fieldsLoaded(context);
+    const menu = await openMenu(context, "More actions");
+    await within(menu).findByRole("menuitem", { name: "Re-scan fields" });
+  },
 };
 
 export const UnsavedChangesOnModeSwitch: Story = {
   ...inFillModeWithFields,
   play: async (context) => {
     const panel = await fieldsLoaded(context);
-    await userEvent.type(panel.getByPlaceholderText("Enter Email"), "a@b.co");
+    await userEvent.type(
+      panel.getByRole("textbox", { name: "Email" }),
+      "a@b.co",
+    );
     await userEvent.click(panel.getByRole("radio", { name: "Modify" }));
     await bodyOf(context).findByText(
       "You have unsaved changes to your PDF. Are you sure you want to leave?",
@@ -329,7 +349,7 @@ export const FieldMarkedForDeletion: Story = {
   ...withFieldChips,
   play: async (context) => {
     await deleteFirstField(context);
-    await waitForPanelText(context, "Save 1 change(s)");
+    await waitForPanelText(context, "Save 1 change");
   },
 };
 
@@ -344,9 +364,7 @@ export const RestoreFieldTooltip: Story = {
 async function saveDeletion(context: PlayContext) {
   await deleteFirstField(context);
   const panel = await panelOf(context);
-  await userEvent.click(
-    panel.getByRole("button", { name: "Save 1 change(s)" }),
-  );
+  await userEvent.click(panel.getByRole("button", { name: "Save 1 change" }));
 }
 
 export const SaveFailed: Story = {
@@ -399,7 +417,26 @@ function editingField(name: string) {
   return async (context: PlayContext) => {
     const panel = await fieldsLoadedIn("Modify")(context);
     await userEvent.click(await panel.findByTestId(`form-modify-row-${name}`));
-    await panel.findByRole("textbox", { name: "Field name" }, STAGE_TIMEOUT);
+    await panel.findByRole(
+      "textbox",
+      { name: /^(Label|Button caption)$/ },
+      STAGE_TIMEOUT,
+    );
+    return panel;
+  };
+}
+
+function editingFieldMoreOptions(name: string) {
+  return async (context: PlayContext) => {
+    const panel = await editingField(name)(context);
+    await userEvent.click(panel.getByRole("button", { name: "More options" }));
+    await waitFor(
+      () =>
+        expect(
+          panel.getByRole("button", { name: "More options" }),
+        ).toHaveAttribute("aria-expanded", "true"),
+      STAGE_TIMEOUT,
+    );
     return panel;
   };
 }
@@ -407,6 +444,11 @@ function editingField(name: string) {
 export const ModifyTextField: Story = {
   ...withFieldChips,
   play: editingField("fullName"),
+};
+
+export const ModifyTextFieldMoreOptions: Story = {
+  ...withFieldChips,
+  play: editingFieldMoreOptions("fullName"),
 };
 
 export const ModifyTextFieldEdited: Story = {
@@ -420,7 +462,7 @@ export const ModifyTextFieldEdited: Story = {
     await waitFor(
       () =>
         expect(
-          panel.getByRole("button", { name: "Save 1 change(s)" }),
+          panel.getByRole("button", { name: "Save 1 change" }),
         ).toBeEnabled(),
       STAGE_TIMEOUT,
     );
@@ -475,7 +517,7 @@ export const ModifyListNoOptions: Story = {
 export const ModifyRadioGroup: Story = {
   ...withFieldChips,
   play: async (context) => {
-    const panel = await editingField("contactMethod")(context);
+    const panel = await editingFieldMoreOptions("contactMethod")(context);
     await expect(panel.getByRole("textbox", { name: /^W/ })).toBeDisabled();
   },
 };
@@ -502,33 +544,17 @@ export const ModifySignatureField: Story = {
 function fieldInfoTooltip(fieldName: string, info: string | RegExp): Story {
   return {
     ...withFieldChips,
-    play: openTooltip({ info }, { after: editingField(fieldName) }),
+    play: openTooltip({ info }, { after: editingFieldMoreOptions(fieldName) }),
   };
 }
 
 export const FieldNameTooltip = fieldInfoTooltip(
   "fullName",
-  /^The field's internal name/,
-);
-export const LabelTooltip = fieldInfoTooltip(
-  "fullName",
-  /^The wording shown to whoever fills the form/,
-);
-export const TypeTooltip = fieldInfoTooltip(
-  "fullName",
-  /^What kind of field this is/,
-);
-export const DefaultValueTooltip = fieldInfoTooltip(
-  "fullName",
-  /^What the field contains before anyone fills it in/,
+  "Identifies the field in exported data. Must be unique.",
 );
 export const FieldTooltipTooltip = fieldInfoTooltip(
   "fullName",
   "The hint shown when someone hovers the field in a PDF reader.",
-);
-export const FontSizeTooltip = fieldInfoTooltip(
-  "fullName",
-  /^Text size inside the field/,
 );
 export const MaxLengthTooltip = fieldInfoTooltip(
   "fullName",
@@ -546,36 +572,24 @@ export const ReadOnlyTooltip = fieldInfoTooltip(
   "fullName",
   "Shows a value but stops anyone editing it.",
 );
-export const OptionsTooltip = fieldInfoTooltip(
-  "interests",
-  /^The choices offered in the list/,
-);
 export const OptionSizeTooltip = fieldInfoTooltip(
   "contactMethod",
   /^Width and height of each button/,
 );
 export const OptionSpacingTooltip = fieldInfoTooltip(
   "contactMethod",
-  /^Gap between buttons/,
+  "Space between buttons.",
 );
 export const GroupSizeNote: Story = {
   ...withFieldChips,
   play: async (context) => {
-    const panel = await editingField("contactMethod")(context);
+    const panel = await editingFieldMoreOptions("contactMethod")(context);
     await expect(panel.getByText("Use Option size")).toBeVisible();
     await expect(
-      panel.getByRole("textbox", { name: "W" }),
+      panel.getByRole("group", { name: "Position and size" }),
     ).toHaveAccessibleDescription("Use Option size");
   },
 };
-export const ButtonCaptionTooltip = fieldInfoTooltip(
-  "submit",
-  "The text printed on the button face.",
-);
-export const ButtonUrlTooltip = fieldInfoTooltip(
-  "submit",
-  "The address the button opens or submits to.",
-);
 
 function drawField(type: string) {
   return async (context: PlayContext) => {
@@ -650,5 +664,5 @@ export const PendingFieldRemoveTooltip: Story = {
 
 export const HoldToPreviewTooltip: Story = {
   ...withFieldChips,
-  play: openTooltip({ text: "Hold to preview" }, { after: drawTextField }),
+  play: openTooltip({ info: "Hold to preview" }, { after: drawTextField }),
 };

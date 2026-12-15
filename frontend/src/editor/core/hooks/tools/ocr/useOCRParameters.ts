@@ -25,6 +25,15 @@ export const defaultParameters: OCRParameters = {
   additionalOptions: [],
 };
 
+export function setAdditionalOption(
+  options: string[],
+  option: string,
+  enabled: boolean,
+): string[] {
+  const others = options.filter((existing) => existing !== option);
+  return enabled ? [...others, option] : others;
+}
+
 /** Whether these parameters are complete enough to run. Shared by the tool's settings
  * hook and its operationConfig, so the editor and the pipeline builder agree. */
 export function validateOCRParameters(params: OCRParameters): boolean {

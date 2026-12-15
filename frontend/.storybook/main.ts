@@ -17,7 +17,7 @@ function desktopFlavorSetup(): Plugin {
     enforce: "pre",
     resolveId(source, importer) {
       if (source === "./flavorSetup" && importer?.includes("/.storybook/"))
-        return resolve(__dirname, "flavorSetup.desktop.ts");
+        return resolve(import.meta.dirname, "flavorSetup.desktop.ts");
       return null;
     },
   };
@@ -32,7 +32,7 @@ function desktopFlavorSetup(): Plugin {
  */
 function processorCascade(): Plugin {
   const layers = flavorBuild.processorLayers.map((layer) =>
-    resolve(__dirname, "..", layer),
+    resolve(import.meta.dirname, "..", layer),
   );
   return {
     name: "storybook-processor-cascade",
@@ -56,7 +56,7 @@ function processorCascade(): Plugin {
 const editorPathAliases = () =>
   tsconfigPaths({
     projects: flavorBuild.projects.map((project) =>
-      resolve(__dirname, "..", project),
+      resolve(import.meta.dirname, "..", project),
     ),
   });
 
@@ -97,21 +97,24 @@ const config: StorybookConfig = {
     config.resolve.alias = {
       ...(config.resolve.alias ?? {}),
       "@editor/services/supabaseClient": resolve(
-        __dirname,
+        import.meta.dirname,
         "billingSupabaseClient.ts",
       ),
       ...(flavor === "desktop" && {
-        "@tauri-apps/plugin-http": resolve(__dirname, "tauriHttp.ts"),
+        "@tauri-apps/plugin-http": resolve(import.meta.dirname, "tauriHttp.ts"),
       }),
       // Direct layer aliases so .storybook config files (preview.tsx), which sit
       // outside src/ and so aren't covered by tsconfigPaths, can import layer
       // modules (e.g. the auth supabase client that moved into proprietary).
-      "@editor-proprietary": resolve(__dirname, "../src/editor/proprietary"),
-      "@editor-core": resolve(__dirname, "../src/editor/core"),
+      "@editor-proprietary": resolve(
+        import.meta.dirname,
+        "../src/editor/proprietary",
+      ),
+      "@editor-core": resolve(import.meta.dirname, "../src/editor/core"),
       // Public assets (e.g. the en-US translation TOML loaded ?raw by preview.tsx).
       // No src alias covers public/, so this lets the config use an alias rather
       // than a relative path.
-      "@public": resolve(__dirname, "../public"),
+      "@public": resolve(import.meta.dirname, "../public"),
     };
     config.plugins = config.plugins ?? [];
     // Storybook's builder-vite auto-loads the app's vite.config.ts and merges in
@@ -142,7 +145,9 @@ const config: StorybookConfig = {
     config.plugins.push(editorPathAliases());
     if (flavor === "desktop") config.plugins.push(desktopFlavorSetup());
     // Scanned at startup rather than committed, so the gallery's "in use" view cannot go stale.
-    config.plugins.push(usedIconsPlugin(resolve(__dirname, "../src")));
+    config.plugins.push(
+      usedIconsPlugin(resolve(import.meta.dirname, "../src")),
+    );
     // Worker bundles are a separate Rollup pass and do NOT inherit `plugins`, so
     // without this a worker importing @editor/* fails to resolve while the same
     // import works everywhere else. Mirrors editor/vite.config.ts.
