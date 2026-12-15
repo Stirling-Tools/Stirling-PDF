@@ -8,6 +8,7 @@
 // instead of the version that actually shipped.
 //
 // Usage: stage-backend-jar.mjs <sourceDir> <destDir> [version]
+import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -17,6 +18,7 @@ import {
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const [sourceDir, destDir, versionArg] = process.argv.slice(2);
 
@@ -59,3 +61,35 @@ for (const name of staged) {
 }
 copyFileSync(source, join(destDir, jarName));
 console.log(`Staged ${jarName} in ${destDir}`);
+
+// Strip dead bytes from nested jars (signatures, versions/ trees, LVT) the way
+// the Docker images already do — the desktop bundle otherwise ships them raw.
+// Opt out with STIRLING_DESKTOP_SKIP_JAR_SURGERY=1. No python at all ships the
+// unstripped jar with a warning; a surgery failure fails the build.
+if (process.env.STIRLING_DESKTOP_SKIP_JAR_SURGERY !== "1") {
+  const surgery = fileURLToPath(
+    new URL("../../scripts/slim-fat-jar.py", import.meta.url),
+  );
+  const stagedJar = join(destDir, jarName);
+  let ran = false;
+  for (const python of ["python3", "python", "py"]) {
+    const result = spawnSync(python, [surgery, stagedJar], {
+      stdio: "inherit",
+    });
+    if (result.error?.code === "ENOENT") {
+      continue;
+    }
+    if (result.status !== 0) {
+      console.error(`Jar surgery failed via ${python}; aborting staging.`);
+      process.exit(1);
+    }
+    ran = true;
+    break;
+  }
+  if (!ran) {
+    console.warn(
+      "No python3/python/py found; staged jar was NOT surgared. " +
+        "Install python3 or set STIRLING_DESKTOP_SKIP_JAR_SURGERY=1 to silence.",
+    );
+  }
+}
