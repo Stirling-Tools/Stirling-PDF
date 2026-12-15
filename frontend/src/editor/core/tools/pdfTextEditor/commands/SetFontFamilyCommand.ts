@@ -64,6 +64,11 @@ interface LineToEmit {
   y: number;
 }
 
+/** Whether `step` is a font change of the run `runId`, and nothing else. */
+export function isFontChangeOf(step: Command, runId: string): boolean {
+  return step instanceof SetFontFamilyCommand && step.runId === runId;
+}
+
 // Re-emit a run's text in another family: PDFium has no SetFont accessor.
 // Device fonts embed when pre-warmed, else the nearest standard face. A
 // document fontId reuses that font of the PDF, the run's own one to restore it.
@@ -72,7 +77,7 @@ interface LineToEmit {
 export class SetFontFamilyCommand implements Command {
   readonly type = "set-font-family";
   private readonly pageIndex: number;
-  private readonly runId: string;
+  readonly runId: string;
   private readonly nextFamily: string;
   /** Set when the run was scanned text, re-set by redrawing it. */
   private scanPrev: ScanOverride | null = null;

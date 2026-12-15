@@ -872,12 +872,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
-      changeFontFamily: async (family: string) => {
-        const change = sel.changeFontFamily(family);
-        await warnAboutFontChange(() => change);
-        const failure = await change;
-        return failure === null || failure === "closestMatch";
-      },
+      changeFontFamily: (family: string) =>
+        warnAboutFontChange(() => sel.changeFontFamily(family)),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),

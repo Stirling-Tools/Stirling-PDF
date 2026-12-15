@@ -20,6 +20,7 @@ import { currentEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSe
 import { InsertTableCommand } from "@editor/tools/pdfTextEditor/commands/InsertTableCommand";
 import { MoveTextRunCommand } from "@editor/tools/pdfTextEditor/commands/MoveTextRunCommand";
 import { SetImageTransformCommand } from "@editor/tools/pdfTextEditor/commands/SetImageTransformCommand";
+import { isFontChangeOf } from "@editor/tools/pdfTextEditor/commands/SetFontFamilyCommand";
 import { SetLockCommand } from "@editor/tools/pdfTextEditor/commands/SetLockCommand";
 import {
   editorContextMenu,
@@ -190,13 +191,14 @@ function createHandlers(store: EditorStore) {
       // PDFium only creates text in a standard font; any other family is
       // drawn by redrawing the new text, as picking it in the toolbar would.
       // One undo takes back the new box with the font it was given, unless
-      // another edit landed while the font loaded.
-      if (cmd.insertedRunId && standard !== style.family)
+      // another edit landed while the font loaded or the font was refused.
+      const runId = cmd.insertedRunId;
+      if (runId && standard !== style.family)
         void currentEditorSession()
           ?.changeFontFamily(style.family)
-          .then((recorded) => {
-            if (recorded) store.history.foldTopInto(cmd);
-          });
+          .then(() =>
+            store.history.foldTopInto(cmd, (top) => isFontChangeOf(top, runId)),
+          );
     },
     onTransformImage: (
       pageIndex: number,
