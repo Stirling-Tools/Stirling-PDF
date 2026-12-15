@@ -13420,6 +13420,7 @@ showingCount = "{{count}} dependencies"
 showingCount_one = "{{count}} dependency"
 showingCount_other = "{{count}} dependencies"
 version = "Version"
+viewLicense = "View license"
 
 [settings.licensingAnalytics]
 audit = "Audit log"

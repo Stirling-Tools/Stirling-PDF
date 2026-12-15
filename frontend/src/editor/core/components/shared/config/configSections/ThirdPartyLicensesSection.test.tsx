@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
-import { FrontendThirdPartyLicensesSection } from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
+import apiClient from "@editor/services/apiClient";
+import {
+  BackendThirdPartyLicensesSection,
+  FrontendThirdPartyLicensesSection,
+} from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
 import { dedupeDependencies } from "@editor/components/shared/config/configSections/licenseDisplay";
 import frontendLicenses from "../../../../../../assets/3rdPartyLicenses.json"; // oxlint-disable-line no-restricted-imports -- row expectations must follow the generated asset
 
@@ -13,11 +17,11 @@ vi.mock("@editor/services/apiClient", () => ({
   default: { get: vi.fn() },
 }));
 
+const translate = (key: string, fallback?: string) =>
+  typeof fallback === "string" ? fallback : key;
+
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string, fallback?: string) =>
-      typeof fallback === "string" ? fallback : key,
-  }),
+  useTranslation: () => ({ t: translate }),
 }));
 
 function renderSection() {
@@ -67,6 +71,56 @@ describe("third-party licenses layout", () => {
 
     expect(search.value).toBe("");
     expect(screen.queryByText("No matching dependencies.")).toBeNull();
+  });
+
+  it("opens bundled native license text and keeps generated fallback links", async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: {
+        dependencies: [
+          {
+            moduleName: "PDFium",
+            moduleLicense: "BSD-3-Clause",
+            moduleLicenseText: "PDFium license body",
+          },
+          {
+            moduleName: "com.github.jai-imageio:jai-imageio-core",
+            moduleLicense: "BSD-3-Clause",
+          },
+        ],
+      },
+    });
+    const { container } = render(
+      <MantineProvider>
+        <BackendThirdPartyLicensesSection />
+      </MantineProvider>,
+    );
+
+    const viewLicense = await screen.findByRole("button", {
+      name: "View license",
+    });
+    expect(
+      screen
+        .getAllByRole("link", { name: "Project" })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(
+      expect.arrayContaining([
+        "https://pdfium.googlesource.com/pdfium/",
+        "https://github.com/jai-imageio/jai-imageio-core",
+      ]),
+    );
+    expect(
+      [...container.querySelectorAll("a")].map((link) =>
+        link.getAttribute("href"),
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        "https://github.com/jai-imageio/jai-imageio-core/blob/master/LICENSE.txt",
+        "https://spdx.org/licenses/BSD-3-Clause.html",
+      ]),
+    );
+
+    fireEvent.click(viewLicense);
+    expect(await screen.findByText("PDFium license body")).toBeTruthy();
   });
 
   it("renders the version column instead of clipping it", () => {

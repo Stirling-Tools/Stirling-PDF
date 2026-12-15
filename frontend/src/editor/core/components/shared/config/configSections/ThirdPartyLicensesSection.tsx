@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
+  Anchor,
   Group,
   Loader,
+  Modal,
   Paper,
+  ScrollArea,
   Stack,
   Text,
   TextInput,
@@ -18,8 +21,15 @@ import frontendLicenses from "../../../../../../assets/3rdPartyLicenses.json"; /
 import {
   dedupeDependencies,
   matchesLicenseQuery,
+  resolveAboutLinks,
+  resolveLicenseDisplay,
+  resolveModuleLicenseUrl,
+  resolveModuleProjectUrl,
 } from "@editor/components/shared/config/configSections/licenseDisplay";
-import type { DependencyRow } from "@editor/components/shared/config/configSections/licenseDisplay";
+import type {
+  DependencyRow,
+  LicenseAboutLink,
+} from "@editor/components/shared/config/configSections/licenseDisplay";
 
 export interface Dependency {
   moduleName?: string;
@@ -38,9 +48,107 @@ interface LicensesSectionBodyProps {
   dependencies: Dependency[];
 }
 
+const SPDX_LICENSE_PAGE = "https://spdx.org/licenses";
+
+function AboutLink({
+  spdxId,
+  short,
+  text,
+}: {
+  spdxId: string;
+  short: string;
+  text?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Anchor
+      href={`${SPDX_LICENSE_PAGE}/${spdxId}.html`}
+      target="_blank"
+      rel="noopener noreferrer"
+      size="xs"
+      c="dimmed"
+      title={t("settings.licenses.licenseAboutTitle", "About {{short}}", {
+        short,
+      })}
+    >
+      {text ?? t("settings.licenses.licenseAbout", "About")}
+    </Anchor>
+  );
+}
+
+function AboutLinks({ links }: { links: LicenseAboutLink[] }) {
+  const { t } = useTranslation();
+  if (links.length === 0) {
+    return null;
+  }
+  if (links.length === 1) {
+    return <AboutLink spdxId={links[0].spdxId} short={links[0].short} />;
+  }
+  return (
+    <>
+      {links.map((link, index) => (
+        <span key={link.spdxId}>
+          {index > 0 ? (
+            <Text size="xs" c="dimmed" span>
+              {" - "}
+            </Text>
+          ) : null}
+          <AboutLink
+            spdxId={link.spdxId}
+            short={link.short}
+            text={t(
+              "settings.licenses.licenseAboutCompound",
+              "About {{short}}",
+              { short: link.short },
+            )}
+          />
+        </span>
+      ))}
+    </>
+  );
+}
+
+function LicenseModal({
+  dependency,
+  onClose,
+}: {
+  dependency: DependencyRow | null;
+  onClose: () => void;
+}) {
+  const selectedDisplay = dependency
+    ? resolveLicenseDisplay(dependency.moduleLicense, dependency.moduleName)
+    : null;
+  const selectedLinks = selectedDisplay
+    ? resolveAboutLinks(selectedDisplay)
+    : [];
+  return (
+    <Modal
+      opened={dependency !== null}
+      onClose={onClose}
+      title={dependency?.moduleName || "-"}
+      size="lg"
+    >
+      <ScrollArea.Autosize mah="min(420px, 70vh)">
+        <Text size="sm" c="dimmed">
+          {dependency?.moduleLicense || "-"}
+        </Text>
+        <Text size="sm" mt="xs" style={{ whiteSpace: "pre-wrap" }}>
+          {dependency?.moduleLicenseText}
+        </Text>
+        {selectedLinks.length > 0 ? (
+          <div style={{ marginTop: 8 }}>
+            <AboutLinks links={selectedLinks} />
+          </div>
+        ) : null}
+      </ScrollArea.Autosize>
+    </Modal>
+  );
+}
+
 function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<DependencyRow | null>(null);
 
   const sortedDependencies = useMemo(
     () =>
@@ -78,30 +186,60 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
       column.text({
         key: "license",
         header: t("settings.licenses.license", "License"),
-        get: (d) => d.moduleLicense || "-",
+        get: (d) =>
+          resolveLicenseDisplay(d.moduleLicense, d.moduleName).short,
+        sortBy: (d) =>
+          resolveLicenseDisplay(d.moduleLicense, d.moduleName).short,
         sortable: true,
       }),
       column.links({
         key: "links",
         get: (d) => {
           const linksList: { label: string; href: string }[] = [];
-          if (d.moduleUrl) {
+          const projectUrl = resolveModuleProjectUrl(d);
+          if (projectUrl) {
             linksList.push({
               label: t("settings.licenses.project", "Project"),
-              href: d.moduleUrl,
+              href: projectUrl,
             });
           }
-          if (d.moduleLicenseUrl && d.moduleLicenseUrl !== d.moduleUrl) {
+          const licenseUrl = resolveModuleLicenseUrl(d);
+          if (licenseUrl && licenseUrl !== projectUrl) {
             linksList.push({
               label: t("settings.licenses.license", "License"),
-              href: d.moduleLicenseUrl,
+              href: licenseUrl,
+            });
+          }
+          const display = resolveLicenseDisplay(
+            d.moduleLicense,
+            d.moduleName,
+          );
+          for (const link of resolveAboutLinks(display)) {
+            linksList.push({
+              label: `${t("settings.licenses.licenseAbout", "About")} ${link.short}`,
+              href: `${SPDX_LICENSE_PAGE}/${link.spdxId}.html`,
             });
           }
           return linksList;
         },
       }),
+      column.actions({
+        key: "licenseText",
+        get: (d) =>
+          d.moduleLicenseText
+            ? [
+                {
+                  label: t(
+                    "settings.licenses.viewLicense",
+                    "View license",
+                  ),
+                  onClick: () => setSelected(d),
+                },
+              ]
+            : [],
+      }),
     ],
-    [t],
+    [t, setSelected],
   );
 
   const emptyLabel =
@@ -110,74 +248,80 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
       : t("settings.licenses.noMatch", "No matching dependencies.");
 
   return (
-    <Stack gap="lg">
-      <Paper withBorder p="md" radius="md">
-        <Stack gap="md">
-          <Group justify="space-between" align="center">
-            <div>
-              <Text fw={600} size="sm">
-                {t("settings.licenses.listTitle", "Bundled dependencies")}
-              </Text>
-              <Text size="xs" c="dimmed" mt={4}>
-                {t(
-                  "settings.licenses.listDescription",
-                  "The list is shown directly in the UI from the release bundle or backend endpoint.",
-                )}
-              </Text>
-            </div>
-          </Group>
-
-          <DataTable
-            columns={columns}
-            rows={filteredDependencies}
-            rowKey={(row) => row.rowId}
-            empty={emptyLabel}
-            defaultSort={{ key: "module", direction: "asc" }}
-            toolbar={
-              <Stack gap="xs">
-                <TextInput
-                  placeholder={t(
-                    "settings.licenses.searchPlaceholder",
-                    "Search dependencies",
-                  )}
-                  aria-label={t(
-                    "settings.licenses.searchPlaceholder",
-                    "Search dependencies",
-                  )}
-                  value={query}
-                  onChange={(event) => setQuery(event.currentTarget.value)}
-                  rightSectionPointerEvents="all"
-                  rightSection={
-                    query.trim().length > 0 ? (
-                      <ActionIcon
-                        variant="quiet"
-                        size="sm"
-                        aria-label={t(
-                          "settings.licenses.clearSearch",
-                          "Clear search",
-                        )}
-                        onClick={() => setQuery("")}
-                      >
-                        <Icon name="x" size="1rem" />
-                      </ActionIcon>
-                    ) : null
-                  }
-                />
-                <Text size="xs" c="dimmed">
+    <>
+      <Stack gap="lg">
+        <Paper withBorder p="md" radius="md">
+          <Stack gap="md">
+            <Group justify="space-between" align="center">
+              <div>
+                <Text fw={600} size="sm">
+                  {t("settings.licenses.listTitle", "Bundled dependencies")}
+                </Text>
+                <Text size="xs" c="dimmed" mt={4}>
                   {t(
-                    "settings.licenses.showingCount",
-                    "{{count}} dependencies",
-                    {
-                      count: filteredDependencies.length,
-                    },
+                    "settings.licenses.listDescription",
+                    "The list is shown directly in the UI from the release bundle or backend endpoint.",
                   )}
                 </Text>
-              </Stack>
-            }
-          />
-        </Stack>
-      </Paper>
-    </Stack>
+              </div>
+            </Group>
+
+            <DataTable
+              columns={columns}
+              rows={filteredDependencies}
+              rowKey={(row) => row.rowId}
+              empty={emptyLabel}
+              defaultSort={{ key: "module", direction: "asc" }}
+              toolbar={
+                <Stack gap="xs">
+                  <TextInput
+                    placeholder={t(
+                      "settings.licenses.searchPlaceholder",
+                      "Search dependencies",
+                    )}
+                    aria-label={t(
+                      "settings.licenses.searchPlaceholder",
+                      "Search dependencies",
+                    )}
+                    value={query}
+                    onChange={(event) => setQuery(event.currentTarget.value)}
+                    rightSectionPointerEvents="all"
+                    rightSection={
+                      query.trim().length > 0 ? (
+                        <ActionIcon
+                          variant="quiet"
+                          size="sm"
+                          aria-label={t(
+                            "settings.licenses.clearSearch",
+                            "Clear search",
+                          )}
+                          onClick={() => setQuery("")}
+                        >
+                          <Icon name="x" size="1rem" />
+                        </ActionIcon>
+                      ) : null
+                    }
+                  />
+                  <Text size="xs" c="dimmed">
+                    {t(
+                      "settings.licenses.showingCount",
+                      "{{count}} dependencies",
+                      {
+                        count: filteredDependencies.length,
+                      },
+                    )}
+                  </Text>
+                </Stack>
+              }
+            />
+          </Stack>
+        </Paper>
+      </Stack>
+      <LicenseModal
+        dependency={selected}
+        onClose={() => setSelected(null)}
+      />
+    </>
   );
 }
 

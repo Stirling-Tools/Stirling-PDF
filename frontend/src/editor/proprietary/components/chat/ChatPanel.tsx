@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useMemo,
   useRef,
   useEffect,
@@ -446,12 +447,16 @@ export function ChatPanel({
   // is virtualized with dynamic measurement: assistant turns vary from one
   // line to full tool reports. The scroll container and the follow-bottom
   // effects below are untouched — only what mounts changes.
+  const getMessageKey = useCallback(
+    (index: number) => messages[index]?.id ?? index,
+    [messages],
+  );
   const messageVirtualizer = useVirtualizer({
     count: messages.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 140,
     overscan: 5,
-    getItemKey: (index) => messages[index]?.id ?? index,
+    getItemKey: getMessageKey,
   });
 
   // Open at the most recent message rather than wherever a collapsed, zero-height
