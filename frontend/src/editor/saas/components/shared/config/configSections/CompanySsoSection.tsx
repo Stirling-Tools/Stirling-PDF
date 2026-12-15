@@ -22,6 +22,7 @@ import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { startCompanySignIn } from "@editor/services/companySsoLogin";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { useTranslation } from "@editor/hooks/useTranslation";
 import { supabase } from "@editor/auth/supabase";
@@ -278,6 +279,24 @@ export default function CompanySsoSection() {
       : undefined;
   const setupDisabled =
     busy || !settings?.available || !settings.eligible || metadata !== null;
+  const policyLabel = t("companySso.require", "Require company SSO");
+  let policyHint: string | undefined;
+  if (!settings?.available) {
+    policyHint = t(
+      "companySso.requireUnavailable",
+      "Company SSO is temporarily unavailable.",
+    );
+  } else if (!settings.eligible) {
+    policyHint = t(
+      "companySso.requireEnterprise",
+      "Renew Enterprise access to change this setting.",
+    );
+  } else if (!settings.canChangePolicy) {
+    policyHint = t(
+      "companySso.requireLogin",
+      "You signed in without SSO. Use the company sign-in link above to change this setting.",
+    );
+  }
   return (
     <Stack gap="md">
       {busy && !settings && (
@@ -556,21 +575,15 @@ export default function CompanySsoSection() {
           {settings.active && settings.connectionId && (
             <Paper withBorder radius="md" p="md">
               <Stack gap="md">
-                <Group gap="xs" wrap="nowrap">
-                  <Title order={2} size="h5">
-                    {t(
-                      "companySso.connectedCount",
-                      "{{count}} accounts connected",
-                      { count: settings.connectedUserIds.length },
-                    )}
-                  </Title>
-                  <ToolInfoTooltip
-                    label={t(
-                      "companySso.maintenance",
-                      "Contact Stirling support to change your identity provider, update its signing certificate or turn off SSO.",
-                    )}
-                  />
-                </Group>
+                <Title order={2} size="h5">
+                  {t(
+                    "companySso.connectedCount",
+                    "{{count}} accounts connected",
+                    {
+                      count: settings.connectedUserIds.length,
+                    },
+                  )}
+                </Title>
                 <ConnectionValue
                   label={t("companySso.companyLink", "Company sign-in link")}
                   value={absoluteWithBasePath(
@@ -579,39 +592,38 @@ export default function CompanySsoSection() {
                 />
                 <Group justify="space-between" wrap="nowrap">
                   <Group gap="xs" wrap="nowrap">
-                    <Text fw={500}>
-                      {t("companySso.require", "Require company SSO")}
-                    </Text>
+                    <Text fw={500}>{policyLabel}</Text>
                     <ToolInfoTooltip
                       ariaLabel={t("companySso.aboutField", "About {{label}}", {
-                        label: t("companySso.require", "Require company SSO"),
+                        label: policyLabel,
                       })}
-                      label={
-                        <Stack gap="xs">
-                          <span>
-                            {t(
-                              "companySso.requireImpact",
-                              "When on, everyone must use company SSO. Other sign-in methods and personal API keys stop working. When off, SSO is optional.",
-                            )}
-                          </span>
-                          {settings.eligible && !settings.canChangePolicy && (
-                            <span>
-                              {t(
-                                "companySso.requireLogin",
-                                "This session uses another sign-in method. Use the company link above to switch to SSO.",
-                              )}
-                            </span>
-                          )}
-                        </Stack>
-                      }
+                      label={t(
+                        "companySso.requireImpact",
+                        "When enabled, all team members must sign in through your identity provider. Passwords and personal API keys will no longer work.",
+                      )}
                     />
                   </Group>
-                  <ToggleSwitch
-                    aria-label={t("companySso.require", "Require company SSO")}
-                    checked={settings.required}
-                    disabled={setupDisabled || !settings.canChangePolicy}
-                    onChange={() => setPolicyOpen(true)}
-                  />
+                  <Tooltip
+                    content={policyHint}
+                    disabled={!policyHint}
+                    position="bottom"
+                    maxWidth={260}
+                    arrow
+                  >
+                    <span
+                      style={{ display: "inline-flex" }}
+                      tabIndex={policyHint ? 0 : undefined}
+                      role={policyHint ? "group" : undefined}
+                      aria-label={policyHint ? policyLabel : undefined}
+                    >
+                      <ToggleSwitch
+                        aria-label={policyLabel}
+                        checked={settings.required}
+                        disabled={setupDisabled || !settings.canChangePolicy}
+                        onChange={() => setPolicyOpen(true)}
+                      />
+                    </span>
+                  </Tooltip>
                 </Group>
               </Stack>
               <Modal
@@ -642,7 +654,7 @@ export default function CompanySsoSection() {
                     >
                       {settings.required
                         ? t("companySso.optional", "Make SSO optional")
-                        : t("companySso.require", "Require company SSO")}
+                        : policyLabel}
                     </Button>
                   </Group>
                 }

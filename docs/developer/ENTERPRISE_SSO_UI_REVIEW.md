@@ -95,7 +95,11 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 
 ## Active connection and expired access — SAML-04, SAML-05, SAML-06, SAML-07
 
-The card shows the connected account count, company link and one **Require company SSO** switch. Its position reflects the saved policy. The [Stirling tooltip](enterprise-sso-ui/after-policy-help.jpg) explains both positions, then gives sign-in guidance only when needed. Instructions for removing access appear when removing a member.
+The card shows the connected account count, company link and one **Require company SSO** switch. The info icon explains what requiring SSO does. Hover over the disabled switch or focus it with Tab to see why it is unavailable. Instructions for removing access appear when removing a member.
+
+| Policy explanation | Disabled switch after setup |
+| --- | --- |
+| ![The info icon explains how requiring SSO affects sign-in and API keys](enterprise-sso-ui/after-policy-help.jpg) | ![The switch explains how to sign in with SSO to change the policy](enterprise-sso-ui/after-policy-disabled.jpg) |
 
 | Before | After enabling SSO |
 | --- | --- |

@@ -129,10 +129,9 @@ it("SAML-01 enables the tested revision only after confirming the provider", asy
   expect(await screen.findByLabelText("Company sign-in link")).toBeVisible();
   expect(screen.getByText("2 accounts connected")).toBeVisible();
   expect(screen.queryByText(/leaver|directory sync/i)).toBeNull();
-  fireEvent.focus(
-    screen.getByRole("button", { name: /Contact Stirling support to change/ }),
-  );
-  expect(await screen.findByRole("tooltip")).toHaveTextContent("turn off SSO");
+  expect(
+    screen.queryByRole("button", { name: /Contact Stirling support/ }),
+  ).toBeNull();
   expect(request).toHaveBeenNthCalledWith(2, "activate", "leader", {
     connectionId: "company-1",
     revision: 3,
@@ -144,20 +143,44 @@ it("SAML-01 enables the tested revision only after confirming the provider", asy
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
-it.each([true, false])(
-  "SAML-04 explains the switch for both sign-in methods (can change=%s)",
-  async (canChangePolicy) => {
-    renderSettings({ active: true, canChangePolicy });
-    fireEvent.focus(
-      await screen.findByRole("button", { name: "About Require company SSO" }),
-    );
+it("SAML-04 explains the policy without sign-in instructions on the info icon", async () => {
+  renderSettings({ active: true });
+  fireEvent.focus(
+    await screen.findByRole("button", { name: "About Require company SSO" }),
+  );
+  expect((await screen.findByRole("tooltip")).textContent).toBe(
+    "When enabled, all team members must sign in through your identity provider. Passwords and personal API keys will no longer work.",
+  );
+});
+
+it.each([
+  [
+    {},
+    "You signed in without SSO. Use the company sign-in link above to change this setting.",
+  ],
+  [{ eligible: false }, "Renew Enterprise access to change this setting."],
+  [
+    { available: false, eligible: false },
+    "Company SSO is temporarily unavailable.",
+  ],
+] as const)(
+  "SAML-04 explains why the switch is disabled: %s",
+  async (state, help) => {
+    renderSettings({ active: true, ...state });
+    const target = await screen.findByRole("group", {
+      name: "Require company SSO",
+    });
+    expect(screen.getByRole("switch")).toBeDisabled();
+    expect(target).toHaveAttribute("tabindex", "0");
+    fireEvent.focus(target);
     const tip = await screen.findByRole("tooltip");
-    expect(tip).toHaveTextContent("When on, everyone must use company SSO");
-    expect(tip).toHaveTextContent("personal API keys stop working");
-    expect(tip).toHaveTextContent("When off, SSO is optional");
-    expect(tip.textContent?.includes("another sign-in method")).toBe(
-      !canChangePolicy,
-    );
+    expect(tip).toHaveTextContent(help);
+    expect(target).toHaveAttribute("aria-describedby", tip.id);
+    fireEvent.keyDown(target, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.pointerEnter(screen.getByRole("switch"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(help);
+    expect(request).toHaveBeenCalledTimes(1);
   },
 );
 
@@ -168,6 +191,10 @@ it.each([false, true])(
     const control = await screen.findByRole("switch", {
       name: "Require company SSO",
     });
+    expect(control).toBeEnabled();
+    expect(
+      screen.queryByRole("group", { name: "Require company SSO" }),
+    ).toBeNull();
     fireEvent.click(control);
     expect(screen.getByRole("dialog")).toHaveTextContent(
       required ? /API keys again/ : /stop working immediately/,

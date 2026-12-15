@@ -28,7 +28,7 @@ Leave SSO optional while your team tries it. Before requiring SSO, check that ev
 
 To make SSO optional again, turn the switch off and confirm **Make SSO optional**. Members can use their previous sign-in methods and personal API keys again. The provider and linked accounts stay in place. People who only have an SSO login continue to use it.
 
-If the switch is disabled, check that Enterprise access is active and that you signed in through the company link as a team leader. Testing the connection leaves you signed in with your original account.
+If the switch is disabled, hover over it or focus it with Tab to see why. Testing the connection leaves you signed in with your original account. Use the **Company sign-in link** to sign in with SSO, then return to this setting.
 
 Hover over or focus an info icon beside a field for help. The copy buttons copy the full Entity ID, ACS URL or company link.
 
@@ -38,7 +38,7 @@ Before you enable SSO, you can repeat the test with another work account. Starti
 
 Use **Replace XML** to update the signing certificate or sign-in URL for the same issuer (Entity ID) while the connection is in draft. Clear the selection to keep the saved settings. Saving a replacement requires a new test.
 
-After enabling SSO, contact Stirling support if you need to start over, turn off SSO or change the issuer, signing certificate or Name ID in Entra. Keep the current application available until you have a recovery plan. Employees who joined through SSO may depend on it to sign in.
+You can make SSO optional yourself. Contact Stirling support to remove the connection entirely or change the issuer, signing certificate or Name ID in Entra. Keep the current application available until you have a recovery plan. Employees who joined through SSO may depend on it to sign in.
 
 An uploaded XML file is a snapshot. If Entra changes signing certificates before Stirling trusts the new one, new SSO sign-ins can fail while existing sessions keep working.
 
