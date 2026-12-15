@@ -75,6 +75,9 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.PdfPage;
+import stirling.software.jpdfium.exception.JPDFiumException;
+import stirling.software.jpdfium.exception.PdfCorruptException;
+import stirling.software.jpdfium.exception.PdfPasswordException;
 import stirling.software.jpdfium.model.RenderResult;
 
 /**
@@ -372,7 +375,8 @@ public class NativeTesseractService {
                             t.setDaemon(true);
                             return t;
                         });
-        try (PdfDocument pdf = PdfDocument.open(pdfFile)) {
+        PdfDocument pdf = openWithPdfium(pdfFile);
+        try {
             Renderer renderer = renderer(pdf, document);
             List<Future<PageResult>> futures = new ArrayList<>();
             for (int index : pages) {
@@ -420,6 +424,7 @@ public class NativeTesseractService {
                 // still running its instances are left allocated instead.
                 if (pool.awaitTermination(PAGE_TIMEOUT_MS + 60_000L, TimeUnit.MILLISECONDS)) {
                     started.forEach(Worker::close);
+                    if (pdf != null) pdf.close();
                 } else {
                     log.error("OCR workers outlived the page timeout; their memory is not freed");
                 }
@@ -435,32 +440,35 @@ public class NativeTesseractService {
         PIX render(int index, int dpi, boolean colour) throws IOException;
     }
 
+    /** pdfium's handle on the file, or null when pdfium cannot open a file PDFBox repaired. */
+    private static PdfDocument openWithPdfium(Path pdfFile) {
+        try {
+            return PdfDocument.open(pdfFile);
+        } catch (PdfCorruptException | PdfPasswordException e) {
+            log.warn("pdfium cannot open the file ({}); rendering with PDFBox", e.getMessage());
+            return null;
+        }
+    }
+
     /**
      * pdfium renders from the file while pages are counted and changed on the PDFBox document; if
-     * the two parsers disagree about the page tree (a damaged file one of them repaired), PDFBox
-     * renders instead so every text layer lands on the page it came from. Either way one page is
-     * rendered at a time and converted before the lock is released, so a single RGBA buffer is
-     * alive at once.
+     * pdfium cannot open the file or the two parsers disagree about the page tree (a damaged file
+     * one of them repaired), PDFBox renders instead so every text layer lands on the page it came
+     * from, and so it does for a page pdfium cannot load. Either way one page is rendered at a time
+     * and converted before the lock is released, so a single RGBA buffer is alive at once.
      */
     private Renderer renderer(PdfDocument pdf, PDDocument document) {
         ReentrantLock lock = new ReentrantLock();
-        if (pdf.pageCount() != document.getNumberOfPages()) {
-            log.warn(
-                    "pdfium sees {} pages but PDFBox sees {}; rendering with PDFBox",
-                    pdf.pageCount(),
-                    document.getNumberOfPages());
-            PDFRenderer pdfBox = new PDFRenderer(document);
+        PDFRenderer pdfBox = new PDFRenderer(document);
+        if (pdf == null || pdf.pageCount() != document.getNumberOfPages()) {
+            if (pdf != null) {
+                log.warn(
+                        "pdfium sees {} pages but PDFBox sees {}; rendering with PDFBox",
+                        pdf.pageCount(),
+                        document.getNumberOfPages());
+            }
             return (index, dpi, colour) ->
-                    locked(
-                            lock,
-                            index,
-                            dpi,
-                            () ->
-                                    OcrPageImages.fromImage(
-                                            pdfBox.renderImageWithDPI(
-                                                    index,
-                                                    dpi,
-                                                    colour ? ImageType.RGB : ImageType.GRAY)));
+                    locked(lock, index, dpi, () -> renderWithPdfBox(pdfBox, index, dpi, colour));
         }
         return (index, dpi, colour) ->
                 locked(
@@ -476,8 +484,20 @@ public class NativeTesseractService {
                                                 OcrPageImages.luma(r.rgba(), r.width(), r.height()),
                                                 r.width(),
                                                 r.height());
+                            } catch (JPDFiumException e) {
+                                log.warn(
+                                        "pdfium cannot render page {} ({}); rendering it with PDFBox",
+                                        index + 1,
+                                        e.getMessage());
+                                return renderWithPdfBox(pdfBox, index, dpi, colour);
                             }
                         });
+    }
+
+    private static PIX renderWithPdfBox(PDFRenderer pdfBox, int index, int dpi, boolean colour)
+            throws IOException {
+        return OcrPageImages.fromImage(
+                pdfBox.renderImageWithDPI(index, dpi, colour ? ImageType.RGB : ImageType.GRAY));
     }
 
     private static PIX locked(

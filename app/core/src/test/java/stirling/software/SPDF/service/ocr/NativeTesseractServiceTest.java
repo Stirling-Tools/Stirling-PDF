@@ -17,6 +17,7 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -433,6 +434,49 @@ class NativeTesseractServiceTest {
                 assertEquals(1, occurrences(new PDFTextStripper().getText(doc), "DIGITAL"));
                 // Black text on white is stored 1-bit, as OCRmyPDF would, not as a colour JPEG.
                 assertEquals(1, images(doc.getPage(0).getResources()).get(0).getBitsPerComponent());
+            }
+        }
+
+        @Test
+        void aFilePdfiumRefusesIsRenderedWithPdfBox(@TempDir Path work) throws Exception {
+            // A damaged copy from the Stirling-PDF corpus that PDFBox repairs and pdfium refuses.
+            Path in = work.resolve("in.pdf");
+            try (InputStream damaged =
+                    getClass().getResourceAsStream("/ocr/cr-line-endings-damaged.pdf")) {
+                Files.copy(damaged, in);
+            }
+            try (PDDocument doc = Loader.loadPDF(in.toFile())) {
+                String sidecar =
+                        service.ocrDocument(
+                                in,
+                                doc,
+                                List.of("eng"),
+                                new OcrOptions(true, false, false, false, false, false),
+                                DPI,
+                                work);
+                assertTrue(sidecar.contains("carriage return"), sidecar);
+            }
+        }
+
+        @Test
+        void aPagePdfiumCannotLoadIsRenderedWithPdfBox(@TempDir Path work) throws Exception {
+            // From the Stirling-PDF corpus: the page sits in an object stream only the XRefStm
+            // cross-reference stream points to, which pdfium does not follow.
+            Path in = work.resolve("in.pdf");
+            try (InputStream hybrid =
+                    getClass().getResourceAsStream("/ocr/hybrid-reference-xrefstm.pdf")) {
+                Files.copy(hybrid, in);
+            }
+            try (PDDocument doc = Loader.loadPDF(in.toFile())) {
+                String sidecar =
+                        service.ocrDocument(
+                                in,
+                                doc,
+                                List.of("eng"),
+                                new OcrOptions(true, false, false, false, false, false),
+                                DPI,
+                                work);
+                assertTrue(sidecar.contains("object stream"), sidecar);
             }
         }
 
