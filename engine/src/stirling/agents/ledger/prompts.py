@@ -142,7 +142,7 @@ the amount. Where a statement shows two totals that must agree (total \
 assets and total liabilities plus equity), check that they do.
 """
 
-# Only for pages where Tabula found no table: a total inside a detected table is
+# Only for pages where no table was detected: a total inside a detected table is
 # checked exactly by the formula evaluator.
 TABLELESS_STATEMENT_VERIFIER_PROMPT = STATEMENT_VERIFIER_PROMPT.replace(
     "Rules:\n", "Rules:\n" + _PRINTED_TOTALS_RULE, 1
