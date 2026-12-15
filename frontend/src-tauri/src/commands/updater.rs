@@ -99,6 +99,13 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, Stri
 /// the frontend can fall back to opening the download page.
 #[tauri::command]
 pub async fn download_and_install_update(app: AppHandle) -> Result<(), String> {
+    // Managed deployments with updates disabled must not be bypassable by
+    // invoking install directly (check_for_update already gates discovery).
+    if read_update_mode(&app) == UpdateMode::Disabled {
+        add_log("🔕 Update install refused — update mode is disabled".to_string());
+        return Err("Updates are disabled by managed deployment".to_string());
+    }
+
     add_log("📥 Starting update download and install...".to_string());
 
     let updater = app.updater().map_err(|e| {
@@ -161,6 +168,10 @@ pub async fn download_and_install_update(app: AppHandle) -> Result<(), String> {
 /// This function never returns — the process is replaced by the new version.
 #[tauri::command]
 pub fn restart_app(app: AppHandle) {
+    if read_update_mode(&app) == UpdateMode::Disabled {
+        add_log("🔕 Restart refused — update mode is disabled".to_string());
+        return;
+    }
     add_log("🔄 Restarting app to apply update...".to_string());
     app.restart();
 }
