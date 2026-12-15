@@ -116,7 +116,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const { activeFileId, setActiveFileId, scrollActions } = useViewer();
 
   const selection = useEditorSelection(store);
-  const { reviewing, startAt } = useReviewMode();
+  const { reviewing, startAt, editingReadingOrder } = useReviewMode();
   // A remount over a document still open carries on with its file, while the
   // viewer still shows it.
   const [initialSource] = useState(() =>
@@ -437,12 +437,17 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         onDiscard: discardEdits,
         onSave: saveBeforeLeaving,
         onToggleFind: reviewing ? undefined : toggleFind,
-        rightInsetRem: reviewing && !isMobile ? REVIEW_COLUMN_REM : undefined,
+        // The column is the quick-tag card's, which the reading order view hides.
+        rightInsetRem:
+          reviewing && !editingReadingOrder && !isMobile
+            ? REVIEW_COLUMN_REM
+            : undefined,
         hidesFormNotice: reviewing,
       }),
       [
         isMobile,
         reviewing,
+        editingReadingOrder,
         state.hasDocument,
         sourceFileId,
         discardEdits,

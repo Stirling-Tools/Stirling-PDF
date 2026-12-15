@@ -19,7 +19,7 @@ interface Props {
 }
 
 /**
- * Numbers the page's reading order at the top-left corner of what first shows
+ * Numbers the page's reading order in the gutter left of what first shows
  * each unit, while the review panel shows the order. The caller's box must be
  * positioned.
  */

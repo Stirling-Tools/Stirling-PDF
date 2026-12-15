@@ -1,6 +1,6 @@
 .pdf-editor-reading-order-badge {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translateX(calc(-100% - 6px));
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
