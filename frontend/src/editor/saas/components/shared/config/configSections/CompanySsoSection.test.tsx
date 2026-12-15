@@ -72,7 +72,7 @@ it("SAML-01 shows the saved issuer and replacement control on a fresh settings r
   expect(
     await screen.findByRole("button", { name: "Test connection" }),
   ).toBeEnabled();
-  expect(screen.getByText("Saved")).toBeVisible();
+  expect(screen.queryByText("Saved")).toBeNull();
   expect(screen.getByText("urn:example:company")).toBeVisible();
   expect(screen.getByRole("button", { name: "Replace XML" })).toBeEnabled();
   expect(screen.queryByText("Choose an XML file")).toBeNull();
@@ -215,7 +215,7 @@ it("SAML-01 saves the metadata using the leader session without a second login",
     }),
   );
   expect(await screen.findByText("urn:example:new")).toBeVisible();
-  expect(screen.getByText("Saved")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Replace XML" })).toBeEnabled();
   expect(screen.queryByText("Test passed")).toBeNull();
   expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
 });
@@ -276,7 +276,7 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
     screen.getByRole("button", { name: "Require company SSO" }),
   ).toBeDisabled();
   expect(screen.getByRole("checkbox")).not.toBeChecked();
-  expect(screen.queryByText("Saved")).toBeNull();
+  expect(screen.queryByText("urn:example:company")).toBeNull();
   fireEvent.click(
     screen.getByRole("button", { name: "Clear selected XML file" }),
   );

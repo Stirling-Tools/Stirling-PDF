@@ -118,7 +118,7 @@ async function main() {
       if (connect) {
         step = "SAML-01: leader settings and metadata upload";
         await page.goto(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
-        await expect(page.getByRole("heading", { name: "Company single sign-on", level: 2, exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Single Sign On", level: 1, exact: true })).toBeVisible();
         await expect(page.getByLabel("Identifier (Entity ID)", { exact: true })).toHaveValue(sp.entityId);
         await expect(page.getByLabel("Reply URL (ACS)", { exact: true })).toHaveValue(sp.acsUrl);
         const chooseFile = page.waitForEvent("filechooser");

@@ -6,12 +6,10 @@ The main changes are consistent sign-in controls, a clear order for account veri
 
 ## Screenshot provenance
 
-These are browser captures of the actual React components, rendered with synthetic Acme Design data and stubbed service responses in an isolated local review host. They contain no customer records, credentials or SAML assertions. They demonstrate presentation and interaction states; they do not prove authentication or Entra configuration.
-- The original screenshots use `62b7f772c90`. The main login comparison uses `78d65cd9f99` the five-minute prompt uses `4fcdc5c97c8` and the empty picker after saving uses `e7e280ec7cf`.
-- **Before:** component and translation sources from `62b7f772c90`. The main login comparison uses `78d65cd9f99`, before the previously committed SSO-button fix.
-- **After:** the components included with this document. Both versions use the same application theme, shared controls, fixture data and viewport within each comparison.
-- Settings and portal components use a neutral review container rather than the full application navigation. Identity-provider pages are outside this application's UI.
-- Desktop captures use approximately 1,091 CSS pixels of viewport width; narrow captures use 355. Full-page images retain their natural height. Click an image to inspect it at full size.
+The Workspace screenshot shows the running SaaS app with a lab account and synthetic SAML settings. The other screenshots use the actual React components in an isolated review host with synthetic data. The screenshots contain no customer records, credentials or SAML assertions.
+
+- Most original screenshots use `62b7f772c90`. The main login comparison uses `78d65cd9f99`, the five-minute prompt uses `4fcdc5c97c8` and the empty picker after saving uses `e7e280ec7cf`.
+- Updated screenshots use the components included with this document. The Workspace view is 1,280 CSS pixels wide. Other desktop views are approximately 1,091 pixels wide and narrow views are 355 pixels wide. Click an image to inspect it at full size.
 
 ## Sign-in from the application — SAML-03, SAML-08
 
@@ -54,11 +52,15 @@ The company identity and managed-membership restriction remain visible before ad
 
 ## Self-service setup — SAML-01, SAML-08
 
+Team leaders open **Settings → Workspace → Single Sign On**. The page has one title. Setup actions align to the right on desktop and wrap on narrow screens. Existing links and SAML callbacks still use `/settings/identity`.
+
+![Single Sign On under Workspace with the issuer and right-aligned controls](enterprise-sso-ui/after-settings-workspace.jpg)
+
 The setup guide opens on demand with separate instructions for Microsoft Entra ID and other SAML providers. Each field has a Stirling tooltip. After saving, the provider’s issuer and **Replace XML** appear in place of the empty picker. The issuer comes from the provider registered in Supabase and survives a refresh.
 
 | Previous draft | Saved draft |
 | --- | --- |
-| ![The empty file picker after a successful save](enterprise-sso-ui/before-settings-start.jpg) | ![Saved badge, issuer and Replace XML button](enterprise-sso-ui/after-settings-start.jpg) |
+| ![The empty file picker after a successful save](enterprise-sso-ui/before-settings-start.jpg) | ![Saved issuer and Replace XML button](enterprise-sso-ui/after-settings-start.jpg) |
 
 **Test connection** opens the provider directly. Stirling returns the leader to these settings and shows the results in step 2. Selecting a replacement file hides the results and blocks testing and activation until the leader clears or saves the file. Saving a replacement requires a new test.
 

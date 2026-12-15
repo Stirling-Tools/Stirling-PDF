@@ -22,6 +22,10 @@ import { BASE_SECTION_ALIASES } from "@editor/data/settingsAliases";
 import { useFeedback } from "@editor/hooks/useFeedback";
 import type { NavKey } from "@editor/components/shared/config/types";
 
+const CompanySsoSection = lazy(
+  () =>
+    import("@editor/components/shared/config/configSections/CompanySsoSection"),
+);
 const ConnectedInstancesSection = lazy(
   () => import("@editor/components/settings/ConnectedInstancesSection"),
 );
@@ -59,7 +63,6 @@ export function useSettingsNav(onLeave: () => void): SettingsNav {
   const sections = useMemo(() => {
     let own = createSaasConfigNavSections(Overview, openLogoutConfirm, {
       isAnonymous,
-      isTeamLeader,
       t,
       onRequestClose: onLeave,
       feedbackAvailable,
@@ -73,6 +76,12 @@ export function useSettingsNav(onLeave: () => void): SettingsNav {
             title: t("settings.workspace.title", "Workspace"),
             mergeAt: "append",
             items: [
+              {
+                key: "identity",
+                label: t("companySso.settingsTitle", "Single Sign On"),
+                icon: "lock",
+                component: <CompanySsoSection />,
+              },
               {
                 key: "account-link",
                 label: t(

@@ -76,10 +76,22 @@ function ProviderSetup() {
   return (
     <>
       <Group justify="space-between" gap="xs">
-        <Title order={3} size="h5">
-          {t("companySso.providerStep", "1. Configure your identity provider")}
-        </Title>
+        <Group gap="xs" wrap="nowrap">
+          <Title order={2} size="h5">
+            {t(
+              "companySso.providerStep",
+              "1. Configure your identity provider",
+            )}
+          </Title>
+          <ToolInfoTooltip
+            label={t(
+              "companySso.setupIntro",
+              "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.",
+            )}
+          />
+        </Group>
         <Button
+          style={{ marginInlineStart: "auto" }}
           variant="tertiary"
           size="sm"
           leftSection={<Icon name="book-open" size={16} />}
@@ -242,17 +254,6 @@ export default function CompanySsoSection() {
     busy || !settings?.available || !settings.eligible || metadata !== null;
   return (
     <Stack gap="md">
-      <Group gap="xs" wrap="nowrap">
-        <Title order={2} size="h4">
-          {t("companySso.title", "Company single sign-on")}
-        </Title>
-        <ToolInfoTooltip
-          label={t(
-            "companySso.setupIntro",
-            "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.",
-          )}
-        />
-      </Group>
       {busy && !settings && (
         <Group gap="xs" role="status">
           <Loader size="sm" />
@@ -265,7 +266,7 @@ export default function CompanySsoSection() {
         <Alert role="alert" color={error.reauthenticate ? "blue" : "red"}>
           <Stack gap="xs">
             <Text size="sm">{error.message}</Text>
-            <Group>
+            <Group justify="flex-end">
               <Button
                 variant="secondary"
                 disabled={busy}
@@ -335,24 +336,17 @@ export default function CompanySsoSection() {
                     value={settings.acsUrl}
                   />
                   <Stack gap={4}>
-                    <Group gap="xs">
-                      <FieldLabel
-                        id={fileId}
-                        label={t(
-                          "companySso.metadata",
-                          "Federation Metadata XML",
-                        )}
-                        help={t(
-                          "companySso.metadataHelp",
-                          "Upload your provider's metadata XML, up to 128 KB. It contains the issuer, sign-in URL and public signing certificate. Replacing the file requires a new test.",
-                        )}
-                      />
-                      {saved && (
-                        <StatusBadge tone="success">
-                          {t("companySso.metadataSaved", "Saved")}
-                        </StatusBadge>
+                    <FieldLabel
+                      id={fileId}
+                      label={t(
+                        "companySso.metadata",
+                        "Federation Metadata XML",
                       )}
-                    </Group>
+                      help={t(
+                        "companySso.metadataHelp",
+                        "Upload your provider's metadata XML, up to 128 KB. It contains the issuer, sign-in URL and public signing certificate. Replacing the file requires a new test.",
+                      )}
+                    />
                     {saved ? (
                       <Group gap="xs" justify="space-between">
                         {settings.providerEntityId && (
@@ -382,6 +376,7 @@ export default function CompanySsoSection() {
                           }
                         />
                         <Button
+                          style={{ marginInlineStart: "auto" }}
                           id={fileId}
                           aria-label={replaceLabel}
                           variant="secondary"
@@ -416,7 +411,7 @@ export default function CompanySsoSection() {
                     )}
                   </Stack>
                   {!saved && (
-                    <Group>
+                    <Group justify="flex-end">
                       <Button
                         disabled={
                           !metadata ||
@@ -456,19 +451,28 @@ export default function CompanySsoSection() {
                 <>
                   <Paper withBorder radius="md" p="md">
                     <Stack gap="sm">
-                      <Group gap="xs" wrap="nowrap">
-                        <Title order={3} size="h5">
-                          {t("companySso.testStep", "2. Test your connection")}
-                        </Title>
-                        <ToolInfoTooltip
-                          label={t(
-                            "companySso.testIntro",
-                            "Sign in with your provider to connect your company identity to this Stirling account. Only the leader who passes the test can require SSO.",
-                          )}
-                        />
-                      </Group>
-                      <Group>
+                      <Group gap="xs">
+                        <Group gap="xs" wrap="nowrap">
+                          <Title order={2} size="h5">
+                            {t(
+                              "companySso.testStep",
+                              "2. Test your connection",
+                            )}
+                          </Title>
+                          <ToolInfoTooltip
+                            label={t(
+                              "companySso.testIntro",
+                              "Sign in with your provider to connect your company identity to this Stirling account. Only the leader who passes the test can require SSO.",
+                            )}
+                          />
+                        </Group>
+                        {settings.tested && saved && (
+                          <StatusBadge tone="success">
+                            {t("companySso.testReady", "Test passed")}
+                          </StatusBadge>
+                        )}
                         <Button
+                          style={{ marginInlineStart: "auto" }}
                           variant="secondary"
                           disabled={setupDisabled}
                           onClick={() =>
@@ -484,11 +488,6 @@ export default function CompanySsoSection() {
                         >
                           {t("companySso.test", "Test connection")}
                         </Button>
-                        {settings.tested && saved && (
-                          <StatusBadge tone="success">
-                            {t("companySso.testReady", "Test passed")}
-                          </StatusBadge>
-                        )}
                       </Group>
                       {settings.tested && saved && (
                         <Stack gap="xs">
@@ -531,7 +530,7 @@ export default function CompanySsoSection() {
                   </Paper>
                   <Paper withBorder radius="md" p="md">
                     <Stack gap="sm">
-                      <Title order={3} size="h5">
+                      <Title order={2} size="h5">
                         {t(
                           "companySso.enableStep",
                           "3. Require SSO for the team",
@@ -554,7 +553,7 @@ export default function CompanySsoSection() {
                           "I have tested my own access and told members how to connect their accounts.",
                         )}
                       />
-                      <Group>
+                      <Group justify="flex-end">
                         <Button
                           disabled={
                             setupDisabled || !settings.tested || !acknowledged
