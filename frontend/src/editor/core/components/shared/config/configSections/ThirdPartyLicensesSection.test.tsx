@@ -105,7 +105,7 @@ describe("third-party licenses layout", () => {
     });
     expect(
       screen
-        .getAllByRole("link", { name: "Project" })
+        .getAllByRole("link", { name: /Project for/ })
         .map((link) => link.getAttribute("href")),
     ).toEqual(
       expect.arrayContaining([
@@ -147,7 +147,7 @@ describe("third-party licenses layout", () => {
         ],
       },
     });
-    render(
+    const { container } = render(
       <MantineProvider>
         <BackendThirdPartyLicensesSection />
       </MantineProvider>,
@@ -156,10 +156,19 @@ describe("third-party licenses layout", () => {
     expect(
       await screen.findByRole("button", { name: "View license" }),
     ).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText("Search dependencies"), {
-      target: { value: "jai-imageio" },
-    });
+    const search = screen.getByPlaceholderText("Search dependencies");
+    fireEvent.change(search, { target: { value: "jai-imageio" } });
     expect(screen.queryByRole("button", { name: "View license" })).toBeNull();
+    let rows = container.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.querySelectorAll("td")).toHaveLength(4);
+
+    fireEvent.change(search, { target: { value: "" } });
+    rows = container.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(2);
+    expect(
+      [...rows].every((row) => row.querySelectorAll("td").length === 5),
+    ).toBe(true);
   });
 
   it("renders the version column instead of clipping it", () => {

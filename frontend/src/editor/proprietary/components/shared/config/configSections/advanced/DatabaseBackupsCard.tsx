@@ -6,7 +6,6 @@ import {
   Stack,
   Paper,
   Text,
-  Loader,
   Group,
   TextInput,
   Badge,
@@ -161,6 +160,7 @@ function UploadImportForm({
 
 interface BackupsTableProps {
   backups: DatabaseBackupFile[];
+  loading: boolean;
   disabled: boolean;
   downloadingFile: string | null;
   importingFile: string | null;
@@ -172,6 +172,7 @@ interface BackupsTableProps {
 
 function BackupsTable({
   backups,
+  loading,
   disabled,
   downloadingFile,
   importingFile,
@@ -194,8 +195,7 @@ function BackupsTable({
         key: "created",
         header: t("admin.settings.database.created", "Created"),
         get: (b) => b.formattedCreationDate || b.creationDate,
-        sortBy: (b) =>
-          b.creationDate ? Date.parse(`${b.creationDate}Z`) : undefined,
+        sortBy: (b) => b.creationEpochMillis,
         placeholder: "-",
         sortable: true,
       }),
@@ -252,6 +252,7 @@ function BackupsTable({
     <DataTable
       columns={columns}
       rows={backups}
+      loading={loading}
       rowKey={(b) => b.fileName}
       empty={t("admin.settings.database.noBackups", "No backups found yet.")}
       defaultSort={{ key: "created", direction: "desc" }}
@@ -259,26 +260,8 @@ function BackupsTable({
   );
 }
 
-function BackupList({
-  loading,
-  ...table
-}: BackupsTableProps & { loading: boolean }) {
-  const { t } = useTranslation();
-  if (loading) {
-    return (
-      <Group justify="center" py="md">
-        <Loader size="sm" />
-      </Group>
-    );
-  }
-  if (table.backups.length === 0) {
-    return (
-      <Text size="sm" c="dimmed">
-        {t("admin.settings.database.noBackups", "No backups found yet.")}
-      </Text>
-    );
-  }
-  return <BackupsTable {...table} />;
+function BackupList(props: BackupsTableProps) {
+  return <BackupsTable {...props} />;
 }
 
 interface ConfirmImportModalProps {

@@ -201,11 +201,20 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
       column.links({
         key: "links",
         get: (d) => {
-          const linksList: { label: string; href: string }[] = [];
+          const linksList: {
+            label: string;
+            href: string;
+            ariaLabel?: string;
+          }[] = [];
           const projectUrl = resolveModuleProjectUrl(d);
           if (projectUrl) {
             linksList.push({
               label: t("settings.licenses.project", "Project"),
+              ariaLabel: t(
+                "settings.licenses.projectFor",
+                "Project for {{module}}",
+                { module: d.moduleName || "-" },
+              ),
               href: projectUrl,
             });
           }
