@@ -1,9 +1,11 @@
 import React, { useState, useEffect, type ReactNode } from "react";
-import { TextInput, Group, Text, Stack, Alert } from "@mantine/core";
+import { TextInput, Group, Text, Stack, Alert, Menu } from "@mantine/core";
+import type { TFunction } from "i18next";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Avatar } from "@editor/ui/Avatar";
-import { DataTable, column } from "@editor/ui/DataTable";
+import { DataTable, column, type DataTableColumn } from "@editor/ui/DataTable";
+import { Z_INDEX_OVER_CONFIG_MODAL } from "@editor/styles/zIndex";
 import { StatusBadge } from "@editor/ui/StatusBadge";
 import { useTranslation } from "react-i18next";
 import { useTeamAuth } from "@editor/auth/teamSession";
@@ -319,6 +321,78 @@ interface TeamMembersTableProps {
   onCancelInvitation: (invitation: TeamInvitation) => void;
 }
 
+interface MemberActionsMenuProps {
+  member: TeamMember;
+  onMakeOwner: () => void;
+  onRemove: () => void;
+}
+
+function MemberActionsMenu({
+  member,
+  onMakeOwner,
+  onRemove,
+}: MemberActionsMenuProps) {
+  const { t } = useTranslation();
+  if (member.role === "LEADER") return null;
+  return (
+    <Menu position="bottom-end" withinPortal zIndex={Z_INDEX_OVER_CONFIG_MODAL}>
+      <Menu.Target>
+        <ActionIcon
+          variant="tertiary"
+          aria-label={t("team.members.actions", "Member actions")}
+        >
+          <Icon name="ellipsis-vertical" size="1rem" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item onClick={onMakeOwner}>
+          {t("team.makeOwner", "Make owner")}
+        </Menu.Item>
+        <Menu.Item
+          color="red"
+          leftSection={<Icon name="user-minus" size="1rem" />}
+          onClick={onRemove}
+        >
+          {t("team.members.remove", "Remove from Team")}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
+function actionsColumn(
+  props: TeamMembersTableProps,
+  t: TFunction,
+): DataTableColumn<TeamTableRow> {
+  const base = column.actions<TeamTableRow>({
+    key: "actions",
+    get: (row) =>
+      row.kind === "invitation"
+        ? [
+            {
+              label: t("team.invite.cancelLabel", "Cancel invitation"),
+              tone: "danger",
+              onClick: () => props.onCancelInvitation(row.invitation),
+            },
+          ]
+        : [],
+  });
+  // The design-system dropdown layers below the config modal, so members keep Mantine's Menu.
+  return {
+    ...base,
+    renderCell: (row) =>
+      row.kind === "member" ? (
+        <MemberActionsMenu
+          member={row.member}
+          onMakeOwner={() => props.onMakeOwner(row.member)}
+          onRemove={() => props.onRemove(row.member)}
+        />
+      ) : (
+        base.renderCell(row)
+      ),
+  };
+}
+
 function TeamMembersTable(props: TeamMembersTableProps) {
   const { t } = useTranslation();
   const avatarUrls = useTeamAvatarUrls(props.members);
@@ -378,43 +452,7 @@ function TeamMembersTable(props: TeamMembersTableProps) {
         };
       },
     }),
-    ...(props.showActions
-      ? [
-          column.actions<TeamTableRow>({
-            key: "actions",
-            get: (row) => {
-              if (row.kind === "member") {
-                if (row.member.role === "LEADER") return [];
-                return [
-                  {
-                    label: t("team.members.actions", "Member actions"),
-                    glyph: "kebab",
-                    iconOnly: true,
-                    menu: [
-                      {
-                        label: t("team.makeOwner", "Make owner"),
-                        onClick: () => props.onMakeOwner(row.member),
-                      },
-                      {
-                        label: t("team.members.remove", "Remove from Team"),
-                        tone: "danger",
-                        onClick: () => props.onRemove(row.member),
-                      },
-                    ],
-                  },
-                ];
-              }
-              return [
-                {
-                  label: t("team.invite.cancelLabel", "Cancel invitation"),
-                  tone: "danger",
-                  onClick: () => props.onCancelInvitation(row.invitation),
-                },
-              ];
-            },
-          }),
-        ]
-      : []),
+    ...(props.showActions ? [actionsColumn(props, t)] : []),
   ];
 
   return (

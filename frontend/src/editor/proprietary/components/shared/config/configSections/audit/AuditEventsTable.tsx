@@ -35,6 +35,7 @@ const EVENT_TYPE_TONES: Record<string, StatusTone> = {
   SETTINGS_CHANGED: "warning",
   FILE_OPERATION: "info",
   PDF_PROCESS: "purple",
+  MCP_TOOL_CALL: "purple",
   UI_DATA: "neutral",
   HTTP_REQUEST: "neutral",
 };
