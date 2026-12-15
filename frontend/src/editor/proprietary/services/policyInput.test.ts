@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { policyAcceptsFile } from "@editor/services/policyInput";
 import type { PolicyState } from "@editor/types/policies";

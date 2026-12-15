@@ -410,11 +410,11 @@ public class ApplicationProperties {
             /** Provider driving the model strings: 'anthropic', 'openai', 'ollama', or 'custom'. */
             private String provider = "anthropic";
 
-            /** High-quality tier model name (without provider prefix), e.g. 'claude-haiku-4-5'. */
-            private String smartModel = "claude-haiku-4-5";
+            /** High-quality tier model name (without provider prefix), e.g. 'claude-haiku-5-5'. */
+            private String smartModel = "claude-haiku-5-5";
 
             /** Cheap/fast tier model name (without provider prefix). */
-            private String fastModel = "claude-haiku-4-5";
+            private String fastModel = "claude-haiku-5-5";
 
             private int smartMaxTokens = 8192;
             private int fastMaxTokens = 2048;

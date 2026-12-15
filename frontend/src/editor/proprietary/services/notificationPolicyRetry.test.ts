@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Nothing was stashed: the policy, the document and the bytes all come off the row's reference.
