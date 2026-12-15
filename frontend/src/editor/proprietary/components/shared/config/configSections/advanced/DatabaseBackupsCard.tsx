@@ -195,7 +195,7 @@ function BackupsTable({
         header: t("admin.settings.database.created", "Created"),
         get: (b) => b.formattedCreationDate || b.creationDate,
         sortBy: (b) =>
-          b.creationDate ? new Date(b.creationDate).getTime() : undefined,
+          b.creationDate ? Date.parse(`${b.creationDate}Z`) : undefined,
         placeholder: "-",
         sortable: true,
       }),
