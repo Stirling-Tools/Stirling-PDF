@@ -17,6 +17,19 @@ describe("viewerSearch", () => {
     expect(second.querySelector("mark")?.textContent).toBe("x");
   });
 
+  it("uses whole-string casing for matches and merges overlapping ranges", () => {
+    const { container: greek } = render(
+      <div>{highlightMatches("ΟΔΟΣ", "οδος")}</div>,
+    );
+    expect(greek.querySelector("mark")?.textContent).toBe("ΟΔΟΣ");
+
+    const { container: overlapping } = render(
+      <div>{highlightMatches("İİİ", "\u0307i")}</div>,
+    );
+    expect(overlapping.textContent).toBe("İİİ");
+    expect(overlapping.querySelector("mark")?.textContent).toBe("İİİ");
+  });
+
   it("finds the first displayed column containing the query", () => {
     expect(findCsvMatchColumn(["alpha", "needle", "needle-2"], "NEEDLE")).toBe(
       1,

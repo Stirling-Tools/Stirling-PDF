@@ -82,7 +82,8 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
 
   useEffect(() => {
     setActiveMatch(0);
-  }, [deferredQuery]);
+    scrolledMatchRef.current = "";
+  }, [deferredQuery, file]);
 
   useEffect(() => {
     const lineIndex = matchLines[activeMatch];

@@ -158,6 +158,17 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
     }));
   }, [rows]);
 
+  const columnWidths = useMemo(() => {
+    return headers.map((header, colIdx) => {
+      let maxLength = Math.max(1, header.length);
+      for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
+        const cell = rows[rowIndex]?.[colIdx] ?? "";
+        if (cell.length > maxLength) maxLength = cell.length;
+      }
+      return Math.min(360, Math.max(96, maxLength * 7 + 24));
+    });
+  }, [headers, rows]);
+
   const columns = useMemo<
     ColumnDef<typeof CSV_TABLE_FEATURES, CsvRowData>[]
   >(() => {
@@ -225,11 +236,22 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   }, [activeRowIndex, deferredQuery, headers.length, sortedRows]);
 
   const scrolledMatchRef = useRef("");
-  const revealedMatchRef = useRef("");
+  const [layoutVersion, setLayoutVersion] = useState(0);
+
+  useEffect(() => {
+    const container = parentRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(() => {
+      setLayoutVersion((version) => version + 1);
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     setActiveMatch(0);
-  }, [deferredQuery]);
+    scrolledMatchRef.current = "";
+  }, [deferredQuery, file]);
 
   useEffect(() => {
     if (activeRowIndex === undefined) return;
@@ -242,8 +264,6 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   const virtualRows = rowVirtualizer.getVirtualItems();
   useEffect(() => {
     if (activeRowIndex === undefined || activeColumnIndex < 0) return;
-    const key = `${deferredQuery}:${activeMatch}:${activeRowIndex}:${activeColumnIndex}`;
-    if (revealedMatchRef.current === key) return;
     const container = parentRef.current;
     if (!container) return;
     const cell = container.querySelector<HTMLElement>(
@@ -259,12 +279,12 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
     } else if (right > container.clientWidth) {
       container.scrollLeft += right - container.clientWidth;
     }
-    revealedMatchRef.current = key;
   }, [
     activeColumnIndex,
     activeMatch,
     activeRowIndex,
     deferredQuery,
+    layoutVersion,
     virtualRows,
   ]);
 
@@ -374,11 +394,18 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
           style={{
             width: "max-content",
             minWidth: "100%",
+            tableLayout: "fixed",
             borderCollapse: "collapse",
             fontSize: "var(--mantine-font-size-xs)",
             whiteSpace: "nowrap",
           }}
         >
+          <colgroup>
+            <col style={{ width: 52 }} />
+            {columnWidths.map((width, colIdx) => (
+              <col key={colIdx} style={{ width }} />
+            ))}
+          </colgroup>
           <thead
             style={{
               position: "sticky",
