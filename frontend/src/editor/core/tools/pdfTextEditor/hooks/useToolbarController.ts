@@ -1,3 +1,4 @@
+import { parseCssColor } from "@editor/tools/pdfTextEditor/model/Color";
 import {
   useCallback,
   useEffect,
@@ -27,6 +28,7 @@ import {
 import { deriveToolbarState } from "@editor/tools/pdfTextEditor/util/toolbarState";
 import {
   rememberNewTextFamily,
+  rememberNewTextFill,
   rememberNewTextSize,
 } from "@editor/tools/pdfTextEditor/util/newTextStyle";
 import {
@@ -606,7 +608,11 @@ export function useToolbarController(
       rememberNewTextSize(store.document, size);
       sel.changeFontSize(size);
     },
-    onChangeFill: sel.changeFill,
+    onChangeFill: (hex: string) => {
+      const fill = parseCssColor(hex);
+      if (fill) rememberNewTextFill(store.document, fill);
+      sel.changeFill(hex);
+    },
     onChangeOutline: sel.changeOutline,
     onChangeFontFamily: async (family: string) => {
       const doc = store.document;

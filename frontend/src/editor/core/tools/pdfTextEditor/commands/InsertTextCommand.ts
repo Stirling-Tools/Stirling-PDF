@@ -2,6 +2,7 @@ import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import { BLACK } from "@editor/tools/pdfTextEditor/model/Color";
+import type { RGBA } from "@editor/tools/pdfTextEditor/types";
 import { writeUtf16 } from "@editor/services/pdfiumService";
 import {
   counterPageRotation,
@@ -23,6 +24,7 @@ export class InsertTextCommand implements Command {
   private readonly text: string;
   private readonly family: string;
   private readonly fontSize: number;
+  private readonly fill: RGBA;
   private createdRunId: string | null;
   private createdObjPtr: number;
 
@@ -34,6 +36,7 @@ export class InsertTextCommand implements Command {
     /** A standard PDF font name: the only kind PDFium builds a text object in. */
     family?: string;
     fontSize?: number;
+    fill?: RGBA;
   }) {
     this.pageIndex = opts.pageIndex;
     this.x = opts.x;
@@ -41,6 +44,7 @@ export class InsertTextCommand implements Command {
     this.text = opts.text ?? "Text";
     this.family = opts.family ?? DEFAULT_FAMILY;
     this.fontSize = opts.fontSize ?? DEFAULT_SIZE;
+    this.fill = opts.fill ?? BLACK;
     this.createdRunId = null;
     this.createdObjPtr = 0;
   }
@@ -63,7 +67,7 @@ export class InsertTextCommand implements Command {
         page,
         this.text,
         this.fontSize,
-        BLACK,
+        this.fill,
         this.x,
         this.y,
       );
@@ -77,7 +81,8 @@ export class InsertTextCommand implements Command {
       } finally {
         m.pdfium.wasmExports.free(textPtr);
       }
-      m.FPDFPageObj_SetFillColor(objPtr, BLACK.r, BLACK.g, BLACK.b, BLACK.a);
+      const { r, g, b, a } = this.fill;
+      m.FPDFPageObj_SetFillColor(objPtr, r, g, b, a);
       m.FPDFPageObj_Transform(objPtr, 1, 0, 0, 1, this.x, this.y);
       m.FPDFPage_InsertObject(page.pagePtr, objPtr);
     }
@@ -114,7 +119,7 @@ export class InsertTextCommand implements Command {
       text: this.text,
       fontId: `base14:${this.family}`,
       fontSize: this.fontSize,
-      fill: { ...BLACK },
+      fill: { ...this.fill },
       fontSubset: false,
     });
     page.setRuns([...page.runs, run]);

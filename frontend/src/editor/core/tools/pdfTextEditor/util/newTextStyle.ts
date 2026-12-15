@@ -8,7 +8,8 @@ import {
 } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import { composeAffine } from "@editor/tools/pdfTextEditor/model/affine";
 import { formTransformsOf } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
-import type { Affine } from "@editor/tools/pdfTextEditor/types";
+import type { Affine, RGBA } from "@editor/tools/pdfTextEditor/types";
+import { BLACK } from "@editor/tools/pdfTextEditor/model/Color";
 import { readTextSource } from "@editor/tools/pdfTextEditor/commands/textPieces";
 import { documentFontIdAt } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
 import {
@@ -43,6 +44,22 @@ export function rememberNewTextFamily(
 ): void {
   if (!doc) return;
   picked.set(doc, { ...picked.get(doc), family });
+}
+
+const pickedFill = new WeakMap<EditorDocument, RGBA>();
+
+/** Remembers `fill`, drawn opaque, as the colour of the next new text box. */
+export function rememberNewTextFill(
+  doc: EditorDocument | null,
+  fill: RGBA,
+): void {
+  if (!doc) return;
+  pickedFill.set(doc, { ...fill, a: 255 });
+}
+
+/** The text colour the user last picked in this document, else black. */
+export function newTextFill(doc: EditorDocument): RGBA {
+  return { ...(pickedFill.get(doc) ?? BLACK) };
 }
 
 export function rememberNewTextSize(

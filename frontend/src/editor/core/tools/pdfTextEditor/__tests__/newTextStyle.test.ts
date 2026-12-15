@@ -10,8 +10,10 @@ import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import {
   bodyTextStyle,
   FALLBACK_NEW_TEXT_STYLE,
+  newTextFill,
   newTextStyle,
   rememberNewTextFamily,
+  rememberNewTextFill,
   rememberNewTextSize,
 } from "@editor/tools/pdfTextEditor/util/newTextStyle";
 import {
@@ -109,6 +111,17 @@ test("what the user picked wins, in that document only", async () => {
   );
 });
 
+test("new text is black until a colour is picked, then in that colour in that document only", async () => {
+  const doc = await open();
+  const other = await open();
+  expect(newTextFill(doc)).toEqual({ r: 0, g: 0, b: 0, a: 255 });
+
+  rememberNewTextFill(doc, { r: 204, g: 0, b: 0, a: 128 });
+
+  expect(newTextFill(doc)).toEqual({ r: 204, g: 0, b: 0, a: 255 });
+  expect(newTextFill(other)).toEqual({ r: 0, g: 0, b: 0, a: 255 });
+});
+
 test("a picked document font is dropped on a page that no longer draws with it", async () => {
   const doc = await open();
   const page = doc.page(0);
@@ -123,7 +136,7 @@ test("a picked document font is dropped on a page that no longer draws with it",
   });
 });
 
-test("inserted text is drawn in the family and size it was given", async () => {
+test("inserted text is drawn in the family, size and colour it was given", async () => {
   const doc = await open();
   const insert = new InsertTextCommand({
     pageIndex: 0,
@@ -132,18 +145,21 @@ test("inserted text is drawn in the family and size it was given", async () => {
     text: "New text",
     family: "Times-Roman",
     fontSize: 18,
+    fill: { r: 204, g: 0, b: 0, a: 255 },
   });
   insert.apply(doc);
 
   const run = doc.page(0).findRun(insert.insertedRunId!)!;
   expect(run.fontId).toBe("base14:Times-Roman");
   expect(run.fontSize).toBe(18);
+  expect(run.fill).toEqual({ r: 204, g: 0, b: 0, a: 255 });
 
   const saved = await open(
     new Uint8Array(await (await exportToBlob(doc)).arrayBuffer()),
   );
   const reread = saved.page(0).runs.find((r) => r.text.includes("New text"))!;
   expect(reread.fontSize).toBeCloseTo(18, 0);
+  expect(reread.fill).toEqual({ r: 204, g: 0, b: 0, a: 255 });
   // A standard font is written without embedding it, so PDFium draws it with a
   // stand-in ("Chrom Serif OTF") that must not become the font's name.
   expect(familyOf(reread.fontId)).toBe("Times-Roman");

@@ -10,7 +10,10 @@ import { ReflowWrapCommand } from "@editor/tools/pdfTextEditor/commands/ReflowWr
 import { resizeRunCommand } from "@editor/tools/pdfTextEditor/commands/resizeRun";
 import { MoveShapeCommand } from "@editor/tools/pdfTextEditor/commands/MoveShapeCommand";
 import { InsertTextCommand } from "@editor/tools/pdfTextEditor/commands/InsertTextCommand";
-import { newTextStyle } from "@editor/tools/pdfTextEditor/util/newTextStyle";
+import {
+  newTextFill,
+  newTextStyle,
+} from "@editor/tools/pdfTextEditor/util/newTextStyle";
 import {
   familyOf,
   isDocumentFontId,
@@ -183,6 +186,7 @@ function createHandlers(store: EditorStore) {
         text: "New text",
         family: standard,
         fontSize: style.size,
+        fill: newTextFill(doc),
       });
       store.dispatch(cmd);
       if (cmd.insertedRunId) store.selection.selectOne(cmd.insertedRunId);
