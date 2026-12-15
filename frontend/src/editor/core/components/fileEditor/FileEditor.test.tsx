@@ -29,7 +29,6 @@ vi.mock("@editor/components/filesPage/useVirtualFileRows", () => ({
       columns: virtualState.columns,
       active: virtualState.active,
       setContainer: () => {},
-      measureElement: () => {},
     };
   },
   rowHeightPx: (isGrid: boolean) => (isGrid ? 224 : 48),
@@ -153,6 +152,25 @@ it("subtracts the measured grid gap from both spacers", () => {
   expect(spacers).toHaveLength(2);
   expect(spacers[0]?.getAttribute("style")).toContain("height: 376px");
   expect(spacers[1]?.getAttribute("style")).toContain("height: 276px");
+});
+
+it("keeps thumbnails mounted across column-count changes", () => {
+  const { container, rerender } = renderEditor();
+  const firstThumbnail = container.querySelector(
+    '[data-testid="file-thumbnail"]',
+  );
+  expect(firstThumbnail).toBeTruthy();
+
+  virtualState.columns = 2;
+  rerender(
+    <MantineProvider>
+      <FileEditor />
+    </MantineProvider>,
+  );
+
+  expect(container.querySelector('[data-testid="file-thumbnail"]')).toBe(
+    firstThumbnail,
+  );
 });
 
 it("caps the inactive grid by viewport rows and column count", () => {

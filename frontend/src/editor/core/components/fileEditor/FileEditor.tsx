@@ -402,7 +402,6 @@ const FileEditor = ({
     columns,
     active: isVirtualActive,
     setContainer,
-    measureElement,
   } = useVirtualFileRows(totalItems, rowHeight, true, { gap: gridGap });
 
   const setGridContainer = useCallback(
@@ -445,8 +444,6 @@ const FileEditor = ({
   const effectiveEnd = isVirtualActive
     ? range.end
     : Math.min(range.end, initialItemCap);
-  const startRow = Math.floor(range.start / Math.max(1, columns));
-  const endRow = Math.ceil(effectiveEnd / Math.max(1, columns));
 
   return (
     <Box
@@ -484,68 +481,40 @@ const FileEditor = ({
               />
             )}
 
-            {Array.from({ length: endRow - startRow }, (_, rowOffset) => {
-              const rowIndex = startRow + rowOffset;
-              const rowStart = rowIndex * columns;
-              const rowEnd = Math.min(
-                rowStart + columns,
-                activeStirlingFileStubs.length + 1,
-              );
-              return (
-                <div
-                  key={rowIndex}
-                  data-index={rowIndex}
-                  ref={measureElement}
-                  style={{
-                    gridColumn: "1 / -1",
-                    display: "grid",
-                    gridTemplateColumns:
-                      "repeat(auto-fill, minmax(276px, 1fr))",
-                  }}
-                >
-                  {Array.from(
-                    { length: rowEnd - rowStart },
-                    (_, cellOffset) => {
-                      const itemIndex = rowStart + cellOffset;
-                      if (itemIndex === 0) {
-                        return (
-                          <AddFileCard
-                            key="add-file-card"
-                            onFilesSelected={(files) =>
-                              void handleFileUpload(files)
-                            }
-                          />
-                        );
-                      }
-                      const fileIndex = itemIndex - 1;
-                      const record = activeStirlingFileStubs[fileIndex];
-                      if (!record) return null;
-                      return (
-                        <FileEditorThumbnail
-                          key={record.id}
-                          file={record}
-                          index={fileIndex}
-                          totalFiles={activeStirlingFileStubs.length}
-                          onCloseFile={handleCloseFile}
-                          onViewFile={handleViewFile}
-                          onReorderFiles={handleReorderFiles}
-                          onDownloadFile={handleDownloadFile}
-                          onSaveFile={handleSaveFile}
-                          unsaved={saver.isUnsaved(record)}
-                          saveTarget={saver.targetFor(record)}
-                          onUnzipFile={handleUnzipFile}
-                          toolMode={toolMode}
-                          isSupported={isFileSupported(record.name)}
-                          policies={
-                            policyFileBadges.get(record.id) ?? EMPTY_POLICIES
-                          }
-                        />
-                      );
-                    },
-                  )}
-                </div>
-              );
-            })}
+            {range.start === 0 && (
+              <AddFileCard
+                key="add-file-card"
+                onFilesSelected={(files) => void handleFileUpload(files)}
+              />
+            )}
+
+            {activeStirlingFileStubs
+              .slice(
+                Math.max(0, range.start - 1),
+                Math.max(0, effectiveEnd - 1),
+              )
+              .map((record, sliceIndex) => {
+                const index = Math.max(0, range.start - 1) + sliceIndex;
+                return (
+                  <FileEditorThumbnail
+                    key={record.id}
+                    file={record}
+                    index={index}
+                    totalFiles={activeStirlingFileStubs.length}
+                    onCloseFile={handleCloseFile}
+                    onViewFile={handleViewFile}
+                    onReorderFiles={handleReorderFiles}
+                    onDownloadFile={handleDownloadFile}
+                    onSaveFile={handleSaveFile}
+                    unsaved={saver.isUnsaved(record)}
+                    saveTarget={saver.targetFor(record)}
+                    onUnzipFile={handleUnzipFile}
+                    toolMode={toolMode}
+                    isSupported={isFileSupported(record.name)}
+                    policies={policyFileBadges.get(record.id) ?? EMPTY_POLICIES}
+                  />
+                );
+              })}
 
             {padBottom > gridGap && (
               <div

@@ -51,8 +51,6 @@ interface VirtualFileRows {
   /** True when the scrolling ancestor has been attached and virtual rows are active. */
   active: boolean;
   setContainer: (el: HTMLDivElement | null) => void;
-  /** Attach to a rendered row element carrying `data-index` to measure its real height. */
-  measureElement: (el: HTMLElement | null) => void;
 }
 
 /**
@@ -73,7 +71,7 @@ export function useVirtualFileRows(
   const gap = options?.gap ?? 0;
 
   const getScrollElement = useCallback(() => scrollParent, [scrollParent]);
-  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
+  const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement,
     estimateSize: () => rowHeightEstimate,
@@ -83,7 +81,6 @@ export function useVirtualFileRows(
 
   const rows = virtualizer.getVirtualItems();
   const active = Boolean(scrollParent) && rows.length > 0;
-  const measureElement = virtualizer.measureElement;
 
   if (!active) {
     return {
@@ -93,7 +90,6 @@ export function useVirtualFileRows(
       columns,
       active: false,
       setContainer,
-      measureElement,
     };
   }
 
@@ -109,7 +105,6 @@ export function useVirtualFileRows(
     columns,
     active: true,
     setContainer,
-    measureElement,
   };
 }
 
