@@ -257,7 +257,7 @@ public class NativeTesseractService {
     public boolean canLoadLanguage(Path tessdataDir, String language) throws IOException {
         ensureLoaded();
         try (TessBaseAPI api = new TessBaseAPI()) {
-            boolean ok = api.Init(nativePath(tessdataDir), language) == 0;
+            boolean ok = api.Init(nativePath(tessdataDir), language, tesseract.OEM_LSTM_ONLY) == 0;
             api.End();
             return ok;
         }
@@ -647,7 +647,8 @@ public class NativeTesseractService {
         Worker(String tessData, String language, boolean withOsd) throws IOException {
             this.tessData = tessData;
             this.korean = List.of(language.split("\\+")).contains("kor");
-            if (ocr.Init(tessData, language) != 0) {
+            // Models that also carry the legacy engine would otherwise run both engines.
+            if (ocr.Init(tessData, language, tesseract.OEM_LSTM_ONLY) != 0) {
                 ocr.close();
                 throw new IOException("Tesseract could not load languages " + language);
             }

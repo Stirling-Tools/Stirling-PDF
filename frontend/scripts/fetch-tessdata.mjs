@@ -33,7 +33,7 @@ for (const code of codes) {
     console.log(`${code}: already present`);
     continue;
   }
-  const url = `${catalog.baseUrl}${code}.traineddata`;
+  const url = `${entry.baseUrl ?? catalog.baseUrl}${code}.traineddata`;
   const response = await fetch(url);
   if (!response.ok) {
     console.error(`${code}: HTTP ${response.status} from ${url}`);

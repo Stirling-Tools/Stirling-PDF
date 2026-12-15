@@ -38,9 +38,9 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Adds OCR languages to the tessdata folder of the desktop app. A language is copied from a
  * Tesseract the user already installed when one is found (no download, but only once Tesseract has
- * proved it can load it), otherwise downloaded from a pinned tessdata_best commit. URLs and
- * SHA-256s come only from the bundled catalogue, never from the request. Installing is desktop-only
- * because core has no admin check; servers manage tessdata through their volume, as documented.
+ * proved it can load it), otherwise downloaded from a pinned tessdata commit. URLs and SHA-256s
+ * come only from the bundled catalogue, never from the request. Installing is desktop-only because
+ * core has no admin check; servers manage tessdata through their volume, as documented.
  */
 @Slf4j
 @Service
@@ -51,7 +51,7 @@ public class OcrLanguageInstaller {
             "https://raw.githubusercontent.com/tesseract-ocr/";
     private static final Pattern CODE = Pattern.compile("[a-z][a-z0-9_]{1,31}");
 
-    /** The largest catalogue file is about 16 MB; this allows for a slow connection. */
+    /** The largest catalogue file is about 23 MB; this allows for a slow connection. */
     private static final Duration DOWNLOAD_TIMEOUT = Duration.ofMinutes(10);
 
     /** Where an installable language would come from. */
@@ -66,7 +66,12 @@ public class OcrLanguageInstaller {
     public record Languages(
             List<String> installed, List<Installable> installable, boolean canInstall) {}
 
-    record CatalogEntry(String code, long sizeBytes, String sha256) {}
+    /** {@code baseUrl} is set when the model comes from another repository than the catalogue's. */
+    record CatalogEntry(String code, long sizeBytes, String sha256, String baseUrl) {
+        CatalogEntry(String code, long sizeBytes, String sha256) {
+            this(code, sizeBytes, sha256, null);
+        }
+    }
 
     record Catalog(String source, String commit, String baseUrl, List<CatalogEntry> languages) {}
 
@@ -279,7 +284,8 @@ public class OcrLanguageInstaller {
      * a stalled connection cannot hold the install lock.
      */
     private void download(CatalogEntry entry, Path staged) throws IOException {
-        String url = catalog.baseUrl() + entry.code() + OcrLanguages.SUFFIX;
+        String base = entry.baseUrl() != null ? entry.baseUrl() : catalog.baseUrl();
+        String url = base + entry.code() + OcrLanguages.SUFFIX;
         if (!url.startsWith(allowedUrlPrefix)) {
             throw new IOException("Language URL is not on the allowlist: " + url);
         }

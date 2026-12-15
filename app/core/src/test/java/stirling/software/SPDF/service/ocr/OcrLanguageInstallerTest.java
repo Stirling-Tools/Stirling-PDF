@@ -226,6 +226,19 @@ class OcrLanguageInstallerTest {
     }
 
     @Test
+    void downloadsFromTheEntrysOwnRepositoryWhenItHasOne() throws IOException {
+        server.createContext("/best/kor.traineddata", exchange -> serve(exchange, FRA));
+        String best = "http://127.0.0.1:" + server.getAddress().getPort() + "/best/";
+        OcrLanguageInstaller installer =
+                installer(
+                        Duration.ofSeconds(30),
+                        List.of(new CatalogEntry("kor", FRA.length, sha(FRA), best)));
+
+        assertEquals(List.of("eng", "kor"), installer.install("kor").installed());
+        assertEquals(1, downloads.get());
+    }
+
+    @Test
     void rejectsADownloadThatFailsItsChecksum() {
         OcrLanguageInstaller installer = installer(sha("something else".getBytes()));
 
@@ -308,12 +321,20 @@ class OcrLanguageInstallerTest {
         assertTrue(catalog.baseUrl().contains(catalog.commit()));
         CatalogEntry eng =
                 catalog.languages().stream().filter(e -> e.code().equals("eng")).findFirst().get();
-        assertEquals(15400601, eng.sizeBytes());
+        assertEquals(23466654, eng.sizeBytes());
         assertEquals(64, eng.sha256().length());
         // tessdata keeps renamed models as git symlinks, which raw URLs serve as a few
         // bytes naming the target; one of those is not a model.
         for (CatalogEntry entry : catalog.languages()) {
             assertTrue(entry.sizeBytes() > 100_000, entry.code() + " is a pointer, not a model");
+            if (entry.baseUrl() != null) {
+                assertTrue(
+                        entry.baseUrl()
+                                .matches(
+                                        "https://raw\\.githubusercontent\\.com/tesseract-ocr/"
+                                                + "\\w+/[0-9a-f]{40}/"),
+                        entry.code() + " is not pinned to a tesseract-ocr commit");
+            }
         }
     }
 
