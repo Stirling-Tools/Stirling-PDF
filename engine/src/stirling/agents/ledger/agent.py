@@ -51,7 +51,7 @@ from .prompts import (
     TABLE_FORMULA_PROMPT,
     TABLELESS_STATEMENT_VERIFIER_PROMPT,
 )
-from .validators import ArithmeticScanner, FigureTracker, FormulaEvaluator
+from .validators import ArithmeticScanner, FigureTracker, FormulaEvaluator, number_rows
 
 logger = logging.getLogger(__name__)
 
@@ -453,7 +453,7 @@ class MathAuditorAgent:
     async def _infer_formulas(self, table_csv: str) -> TableFormulas:
         """Ask the fast model to infer verifiable formulas from a CSV table."""
         try:
-            result = await self._table_analyser.run(f"CSV table:\n{table_csv}")
+            result = await self._table_analyser.run(f"CSV table:\n{number_rows(table_csv)}")
             formulas = result.output
         except AgentRunError:
             logger.warning("[math-auditor-agent] formula inference failed, skipping table", exc_info=True)

@@ -12,7 +12,7 @@ from decimal import Decimal
 
 import pytest
 
-from stirling.agents.ledger.validators.formula import FormulaEvaluator
+from stirling.agents.ledger.validators import FormulaEvaluator, number_rows
 
 
 @pytest.fixture
@@ -203,3 +203,18 @@ def test_single_cell_error(evaluator: FormulaEvaluator) -> None:
     )
     assert len(result) == 1
     assert result[0].expected == "50"
+
+
+def test_numbered_rows_are_the_rows_the_evaluator_checks(evaluator: FormulaEvaluator) -> None:
+    table = '\nItem,Amount\n,\nMenus,400.00\n\n"Posters\n(A2)",300.00\nTOTAL,"1,700.00"\n'
+
+    numbered = number_rows(table)
+    found = evaluator.evaluate(0, table, "cell(3,1) = cell(1,1) + cell(2,1)", "single_cell", "Total")
+
+    assert numbered.splitlines() == [
+        "row 0: Item,Amount",
+        "row 1: Menus,400.00",
+        "row 2: Posters (A2),300.00",
+        'row 3: TOTAL,"1,700.00"',
+    ]
+    assert [(d.stated, d.expected) for d in found] == [("1700.00", "700.00")]

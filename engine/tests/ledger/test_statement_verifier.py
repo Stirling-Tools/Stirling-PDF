@@ -1,6 +1,14 @@
 import pytest
 from pydantic_ai.exceptions import UnexpectedModelBehavior
-from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, SystemPromptPart, TextPart, ToolCallPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    SystemPromptPart,
+    TextPart,
+    ToolCallPart,
+    UserPromptPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from stirling.agents.ledger import MathAuditorAgent
@@ -136,3 +144,20 @@ async def test_a_wrong_claim_sharing_a_figure_with_an_unrelated_cell_is_reported
 
     assert [d.stated for d in verdict.discrepancies] == ["the average item cost 300.00"]
     assert not verdict.clean
+
+
+@pytest.mark.anyio
+async def test_formula_inference_is_given_numbered_rows(app_settings: AppSettings) -> None:
+    prompts: list[str] = []
+
+    def no_formulas(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        first = messages[0]
+        assert isinstance(first, ModelRequest)
+        prompts.extend(str(p.content) for p in first.parts if isinstance(p, UserPromptPart))
+        return ModelResponse(parts=[ToolCallPart(tool_name=info.output_tools[0].name, args={"formulas": []})])
+
+    auditor = MathAuditorAgent(build_runtime(app_settings, fast_model=FunctionModel(no_formulas)))
+
+    await auditor._infer_formulas(INVOICE_TABLE)
+
+    assert 'row 3: TOTAL DUE (GBP),"1,164.00"' in prompts[0]
