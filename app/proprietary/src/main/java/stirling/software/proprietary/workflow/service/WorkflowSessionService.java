@@ -96,7 +96,10 @@ import tools.jackson.databind.ObjectMapper;
 @Transactional
 public class WorkflowSessionService {
 
-    private static final BigInteger MAX_SCRYPT_COST = BigInteger.ONE.shiftLeft(22);
+    // Limits on the key-derivation work an encrypted key may ask for; OpenSSL's defaults (scrypt
+    // N=2^14 r=8 p=1, PBKDF2 2048 iterations) sit well inside them.
+    private static final BigInteger MAX_SCRYPT_MEMORY = BigInteger.ONE.shiftLeft(18); // N*r: 32 MiB
+    private static final BigInteger MAX_SCRYPT_COST = BigInteger.ONE.shiftLeft(22); // N*r*p
     private static final BigInteger MAX_PBE_ITERATIONS = BigInteger.valueOf(2_000_000);
 
     private final WorkflowSessionRepository workflowSessionRepository;
@@ -1251,7 +1254,9 @@ public class WorkflowSessionService {
                     && isWithin(
                             ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue(),
                             MAX_PBE_ITERATIONS);
-        } catch (IllegalArgumentException e) {
+        } catch (RuntimeException e) {
+            // BouncyCastle's ASN.1 parsers report malformed input with several unchecked types,
+            // not only IllegalArgumentException.
             return false;
         }
     }
@@ -1270,11 +1275,12 @@ public class WorkflowSessionService {
             BigInteger cost = scrypt.getCostParameter();
             BigInteger blockSize = scrypt.getBlockSize();
             BigInteger parallelization = scrypt.getParallelizationParameter();
-            return cost.signum() > 0
-                    && blockSize.signum() > 0
-                    && parallelization.signum() > 0
-                    && isWithin(
-                            cost.multiply(blockSize).multiply(parallelization), MAX_SCRYPT_COST);
+            if (cost.signum() <= 0 || blockSize.signum() <= 0 || parallelization.signum() <= 0) {
+                return false;
+            }
+            BigInteger memoryCost = cost.multiply(blockSize);
+            return isWithin(memoryCost, MAX_SCRYPT_MEMORY)
+                    && isWithin(memoryCost.multiply(parallelization), MAX_SCRYPT_COST);
         }
         return false;
     }

@@ -18,6 +18,7 @@ import java.util.Date;
 import java.util.stream.Stream;
 
 import org.bouncycastle.asn1.DEROctetString;
+import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
 import org.bouncycastle.asn1.misc.ScryptParams;
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
@@ -42,7 +43,6 @@ import org.bouncycastle.util.io.pem.PemObject;
 import org.bouncycastle.util.io.pem.PemWriter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Named;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -85,19 +85,13 @@ class WorkflowSessionServicePemKeyTest {
         certPem = pem("CERTIFICATE", cert.getEncoded());
     }
 
-    @Test
-    void acceptsScryptKeyWithOpensslDefaults() throws Exception {
+    @ParameterizedTest
+    @MethodSource("acceptedEncryptions")
+    void acceptsEncryptedKey(JcePKCSPBEOutputEncryptorBuilder encryption) throws Exception {
         PrivateKeyInfo keyInfo = PrivateKeyInfo.getInstance(keyPair.getPrivate().getEncoded());
         byte[] encryptedKey =
                 new PKCS8EncryptedPrivateKeyInfoBuilder(keyInfo)
-                        .build(
-                                new JcePKCSPBEOutputEncryptorBuilder(
-                                                new ScryptConfig.Builder(16384, 8, 1)
-                                                        .withSaltLength(16)
-                                                        .build(),
-                                                NISTObjectIdentifiers.id_aes256_CBC)
-                                        .setProvider("BC")
-                                        .build(PASSWORD.toCharArray()))
+                        .build(encryption.setProvider("BC").build(PASSWORD.toCharArray()))
                         .getEncoded();
 
         byte[] keystoreBytes =
@@ -110,6 +104,30 @@ class WorkflowSessionServicePemKeyTest {
         keyStore.load(new ByteArrayInputStream(keystoreBytes), PASSWORD.toCharArray());
         assertThat(keyStore.getKey("alias", PASSWORD.toCharArray()).getEncoded())
                 .isEqualTo(keyPair.getPrivate().getEncoded());
+    }
+
+    static Stream<Named<JcePKCSPBEOutputEncryptorBuilder>> acceptedEncryptions() {
+        return Stream.of(
+                Named.of("scrypt with OpenSSL defaults", scrypt(16384, 8, 1)),
+                Named.of("scrypt at the memory limit", scrypt(32768, 8, 1)),
+                Named.of("scrypt at the cost limit", scrypt(16384, 8, 32)),
+                Named.of(
+                        "PBKDF2",
+                        new JcePKCSPBEOutputEncryptorBuilder(NISTObjectIdentifiers.id_aes256_CBC)
+                                .setIterationCount(2048)),
+                Named.of(
+                        "PKCS#12 PBE",
+                        new JcePKCSPBEOutputEncryptorBuilder(
+                                PKCSObjectIdentifiers.pbeWithSHAAnd3_KeyTripleDES_CBC)));
+    }
+
+    private static JcePKCSPBEOutputEncryptorBuilder scrypt(
+            int cost, int blockSize, int parallelization) {
+        return new JcePKCSPBEOutputEncryptorBuilder(
+                new ScryptConfig.Builder(cost, blockSize, parallelization)
+                        .withSaltLength(16)
+                        .build(),
+                NISTObjectIdentifiers.id_aes256_CBC);
     }
 
     @ParameterizedTest
@@ -153,6 +171,20 @@ class WorkflowSessionServicePemKeyTest {
                                 new KeyDerivationFunc(
                                         MiscObjectIdentifiers.id_scrypt,
                                         new ScryptParams(new byte[8], 16384, 8, 33)))),
+                Named.of(
+                        "scrypt memory over limit",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        MiscObjectIdentifiers.id_scrypt,
+                                        new ScryptParams(new byte[8], 131072, 4, 1)))),
+                Named.of(
+                        "PBES2 parameters without an encryption scheme",
+                        new AlgorithmIdentifier(
+                                PKCSObjectIdentifiers.id_PBES2,
+                                new DERSequence(
+                                        new KeyDerivationFunc(
+                                                PKCSObjectIdentifiers.id_PBKDF2,
+                                                new PBKDF2Params(new byte[8], 2048))))),
                 Named.of(
                         "PBKDF2 iterations over limit",
                         pbes2(
