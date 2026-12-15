@@ -81,21 +81,6 @@ export function ReviewSummary({
           />
         )}
       </section>
-      {headingOutline && (
-        <section className="review-summary__section">
-          <SectionHeader
-            title={t(
-              "pdfTextEditor.inspector.accessibility.outline.heading",
-              "Headings",
-            )}
-            count={<HeadingProblems count={issueCount(headingOutline)} />}
-          />
-          <HeadingOutlineSection
-            outline={headingOutline}
-            onSelect={onSelectHeading}
-          />
-        </section>
-      )}
       {onOpenReadingOrder && (
         <section className="review-summary__section">
           <button
@@ -110,6 +95,21 @@ export function ReviewSummary({
             </span>
             <Icon name="chevron-right" size={16} />
           </button>
+        </section>
+      )}
+      {headingOutline && (
+        <section className="review-summary__section">
+          <SectionHeader
+            title={t(
+              "pdfTextEditor.inspector.accessibility.outline.heading",
+              "Headings",
+            )}
+            count={<HeadingProblems count={issueCount(headingOutline)} />}
+          />
+          <HeadingOutlineSection
+            outline={headingOutline}
+            onSelect={onSelectHeading}
+          />
         </section>
       )}
     </div>
