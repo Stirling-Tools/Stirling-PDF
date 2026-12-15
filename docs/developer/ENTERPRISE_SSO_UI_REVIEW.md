@@ -7,7 +7,7 @@ The main changes are consistent sign-in controls, a clear order for account veri
 ## Screenshot provenance
 
 These are browser captures of the actual React components, rendered with synthetic Acme Design data and stubbed service responses in an isolated local review host. They contain no customer records, credentials or SAML assertions. They demonstrate presentation and interaction states; they do not prove authentication or Entra configuration.
-- The original screenshots use `62b7f772c90`. The main login comparison uses `78d65cd9f99` and the five-minute prompt uses `4fcdc5c97c8`.
+- The original screenshots use `62b7f772c90`. The main login comparison uses `78d65cd9f99` the five-minute prompt uses `4fcdc5c97c8` and the empty picker after saving uses `e7e280ec7cf`.
 - **Before:** component and translation sources from `62b7f772c90`. The main login comparison uses `78d65cd9f99`, before the previously committed SSO-button fix.
 - **After:** the components included with this document. Both versions use the same application theme, shared controls, fixture data and viewport within each comparison.
 - Settings and portal components use a neutral review container rather than the full application navigation. Identity-provider pages are outside this application's UI.
@@ -54,14 +54,24 @@ The company identity and managed-membership restriction remain visible before ad
 
 ## Self-service setup — SAML-01, SAML-08
 
-The setup guide opens on demand with separate instructions for Microsoft Entra ID and other SAML providers. Each field has a Stirling tooltip. **Test connection** opens the provider directly. Stirling returns the leader to these settings and shows the results in step 2. Selecting a replacement file hides the results and blocks testing and activation until the leader clears or saves the file. Saving a replacement requires a new test.
+The setup guide opens on demand with separate instructions for Microsoft Entra ID and other SAML providers. Each field has a Stirling tooltip. After saving, the provider’s issuer and **Replace XML** appear in place of the empty picker. The issuer comes from the provider registered in Supabase and survives a refresh.
+
+| Previous draft | Saved draft |
+| --- | --- |
+| ![The empty file picker after a successful save](enterprise-sso-ui/before-settings-start.jpg) | ![Saved badge, issuer and Replace XML button](enterprise-sso-ui/after-settings-start.jpg) |
+
+**Test connection** opens the provider directly. Stirling returns the leader to these settings and shows the results in step 2. Selecting a replacement file hides the results and blocks testing and activation until the leader clears or saves the file. Saving a replacement requires a new test.
 
 | Before | After |
 | --- | --- |
 | ![Original tested SAML configuration](enterprise-sso-ui/before-settings-tested.jpg) | ![Three setup steps with optional guidance in tooltips](enterprise-sso-ui/after-settings-tested.jpg) |
 
 <details>
-<summary>Provider guide, keyboard help and leader test results</summary>
+<summary>Dark mode, provider guide, keyboard help and leader test results</summary>
+
+| Saved metadata | Replacement awaiting save |
+| --- | --- |
+| ![Saved issuer in dark mode](enterprise-sso-ui/after-settings-saved-dark.jpg) | ![Pending file with testing disabled until saved or cleared](enterprise-sso-ui/after-settings-replacing-dark.jpg) |
 
 ![Expanded Microsoft Entra ID instructions](enterprise-sso-ui/after-settings-guide.jpg)
 
@@ -101,7 +111,7 @@ A failed settings request offers Retry. An expired Stirling session uses the nor
 
 | Before | After |
 | --- | --- |
-| ![The old five-minute prompt interrupted setup](enterprise-sso-ui/before-settings-reauth.jpg) | ![Saved connection ready to test directly with the provider](enterprise-sso-ui/after-settings-start.jpg) |
+| ![The old five-minute prompt interrupted setup](enterprise-sso-ui/before-settings-reauth.jpg) | ![Test results after signing in directly with the provider](enterprise-sso-ui/after-settings-tested.jpg) |
 
 </details>
 

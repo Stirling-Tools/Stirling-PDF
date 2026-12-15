@@ -71,6 +71,17 @@ public class CompanySsoStore {
                 .findFirst();
     }
 
+    /** Only the issuer is needed for display. The original XML stays in Supabase Auth. */
+    public Optional<String> providerEntityId(UUID providerId) {
+        return jdbc
+                .queryForList(
+                        "select entity_id from auth.saml_providers where sso_provider_id = ?",
+                        String.class,
+                        providerId)
+                .stream()
+                .findFirst();
+    }
+
     public Optional<Binding> binding(UUID authId) {
         return jdbc
                 .query(

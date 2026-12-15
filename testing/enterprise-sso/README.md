@@ -53,7 +53,7 @@ task e2e:company-sso:test -- --headed
 
 `test` **saves and activates SSO on the configured test team**. Activation remains in place so you can explore the UI afterward. The suite:
 
-1. Opens Settings with the leader's ordinary Stirling session, uploads metadata, saves the draft and selects **Test connection**.
+1. Opens Settings with the leader's ordinary Stirling session, uploads metadata, checks the saved issuer and **Replace XML** control, then selects **Test connection**.
 2. Follows the direct SAML redirect and checks that the leader returns to Settings with a successful test and SSO still optional.
 3. Checks the original local user ID, leadership, team and canonical Supabase billing UUID are preserved while the SAML auth UUID is separate.
 4. Checks the application loads the correct team, acknowledges and activates SSO, then verifies the ordinary password session receives `COMPANY_SSO_REQUIRED`.

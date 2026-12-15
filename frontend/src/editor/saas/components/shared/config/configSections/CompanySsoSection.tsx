@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   Alert,
   Checkbox,
@@ -120,6 +120,8 @@ function ProviderSetup() {
   );
 }
 
+const xmlTypes = ".xml,application/xml,text/xml";
+
 function FieldLabel({
   id,
   label,
@@ -182,6 +184,8 @@ function ConnectionValue({
 export default function CompanySsoSection() {
   const { t } = useTranslation();
   const fileId = useId();
+  const replacement = useRef<HTMLInputElement>(null);
+  const replaceLabel = t("companySso.replaceXml", "Replace XML");
   const [settings, setSettings] = useState<CompanySsoSettings | null>(null);
   const [metadata, setMetadata] = useState<File | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -222,6 +226,11 @@ export default function CompanySsoSection() {
       setBusy(false);
     }
   }
+  const saved = !!settings?.connectionId && !metadata;
+  const selectMetadata = (file: File | null) => {
+    setMetadata(file);
+    setAcknowledged(false);
+  };
   const metadataError =
     metadata && metadata.size > 131072
       ? t(
@@ -326,66 +335,113 @@ export default function CompanySsoSection() {
                     value={settings.acsUrl}
                   />
                   <Stack gap={4}>
-                    <FieldLabel
-                      id={fileId}
-                      label={t(
-                        "companySso.metadata",
-                        "Federation Metadata XML",
+                    <Group gap="xs">
+                      <FieldLabel
+                        id={fileId}
+                        label={t(
+                          "companySso.metadata",
+                          "Federation Metadata XML",
+                        )}
+                        help={t(
+                          "companySso.metadataHelp",
+                          "Upload your provider's metadata XML, up to 128 KB. It contains the issuer, sign-in URL and public signing certificate. Replacing the file requires a new test.",
+                        )}
+                      />
+                      {saved && (
+                        <StatusBadge tone="success">
+                          {t("companySso.metadataSaved", "Saved")}
+                        </StatusBadge>
                       )}
-                      help={t(
-                        "companySso.metadataHelp",
-                        "Upload your provider's metadata XML, up to 128 KB. It contains the issuer, sign-in URL and public signing certificate. Replacing the file requires a new test.",
-                      )}
-                    />
-                    <FileInput
-                      id={fileId}
-                      leftSection={<Icon name="file-up" size={16} />}
-                      placeholder={t(
-                        "companySso.chooseXml",
-                        "Choose an XML file",
-                      )}
-                      clearable
-                      clearButtonProps={{
-                        "aria-label": t(
-                          "companySso.clearXml",
-                          "Clear selected XML file",
-                        ),
-                      }}
-                      accept=".xml,application/xml,text/xml"
-                      value={metadata}
-                      disabled={busy}
-                      onChange={(file) => {
-                        setMetadata(file);
-                        setAcknowledged(false);
-                      }}
-                      error={metadataError}
-                    />
+                    </Group>
+                    {saved ? (
+                      <Group gap="xs" justify="space-between">
+                        {settings.providerEntityId && (
+                          <Text
+                            size="sm"
+                            style={{
+                              flex: "1 1 16rem",
+                              overflowWrap: "anywhere",
+                            }}
+                          >
+                            <Text span fw={500}>
+                              {t("companySso.issuer", "Issuer")}
+                            </Text>{" "}
+                            <bdi>{settings.providerEntityId}</bdi>
+                          </Text>
+                        )}
+                        <input
+                          hidden
+                          type="file"
+                          ref={replacement}
+                          accept={xmlTypes}
+                          disabled={busy}
+                          onChange={(event) =>
+                            selectMetadata(
+                              event.currentTarget.files?.[0] ?? null,
+                            )
+                          }
+                        />
+                        <Button
+                          id={fileId}
+                          aria-label={replaceLabel}
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => replacement.current?.click()}
+                          leftSection={<Icon name="file-up" size={16} />}
+                        >
+                          {replaceLabel}
+                        </Button>
+                      </Group>
+                    ) : (
+                      <FileInput
+                        id={fileId}
+                        leftSection={<Icon name="file-up" size={16} />}
+                        placeholder={t(
+                          "companySso.chooseXml",
+                          "Choose an XML file",
+                        )}
+                        clearable
+                        clearButtonProps={{
+                          "aria-label": t(
+                            "companySso.clearXml",
+                            "Clear selected XML file",
+                          ),
+                        }}
+                        accept={xmlTypes}
+                        value={metadata}
+                        disabled={busy}
+                        onChange={selectMetadata}
+                        error={metadataError}
+                      />
+                    )}
                   </Stack>
-                  <Group>
-                    <Button
-                      disabled={
-                        !metadata ||
-                        !!metadataError ||
-                        !settings.available ||
-                        !settings.eligible ||
-                        busy
-                      }
-                      loading={busy}
-                      onClick={() =>
-                        void run(async () => {
-                          if (!metadata) return;
-                          await companySsoRequest("settings", await token(), {
-                            metadataXml: await metadata.text(),
-                          });
-                          setMetadata(null);
-                          setAcknowledged(false);
-                          await reload();
-                        })
-                      }
-                    >
-                      {t("companySso.save", "Save SAML connection")}
-                    </Button>
-                  </Group>
+                  {!saved && (
+                    <Group>
+                      <Button
+                        disabled={
+                          !metadata ||
+                          !!metadataError ||
+                          !settings.available ||
+                          !settings.eligible ||
+                          busy
+                        }
+                        loading={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            if (!metadata) return;
+                            await companySsoRequest("settings", await token(), {
+                              metadataXml: await metadata.text(),
+                            });
+                            setSettings(null);
+                            selectMetadata(null);
+                            await reload();
+                          })
+                        }
+                      >
+                        {t("companySso.save", "Save SAML connection")}
+                      </Button>
+                    </Group>
+                  )}
                   {settings.connectionId && metadata && !metadataError && (
                     <Text size="xs" c="dimmed">
                       {t(
@@ -428,13 +484,13 @@ export default function CompanySsoSection() {
                         >
                           {t("companySso.test", "Test connection")}
                         </Button>
-                        {settings.tested && !metadata && (
+                        {settings.tested && saved && (
                           <StatusBadge tone="success">
                             {t("companySso.testReady", "Test passed")}
                           </StatusBadge>
                         )}
                       </Group>
-                      {settings.tested && !metadata && (
+                      {settings.tested && saved && (
                         <Stack gap="xs">
                           {[
                             t("companySso.testSignIn", "SAML sign-in verified"),

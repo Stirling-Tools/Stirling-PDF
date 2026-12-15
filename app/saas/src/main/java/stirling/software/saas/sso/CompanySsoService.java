@@ -55,6 +55,7 @@ public class CompanySsoService {
             boolean available,
             boolean eligible,
             UUID connectionId,
+            String providerEntityId,
             boolean active,
             boolean tested,
             Boolean emailReceived,
@@ -81,6 +82,9 @@ public class CompanySsoService {
                 properties.isEnabled(),
                 eligible,
                 connection == null ? null : connection.id(),
+                connection == null || connection.active()
+                        ? null
+                        : store.providerEntityId(connection.providerId()).orElse(null),
                 connection != null && connection.active(),
                 tested,
                 tested && CompanySsoClaims.isSaml(jwt) ? email != null && !email.isBlank() : null,

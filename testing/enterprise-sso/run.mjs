@@ -122,7 +122,8 @@ async function main() {
         await expect(page.getByLabel("Identifier (Entity ID)", { exact: true })).toHaveValue(sp.entityId);
         await expect(page.getByLabel("Reply URL (ACS)", { exact: true })).toHaveValue(sp.acsUrl);
         const chooseFile = page.waitForEvent("filechooser");
-        await page.getByLabel("Federation Metadata XML", { exact: true }).click();
+        if (settings.connectionId) await page.getByRole("button", { name: "Replace XML", exact: true }).click();
+        else await page.getByLabel("Federation Metadata XML", { exact: true }).click();
         await (await chooseFile).setFiles(path.join(stateDir, "idp.xml"));
         const saveResponse = page.waitForResponse(
           (response) => response.url().endsWith("/api/v1/company-sso/settings") && response.request().method() === "POST",
@@ -130,6 +131,9 @@ async function main() {
         await page.getByRole("button", { name: "Save SAML connection", exact: true }).click();
         assert.equal((await saveResponse).status(), 200, "SAML-01: Saving metadata from settings failed.");
         settings = await api("company-sso/settings", original.access_token);
+        assert.ok(settings.providerEntityId, "SAML-01: Saved provider issuer missing.");
+        await expect(page.getByText(settings.providerEntityId, { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Replace XML", exact: true })).toBeVisible();
         checkpoint.connectionId = settings.connectionId;
         await save("checkpoint.json", checkpoint);
         await expect(page.getByRole("button", { name: "Require company SSO", exact: true })).toBeDisabled();

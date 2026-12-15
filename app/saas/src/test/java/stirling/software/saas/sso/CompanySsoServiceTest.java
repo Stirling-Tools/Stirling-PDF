@@ -107,7 +107,14 @@ class CompanySsoServiceTest {
 
     @Test
     void settingsUseTheSupabaseSsoMetadataAndAssertionEndpoints() {
+        when(store.team(7))
+                .thenReturn(
+                        Optional.of(
+                                new CompanySsoStore.Connection(
+                                        connectionId, 7, provider, false, 1, null)));
+        when(store.providerEntityId(provider)).thenReturn(Optional.of("urn:example:company"));
         var settings = service.settings(original());
+        assertThat(settings.providerEntityId()).isEqualTo("urn:example:company");
         assertThat(settings.entityId())
                 .isEqualTo("https://project.supabase.co/auth/v1/sso/saml/metadata");
         assertThat(settings.acsUrl()).isEqualTo("https://project.supabase.co/auth/v1/sso/saml/acs");
@@ -256,6 +263,9 @@ class CompanySsoServiceTest {
     void membersCannotConfigureOrActivateCompanySso() {
         when(users.findBySupabaseId(originalAuth)).thenReturn(Optional.of(user));
         membership.setRole(TeamRole.MEMBER);
+        assertThatThrownBy(() -> service.settings(original()))
+                .hasMessageContaining("Only a team leader");
+        verify(store, never()).providerEntityId(any());
         assertThatThrownBy(() -> service.activate(original()))
                 .hasMessageContaining("Only a team leader");
         assertThatThrownBy(() -> service.save(original(), "metadata"))

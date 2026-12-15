@@ -52,6 +52,7 @@ export interface CompanySsoSettings {
   available: boolean;
   eligible: boolean;
   connectionId: string | null;
+  providerEntityId?: string | null;
   active: boolean;
   tested: boolean;
   emailReceived?: boolean | null;

@@ -41,18 +41,25 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
-function renderSettings(overrides: Partial<CompanySsoSettings> = {}) {
-  request.mockResolvedValue({
+function settings(
+  overrides: Partial<CompanySsoSettings> = {},
+): CompanySsoSettings {
+  return {
     available: true,
     eligible: true,
     connectionId: "company-1",
+    providerEntityId: "urn:example:company",
     active: false,
     tested: true,
     connectedUserIds: [4],
     entityId: "https://example.com/saml/metadata",
     acsUrl: "https://example.com/saml/acs",
     ...overrides,
-  } satisfies CompanySsoSettings);
+  };
+}
+
+function renderSettings(overrides: Partial<CompanySsoSettings> = {}) {
+  request.mockResolvedValue(settings(overrides));
   return render(
     <MantineProvider>
       <CompanySsoSection />
@@ -60,14 +67,16 @@ function renderSettings(overrides: Partial<CompanySsoSettings> = {}) {
   );
 }
 
-it("offers setup and testing to an entitled team", async () => {
+it("SAML-01 shows the saved issuer and replacement control on a fresh settings read", async () => {
   renderSettings();
   expect(
     await screen.findByRole("button", { name: "Test connection" }),
   ).toBeEnabled();
-  expect(
-    screen.getByRole("button", { name: "Save SAML connection" }),
-  ).toBeVisible();
+  expect(screen.getByText("Saved")).toBeVisible();
+  expect(screen.getByText("urn:example:company")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Replace XML" })).toBeEnabled();
+  expect(screen.queryByText("Choose an XML file")).toBeNull();
+  expect(screen.queryByText("Save SAML connection")).toBeNull();
 });
 
 it("SAML-01 keeps setup help available on keyboard focus and activation consequences visible", async () => {
@@ -194,13 +203,20 @@ it("SAML-01 saves the metadata using the leader session without a second login",
   const file = new File([xml], "metadata.xml");
   file.text = async () => xml;
   fireEvent.change(input, { target: { files: [file] } });
+  request
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValue(
+      settings({ tested: false, providerEntityId: "urn:example:new" }),
+    );
   fireEvent.click(save);
   await waitFor(() =>
     expect(request).toHaveBeenCalledWith("settings", "leader", {
       metadataXml: xml,
     }),
   );
-  await waitFor(() => expect(save).toBeDisabled());
+  expect(await screen.findByText("urn:example:new")).toBeVisible();
+  expect(screen.getByText("Saved")).toBeVisible();
+  expect(screen.queryByText("Test passed")).toBeNull();
   expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
 });
 
@@ -212,9 +228,9 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
   expect(
     screen.getByRole("button", { name: "Require company SSO" }),
   ).toBeEnabled();
-  const input = container.querySelector<HTMLInputElement>('input[type="file"]');
-  if (!input) throw new Error("Missing metadata file input");
-  fireEvent.change(input, {
+  const input = () =>
+    container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  fireEvent.change(input(), {
     target: {
       files: [
         new File(["<EntityDescriptor />"], "metadata.xml", {
@@ -238,7 +254,7 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
   expect(
     screen.getByRole("button", { name: "Require company SSO" }),
   ).toBeDisabled();
-  fireEvent.change(input, {
+  fireEvent.change(input(), {
     target: {
       files: [
         new File([new Uint8Array(131073)], "metadata.xml", {
@@ -260,6 +276,13 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
     screen.getByRole("button", { name: "Require company SSO" }),
   ).toBeDisabled();
   expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(screen.queryByText("Saved")).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Clear selected XML file" }),
+  );
+  expect(screen.getByText("urn:example:company")).toBeVisible();
+  expect(screen.getByText("Test passed")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Test connection" })).toBeEnabled();
   expect(request).toHaveBeenCalledTimes(1);
 });
 
