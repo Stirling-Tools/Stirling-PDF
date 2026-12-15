@@ -8,6 +8,13 @@
       "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
     },
     {
+      "moduleName": "@azure/msal-browser",
+      "moduleUrl": "https://github.com/AzureAD/microsoft-authentication-library-for-js",
+      "moduleVersion": "5.24.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
       "moduleName": "@cantoo/pdf-lib",
       "moduleUrl": "https://github.com/cantoo-scribe/pdf-lib",
       "moduleVersion": "2.8.2",
@@ -253,13 +260,6 @@
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
-      "moduleName": "@posthog/react",
-      "moduleUrl": "https://github.com/PostHog/posthog-js",
-      "moduleVersion": "1.8.2",
-      "moduleLicense": "MIT",
-      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
-    },
-    {
       "moduleName": "@reactour/tour",
       "moduleUrl": "https://github.com/elrumordelaluz/reactour",
       "moduleVersion": "3.8.0",
@@ -351,6 +351,13 @@
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
+      "moduleName": "@tauri-apps/plugin-opener",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.5.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
       "moduleName": "@tauri-apps/plugin-shell",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
       "moduleVersion": "2.3.5",
@@ -426,13 +433,6 @@
       "moduleVersion": "5.5.207",
       "moduleLicense": "Apache-2.0",
       "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
-    },
-    {
-      "moduleName": "peerjs",
-      "moduleUrl": "https://github.com/peers/peerjs",
-      "moduleVersion": "1.5.5",
-      "moduleLicense": "MIT",
-      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
       "moduleName": "pixelmatch",
@@ -545,13 +545,6 @@
       "moduleVersion": "1.6.0",
       "moduleLicense": "MIT",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
-    },
-    {
-      "moduleName": "web-vitals",
-      "moduleUrl": "https://github.com/GoogleChrome/web-vitals",
-      "moduleVersion": "5.3.0",
-      "moduleLicense": "Apache-2.0",
-      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
     }
   ]
 }

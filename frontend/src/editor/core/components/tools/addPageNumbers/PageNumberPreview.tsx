@@ -7,7 +7,11 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { VisuallyHidden } from "@mantine/core";
-import { AddPageNumbersParameters } from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
+import {
+  AddPageNumbersParameters,
+  pageNumberPadding,
+  pageNumberText,
+} from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { useThumbnailGeneration } from "@editor/hooks/useThumbnailGeneration";
 import styles from "@editor/components/tools/addPageNumbers/PageNumberPreview.module.css";
@@ -142,7 +146,12 @@ export default function PageNumberPreview({
       try {
         const pageNumber = Math.max(
           1,
-          getFirstSelectedPage(parameters.pagesToNumber || "1"),
+          // Bates numbers every page, so the first numbered page is page 1.
+          getFirstSelectedPage(
+            parameters.numberingStyle === "bates"
+              ? "1"
+              : parameters.pagesToNumber || "1",
+          ),
         );
         const pageId = `${file.name}:${file.size}:${file.lastModified}:page:${pageNumber}`;
         const thumb = await requestThumbnail(pageId, file, pageNumber);
@@ -155,7 +164,12 @@ export default function PageNumberPreview({
     return () => {
       isActive = false;
     };
-  }, [file, parameters.pagesToNumber, requestThumbnail]);
+  }, [
+    file,
+    parameters.pagesToNumber,
+    parameters.numberingStyle,
+    requestThumbnail,
+  ]);
 
   const containerStyle = useMemo(
     () => ({
@@ -171,9 +185,9 @@ export default function PageNumberPreview({
 
   // The first page the tool numbers gets the starting number. A hovered tile
   // previews its position before it is picked.
-  const label = formatPageNumberLabel(parameters.customText, {
+  const label = formatPageNumberLabel(pageNumberText(parameters), {
     n: parameters.startingNumber,
-    zeroPad: parameters.zeroPad,
+    zeroPad: pageNumberPadding(parameters),
     total: pageCount ?? undefined,
     filename: file ? fileNameWithoutExtension(file.name) : undefined,
   });
