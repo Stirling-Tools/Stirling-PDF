@@ -320,8 +320,10 @@ class NativeTesseractServiceTest {
                 PDImageXObject image = images(doc.getPage(0).getResources()).get(0);
                 assertEquals(1700, image.getWidth());
                 assertEquals(
-                        COSName.CCITTFAX_DECODE,
+                        COSName.JBIG2_DECODE,
                         image.getCOSObject().getDictionaryObject(COSName.FILTER));
+                // Black text on white, not the inverse.
+                assertTrue(darkShare(image.getImage()) < 0.2, "dark share of the replacement");
             }
         }
 
@@ -430,12 +432,7 @@ class NativeTesseractServiceTest {
             try (PDDocument doc = out.reload()) {
                 assertEquals(1, occurrences(new PDFTextStripper().getText(doc), "DIGITAL"));
                 // Black text on white is stored 1-bit, as OCRmyPDF would, not as a colour JPEG.
-                assertEquals(
-                        COSName.CCITTFAX_DECODE,
-                        images(doc.getPage(0).getResources())
-                                .get(0)
-                                .getCOSObject()
-                                .getDictionaryObject(COSName.FILTER));
+                assertEquals(1, images(doc.getPage(0).getResources()).get(0).getBitsPerComponent());
             }
         }
 
@@ -827,6 +824,16 @@ class NativeTesseractServiceTest {
         int index = chars.indexOf(word);
         assertTrue(index >= 0, "no " + word + " in " + chars);
         return positions.get(index);
+    }
+
+    private static double darkShare(BufferedImage image) {
+        long dark = 0;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if ((image.getRGB(x, y) & 0xff) < 128) dark++;
+            }
+        }
+        return (double) dark / ((long) image.getWidth() * image.getHeight());
     }
 
     private static int occurrences(String text, String word) {

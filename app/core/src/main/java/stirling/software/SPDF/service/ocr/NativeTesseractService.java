@@ -44,7 +44,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
-import org.apache.pdfbox.pdmodel.graphics.image.CCITTFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.rendering.ImageType;
@@ -618,7 +617,7 @@ public class NativeTesseractService {
             PDImageXObject image =
                     encoded.jpeg() != null
                             ? JPEGFactory.createFromByteArray(document, encoded.jpeg())
-                            : CCITTFactory.createFromImage(document, encoded.bilevel());
+                            : encoded.bilevel().toImage(document);
             OcrTextLayer.replaceWithImage(document, page, image);
         }
         try (PDDocument textLayer = Loader.loadPDF(result.textLayer().toFile())) {
