@@ -1,5 +1,5 @@
 /**
- * Shared translation-coverage engine for the frontend i18n suites.
+ * Translation-coverage engine behind `task frontend:lint:translations`.
  *
  * The editor and the portal both keep UI strings in a US-English source locale
  * (`public/locales/en-US/translation.toml`) and look them up with
@@ -10,8 +10,8 @@
  *   - **missing**: a key used in source with no entry in the locale
  *   - **unused**:  a locale key no source reference (static or dynamic) reaches
  *
- * The Vitest suites in `src/editor/core/tests/` run these over every entry in
- * {@link I18N_PROJECTS}, so one implementation guards both apps.
+ * `translation-lint.mts` runs these over every entry in {@link I18N_PROJECTS},
+ * so one implementation guards both apps.
  */
 import fs from "fs";
 import path from "path";
@@ -19,13 +19,13 @@ import { fileURLToPath } from "url";
 import ts from "typescript";
 import { parse } from "smol-toml";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)); // frontend/src/editor/core/i18n
-const FRONTEND_ROOT = path.resolve(HERE, "../../../.."); // frontend
+const HERE = path.dirname(fileURLToPath(import.meta.url)); // frontend/scripts/lint
+const FRONTEND_ROOT = path.resolve(HERE, "../.."); // frontend
 /** Repo root, for rendering source paths relative in CI annotations. */
 export const REPO_ROOT = path.resolve(FRONTEND_ROOT, "..");
 
 export interface TranslationProject {
-  /** Group name in the test output. */
+  /** Group name in the lint output. */
   name: string;
   /** Absolute path to the source tree to scan. */
   srcRoot: string;
@@ -65,7 +65,7 @@ const PLURAL_SUFFIX_RE = /_(zero|one|two|few|many|other)$/;
 const front = (rel: string): string => path.join(FRONTEND_ROOT, rel);
 
 /**
- * The projects the i18n suites guard. Each carries its own ignore lists: the
+ * The projects the translation lint guards. Each carries its own ignore lists: the
  * editor exempts a few runtime-assembled key families; the portal starts clean.
  */
 export const I18N_PROJECTS: TranslationProject[] = [
@@ -345,7 +345,7 @@ interface TrieNode {
  * Same answer as `needles.filter((n) => text.includes(n))`, but walks the text
  * once against a trie of every needle rather than once per needle: the locale
  * carries thousands of keys and the joined source is tens of MB, so per-key
- * scanning dominated the suite's runtime.
+ * scanning dominated the check's runtime.
  */
 const findSubstrings = (
   text: string,

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Verifies operationRouter.getBaseUrl host selection in SaaS mode: cloud-only
