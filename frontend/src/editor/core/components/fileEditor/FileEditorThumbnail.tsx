@@ -204,14 +204,18 @@ const FileEditorThumbnail = ({
   const [showShareModal, setShowShareModal] = useState(false);
   const [showSharedEditNotice, setShowSharedEditNotice] = useState(false);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [enforcingDismissed, setEnforcingDismissed] = useState(false);
   const sharedEditNoticeShownRef = useRef(false);
+  const policyEnforcing = policies.some((p) => p.enforcing);
+  if (!policyEnforcing && enforcingDismissed) setEnforcingDismissed(false);
   const isInteractionActive =
     renaming ||
     showCloseModal ||
     showUploadModal ||
     showShareModal ||
     showSharedEditNotice ||
-    showVersionHistory;
+    showVersionHistory ||
+    (policyEnforcing && enforcingDismissed);
 
   useEffect(() => {
     onInteractionChange?.(file.id, isInteractionActive);
@@ -337,11 +341,8 @@ const FileEditorThumbnail = ({
     setShowCloseModal(false);
   }, [file.id, file.name, onCloseFile, onSaveFile, t]);
 
-  const policyEnforcing = policies.some((p) => p.enforcing);
   // The overlay swallows clicks, so a run that never settles would leave the card
   // unusable with no way out. Dismissible, like the viewer's; resets per run.
-  const [enforcingDismissed, setEnforcingDismissed] = useState(false);
-  if (!policyEnforcing && enforcingDismissed) setEnforcingDismissed(false);
   // The policy currently enforcing, so the overlay's icon/spinner match that
   // policy's badge instead of a fixed blue.
   const enforcingPolicy = policies.find((p) => p.enforcing);

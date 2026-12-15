@@ -531,6 +531,7 @@ const FileEditor = ({
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fill, minmax(276px, 1fr))",
+              alignItems: "start",
               rowGap: "1.5rem",
               padding: "1rem",
               pointerEvents: "auto",
