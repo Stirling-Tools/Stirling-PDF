@@ -22,6 +22,7 @@ import { formatFileSize } from "@editor/utils/fileUtils";
 import { renderMarkdown } from "@editor/components/viewer/nonpdf/MarkdownRenderer";
 import { NonPdfSearchBar } from "@editor/components/viewer/nonpdf/NonPdfSearchBar";
 import {
+  foldForSearch,
   highlightMatches,
   revealElementInContainer,
 } from "@editor/components/viewer/nonpdf/viewerSearch";
@@ -93,10 +94,10 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
 
   const deferredQuery = useDeferredValue(query);
   const matchLines = useMemo(() => {
-    const needle = deferredQuery.trim().toLowerCase();
+    const needle = foldForSearch(deferredQuery.trim());
     if (!needle) return [];
     return lines.reduce<number[]>((matches, line, index) => {
-      if (line.toLowerCase().includes(needle)) matches.push(index);
+      if (foldForSearch(line).includes(needle)) matches.push(index);
       return matches;
     }, []);
   }, [lines, deferredQuery]);

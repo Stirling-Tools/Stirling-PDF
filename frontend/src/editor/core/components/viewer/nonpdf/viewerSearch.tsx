@@ -16,6 +16,11 @@ interface NormalizedText {
 
 const MAX_HIGHLIGHT_RANGES = 100;
 
+/** Context-independent fold shared by search matching and highlighting. */
+export function foldForSearch(text: string): string {
+  return text.toLowerCase().replaceAll("ς", "σ");
+}
+
 /** Lower-cases the whole string while keeping a per-unit map back to original offsets. */
 function normalizeWithOffsets(
   text: string,
@@ -80,9 +85,9 @@ export function revealElementInContainer(
 
 /** Wraps every case-insensitive occurrence of query so virtualized rows show why they matched. */
 export function highlightMatches(text: string, query: string): React.ReactNode {
-  const needle = query.trim().toLowerCase();
+  const needle = foldForSearch(query.trim());
   if (!needle) return text;
-  const lowered = text.toLowerCase();
+  const lowered = foldForSearch(text);
   if (!lowered.includes(needle)) return text;
 
   const haystack = normalizeWithOffsets(text, lowered);
@@ -130,11 +135,11 @@ export function findCsvMatches(
   rows: readonly (readonly string[])[],
   query: string,
 ): number[] {
-  const needle = query.trim().toLowerCase();
+  const needle = foldForSearch(query.trim());
   if (!needle) return [];
   const matches: number[] = [];
   rows.forEach((row, index) => {
-    if (row.some((cell) => cell.toLowerCase().includes(needle))) {
+    if (row.some((cell) => foldForSearch(cell).includes(needle))) {
       matches.push(index);
     }
   });
@@ -146,7 +151,7 @@ export function findCsvMatchColumn(
   row: readonly string[],
   query: string,
 ): number {
-  const needle = query.trim().toLowerCase();
+  const needle = foldForSearch(query.trim());
   if (!needle) return -1;
-  return row.findIndex((cell) => cell.toLowerCase().includes(needle));
+  return row.findIndex((cell) => foldForSearch(cell).includes(needle));
 }

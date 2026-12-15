@@ -23,6 +23,11 @@ describe("viewerSearch", () => {
     );
     expect(greek.querySelector("mark")?.textContent).toBe("ΟΔΟΣ");
 
+    const { container: finalSigma } = render(
+      <div>{highlightMatches("ΑΣ", "Σ")}</div>,
+    );
+    expect(finalSigma.querySelector("mark")?.textContent).toBe("Σ");
+
     const { container: overlapping } = render(
       <div>{highlightMatches("İİİ", "\u0307i")}</div>,
     );

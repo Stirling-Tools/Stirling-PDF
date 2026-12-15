@@ -303,7 +303,13 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
     if (!cell) return;
     revealElementInContainer(container, cell, { horizontal: true });
     const mark = cell.querySelector<HTMLElement>("mark");
-    if (mark) revealElementInContainer(container, mark, { horizontal: true });
+    if (mark) {
+      const scrollHost = mark.closest<HTMLElement>("[data-csv-match-scroll]");
+      if (scrollHost) {
+        revealElementInContainer(scrollHost, mark, { horizontal: true });
+      }
+      revealElementInContainer(container, mark, { horizontal: true });
+    }
     pendingRevealRef.current = null;
   }, [activeColumnIndex, activeRowIndex, revealTriggerKey, virtualRows]);
 
@@ -539,6 +545,10 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
                     const cellValue = isIndex
                       ? String(cell.row.original.__index)
                       : String(cell.getValue() ?? "");
+                    const isActiveMatchCell =
+                      !isIndex &&
+                      virtualRow.index === activeRowIndex &&
+                      columnIndex === activeColumnIndex;
                     return (
                       <td
                         key={cell.id}
@@ -555,7 +565,25 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
                           textOverflow: "ellipsis",
                         }}
                       >
-                        <Text size="xs" truncate title={cellValue}>
+                        <Text
+                          size="xs"
+                          truncate={!isActiveMatchCell}
+                          title={cellValue}
+                          data-csv-match-scroll={
+                            isActiveMatchCell ? "true" : undefined
+                          }
+                          style={
+                            isActiveMatchCell
+                              ? {
+                                  display: "block",
+                                  overflowX: "auto",
+                                  overflowY: "hidden",
+                                  whiteSpace: "nowrap",
+                                  scrollbarWidth: "none",
+                                }
+                              : undefined
+                          }
+                        >
                           {isIndex
                             ? cellValue
                             : highlightMatches(cellValue, deferredQuery)}
