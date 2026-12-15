@@ -534,8 +534,11 @@ public class SaasTeamController {
                         saasTeamExtensionService.getSeatsUsed(team),
                         enterprise.isActive(team.getId()) ? null : maxSeats,
                         isLeader);
-        result.setCompanySsoRequired(
-                companySsoPolicy != null && companySsoPolicy.isManaged(team.getId()));
+        if (companySsoPolicy != null) {
+            var connection = companySsoPolicy.managedConnection(team.getId()).orElse(null);
+            result.setCompanySsoManaged(connection != null);
+            result.setCompanySsoRequired(connection != null && connection.required());
+        }
         return result;
     }
 
@@ -583,6 +586,7 @@ public class SaasTeamController {
         private final Boolean isLeader;
         private Boolean current;
         private Long currentUserId;
+        private boolean companySsoManaged;
         private boolean companySsoRequired;
     }
 
@@ -707,6 +711,10 @@ public class SaasTeamController {
 
             int maxSeats = saasTeamExtensionService.getMaxSeats(team);
             int seatsUsed = saasTeamExtensionService.getSeatsUsed(team);
+            var sso =
+                    companySsoPolicy == null
+                            ? null
+                            : companySsoPolicy.managedConnection(teamId).orElse(null);
             return ResponseEntity.ok(
                     Map.of(
                             "teamId",
@@ -721,8 +729,10 @@ public class SaasTeamController {
                             seatsUsed,
                             "availableSeats",
                             maxSeats - seatsUsed,
+                            "companySsoManaged",
+                            sso != null,
                             "companySsoRequired",
-                            companySsoPolicy != null && companySsoPolicy.isManaged(teamId),
+                            sso != null && sso.required(),
                             "isLeader",
                             isLeader,
                             "members",

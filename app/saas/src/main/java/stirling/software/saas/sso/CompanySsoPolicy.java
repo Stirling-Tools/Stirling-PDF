@@ -36,7 +36,7 @@ public class CompanySsoPolicy {
         return Optional.of(user);
     }
 
-    /** A null JWT denotes an API key: human company accounts must use an admitted SSO session. */
+    /** A null JWT denotes an API key: required SSO blocks human API keys too. */
     public void assertAccess(User user, Jwt jwt) {
         var binding = store.userBinding(user.getId());
         var connection = binding.flatMap(b -> store.team(b.teamId()));
@@ -50,7 +50,8 @@ public class CompanySsoPolicy {
                     memberships
                             .findByTeamIdAndUserId(c.teamId(), user.getId())
                             .orElseThrow(() -> required(c.id()));
-            if (!binding.orElseThrow().authId().toString().equals(jwt.getSubject())
+            if (!c.active()
+                    || !binding.orElseThrow().authId().toString().equals(jwt.getSubject())
                     || !c.providerId().equals(login.providerId())
                     || user.getTeam() == null
                     || user.getTeam().getId() != c.teamId()
@@ -62,19 +63,26 @@ public class CompanySsoPolicy {
             }
             return;
         }
-        if (connection.filter(CompanySsoStore.Connection::active).isPresent()) {
+        if (connection.filter(CompanySsoStore.Connection::required).isPresent()
+                || (jwt != null
+                        && binding.filter(b -> b.authId().toString().equals(jwt.getSubject()))
+                                .isPresent())) {
             throw required(connection.orElseThrow().id());
         }
         for (var membership : memberships.findByUserId(user.getId())) {
             var managed =
                     store.team(membership.getTeam().getId())
-                            .filter(CompanySsoStore.Connection::active);
+                            .filter(CompanySsoStore.Connection::required);
             if (managed.isPresent()) throw required(managed.orElseThrow().id());
         }
     }
 
+    public Optional<CompanySsoStore.Connection> managedConnection(long teamId) {
+        return store.team(teamId).filter(CompanySsoStore.Connection::active);
+    }
+
     public boolean isManaged(long teamId) {
-        return store.team(teamId).filter(CompanySsoStore.Connection::active).isPresent();
+        return managedConnection(teamId).isPresent();
     }
 
     /** Also called by self-removal through the leader API; hiding Leave alone is insufficient. */

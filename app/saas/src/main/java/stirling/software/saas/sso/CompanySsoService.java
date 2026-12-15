@@ -57,9 +57,11 @@ public class CompanySsoService {
             UUID connectionId,
             String providerEntityId,
             boolean active,
+            boolean required,
+            boolean canRequire,
+            int revision,
             boolean tested,
-            boolean accountLinked,
-            Boolean emailReceived,
+            String testedEmail,
             List<Long> connectedUserIds,
             String entityId,
             String acsUrl) {}
@@ -77,21 +79,23 @@ public class CompanySsoService {
         requireLeader(teamId, user);
         boolean eligible = properties.isEnabled() && enterprise.isActive(teamId);
         var connection = store.team(teamId).orElse(null);
-        boolean tested = connection != null && user.getId().equals(connection.testedBy());
-        List<Long> connected = connection == null ? List.of() : store.connectedUsers(teamId);
-        String email = jwt.getClaimAsString("email");
+        var test = connection == null ? null : connection.test();
+        boolean tested = test != null && user.getId().equals(test.leaderId());
+        boolean active = connection != null && connection.active();
         return new Settings(
                 properties.isEnabled(),
                 eligible,
                 connection == null ? null : connection.id(),
-                connection == null || connection.active()
+                connection == null
                         ? null
                         : store.providerEntityId(connection.providerId()).orElse(null),
-                connection != null && connection.active(),
+                active,
+                active && connection.required(),
+                eligible && active && !connection.required() && CompanySsoClaims.isSaml(jwt),
+                connection == null ? 0 : connection.revision(),
                 tested,
-                connected.contains(user.getId()),
-                tested && CompanySsoClaims.isSaml(jwt) ? email != null && !email.isBlank() : null,
-                connected,
+                tested ? test.email() : null,
+                active ? store.connectedUsers(teamId) : List.of(),
                 supabase.getIssuer() + "/sso/saml/metadata",
                 supabase.getIssuer() + "/sso/saml/acs");
     }
@@ -108,14 +112,7 @@ public class CompanySsoService {
             throw error("CONNECTION_ACTIVE", "Contact support to change an active SSO connection.");
         }
         UUID provider = admin.save(previous == null ? null : previous.providerId(), metadataXml);
-        store.save(
-                new CompanySsoStore.Connection(
-                        previous == null ? UUID.randomUUID() : previous.id(),
-                        team.getId(),
-                        provider,
-                        false,
-                        previous == null ? 1 : previous.revision() + 1,
-                        null));
+        store.save(previous == null ? UUID.randomUUID() : previous.id(), team.getId(), provider);
     }
 
     /**
@@ -255,12 +252,19 @@ public class CompanySsoService {
         }
         if (!user.isEnabled())
             throw error("ACCOUNT_DISABLED", "Your account is disabled. Contact your team leader.");
-        if (!connection.active()) requireLeader(team.getId(), user);
+        if (!connection.active()) {
+            requireLeader(team.getId(), user);
+            store.tested(
+                    connection,
+                    sessionId,
+                    new CompanySsoStore.TestResult(
+                            user.getId(), authId, company.getClaimAsString("email")));
+            store.consume(hash(token));
+            return new Completed(false, team.getName());
+        }
         TeamMembership membership =
                 memberships.findByTeamIdAndUserId(team.getId(), user.getId()).orElse(null);
         if (membership == null) {
-            if (!connection.active())
-                throw error("CONNECTION_NOT_ACTIVE", "Your team leader is still setting up SSO.");
             requireEnterprise(team.getId());
             if (seats.incrementSeatsUsed(team.getId()) != 1)
                 throw error(
@@ -282,28 +286,55 @@ public class CompanySsoService {
         users.saveAndFlush(user);
         if (binding == null) store.bind(authId, user.getId(), team.getId());
         store.admit(sessionId, user.getId(), team.getId(), membership.getMembershipId());
-        if (!connection.active()) store.tested(connection, user.getId());
         store.consume(hash(token));
-        return new Completed(connection.active(), team.getName());
+        return new Completed(true, team.getName());
     }
 
     /**
-     * Activation requires the same leader to have successfully connected on this metadata revision.
+     * Confirms the exact test displayed to this leader. The test session itself never gains access.
      */
     @Transactional
-    public void activate(Jwt jwt) {
+    public void activate(Jwt jwt, UUID connectionId, int revision) {
         User user = originalOrAdmitted(jwt, false);
+        var connection = leaderConnection(user, connectionId, revision);
+        var test = connection.test();
+        if (connection.active() || test == null || !user.getId().equals(test.leaderId()))
+            throw error("TEST_REQUIRED", "Test SSO with your own account before enabling it.");
+        var binding = store.userBinding(user.getId());
+        if (binding.isEmpty()) {
+            if (store.binding(test.authId()).isPresent())
+                throw error("ACCOUNT_MISMATCH", "This work account is already linked.");
+            store.bind(test.authId(), user.getId(), connection.teamId());
+        } else if (!binding.get().authId().equals(test.authId())
+                || binding.get().teamId() != connection.teamId()) {
+            throw error("ACCOUNT_MISMATCH", "This account already has a company identity.");
+        }
+        teamExtensions.setPersonal(user.getTeam(), false);
+        store.activate(connection);
+    }
+
+    /** A leader must have signed in through the live connection before blocking other sign-ins. */
+    @Transactional
+    public void requireSso(Jwt jwt, UUID connectionId, int revision) {
+        if (!CompanySsoClaims.isSaml(jwt))
+            throw error(
+                    "SSO_LOGIN_REQUIRED",
+                    "Sign in with company SSO before requiring it for the team.");
+        User user = originalOrAdmitted(jwt, false);
+        var connection = leaderConnection(user, connectionId, revision);
+        if (!connection.active() || connection.required())
+            throw error("CONNECTION_CHANGED", "Reload your SSO settings.");
+        store.require(connection.id());
+    }
+
+    private CompanySsoStore.Connection leaderConnection(
+            User user, UUID connectionId, int revision) {
         Team team = teams.lockById(user.getTeam().getId()).orElseThrow();
         requireEligible(team.getId());
         requireLeader(team.getId(), user);
-        var connection = store.team(team.getId()).orElseThrow();
-        if (!user.getId().equals(connection.testedBy())
-                || store.userBinding(user.getId()).isEmpty())
-            throw error(
-                    "TEST_REQUIRED",
-                    "Test SSO and connect your own account before enabling it for the team.");
-        teamExtensions.setPersonal(team, false);
-        store.activate(connection.id());
+        return store.team(team.getId())
+                .filter(c -> c.id().equals(connectionId) && c.revision() == revision)
+                .orElseThrow(() -> error("CONNECTION_CHANGED", "Reload your SSO settings."));
     }
 
     private User originalOrAdmitted(Jwt jwt, boolean linkingExistingMember) {

@@ -150,7 +150,7 @@ class SaasMcpSecurityTest {
                 .thenReturn(
                         Optional.of(
                                 new CompanySsoStore.Connection(
-                                        UUID.randomUUID(), 7, provider, true, 1, 4L)));
+                                        UUID.randomUUID(), 7, provider, true, 1, true, null)));
         when(store.admitted(session, 4, 10)).thenReturn(true);
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.of(membership));
         when(memberships.findByUserId(4L)).thenReturn(List.of(membership));

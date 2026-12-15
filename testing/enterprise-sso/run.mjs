@@ -136,7 +136,7 @@ async function main() {
         await expect(page.getByRole("button", { name: "Replace XML", exact: true })).toBeVisible();
         checkpoint.connectionId = settings.connectionId;
         await save("checkpoint.json", checkpoint);
-        await expect(page.getByRole("button", { name: "Require SSO for this team", exact: true })).toBeDisabled();
+        await expect(page.getByRole("button", { name: "Enable company SSO", exact: true })).toBeDisabled();
       } else {
         step = `SAML-03: ${username} opens company sign-in`;
         await page.goto(`${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`);
@@ -145,8 +145,7 @@ async function main() {
       const startResponse = page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/company-sso/start") && response.request().method() === "POST",
       );
-      const testButton = settings.accountLinked ? "Test again" : "Test and link my account";
-      await page.getByRole("button", { name: connect ? testButton : "Continue with company SSO", exact: true }).click();
+      await page.getByRole("button", { name: connect ? "Test connection" : "Continue with company SSO", exact: true }).click();
       const started = await startResponse;
       assert.equal(started.status(), 200, "The company sign-in attempt was rejected.");
       const start = await started.json();
@@ -163,12 +162,14 @@ async function main() {
       let session;
       if (connect) {
         step = "SAML-01/02: return directly to Settings after the leader test";
-        await expect(page.getByText("Email address received", { exact: true })).toBeVisible({ timeout });
-        await expect(page.getByText("Your Stirling account is linked to SSO", { exact: true })).toBeVisible();
+        await expect(page.getByText(/^Work account verified/)).toBeVisible({ timeout });
+        const tested = await api("company-sso/settings", original.access_token);
+        assert.ok(tested.tested && !tested.active && !tested.connectedUserIds.length);
         assert.equal(new URL(page.url()).pathname, "/settings/identity");
         session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
-        assertSaml(session, start.providerId);
-        pass("SAML-01: Leader tests SAML directly from Settings with the existing Stirling session");
+        assert.equal(session.user.id, checkpoint.originalAuthId);
+        assert.equal(await page.evaluate(() => sessionStorage.getItem("company-sso-session")), null);
+        pass("SAML-01: Testing preserves the ordinary session and creates no account link");
       } else {
         step = `SAML-08: ${username} returns from ${c.idp} to company confirmation`;
         await expect(page.getByText(/^Company identity:/)).toBeVisible({ timeout });
@@ -195,9 +196,11 @@ async function main() {
       assert.equal(currentTeam.isLeader, username === "owner", "SAML-02/03: The application has the wrong team role.");
       await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).not.toBeVisible();
       if (connect) {
-        step = "SAML-01: tested leader requires SSO for the team";
-        const activate = page.getByRole("button", { name: "Require SSO for this team", exact: true });
+        step = "SAML-01: enable optional SSO";
+        const activate = page.getByRole("button", { name: "Enable company SSO", exact: true });
         await expect(page.getByText("Team leader verified", { exact: true })).toBeVisible();
+        await expect(activate).toBeDisabled();
+        await page.getByText(/will manage SSO for my Stirling account/).click();
         await expect(activate).toBeEnabled();
         const activationResponse = page.waitForResponse(
           (response) => response.url().endsWith("/api/v1/company-sso/activate") && response.request().method() === "POST",
@@ -207,7 +210,21 @@ async function main() {
         await expect(page.getByLabel("Company sign-in link", { exact: true })).toHaveValue(
           `${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`,
         );
-        pass("SAML-01: Tested leader requires SSO and receives the company link");
+        await expect(page.getByRole("button", { name: "Require company SSO", exact: true })).toBeDisabled();
+        settings = await api("company-sso/settings", original.access_token);
+        assert.ok(settings.active && !settings.required && settings.connectedUserIds.includes(checkpoint.ownerId));
+        assert.equal((await me(original.access_token)).id, checkpoint.ownerId);
+        await ownerBoundaries.admitted(original.access_token);
+        pass("SAML-01: Enabling links the tested leader and keeps ordinary sign-in available");
+      } else if (username === "owner" && !settings.required) {
+        step = "SAML-04: require SSO after the leader has signed in through the live connection";
+        await page.goto(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
+        const enforce = page.getByRole("button", { name: "Require company SSO", exact: true });
+        await expect(enforce).toBeDisabled();
+        await page.getByText(/I confirm that everyone on this team/).click();
+        await enforce.click();
+        await expect(page.getByText("Company SSO is required for this team.", { exact: true })).toBeVisible();
+        pass("SAML-04: Signed-in SSO leader explicitly requires SSO for the team");
       }
       return { session, provider: start.providerId };
     } finally {
@@ -216,7 +233,8 @@ async function main() {
   }
 
   step = "owner conversion through the real SAML browser flow";
-  const owner = await companyLogin("owner", !settings.active);
+  if (!settings.active) await companyLogin("owner", true);
+  const owner = await companyLogin("owner");
   const ownerMe = await me(owner.session.access_token);
   assert.equal(ownerMe.id, checkpoint.ownerId);
   assert.equal(ownerMe.team?.id, c.expectedTeamId);
@@ -237,7 +255,7 @@ async function main() {
 
   step = "SSO activation and ordinary-login denial";
   settings = await api("company-sso/settings", owner.session.access_token);
-  assert.equal(settings.active, true);
+  assert.equal(settings.required, true);
   await required(original.access_token);
   await ownerBoundaries.denied(original.access_token);
   pass("SAML-04: Required SSO blocks the original password session across Java, Data API, Storage and billing");

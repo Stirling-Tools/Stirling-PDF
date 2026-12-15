@@ -37,7 +37,7 @@ interface TeamDetailsDTO {
   isLeader: boolean;
   current?: boolean;
   currentUserId?: number;
-  companySsoRequired?: boolean;
+  companySsoManaged?: boolean;
 }
 
 interface TeamMemberDTO {
@@ -204,8 +204,8 @@ export const usersBackend: UsersBackend = {
       roles: ROLES,
       access: { tier, seatsUsed, seatLimit },
       mailEnabled: true,
-      emailInvitesEnabled: !team.companySsoRequired,
-      companySsoRequired: team.companySsoRequired,
+      emailInvitesEnabled: !team.companySsoManaged,
+      companySsoManaged: team.companySsoManaged,
       invitations,
     };
   },

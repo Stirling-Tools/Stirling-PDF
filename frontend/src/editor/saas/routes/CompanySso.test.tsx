@@ -237,6 +237,7 @@ it("SAML-01 completes the leader test once with the current app session and no l
   );
   sessionStorage.setItem("company-sso-attempt", "owner-test");
   sessionStorage.setItem("company-sso-setup", "owner-test");
+  sessionStorage.setItem("company-sso-session", "temporary");
   sessionStorage.setItem("company-sso-connection", "company-1");
   const session = {
     access_token: "company",
@@ -258,12 +259,15 @@ it("SAML-01 completes the leader test once with the current app session and no l
     </StrictMode>,
   );
   expect(screen.queryByLabelText("Password")).toBeNull();
-  await waitFor(() => expect(setSession).toHaveBeenCalledWith(session));
+  await waitFor(() =>
+    expect(sessionStorage.getItem("company-sso-setup")).toBeNull(),
+  );
+  expect(setSession).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledExactlyOnceWith("complete", "company", {
     attempt: "owner-test",
     originalAccessToken: "owner",
   });
-  expect(sessionStorage.getItem("company-sso-setup")).toBeNull();
+  expect(sessionStorage.getItem("company-sso-session")).toBeNull();
   expect(signInWithPassword).not.toHaveBeenCalled();
   expect(originalSession).not.toHaveBeenCalled();
 });

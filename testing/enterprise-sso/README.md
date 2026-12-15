@@ -51,12 +51,12 @@ task e2e:company-sso:test -- --headed
 
 `doctor` checks live metadata against the settings returned by Stirling, authenticates the ordinary leader, checks the expected team/role and Enterprise eligibility, and verifies the local metadata file exists. It does not save or activate SSO. It cannot verify that the server-only service-role credential is correct until provider registration runs.
 
-`test` **saves and activates SSO on the configured test team**. Activation remains in place so you can explore the UI afterward. The suite:
+The live test saves metadata, enables SSO and then requires it on the configured disposable team. Enforcement stays on after the run.
 
-1. Opens Settings with the leader's ordinary Stirling session, uploads metadata, checks the saved issuer and **Replace XML** control, then selects **Test and link my account**.
-2. Follows the direct SAML redirect and checks that the leader returns to Settings with a successful test and SSO still optional.
-3. Checks the original local user ID, leadership, team and canonical Supabase billing UUID are preserved while the SAML auth UUID is separate.
-4. Checks the application loads the correct team, selects **Require SSO for this team**, then verifies the ordinary password session receives `COMPANY_SSO_REQUIRED`.
+1. Open Settings with the ordinary leader session, save metadata and select **Test connection**.
+2. Verify that returning from the provider leaves the original session intact with no link. Confirm the issuer and select **Enable company SSO**. Verify that ordinary access still works.
+3. Sign in through the company link as the same leader. Verify the original user ID, leadership, team and canonical billing UUID.
+4. Confirm enforcement from the live SSO session and select **Require company SSO**. The original password session must now receive `COMPANY_SSO_REQUIRED`.
 5. Signs in the employee, proves its unadmitted session cannot access the app, then confirms admission and enters the application in the expected team as Member.
 6. Verifies that leaving is rejected without changing membership.
 7. Refreshes the employee session, removes it as the leader, and rejects both old tokens and a new refresh after removal.
@@ -74,7 +74,7 @@ The suite can be rerun against its own active connection using `checkpoint.json`
 
 ## Manual UI walkthrough
 
-After `configure`, you can run the same stories manually: open **Settings → Workspace → Single Sign On**, upload `.test-state/enterprise-sso/idp.xml`, select **Save SAML connection**, then **Test and link my account**, and sign in to Keycloak as `owner`. If the leader is already linked, use **Test again** with the same identity. After the connection checks appear, select **Require SSO for this team** and use a private browser window with the company link to sign in as `employee`. The generated password is in `config.json`. Use the [intended customer guide](../../docs/developer/enterprise-sso-user-guide.md) to check the wording and navigation.
+For a manual run, open **Settings → Workspace → Single Sign On**, save `.test-state/enterprise-sso/idp.xml`, and test as Keycloak `owner`. Confirm the issuer and enable SSO. In a private window, use the company link to sign in as `owner`. Return to Settings to require SSO. Try the same link as `employee` in another private window. Generated passwords are in `config.json`. See the [customer guide](../../docs/developer/enterprise-sso-user-guide.md).
 
 For Entra, set `idp` to `entra`, configure a **test enterprise application** with the Entity ID/ACS from Supabase, assign distinct owner and employee test accounts, and download its federation metadata. Set `entraMetadataPath` to that file's absolute path, then run `configure`, `doctor` and `test`. The browser opens visibly and waits up to five minutes at each company-login step for you to complete Entra sign-in/MFA. It never asks for or stores an Entra password. The lab signs in to Stirling once with the leader's ordinary password before setup. Use a fresh test project/team when switching providers; an active connection cannot be overwritten.
 

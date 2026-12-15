@@ -68,7 +68,7 @@ export function Users() {
   const [actionBusy, setActionBusy] = useState(false);
   const { usersState, grantsState, teamsState, authState, refresh } =
     useUsersData();
-  const companyManaged = usersState.data?.companySsoRequired === true;
+  const companyManaged = usersState.data?.companySsoManaged === true;
 
   // Who the viewer is, read off their own row in the roster the backend just
   // returned. Only an org owner or a team lead may change anything here; for

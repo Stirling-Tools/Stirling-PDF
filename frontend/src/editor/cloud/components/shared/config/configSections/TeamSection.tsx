@@ -653,10 +653,10 @@ const TeamSection: React.FC = () => {
     if (
       !window.confirm(
         t(
-          currentTeam?.companySsoRequired
+          currentTeam?.companySsoManaged
             ? "companySso.confirmRemove"
             : "team.confirmRemove",
-          currentTeam?.companySsoRequired
+          currentTeam?.companySsoManaged
             ? "Remove {{email}} from the team? First remove their access to your identity-provider application. A fresh successful SSO login can rejoin."
             : "Remove {{email}} from the team?",
           {
@@ -878,7 +878,7 @@ const TeamSection: React.FC = () => {
       />
       <TeamHeader
         canLeave={
-          !currentTeam.companySsoRequired &&
+          !currentTeam.companySsoManaged &&
           !isPersonalTeam &&
           !isTeamLeader &&
           !isEditingName
@@ -912,7 +912,7 @@ const TeamSection: React.FC = () => {
         className={privateContentClassName}
       />
 
-      {currentTeam.companySsoRequired && (
+      {currentTeam.companySsoManaged && (
         <Text size="sm">
           {t(
             "companySso.managed",
@@ -921,7 +921,7 @@ const TeamSection: React.FC = () => {
         </Text>
       )}
       <InviteMemberForm
-        show={isTeamLeader && !currentTeam.companySsoRequired}
+        show={isTeamLeader && !currentTeam.companySsoManaged}
         email={inviteEmail}
         inviting={inviting}
         onEmailChange={setInviteEmail}

@@ -71,7 +71,7 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
   const [confirmEmail, setConfirmEmail] = useState("");
 
   const isAnonymous = Boolean(user && isUserAnonymous(user));
-  const companyManaged = currentTeam?.companySsoRequired === true;
+  const companyManaged = currentTeam?.companySsoManaged === true;
   const canDeleteAccount =
     !!user &&
     !isAnonymous &&

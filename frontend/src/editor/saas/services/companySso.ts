@@ -54,9 +54,11 @@ export interface CompanySsoSettings {
   connectionId: string | null;
   providerEntityId?: string | null;
   active: boolean;
+  required: boolean;
+  canRequire: boolean;
+  revision: number;
   tested: boolean;
-  accountLinked: boolean;
-  emailReceived?: boolean | null;
+  testedEmail?: string | null;
   connectedUserIds: number[];
   entityId: string;
   acsUrl: string;

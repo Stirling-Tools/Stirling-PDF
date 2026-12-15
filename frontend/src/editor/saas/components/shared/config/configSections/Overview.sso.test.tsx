@@ -44,7 +44,7 @@ vi.mock("@editor/components/shared/config/ProfilePictureCropper", () => ({
 
 beforeEach(() => {
   team.mockReturnValue({
-    currentTeam: { companySsoRequired: true },
+    currentTeam: { companySsoManaged: true },
     loading: false,
   });
   identity.mockReset().mockResolvedValue("original-auth-id");
@@ -86,7 +86,7 @@ it("SAML-02 keeps avatar actions disabled if the canonical account cannot be res
 
 it("retains deletion for an ordinary account with resolved team membership", async () => {
   team.mockReturnValue({
-    currentTeam: { companySsoRequired: false },
+    currentTeam: { companySsoManaged: false },
     loading: false,
   });
   renderOverview();

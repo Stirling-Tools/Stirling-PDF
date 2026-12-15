@@ -30,7 +30,7 @@ class CompanySsoPolicyTest {
     UUID session = UUID.randomUUID();
     UUID provider = UUID.randomUUID();
     CompanySsoStore.Connection connection =
-            new CompanySsoStore.Connection(UUID.randomUUID(), 7, provider, true, 1, 4L);
+            new CompanySsoStore.Connection(UUID.randomUUID(), 7, provider, true, 1, true, null);
     User user = new User();
     Team team = new Team();
     TeamMembership membership = new TeamMembership();
@@ -79,6 +79,26 @@ class CompanySsoPolicyTest {
         user.setEnabled(false);
         assertThatThrownBy(() -> policy.resolve(saml(provider)))
                 .isInstanceOf(CompanySsoException.class);
+    }
+
+    @Test
+    void optionalSsoKeepsOriginalSignInButRequiresAdmissionForCompanyIdentities() {
+        var optional =
+                new CompanySsoStore.Connection(connection.id(), 7, provider, true, 1, false, null);
+        when(store.team(7)).thenReturn(Optional.of(optional));
+        when(memberships.findByUserId(4L)).thenReturn(List.of(membership));
+        policy.assertAccess(
+                user,
+                Jwt.withTokenValue("original")
+                        .header("alg", "RS256")
+                        .subject(UUID.randomUUID().toString())
+                        .build());
+        assertThatThrownBy(() -> policy.resolve(saml(provider)))
+                .isInstanceOf(CompanySsoException.class);
+        assertThatThrownBy(() -> policy.assertCanLeave(7))
+                .isInstanceOf(IllegalStateException.class);
+        when(store.admitted(session, 4, 10)).thenReturn(true);
+        assertThat(policy.resolve(saml(provider))).contains(user);
     }
 
     @Test

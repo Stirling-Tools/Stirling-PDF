@@ -22,8 +22,16 @@ import lombok.RequiredArgsConstructor;
 public class CompanySsoStore {
     private final JdbcTemplate jdbc;
 
+    public record TestResult(long leaderId, UUID authId, String email) {}
+
     public record Connection(
-            UUID id, long teamId, UUID providerId, boolean active, int revision, Long testedBy) {}
+            UUID id,
+            long teamId,
+            UUID providerId,
+            boolean active,
+            int revision,
+            boolean required,
+            TestResult test) {}
 
     public record Binding(UUID authId, long userId, long teamId) {}
 
@@ -43,7 +51,14 @@ public class CompanySsoStore {
                             rs.getObject("provider_id", UUID.class),
                             rs.getBoolean("active"),
                             rs.getInt("revision"),
-                            rs.getObject("tested_by", Long.class));
+                            rs.getBoolean("required"),
+                            rs.getObject("tested_auth_id") == null
+                                            || rs.getObject("tested_by") == null
+                                    ? null
+                                    : new TestResult(
+                                            rs.getLong("tested_by"),
+                                            rs.getObject("tested_auth_id", UUID.class),
+                                            rs.getString("tested_email")));
     private static final RowMapper<Binding> BINDING =
             (rs, n) ->
                     new Binding(
@@ -102,22 +117,31 @@ public class CompanySsoStore {
                 .findFirst();
     }
 
-    public void save(Connection c) {
+    public void save(UUID id, long teamId, UUID providerId) {
         jdbc.update(
                 """
-                insert into stirling_pdf.company_sso_connections (id,team_id,provider_id,active,revision,tested_by)
-                values (?,?,?,?,?,?) on conflict (team_id) do update set provider_id=excluded.provider_id,
-                revision=excluded.revision,tested_by=null
+                insert into stirling_pdf.company_sso_connections as existing (id,team_id,provider_id,revision)
+                values (?,?,?,1) on conflict (team_id) do update set provider_id=excluded.provider_id,
+                revision=existing.revision+1, tested_by=null, tested_auth_id=null, tested_email=null
                 """,
-                c.id(),
-                c.teamId(),
-                c.providerId(),
-                c.active(),
-                c.revision(),
-                c.testedBy());
+                id,
+                teamId,
+                providerId);
     }
 
     public void start(String hash, Connection c, Long originalUserId, Instant now) {
+        // A failed retry must not leave a previous test or another tab's confirmation valid.
+        if (!c.active()
+                && jdbc.update(
+                                """
+                    update stirling_pdf.company_sso_connections
+                    set revision=revision+1, tested_by=null, tested_auth_id=null, tested_email=null
+                    where id=? and revision=? and not active
+                    """,
+                                c.id(),
+                                c.revision())
+                        != 1)
+            throw new CompanySsoException("ATTEMPT_EXPIRED", "Reload settings and test again.");
         jdbc.update(
                 "delete from stirling_pdf.company_sso_attempts where expires_at < ?",
                 Timestamp.from(now));
@@ -128,7 +152,7 @@ public class CompanySsoStore {
                 """,
                 hash,
                 c.id(),
-                c.revision(),
+                c.active() ? c.revision() : c.revision() + 1,
                 originalUserId,
                 Timestamp.from(now),
                 Timestamp.from(now.plusSeconds(600)));
@@ -193,18 +217,42 @@ public class CompanySsoStore {
                         membershipId));
     }
 
-    public void tested(Connection c, long userId) {
+    public void tested(Connection c, UUID sessionId, TestResult result) {
         jdbc.update(
-                "update stirling_pdf.company_sso_connections set tested_by=? where id=? and revision=?",
-                userId,
-                c.id(),
-                c.revision());
+                "insert into stirling_pdf.company_sso_sessions(session_id,user_id,team_id) values (?,?,?)",
+                sessionId,
+                result.leaderId(),
+                c.teamId());
+        if (jdbc.update(
+                        """
+                update stirling_pdf.company_sso_connections set tested_by=?, tested_auth_id=?, tested_email=?
+                where id=? and revision=? and not active
+                """,
+                        result.leaderId(),
+                        result.authId(),
+                        result.email(),
+                        c.id(),
+                        c.revision())
+                != 1)
+            throw new CompanySsoException("ATTEMPT_EXPIRED", "Reload settings and test again.");
     }
 
-    public void activate(UUID id) {
-        // An unfinished leader test must never become a member-linking attempt after activation.
+    public void activate(Connection c) {
+        if (jdbc.update(
+                        """
+                update stirling_pdf.company_sso_connections set active=true, revision=revision+1,
+                tested_by=null, tested_auth_id=null, tested_email=null
+                where id=? and revision=? and not active
+                """,
+                        c.id(),
+                        c.revision())
+                != 1)
+            throw new CompanySsoException("TEST_REQUIRED", "Reload settings and test again.");
+    }
+
+    public void require(UUID id) {
         jdbc.update(
-                "update stirling_pdf.company_sso_connections set active=true, revision=revision+1 where id=?",
+                "update stirling_pdf.company_sso_connections set required=true, revision=revision+1 where id=? and active",
                 id);
     }
 

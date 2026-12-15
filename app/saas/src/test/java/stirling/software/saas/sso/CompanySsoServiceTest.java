@@ -53,12 +53,13 @@ class CompanySsoServiceTest {
     SupabaseSamlAdmin admin = mock(SupabaseSamlAdmin.class);
     CompanySsoProperties properties = new CompanySsoProperties();
     SupabaseConfigurationProperties supabase = new SupabaseConfigurationProperties();
+    CompanySsoPolicy policy = mock(CompanySsoPolicy.class);
     CompanySsoService service =
             new CompanySsoService(
                     properties,
                     supabase,
                     store,
-                    mock(CompanySsoPolicy.class),
+                    policy,
                     admin,
                     users,
                     teams,
@@ -111,7 +112,7 @@ class CompanySsoServiceTest {
                 .thenReturn(
                         Optional.of(
                                 new CompanySsoStore.Connection(
-                                        connectionId, 7, provider, false, 1, null)));
+                                        connectionId, 7, provider, false, 1, false, null)));
         when(store.providerEntityId(provider)).thenReturn(Optional.of("urn:example:company"));
         var settings = service.settings(original());
         assertThat(settings.providerEntityId()).isEqualTo("urn:example:company");
@@ -121,18 +122,15 @@ class CompanySsoServiceTest {
     }
 
     @Test
-    void leaderLinkSurvivesMetadataChangesAndIsScopedToTheSignedInUser() {
-        when(store.team(7))
-                .thenReturn(
-                        Optional.of(
-                                new CompanySsoStore.Connection(
-                                        connectionId, 7, provider, false, 2, null)));
-        when(store.connectedUsers(7)).thenReturn(List.of(9L)).thenReturn(List.of(9L, 4L));
-        assertThat(service.settings(original()).accountLinked()).isFalse();
-        var linked = service.settings(original());
-        assertThat(linked.accountLinked()).isTrue();
-        assertThat(linked.tested()).isFalse();
-        assertThat(linked.active()).isFalse();
+    void onlyTheTestingLeaderSeesThePendingWorkAccount() {
+        testedBy(9L);
+        assertThat(service.settings(original()).testedEmail()).isNull();
+        testedBy(4L);
+        var settings = service.settings(original());
+        assertThat(settings.tested()).isTrue();
+        assertThat(settings.testedEmail()).isEqualTo("company@example.com");
+        assertThat(settings.connectedUserIds()).isEmpty();
+        assertThat(settings.active()).isFalse();
     }
 
     @Test
@@ -145,7 +143,7 @@ class CompanySsoServiceTest {
         assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
                 .hasMessageContaining("already has a company identity");
         verify(store, never()).bind(any(), anyLong(), anyLong());
-        verify(store, never()).tested(any(), anyLong());
+        verify(store, never()).tested(any(), any(), any());
     }
 
     @Test
@@ -153,7 +151,7 @@ class CompanySsoServiceTest {
         assertThatThrownBy(() -> service.save(original(), "metadata"))
                 .hasMessageContaining("active SSO connection");
         verify(admin, never()).save(any(), any());
-        verify(store, never()).save(any());
+        verify(store, never()).save(any(), anyLong(), any());
     }
 
     @Test
@@ -175,8 +173,9 @@ class CompanySsoServiceTest {
         assertThat(user.getSupabaseId()).isEqualTo(originalAuth);
         assertThat(user.getEmail()).isEqualTo("existing@example.com");
         assertThat(membership.getRole()).isEqualTo(TeamRole.LEADER);
-        verify(store).bind(auth, 4, 7);
-        verify(store).admit(session, 4, 7, 10);
+        verify(store, never()).bind(any(), anyLong(), anyLong());
+        verify(store, never()).admit(any(), anyLong(), anyLong(), anyLong());
+        verify(store).consume(any());
         verify(seats, never()).incrementSeatsUsed(anyLong());
     }
 
@@ -186,20 +185,21 @@ class CompanySsoServiceTest {
         connection(false, 1);
         when(admin.save(provider, "metadata")).thenReturn(provider);
         service.save(signedIn, "metadata");
-        verify(store).save(any());
+        verify(store).save(any(), anyLong(), any());
         service.start(connectionId, signedIn);
         attempt(4L, 1, now.plusSeconds(600));
         service.complete(token, saml(provider), signedIn);
-        verify(store).tested(any(), eq(4L));
-        when(store.team(7))
-                .thenReturn(
-                        Optional.of(
-                                new CompanySsoStore.Connection(
-                                        connectionId, 7, provider, false, 1, 4L)));
-        when(store.userBinding(4)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
+        verify(store)
+                .tested(
+                        any(),
+                        eq(session),
+                        eq(new CompanySsoStore.TestResult(4L, auth, "company@example.com")));
+        testedBy(4L);
         assertThat(service.settings(signedIn).tested()).isTrue();
-        service.activate(signedIn);
-        verify(store).activate(connectionId);
+        service.activate(signedIn, connectionId, 1);
+        verify(store).bind(auth, 4, 7);
+        verify(store, never()).require(any());
+        verify(store).activate(any());
     }
 
     @Test
@@ -216,7 +216,7 @@ class CompanySsoServiceTest {
         assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
                 .hasMessageContaining("Only a team leader");
         verify(store, never()).bind(any(), anyLong(), anyLong());
-        verify(store, never()).tested(any(), anyLong());
+        verify(store, never()).tested(any(), any(), any());
     }
 
     @Test
@@ -278,21 +278,41 @@ class CompanySsoServiceTest {
     @Test
     void onlyTheLeaderWhoTestedThisRevisionCanActivate() {
         when(users.findBySupabaseId(originalAuth)).thenReturn(Optional.of(user));
-        when(store.team(7))
-                .thenReturn(
-                        Optional.of(
-                                new CompanySsoStore.Connection(
-                                        connectionId, 7, provider, false, 1, 99L)));
-        assertThatThrownBy(() -> service.activate(original())).hasMessageContaining("Test SSO");
+        testedBy(4L);
+        assertThatThrownBy(() -> service.activate(original(), connectionId, 2))
+                .hasMessageContaining("Reload");
+        assertThatThrownBy(() -> service.activate(original(), UUID.randomUUID(), 1))
+                .hasMessageContaining("Reload");
+        testedBy(99L);
+        assertThatThrownBy(() -> service.activate(original(), connectionId, 1))
+                .hasMessageContaining("Test SSO");
         verify(store, never()).activate(any());
-        when(store.team(7))
-                .thenReturn(
-                        Optional.of(
-                                new CompanySsoStore.Connection(
-                                        connectionId, 7, provider, false, 1, 4L)));
-        when(store.userBinding(4)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
-        service.activate(original());
-        verify(store).activate(connectionId);
+        testedBy(4L);
+        service.activate(original(), connectionId, 1);
+        verify(store).activate(any());
+    }
+
+    @Test
+    void onlyALeaderUsingLiveSsoCanRequireIt() {
+        assertThatThrownBy(() -> service.requireSso(original(), connectionId, 1))
+                .hasMessageContaining("Sign in with company SSO");
+        var jwt = saml(provider);
+        when(policy.resolve(jwt)).thenReturn(Optional.of(user));
+        assertThat(service.settings(jwt).canRequire()).isTrue();
+        membership.setRole(TeamRole.MEMBER);
+        assertThatThrownBy(() -> service.requireSso(jwt, connectionId, 1))
+                .hasMessageContaining("Only a team leader");
+        membership.setRole(TeamRole.LEADER);
+        connection(false, 1);
+        assertThatThrownBy(() -> service.requireSso(jwt, connectionId, 1))
+                .hasMessageContaining("Reload");
+        verify(store, never()).require(any());
+        connection(true, 1);
+        service.requireSso(jwt, connectionId, 1);
+        verify(store).require(connectionId);
+        expireEnterprise();
+        assertThatThrownBy(() -> service.requireSso(jwt, connectionId, 1))
+                .hasMessageContaining("active Enterprise");
     }
 
     @Test
@@ -302,12 +322,12 @@ class CompanySsoServiceTest {
         assertThatThrownBy(() -> service.settings(original()))
                 .hasMessageContaining("Only a team leader");
         verify(store, never()).providerEntityId(any());
-        assertThatThrownBy(() -> service.activate(original()))
+        assertThatThrownBy(() -> service.activate(original(), connectionId, 1))
                 .hasMessageContaining("Only a team leader");
         assertThatThrownBy(() -> service.save(original(), "metadata"))
                 .hasMessageContaining("Only a team leader");
         verify(store, never()).activate(any());
-        verify(store, never()).save(any());
+        verify(store, never()).save(any(), anyLong(), any());
     }
 
     @Test
@@ -364,15 +384,10 @@ class CompanySsoServiceTest {
         assertThat(service.settings(original()).eligible()).isTrue();
         when(admin.save(provider, "metadata")).thenReturn(provider);
         service.save(original(), "metadata");
-        verify(store).save(any());
-        when(store.team(7))
-                .thenReturn(
-                        Optional.of(
-                                new CompanySsoStore.Connection(
-                                        connectionId, 7, provider, false, 1, 4L)));
-        when(store.userBinding(4)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
-        service.activate(original());
-        verify(store).activate(connectionId);
+        verify(store).save(any(), anyLong(), any());
+        testedBy(4L);
+        service.activate(original(), connectionId, 1);
+        verify(store).activate(any());
     }
 
     @ParameterizedTest
@@ -390,7 +405,7 @@ class CompanySsoServiceTest {
                 .hasMessageContaining("active Enterprise");
         assertThatThrownBy(() -> service.start(connectionId, original()))
                 .hasMessageContaining("active Enterprise");
-        assertThatThrownBy(() -> service.activate(original()))
+        assertThatThrownBy(() -> service.activate(original(), connectionId, 1))
                 .hasMessageContaining("active Enterprise");
         verify(admin, never()).save(any(), any());
         verify(store, never()).start(any(), any(), any(), any());
@@ -495,7 +510,8 @@ class CompanySsoServiceTest {
         assertThat(settings.active()).isTrue();
         assertThatThrownBy(() -> service.save(original(), "metadata"))
                 .hasMessageContaining("unavailable");
-        assertThatThrownBy(() -> service.activate(original())).hasMessageContaining("unavailable");
+        assertThatThrownBy(() -> service.activate(original(), connectionId, 1))
+                .hasMessageContaining("unavailable");
         verify(admin, never()).save(any(), any());
         verify(store, never()).activate(any());
     }
@@ -504,9 +520,19 @@ class CompanySsoServiceTest {
         deal.setTrialEndsAt(LocalDateTime.ofInstant(now.minusSeconds(1), ZoneOffset.UTC));
     }
 
+    private void testedBy(long id) {
+        var result = new CompanySsoStore.TestResult(id, auth, "company@example.com");
+        when(store.team(7))
+                .thenReturn(
+                        Optional.of(
+                                new CompanySsoStore.Connection(
+                                        connectionId, 7, provider, false, 1, false, result)));
+    }
+
     private void connection(boolean active, int revision) {
         var connection =
-                new CompanySsoStore.Connection(connectionId, 7, provider, active, revision, null);
+                new CompanySsoStore.Connection(
+                        connectionId, 7, provider, active, revision, false, null);
         when(store.connection(connectionId)).thenReturn(Optional.of(connection));
         when(store.team(7)).thenReturn(Optional.of(connection));
     }

@@ -2,7 +2,7 @@
 
 Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 15 December 2026. The implementation follows [SAML-01–08](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
 
-The main changes are consistent sign-in controls, a clear order for account verification, three setup steps, and explicit explanations where company policy makes an action unavailable. Optional guidance uses Stirling info tooltips instead of subtitles. The activation button names the team-wide change. Membership restrictions and errors remain visible.
+The setup flow separates testing, linking the leader and requiring company sign-in. Stirling tooltips explain each decision. Errors and membership restrictions stay visible.
 
 ## Screenshot provenance
 
@@ -62,7 +62,7 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 | --- | --- |
 | ![The empty file picker after a successful save](enterprise-sso-ui/before-settings-start.jpg) | ![Saved issuer and Replace XML button](enterprise-sso-ui/after-settings-start.jpg) |
 
-**Test and link my account** opens the provider directly. Step 2 shows the account link and each completed check. A linked leader sees **Test again** without another Stirling sign-in. The leader can then select **Require SSO for this team** to require SSO immediately. The Stirling tooltip beside **Team sign-in** explains what this means for members. Selecting a replacement file hides the test results while preserving the account link. Saving a replacement requires a new test.
+**Test connection** returns the verified work email without linking it. **Test again** lets the leader check another account. Confirming the provider unlocks **Enable company SSO**. Selecting a replacement file disables confirmation until the file is cleared or saved and tested.
 
 | Before | After |
 | --- | --- |
@@ -77,11 +77,11 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 
 | Team sign-in after testing | Keyboard help for team sign-in |
 | --- | --- |
-| ![Completed checks and one activation action in dark mode](enterprise-sso-ui/after-settings-tested-dark.jpg) | ![Team sign-in tooltip explaining the effect on members](enterprise-sso-ui/after-settings-activation-tip.jpg) |
+| ![Completed checks and provider confirmation in dark mode](enterprise-sso-ui/after-settings-tested-dark.jpg) | ![Tooltip explaining the next sign-in](enterprise-sso-ui/after-settings-activation-tip.jpg) |
 
 ![Expanded Microsoft Entra ID instructions](enterprise-sso-ui/after-settings-guide.jpg)
 
-![What linking your account means before the provider test](enterprise-sso-ui/after-settings-link-tip.jpg)
+![Testing leaves the account unlinked](enterprise-sso-ui/after-settings-link-tip.jpg)
 
 ![Metadata requirements in the Stirling tooltip on keyboard focus](enterprise-sso-ui/after-settings-tooltip.jpg)
 
@@ -91,7 +91,11 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 
 ## Active connection and expired access — SAML-05, SAML-06, SAML-07
 
-The company link can be copied. The manual leaver process stays visible; maintenance guidance moves into a tooltip. Expiry keeps the company link and explicitly distinguishes existing-member access from blocked new joins.
+Enabling SSO preserves the original sign-in method. Only a leader using a live SSO session can confirm the second action. Both stages keep the company link available.
+
+| Leader using the original sign-in | Leader using company SSO |
+| --- | --- |
+| ![Optional SSO and instructions to sign in through the provider](enterprise-sso-ui/after-settings-optional-owner.jpg) | ![Separate team-wide SSO confirmation](enterprise-sso-ui/after-settings-optional.jpg) |
 
 | Before | After |
 | --- | --- |
@@ -133,7 +137,7 @@ Managed accounts show why self-deletion is unavailable. Profile controls wait fo
 
 ## API keys and MCP — SAML-04, SAML-08
 
-Company-managed accounts no longer see credential-generation controls or an MCP setup recipe that cannot complete their company sign-in. Loading and unknown team-policy states keep these controls unmounted; unmanaged accounts retain their existing experience. These are presentation guards in addition to server enforcement.
+Accounts on teams requiring SSO no longer see credential-generation controls or an MCP setup recipe that cannot complete their company sign-in. Loading and unknown team-policy states keep these controls unmounted; unmanaged accounts retain their existing experience. These are presentation guards in addition to server enforcement.
 
 | Before | After |
 | --- | --- |

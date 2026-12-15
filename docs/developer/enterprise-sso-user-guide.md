@@ -12,20 +12,29 @@ You need an active Stirling Enterprise plan or trial, permission to manage the t
 2. Open **Setup guide** and choose **Microsoft Entra ID** or **Other SAML**. In Entra, create a non-gallery enterprise application for Stirling and choose **Single sign-on → SAML**.
 3. Copy the **Identifier (Entity ID)** and **Reply URL (ACS)** from Stirling into the matching fields in **Basic SAML Configuration**. In **Attributes & Claims**, use a persistent Name ID and map the email address claim to `user.mail`. Check that your users have a work email. Set **Assignment required** to **Yes** and assign yourself under **Users and groups**.
 4. Under **SAML Certificates**, download the application's **Federation Metadata XML**. This file contains Entra's issuer, sign-in URL and public signing certificate. Upload it unchanged to Stirling and select **Save SAML connection**. Files can be up to 128 KB.
-5. Under **Federation Metadata XML**, check that **Issuer** matches your identity provider. Select **Test and link my account** and sign in with your own work account. This links your work sign-in to the Stirling account you’re using now. Your role, billing and data stay with that account. You can still sign in as before until you require SSO for the team.
-6. When you return to Settings, look for **Your Stirling account is linked to SSO** and check that Stirling received your email address. If the address is missing, check the email claim with your provider and select **Test again**.
-7. Assign employees in Entra and tell existing members how to connect their accounts. When you’re ready for everyone on the team to use SSO, select **Require SSO for this team**. This takes effect immediately. Only the leader who passed the test can do this.
-8. Copy the **Company sign-in link** and share it with employees assigned to the SAML application.
+5. Check the **Issuer** and select **Test connection**. Sign in with your own work account. Stirling returns you to Settings without linking the account or changing how anyone signs in.
+6. Check the work email beside the ticks. If you used the wrong account, select **Test again** and choose the right one at your provider. If the email is missing, check the email claim in Entra before continuing.
+7. Tick the box confirming which provider will manage SSO for your account. Select **Enable company SSO**. This links the tested work account to your existing Stirling account. Your role, billing and data stay with that account. You can now sign in with SSO or keep using your previous sign-in method.
+8. Assign employees to the Entra application and share the **Company sign-in link** with them. SSO is optional. Employees with an existing login can still use it. Employees who joined through SSO use their work account.
+
+### Require SSO for everyone
+
+Leave SSO optional while your team tries it. Before requiring SSO, check that every team member can access the application in Entra and that existing members know how to connect their accounts.
+
+1. Use the company link to sign in with SSO as a team leader. Open **Settings → Workspace → Single Sign On**.
+2. Confirm that everyone on the team must use SSO and select **Require company SSO**.
+
+This takes effect immediately. Existing password sessions and personal API keys lose access. Contact Stirling support to reverse this change.
 
 Hover over or focus an info icon beside a field for help. The copy buttons copy the full Entity ID, ACS URL or company link.
 
 ### Change a connection
 
-**Test again** checks the same work account. If you choose another account, the test fails and the original link stays in place. Contact Stirling support if you linked the wrong account.
+Before you enable SSO, you can repeat the test with another work account. Starting a new test clears the previous result, even if you cancel or the new test fails. Only the leader who completed the latest test can enable SSO.
 
-**Before rollout**, use **Replace XML** to update a signing certificate or sign-in URL for the same issuer (Entity ID). Clear the selection to keep your saved settings. Saving the replacement keeps your account link and requires a new test. To switch to a different issuer, contact Stirling support.
+Use **Replace XML** to update the signing certificate or sign-in URL for the same issuer (Entity ID) while the connection is in draft. Clear the selection to keep the saved settings. Saving a replacement requires a new test.
 
-**After rollout**, you can’t edit or disable SSO in Settings. Contact Stirling support before changing your signing certificate, issuer or Name ID in Entra. A change in Entra can prevent the next sign-in even while existing sessions keep working.
+After enabling SSO, contact Stirling support before changing the issuer, signing certificate or Name ID in Entra. An uploaded XML file is a snapshot. If Entra changes signing certificates before Stirling trusts the new one, new SSO sign-ins can fail while existing sessions keep working. You can’t replace an enabled connection or unlink an account in Settings.
 
 ## Join as a new employee
 
@@ -62,9 +71,9 @@ Members cannot leave a company-managed team themselves or use an invitation to s
 
 ## When Enterprise access ends
 
-An active SSO connection remains required when your trial or paid access expires. Existing team members can still sign in, including connecting their original account for the first time. Leaders can still find the company sign-in link in settings.
+Your current sign-in policy stays in place. Existing members can sign in, including connecting their original account for the first time. Leaders can still find the company sign-in link in Settings.
 
-New employees and removed members cannot join until Enterprise access is renewed. Saving a connection, testing a draft and activating SSO also require active Enterprise access. Renewing access restores these actions automatically; it does not change an existing connection.
+New employees and removed members cannot join until Enterprise access is renewed. Saving, testing, enabling and requiring SSO also need active Enterprise access.
 
 ## Resolve sign-in problems
 

@@ -35,6 +35,10 @@ async function installCompanySession(company: Session) {
   const { error } = await supabase.auth.setSession(company);
   if (error) throw error;
   markRunLocationChosen();
+  clearCompanyAttempt();
+}
+
+function clearCompanyAttempt() {
   for (const key of [
     "company-sso-session",
     "company-original-session",
@@ -133,7 +137,7 @@ export default function CompanySso() {
           attempt,
           originalAccessToken: owner.access_token,
         });
-        await installCompanySession(saml);
+        clearCompanyAttempt();
         window.location.replace(withBasePath("/settings/identity"));
         return;
       }

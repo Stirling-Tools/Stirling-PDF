@@ -34,6 +34,14 @@ public class CompanySsoController {
 
     public record SaveRequest(String metadataXml) {}
 
+    public record ConfirmRequest(UUID connectionId, int revision, boolean confirmed) {
+        void check() {
+            if (!confirmed || connectionId == null || revision < 1)
+                throw new CompanySsoException(
+                        "CONFIRMATION_REQUIRED", "Confirm the change in SSO settings.");
+        }
+    }
+
     public record DiscoverRequest(String email) {}
 
     public record StartRequest(UUID connectionId) {}
@@ -56,8 +64,19 @@ public class CompanySsoController {
     }
 
     @PostMapping("/activate")
-    public void activate(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
-        service.activate(bearer(authorization));
+    public void activate(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @RequestBody ConfirmRequest request) {
+        request.check();
+        service.activate(bearer(authorization), request.connectionId(), request.revision());
+    }
+
+    @PostMapping("/require")
+    public void requireSso(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @RequestBody ConfirmRequest request) {
+        request.check();
+        service.requireSso(bearer(authorization), request.connectionId(), request.revision());
     }
 
     @PostMapping("/discover")
