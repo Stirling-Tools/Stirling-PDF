@@ -15,30 +15,11 @@ export type BuildToolOptionsExtras = {
   stampImageSize?: Size | null;
 };
 
-interface StyleActions {
-  setInkColor: (value: string) => void;
-  setInkWidth: (value: number) => void;
-  setHighlightColor: (value: string) => void;
-  setHighlightOpacity: (value: number) => void;
-  setFreehandHighlighterWidth: (value: number) => void;
-  setUnderlineColor: (value: string) => void;
-  setUnderlineOpacity: (value: number) => void;
-  setStrikeoutColor: (value: string) => void;
-  setStrikeoutOpacity: (value: number) => void;
-  setSquigglyColor: (value: string) => void;
-  setSquigglyOpacity: (value: number) => void;
-  setTextColor: (value: string) => void;
-  setTextSize: (value: number) => void;
-  setTextAlignment: (value: TextAlignment) => void;
-  setTextBackgroundColor: (value: string) => void;
-  setNoteBackgroundColor: (value: string) => void;
-  setShapeStrokeColor: (value: string) => void;
-  setShapeFillColor: (value: string) => void;
-  setShapeOpacity: (value: number) => void;
-  setShapeStrokeOpacity: (value: number) => void;
-  setShapeFillOpacity: (value: number) => void;
-  setShapeThickness: (value: number) => void;
-}
+type StyleActions = {
+  [K in keyof AnnotationStyle as `set${Capitalize<K>}`]: (
+    value: AnnotationStyle[K],
+  ) => void;
+};
 
 export type BuildToolOptionsFn = (
   toolId: AnnotationToolId,
@@ -48,11 +29,13 @@ export type BuildToolOptionsFn = (
 export interface AnnotationStyleStateReturn {
   styleState: AnnotationStyle;
   styleActions: StyleActions;
+  applyStyle: (patch: Partial<AnnotationStyle>) => void;
   buildToolOptions: BuildToolOptionsFn;
-  getActiveColor: (target: string | null) => string;
 }
 
 const ARROW_LINE_WIDTH = 3;
+// Lines share the shape width, which is 0 while a shape's border is off.
+const MIN_LINE_WIDTH = 1;
 
 export const useAnnotationStyleState = (
   cssToPdfSize?: (size: Size) => Size,
@@ -161,7 +144,8 @@ export const useAnnotationStyleState = (
             textColor: textColor,
             fontSize: textSize,
             textAlign: textAlignNumber,
-            ...(textBackgroundColor ? { fillColor: textBackgroundColor } : {}),
+            // Explicit, because the plugin keeps the last fill when none is sent.
+            fillColor: textBackgroundColor || "transparent",
             ...metadata,
           };
         }
@@ -196,7 +180,9 @@ export const useAnnotationStyleState = (
             // The arrowhead is drawn at 9x the line width, so the shape
             // thickness makes it oversized.
             borderWidth:
-              toolId === "lineArrow" ? ARROW_LINE_WIDTH : shapeThickness,
+              toolId === "lineArrow"
+                ? ARROW_LINE_WIDTH
+                : Math.max(MIN_LINE_WIDTH, shapeThickness),
             ...metadata,
           };
         case "stamp": {
@@ -238,34 +224,6 @@ export const useAnnotationStyleState = (
       textSize,
       underlineColor,
       underlineOpacity,
-    ],
-  );
-
-  const getActiveColor = useCallback(
-    (target: string | null) => {
-      if (target === "ink") return inkColor;
-      if (target === "highlight" || target === "inkHighlighter")
-        return highlightColor;
-      if (target === "underline") return underlineColor;
-      if (target === "strikeout") return strikeoutColor;
-      if (target === "squiggly") return squigglyColor;
-      if (target === "shapeStroke") return shapeStrokeColor;
-      if (target === "shapeFill") return shapeFillColor;
-      if (target === "textBackground") return textBackgroundColor || "#ffffff";
-      if (target === "noteBackground") return noteBackgroundColor || "#ffffff";
-      return textColor;
-    },
-    [
-      highlightColor,
-      inkColor,
-      noteBackgroundColor,
-      shapeFillColor,
-      shapeStrokeColor,
-      squigglyColor,
-      strikeoutColor,
-      textBackgroundColor,
-      textColor,
-      underlineColor,
     ],
   );
 
@@ -349,10 +307,17 @@ export const useAnnotationStyleState = (
     setShapeThickness,
   };
 
+  const applyStyle = (patch: Partial<AnnotationStyle>) => {
+    const setters = styleActions as Record<string, (value: never) => void>;
+    for (const [key, value] of Object.entries(patch)) {
+      setters[`set${key[0].toUpperCase()}${key.slice(1)}`](value as never);
+    }
+  };
+
   return {
     styleState,
     styleActions,
+    applyStyle,
     buildToolOptions,
-    getActiveColor,
   };
 };

@@ -78,6 +78,15 @@ describe("useAnnotationStyleState remembered style", () => {
     expect(result.current.styleState.shapeFillColor).toBe("transparent");
   });
 
+  it("keeps a note with no background after a reload", () => {
+    const first = renderHook(() => useAnnotationStyleState());
+    act(() => first.result.current.applyStyle({ noteBackgroundColor: "" }));
+    first.unmount();
+
+    const { result } = renderHook(() => useAnnotationStyleState());
+    expect(result.current.styleState.noteBackgroundColor).toBe("");
+  });
+
   it("drops stored sizes, widths and opacities out of range", () => {
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -133,5 +142,40 @@ describe("useAnnotationStyleState remembered style", () => {
     window.localStorage.setItem(STORAGE_KEY, "{not json");
     const { result } = renderHook(() => useAnnotationStyleState());
     expect(result.current.styleState).toMatchObject(DEFAULT_ANNOTATION_STYLE);
+  });
+});
+
+describe("useAnnotationStyleState tool options", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("applies every field of a patch", () => {
+    const { result } = renderHook(() => useAnnotationStyleState());
+    act(() =>
+      result.current.applyStyle({ inkColor: "#cc0000", shapeFillOpacity: 40 }),
+    );
+    expect(result.current.styleState).toEqual({
+      ...DEFAULT_ANNOTATION_STYLE,
+      inkColor: "#cc0000",
+      shapeFillOpacity: 40,
+    });
+  });
+
+  it("clears the fill of a text box whose background is removed", () => {
+    const { result } = renderHook(() => useAnnotationStyleState());
+    act(() => result.current.applyStyle({ textBackgroundColor: "#ffd54f" }));
+    act(() => result.current.applyStyle({ textBackgroundColor: "" }));
+    expect(result.current.buildToolOptions("text").fillColor).toBe(
+      "transparent",
+    );
+  });
+
+  it("still draws lines while the shape border they share a width with is off", () => {
+    const { result } = renderHook(() => useAnnotationStyleState());
+    act(() => result.current.applyStyle({ shapeThickness: 0 }));
+    expect(result.current.buildToolOptions("square").borderWidth).toBe(0);
+    expect(result.current.buildToolOptions("line").borderWidth).toBe(1);
+    expect(result.current.buildToolOptions("polyline").borderWidth).toBe(1);
   });
 });

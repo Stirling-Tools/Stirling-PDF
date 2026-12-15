@@ -51,7 +51,7 @@ export const DEFAULT_ANNOTATION_STYLE: AnnotationStyle = {
   shapeThickness: 8,
 };
 
-/** The font sizes the Annotate panel's slider offers, in points. */
+/** The font sizes the Annotate tool draws with, in points. */
 export const TEXT_SIZE_RANGE = { min: 8, max: 32 } as const;
 
 export const clampTextSize = (size: number): number =>
@@ -95,7 +95,7 @@ const VALID: { [K in keyof AnnotationStyle]: (value: unknown) => boolean } = {
   textSize: isTextSize,
   textAlignment: (value) => ALIGNMENTS.includes(value),
   textBackgroundColor: isColorOrNone,
-  noteBackgroundColor: isColor,
+  noteBackgroundColor: isColorOrNone,
   shapeStrokeColor: isColor,
   shapeFillColor: isColorOrNone,
   shapeOpacity: isOpacity,
