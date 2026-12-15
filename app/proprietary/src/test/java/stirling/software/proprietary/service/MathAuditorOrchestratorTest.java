@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -19,8 +20,13 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -32,6 +38,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -200,6 +208,36 @@ class MathAuditorOrchestratorTest {
                     .extractTablesAsCsv(copies.capture(), anyInt(), any(Duration.class));
             assertThat(copies.getAllValues()).containsOnly(copies.getValue());
             assertThat(copies.getValue()).doesNotExist();
+        }
+
+        @Test
+        @DisabledOnOs(OS.WINDOWS)
+        @DisplayName("the copy tables are read from is readable by its owner alone")
+        void tableCopyIsOwnerOnly() throws IOException {
+            Set<PosixFilePermission> permissions = new HashSet<>();
+            PdfContentExtractor watched = spy(pdfContentExtractor);
+            doAnswer(
+                            call -> {
+                                Path copy = call.getArgument(0);
+                                permissions.addAll(Files.getPosixFilePermissions(copy));
+                                return List.of();
+                            })
+                    .when(watched)
+                    .extractTablesAsCsv(any(Path.class), anyInt(), any(Duration.class));
+            MathAuditorOrchestrator withWatchedTables =
+                    new MathAuditorOrchestrator(
+                            aiEngineClient, pdfDocumentFactory, watched, objectMapper, userService);
+            when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(loadedDocument());
+            when(aiEngineClient.post(eq(EXAMINE_PATH), anyString(), nullable(String.class)))
+                    .thenReturn(requisitionJson("[]", "[0]", "[]"));
+            when(aiEngineClient.post(contains("deliberate"), anyString(), nullable(String.class)))
+                    .thenReturn(verdictJson(true));
+
+            withWatchedTables.audit(pdfFile(), new BigDecimal("0.01"));
+
+            assertThat(permissions)
+                    .containsExactlyInAnyOrder(
+                            PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
         }
 
         @Test
