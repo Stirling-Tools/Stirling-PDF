@@ -86,6 +86,7 @@ it("SAML-03 installs the admitted company session before continuing into the bro
   expect(setSession).not.toHaveBeenCalled();
   fireEvent.click(confirm);
   await screen.findByText("Your account is connected");
+  expect(screen.queryByText("Team leader verified")).toBeNull();
   expect(request).toHaveBeenCalledWith("complete", "company-token", {
     attempt: "one-time-attempt",
     originalAccessToken: undefined,
@@ -100,7 +101,12 @@ it("SAML-03 installs the admitted company session before continuing into the bro
   });
 });
 
-it("SAML-02 preserves existing-account confirmation across the SAML redirect", async () => {
+it.each(["saml-owner@example.com", undefined])(
+  "SAML-02 preserves leader verification and reports the returned email (%s)",
+  verifyLeaderCallback,
+);
+
+async function verifyLeaderCallback(email: string | undefined) {
   window.history.replaceState(
     null,
     "",
@@ -139,7 +145,7 @@ it("SAML-02 preserves existing-account confirmation across the SAML redirect", a
     data: {
       session: {
         access_token: "company-token",
-        user: { email: "saml-owner@example.com" },
+        user: { email },
       },
     },
   });
@@ -161,11 +167,23 @@ it("SAML-02 preserves existing-account confirmation across the SAML redirect", a
   ).not.toBeInTheDocument();
   fireEvent.click(confirm);
   await screen.findByText("Your account is connected");
+  expect(screen.getByText("SAML sign-in verified")).toBeVisible();
+  expect(screen.getByText("Team leader verified")).toBeVisible();
+  if (email) expect(screen.getByText("Email address received")).toBeVisible();
+  else {
+    expect(screen.queryByText("Email address received")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Check your provider's email claim",
+    );
+  }
+  expect(
+    screen.getByRole("button", { name: "Return to SSO settings" }),
+  ).toBeVisible();
   expect(request).toHaveBeenLastCalledWith("complete", "company-token", {
     attempt: "one-time-attempt",
     originalAccessToken: "original-token",
   });
-});
+}
 
 it("SAML-02 keeps company discovery separate from the existing account email", async () => {
   window.history.replaceState(null, "", "/company-sso?connect=1");

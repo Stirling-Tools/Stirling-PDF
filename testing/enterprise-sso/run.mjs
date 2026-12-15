@@ -179,7 +179,8 @@ async function main() {
       const teamResponse = page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/team/my") && response.request().method() === "GET",
       );
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      if (connect) await expect(page.getByText("Email address received", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: connect ? "Return to SSO settings" : "Continue", exact: true }).click();
       const loadedTeams = await teamResponse;
       assert.equal(loadedTeams.status(), 200, "SAML-03: The application could not load the admitted user's teams.");
       const currentTeam = (await loadedTeams.json()).find((team) => team.current);

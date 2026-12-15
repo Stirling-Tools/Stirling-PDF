@@ -13,7 +13,7 @@ import type { Session } from "@supabase/supabase-js";
 import axios from "axios";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
-import { InfoTooltip } from "@editor/ui/InfoTooltip";
+import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { AuthShell } from "@editor/auth/ui/AuthShell";
 import loginHeader from "@editor/assets/brand/modern-logo/LoginLightModeHeader.svg";
 import "@editor/auth/ui/auth.css";
@@ -213,7 +213,7 @@ export default function CompanySso() {
           <Title order={1} size="h3" fz={{ base: "lg", sm: "xl" }} ta="center">
             {t("companySso.title", "Company single sign-on")}
           </Title>
-          <InfoTooltip
+          <ToolInfoTooltip
             label={t(
               "companySso.explanation",
               "Use your company's sign-in to join its team. If you already have a Stirling account in this team, connect it to keep your role and data.",
@@ -231,15 +231,38 @@ export default function CompanySso() {
             <Title order={2} size="h4">
               {t("companySso.connected", "Your account is connected")}
             </Title>
-            {!completed.active && (
-              <Text size="sm">
-                {t(
-                  "companySso.testPassed",
-                  "SSO passed its test. Return to Company SSO settings to enable it for your team.",
-                )}
-              </Text>
-            )}
             <Text fw={600}>{completed.teamName}</Text>
+            {!completed.active && (
+              <Stack gap="xs">
+                {[
+                  t("companySso.testSignIn", "SAML sign-in verified"),
+                  t("companySso.testIdentity", "Company identity received"),
+                  company?.user.email &&
+                    t("companySso.testEmail", "Email address received"),
+                  t("companySso.testLeader", "Team leader verified"),
+                ].map(
+                  (check) =>
+                    check && (
+                      <Group key={check} gap="xs" wrap="nowrap">
+                        <Icon
+                          name="circle-check"
+                          size={16}
+                          style={{ color: "var(--c-success)" }}
+                        />
+                        <Text size="sm">{check}</Text>
+                      </Group>
+                    ),
+                )}
+                {!company?.user.email && (
+                  <Alert role="alert">
+                    {t(
+                      "companySso.testMissingEmail",
+                      "No email address received. Check your provider's email claim before inviting members.",
+                    )}
+                  </Alert>
+                )}
+              </Stack>
+            )}
             <Button
               fullWidth
               fat
@@ -262,7 +285,9 @@ export default function CompanySso() {
                 })
               }
             >
-              {t("companySso.continue", "Continue")}
+              {completed.active
+                ? t("companySso.continue", "Continue")
+                : t("companySso.testPassed", "Return to SSO settings")}
             </Button>
           </>
         ) : (
@@ -276,7 +301,7 @@ export default function CompanySso() {
                       "Verify your existing account",
                     )}
                   </Title>
-                  <InfoTooltip
+                  <ToolInfoTooltip
                     label={t(
                       "companySso.freshLogin",
                       "Use the sign-in method for your existing Stirling account. If asked to sign in again, use one of the options below.",

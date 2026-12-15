@@ -1,6 +1,6 @@
 # Enterprise SSO UI review
 
-Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), 11 December 2026. The implementation follows [SAML-01–08](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
+Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 15 December 2026. The implementation follows [SAML-01–08](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
 
 The main changes are consistent sign-in controls, a clear order for account verification, three setup steps, and explicit explanations where company policy makes an action unavailable. Optional guidance uses Stirling info tooltips instead of subtitles. Activation consequences, membership restrictions and errors remain visible.
 
@@ -54,16 +54,20 @@ The company identity and managed-membership restriction remain visible before ad
 
 ## Self-service setup — SAML-01, SAML-08
 
-Configuration, testing and activation have separate numbered cards. Entity ID and ACS values have copy controls. Optional Entra instructions and metadata limits are in keyboard-accessible tooltips. Unsaved or oversized metadata blocks testing and activation; activation still requires a successful test and explicit acknowledgment.
+The setup guide opens on demand with separate instructions for Microsoft Entra ID and other SAML providers. Each field has a Stirling tooltip. A compact status shows when the saved configuration has passed its test. Selecting a replacement file hides that status and blocks testing and activation until the leader clears or saves the file. Saving a replacement requires a new test.
 
 | Before | After |
 | --- | --- |
 | ![Original tested SAML configuration](enterprise-sso-ui/before-settings-tested.jpg) | ![Three setup steps with optional guidance in tooltips](enterprise-sso-ui/after-settings-tested.jpg) |
 
 <details>
-<summary>Setup guidance opened by keyboard focus</summary>
+<summary>Provider guide, keyboard help and leader test results</summary>
 
-![Focused Entra setup tooltip](enterprise-sso-ui/after-settings-tooltip.jpg)
+![Expanded Microsoft Entra ID instructions](enterprise-sso-ui/after-settings-guide.jpg)
+
+![Metadata requirements in the Stirling tooltip on keyboard focus](enterprise-sso-ui/after-settings-tooltip.jpg)
+
+![Leader test showing sign-in, company identity, email and team leader checks](enterprise-sso-ui/after-settings-result.jpg)
 
 </details>
 
@@ -86,7 +90,7 @@ The company link can be copied. The manual leaver process stays visible; mainten
 
 ## Recoverable settings errors — SAML-08
 
-A failed settings request offers Retry. Reauthentication is reserved for an authentication error, so an unavailable service no longer sends the leader through sign-in unnecessarily.
+A failed settings request offers Retry. If a change needs fresh sign-in, the prompt explains the five-minute window. When an XML file is selected, it also reminds the leader to choose the file again after returning.
 
 | Before | After |
 | --- | --- |

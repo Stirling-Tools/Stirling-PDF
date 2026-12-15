@@ -66,7 +66,7 @@ it("SAML-01 keeps setup help available on keyboard focus and activation conseque
   renderSettings();
   await screen.findByLabelText("Federation Metadata XML");
   const setupHelp =
-    "Connect your company's identity provider with SAML 2.0. Microsoft Entra ID and other SAML providers are supported.";
+    "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.";
   expect(screen.queryByText(setupHelp)).toBeNull();
   expect(
     screen.getByText(
@@ -76,6 +76,42 @@ it("SAML-01 keeps setup help available on keyboard focus and activation conseque
   fireEvent.focus(screen.getByRole("button", { name: setupHelp }));
   expect(await screen.findByRole("tooltip")).toHaveTextContent(setupHelp);
 });
+
+it("SAML-08 keeps provider instructions optional and specific to the chosen guide", async () => {
+  renderSettings({ connectionId: null, tested: false });
+  const guide = await screen.findByRole("button", { name: "Setup guide" });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(guide).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByText(/Basic SAML Configuration/)).toBeNull();
+  fireEvent.click(guide);
+  expect(screen.getByText(/Basic SAML Configuration/)).toBeVisible();
+  expect(screen.getByText(/user.mail/)).toBeVisible();
+  fireEvent.click(screen.getByLabelText("Other SAML"));
+  expect(screen.getByText(/Sign the assertion/)).toBeVisible();
+  expect(screen.queryByText(/Basic SAML Configuration/)).toBeNull();
+  fireEvent.click(guide);
+  expect(screen.queryByText(/Sign the assertion/)).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["Identifier (Entity ID)", "Identifier or Audience"],
+  ["Reply URL (ACS)", "signed sign-in response"],
+  ["Federation Metadata XML", "public signing certificate"],
+])(
+  "SAML-08 explains %s on focus without changing the field label",
+  async (label, guidance) => {
+    renderSettings();
+    expect(await screen.findByLabelText(label)).toBeVisible();
+    const button = screen.getByRole("button", { name: "About " + label });
+    fireEvent.focus(button);
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent(guidance);
+    expect(button).toHaveAttribute("aria-describedby", tip.id);
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  },
+);
 
 it("SAML-08 retries a failed settings read without sending the leader to sign in", async () => {
   request.mockRejectedValueOnce(new Error("Could not load settings"));
@@ -101,12 +137,41 @@ it("SAML-08 distinguishes expired proof from ordinary setup errors", async () =>
   expect(
     await screen.findByRole("button", { name: "Sign in again" }),
   ).toBeVisible();
+  expect(screen.getByRole("alert")).toHaveTextContent("within five minutes");
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
+
+it("SAML-01 explains how to retry an upload after the fresh sign-in window expires", async () => {
+  const { container } = renderSettings({ connectionId: null, tested: false });
+  const save = await screen.findByRole("button", {
+    name: "Save SAML connection",
+  });
+  request.mockRejectedValueOnce(
+    Object.assign(new Error("Sign in again"), {
+      isAxiosError: true,
+      response: { data: { code: "REAUTHENTICATE" } },
+    }),
+  );
+  const input = container.querySelector('input[type="file"]');
+  if (!input) throw new Error("Missing metadata file input");
+  const xml = "<EntityDescriptor />";
+  const file = new File([xml], "metadata.xml");
+  file.text = async () => xml;
+  fireEvent.change(input, { target: { files: [file] } });
+  fireEvent.click(save);
+  const alert = await screen.findByRole("alert");
+  expect(request).toHaveBeenLastCalledWith("settings", "leader", {
+    metadataXml: xml,
+  });
+  expect(alert).toHaveTextContent("within five minutes");
+  expect(alert).toHaveTextContent("Choose the XML file again when you return.");
+  expect(screen.getByRole("button", { name: "Sign in again" })).toBeEnabled();
 });
 
 it("SAML-01 explains oversized metadata and prevents testing or activating unsaved changes", async () => {
   const { container } = renderSettings();
   await screen.findByRole("button", { name: "Test and connect my account" });
+  expect(screen.getByText("Test passed")).toBeVisible();
   fireEvent.click(screen.getByRole("checkbox"));
   expect(
     screen.getByRole("button", { name: "Require company SSO" }),
@@ -127,6 +192,7 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
       "Save this metadata before testing or requiring SSO.",
     ),
   ).toBeVisible();
+  expect(screen.queryByText("Test passed")).toBeNull();
   expect(
     screen.getByRole("button", { name: "Save SAML connection" }),
   ).toBeEnabled();

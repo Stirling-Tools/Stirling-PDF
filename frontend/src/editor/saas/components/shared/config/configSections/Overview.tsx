@@ -13,7 +13,7 @@ import {
 import { Avatar } from "@editor/ui/Avatar";
 import { Button as DSButton } from "@editor/ui/Button";
 import { FilePicker } from "@editor/ui/FilePicker";
-import { InfoTooltip } from "@editor/ui/InfoTooltip";
+import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@editor/auth/UseSession";
 import { useAccountIdentity } from "@editor/hooks/useAccountIdentity";
@@ -439,7 +439,7 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
           >
             {t("config.account.profilePicture.title", "Profile picture")}
           </h3>
-          <InfoTooltip
+          <ToolInfoTooltip
             label={
               t(
                 "config.account.profilePicture.description",
