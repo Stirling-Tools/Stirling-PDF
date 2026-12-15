@@ -33,8 +33,8 @@ export function resetDocumentFontStyles(): void {
 clearOnDocumentClose(resetDocumentFontStyles);
 
 /**
- * Record a document font's weight and slant. A fontId names the family from
- * the font's own name table when it has one, which leaves the style out
+ * Record a document font's weight and slant. An embedded font's fontId names
+ * the family from its own name table when it has one, which leaves the style out
  * ("Georgia" for Georgia Bold Italic), so the style is read from where the PDF
  * states it: the /BaseFont name first, then the descriptor's flags.
  */
