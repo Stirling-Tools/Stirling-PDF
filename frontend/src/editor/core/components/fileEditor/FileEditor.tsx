@@ -380,6 +380,7 @@ const FileEditor = ({
   const gridRef = useRef<HTMLDivElement | null>(null);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [rowHeight, setRowHeight] = useState(() => rowHeightPx(true));
+  const [addRowHeight, setAddRowHeight] = useState(0);
   const [gridGap, setGridGap] = useState(0);
   const [pinnedFileIds, setPinnedFileIds] = useState<Set<FileId>>(
     () => new Set(),
@@ -411,6 +412,13 @@ const FileEditor = ({
   const totalItems =
     activeStirlingFileStubs.length > 0 ? activeStirlingFileStubs.length + 1 : 0;
 
+  const virtualOptions = useMemo(
+    () => ({
+      gap: gridGap,
+      ...(addRowHeight > 0 ? { firstRowHeight: addRowHeight } : {}),
+    }),
+    [gridGap, addRowHeight],
+  );
   const {
     range,
     padTop,
@@ -418,7 +426,7 @@ const FileEditor = ({
     columns,
     active: isVirtualActive,
     setContainer,
-  } = useVirtualFileRows(totalItems, rowHeight, true, { gap: gridGap });
+  } = useVirtualFileRows(totalItems, rowHeight, true, virtualOptions);
 
   const setGridContainer = useCallback(
     (el: HTMLDivElement | null) => {
@@ -437,18 +445,30 @@ const FileEditor = ({
     const card = grid.querySelector<HTMLElement>(
       '[data-testid="file-thumbnail"]',
     );
-    if (!card) return;
+    const addCard = grid.querySelector<HTMLElement>(
+      '[data-testid="add-file-card-cell"]',
+    );
+    if (!card && !addCard) return;
     const measure = () => {
-      const height = Math.round(card.getBoundingClientRect().height);
-      if (height > 0) {
-        setRowHeight((prev) => (prev === height ? prev : height));
+      if (card) {
+        const height = Math.round(card.getBoundingClientRect().height);
+        if (height > 0) {
+          setRowHeight((prev) => (prev === height ? prev : height));
+        }
+      }
+      if (addCard) {
+        const height = Math.round(addCard.getBoundingClientRect().height);
+        if (height > 0) {
+          setAddRowHeight((prev) => (prev === height ? prev : height));
+        }
       }
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(card);
+    if (card) observer.observe(card);
+    if (addCard) observer.observe(addCard);
     return () => observer.disconnect();
-  }, [range.start, range.end, totalItems]);
+  }, [range.start, range.end, totalItems, isVirtualActive, columns]);
 
   const fallbackViewportHeight =
     viewportHeight ||
@@ -491,6 +511,7 @@ const FileEditor = ({
     <Box
       ref={scrollContainerRef}
       className="file-editor-content"
+      tabIndex={-1}
       pos="relative"
       style={{ overflow: "auto", height: "100%", width: "100%" }}
     >

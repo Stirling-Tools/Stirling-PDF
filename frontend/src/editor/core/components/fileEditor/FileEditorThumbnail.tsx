@@ -218,6 +218,23 @@ const FileEditorThumbnail = ({
     return () => onInteractionChange?.(file.id, false);
   }, [file.id, isInteractionActive, onInteractionChange]);
 
+  useEffect(() => {
+    const root = dragElementRef.current;
+    if (!root) return;
+    if (hidden) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && root.contains(active)) {
+        const scrollRoot = root.closest<HTMLElement>(".file-editor-content");
+        if (scrollRoot) {
+          scrollRoot.focus({ preventScroll: true });
+        } else {
+          active.blur();
+        }
+      }
+    }
+    root.toggleAttribute("inert", hidden);
+  }, [hidden]);
+
   const fileElementRef = useCallback(
     (element: HTMLDivElement | null) => {
       if (!element) return;
@@ -796,6 +813,7 @@ const FileEditorThumbnail = ({
             editing={renaming}
             onEditingChange={setRenaming}
             onRename={renameFile}
+            commitOnBlur={!hidden}
           />
           {pdfAccess?.encrypted && (
             <StirlingTooltip

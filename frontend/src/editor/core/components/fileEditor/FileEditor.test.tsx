@@ -101,7 +101,11 @@ vi.mock("@editor/components/fileEditor/FileEditorThumbnail", () => ({
   ),
 }));
 vi.mock("@editor/components/fileEditor/AddFileCard", () => ({
-  default: () => null,
+  default: () => (
+    <div data-testid="add-file-card-cell">
+      <div data-testid="add-file-card" />
+    </div>
+  ),
 }));
 vi.mock("@editor/components/shared/FilePickerModal", () => ({
   default: () => null,
@@ -144,21 +148,28 @@ beforeEach(() => {
 it("measures rendered row height and reads the grid gap from computed styles", () => {
   const rectSpy = vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockReturnValue({
-      width: 260,
-      height: 400,
-      top: 0,
-      left: 0,
-      right: 260,
-      bottom: 400,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
+    .mockImplementation(function (this: HTMLElement) {
+      const height =
+        this.getAttribute("data-testid") === "add-file-card-cell" ? 300 : 400;
+      return {
+        width: 260,
+        height,
+        top: 0,
+        left: 0,
+        right: 260,
+        bottom: height,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      };
     });
   try {
     renderEditor();
 
-    expect(virtualRows).toHaveBeenLastCalledWith(3, 400, true, { gap: 24 });
+    expect(virtualRows).toHaveBeenLastCalledWith(3, 400, true, {
+      gap: 24,
+      firstRowHeight: 300,
+    });
   } finally {
     rectSpy.mockRestore();
   }

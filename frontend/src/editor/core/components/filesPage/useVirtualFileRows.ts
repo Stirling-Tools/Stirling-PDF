@@ -39,6 +39,8 @@ function useScrollParent(el: HTMLElement | null): HTMLElement | null {
 interface VirtualFileRowsOptions {
   /** CSS gap between rows, passed to the virtualizer so measured rows line up with flow layout. */
   gap?: number;
+  /** Height of the first row when it holds a single shorter item (e.g. an add-file card). */
+  firstRowHeight?: number;
 }
 
 interface VirtualFileRows {
@@ -69,15 +71,23 @@ export function useVirtualFileRows(
   const columns = isGrid ? measuredColumns : 1;
   const rowCount = Math.ceil(itemCount / columns);
   const gap = options?.gap ?? 0;
+  const firstRowHeight = options?.firstRowHeight;
 
   const getScrollElement = useCallback(() => scrollParent, [scrollParent]);
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement,
-    estimateSize: () => rowHeightEstimate,
+    estimateSize: (index) =>
+      index === 0 && columns === 1 && firstRowHeight
+        ? firstRowHeight
+        : rowHeightEstimate,
     overscan: OVERSCAN,
     gap,
   });
+
+  useEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, rowHeightEstimate, firstRowHeight, gap, columns]);
 
   const rows = virtualizer.getVirtualItems();
   const active = Boolean(scrollParent) && rows.length > 0;
