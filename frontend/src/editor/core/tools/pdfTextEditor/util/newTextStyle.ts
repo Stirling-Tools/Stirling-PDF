@@ -17,6 +17,7 @@ import { documentFontIdAt } from "@editor/tools/pdfTextEditor/util/documentFontS
 import { fontIsReusable } from "@editor/tools/pdfTextEditor/charcode/FontHelpers";
 import { lettersWithoutGlyph } from "@editor/tools/pdfTextEditor/charcode/fontGlyphs";
 import { fallbackFamilyFor } from "@editor/tools/pdfTextEditor/util/fontCapability";
+import { ALNUM_LETTERS } from "@editor/tools/pdfTextEditor/util/pageFonts";
 import {
   documentFontHandle,
   familyOf,
@@ -148,17 +149,14 @@ function pickerFamily(fontId: string): string {
   return isDocumentFontId(fontId) ? fontId : familyOf(fontId);
 }
 
-// Text typed in a font lacking any of these comes out in two fonts.
-const NEW_TEXT_LETTERS =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-
-// A subset holds only the letters the document used, tagged as one or not; a
-// Type 3 font has no font program to lay new text out with.
+// A subset holds only the letters the document used, tagged as one or not, so
+// text typed in it comes out in two fonts; a Type 3 font has no font program to
+// lay new text out with.
 function takesNewText(m: WrappedPdfiumModule, font: number): boolean {
   return (
     font !== 0 &&
     fontIsReusable(m, font) &&
-    lettersWithoutGlyph(m, font, NEW_TEXT_LETTERS).length === 0
+    lettersWithoutGlyph(m, font, ALNUM_LETTERS).length === 0
   );
 }
 
