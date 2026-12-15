@@ -57,6 +57,7 @@ public class CompanySsoService {
             UUID connectionId,
             boolean active,
             boolean tested,
+            Boolean emailReceived,
             List<Long> connectedUserIds,
             String entityId,
             String acsUrl) {}
@@ -74,12 +75,15 @@ public class CompanySsoService {
         requireLeader(teamId, user);
         boolean eligible = properties.isEnabled() && enterprise.isActive(teamId);
         var connection = store.team(teamId).orElse(null);
+        boolean tested = connection != null && user.getId().equals(connection.testedBy());
+        String email = jwt.getClaimAsString("email");
         return new Settings(
                 properties.isEnabled(),
                 eligible,
                 connection == null ? null : connection.id(),
                 connection != null && connection.active(),
-                connection != null && connection.testedBy() != null,
+                tested,
+                tested && CompanySsoClaims.isSaml(jwt) ? email != null && !email.isBlank() : null,
                 connection == null ? List.of() : store.connectedUsers(teamId),
                 supabase.getIssuer() + "/sso/saml/metadata",
                 supabase.getIssuer() + "/sso/saml/acs");
@@ -88,7 +92,7 @@ public class CompanySsoService {
     /** Serialises configuration changes with activation and invalidates tests of older metadata. */
     @Transactional
     public void save(Jwt jwt, String metadataXml) {
-        User user = originalOrAdmitted(jwt, true);
+        User user = originalOrAdmitted(jwt, false);
         Team team = teams.lockById(user.getTeam().getId()).orElseThrow();
         requireEligible(team.getId());
         requireLeader(team.getId(), user);
@@ -134,7 +138,8 @@ public class CompanySsoService {
     @Transactional
     public LoginStart start(UUID connectionId, Jwt originalJwt) {
         var connection = connection(connectionId);
-        User original = originalJwt == null ? null : originalOrAdmitted(originalJwt, true);
+        User original =
+                originalJwt == null ? null : originalOrAdmitted(originalJwt, connection.active());
         if (original != null) requireMember(connection.teamId(), original);
         if (!connection.active()) {
             requireEligible(connection.teamId());
@@ -189,8 +194,10 @@ public class CompanySsoService {
             throw error("SESSION_ALREADY_USED", "Start a fresh company sign-in.");
         var binding = store.binding(authId).orElse(null);
         Long originalId = attempt.originalUserId();
+        if (!connection.active() && (originalId == null || originalJwt == null))
+            throw error("SIGN_IN_REQUIRED", "Return to settings and test SSO as the team leader.");
         if (originalJwt != null) {
-            User original = originalOrAdmitted(originalJwt, true);
+            User original = originalOrAdmitted(originalJwt, connection.active());
             requireMember(team.getId(), original);
             if (originalId != null && !originalId.equals(original.getId()))
                 throw error("ACCOUNT_MISMATCH", "Use the account that started this connection.");
@@ -278,7 +285,7 @@ public class CompanySsoService {
      */
     @Transactional
     public void activate(Jwt jwt) {
-        User user = originalOrAdmitted(jwt, true);
+        User user = originalOrAdmitted(jwt, false);
         Team team = teams.lockById(user.getTeam().getId()).orElseThrow();
         requireEligible(team.getId());
         requireLeader(team.getId(), user);
@@ -292,10 +299,10 @@ public class CompanySsoService {
         store.activate(connection.id());
     }
 
-    private User originalOrAdmitted(Jwt jwt, boolean recent) {
+    private User originalOrAdmitted(Jwt jwt, boolean linkingExistingMember) {
         if (jwt == null || Boolean.TRUE.equals(jwt.getClaimAsBoolean("is_anonymous")))
             throw error("SIGN_IN_REQUIRED", "Sign in to your existing Stirling account.");
-        if (recent && !CompanySsoClaims.hasRecentPrimaryLogin(jwt, Instant.now()))
+        if (linkingExistingMember && !CompanySsoClaims.hasRecentPrimaryLogin(jwt, Instant.now()))
             throw error("REAUTHENTICATE", "Sign in to your existing account again, then retry.");
         User user =
                 CompanySsoClaims.isSaml(jwt)

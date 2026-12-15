@@ -191,7 +191,10 @@ public class CompanySsoStore {
     }
 
     public void activate(UUID id) {
-        jdbc.update("update stirling_pdf.company_sso_connections set active=true where id=?", id);
+        // An unfinished leader test must never become a member-linking attempt after activation.
+        jdbc.update(
+                "update stirling_pdf.company_sso_connections set active=true, revision=revision+1 where id=?",
+                id);
     }
 
     public void consume(String hash) {

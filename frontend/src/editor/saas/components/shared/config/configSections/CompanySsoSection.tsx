@@ -19,6 +19,7 @@ import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { StatusBadge } from "@editor/ui/StatusBadge";
+import { startCompanySignIn } from "@editor/services/companySsoLogin";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { useTranslation } from "@editor/hooks/useTranslation";
 import { supabase } from "@editor/auth/supabase";
@@ -202,7 +203,7 @@ export default function CompanySsoSection() {
       : undefined;
     setError({
       message: companySsoError(failure),
-      reauthenticate: code === "REAUTHENTICATE" || code === "SIGN_IN_REQUIRED",
+      reauthenticate: code === "SIGN_IN_REQUIRED",
     });
   }, []);
   useEffect(() => {
@@ -254,23 +255,7 @@ export default function CompanySsoSection() {
       {error && (
         <Alert role="alert" color={error.reauthenticate ? "blue" : "red"}>
           <Stack gap="xs">
-            <Text size="sm">
-              {error.reauthenticate
-                ? t(
-                    "companySso.recentLogin",
-                    "For security, sign in to Stirling again to change SSO settings. Save your changes within five minutes.",
-                  )
-                : error.message}
-              {error.reauthenticate && metadata && (
-                <>
-                  {" "}
-                  {t(
-                    "companySso.reselectXml",
-                    "Choose the XML file again when you return.",
-                  )}
-                </>
-              )}
-            </Text>
+            <Text size="sm">{error.message}</Text>
             <Group>
               <Button
                 variant="secondary"
@@ -278,7 +263,7 @@ export default function CompanySsoSection() {
                 onClick={() =>
                   error.reauthenticate
                     ? window.location.assign(
-                        withBasePath("/company-sso?connect=1&setup=1"),
+                        withBasePath("/login?next=%2Fsettings%2Fidentity"),
                       )
                     : void run(reload)
                 }
@@ -417,15 +402,12 @@ export default function CompanySsoSection() {
                     <Stack gap="sm">
                       <Group gap="xs" wrap="nowrap">
                         <Title order={3} size="h5">
-                          {t(
-                            "companySso.testStep",
-                            "2. Test SSO and connect your account",
-                          )}
+                          {t("companySso.testStep", "2. Test your connection")}
                         </Title>
                         <ToolInfoTooltip
                           label={t(
                             "companySso.testIntro",
-                            "Sign in with Stirling and your company to connect your account. Only the team leader who completes the test can require SSO.",
+                            "Sign in with your provider to connect your company identity to this Stirling account. Only the leader who passes the test can require SSO.",
                           )}
                         />
                       </Group>
@@ -434,14 +416,17 @@ export default function CompanySsoSection() {
                           variant="secondary"
                           disabled={setupDisabled}
                           onClick={() =>
-                            window.location.assign(
-                              withBasePath(
-                                `/company-sso?connection=${settings.connectionId}&connect=1`,
-                              ),
-                            )
+                            void run(async () => {
+                              if (settings.connectionId)
+                                await startCompanySignIn(
+                                  settings.connectionId,
+                                  "setup",
+                                  await token(),
+                                );
+                            })
                           }
                         >
-                          {t("companySso.test", "Test and connect my account")}
+                          {t("companySso.test", "Test connection")}
                         </Button>
                         {settings.tested && !metadata && (
                           <StatusBadge tone="success">
@@ -449,6 +434,43 @@ export default function CompanySsoSection() {
                           </StatusBadge>
                         )}
                       </Group>
+                      {settings.tested && !metadata && (
+                        <Stack gap="xs">
+                          {[
+                            t("companySso.testSignIn", "SAML sign-in verified"),
+                            t(
+                              "companySso.testIdentity",
+                              "Company identity received",
+                            ),
+                            settings.emailReceived &&
+                              t(
+                                "companySso.testEmail",
+                                "Email address received",
+                              ),
+                            t("companySso.testLeader", "Team leader verified"),
+                          ].map(
+                            (check) =>
+                              check && (
+                                <Group key={check} gap="xs" wrap="nowrap">
+                                  <Icon
+                                    name="circle-check"
+                                    size={16}
+                                    style={{ color: "var(--c-success)" }}
+                                  />
+                                  <Text size="sm">{check}</Text>
+                                </Group>
+                              ),
+                          )}
+                          {settings.emailReceived === false && (
+                            <Alert role="alert">
+                              {t(
+                                "companySso.testMissingEmail",
+                                "No email address received. Check your provider's email claim before inviting members.",
+                              )}
+                            </Alert>
+                          )}
+                        </Stack>
+                      )}
                     </Stack>
                   </Paper>
                   <Paper withBorder radius="md" p="md">

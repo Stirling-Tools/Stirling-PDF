@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -126,7 +127,7 @@ class CompanySsoServiceTest {
     void connectionProofPreservesTheOriginalLeaderAccountAndBillingIdentity() {
         connection(false, 1);
         attempt(4L, 1, now.plusSeconds(600));
-        assertThat(service.complete(token, saml(provider), null).active()).isFalse();
+        assertThat(service.complete(token, saml(provider), original()).active()).isFalse();
         assertThat(user.getId()).isEqualTo(4L);
         assertThat(user.getSupabaseId()).isEqualTo(originalAuth);
         assertThat(user.getEmail()).isEqualTo("existing@example.com");
@@ -134,6 +135,55 @@ class CompanySsoServiceTest {
         verify(store).bind(auth, 4, 7);
         verify(store).admit(session, 4, 7, 10);
         verify(seats, never()).incrementSeatsUsed(anyLong());
+    }
+
+    @Test
+    void signedInLeaderCanSetUpSsoWithoutRepeatingPrimaryLogin() {
+        var signedIn = originalAt(now.minusSeconds(3600));
+        connection(false, 1);
+        when(admin.save(provider, "metadata")).thenReturn(provider);
+        service.save(signedIn, "metadata");
+        verify(store).save(any());
+        service.start(connectionId, signedIn);
+        attempt(4L, 1, now.plusSeconds(600));
+        service.complete(token, saml(provider), signedIn);
+        verify(store).tested(any(), eq(4L));
+        when(store.team(7))
+                .thenReturn(
+                        Optional.of(
+                                new CompanySsoStore.Connection(
+                                        connectionId, 7, provider, false, 1, 4L)));
+        when(store.userBinding(4)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
+        assertThat(service.settings(signedIn).tested()).isTrue();
+        service.activate(signedIn);
+        verify(store).activate(connectionId);
+    }
+
+    @Test
+    void draftCallbackRequiresTheSameSignedInLeaderAndCurrentRole() {
+        connection(false, 1);
+        attempt(4L, 1, now.plusSeconds(600));
+        assertThatThrownBy(() -> service.complete(token, saml(provider), null))
+                .hasMessageContaining("team leader");
+        attempt(99L, 1, now.plusSeconds(600));
+        assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
+                .hasMessageContaining("started this connection");
+        attempt(4L, 1, now.plusSeconds(600));
+        membership.setRole(TeamRole.MEMBER);
+        assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
+                .hasMessageContaining("Only a team leader");
+        verify(store, never()).bind(any(), anyLong(), anyLong());
+        verify(store, never()).tested(any(), anyLong());
+    }
+
+    @Test
+    void activeMemberLinkingStillRequiresFreshProof() {
+        var oldLogin = originalAt(now.minusSeconds(3600));
+        assertThatThrownBy(() -> service.start(connectionId, oldLogin))
+                .hasMessageContaining("again");
+        assertThatThrownBy(() -> service.complete(token, saml(provider), oldLogin))
+                .hasMessageContaining("again");
+        verify(store, never()).bind(any(), anyLong(), anyLong());
     }
 
     @Test
@@ -226,12 +276,16 @@ class CompanySsoServiceTest {
     }
 
     private Jwt original() {
+        return originalAt(now);
+    }
+
+    private Jwt originalAt(Instant login) {
         return Jwt.withTokenValue("original")
                 .header("alg", "RS256")
                 .subject(originalAuth.toString())
                 .claim(
                         "amr",
-                        List.of(Map.of("method", "password", "timestamp", now.getEpochSecond())))
+                        List.of(Map.of("method", "password", "timestamp", login.getEpochSecond())))
                 .build();
     }
 

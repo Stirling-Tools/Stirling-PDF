@@ -4,9 +4,13 @@ import { MantineProvider } from "@mantine/core";
 import CompanySsoSection from "@editor/components/shared/config/configSections/CompanySsoSection";
 import type { CompanySsoSettings } from "@editor/services/companySso";
 
-const { request } = vi.hoisted(() => ({ request: vi.fn() }));
+const { request, signInWithSSO } = vi.hoisted(() => ({
+  request: vi.fn(),
+  signInWithSSO: vi.fn(),
+}));
 vi.mock("@editor/services/companySso", () => ({
   companySsoRequest: request,
+  companyAuth: { auth: { signInWithSSO } },
   companySsoError: (error: Error) => error.message,
 }));
 vi.mock("@editor/auth/supabase", () => ({
@@ -31,7 +35,11 @@ vi.mock("@editor/hooks/useTranslation", () => ({
   }),
 }));
 
-beforeEach(() => request.mockReset());
+beforeEach(() => {
+  request.mockReset();
+  signInWithSSO.mockReset();
+  sessionStorage.clear();
+});
 
 function renderSettings(overrides: Partial<CompanySsoSettings> = {}) {
   request.mockResolvedValue({
@@ -55,7 +63,7 @@ function renderSettings(overrides: Partial<CompanySsoSettings> = {}) {
 it("offers setup and testing to an entitled team", async () => {
   renderSettings();
   expect(
-    await screen.findByRole("button", { name: "Test and connect my account" }),
+    await screen.findByRole("button", { name: "Test connection" }),
   ).toBeEnabled();
   expect(
     screen.getByRole("button", { name: "Save SAML connection" }),
@@ -126,32 +134,60 @@ it("SAML-08 retries a failed settings read without sending the leader to sign in
   expect(request).toHaveBeenCalledTimes(2);
 });
 
-it("SAML-08 distinguishes expired proof from ordinary setup errors", async () => {
-  request.mockRejectedValueOnce(
-    Object.assign(new Error("Sign in again"), {
-      isAxiosError: true,
-      response: { data: { code: "REAUTHENTICATE" } },
-    }),
+it("SAML-01 launches SAML with the current team leader session directly from Settings", async () => {
+  renderSettings({ tested: false });
+  const test = await screen.findByRole("button", { name: "Test connection" });
+  request.mockResolvedValueOnce({
+    attempt: "test-attempt",
+    providerId: "provider-1",
+  });
+  signInWithSSO.mockResolvedValueOnce({
+    data: null,
+    error: new Error("Provider unavailable"),
+  });
+  fireEvent.click(test);
+  await waitFor(() => expect(signInWithSSO).toHaveBeenCalledOnce());
+  expect(request).toHaveBeenLastCalledWith("start", "leader", {
+    connectionId: "company-1",
+  });
+  const { providerId, options } = signInWithSSO.mock.calls[0][0];
+  expect(providerId).toBe("provider-1");
+  const url = new URL(options.redirectTo);
+  expect(url.pathname).toBe("/company-sso");
+  expect(url.searchParams.get("connection")).toBe("company-1");
+  expect(url.searchParams.get("setup")).toBe("1");
+  expect(url.searchParams.has("connect")).toBe(false);
+  expect(screen.queryByLabelText("Password")).toBeNull();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Provider unavailable",
   );
-  renderSettings();
   expect(
-    await screen.findByRole("button", { name: "Sign in again" }),
-  ).toBeVisible();
-  expect(screen.getByRole("alert")).toHaveTextContent("within five minutes");
-  expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    screen.getByRole("button", { name: "Require company SSO" }),
+  ).toBeDisabled();
 });
 
-it("SAML-01 explains how to retry an upload after the fresh sign-in window expires", async () => {
+it.each([true, false])(
+  "SAML-08 reports email availability after a successful leader test (%s)",
+  async (emailReceived) => {
+    renderSettings({ emailReceived });
+    expect(await screen.findByText("SAML sign-in verified")).toBeVisible();
+    expect(screen.getByText("Team leader verified")).toBeVisible();
+    if (emailReceived)
+      expect(screen.getByText("Email address received")).toBeVisible();
+    else {
+      expect(screen.queryByText("Email address received")).toBeNull();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Check your provider's email claim",
+      );
+    }
+  },
+);
+
+it("SAML-01 saves the metadata using the leader session without a second login", async () => {
   const { container } = renderSettings({ connectionId: null, tested: false });
   const save = await screen.findByRole("button", {
     name: "Save SAML connection",
   });
-  request.mockRejectedValueOnce(
-    Object.assign(new Error("Sign in again"), {
-      isAxiosError: true,
-      response: { data: { code: "REAUTHENTICATE" } },
-    }),
-  );
   const input = container.querySelector('input[type="file"]');
   if (!input) throw new Error("Missing metadata file input");
   const xml = "<EntityDescriptor />";
@@ -159,18 +195,18 @@ it("SAML-01 explains how to retry an upload after the fresh sign-in window expir
   file.text = async () => xml;
   fireEvent.change(input, { target: { files: [file] } });
   fireEvent.click(save);
-  const alert = await screen.findByRole("alert");
-  expect(request).toHaveBeenLastCalledWith("settings", "leader", {
-    metadataXml: xml,
-  });
-  expect(alert).toHaveTextContent("within five minutes");
-  expect(alert).toHaveTextContent("Choose the XML file again when you return.");
-  expect(screen.getByRole("button", { name: "Sign in again" })).toBeEnabled();
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith("settings", "leader", {
+      metadataXml: xml,
+    }),
+  );
+  await waitFor(() => expect(save).toBeDisabled());
+  expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
 });
 
 it("SAML-01 explains oversized metadata and prevents testing or activating unsaved changes", async () => {
   const { container } = renderSettings();
-  await screen.findByRole("button", { name: "Test and connect my account" });
+  await screen.findByRole("button", { name: "Test connection" });
   expect(screen.getByText("Test passed")).toBeVisible();
   fireEvent.click(screen.getByRole("checkbox"));
   expect(
@@ -197,7 +233,7 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
     screen.getByRole("button", { name: "Save SAML connection" }),
   ).toBeEnabled();
   expect(
-    screen.getByRole("button", { name: "Test and connect my account" }),
+    screen.getByRole("button", { name: "Test connection" }),
   ).toBeDisabled();
   expect(
     screen.getByRole("button", { name: "Require company SSO" }),
@@ -218,7 +254,7 @@ it("SAML-01 explains oversized metadata and prevents testing or activating unsav
     screen.getByRole("button", { name: "Save SAML connection" }),
   ).toBeDisabled();
   expect(
-    screen.getByRole("button", { name: "Test and connect my account" }),
+    screen.getByRole("button", { name: "Test connection" }),
   ).toBeDisabled();
   expect(
     screen.getByRole("button", { name: "Require company SSO" }),

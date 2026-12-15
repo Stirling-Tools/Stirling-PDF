@@ -3,6 +3,7 @@ import {
   Alert,
   Accordion,
   Group,
+  Loader,
   PasswordInput,
   Stack,
   Text,
@@ -13,6 +14,7 @@ import type { Session } from "@supabase/supabase-js";
 import axios from "axios";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
+import { startCompanySignIn } from "@editor/services/companySsoLogin";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { AuthShell } from "@editor/auth/ui/AuthShell";
 import loginHeader from "@editor/assets/brand/modern-logo/LoginLightModeHeader.svg";
@@ -29,6 +31,20 @@ import {
   exchangeCompanyCode,
 } from "@editor/services/companySso";
 
+async function installCompanySession(company: Session) {
+  const { error } = await supabase.auth.setSession(company);
+  if (error) throw error;
+  markRunLocationChosen();
+  for (const key of [
+    "company-sso-session",
+    "company-original-session",
+    "company-sso-attempt",
+    "company-sso-connection",
+    "company-sso-setup",
+  ])
+    sessionStorage.removeItem(key);
+}
+
 /** A public route: normal app bootstrap must not provision a personal team during company sign-in. */
 export default function CompanySso() {
   const { t } = useTranslation();
@@ -40,7 +56,6 @@ export default function CompanySso() {
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [original, setOriginal] = useState<Session | null>(null);
-  const [verifiedForSetup, setVerifiedForSetup] = useState(false);
   const [company, setCompany] = useState<Session | null>(null);
   const [connect, setConnect] = useState(
     new URLSearchParams(window.location.search).get("connect") === "1",
@@ -61,6 +76,10 @@ export default function CompanySso() {
     const restore = async () => {
       const params = new URLSearchParams(window.location.search);
       const code = params.get("code");
+      if (setup && !connection) {
+        window.location.replace(withBasePath("/settings/identity"));
+        return;
+      }
       if (params.has("error"))
         throw new Error(
           t(
@@ -84,28 +103,45 @@ export default function CompanySso() {
       const [{ data: companyData }, { data: originalData }, { data: appData }] =
         await Promise.all([
           companyAuth.auth.getSession(),
-          originalAuth.auth.getSession(),
+          setup ? { data: { session: null } } : originalAuth.auth.getSession(),
           supabase.auth.getSession(),
         ]);
-      if (!cancelled) {
-        setCompany(
-          sessionStorage.getItem("company-sso-attempt") &&
-            sessionStorage.getItem("company-sso-connection") === connection
-            ? companyData.session
-            : null,
-        );
-        setOriginal(
-          originalData.session ??
-            (appData.session?.user.is_anonymous ? null : appData.session),
-        );
-        setVerifiedForSetup(
-          !!(
-            code &&
-            params.get("proof") === "original" &&
-            originalData.session
-          ),
-        );
+      if (cancelled) return;
+      const attempt = sessionStorage.getItem("company-sso-attempt");
+      const matches =
+        attempt &&
+        sessionStorage.getItem("company-sso-connection") === connection;
+      if (setup) {
+        const owner = appData.session;
+        const saml = companyData.session;
+        if (
+          !code ||
+          params.has("proof") ||
+          !matches ||
+          sessionStorage.getItem("company-sso-setup") !== attempt ||
+          !owner ||
+          owner.user.is_anonymous ||
+          !saml
+        )
+          throw new Error(
+            t(
+              "companySso.testFailed",
+              "The SSO test could not finish. Return to settings and try again.",
+            ),
+          );
+        await companySsoRequest("complete", saml.access_token, {
+          attempt,
+          originalAccessToken: owner.access_token,
+        });
+        await installCompanySession(saml);
+        window.location.replace(withBasePath("/settings/identity"));
+        return;
       }
+      setCompany(matches ? companyData.session : null);
+      setOriginal(
+        originalData.session ??
+          (appData.session?.user.is_anonymous ? null : appData.session),
+      );
     };
     void restore()
       .catch((e: unknown) => {
@@ -144,27 +180,11 @@ export default function CompanySso() {
       id = result.connectionId;
       setConnection(id);
     }
-    const data = await companySsoRequest<{
-      attempt: string;
-      providerId: string;
-      teamName: string;
-    }>("start", connect ? original?.access_token : undefined, {
-      connectionId: id,
-    });
-    sessionStorage.setItem("company-sso-attempt", data.attempt);
-    sessionStorage.setItem("company-sso-connection", id);
-    const { data: result, error: signInError } =
-      await companyAuth.auth.signInWithSSO({
-        providerId: data.providerId,
-        options: {
-          skipBrowserRedirect: true,
-          redirectTo: absoluteWithBasePath(
-            `/company-sso?connection=${encodeURIComponent(id)}${connect ? "&connect=1" : ""}`,
-          ),
-        },
-      });
-    if (signInError) throw signInError;
-    if (result?.url) window.location.assign(result.url);
+    await startCompanySignIn(
+      id,
+      connect ? "connect" : "login",
+      connect ? original?.access_token : undefined,
+    );
   }
 
   async function finish() {
@@ -189,8 +209,24 @@ export default function CompanySso() {
     }
   }
 
+  if (setup) {
+    if (!error) return <Loader role="status" />;
+    return (
+      <AuthShell size="medium">
+        <Stack gap="md">
+          <Alert role="alert" color="red">
+            {error}
+          </Alert>
+          <Button as="a" href={withBasePath("/settings/identity")}>
+            {t("companySso.testPassed", "Return to SSO settings")}
+          </Button>
+        </Stack>
+      </AuthShell>
+    );
+  }
+
   const redirectTo = absoluteWithBasePath(
-    `/company-sso?connection=${encodeURIComponent(connection)}&proof=original&connect=1${setup ? "&setup=1" : ""}`,
+    `/company-sso?connection=${encodeURIComponent(connection)}&proof=original&connect=1`,
   );
   return (
     <AuthShell size={connect ? "wide" : "medium"}>
@@ -232,37 +268,6 @@ export default function CompanySso() {
               {t("companySso.connected", "Your account is connected")}
             </Title>
             <Text fw={600}>{completed.teamName}</Text>
-            {!completed.active && (
-              <Stack gap="xs">
-                {[
-                  t("companySso.testSignIn", "SAML sign-in verified"),
-                  t("companySso.testIdentity", "Company identity received"),
-                  company?.user.email &&
-                    t("companySso.testEmail", "Email address received"),
-                  t("companySso.testLeader", "Team leader verified"),
-                ].map(
-                  (check) =>
-                    check && (
-                      <Group key={check} gap="xs" wrap="nowrap">
-                        <Icon
-                          name="circle-check"
-                          size={16}
-                          style={{ color: "var(--c-success)" }}
-                        />
-                        <Text size="sm">{check}</Text>
-                      </Group>
-                    ),
-                )}
-                {!company?.user.email && (
-                  <Alert role="alert">
-                    {t(
-                      "companySso.testMissingEmail",
-                      "No email address received. Check your provider's email claim before inviting members.",
-                    )}
-                  </Alert>
-                )}
-              </Stack>
-            )}
             <Button
               fullWidth
               fat
@@ -270,24 +275,14 @@ export default function CompanySso() {
               onClick={() =>
                 void run(async () => {
                   if (!company) return;
-                  const { error: sessionError } =
-                    await supabase.auth.setSession(company);
-                  if (sessionError) throw sessionError;
-                  markRunLocationChosen();
-                  for (const key of [
-                    "company-sso-session",
-                    "company-original-session",
-                  ])
-                    sessionStorage.removeItem(key);
+                  await installCompanySession(company);
                   window.location.assign(
                     withBasePath(completed.active ? "/" : "/settings/identity"),
                   );
                 })
               }
             >
-              {completed.active
-                ? t("companySso.continue", "Continue")
-                : t("companySso.testPassed", "Return to SSO settings")}
+              {t("companySso.continue", "Continue")}
             </Button>
           </>
         ) : (
@@ -374,7 +369,6 @@ export default function CompanySso() {
                       if (loginError) throw loginError;
                       setPassword("");
                       setOriginal(data.session);
-                      setVerifiedForSetup(!!data.session);
                     })
                   }
                 >
@@ -447,7 +441,6 @@ export default function CompanySso() {
                                 if (loginError) throw loginError;
                                 setOtp("");
                                 setOriginal(data.session);
-                                setVerifiedForSetup(!!data.session);
                                 setNotice("");
                               })
                             }
@@ -461,25 +454,7 @@ export default function CompanySso() {
                 </Accordion>
               </Stack>
             )}
-            {setup && original && (
-              <Button
-                fullWidth
-                fat
-                loading={busy}
-                disabled={!verifiedForSetup}
-                onClick={() =>
-                  void run(async () => {
-                    const { error: sessionError } =
-                      await supabase.auth.setSession(original);
-                    if (sessionError) throw sessionError;
-                    window.location.assign(withBasePath("/settings/identity"));
-                  })
-                }
-              >
-                {t("companySso.returnSetup", "Continue SSO setup")}
-              </Button>
-            )}
-            {!company && !setup && (
+            {!company && (
               <>
                 {!connection && (
                   <TextInput
@@ -530,25 +505,23 @@ export default function CompanySso() {
                 </Button>
               </>
             )}
-            {!setup && (
-              <Button
-                variant="tertiary"
-                fullWidth
-                size="md"
-                disabled={busy}
-                onClick={() => setConnect(!connect)}
-              >
-                {connect
-                  ? t(
-                      "companySso.newAccount",
-                      "I do not have an existing team account",
-                    )
-                  : t(
-                      "companySso.existingAccount",
-                      "Connect an existing team account",
-                    )}
-              </Button>
-            )}
+            <Button
+              variant="tertiary"
+              fullWidth
+              size="md"
+              disabled={busy}
+              onClick={() => setConnect(!connect)}
+            >
+              {connect
+                ? t(
+                    "companySso.newAccount",
+                    "I do not have an existing team account",
+                  )
+                : t(
+                    "companySso.existingAccount",
+                    "Connect an existing team account",
+                  )}
+            </Button>
             {(error || company) && (
               <Button
                 variant="tertiary"

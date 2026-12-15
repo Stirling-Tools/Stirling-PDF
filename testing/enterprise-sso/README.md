@@ -53,10 +53,10 @@ task e2e:company-sso:test -- --headed
 
 `test` **saves and activates SSO on the configured test team**. Activation remains in place so you can explore the UI afterward. The suite:
 
-1. Opens the settings UI with the ordinary leader's real session, uploads metadata, saves the draft and selects **Test and connect my account**.
-2. Proves the existing owner's password, follows the real SAML browser redirect and confirms conversion.
+1. Opens Settings with the leader's ordinary Stirling session, uploads metadata, saves the draft and selects **Test connection**.
+2. Follows the direct SAML redirect and checks that the leader returns to Settings with a successful test and SSO still optional.
 3. Checks the original local user ID, leadership, team and canonical Supabase billing UUID are preserved while the SAML auth UUID is separate.
-4. Selects **Continue**, checks the application loads the correct team, returns to settings, acknowledges and activates SSO, then verifies the ordinary password session receives `COMPANY_SSO_REQUIRED`.
+4. Checks the application loads the correct team, acknowledges and activates SSO, then verifies the ordinary password session receives `COMPANY_SSO_REQUIRED`.
 5. Signs in the employee, proves its unadmitted session cannot access the app, then confirms admission and enters the application in the expected team as Member.
 6. Verifies that leaving is rejected without changing membership.
 7. Refreshes the employee session, removes it as the leader, and rejects both old tokens and a new refresh after removal.
@@ -74,9 +74,9 @@ The suite can be rerun against its own active connection using `checkpoint.json`
 
 ## Manual UI walkthrough
 
-After `configure`, you can run the same stories manually: open **Settings → Company single sign-on**, upload `.test-state/enterprise-sso/idp.xml`, select **Test and connect my account**, and sign in to Keycloak as `owner`. Enable SSO and use a private browser window with the company link to sign in as `employee`. The generated password is in `config.json`. Use the [intended customer guide](../../docs/developer/enterprise-sso-user-guide.md) to check the wording and navigation.
+After `configure`, you can run the same stories manually: open **Settings → Company single sign-on**, upload `.test-state/enterprise-sso/idp.xml`, select **Save SAML connection**, then **Test connection**, and sign in to Keycloak as `owner`. When Settings shows **Test passed**, enable SSO and use a private browser window with the company link to sign in as `employee`. The generated password is in `config.json`. Use the [intended customer guide](../../docs/developer/enterprise-sso-user-guide.md) to check the wording and navigation.
 
-For Entra, set `idp` to `entra`, configure a **test enterprise application** with the Entity ID/ACS from Supabase, assign distinct owner and employee test accounts, and download its federation metadata. Set `entraMetadataPath` to that file's absolute path, then run `configure`, `doctor` and `test`. The browser opens visibly and waits up to five minutes at each company-login step for you to complete Entra sign-in/MFA. It never asks for or stores an Entra password. The ordinary Stirling owner still uses password proof. Use a fresh test project/team when switching providers; an active connection cannot be overwritten.
+For Entra, set `idp` to `entra`, configure a **test enterprise application** with the Entity ID/ACS from Supabase, assign distinct owner and employee test accounts, and download its federation metadata. Set `entraMetadataPath` to that file's absolute path, then run `configure`, `doctor` and `test`. The browser opens visibly and waits up to five minutes at each company-login step for you to complete Entra sign-in/MFA. It never asks for or stores an Entra password. The lab signs in to Stirling once with the leader's ordinary password before setup. Use a fresh test project/team when switching providers; an active connection cannot be overwritten.
 
 ## Additional release acceptance
 

@@ -12,14 +12,12 @@ You need an active Stirling Enterprise plan or trial, permission to manage the t
 2. Open **Setup guide** and choose **Microsoft Entra ID** or **Other SAML**. In Entra, create a non-gallery enterprise application for Stirling and choose **Single sign-on → SAML**.
 3. Copy the **Identifier (Entity ID)** and **Reply URL (ACS)** from Stirling into the matching fields in **Basic SAML Configuration**. In **Attributes & Claims**, use a persistent Name ID and map the email address claim to `user.mail`. Check that your users have a work email. Set **Assignment required** to **Yes** and assign yourself under **Users and groups**.
 4. Under **SAML Certificates**, download the application's **Federation Metadata XML**. This file contains Entra's issuer, sign-in URL and public signing certificate. Upload it unchanged to Stirling and select **Save SAML connection**. Files can be up to 128 KB.
-5. Select **Test and connect my account**. Verify your existing Stirling account, then sign in through your company provider. Keep this browser tab open during setup. If asked to sign in again, use your existing password, Google, GitHub or the email verification code sent to your existing account.
-6. Check the company identity shown and confirm the connection. Your existing team, leadership, billing and data stay attached to the same account.
-7. Review the sign-in results and select **Return to SSO settings**. If Stirling received no email, check the email claim and test again. Assign the intended employees in Entra, tell existing members how to connect, acknowledge the change and select **Require company SSO**. The leader who completed the test enables the connection.
+5. Select **Test connection**. In the same tab, sign in to your company provider with your own work account. Stirling connects that identity to your signed-in leader account and returns you to Settings.
+6. Look for **Test passed**. Check that Stirling received your email address. If it’s missing, check the email claim with your identity provider and test again. Your team, role, billing and data stay with your existing account.
+7. Assign employees in Entra and tell existing members how to connect their accounts. When you’re ready, tick the acknowledgment and select **Require company SSO**. Only the leader who passed the test can do this.
 8. Copy the **Company sign-in link** and share it with employees assigned to the SAML application.
 
 Saving a connection does not immediately change everyone's login. It stays in draft until you require SSO. Changing draft metadata requires another successful test. For certificate rotation or changes to an active connection, contact Stirling support.
-
-If Stirling asks you to **Sign in again**, verify your original Stirling account and select **Continue SSO setup**. Choose the XML file again if you were uploading it. Save or activate within five minutes of signing in.
 
 Hover over or focus an info icon beside a field for help. The copy buttons copy the full Entity ID, ACS URL or company link.
 
@@ -35,7 +33,7 @@ You can also select **Continue with company SSO** on Stirling's login page and e
 
 Choose **Connect an existing team account** on the company sign-in page. Verify the Stirling account already in this team and complete your company sign-in. You may be asked to sign in again even if another tab is already open: connecting identities needs a recent sign-in.
 
-For email-code verification, enter your existing account email, expand **Use an email verification code**, and select **Email me a verification code**. Keep this tab open, enter the code and select **Verify code**. If you are returning to setup, **Continue SSO setup** becomes available after verification.
+For email-code verification, enter your existing account email, expand **Use an email verification code**, and select **Email me a verification code**. Keep this tab open, enter the code and select **Verify code**.
 
 Your existing account and team role are preserved. Matching email addresses do not automatically combine accounts. If your existing account uses a different email, choose the connection option explicitly and prove access to both identities.
 
@@ -66,7 +64,7 @@ New employees and removed members cannot join until Enterprise access is renewed
 
 | Message or situation | What to do |
 | --- | --- |
-| Sign in again | Verify your existing account again, then retry the current step. |
+| Sign in again | If your Stirling session has expired, sign in normally and return to Settings. When connecting an existing account to an active SSO team, verify that account again. |
 | Start company sign-in again | Restart in the same tab. The attempt may have expired, already been used, or been replaced by a configuration change. |
 | Company not found | Use the company link supplied by your team leader. Work-email discovery may not be configured. |
 | Account connection required | Prove your existing Stirling account so its data and role can be preserved. |

@@ -101,12 +101,7 @@ it("SAML-03 installs the admitted company session before continuing into the bro
   });
 });
 
-it.each(["saml-owner@example.com", undefined])(
-  "SAML-02 preserves leader verification and reports the returned email (%s)",
-  verifyLeaderCallback,
-);
-
-async function verifyLeaderCallback(email: string | undefined) {
+it("SAML-02 preserves an existing member's proof across the SAML redirect", async () => {
   window.history.replaceState(
     null,
     "",
@@ -145,11 +140,11 @@ async function verifyLeaderCallback(email: string | undefined) {
     data: {
       session: {
         access_token: "company-token",
-        user: { email },
+        user: { email: "saml-owner@example.com" },
       },
     },
   });
-  request.mockResolvedValueOnce({ active: false, teamName: "Company" });
+  request.mockResolvedValueOnce({ active: true, teamName: "Company" });
   render(
     <MantineProvider>
       <CompanySso />
@@ -167,23 +162,11 @@ async function verifyLeaderCallback(email: string | undefined) {
   ).not.toBeInTheDocument();
   fireEvent.click(confirm);
   await screen.findByText("Your account is connected");
-  expect(screen.getByText("SAML sign-in verified")).toBeVisible();
-  expect(screen.getByText("Team leader verified")).toBeVisible();
-  if (email) expect(screen.getByText("Email address received")).toBeVisible();
-  else {
-    expect(screen.queryByText("Email address received")).toBeNull();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Check your provider's email claim",
-    );
-  }
-  expect(
-    screen.getByRole("button", { name: "Return to SSO settings" }),
-  ).toBeVisible();
   expect(request).toHaveBeenLastCalledWith("complete", "company-token", {
     attempt: "one-time-attempt",
     originalAccessToken: "original-token",
   });
-}
+});
 
 it("SAML-02 keeps company discovery separate from the existing account email", async () => {
   window.history.replaceState(null, "", "/company-sso?connect=1");
@@ -246,93 +229,27 @@ it("never offers a stored company session without its browser ceremony", async (
   expect(request).not.toHaveBeenCalled();
 });
 
-it.each(["password", "email code"])(
-  "SAML-01 requires successful %s verification before returning a stored session to setup",
-  async (method) => {
-    window.history.replaceState(null, "", "/company-sso?connect=1&setup=1");
-    appSession.mockResolvedValue({
-      data: {
-        session: {
-          access_token: "stale",
-          user: { email: "owner@example.com" },
-        },
-      },
-    });
-    const fresh = {
-      access_token: "fresh",
-      user: { email: "owner@example.com" },
-    };
-    signInWithPassword.mockResolvedValue({
-      data: { session: fresh },
-      error: null,
-    });
-    signInWithOtp.mockResolvedValue({ error: null });
-    verifyOtp.mockResolvedValue({ data: { session: fresh }, error: null });
-    render(
-      <MantineProvider>
-        <CompanySso />
-      </MantineProvider>,
-    );
-    const continueSetup = await screen.findByRole("button", {
-      name: "Continue SSO setup",
-    });
-    expect(continueSetup).toBeDisabled();
-    fireEvent.click(continueSetup);
-    expect(setSession).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Existing account email"), {
-      target: { value: "owner@example.com" },
-    });
-    if (method === "password") {
-      fireEvent.change(screen.getByLabelText("Password"), {
-        target: { value: "password" },
-      });
-      signInWithPassword.mockResolvedValueOnce({
-        data: { session: null },
-        error: new Error("Invalid credentials"),
-      });
-      fireEvent.click(
-        screen.getByRole("button", { name: "Verify existing account" }),
-      );
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Invalid credentials",
-      );
-      expect(continueSetup).toBeDisabled();
-      fireEvent.click(
-        screen.getByRole("button", { name: "Verify existing account" }),
-      );
-    } else {
-      fireEvent.click(
-        screen.getByRole("button", { name: "Use an email verification code" }),
-      );
-      fireEvent.click(
-        await screen.findByRole("button", {
-          name: "Email me a verification code",
-        }),
-      );
-      fireEvent.change(
-        await screen.findByLabelText("Email verification code"),
-        {
-          target: { value: "123456" },
-        },
-      );
-      expect(continueSetup).toBeDisabled();
-      fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
-    }
-    await waitFor(() => expect(continueSetup).toBeEnabled());
-    fireEvent.click(continueSetup);
-    await waitFor(() => expect(setSession).toHaveBeenCalledWith(fresh));
-    expect(request).not.toHaveBeenCalled();
-  },
-);
-
-it("SAML-01 allows setup return after exchanging an original-account OAuth callback", async () => {
+it("SAML-01 completes the leader test once with the current app session and no login screen", async () => {
   window.history.replaceState(
     null,
     "",
-    "/company-sso?connect=1&setup=1&proof=original&code=oauth-code",
+    "/company-sso?setup=1&connection=company-1&code=company-code",
   );
-  const fresh = { access_token: "fresh", user: { email: "owner@example.com" } };
-  originalSession.mockResolvedValue({ data: { session: fresh } });
+  sessionStorage.setItem("company-sso-attempt", "owner-test");
+  sessionStorage.setItem("company-sso-setup", "owner-test");
+  sessionStorage.setItem("company-sso-connection", "company-1");
+  const session = {
+    access_token: "company",
+    user: { email: "owner@company.example" },
+  };
+  companySession.mockResolvedValue({ data: { session } });
+  originalSession.mockResolvedValue({
+    data: { session: { access_token: "unrelated", user: {} } },
+  });
+  appSession.mockResolvedValue({
+    data: { session: { access_token: "owner", user: {} } },
+  });
+  request.mockResolvedValueOnce({ active: false, teamName: "Company" });
   render(
     <StrictMode>
       <MantineProvider>
@@ -340,14 +257,40 @@ it("SAML-01 allows setup return after exchanging an original-account OAuth callb
       </MantineProvider>
     </StrictMode>,
   );
-  const continueSetup = await screen.findByRole("button", {
-    name: "Continue SSO setup",
+  expect(screen.queryByLabelText("Password")).toBeNull();
+  await waitFor(() => expect(setSession).toHaveBeenCalledWith(session));
+  expect(request).toHaveBeenCalledExactlyOnceWith("complete", "company", {
+    attempt: "owner-test",
+    originalAccessToken: "owner",
   });
-  await waitFor(() => expect(continueSetup).toBeEnabled());
-  expect(exchange).toHaveBeenCalledWith("oauth-code", "original");
-  fireEvent.click(continueSetup);
-  await waitFor(() => expect(setSession).toHaveBeenCalledWith(fresh));
+  expect(sessionStorage.getItem("company-sso-setup")).toBeNull();
+  expect(signInWithPassword).not.toHaveBeenCalled();
+  expect(originalSession).not.toHaveBeenCalled();
+});
+
+it("SAML-01 a setup URL alone cannot convert an ordinary login attempt", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/company-sso?setup=1&connection=company-1&code=code",
+  );
+  sessionStorage.setItem("company-sso-attempt", "ordinary");
+  sessionStorage.setItem("company-sso-connection", "company-1");
+  companySession.mockResolvedValue({
+    data: { session: { access_token: "saml", user: {} } },
+  });
+  appSession.mockResolvedValue({
+    data: { session: { access_token: "owner", user: {} } },
+  });
+  render(
+    <MantineProvider>
+      <CompanySso />
+    </MantineProvider>,
+  );
+  await screen.findByRole("alert");
   expect(request).not.toHaveBeenCalled();
+  expect(setSession).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText("Password")).toBeNull();
 });
 
 it("shows failed callbacks without provisioning an application account", async () => {

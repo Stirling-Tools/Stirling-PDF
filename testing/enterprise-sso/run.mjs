@@ -133,13 +133,6 @@ async function main() {
         checkpoint.connectionId = settings.connectionId;
         await save("checkpoint.json", checkpoint);
         await expect(page.getByRole("button", { name: "Require company SSO", exact: true })).toBeDisabled();
-        await page.getByRole("button", { name: "Test and connect my account", exact: true }).click();
-        pass("SAML-01: Leader uploads metadata and starts its test from settings");
-        step = "SAML-02: owner existing-account password proof";
-        await page.getByLabel("Existing account email", { exact: true }).fill(c.leader.email);
-        await page.getByLabel("Password", { exact: true }).fill(c.leader.password);
-        await page.getByRole("button", { name: "Verify existing account", exact: true }).click();
-        await expect(page.getByText(`Existing account: ${c.leader.email}`, { exact: true })).toBeVisible();
       } else {
         step = `SAML-03: ${username} opens company sign-in`;
         await page.goto(`${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`);
@@ -148,7 +141,7 @@ async function main() {
       const startResponse = page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/company-sso/start") && response.request().method() === "POST",
       );
-      await page.getByRole("button", { name: "Continue with company SSO", exact: true }).click();
+      await page.getByRole("button", { name: connect ? "Test connection" : "Continue with company SSO", exact: true }).click();
       const started = await startResponse;
       assert.equal(started.status(), 200, "The company sign-in attempt was rejected.");
       const start = await started.json();
@@ -161,26 +154,34 @@ async function main() {
       } else {
         console.log(`Complete Entra sign-in in the opened browser as the ${username} test user (including MFA).`);
       }
-      step = `SAML-08: ${username} returns from ${c.idp} to company confirmation`;
-      await expect(page.getByText(/^Company identity:/)).toBeVisible({ timeout: c.idp === "entra" ? 300_000 : 120_000 });
-      const session = await page.evaluate(() => JSON.parse(sessionStorage.getItem("company-sso-session")));
-      assertSaml(session, start.providerId);
-      if (username === "employee") {
-        step = "SAML-04: unadmitted employee API, Storage and billing denial";
-        await required(session.access_token);
-        await ownerBoundaries.denied(session.access_token);
+      const timeout = c.idp === "entra" ? 300_000 : 120_000;
+      let session;
+      if (connect) {
+        step = "SAML-01/02: return directly to Settings after the leader test";
+        await expect(page.getByText("Email address received", { exact: true })).toBeVisible({ timeout });
+        assert.equal(new URL(page.url()).pathname, "/settings/identity");
+        session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
+        assertSaml(session, start.providerId);
+        pass("SAML-01: Leader tests SAML directly from Settings with the existing Stirling session");
+      } else {
+        step = `SAML-08: ${username} returns from ${c.idp} to company confirmation`;
+        await expect(page.getByText(/^Company identity:/)).toBeVisible({ timeout });
+        session = await page.evaluate(() => JSON.parse(sessionStorage.getItem("company-sso-session")));
+        assertSaml(session, start.providerId);
+        if (username === "employee") {
+          step = "SAML-04: unadmitted employee API, Storage and billing denial";
+          await required(session.access_token);
+          await ownerBoundaries.denied(session.access_token);
+        }
+        await page.getByRole("button", { name: "Continue to my company team", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).toBeVisible();
       }
-      step = `SAML-02/03: ${username} confirms account admission`;
-      await page
-        .getByRole("button", { name: connect ? "Connect my existing account" : "Continue to my company team", exact: true })
-        .click();
-      await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).toBeVisible();
       step = `SAML-03: ${username} enters the application with the admitted session`;
       const teamResponse = page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/team/my") && response.request().method() === "GET",
       );
-      if (connect) await expect(page.getByText("Email address received", { exact: true })).toBeVisible();
-      await page.getByRole("button", { name: connect ? "Return to SSO settings" : "Continue", exact: true }).click();
+      if (connect) await page.reload();
+      else await page.getByRole("button", { name: "Continue", exact: true }).click();
       const loadedTeams = await teamResponse;
       assert.equal(loadedTeams.status(), 200, "SAML-03: The application could not load the admitted user's teams.");
       const currentTeam = (await loadedTeams.json()).find((team) => team.current);

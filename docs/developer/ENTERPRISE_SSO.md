@@ -8,7 +8,7 @@ These IDs define the enterprise SAML MVP and connect review findings and test ev
 
 | ID | Required behavior | Acceptance evidence |
 | --- | --- | --- |
-| SAML-01 | An eligible team leader can save metadata, test the current revision and explicitly require SSO. | Settings/service tests; live metadata upload, owner test, acknowledgment and activation UI replay. Initial provider registration used the API. |
+| SAML-01 | An eligible leader can save metadata and test it from Settings with their current Stirling session. Only the leader who passed the test for this revision can require SSO. | Live first-time registration, direct Keycloak sign-in, return to Settings and explicit activation. Service tests cover an older valid login, account mismatch and lost leadership. |
 | SAML-02 | Conversion requires proof of both accounts and preserves the original user, leadership, billing and data ownership. Email matching alone cannot link accounts. | Conversion/claims tests; live owner ID, role and canonical UUID assertions. |
 | SAML-03 | Company sign-in admits employees to the mapped team as Members and continues into a usable authenticated app without creating a personal team. | Browser callback/Continue and authenticated team assertions. |
 | SAML-04 | Exact provider and admitted session are required across Java, Data API, Storage authorization, billing and MCP; ordinary login and human API keys cannot bypass enforcement. Previously fetched Storage bytes have the cache limits below. | Live canonical Data API/avatar access, uncached Storage/new-signing denial, billing admission and MCP PDF rotation/download passed; ordinary and unadmitted sessions were rejected. Human API-key denial has regression coverage. |
@@ -24,7 +24,7 @@ Directory sync, a revoked-user list, desktop company login and enterprise OAuth2
 | User story | Surface and intended result |
 | --- | --- |
 | A leader creates an ordinary account, then configures SSO | Settings → Company single sign-on. An active Enterprise trial or commercial access period unlocks setup automatically. Copy the Entity ID and ACS URL into Entra, upload metadata XML, save a draft. |
-| The leader tests before enforcing SSO | Test and connect my account opens an isolated sign-in ceremony. Prove the existing account and sign in through the configured SAML provider. Preserve the local user ID, leader membership and original billing identity. |
+| The leader tests before enforcing SSO | **Test connection** goes straight to the saved SAML provider. A successful test connects the company identity to the signed-in leader and returns to Settings with the results. The team keeps its existing sign-in policy until activation. |
 | The leader makes company sign-in mandatory | The leader who tested the current metadata revision acknowledges the change and selects Require company SSO. Ordinary sign-ins and human API keys then fail company access checks. |
 | A new employee joins | Open the company link, authenticate with its assigned SAML application, confirm, then enter the mapped team as a Member while Enterprise access is active. Admission and seat consumption commit together; active Enterprise teams have no seat cap. No personal team is created during this ceremony. |
 | An existing team member converts | Choose Connect an existing team account. Prove both identities; email similarity alone never links accounts. Existing ownership, role and billing references remain unchanged. |
@@ -44,7 +44,9 @@ Supabase SAML accounts are separate from ordinary accounts, even when their emai
 
 Conversion preserves an account already in the target team. An employee's separate personal-team or other-team account cannot be automatically moved into it; membership must be resolved before conversion. The leader's own Enterprise team becomes company-managed at activation.
 
-Configuration changes and verification of the existing account require primary authentication within five minutes; token refresh or MFA alone does not renew that proof. Browser attempts expire after ten minutes, are stored as SHA-256 hashes, bind the connection revision and any original account proved at the start, and are consumed once. A returned SAML session must contain the exact provider UUID in signed `amr`, with a fresh SAML authentication timestamp. The server scans all AMR entries, including when MFA is first.
+Setup uses the leader's current Stirling session. The browser starts the test from Settings and presents the same leader's authenticated account on return. The server rechecks team membership, leadership and Enterprise access. Changing the metadata or activating the connection invalidates outstanding tests. An unattended leader session can therefore be used to configure a provider. Additional verification of the leader's Stirling login, such as an email code, is deferred.
+
+Connecting an existing member to an already active provider still requires primary authentication within five minutes. Token refresh or MFA alone does not renew that proof. Browser attempts expire after ten minutes, are stored as SHA-256 hashes, bind the connection revision and any original account proved at the start, and are consumed once. A returned SAML session must contain the exact provider UUID in signed `amr`, with a fresh SAML authentication timestamp. The server scans all AMR entries, including when MFA is first.
 
 The browser holds company and original credentials in separate tab-scoped clients. It installs the company session as the normal application session only after explicit server admission. Callback retries share a single authorization-code exchange. Neither `app_metadata.provider`, email domains, query parameters nor a list of linked identities authorizes a company session.
 
@@ -111,6 +113,8 @@ app:
 ```
 
 Turning `enabled` off prevents setup and new ceremonies; it deliberately does not remove an active team's enforcement. Recovery requires an operator to verify the customer and restore a usable connection or explicitly change its policy. Do not use the feature flag as an emergency bypass.
+
+On 15 December 2026, a new disposable team completed first-time provider registration in Settings, direct Keycloak sign-in through hosted Supabase and automatic return to Settings. The same leader retained their account and role. SSO stayed optional until explicit activation, which denied the original password session. A returning employee also reached the expected team from the normal login page.
 
 On 11 December 2026, the real Keycloak → hosted Supabase preview → local SaaS flow passed owner conversion, mapped-team access, employee joining, rejected leave, removal, refresh denial and fresh rejoining without reviving the old session. A separate settings UI replay passed metadata upload/save, connection test, acknowledgment, activation and company-link display; it updated an existing draft whose initial provider registration used the API. No production project was changed.
 

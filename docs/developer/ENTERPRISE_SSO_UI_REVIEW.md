@@ -7,7 +7,7 @@ The main changes are consistent sign-in controls, a clear order for account veri
 ## Screenshot provenance
 
 These are browser captures of the actual React components, rendered with synthetic Acme Design data and stubbed service responses in an isolated local review host. They contain no customer records, credentials or SAML assertions. They demonstrate presentation and interaction states; they do not prove authentication or Entra configuration.
-
+- The original screenshots use `62b7f772c90`. The main login comparison uses `78d65cd9f99` and the five-minute prompt uses `4fcdc5c97c8`.
 - **Before:** component and translation sources from `62b7f772c90`. The main login comparison uses `78d65cd9f99`, before the previously committed SSO-button fix.
 - **After:** the components included with this document. Both versions use the same application theme, shared controls, fixture data and viewport within each comparison.
 - Settings and portal components use a neutral review container rather than the full application navigation. Identity-provider pages are outside this application's UI.
@@ -31,7 +31,7 @@ The public company route uses the existing authentication shell and brand treatm
 
 ## Existing-account connection — SAML-02
 
-Verification now appears before the company sign-in action. Password, social sign-in and email-code options preserve the existing dual-proof flow. Email-code controls expand on demand. Company discovery has its own email field, so editing the existing-account email cannot redirect discovery to the wrong company. Returning to setup requires fresh verification rather than merely finding a stored session.
+Verification now appears before the company sign-in action. Password, social sign-in and email-code options preserve the existing dual-proof flow. Email-code controls expand on demand. Company discovery has its own email field, so editing the existing-account email cannot redirect discovery to the wrong company. This verification applies to existing members connecting after the team requires SSO.
 
 | Before | After |
 | --- | --- |
@@ -54,7 +54,7 @@ The company identity and managed-membership restriction remain visible before ad
 
 ## Self-service setup — SAML-01, SAML-08
 
-The setup guide opens on demand with separate instructions for Microsoft Entra ID and other SAML providers. Each field has a Stirling tooltip. A compact status shows when the saved configuration has passed its test. Selecting a replacement file hides that status and blocks testing and activation until the leader clears or saves the file. Saving a replacement requires a new test.
+The setup guide opens on demand with separate instructions for Microsoft Entra ID and other SAML providers. Each field has a Stirling tooltip. **Test connection** opens the provider directly. Stirling returns the leader to these settings and shows the results in step 2. Selecting a replacement file hides the results and blocks testing and activation until the leader clears or saves the file. Saving a replacement requires a new test.
 
 | Before | After |
 | --- | --- |
@@ -67,7 +67,7 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 
 ![Metadata requirements in the Stirling tooltip on keyboard focus](enterprise-sso-ui/after-settings-tooltip.jpg)
 
-![Leader test showing sign-in, company identity, email and team leader checks](enterprise-sso-ui/after-settings-result.jpg)
+![A missing email claim is flagged beside the test results](enterprise-sso-ui/after-settings-result.jpg)
 
 </details>
 
@@ -90,16 +90,18 @@ The company link can be copied. The manual leaver process stays visible; mainten
 
 ## Recoverable settings errors — SAML-08
 
-A failed settings request offers Retry. If a change needs fresh sign-in, the prompt explains the five-minute window. When an XML file is selected, it also reminds the leader to choose the file again after returning.
+A failed settings request offers Retry. An expired Stirling session uses the normal login page.
 
 | Before | After |
 | --- | --- |
 | ![Generic settings error incorrectly offering sign-in](enterprise-sso-ui/before-settings-error.jpg) | ![Recoverable settings error with Retry](enterprise-sso-ui/after-settings-error.jpg) |
 
 <details>
-<summary>Expired authentication proof</summary>
+<summary>Removing the extra sign-in step for a signed-in leader</summary>
 
-![Sign-in offered when fresh account verification is actually needed](enterprise-sso-ui/after-settings-reauth.jpg)
+| Before | After |
+| --- | --- |
+| ![The old five-minute prompt interrupted setup](enterprise-sso-ui/before-settings-reauth.jpg) | ![Saved connection ready to test directly with the provider](enterprise-sso-ui/after-settings-start.jpg) |
 
 </details>
 
@@ -145,6 +147,6 @@ Company sign-in, account connection and setup were inspected at 355 CSS pixels o
 
 ## Validation and limits
 
-Validation results are recorded in the PR. Focused regression coverage includes current-metadata activation gating, copying exact connection values, retry versus reauthentication, expired access, canonical profile identity, managed-account restrictions, credential guards, separate discovery email and fresh setup verification. Security and UX agents reviewed the changes.
+Validation results are recorded in the PR. Focused regression coverage includes activation of the tested revision by the same leader, copying exact connection values, retry after a service error, expired access, canonical profile identity, managed-account restrictions, credential guards, separate discovery email and the automatic return to Settings. Security and UX agents reviewed the earlier draft.
 
 The real Keycloak/Supabase lab and its evidence are documented separately in [the SAML lab](../../testing/enterprise-sso/README.md). Screenshots use fixtures deliberately: actual Entra assignment/MFA, social/email delivery, Stripe transactions and interactive MCP-client company login are not established by this document. Desktop company login and self-service rotation of an active SAML provider remain outside the MVP.
