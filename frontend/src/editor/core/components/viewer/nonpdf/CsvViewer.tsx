@@ -26,6 +26,7 @@ import { Icon } from "@editor/ui/Icon";
 import { formatFileSize } from "@editor/utils/fileUtils";
 import { NonPdfSearchBar } from "@editor/components/viewer/nonpdf/NonPdfSearchBar";
 import {
+  findCsvMatchColumn,
   findCsvMatches,
   highlightMatches,
 } from "@editor/components/viewer/nonpdf/viewerSearch";
@@ -212,21 +213,60 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
       ),
     [sortedRows, headers.length, deferredQuery],
   );
+  const activeRowIndex = matchRows[activeMatch];
+  const activeColumnIndex = useMemo(() => {
+    if (activeRowIndex === undefined) return -1;
+    const row = sortedRows[activeRowIndex];
+    if (!row) return -1;
+    return findCsvMatchColumn(
+      row.original.cells.slice(0, headers.length),
+      deferredQuery,
+    );
+  }, [activeRowIndex, deferredQuery, headers.length, sortedRows]);
+
   const scrolledMatchRef = useRef("");
+  const revealedMatchRef = useRef("");
 
   useEffect(() => {
     setActiveMatch(0);
   }, [deferredQuery]);
 
   useEffect(() => {
-    const key = `${deferredQuery}:${activeMatch}:${matchRows[activeMatch] ?? ""}`;
+    if (activeRowIndex === undefined) return;
+    const key = `${deferredQuery}:${activeMatch}:${activeRowIndex}`;
     if (scrolledMatchRef.current === key) return;
     scrolledMatchRef.current = key;
-    const rowIndex = matchRows[activeMatch];
-    if (rowIndex !== undefined) {
-      rowVirtualizer.scrollToIndex(rowIndex, { align: "center" });
+    rowVirtualizer.scrollToIndex(activeRowIndex, { align: "center" });
+  }, [activeMatch, activeRowIndex, deferredQuery, rowVirtualizer]);
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  useEffect(() => {
+    if (activeRowIndex === undefined || activeColumnIndex < 0) return;
+    const key = `${deferredQuery}:${activeMatch}:${activeRowIndex}:${activeColumnIndex}`;
+    if (revealedMatchRef.current === key) return;
+    const container = parentRef.current;
+    if (!container) return;
+    const cell = container.querySelector<HTMLElement>(
+      `tr[data-row-index="${activeRowIndex}"] td[data-column-index="${activeColumnIndex}"]`,
+    );
+    if (!cell) return;
+    const containerRect = container.getBoundingClientRect();
+    const cellRect = cell.getBoundingClientRect();
+    const left = cellRect.left - containerRect.left;
+    const right = cellRect.right - containerRect.left;
+    if (left < 0) {
+      container.scrollLeft += left;
+    } else if (right > container.clientWidth) {
+      container.scrollLeft += right - container.clientWidth;
     }
-  }, [activeMatch, deferredQuery, matchRows, rowVirtualizer]);
+    revealedMatchRef.current = key;
+  }, [
+    activeColumnIndex,
+    activeMatch,
+    activeRowIndex,
+    deferredQuery,
+    virtualRows,
+  ]);
 
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
@@ -430,6 +470,7 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
               return (
                 <tr
                   key={row.id}
+                  data-row-index={virtualRow.index}
                   style={{
                     height: `${ROW_HEIGHT_PX}px`,
                     backgroundColor:
@@ -441,12 +482,16 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
                 >
                   {row.getAllCells().map((cell) => {
                     const isIndex = cell.column.id === "__index";
+                    const columnIndex = isIndex
+                      ? -1
+                      : Number.parseInt(cell.column.id.slice(4), 10);
                     const cellValue = isIndex
                       ? String(cell.row.original.__index)
                       : String(cell.getValue() ?? "");
                     return (
                       <td
                         key={cell.id}
+                        data-column-index={columnIndex}
                         style={{
                           padding: "4px 10px",
                           textAlign: isIndex ? "center" : "left",

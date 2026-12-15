@@ -85,13 +85,12 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
   }, [deferredQuery]);
 
   useEffect(() => {
-    const key = `${deferredQuery}:${activeMatch}`;
+    const lineIndex = matchLines[activeMatch];
+    if (lineIndex === undefined) return;
+    const key = `${deferredQuery}:${activeMatch}:${lineIndex}`;
     if (scrolledMatchRef.current === key) return;
     scrolledMatchRef.current = key;
-    const lineIndex = matchLines[activeMatch];
-    if (lineIndex !== undefined) {
-      rowVirtualizer.scrollToIndex(lineIndex, { align: "center" });
-    }
+    rowVirtualizer.scrollToIndex(lineIndex, { align: "center" });
   }, [activeMatch, deferredQuery, matchLines, rowVirtualizer]);
 
   useEffect(() => {
