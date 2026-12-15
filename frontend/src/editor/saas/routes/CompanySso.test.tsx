@@ -16,6 +16,7 @@ const {
   signInWithOtp,
   verifyOtp,
   setSession,
+  signOut,
 } = vi.hoisted(() => ({
   request: vi.fn(),
   companySession: vi.fn(),
@@ -27,6 +28,7 @@ const {
   signInWithOtp: vi.fn(),
   verifyOtp: vi.fn(),
   setSession: vi.fn(),
+  signOut: vi.fn(),
 }));
 vi.mock("@editor/services/companySso", () => ({
   companySsoRequest: request,
@@ -43,7 +45,7 @@ vi.mock("@editor/services/companySso", () => ({
   exchangeCompanyCode: exchange,
 }));
 vi.mock("@editor/auth/supabase", () => ({
-  supabase: { auth: { getSession: appSession, setSession } },
+  supabase: { auth: { getSession: appSession, setSession, signOut } },
 }));
 vi.mock("@editor/hooks/useTranslation", () => ({
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
@@ -60,6 +62,74 @@ beforeEach(() => {
   exchange.mockResolvedValue({ error: null });
   signInWithSSO.mockResolvedValue({ data: {}, error: null });
   setSession.mockResolvedValue({ error: null });
+  signOut.mockResolvedValue({ error: null });
+});
+
+it("SAML-04 lets a blocked session return to login without signing out other devices", async () => {
+  window.history.replaceState(null, "", "/company-sso");
+  appSession.mockResolvedValue({ data: { session: { user: {} } } });
+  sessionStorage.setItem("company-sso-attempt", "stale");
+  sessionStorage.setItem("company-original-session", "proof");
+  sessionStorage.setItem("stirling.workbench.session", "previous");
+  localStorage.setItem("preference", "kept");
+  render(
+    <MantineProvider>
+      <CompanySso />
+    </MantineProvider>,
+  );
+
+  const exit = await screen.findByRole("button", {
+    name: "Sign out and switch accounts",
+  });
+  await waitFor(() => expect(exit).toBeEnabled());
+  expect(signOut).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Work email")).toBeVisible();
+  expect(screen.queryByText(/existing.*account|try again/i)).toBeNull();
+  fireEvent.click(exit);
+  await waitFor(() =>
+    expect(sessionStorage.getItem("company-sso-attempt")).toBeNull(),
+  );
+  expect(signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+  expect(sessionStorage.getItem("company-original-session")).toBeNull();
+  expect(sessionStorage.getItem("stirling.workbench.session")).toBeNull();
+  expect(localStorage.getItem("preference")).toBe("kept");
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("SAML-04 keeps the session available for retry when sign-out fails", async () => {
+  appSession.mockResolvedValue({ data: { session: { user: {} } } });
+  signOut.mockResolvedValue({ error: new Error("Sign-out failed") });
+  sessionStorage.setItem("company-sso-attempt", "pending");
+  render(
+    <MantineProvider>
+      <CompanySso />
+    </MantineProvider>,
+  );
+  const exit = await screen.findByRole("button", {
+    name: "Sign out and switch accounts",
+  });
+  await waitFor(() => expect(exit).toBeEnabled());
+  fireEvent.click(exit);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Sign-out failed");
+  expect(exit).toBeEnabled();
+  expect(sessionStorage.getItem("company-sso-attempt")).toBe("pending");
+});
+
+it("SAML-03 lets a guest go back without signing out or offering account conversion", async () => {
+  appSession.mockResolvedValue({
+    data: { session: { user: { is_anonymous: true } } },
+  });
+  render(
+    <MantineProvider>
+      <CompanySso />
+    </MantineProvider>,
+  );
+  const back = screen.getByRole("button", { name: "Back to sign in" });
+  await waitFor(() => expect(back).toBeEnabled());
+  expect(screen.queryByText(/existing.*account/i)).toBeNull();
+  fireEvent.click(back);
+  await waitFor(() => expect(back).toBeEnabled());
+  expect(signOut).not.toHaveBeenCalled();
 });
 
 it("SAML-03 installs the admitted company session before continuing into the browser app", async () => {
@@ -82,6 +152,9 @@ it("SAML-03 installs the admitted company session before continuing into the bro
   const confirm = await screen.findByRole("button", {
     name: "Continue to my company team",
   });
+  expect(
+    screen.getByRole("button", { name: "Link an existing Stirling account" }),
+  ).toBeVisible();
   expect(request).not.toHaveBeenCalled();
   expect(setSession).not.toHaveBeenCalled();
   fireEvent.click(confirm);
@@ -100,6 +173,62 @@ it("SAML-03 installs the admitted company session before continuing into the bro
     user: { email: "member@example.com" },
   });
 });
+
+it("SAML-03 returns an expired attempt to the single company sign-in action", async () => {
+  sessionStorage.setItem("company-sso-attempt", "expired");
+  sessionStorage.setItem("company-sso-connection", "company-1");
+  companySession.mockResolvedValue({ data: { session: { user: {} } } });
+  request.mockRejectedValueOnce({
+    isAxiosError: true,
+    message: "Attempt expired",
+    response: { data: { code: "ATTEMPT_EXPIRED" } },
+  });
+  render(
+    <MantineProvider>
+      <CompanySso />
+    </MantineProvider>,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Continue to my company team" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("Attempt expired");
+  expect(
+    screen.getByRole("button", { name: "Continue with company SSO" }),
+  ).toBeEnabled();
+  expect(
+    screen.queryByText(/existing.*account|start company sign-in again/i),
+  ).toBeNull();
+  expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
+});
+
+it.each(["", "&error=access_denied"])(
+  "SAML-02 discards the bound attempt when leaving account linking (%s)",
+  async (callback) => {
+    window.history.replaceState(
+      null,
+      "",
+      "/company-sso?connection=company-1&connect=1" + callback,
+    );
+    sessionStorage.setItem("company-sso-attempt", "bound-attempt");
+    sessionStorage.setItem("company-sso-connection", "company-1");
+    sessionStorage.setItem("company-original-session", "proof");
+    companySession.mockResolvedValue({ data: { session: { user: {} } } });
+    render(
+      <MantineProvider>
+        <CompanySso />
+      </MantineProvider>,
+    );
+    const back = screen.getByRole("button", {
+      name: "Cancel linking",
+    });
+    await waitFor(() => expect(back).toBeEnabled());
+    fireEvent.click(back);
+    expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
+    expect(sessionStorage.getItem("company-original-session")).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  },
+);
 
 it("SAML-02 preserves an existing member's proof across the SAML redirect", async () => {
   window.history.replaceState(
@@ -313,6 +442,9 @@ it("shows failed callbacks without provisioning an application account", async (
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "cancelled or failed",
   );
+  expect(
+    screen.queryByText(/existing.*account|start company sign-in again/i),
+  ).toBeNull();
   expect(request).not.toHaveBeenCalled();
 });
 

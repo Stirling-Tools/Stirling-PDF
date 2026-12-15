@@ -19,21 +19,25 @@ The company option now shares the width, height, spacing and icon treatment of t
 | --- | --- |
 | ![Small, isolated company SSO button](enterprise-sso-ui/before-login.jpg) | ![Company SSO aligned with the other sign-in options](enterprise-sso-ui/after-login.jpg) |
 
-## Company sign-in — SAML-03, SAML-08
+## Company sign-in — SAML-03, SAML-04, SAML-08
 
-The public company route uses the existing authentication shell and brand treatment. Work-email discovery, existing-account connection and returning to ordinary sign-in have distinct controls. Optional explanation is available from the info icon.
+The first screen asks for a work email unless a company link already identifies the provider. Signed-out visitors can go back to ordinary sign-in. An expired attempt returns to the same primary action.
 
 | Before | After |
 | --- | --- |
 | ![Original company sign-in form](enterprise-sso-ui/before-company-login.jpg) | ![Company sign-in in the shared authentication shell](enterprise-sso-ui/after-company-login.jpg) |
 
+If Stirling still has a session that the team cannot accept, **Sign out and switch accounts** ends that browser session and returns to login. Opening this page alone leaves the session intact.
+
+![Switching accounts from company sign-in](enterprise-sso-ui/after-company-switch-account.jpg)
+
 ## Existing-account connection — SAML-02
 
-Verification now appears before the company sign-in action. Password, social sign-in and email-code options preserve the existing dual-proof flow. Email-code controls expand on demand. Company discovery has its own email field, so editing the existing-account email cannot redirect discovery to the wrong company. This verification applies to existing members connecting after the team requires SSO.
+After company authentication, an existing member can select **Link an existing Stirling account**. Password, social sign-in and email-code options verify the original account. **Cancel linking** discards the attempt and both temporary sign-ins.
 
 | Before | After |
 | --- | --- |
-| ![Original account conversion with verification below company sign-in](enterprise-sso-ui/before-account-conversion.jpg) | ![Existing-account verification before company sign-in](enterprise-sso-ui/after-account-conversion.jpg) |
+| ![Original account conversion with verification below company sign-in](enterprise-sso-ui/before-account-conversion.jpg) | ![Existing-account verification after company authentication](enterprise-sso-ui/after-account-conversion.jpg) |
 
 ## Confirming company membership — SAML-02, SAML-03, SAML-05
 

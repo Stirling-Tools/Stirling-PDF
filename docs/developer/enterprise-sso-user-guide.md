@@ -44,9 +44,11 @@ Your Stirling account joins the mapped team as a Member while Enterprise access 
 
 You can also select **Continue with company SSO** on Stirling's login page and enter your work email if your company's domain has been registered for discovery. The company link works without email discovery.
 
-## Connect an existing team account
+## Link an existing Stirling account
 
-Choose **Connect an existing team account** on the company sign-in page. Verify the Stirling account already in this team and complete your company sign-in. You may be asked to sign in again even if another tab is already open: connecting identities needs a recent sign-in.
+Sign in with your company first. When you see your work email, choose **Link an existing Stirling account**. Verify the Stirling account you already use in this team, then select **Connect my existing account**. Stirling may ask you to verify the account even if you have another tab open.
+
+Select **Cancel linking** to discard this attempt and return to company sign-in.
 
 For email-code verification, enter your existing account email, expand **Use an email verification code**, and select **Email me a verification code**. Keep this tab open, enter the code and select **Verify code**.
 
@@ -80,7 +82,8 @@ New employees and removed members cannot join until Enterprise access is renewed
 | Message or situation | What to do |
 | --- | --- |
 | Sign in again | If your Stirling session has expired, sign in normally and return to Settings. When connecting an existing account to an active SSO team, verify that account again. |
-| Start company sign-in again | Restart in the same tab. The attempt may have expired, already been used, or been replaced by a configuration change. |
+| Sign-in keeps returning to company SSO | Select **Sign out and switch accounts** to end this browser session, then sign in with the account you want to use. If your team requires SSO, keep using company sign-in for that team. |
+| Start company sign-in again | Select **Continue with company SSO** in the same tab. The attempt may have expired, already been used, or been replaced by a configuration change. |
 | Company not found | Use the company link supplied by your team leader. Work-email discovery may not be configured. |
 | Account connection required | Prove your existing Stirling account so its data and role can be preserved. |
 | Wrong company or account | Use the intended company's link and the existing account that belongs to that team. If your provider keeps choosing the wrong identity, retry in a private browser window. |

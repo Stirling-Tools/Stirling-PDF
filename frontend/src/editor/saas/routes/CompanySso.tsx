@@ -22,6 +22,7 @@ import "@editor/auth/ui/auth.css";
 import { useTranslation } from "@editor/hooks/useTranslation";
 import { absoluteWithBasePath, withBasePath } from "@editor/constants/app";
 import { supabase } from "@editor/auth/supabase";
+import { suspendWorkbenchSession } from "@editor/services/workbenchSession";
 import { markRunLocationChosen } from "@editor/components/runLocation/runLocationChosen";
 import {
   companyAuth,
@@ -68,6 +69,7 @@ export default function CompanySso() {
     new URLSearchParams(window.location.search).get("setup") === "1",
   );
   const [busy, setBusy] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [completed, setCompleted] = useState<{
@@ -84,6 +86,12 @@ export default function CompanySso() {
         window.location.replace(withBasePath("/settings/identity"));
         return;
       }
+      const { data: appData } = await supabase.auth.getSession();
+      if (cancelled) return;
+      const appSession = appData.session?.user.is_anonymous
+        ? null
+        : appData.session;
+      setSignedIn(!!appSession);
       if (params.has("error"))
         throw new Error(
           t(
@@ -104,27 +112,25 @@ export default function CompanySso() {
         );
         if (exchangeError) throw exchangeError;
       }
-      const [{ data: companyData }, { data: originalData }, { data: appData }] =
-        await Promise.all([
+      const [{ data: companyData }, { data: originalData }] = await Promise.all(
+        [
           companyAuth.auth.getSession(),
           setup ? { data: { session: null } } : originalAuth.auth.getSession(),
-          supabase.auth.getSession(),
-        ]);
+        ],
+      );
       if (cancelled) return;
       const attempt = sessionStorage.getItem("company-sso-attempt");
       const matches =
         attempt &&
         sessionStorage.getItem("company-sso-connection") === connection;
       if (setup) {
-        const owner = appData.session;
         const saml = companyData.session;
         if (
           !code ||
           params.has("proof") ||
           !matches ||
           sessionStorage.getItem("company-sso-setup") !== attempt ||
-          !owner ||
-          owner.user.is_anonymous ||
+          !appSession ||
           !saml
         )
           throw new Error(
@@ -135,17 +141,14 @@ export default function CompanySso() {
           );
         await companySsoRequest("complete", saml.access_token, {
           attempt,
-          originalAccessToken: owner.access_token,
+          originalAccessToken: appSession.access_token,
         });
         clearCompanyAttempt();
         window.location.replace(withBasePath("/settings/identity"));
         return;
       }
       setCompany(matches ? companyData.session : null);
-      setOriginal(
-        originalData.session ??
-          (appData.session?.user.is_anonymous ? null : appData.session),
-      );
+      setOriginal(originalData.session ?? appSession);
     };
     void restore()
       .catch((e: unknown) => {
@@ -171,6 +174,25 @@ export default function CompanySso() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function cancelLinking() {
+    // The server may have bound the attempt to the original account already.
+    clearCompanyAttempt();
+    const query = connection
+      ? `?connection=${encodeURIComponent(connection)}`
+      : "";
+    window.location.replace(withBasePath(`/company-sso${query}`));
+  }
+
+  async function backToLogin() {
+    if (signedIn) {
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      suspendWorkbenchSession();
+    }
+    clearCompanyAttempt();
+    window.location.replace(withBasePath("/login"));
   }
 
   async function start() {
@@ -204,11 +226,19 @@ export default function CompanySso() {
       sessionStorage.removeItem("company-sso-attempt");
       setCompleted(result);
     } catch (e) {
-      if (
-        axios.isAxiosError<{ code?: string }>(e) &&
-        e.response?.data.code === "ACCOUNT_CONNECTION_REQUIRED"
-      )
-        setConnect(true);
+      if (axios.isAxiosError<{ code?: string }>(e)) {
+        switch (e.response?.data.code) {
+          case "ACCOUNT_CONNECTION_REQUIRED":
+            setConnect(true);
+            break;
+          case "ATTEMPT_EXPIRED":
+          case "SESSION_ALREADY_USED":
+          case "WRONG_PROVIDER":
+            sessionStorage.removeItem("company-sso-attempt");
+            setCompany(null);
+            break;
+        }
+      }
       throw e;
     }
   }
@@ -509,47 +539,42 @@ export default function CompanySso() {
                 </Button>
               </>
             )}
-            <Button
-              variant="tertiary"
-              fullWidth
-              size="md"
-              disabled={busy}
-              onClick={() => setConnect(!connect)}
-            >
-              {connect
-                ? t(
-                    "companySso.newAccount",
-                    "I do not have an existing team account",
-                  )
-                : t(
-                    "companySso.existingAccount",
-                    "Connect an existing team account",
-                  )}
-            </Button>
-            {(error || company) && (
+            {company && !connect && (
               <Button
                 variant="tertiary"
                 fullWidth
                 size="md"
                 disabled={busy}
-                onClick={() => {
-                  sessionStorage.removeItem("company-sso-attempt");
-                  setCompany(null);
-                  setError("");
-                }}
+                onClick={() => setConnect(true)}
               >
-                {t("companySso.restart", "Start company sign-in again")}
+                {t(
+                  "companySso.existingAccount",
+                  "Link an existing Stirling account",
+                )}
+              </Button>
+            )}
+            {connect && (
+              <Button
+                variant="tertiary"
+                fullWidth
+                size="md"
+                disabled={busy}
+                onClick={cancelLinking}
+              >
+                {t("companySso.cancelLinking", "Cancel linking")}
               </Button>
             )}
             <Button
-              as="a"
-              href={withBasePath("/login")}
+              disabled={busy}
+              onClick={() => void run(backToLogin)}
               variant="quiet"
               fullWidth
               size="md"
               leftSection={<Icon name="arrow-left" size={16} />}
             >
-              {t("companySso.backToLogin", "Back to sign in")}
+              {signedIn
+                ? t("companySso.switchAccount", "Sign out and switch accounts")
+                : t("companySso.backToLogin", "Back to sign in")}
             </Button>
           </>
         )}
