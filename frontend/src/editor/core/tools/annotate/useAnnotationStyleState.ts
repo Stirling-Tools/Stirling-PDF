@@ -1,5 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnnotationToolId } from "@editor/components/viewer/viewerTypes";
+import {
+  readAnnotationStyle,
+  rememberAnnotationStyle,
+  type TextAlignment,
+} from "@editor/tools/annotate/rememberedAnnotationStyle";
 
 type Size = { width: number; height: number };
 
@@ -76,30 +81,101 @@ const ARROW_LINE_WIDTH = 3;
 export const useAnnotationStyleState = (
   cssToPdfSize?: (size: Size) => Size,
 ): AnnotationStyleStateReturn => {
-  const [inkColor, setInkColor] = useState("#1f2933");
-  const [inkWidth, setInkWidth] = useState(2);
-  const [highlightColor, setHighlightColor] = useState("#ffd54f");
-  const [highlightOpacity, setHighlightOpacity] = useState(60);
-  const [freehandHighlighterWidth, setFreehandHighlighterWidth] = useState(6);
-  const [underlineColor, setUnderlineColor] = useState("#ffb300");
-  const [underlineOpacity, setUnderlineOpacity] = useState(100);
-  const [strikeoutColor, setStrikeoutColor] = useState("#e53935");
-  const [strikeoutOpacity, setStrikeoutOpacity] = useState(100);
-  const [squigglyColor, setSquigglyColor] = useState("#00acc1");
-  const [squigglyOpacity, setSquigglyOpacity] = useState(100);
-  const [textColor, setTextColor] = useState("#111111");
-  const [textSize, setTextSize] = useState(14);
-  const [textAlignment, setTextAlignment] = useState<
-    "left" | "center" | "right"
-  >("left");
-  const [textBackgroundColor, setTextBackgroundColor] = useState<string>("");
-  const [noteBackgroundColor, setNoteBackgroundColor] = useState("#ffd54f");
-  const [shapeStrokeColor, setShapeStrokeColor] = useState("#000000");
-  const [shapeFillColor, setShapeFillColor] = useState("transparent");
-  const [shapeOpacity, setShapeOpacity] = useState(100);
-  const [shapeStrokeOpacity, setShapeStrokeOpacity] = useState(100);
-  const [shapeFillOpacity, setShapeFillOpacity] = useState(100);
-  const [shapeThickness, setShapeThickness] = useState(8);
+  const [stored] = useState(readAnnotationStyle);
+  const [inkColor, setInkColor] = useState(stored.inkColor);
+  const [inkWidth, setInkWidth] = useState(stored.inkWidth);
+  const [highlightColor, setHighlightColor] = useState(stored.highlightColor);
+  const [highlightOpacity, setHighlightOpacity] = useState(
+    stored.highlightOpacity,
+  );
+  const [freehandHighlighterWidth, setFreehandHighlighterWidth] = useState(
+    stored.freehandHighlighterWidth,
+  );
+  const [underlineColor, setUnderlineColor] = useState(stored.underlineColor);
+  const [underlineOpacity, setUnderlineOpacity] = useState(
+    stored.underlineOpacity,
+  );
+  const [strikeoutColor, setStrikeoutColor] = useState(stored.strikeoutColor);
+  const [strikeoutOpacity, setStrikeoutOpacity] = useState(
+    stored.strikeoutOpacity,
+  );
+  const [squigglyColor, setSquigglyColor] = useState(stored.squigglyColor);
+  const [squigglyOpacity, setSquigglyOpacity] = useState(
+    stored.squigglyOpacity,
+  );
+  const [textColor, setTextColor] = useState(stored.textColor);
+  const [textSize, setTextSize] = useState(stored.textSize);
+  const [textAlignment, setTextAlignment] = useState<TextAlignment>(
+    stored.textAlignment,
+  );
+  const [textBackgroundColor, setTextBackgroundColor] = useState(
+    stored.textBackgroundColor,
+  );
+  const [noteBackgroundColor, setNoteBackgroundColor] = useState(
+    stored.noteBackgroundColor,
+  );
+  const [shapeStrokeColor, setShapeStrokeColor] = useState(
+    stored.shapeStrokeColor,
+  );
+  const [shapeFillColor, setShapeFillColor] = useState(stored.shapeFillColor);
+  const [shapeOpacity, setShapeOpacity] = useState(stored.shapeOpacity);
+  const [shapeStrokeOpacity, setShapeStrokeOpacity] = useState(
+    stored.shapeStrokeOpacity,
+  );
+  const [shapeFillOpacity, setShapeFillOpacity] = useState(
+    stored.shapeFillOpacity,
+  );
+  const [shapeThickness, setShapeThickness] = useState(stored.shapeThickness);
+
+  useEffect(() => {
+    rememberAnnotationStyle({
+      inkColor,
+      inkWidth,
+      highlightColor,
+      highlightOpacity,
+      freehandHighlighterWidth,
+      underlineColor,
+      underlineOpacity,
+      strikeoutColor,
+      strikeoutOpacity,
+      squigglyColor,
+      squigglyOpacity,
+      textColor,
+      textSize,
+      textAlignment,
+      textBackgroundColor,
+      noteBackgroundColor,
+      shapeStrokeColor,
+      shapeFillColor,
+      shapeOpacity,
+      shapeStrokeOpacity,
+      shapeFillOpacity,
+      shapeThickness,
+    });
+  }, [
+    inkColor,
+    inkWidth,
+    highlightColor,
+    highlightOpacity,
+    freehandHighlighterWidth,
+    underlineColor,
+    underlineOpacity,
+    strikeoutColor,
+    strikeoutOpacity,
+    squigglyColor,
+    squigglyOpacity,
+    textColor,
+    textSize,
+    textAlignment,
+    textBackgroundColor,
+    noteBackgroundColor,
+    shapeStrokeColor,
+    shapeFillColor,
+    shapeOpacity,
+    shapeStrokeOpacity,
+    shapeFillOpacity,
+    shapeThickness,
+  ]);
 
   const buildToolOptions = useCallback<BuildToolOptionsFn>(
     (toolId, extras) => {
