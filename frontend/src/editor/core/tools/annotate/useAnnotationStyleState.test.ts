@@ -78,16 +78,22 @@ describe("useAnnotationStyleState remembered style", () => {
     expect(result.current.styleState.shapeFillColor).toBe("transparent");
   });
 
-  it("drops stored widths and opacities out of range", () => {
+  it("drops stored sizes, widths and opacities out of range", () => {
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ inkWidth: -1, shapeOpacity: 140, shapeThickness: 3 }),
+      JSON.stringify({
+        inkWidth: -1,
+        shapeOpacity: 140,
+        shapeThickness: 3,
+        textSize: 72,
+      }),
     );
     const { result } = renderHook(() => useAnnotationStyleState());
     expect(result.current.styleState).toMatchObject({
       inkWidth: DEFAULT_ANNOTATION_STYLE.inkWidth,
       shapeOpacity: DEFAULT_ANNOTATION_STYLE.shapeOpacity,
       shapeThickness: 3,
+      textSize: DEFAULT_ANNOTATION_STYLE.textSize,
     });
   });
 

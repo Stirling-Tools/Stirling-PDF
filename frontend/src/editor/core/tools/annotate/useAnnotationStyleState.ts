@@ -3,6 +3,7 @@ import type { AnnotationToolId } from "@editor/components/viewer/viewerTypes";
 import {
   readAnnotationStyle,
   rememberAnnotationStyle,
+  type AnnotationStyle,
   type TextAlignment,
 } from "@editor/tools/annotate/rememberedAnnotationStyle";
 
@@ -13,31 +14,6 @@ export type BuildToolOptionsExtras = {
   stampImageData?: string;
   stampImageSize?: Size | null;
 };
-
-interface StyleState {
-  inkColor: string;
-  inkWidth: number;
-  highlightColor: string;
-  highlightOpacity: number;
-  freehandHighlighterWidth: number;
-  underlineColor: string;
-  underlineOpacity: number;
-  strikeoutColor: string;
-  strikeoutOpacity: number;
-  squigglyColor: string;
-  squigglyOpacity: number;
-  textColor: string;
-  textSize: number;
-  textAlignment: "left" | "center" | "right";
-  textBackgroundColor: string;
-  noteBackgroundColor: string;
-  shapeStrokeColor: string;
-  shapeFillColor: string;
-  shapeOpacity: number;
-  shapeStrokeOpacity: number;
-  shapeFillOpacity: number;
-  shapeThickness: number;
-}
 
 interface StyleActions {
   setInkColor: (value: string) => void;
@@ -53,7 +29,7 @@ interface StyleActions {
   setSquigglyOpacity: (value: number) => void;
   setTextColor: (value: string) => void;
   setTextSize: (value: number) => void;
-  setTextAlignment: (value: "left" | "center" | "right") => void;
+  setTextAlignment: (value: TextAlignment) => void;
   setTextBackgroundColor: (value: string) => void;
   setNoteBackgroundColor: (value: string) => void;
   setShapeStrokeColor: (value: string) => void;
@@ -70,7 +46,7 @@ export type BuildToolOptionsFn = (
 ) => Record<string, unknown>;
 
 export interface AnnotationStyleStateReturn {
-  styleState: StyleState;
+  styleState: AnnotationStyle;
   styleActions: StyleActions;
   buildToolOptions: BuildToolOptionsFn;
   getActiveColor: (target: string | null) => string;
@@ -126,56 +102,6 @@ export const useAnnotationStyleState = (
     stored.shapeFillOpacity,
   );
   const [shapeThickness, setShapeThickness] = useState(stored.shapeThickness);
-
-  useEffect(() => {
-    rememberAnnotationStyle({
-      inkColor,
-      inkWidth,
-      highlightColor,
-      highlightOpacity,
-      freehandHighlighterWidth,
-      underlineColor,
-      underlineOpacity,
-      strikeoutColor,
-      strikeoutOpacity,
-      squigglyColor,
-      squigglyOpacity,
-      textColor,
-      textSize,
-      textAlignment,
-      textBackgroundColor,
-      noteBackgroundColor,
-      shapeStrokeColor,
-      shapeFillColor,
-      shapeOpacity,
-      shapeStrokeOpacity,
-      shapeFillOpacity,
-      shapeThickness,
-    });
-  }, [
-    inkColor,
-    inkWidth,
-    highlightColor,
-    highlightOpacity,
-    freehandHighlighterWidth,
-    underlineColor,
-    underlineOpacity,
-    strikeoutColor,
-    strikeoutOpacity,
-    squigglyColor,
-    squigglyOpacity,
-    textColor,
-    textSize,
-    textAlignment,
-    textBackgroundColor,
-    noteBackgroundColor,
-    shapeStrokeColor,
-    shapeFillColor,
-    shapeOpacity,
-    shapeStrokeOpacity,
-    shapeFillOpacity,
-    shapeThickness,
-  ]);
 
   const buildToolOptions = useCallback<BuildToolOptionsFn>(
     (toolId, extras) => {
@@ -343,7 +269,7 @@ export const useAnnotationStyleState = (
     ],
   );
 
-  const styleState: StyleState = useMemo(
+  const styleState: AnnotationStyle = useMemo(
     () => ({
       inkColor,
       inkWidth,
@@ -393,6 +319,10 @@ export const useAnnotationStyleState = (
       underlineOpacity,
     ],
   );
+
+  useEffect(() => {
+    rememberAnnotationStyle(styleState);
+  }, [styleState]);
 
   const styleActions: StyleActions = {
     setInkColor,

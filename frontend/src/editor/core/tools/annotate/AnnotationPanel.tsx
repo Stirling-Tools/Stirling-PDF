@@ -33,9 +33,9 @@ import type {
 import type { ViewerContextType } from "@editor/contexts/ViewerContext";
 import type { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import type { BuildToolOptionsExtras } from "@editor/tools/annotate/useAnnotationStyleState";
+import { TEXT_SIZE_RANGE } from "@editor/tools/annotate/rememberedAnnotationStyle";
 
 import { Icon, type IconName } from "@editor/ui/Icon";
-import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 interface StyleState {
   inkColor: string;
@@ -115,13 +115,6 @@ const STROKED_SHAPE_TOOLS: AnnotationToolId[] = [
   "polygon",
 ];
 const FILLED_SHAPE_TOOLS: AnnotationToolId[] = ["square", "circle", "polygon"];
-// Comment tools draw in the plugin's fixed style, so the panel has nothing to set for them.
-const TOOLS_WITHOUT_STYLE: AnnotationToolId[] = [
-  "select",
-  "textComment",
-  "insertText",
-  "replaceText",
-];
 
 interface AnnotationPanelProps {
   activeTool: AnnotationToolId;
@@ -449,21 +442,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
   const defaultStyleControls = (
     <Box mt="sm">
       <Stack gap="sm">
-        {activeTool === "select" ? (
-          <>
-            <Group gap={4} wrap="nowrap">
-              <Text size="sm" fw={600}>
-                {t("annotation.selectAndMove", "Select and Edit")}
-              </Text>
-              <ToolInfoTooltip
-                label={t(
-                  "annotation.editSelectDescription",
-                  "Click an existing annotation to edit its color, opacity, text, or size.",
-                )}
-              />
-            </Group>
-          </>
-        ) : activeTool === "stamp" ? (
+        {activeTool === "stamp" ? (
           <>
             <Text size="sm" fw={600}>
               {t("annotation.stampSettings", "Stamp Settings")}
@@ -685,8 +664,8 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
                     {t("annotation.fontSize", "Font size")}
                   </Text>
                   <Slider
-                    min={8}
-                    max={32}
+                    min={TEXT_SIZE_RANGE.min}
+                    max={TEXT_SIZE_RANGE.max}
                     value={textSize}
                     onChange={setTextSize}
                   />
@@ -873,10 +852,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
 
   // The style of the active tool sits under that tool's own row of buttons.
   const styleControlsUnder = (tools: { id: AnnotationToolId }[]) =>
-    !TOOLS_WITHOUT_STYLE.includes(activeTool) &&
-    tools.some((tool) => tool.id === activeTool)
-      ? defaultStyleControls
-      : null;
+    tools.some((tool) => tool.id === activeTool) ? defaultStyleControls : null;
 
   const colorPickerComponent = (
     <ColorPicker
@@ -1308,8 +1284,8 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
         <Text size="sm" fw={600} mb="xs">
           {t("annotation.comments", "Comments")}
         </Text>
+        {/* No style controls: comment tools draw in the plugin's fixed style. */}
         {renderToolButtons(commentTools)}
-        {styleControlsUnder(commentTools)}
       </Box>
 
       <Box>

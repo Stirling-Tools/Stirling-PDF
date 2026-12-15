@@ -6,6 +6,7 @@ import type {
   AnnotationObject,
   AnnotationEvent,
 } from "@editor/components/viewer/viewerTypes";
+import { clampTextSize } from "@editor/tools/annotate/rememberedAnnotationStyle";
 
 interface UseAnnotationSelectionParams {
   annotationApiRef: React.RefObject<AnnotationAPI | null>;
@@ -64,6 +65,20 @@ const isTextMarkupAnnotation = (
   if (typeof type === "number" && [9, 10, 11, 12].includes(type)) return true;
 
   return false;
+};
+
+// On a FreeText annotation `fontColor` is the text and `color` the background.
+// `textColor` is only a fallback: the plugin merges style patches over the
+// registered tool defaults, so on a new annotation it still holds the default.
+const readFreeTextColors = (
+  annotation: AnnotationObject,
+): { textColor: string | undefined; background: string } => {
+  const background =
+    annotation.backgroundColor || annotation.fillColor || annotation.color;
+  return {
+    textColor: annotation.fontColor || annotation.textColor,
+    background: background && background !== "transparent" ? background : "",
+  };
 };
 
 const shouldStayOnPlacementTool = (
@@ -171,20 +186,18 @@ export function useAnnotationSelection({
           setTextAlignment(normalized);
         }
       }
-      if (type === 3) {
-        const background =
-          annObject?.backgroundColor || annObject?.fillColor || undefined;
-        const textColor = annObject?.textColor || annObject?.color;
+      if (type === 3 && annObject) {
+        const { textColor, background } = readFreeTextColors(annObject);
         if (textColor) {
           setTextColor(textColor);
         }
         if (derivedTool === "note") {
-          setNoteBackgroundColor(background || "");
+          setNoteBackgroundColor(background);
         } else {
-          setTextBackgroundColor(background || "");
-          const size = annObject?.fontSize;
+          setTextBackgroundColor(background);
+          const size = annObject.fontSize;
           if (typeof size === "number" && Number.isFinite(size) && size > 0) {
-            setTextSize(size);
+            setTextSize(clampTextSize(size));
           }
         }
       }
@@ -209,7 +222,8 @@ export function useAnnotationSelection({
             setInkColor(annObject.color);
           }
         }
-      } else if (type >= 4 && type <= 8) {
+      } else if (type >= 4 && type <= 8 && derivedTool !== "lineArrow") {
+        // Arrows are drawn at a fixed width, which is not the shape width the user picked.
         const width =
           annObject?.strokeWidth ??
           annObject?.borderWidth ??

@@ -51,6 +51,12 @@ export const DEFAULT_ANNOTATION_STYLE: AnnotationStyle = {
   shapeThickness: 8,
 };
 
+/** The font sizes the Annotate panel's slider offers, in points. */
+export const TEXT_SIZE_RANGE = { min: 8, max: 32 } as const;
+
+export const clampTextSize = (size: number): number =>
+  Math.min(TEXT_SIZE_RANGE.max, Math.max(TEXT_SIZE_RANGE.min, size));
+
 const STORAGE_KEY = "stirling.annotate.style";
 // The colour picker and the annotation plugin both use hex colours.
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -64,6 +70,10 @@ const isColorOrNone = (value: unknown) =>
 const isNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 const isSize = (value: unknown) => isNumber(value) && value > 0;
+const isTextSize = (value: unknown) =>
+  isNumber(value) &&
+  value >= TEXT_SIZE_RANGE.min &&
+  value <= TEXT_SIZE_RANGE.max;
 // A shape's border is switched off by setting its width to 0.
 const isBorderWidth = (value: unknown) => isNumber(value) && value >= 0;
 const isOpacity = (value: unknown) =>
@@ -82,7 +92,7 @@ const VALID: { [K in keyof AnnotationStyle]: (value: unknown) => boolean } = {
   squigglyColor: isColor,
   squigglyOpacity: isOpacity,
   textColor: isColor,
-  textSize: isSize,
+  textSize: isTextSize,
   textAlignment: (value) => ALIGNMENTS.includes(value),
   textBackgroundColor: isColorOrNone,
   noteBackgroundColor: isColor,
