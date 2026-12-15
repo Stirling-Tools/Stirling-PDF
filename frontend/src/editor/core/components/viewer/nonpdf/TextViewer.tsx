@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -20,7 +21,10 @@ import { useVirtualizer, type ReactVirtualizer } from "@tanstack/react-virtual";
 import { formatFileSize } from "@editor/utils/fileUtils";
 import { renderMarkdown } from "@editor/components/viewer/nonpdf/MarkdownRenderer";
 import { NonPdfSearchBar } from "@editor/components/viewer/nonpdf/NonPdfSearchBar";
-import { highlightMatches } from "@editor/components/viewer/nonpdf/viewerSearch";
+import {
+  highlightMatches,
+  revealElementInContainer,
+} from "@editor/components/viewer/nonpdf/viewerSearch";
 
 interface TextViewerProps {
   file: File;
@@ -37,8 +41,16 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
   const [query, setQuery] = useState("");
   const [activeMatch, setActiveMatch] = useState(0);
   const [scrollRequest, setScrollRequest] = useState(0);
+  const [scrollContainer, setScrollContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const [layoutVersion, setLayoutVersion] = useState(0);
   const parentRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const setParentNode = useCallback((node: HTMLDivElement | null) => {
+    parentRef.current = node;
+    setScrollContainer(node);
+  }, []);
 
   useEffect(() => {
     setContent(null);
@@ -70,6 +82,15 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
     overscan: 30,
   });
 
+  useEffect(() => {
+    if (!scrollContainer) return;
+    const observer = new ResizeObserver(() => {
+      setLayoutVersion((version) => version + 1);
+    });
+    observer.observe(scrollContainer);
+    return () => observer.disconnect();
+  }, [scrollContainer]);
+
   const deferredQuery = useDeferredValue(query);
   const matchLines = useMemo(() => {
     const needle = deferredQuery.trim().toLowerCase();
@@ -80,6 +101,7 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
     }, []);
   }, [lines, deferredQuery]);
   const scrolledMatchRef = useRef("");
+  const activeLineIndex = matchLines[activeMatch];
 
   useEffect(() => {
     setActiveMatch(0);
@@ -87,13 +109,47 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
   }, [deferredQuery, file]);
 
   useEffect(() => {
-    const lineIndex = matchLines[activeMatch];
-    if (lineIndex === undefined) return;
-    const key = `${deferredQuery}:${activeMatch}:${lineIndex}:${scrollRequest}`;
+    if (activeLineIndex === undefined) return;
+    const key = `${deferredQuery}:${activeMatch}:${activeLineIndex}:${scrollRequest}`;
     if (scrolledMatchRef.current === key) return;
     scrolledMatchRef.current = key;
-    rowVirtualizer.scrollToIndex(lineIndex, { align: "center" });
-  }, [activeMatch, deferredQuery, matchLines, rowVirtualizer, scrollRequest]);
+    rowVirtualizer.scrollToIndex(activeLineIndex, { align: "center" });
+  }, [
+    activeLineIndex,
+    activeMatch,
+    deferredQuery,
+    rowVirtualizer,
+    scrollRequest,
+  ]);
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const revealTriggerKey = `${deferredQuery}:${activeMatch}:${activeLineIndex ?? ""}:${scrollRequest}:${layoutVersion}`;
+  const lastRevealTriggerRef = useRef("");
+  const pendingRevealRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (lastRevealTriggerRef.current === revealTriggerKey) return;
+    lastRevealTriggerRef.current = revealTriggerKey;
+    pendingRevealRef.current = revealTriggerKey;
+  }, [revealTriggerKey]);
+
+  useEffect(() => {
+    if (!pendingRevealRef.current || activeLineIndex === undefined) return;
+    const container = parentRef.current;
+    if (!container) return;
+    const frame = requestAnimationFrame(() => {
+      if (!pendingRevealRef.current) return;
+      const currentContainer = parentRef.current;
+      if (!currentContainer) return;
+      const mark = currentContainer.querySelector<HTMLElement>(
+        `[data-index="${activeLineIndex}"] mark`,
+      );
+      if (!mark) return;
+      revealElementInContainer(currentContainer, mark, { vertical: true });
+      pendingRevealRef.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeLineIndex, revealTriggerKey, virtualRows]);
 
   useEffect(() => {
     if (renderedMarkdown !== null) return;
@@ -182,7 +238,7 @@ export function TextViewer({ file, isMarkdown }: TextViewerProps) {
 
       {/* Content */}
       <div
-        ref={parentRef}
+        ref={setParentNode}
         style={{
           flex: 1,
           overflow: "auto",

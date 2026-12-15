@@ -47,7 +47,13 @@ function CopyButton({ text }: { text: string }) {
 
 const components: Components = {
   a: ({ node: _node, style, ...props }) => (
-    <a {...props} style={{ color: SHEET_LINK, ...style }} />
+    <a
+      {...props}
+      style={{
+        color: "var(--md-link-color, var(--c-accent-text))",
+        ...style,
+      }}
+    />
   ),
   pre: ({ children }) => {
     const codeText = React.isValidElement(children)
@@ -87,16 +93,19 @@ const components: Components = {
   ),
   th: ({ children, style }) => (
     <th
-      style={{
-        border: `1px solid ${SHEET_BORDER}`,
-        padding: "6px 10px",
-        background: SHEET_SURFACE,
-        color: SHEET_INK,
-        textAlign: "left",
-        fontWeight: 600,
-        whiteSpace: "nowrap",
-        ...style,
-      }}
+      style={
+        {
+          border: `1px solid ${SHEET_BORDER}`,
+          padding: "6px 10px",
+          background: SHEET_SURFACE,
+          color: SHEET_INK,
+          textAlign: "left",
+          fontWeight: 600,
+          whiteSpace: "nowrap",
+          "--md-link-color": SHEET_LINK,
+          ...style,
+        } as React.CSSProperties
+      }
     >
       {children}
     </th>

@@ -30,6 +30,7 @@ import {
   findCsvMatchColumn,
   findCsvMatches,
   highlightMatches,
+  revealElementInContainer,
 } from "@editor/components/viewer/nonpdf/viewerSearch";
 
 // ─── CSV parser ───────────────────────────────────────────────────────────────
@@ -228,14 +229,13 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   });
 
   const deferredQuery = useDeferredValue(query);
-  const matchRows = useMemo(
-    () =>
-      findCsvMatches(
-        sortedRows.map((row) => row.original.cells.slice(0, headers.length)),
-        deferredQuery,
-      ),
-    [sortedRows, headers.length, deferredQuery],
-  );
+  const matchRows = useMemo(() => {
+    if (!deferredQuery.trim()) return [];
+    return findCsvMatches(
+      sortedRows.map((row) => row.original.cells.slice(0, headers.length)),
+      deferredQuery,
+    );
+  }, [sortedRows, headers.length, deferredQuery]);
   const activeRowIndex = matchRows[activeMatch];
   const activeColumnIndex = useMemo(() => {
     if (activeRowIndex === undefined) return -1;
@@ -279,32 +279,33 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   ]);
 
   const virtualRows = rowVirtualizer.getVirtualItems();
+  const revealTriggerKey = `${deferredQuery}:${activeMatch}:${activeRowIndex ?? ""}:${activeColumnIndex}:${scrollRequest}:${layoutVersion}`;
+  const lastRevealTriggerRef = useRef("");
+  const pendingRevealRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (activeRowIndex === undefined || activeColumnIndex < 0) return;
+    if (lastRevealTriggerRef.current === revealTriggerKey) return;
+    lastRevealTriggerRef.current = revealTriggerKey;
+    pendingRevealRef.current = revealTriggerKey;
+  }, [revealTriggerKey]);
+
+  useEffect(() => {
+    if (!pendingRevealRef.current) return;
+    if (activeRowIndex === undefined || activeColumnIndex < 0) {
+      pendingRevealRef.current = null;
+      return;
+    }
     const container = parentRef.current;
     if (!container) return;
     const cell = container.querySelector<HTMLElement>(
       `tr[data-row-index="${activeRowIndex}"] td[data-column-index="${activeColumnIndex}"]`,
     );
     if (!cell) return;
-    const containerRect = container.getBoundingClientRect();
-    const cellRect = cell.getBoundingClientRect();
-    const left = cellRect.left - containerRect.left;
-    const right = cellRect.right - containerRect.left;
-    if (left < 0) {
-      container.scrollLeft += left;
-    } else if (right > container.clientWidth) {
-      container.scrollLeft += right - container.clientWidth;
-    }
-  }, [
-    activeColumnIndex,
-    activeMatch,
-    activeRowIndex,
-    deferredQuery,
-    layoutVersion,
-    scrollRequest,
-    virtualRows,
-  ]);
+    revealElementInContainer(container, cell, { horizontal: true });
+    const mark = cell.querySelector<HTMLElement>("mark");
+    if (mark) revealElementInContainer(container, mark, { horizontal: true });
+    pendingRevealRef.current = null;
+  }, [activeColumnIndex, activeRowIndex, revealTriggerKey, virtualRows]);
 
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {

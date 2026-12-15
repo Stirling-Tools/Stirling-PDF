@@ -14,9 +14,13 @@ interface NormalizedText {
   charEnd: number[];
 }
 
+const MAX_HIGHLIGHT_RANGES = 100;
+
 /** Lower-cases the whole string while keeping a per-unit map back to original offsets. */
-function normalizeWithOffsets(text: string): NormalizedText {
-  const normalized = text.toLowerCase();
+function normalizeWithOffsets(
+  text: string,
+  normalized: string,
+): NormalizedText {
   const charStart: number[] = [];
   const charEnd: number[] = [];
   let originalIndex = 0;
@@ -46,12 +50,42 @@ function normalizeWithOffsets(text: string): NormalizedText {
   return { text: normalized, charStart, charEnd };
 }
 
+/** Reveals an element inside a scroll container using its own layout box. */
+export function revealElementInContainer(
+  container: HTMLElement,
+  element: HTMLElement,
+  axes: { horizontal?: boolean; vertical?: boolean } = {},
+): void {
+  const containerRect = container.getBoundingClientRect();
+  const elementRect = element.getBoundingClientRect();
+  if (axes.horizontal) {
+    const left = elementRect.left - containerRect.left;
+    const right = elementRect.right - containerRect.left;
+    if (left < 0) {
+      container.scrollLeft += left;
+    } else if (right > container.clientWidth) {
+      container.scrollLeft += right - container.clientWidth;
+    }
+  }
+  if (axes.vertical) {
+    const top = elementRect.top - containerRect.top;
+    const bottom = elementRect.bottom - containerRect.top;
+    if (top < 0) {
+      container.scrollTop += top;
+    } else if (bottom > container.clientHeight) {
+      container.scrollTop += bottom - container.clientHeight;
+    }
+  }
+}
+
 /** Wraps every case-insensitive occurrence of query so virtualized rows show why they matched. */
 export function highlightMatches(text: string, query: string): React.ReactNode {
   const needle = query.trim().toLowerCase();
   if (!needle) return text;
+  const lowered = text.toLowerCase();
+  if (!lowered.includes(needle)) return text;
 
-  const haystack = normalizeWithOffsets(text);
+  const haystack = normalizeWithOffsets(text, lowered);
   const ranges: Array<{ start: number; end: number }> = [];
   let normalizedFrom = 0;
   let at = haystack.text.indexOf(needle, normalizedFrom);
@@ -61,10 +95,12 @@ export function highlightMatches(text: string, query: string): React.ReactNode {
     const originalEnd = haystack.charEnd[at + needle.length - 1] ?? text.length;
     if (originalEnd > originalStart) {
       const last = ranges[ranges.length - 1];
-      if (last && originalStart < last.end) {
+      if (last && originalStart <= last.end) {
         last.end = Math.max(last.end, originalEnd);
-      } else {
+      } else if (ranges.length < MAX_HIGHLIGHT_RANGES) {
         ranges.push({ start: originalStart, end: originalEnd });
+      } else {
+        break;
       }
     }
     normalizedFrom = at + needle.length;

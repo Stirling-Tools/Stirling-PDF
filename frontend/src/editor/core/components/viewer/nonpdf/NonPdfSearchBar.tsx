@@ -29,6 +29,7 @@ export function NonPdfSearchBar({
   const hasQuery = query.trim().length > 0;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter") {
       event.preventDefault();
       if (event.shiftKey) onPrevious();

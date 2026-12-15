@@ -30,6 +30,12 @@ describe("viewerSearch", () => {
     expect(overlapping.querySelector("mark")?.textContent).toBe("İİİ");
   });
 
+  it("coalesces adjacent matches into one mark", () => {
+    const { container } = render(<div>{highlightMatches("aaaa", "a")}</div>);
+    expect(container.querySelectorAll("mark")).toHaveLength(1);
+    expect(container.querySelector("mark")?.textContent).toBe("aaaa");
+  });
+
   it("finds the first displayed column containing the query", () => {
     expect(findCsvMatchColumn(["alpha", "needle", "needle-2"], "NEEDLE")).toBe(
       1,
