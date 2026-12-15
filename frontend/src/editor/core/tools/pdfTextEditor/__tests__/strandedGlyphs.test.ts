@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { planPartialEdit } from "@editor/tools/pdfTextEditor/commands/partialEdit";
 import { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
