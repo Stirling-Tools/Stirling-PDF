@@ -26,6 +26,8 @@ interface SignatureState {
   signatureConfig: SignParameters | null;
   // Whether we're in signature placement mode
   isPlacementMode: boolean;
+  // Whether that mode is stamp placement, which the viewer re-arms when it remounts
+  isStampPlacementRequested: boolean;
   // Whether signatures have been applied (allows export)
   signaturesApplied: boolean;
   // Size (in PDF units) we want newly placed signatures to use
@@ -79,6 +81,7 @@ const SignatureContext = createContext<SignatureContextValue | undefined>(
 const initialState: SignatureState = {
   signatureConfig: null,
   isPlacementMode: false,
+  isStampPlacementRequested: false,
   signaturesApplied: true, // Start as true (no signatures placed yet)
   placementSize: null,
   placementPreviewSize: null,
@@ -128,33 +131,41 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
     }));
   }, []);
 
+  const setActiveMode = useCallback((enabled: boolean, stamp: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      isPlacementMode: enabled,
+      isStampPlacementRequested: stamp,
+    }));
+  }, []);
+
   const activateDrawMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.activateDrawMode();
-      setPlacementMode(true);
+      setActiveMode(true, false);
     }
-  }, [setPlacementMode]);
+  }, [setActiveMode]);
 
   const deactivateDrawMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.deactivateTools();
     }
-    setPlacementMode(false);
-  }, [setPlacementMode]);
+    setActiveMode(false, false);
+  }, [setActiveMode]);
 
   const activateSignaturePlacementMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.activateSignaturePlacementMode();
-      setPlacementMode(true);
+      setActiveMode(true, true);
     }
-  }, [setPlacementMode]);
+  }, [setActiveMode]);
 
   const activateDeleteMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.activateDeleteMode();
-      setPlacementMode(true);
+      setActiveMode(true, false);
     }
-  }, [setPlacementMode]);
+  }, [setActiveMode]);
 
   const updateDrawSettings = useCallback((color: string, size: number) => {
     if (signatureApiRef.current) {
