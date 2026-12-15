@@ -30,10 +30,12 @@ public class AiEngineStatus {
                             + " be determined")
     private Boolean authenticated;
 
-    @Schema(description = "Smart model the engine reports it is using", example = "claude-sonnet-5")
+    @Schema(
+            description = "Smart model the engine reports it is using",
+            example = "claude-sonnet-5-5")
     private String smartModel;
 
-    @Schema(description = "Fast model the engine reports it is using", example = "claude-haiku-4-5")
+    @Schema(description = "Fast model the engine reports it is using", example = "claude-haiku-5-5")
     private String fastModel;
 
     @Schema(description = "Why the probe failed, for display next to a red status")
