@@ -4,7 +4,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.math.BigInteger;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
@@ -56,6 +55,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.util.KeyDerivationLimits;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionErrors;
@@ -95,14 +95,6 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 @Transactional
 public class WorkflowSessionService {
-
-    // Limits on the key-derivation work an encrypted key may ask for; OpenSSL's defaults (scrypt
-    // N=2^14 r=8 p=1, PBKDF2 2048 iterations) sit well inside them. The iteration
-    // limit leaves room for the 1.3M OWASP recommends for PBKDF2-HMAC-SHA1.
-    private static final BigInteger MAX_SCRYPT_MEMORY = BigInteger.ONE.shiftLeft(18); // N*r: 32 MiB
-    private static final BigInteger MAX_SCRYPT_BUFFER = BigInteger.ONE.shiftLeft(15); // r*p: 4 MiB
-    private static final BigInteger MAX_SCRYPT_COST = BigInteger.ONE.shiftLeft(20); // N*r*p
-    private static final BigInteger MAX_PBE_ITERATIONS = BigInteger.valueOf(1_500_000);
 
     private final WorkflowSessionRepository workflowSessionRepository;
     private final WorkflowParticipantRepository workflowParticipantRepository;
@@ -1253,9 +1245,8 @@ public class WorkflowSessionService {
             }
             ASN1Sequence pbeParameters = ASN1Sequence.getInstance(parameters);
             return pbeParameters.size() == 2
-                    && isWithin(
-                            ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue(),
-                            MAX_PBE_ITERATIONS);
+                    && KeyDerivationLimits.allowsIterations(
+                            ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue());
         } catch (RuntimeException e) {
             // BouncyCastle's ASN.1 parsers report malformed input with several unchecked types,
             // not only IllegalArgumentException.
@@ -1269,27 +1260,17 @@ public class WorkflowSessionService {
             return false;
         }
         if (PKCSObjectIdentifiers.id_PBKDF2.equals(kdf.getAlgorithm())) {
-            return isWithin(
-                    PBKDF2Params.getInstance(parameters).getIterationCount(), MAX_PBE_ITERATIONS);
+            return KeyDerivationLimits.allowsIterations(
+                    PBKDF2Params.getInstance(parameters).getIterationCount());
         }
         if (MiscObjectIdentifiers.id_scrypt.equals(kdf.getAlgorithm())) {
             ScryptParams scrypt = ScryptParams.getInstance(parameters);
-            BigInteger cost = scrypt.getCostParameter();
-            BigInteger blockSize = scrypt.getBlockSize();
-            BigInteger parallelization = scrypt.getParallelizationParameter();
-            if (cost.signum() <= 0 || blockSize.signum() <= 0 || parallelization.signum() <= 0) {
-                return false;
-            }
-            BigInteger memoryCost = cost.multiply(blockSize);
-            return isWithin(memoryCost, MAX_SCRYPT_MEMORY)
-                    && isWithin(blockSize.multiply(parallelization), MAX_SCRYPT_BUFFER)
-                    && isWithin(memoryCost.multiply(parallelization), MAX_SCRYPT_COST);
+            return KeyDerivationLimits.allowsScrypt(
+                    scrypt.getCostParameter(),
+                    scrypt.getBlockSize(),
+                    scrypt.getParallelizationParameter());
         }
         return false;
-    }
-
-    private static boolean isWithin(BigInteger value, BigInteger max) {
-        return value.signum() > 0 && value.compareTo(max) <= 0;
     }
 
     /** Helper class to wrap byte array as MultipartFile. */
