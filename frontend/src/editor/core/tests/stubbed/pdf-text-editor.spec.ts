@@ -1153,13 +1153,21 @@ test.describe("PDF text editor - whitespace preservation", () => {
     text?: string,
   ) {
     await caretAt(page, tid, pos);
+    const revisions = () =>
+      page.evaluate(() =>
+        JSON.stringify(
+          window.__editor_store?.getState().pages.map((p) => p.revision),
+        ),
+      );
+    const before = await revisions();
     await page.evaluate(
       ({ cmd, text }) => {
         document.execCommand(cmd, false, text);
       },
       { cmd, text },
     );
-    await page.waitForTimeout(250);
+    // An edit bumps its page's revision once the model has taken it.
+    await expect.poll(revisions).not.toBe(before);
   }
 
   function dedupeCheck(mergedFromTexts: string[]): string[] {
