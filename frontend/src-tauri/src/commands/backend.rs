@@ -367,6 +367,15 @@ fn run_stirling_pdf_jar(
 
     let mut java_options = vec![
         "-Xmx2g",
+        "-XX:+UseG1GC",
+        "-XX:G1HeapRegionSize=4m",
+        "-XX:MaxGCPauseMillis=200",
+        "-XX:+ExplicitGCInvokesConcurrent",
+        "-XX:+UseStringDeduplication",
+        "-XX:+UseCompactObjectHeaders",
+        "-XX:ReservedCodeCacheSize=96m",
+        "-XX:CICompilerCount=2",
+        "-Djava.awt.headless=true",
         "-DBROWSER_OPEN=false",
         "-DSTIRLING_PDF_TAURI_MODE=true",
         &log_path_option,
