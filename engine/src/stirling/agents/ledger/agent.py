@@ -20,8 +20,6 @@ by Java, which owns the PDF from start to finish.
 from __future__ import annotations
 
 import asyncio
-import csv
-import io
 import logging
 import re
 from collections.abc import Coroutine
@@ -111,14 +109,19 @@ class StatementCheck(BaseModel):
 _FIGURE = re.compile(r"(?>\d[\d,]*(?:\.\d+)?)(?!%)")
 
 
-def restates_a_table_cell(check: StatementCheck, tables: list[str]) -> bool:
-    """Whether the claim's stated figure is a cell of one of the page's tables.
+def repeats_a_tally(check: StatementCheck, tallies: list[Discrepancy]) -> bool:
+    """Whether one of the page's ``tallies`` already reports this failed statement's calculation.
 
-    The formula evaluator checks table cells exactly, so a failed statement about one would
-    report the same wrong total a second time. Figures are compared as printed, not parsed.
+    Both the stated and the expected figure must match: the same number can appear in a table
+    the statement is not about, and dropping the statement then would hide a real error.
     """
-    cells = {cell.strip() for table in tables for row in csv.reader(io.StringIO(table)) for cell in row}
-    return any(figure in cells for figure in _FIGURE.findall(check.actual_claim))
+    stated, expected = _figures(check.actual_claim), _figures(check.expected_result)
+    return any(abs(Decimal(t.stated)) in stated and abs(Decimal(t.expected)) in expected for t in tallies)
+
+
+def _figures(text: str) -> set[Decimal]:
+    """Every number in ``text`` except percentages, unsigned: a minus may be printed as brackets or as a word."""
+    return {Decimal(figure.replace(",", "")) for figure in _FIGURE.findall(text)}
 
 
 class StatementsResult(BaseModel):
@@ -354,8 +357,9 @@ class MathAuditorAgent:
                 continue
             assert isinstance(result, StatementsResult)
             stmts = result
+            tallies = [d for d in all_discrepancies if d.page == folio.page and d.kind == DiscrepancyKind.TALLY]
             for sc in stmts.statements:
-                if not sc.is_valid and not restates_a_table_cell(sc, folio.tables or []):
+                if not sc.is_valid and not repeats_a_tally(sc, tallies):
                     all_discrepancies.append(
                         Discrepancy(
                             page=folio.page,
