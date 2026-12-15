@@ -534,20 +534,34 @@ jobs:
             gpg --batch --yes --delete-keys "$RELEASE_GPG_FINGERPRINT" || true
           fi
 
+      - name: Notarize and staple DMG (macOS only)
+        if: env.SIGN_BUNDLE == 'true' && matrix.platform == 'macos-15'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          cd ./frontend/src-tauri/target
+          DMG_FILE=$(find . -name "*.dmg" | head -1)
+          if [ -z "$DMG_FILE" ]; then echo "No DMG found to notarize"; exit 1; fi
+          # Tauri's bundler notarizes the .app but never the DMG, so the shipped
+          # DMG carries no ticket and Gatekeeper has to re-check it online.
+          xcrun notarytool submit "$DMG_FILE" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple "$DMG_FILE"
+
       - name: Verify notarization (macOS only)
         if: env.SIGN_BUNDLE == 'true' && matrix.platform == 'macos-15'
         run: |
+          set -euo pipefail
           echo "🔍 Verifying notarization status..."
           cd ./frontend/src-tauri/target
           DMG_FILE=$(find . -name "*.dmg" | head -1)
-          if [ -n "$DMG_FILE" ]; then
-            echo "Found DMG: $DMG_FILE"
-            echo "Checking notarization ticket..."
-            spctl -a -vvv -t install "$DMG_FILE" || echo "⚠️ Notarization check failed or not yet complete"
-            stapler validate "$DMG_FILE" || echo "⚠️ No notarization ticket attached"
-          else
-            echo "⚠️ No DMG file found to verify"
-          fi
+          if [ -z "$DMG_FILE" ]; then echo "No DMG file found to verify"; exit 1; fi
+          echo "Found DMG: $DMG_FILE"
+          echo "Checking notarization ticket..."
+          spctl -a -vvv -t install "$DMG_FILE"
+          stapler validate "$DMG_FILE"
 
       - name: Rename artifacts
         shell: bash
