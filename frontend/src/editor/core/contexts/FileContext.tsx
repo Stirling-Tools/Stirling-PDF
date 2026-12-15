@@ -159,9 +159,14 @@ function FileContextInner({
   // stays up through retries until another file becomes active.
   const [promptShownFor, setPromptShownFor] = useState<FileId | null>(null);
   // Protected files PDFium cannot parse with any password; only Repair with the password opens them.
-  const [damagedProtected, setDamagedProtected] = useState<ReadonlySet<FileId>>(
-    () => new Set(),
-  );
+  // Each maps to the File inspected: a disk reload can put new bytes under the same id.
+  const [damagedProtected, setDamagedProtected] = useState<
+    ReadonlyMap<FileId, File>
+  >(() => new Map());
+  const isDamagedProtected = (fileId: FileId) => {
+    const file = filesRef.current.get(fileId);
+    return !!file && damagedProtected.get(fileId) === file;
+  };
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [openingPasswordToRemove, setOpeningPasswordToRemove] = useState<
     string | null
@@ -809,7 +814,7 @@ function FileContextInner({
   ): stub is StirlingFileStub =>
     !getPdfAccess(fileId) &&
     !ownerRequests.current.has(fileId) &&
-    !damagedProtected.has(fileId) &&
+    !isDamagedProtected(fileId) &&
     !!stub &&
     stub.processedFile?.requiresOpeningPassword !== true;
 
@@ -820,6 +825,7 @@ function FileContextInner({
       if (!needsOpeningCheck(fileId, stub)) return;
       protectionOperation.current = controller;
       setOpeningInspection({ fileId });
+      const inspected = filesRef.current.get(fileId);
       // Only the file being opened is parsed; library admission never allocates a PDF heap.
       void runSessionUnlock(fileId, "", controller.signal)
         .then(() => {
@@ -848,7 +854,10 @@ function FileContextInner({
                 .catch(() => {});
             setOpeningInspection(null);
           } else if (isDamagedPdfError(error)) {
-            setDamagedProtected((ids) => new Set(ids).add(fileId));
+            if (inspected)
+              setDamagedProtected((marks) =>
+                new Map(marks).set(fileId, inspected),
+              );
             setOpeningInspection(null);
           } else {
             setPromptShownFor(fileId);
@@ -1112,8 +1121,8 @@ function FileContextInner({
         signal,
       );
       await admitProtectionCopy(fileId, file, copy, copyAccess, "repair");
-      setDamagedProtected((ids) => {
-        const next = new Set(ids);
+      setDamagedProtected((marks) => {
+        const next = new Map(marks);
         next.delete(fileId);
         return next;
       });
@@ -1524,7 +1533,7 @@ function FileContextInner({
     (openingInspection?.fileId === activeEncryptedFileId ||
       needsOpeningCheck(activeEncryptedFileId, activeEncryptedStub));
   const activeIsDamaged =
-    !!activeEncryptedFileId && damagedProtected.has(activeEncryptedFileId);
+    !!activeEncryptedFileId && isDamagedProtected(activeEncryptedFileId);
   const isUnlockModalOpen = Boolean(
     activeEncryptedFileId && activeEncryptedStub && !checkingWithoutPrompt,
   );
