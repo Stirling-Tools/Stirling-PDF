@@ -210,7 +210,7 @@ test.describe("an external edit never silently costs the user work", () => {
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
-      const record = await new Promise<{ size?: number } | undefined>(
+      const row = await new Promise<{ data: Blob | ArrayBuffer } | undefined>(
         (resolve, reject) => {
           const req = db
             .transaction(["files"], "readonly")
@@ -221,7 +221,8 @@ test.describe("an external edit never silently costs the user work", () => {
         },
       );
       db.close();
-      return record?.size ?? null;
+      if (!row) return null;
+      return row.data instanceof Blob ? row.data.size : row.data.byteLength;
     });
     // The data loss this pins: reconciliation reloaded the path and wrote
     // today's bytes over the only copy that version had.

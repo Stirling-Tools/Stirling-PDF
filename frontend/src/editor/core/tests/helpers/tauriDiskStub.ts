@@ -259,16 +259,22 @@ export async function seedFiles(page: Page, files: SeedFile[]) {
           reject(req.error ?? new Error("indexedDB.open failed"));
       });
     let db: IDBDatabase = await open();
-    for (let i = 0; i < 100 && !db.objectStoreNames.contains("files"); i++) {
+    for (
+      let i = 0;
+      i < 100 && !db.objectStoreNames.contains("file_metadata");
+      i++
+    ) {
       db.close();
       await new Promise((r) => setTimeout(r, 100));
       db = await open();
     }
-    if (!db.objectStoreNames.contains("files")) {
-      throw new Error("the app never created the files store");
+    if (!db.objectStoreNames.contains("file_metadata")) {
+      throw new Error("the app never created the file stores");
     }
-    const tx = db.transaction(["files"], "readwrite");
-    const store = tx.objectStore("files");
+    const tx = db.transaction(["files", "file_metadata"], "readwrite");
+    const contents = tx.objectStore("files");
+    const store = tx.objectStore("file_metadata");
+    contents.clear();
     store.clear();
     for (const f of seed) {
       const bytes = new Uint8Array(f.bytes);
@@ -276,6 +282,7 @@ export async function seedFiles(page: Page, files: SeedFile[]) {
         size: bytes.length,
         modifiedMs: (window as any).__disk[f.path]?.modifiedMs ?? 0,
       };
+      contents.put({ id: f.id, data: bytes.buffer });
       store.put({
         id: f.id,
         fileId: f.id,
@@ -284,7 +291,6 @@ export async function seedFiles(page: Page, files: SeedFile[]) {
         size: bytes.length,
         lastModified: baseline.modifiedMs,
         createdAt: Date.now(),
-        data: bytes.buffer,
         quickKey: `${f.name}|${bytes.length}|${baseline.modifiedMs}`,
         isLeaf: f.isLeaf ?? true,
         versionNumber: f.versionNumber ?? 1,
