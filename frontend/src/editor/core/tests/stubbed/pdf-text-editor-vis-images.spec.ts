@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Image-object regressions checked against the PIXELS PDFium paints, not just
 // the model matrix or the HTML overlay. Every test here samples the page
 // <canvas> so a change that updates the model while leaving the rendered

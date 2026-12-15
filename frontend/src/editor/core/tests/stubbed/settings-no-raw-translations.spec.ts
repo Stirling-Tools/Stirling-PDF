@@ -1,5 +1,7 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
+test.use({ autoGoto: false });
+
 test.use({ stubOptions: { enableLogin: true, isAdmin: true }, seedJwt: true });
 
 /**

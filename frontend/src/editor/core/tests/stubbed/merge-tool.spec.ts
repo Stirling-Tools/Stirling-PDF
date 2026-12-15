@@ -1,5 +1,7 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
+test.use({ autoGoto: false });
+
 test.describe("5. Merge Tool", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/merge");

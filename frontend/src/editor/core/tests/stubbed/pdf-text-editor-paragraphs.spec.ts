@@ -5,6 +5,8 @@ import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 import { selectWrapWidthMode } from "@editor/tests/stubbed/widthModeHelpers";
 
+test.use({ autoGoto: false });
+
 const SAMPLE = path.join(
   import.meta.dirname,
   "../../../../../public/samples/Sample.pdf",

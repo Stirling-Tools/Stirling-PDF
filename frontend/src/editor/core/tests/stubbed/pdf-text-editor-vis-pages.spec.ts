@@ -6,6 +6,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 /**
  * Visual validation of the PDF text editor's multi-page rendering.
  *

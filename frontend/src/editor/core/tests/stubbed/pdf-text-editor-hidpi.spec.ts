@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // The page bitmap must render at devicePixelRatio x the zoom scale, or every
 // HiDPI display shows a browser-upscaled blur ("it looks low res"). The CSS
 // layout size must NOT follow the ratio - overlays, clicks and geometry are

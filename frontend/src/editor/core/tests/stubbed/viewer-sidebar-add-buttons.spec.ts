@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { toggleViewerPanel } from "@editor/tests/helpers/ui-helpers";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 /**
  * Verifies the new "Add attachment" and "Add bookmark" buttons on the
  * viewer's attachment + bookmark sidebars.

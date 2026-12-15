@@ -14,6 +14,8 @@ import {
   reopenSavedBytes,
 } from "@editor/tests/stubbed/saveHelpers";
 
+test.use({ autoGoto: false });
+
 const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",

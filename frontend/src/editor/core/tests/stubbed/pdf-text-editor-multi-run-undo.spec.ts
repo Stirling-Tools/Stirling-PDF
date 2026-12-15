@@ -5,6 +5,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Every toolbar action walks the selection and dispatches one command PER RUN.
 // `deleteSelection` already knew that was wrong and wraps its commands in a
 // CompositeCommand ("a 30-object delete must be a single undo step, not 30");

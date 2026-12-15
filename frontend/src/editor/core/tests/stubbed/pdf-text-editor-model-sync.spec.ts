@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // `PdfiumTextReader.populate` mints fresh runs with fresh ids, so re-reading a
 // page after a commit would invalidate every id the selection, the undo stack
 // and React's keys hold. `PdfiumModelSync.resyncPage` re-reads and folds the

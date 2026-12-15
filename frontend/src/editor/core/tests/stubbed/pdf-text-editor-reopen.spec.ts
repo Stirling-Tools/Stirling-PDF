@@ -6,6 +6,8 @@ import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore"
 import { waitForEditorReady } from "@editor/tests/stubbed/editorReady";
 import { reopenSavedBytes } from "@editor/tests/stubbed/saveHelpers";
 
+test.use({ autoGoto: false });
+
 const SAMPLE = path.join(import.meta.dirname, "../test-fixtures/sample.pdf");
 const REOPENS = 25;
 const HEAP_GROWTH_LIMIT = 32 * 1024 * 1024; // 32 MB

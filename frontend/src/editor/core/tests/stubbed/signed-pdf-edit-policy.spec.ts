@@ -3,6 +3,8 @@ import path from "node:path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 const SIGNED = path.join(
   import.meta.dirname,
   "../test-fixtures/signed-sample.pdf",

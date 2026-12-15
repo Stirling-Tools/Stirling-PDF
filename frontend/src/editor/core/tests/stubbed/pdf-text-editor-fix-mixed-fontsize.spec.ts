@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // The font-size box went disabled the moment a selection held two different
 // sizes, so the one control that could make a mixed selection uniform was the
 // one control you could not reach. The family picker has always handled the
