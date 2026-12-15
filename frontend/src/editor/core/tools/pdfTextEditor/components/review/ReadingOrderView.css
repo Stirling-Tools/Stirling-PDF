@@ -185,14 +185,6 @@
   cursor: default;
 }
 
-.reading-order__type {
-  flex-shrink: 0;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--c-text-subtle);
-}
-
 .reading-order__text {
   flex: 1;
   min-width: 0;

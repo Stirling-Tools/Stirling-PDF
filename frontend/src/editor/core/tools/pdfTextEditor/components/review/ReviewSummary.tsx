@@ -89,7 +89,6 @@ export function ReviewSummary({
             onClick={onOpenReadingOrder}
             data-testid="pdf-editor-reading-order-open"
           >
-            <Icon name="list-ordered" size={16} />
             <span className="review-summary__label">
               {t("pdfTextEditor.review.readingOrder.title", "Reading order")}
             </span>

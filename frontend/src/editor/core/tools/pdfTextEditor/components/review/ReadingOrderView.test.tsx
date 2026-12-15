@@ -64,9 +64,9 @@ describe("ReadingOrderView", () => {
     renderView();
     expect(pages()).toHaveLength(2);
     expect(rows().map((r) => r.textContent)).toEqual([
-      "1PFirst",
-      "2PSecond",
-      "3PThird",
+      "1First",
+      "2Second",
+      "3Third",
     ]);
     expect(
       within(pages()[1]).queryByTestId("pdf-editor-reading-order-row"),

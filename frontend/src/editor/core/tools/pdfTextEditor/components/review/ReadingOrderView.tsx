@@ -318,7 +318,6 @@ function Row({
         onClick={onSelect}
         aria-current={selected || undefined}
       >
-        <span className="reading-order__type">{label}</span>
         <span className={`reading-order__text ${privateContentClassName}`}>
           {row.text || placeholder(t, row)}
         </span>
