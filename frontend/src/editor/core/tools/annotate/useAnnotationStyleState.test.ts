@@ -1,20 +1,18 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAnnotationStyleState } from "@editor/tools/annotate/useAnnotationStyleState";
-import { DEFAULT_TEXT_ANNOTATION_STYLE } from "@editor/tools/annotate/textAnnotationStyleStorage";
+import { DEFAULT_ANNOTATION_STYLE } from "@editor/tools/annotate/rememberedAnnotationStyle";
 
-const STORAGE_KEY = "stirling.annotate.textStyle";
+const STORAGE_KEY = "stirling.annotate.style";
 
-describe("useAnnotationStyleState text style", () => {
+describe("useAnnotationStyleState remembered style", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
   it("starts from the defaults when nothing is stored", () => {
     const { result } = renderHook(() => useAnnotationStyleState());
-    expect(result.current.styleState).toMatchObject(
-      DEFAULT_TEXT_ANNOTATION_STYLE,
-    );
+    expect(result.current.styleState).toMatchObject(DEFAULT_ANNOTATION_STYLE);
   });
 
   it("gives the next session the text style last used", () => {
@@ -42,6 +40,57 @@ describe("useAnnotationStyleState text style", () => {
     });
   });
 
+  it("gives the next session the pen, shape and highlight styles last used", () => {
+    const first = renderHook(() => useAnnotationStyleState());
+    act(() => {
+      const actions = first.result.current.styleActions;
+      actions.setInkColor("#e53935");
+      actions.setInkWidth(5);
+      actions.setShapeStrokeColor("#1e88e5");
+      actions.setShapeFillColor("#ffd54f");
+      actions.setShapeThickness(0);
+      actions.setHighlightColor("#00acc1");
+      actions.setHighlightOpacity(40);
+    });
+    first.unmount();
+
+    const { result } = renderHook(() => useAnnotationStyleState());
+    expect(result.current.styleState).toMatchObject({
+      inkColor: "#e53935",
+      inkWidth: 5,
+      shapeStrokeColor: "#1e88e5",
+      shapeFillColor: "#ffd54f",
+      shapeThickness: 0,
+      highlightColor: "#00acc1",
+      highlightOpacity: 40,
+    });
+  });
+
+  it("keeps a shape with no fill unfilled after a reload", () => {
+    const first = renderHook(() => useAnnotationStyleState());
+    act(() => {
+      first.result.current.styleActions.setShapeFillColor("#ffd54f");
+      first.result.current.styleActions.setShapeFillColor("transparent");
+    });
+    first.unmount();
+
+    const { result } = renderHook(() => useAnnotationStyleState());
+    expect(result.current.styleState.shapeFillColor).toBe("transparent");
+  });
+
+  it("drops stored widths and opacities out of range", () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ inkWidth: -1, shapeOpacity: 140, shapeThickness: 3 }),
+    );
+    const { result } = renderHook(() => useAnnotationStyleState());
+    expect(result.current.styleState).toMatchObject({
+      inkWidth: DEFAULT_ANNOTATION_STYLE.inkWidth,
+      shapeOpacity: DEFAULT_ANNOTATION_STYLE.shapeOpacity,
+      shapeThickness: 3,
+    });
+  });
+
   it("keeps the valid fields of a partly malformed entry", () => {
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -53,7 +102,7 @@ describe("useAnnotationStyleState text style", () => {
     );
     const { result } = renderHook(() => useAnnotationStyleState());
     expect(result.current.styleState).toMatchObject({
-      ...DEFAULT_TEXT_ANNOTATION_STYLE,
+      ...DEFAULT_ANNOTATION_STYLE,
       textColor: "#e53935",
     });
   });
@@ -69,7 +118,7 @@ describe("useAnnotationStyleState text style", () => {
     );
     const { result } = renderHook(() => useAnnotationStyleState());
     expect(result.current.styleState).toMatchObject({
-      ...DEFAULT_TEXT_ANNOTATION_STYLE,
+      ...DEFAULT_ANNOTATION_STYLE,
       textSize: 20,
     });
   });
@@ -77,8 +126,6 @@ describe("useAnnotationStyleState text style", () => {
   it("ignores an entry that is not JSON", () => {
     window.localStorage.setItem(STORAGE_KEY, "{not json");
     const { result } = renderHook(() => useAnnotationStyleState());
-    expect(result.current.styleState).toMatchObject(
-      DEFAULT_TEXT_ANNOTATION_STYLE,
-    );
+    expect(result.current.styleState).toMatchObject(DEFAULT_ANNOTATION_STYLE);
   });
 });
