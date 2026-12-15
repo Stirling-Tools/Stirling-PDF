@@ -39,6 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.ApplicationProperties.Storage;
 import stirling.software.common.model.ApplicationProperties.Storage.Signing;
+import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.StoredFile;
@@ -46,6 +47,7 @@ import stirling.software.proprietary.storage.provider.StorageProvider;
 import stirling.software.proprietary.workflow.dto.ParticipantRequest;
 import stirling.software.proprietary.workflow.dto.SignRequestDetailDTO;
 import stirling.software.proprietary.workflow.dto.SignRequestSummaryDTO;
+import stirling.software.proprietary.workflow.dto.WetSignatureMetadata;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
@@ -77,6 +79,7 @@ class WorkflowSessionServiceMoreTest {
     @Mock private ApplicationProperties applicationProperties;
     @Mock private MetadataEncryptionService metadataEncryptionService;
     @Mock private CertificateSubmissionValidator certificateSubmissionValidator;
+    @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks private WorkflowSessionService service;
@@ -354,6 +357,30 @@ class WorkflowSessionServiceMoreTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .extracting(e -> ((ResponseStatusException) e).getStatusCode())
                     .isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Test
+        void participantMetadata_keepsOnlyRequesterSettings() {
+            User owner = user("alice", 1L);
+            WorkflowSession s = session("s1", owner);
+            s.setStatus(WorkflowStatus.IN_PROGRESS);
+            when(workflowSessionRepository.findBySessionIdForUpdate("s1"))
+                    .thenReturn(Optional.of(s));
+            when(workflowParticipantRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+            Map<String, Object> supplied = new HashMap<>();
+            supplied.put("showSignature", true);
+            supplied.put("wetSignatures", List.of(Map.of("page", 0)));
+            supplied.put("certificateSubmission", Map.of("certType", "SERVER"));
+            when(objectMapper.readValue("{}", Map.class)).thenReturn(supplied);
+
+            ParticipantRequest pr = new ParticipantRequest();
+            pr.setEmail("p@example.com");
+            pr.setParticipantMetadata("{}");
+
+            service.addParticipants("s1", List.of(pr), owner);
+
+            assertThat(s.getParticipants().get(0).getParticipantMetadata())
+                    .containsOnlyKeys("showSignature");
         }
     }
 
@@ -944,27 +971,40 @@ class WorkflowSessionServiceMoreTest {
         }
 
         @Test
-        void addParticipants_keepsOnlyRequesterSettings() {
-            User owner = user("alice", 1L);
-            WorkflowSession s = session("s1", owner);
-            s.setStatus(WorkflowStatus.IN_PROGRESS);
-            when(workflowSessionRepository.findBySessionIdForUpdate("s1"))
-                    .thenReturn(Optional.of(s));
-            when(workflowParticipantRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-            Map<String, Object> supplied = new HashMap<>();
-            supplied.put("showSignature", true);
-            supplied.put("wetSignatures", List.of(Map.of("page", 0)));
-            supplied.put("certificateSubmission", Map.of("certType", "SERVER"));
-            when(objectMapper.readValue("{}", Map.class)).thenReturn(supplied);
+        void participantDocument_changedContent_isConflict() throws Exception {
+            byte[] recorded = "%PDF-a".getBytes(StandardCharsets.US_ASCII);
+            byte[] stored = "%PDF-b".getBytes(StandardCharsets.US_ASCII);
+            WorkflowSession s = sessionWithOriginal(stored, sha256(recorded));
+            WorkflowParticipant p = participant(null, ParticipantStatus.PENDING);
+            p.setShareToken("tok");
+            s.addParticipant(p);
+            when(workflowParticipantRepository.findByShareToken("tok")).thenReturn(Optional.of(p));
 
-            ParticipantRequest pr = new ParticipantRequest();
-            pr.setEmail("p@example.com");
-            pr.setParticipantMetadata("{}");
+            assertThatThrownBy(() -> service.getParticipantDocument("tok"))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .satisfies(
+                            e ->
+                                    assertThat(((ResponseStatusException) e).getStatusCode())
+                                            .isEqualTo(HttpStatus.CONFLICT));
+        }
 
-            service.addParticipants("s1", List.of(pr), owner);
+        @Test
+        void wetSignatureValidation_changedContent_isConflict() throws Exception {
+            byte[] recorded = "%PDF-a".getBytes(StandardCharsets.US_ASCII);
+            byte[] stored = "%PDF-b".getBytes(StandardCharsets.US_ASCII);
+            WorkflowSession s = sessionWithOriginal(stored, sha256(recorded));
+            String onePixelPng =
+                    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1X8AAAAASUVORK5CYII=";
+            List<WetSignatureMetadata> marks =
+                    List.of(new WetSignatureMetadata("canvas", onePixelPng, 0, 0.1, 0.1, 0.3, 0.2));
 
-            assertThat(s.getParticipants().get(0).getParticipantMetadata())
-                    .containsOnlyKeys("showSignature");
+            assertThatThrownBy(() -> service.validateWetSignatures(s, marks))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .satisfies(
+                            e ->
+                                    assertThat(((ResponseStatusException) e).getStatusCode())
+                                            .isEqualTo(HttpStatus.CONFLICT));
+            verifyNoInteractions(pdfDocumentFactory);
         }
     }
 }

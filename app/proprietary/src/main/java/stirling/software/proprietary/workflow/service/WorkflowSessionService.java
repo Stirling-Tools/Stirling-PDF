@@ -741,28 +741,41 @@ public class WorkflowSessionService {
         return readOriginal(session);
     }
 
+    /**
+     * Reads the session's original document, throwing 409 if it no longer matches the digest
+     * recorded when the session was created. A session with no recorded digest predates digest
+     * recording and is served unchecked; its document is covered by {@code
+     * FileStorageService#replaceFile} refusing to replace signing documents.
+     */
     private byte[] readOriginal(WorkflowSession session) throws IOException {
         byte[] content = readBlob(session.getOriginalFile().getStorageKey());
         Map<String, Object> metadata = session.getWorkflowMetadata();
         Object expected = metadata != null ? metadata.get(ORIGINAL_DIGEST_KEY) : null;
-        if (expected != null && !expected.equals(sha256Hex(new ByteArrayInputStream(content)))) {
+        if (expected != null && !expected.equals(sha256Hex(content))) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "The signing document does not match this session");
         }
         return content;
     }
 
+    private static String sha256Hex(byte[] content) {
+        return HexFormat.of().formatHex(sha256().digest(content));
+    }
+
     private static String sha256Hex(InputStream content) throws IOException {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        MessageDigest digest = sha256();
         try (DigestInputStream in = new DigestInputStream(content, digest)) {
             in.transferTo(OutputStream.nullOutputStream());
         }
         return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Deletes a workflow session and associated files. */
@@ -987,13 +1000,14 @@ public class WorkflowSessionService {
 
         // Build metadata JSON containing certificate submission and wet signature data
         // Merge with existing metadata if present (preserves owner-configured appearance
-        // settings)
+        // settings); signer-only keys come from this submission alone.
         Map<String, Object> metadata = new HashMap<>();
 
         // Get existing metadata if present
         Map<String, Object> existingMetadata = participant.getParticipantMetadata();
         if (existingMetadata != null && !existingMetadata.isEmpty()) {
             metadata = new HashMap<>(existingMetadata);
+            metadata.keySet().removeAll(SIGNER_ONLY_METADATA_KEYS);
         }
 
         // 1. Validate certificate before storing — throws 400 if invalid, expired, or wrong

@@ -534,10 +534,6 @@ class FileStorageServiceTest {
         verify(storedFileRepository, never()).sumStorageBytesTotal();
     }
 
-    // -------------------------------------------------------------------------
-    // deleteFile — workflow guard
-    // -------------------------------------------------------------------------
-
     @Test
     void replaceFile_signingDocument_isRejected() throws IOException {
         User owner = user(1L);
@@ -570,6 +566,10 @@ class FileStorageServiceTest {
 
         verify(storageProvider, never()).store(any(), any());
     }
+
+    // -------------------------------------------------------------------------
+    // deleteFile — workflow guard
+    // -------------------------------------------------------------------------
 
     @Test
     void deleteFile_fileInActiveWorkflow_throwsBadRequest() {

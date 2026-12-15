@@ -255,6 +255,30 @@ class WorkflowSessionServiceTest {
     }
 
     @Test
+    void signDocument_certificateOnly_keepsOwnerSettingsAndDropsEarlierSignerKeys() {
+        User user = user("dana");
+        WorkflowParticipant participant = pendingParticipant(user);
+        Map<String, Object> existing = new HashMap<>();
+        existing.put("showSignature", true);
+        existing.put("wetSignatures", List.of(Map.of("page", 0)));
+        participant.setParticipantMetadata(existing);
+        sessionWithParticipant("s8", participant);
+
+        when(metadataEncryptionService.encrypt(any())).thenReturn("enc:pw");
+        when(workflowParticipantRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        SignDocumentRequest req = new SignDocumentRequest();
+        req.setCertType("SERVER");
+
+        service.signDocument("s8", user, req);
+
+        assertThat(participant.getParticipantMetadata())
+                .containsEntry("showSignature", true)
+                .containsKey("certificateSubmission")
+                .doesNotContainKey("wetSignatures");
+    }
+
+    @Test
     void signDocument_encryptsUploadedKeystoreBytesAtRest() throws Exception {
         // Use a REAL encryption service (not a mock) so we verify the persisted keystore is
         // genuinely AES-256-GCM encrypted, not merely base64-encoded.
