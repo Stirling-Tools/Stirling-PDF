@@ -873,7 +873,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
       changeFontFamily: (family: string) =>
-        void warnAboutFontChange(() => sel.changeFontFamily(family)),
+        warnAboutFontChange(() => sel.changeFontFamily(family)),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),

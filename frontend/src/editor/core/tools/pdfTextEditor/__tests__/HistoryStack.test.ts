@@ -223,4 +223,31 @@ describe("HistoryStack coalescing", () => {
     h.execute(keyed("run:1"), fakeDoc);
     expect(h.size().undo).toBe(2);
   });
+
+  it("joinStepsSince folds a step and everything after it into one undo", () => {
+    const h = new HistoryStack();
+    const before = makeCmd("before");
+    const insert = makeCmd("insert");
+    const font = makeCmd("font");
+    h.execute(before.cmd, fakeDoc);
+    h.execute(insert.cmd, fakeDoc);
+    h.execute(font.cmd, fakeDoc);
+    h.joinStepsSince(insert.cmd);
+    expect(h.size().undo).toBe(2);
+    h.undo(fakeDoc);
+    expect(font.revert).toHaveBeenCalledOnce();
+    expect(insert.revert).toHaveBeenCalledOnce();
+    expect(before.revert).not.toHaveBeenCalled();
+  });
+
+  it("joinStepsSince leaves the stack alone once the step was undone", () => {
+    const h = new HistoryStack();
+    const before = makeCmd("before");
+    const insert = makeCmd("insert");
+    h.execute(before.cmd, fakeDoc);
+    h.execute(insert.cmd, fakeDoc);
+    h.undo(fakeDoc);
+    h.joinStepsSince(insert.cmd);
+    expect(h.size()).toEqual({ undo: 1, redo: 1 });
+  });
 });

@@ -101,6 +101,23 @@ export class HistoryStack {
     this.redoStack.length = 0;
   }
 
+  /**
+   * Fold the undo step holding `cmd` and every step recorded after it into one,
+   * so a single undo takes them all back. A no-op once `cmd` has been undone or
+   * has fallen off the stack.
+   */
+  joinStepsSince(cmd: Command): void {
+    const start = this.undoStack.findIndex(
+      (step) =>
+        step === cmd ||
+        (step instanceof CompositeCommand && step.includes(cmd)),
+    );
+    if (start < 0 || start === this.undoStack.length - 1) return;
+    const steps = this.undoStack.splice(start);
+    this.undoStack.push(new CompositeCommand(steps));
+    this.lastCoalesceKey = null;
+  }
+
   /** Push a command the caller already applied, as its own undo step. */
   record(cmd: Command): void {
     this.undoStack.push(cmd);

@@ -15,8 +15,8 @@ export interface EditorSession {
   mergeSelection: () => void;
   /** Splits the one selected paragraph back into a run per line. */
   ungroupSelection: () => void;
-  /** Redraws the selected text in `family`, embedding it first when it is not a standard font; a refused change leaves the text as it was. */
-  changeFontFamily: (family: string) => void;
+  /** Redraws the selected text in `family`, embedding it first when it is not a standard font; a refused change leaves the text as it was. Settles once the change has been recorded or refused. */
+  changeFontFamily: (family: string) => Promise<void>;
 }
 
 let current: EditorSession | null = null;
