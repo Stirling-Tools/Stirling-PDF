@@ -102,18 +102,19 @@ class OcrLanguageInstallerTest {
     }
 
     private OcrLanguageInstaller installer(String fraSha, Duration timeout) {
+        return installer(
+                timeout,
+                List.of(
+                        new CatalogEntry("eng", 7, sha(new byte[0])),
+                        new CatalogEntry("fra", FRA.length, fraSha),
+                        new CatalogEntry("deu", DEU_SIZE, sha(new byte[0])),
+                        new CatalogEntry("spa", 5, sha(new byte[100])),
+                        new CatalogEntry("osd", OSD.length, sha(OSD))));
+    }
+
+    private OcrLanguageInstaller installer(Duration timeout, List<CatalogEntry> entries) {
         String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
-        Catalog catalog =
-                new Catalog(
-                        "test",
-                        "commit",
-                        base,
-                        List.of(
-                                new CatalogEntry("eng", 7, sha(new byte[0])),
-                                new CatalogEntry("fra", FRA.length, fraSha),
-                                new CatalogEntry("deu", DEU_SIZE, sha(new byte[0])),
-                                new CatalogEntry("spa", 5, sha(new byte[100])),
-                                new CatalogEntry("osd", OSD.length, sha(OSD))));
+        Catalog catalog = new Catalog("test", "commit", base, entries);
         RuntimePathConfig paths = mock(RuntimePathConfig.class);
         when(paths.getTessDataPath()).thenReturn(tessdata.toString());
         return new OcrLanguageInstaller(
@@ -193,6 +194,35 @@ class OcrLanguageInstallerTest {
         try (var leftovers = Files.list(tessdata)) {
             assertEquals(2, leftovers.count(), "staging folder must be cleaned up");
         }
+    }
+
+    @Test
+    void installsTheVerticalModelAlongsideTheLanguage() throws IOException {
+        server.createContext("/jpn.traineddata", exchange -> serve(exchange, FRA));
+        server.createContext("/jpn_vert.traineddata", exchange -> serve(exchange, OSD));
+        OcrLanguageInstaller installer =
+                installer(
+                        Duration.ofSeconds(30),
+                        List.of(
+                                new CatalogEntry("jpn", FRA.length, sha(FRA)),
+                                new CatalogEntry("jpn_vert", OSD.length, sha(OSD))));
+
+        assertEquals(List.of("eng", "jpn", "jpn_vert"), installer.install("jpn").installed());
+        verify(engine).refreshAvailability();
+    }
+
+    @Test
+    void aVerticalModelThatFailsDoesNotUndoTheLanguage() throws IOException {
+        server.createContext("/jpn.traineddata", exchange -> serve(exchange, FRA));
+        server.createContext("/jpn_vert.traineddata", exchange -> serve(exchange, OSD));
+        OcrLanguageInstaller installer =
+                installer(
+                        Duration.ofSeconds(30),
+                        List.of(
+                                new CatalogEntry("jpn", FRA.length, sha(FRA)),
+                                new CatalogEntry("jpn_vert", OSD.length, sha(FRA))));
+
+        assertEquals(List.of("eng", "jpn"), installer.install("jpn").installed());
     }
 
     @Test

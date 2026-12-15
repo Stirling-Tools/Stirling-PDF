@@ -215,30 +215,52 @@ public class OcrLanguageInstaller {
         }
         String normalised = code == null ? "" : code.toLowerCase(Locale.ROOT);
         CatalogEntry entry =
-                catalog.languages().stream()
-                        .filter(e -> e.code().equals(normalised))
-                        .filter(e -> CODE.matcher(e.code()).matches())
-                        .findFirst()
+                entry(normalised)
                         .orElseThrow(
                                 () ->
                                         new IllegalArgumentException(
                                                 "Unknown OCR language: " + code));
+        boolean added = installEntry(entry);
+        // The best Chinese, Japanese and Korean models load their vertical model as a
+        // sub-language, and without it Tesseract reads vertical text with the horizontal one.
+        Optional<CatalogEntry> vertical = entry(normalised + "_vert");
+        if (vertical.isPresent()) {
+            try {
+                added |= installEntry(vertical.get());
+            } catch (IOException | RuntimeException e) {
+                log.warn(
+                        "Installed {} but not its vertical model: {}",
+                        entry.code(),
+                        e.getMessage());
+            }
+        }
+        if (added) nativeTesseract.refreshAvailability();
+        return languages();
+    }
+
+    private Optional<CatalogEntry> entry(String code) {
+        return catalog.languages().stream()
+                .filter(e -> e.code().equals(code))
+                .filter(e -> CODE.matcher(e.code()).matches())
+                .findFirst();
+    }
+
+    /** Copies or downloads {@code entry} unless it is already there; returns whether it was. */
+    private boolean installEntry(CatalogEntry entry) throws IOException {
         Path dir = tessdataDir();
         Files.createDirectories(dir);
         Path target = dir.resolve(entry.code() + OcrLanguages.SUFFIX);
-        if (!Files.isRegularFile(target)) {
-            Path staging = Files.createTempDirectory(dir, ".install-");
-            try {
-                Path staged = staging.resolve(entry.code() + OcrLanguages.SUFFIX);
-                if (!copyFromSystem(entry.code(), staging, staged)) download(entry, staged);
-                move(staged, target);
-                log.info("Installed OCR language {}", entry.code());
-            } finally {
-                FileUtils.deleteQuietly(staging.toFile());
-            }
-            nativeTesseract.refreshAvailability();
+        if (Files.isRegularFile(target)) return false;
+        Path staging = Files.createTempDirectory(dir, ".install-");
+        try {
+            Path staged = staging.resolve(entry.code() + OcrLanguages.SUFFIX);
+            if (!copyFromSystem(entry.code(), staging, staged)) download(entry, staged);
+            move(staged, target);
+            log.info("Installed OCR language {}", entry.code());
+            return true;
+        } finally {
+            FileUtils.deleteQuietly(staging.toFile());
         }
-        return languages();
     }
 
     /** False when there is no system copy or Tesseract cannot load it (e.g. 3.x-era data). */
