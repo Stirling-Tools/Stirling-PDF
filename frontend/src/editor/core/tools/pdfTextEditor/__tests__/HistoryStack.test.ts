@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
-import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 
 function makeCmd(type = "test") {
@@ -225,7 +224,7 @@ describe("HistoryStack coalescing", () => {
     expect(h.size().undo).toBe(2);
   });
 
-  it("foldTopInto joins the top step into the step holding the command", () => {
+  it("foldTopInto joins the top step into the command below it", () => {
     const h = new HistoryStack();
     const before = makeCmd("before");
     const insert = makeCmd("insert");
@@ -276,19 +275,5 @@ describe("HistoryStack coalescing", () => {
     h.undo(fakeDoc);
     expect(h.foldTopInto(insert.cmd, before.cmd)).toBe(false);
     expect(h.size()).toEqual({ undo: 1, redo: 1 });
-  });
-
-  it("replayFrom finds a command inside a folded group", () => {
-    const h = new HistoryStack();
-    const insert = makeCmd("insert");
-    const a = makeCmd("a");
-    const b = makeCmd("b");
-    h.execute(insert.cmd, fakeDoc);
-    const group = new CompositeCommand([a.cmd, b.cmd]);
-    h.record(group);
-    h.foldTopInto(insert.cmd, group);
-    expect(h.replayFrom(b.cmd, fakeDoc)).toBe(true);
-    expect(b.revert).toHaveBeenCalledOnce();
-    expect(b.apply).toHaveBeenCalledOnce();
   });
 });

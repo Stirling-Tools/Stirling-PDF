@@ -559,9 +559,6 @@ function alignToText(text: string, glyphs: PlacedGlyph[]): Alignment | null {
     : null;
 }
 
-/** How many forms deep the reader looks for text; {@link formTransformsOf} must stop at the same depth. */
-const FORM_MAX_DEPTH = 4;
-
 /** Walk a list of PDFium page objects, collecting text and image objects. */
 type PdfiumWithForms = WrappedPdfiumModule & {
   FPDFFormObj_CountObjects: (formObj: number) => number;
@@ -650,6 +647,7 @@ function walkObjects(
   textPagePtr: number,
   companions: Map<number, number[]>,
 ): void {
+  const MAX_DEPTH = 4;
   const formModule = m as PdfiumWithForms;
   // Container pointer for the current depth - either the page (path=[])
   // or the form xobject we're recursing into.
@@ -723,7 +721,7 @@ function walkObjects(
         path,
       );
       if (img) images.push(img);
-    } else if (type === FPDF_PAGEOBJ_FORM && depth < FORM_MAX_DEPTH) {
+    } else if (type === FPDF_PAGEOBJ_FORM && depth < MAX_DEPTH) {
       let formCount: number;
       try {
         formCount = formModule.FPDFFormObj_CountObjects(objPtr);
@@ -1049,47 +1047,6 @@ function readBounds(m: WrappedPdfiumModule, objPtr: number): PageRect | null {
   };
 }
 
-/**
- * Every form XObject the reader descends into on the page, mapped to the
- * transform from its own space to the page, nested forms composed. A text
- * object's matrix is local to its form, so its on-page size needs this.
- */
-export function formTransformsOf(
-  m: WrappedPdfiumModule,
-  pagePtr: number,
-): Map<number, Affine> {
-  const forms = new Map<number, Affine>();
-  const formModule = m as PdfiumWithForms;
-  const visit = (
-    container: number,
-    count: number,
-    transform: Affine,
-    depth: number,
-  ) => {
-    for (let i = 0; i < count; i++) {
-      const objPtr = container
-        ? formModule.FPDFFormObj_GetObject(container, i)
-        : m.FPDFPage_GetObject(pagePtr, i);
-      if (!objPtr || m.FPDFPageObj_GetType(objPtr) !== FPDF_PAGEOBJ_FORM) {
-        continue;
-      }
-      const own = composeAffine(transform, readMatrix(m, objPtr));
-      forms.set(objPtr, own);
-      let formCount = 0;
-      try {
-        formCount = formModule.FPDFFormObj_CountObjects(objPtr);
-      } catch {
-        formCount = 0;
-      }
-      if (formCount > 0 && depth + 1 < FORM_MAX_DEPTH) {
-        visit(objPtr, formCount, own, depth + 1);
-      }
-    }
-  };
-  visit(0, m.FPDFPage_CountObjects(pagePtr), IDENTITY, 0);
-  return forms;
-}
-
 function readMatrix(m: WrappedPdfiumModule, objPtr: number): Affine {
   // FS_MATRIX: { a, b, c, d, e, f } as floats.
   const buf = scratchPtr(m, SCRATCH.readerMatrix, 6 * 4);
@@ -1169,17 +1126,30 @@ function readTextObjString(
 /** 6-letter "ABCDEF+" subset tag PDFium prefixes onto subset font names. */
 const SUBSET_TAG_RE = /^[A-Z]{6}\+/;
 
-/** Read a UTF-8 font name via an FPDFFont_Get*Name accessor (null if empty). */
+/**
+ * Read a UTF-8 font name via an FPDFFont_Get*Name accessor (null if empty).
+ * `strict` also gives null for bytes that are not UTF-8, such as a name
+ * written in GBK, which otherwise decode to unrelated characters.
+ */
 function readFontNameVia(
   m: WrappedPdfiumModule,
   fontPtr: number,
   getName: (font: number, buf: number, len: number) => number,
+  strict = false,
 ): string | null {
   const len = getName(fontPtr, 0, 0);
   if (len <= 1) return null;
   const buf = scratchPtr(m, SCRATCH.readerReadTextB, len);
   getName(fontPtr, buf, len);
-  return m.pdfium.UTF8ToString(buf);
+  if (!strict) return m.pdfium.UTF8ToString(buf);
+  const { HEAPU8 } = m.pdfium as typeof m.pdfium & { HEAPU8: Uint8Array };
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(
+      HEAPU8.slice(buf, buf + len - 1),
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** The face's /BaseFont without its subset tag ("Georgia-Bold"), or null when the font has none. */
@@ -1205,8 +1175,11 @@ function readFontFamily(
   // serif/sans class - calling it "Unknown" silently substituted Helvetica
   // into serif documents. A font the PDF does not embed is drawn by a PDFium
   // stand-in, whose family ("Chrom Fixed OTF") is not the font the PDF names.
-  const embedded = m.FPDFFont_GetIsEmbedded(fontPtr) === 1;
-  const nameRaw = embedded ? (familyRaw ?? baseRaw) : (baseRaw ?? familyRaw);
+  const namedOnly =
+    m.FPDFFont_GetIsEmbedded(fontPtr) === 1
+      ? null
+      : readFontNameVia(m, fontPtr, m.FPDFFont_GetBaseFontName, true);
+  const nameRaw = namedOnly ?? familyRaw ?? baseRaw;
   if (nameRaw == null) return { family: "Unknown", subset: false };
   const tagged = SUBSET_TAG_RE.test(nameRaw);
   const family = tagged ? nameRaw.slice(7) : nameRaw;

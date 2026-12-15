@@ -23,8 +23,10 @@ import {
 } from "@editor/tools/pdfTextEditor/util/fontFamily";
 import {
   buildClassicPdf,
+  embeddedFontPdf,
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+import { FONT_DIR } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
 
 const SAMPLE = path.join(
   import.meta.dirname,
@@ -66,16 +68,42 @@ async function open(bytes?: Uint8Array) {
   return doc;
 }
 
+async function openEmbedded() {
+  return open(
+    embeddedFontPdf(
+      new Uint8Array(
+        await readFile(path.join(FONT_DIR, "LiberationSerif-Regular.ttf")),
+      ),
+      "LiberationSerif",
+    ),
+  );
+}
+
 test("new text starts in the font and size of the page's body text", async () => {
+  const doc = await openEmbedded();
+  const page = doc.page(0);
+  const body = page.runs.find((run) => run.text.startsWith("Body"))!;
+
+  expect(isDocumentFontId(body.fontId)).toBe(true);
+  expect(newTextStyle(doc, page)).toEqual({
+    family: body.fontId,
+    size: 11,
+    familyPicked: false,
+  });
+});
+
+test("a body font the PDF does not embed gives new text the standard font it names", async () => {
+  // PDFium draws it with a stand-in that new text cannot be written in.
   const doc = await open();
   const page = doc.page(0);
   const body = page.runs.find((run) => run.text !== HEADING)!;
 
-  expect(newTextStyle(doc, page)).toEqual({
-    family: body.fontId,
-    size: Math.round(body.fontSize * 2) / 2,
-  });
   expect(isDocumentFontId(body.fontId)).toBe(true);
+  expect(newTextStyle(doc, page)).toEqual({
+    family: "Helvetica",
+    size: Math.round(body.fontSize * 2) / 2,
+    familyPicked: false,
+  });
 });
 
 test("a subset font, read from the body or picked, gives new text the family its missing letters are drawn in", async () => {
@@ -145,21 +173,21 @@ test("a Type 3 body font gives new text a standard family in the body's size", a
   expect(style.size).toBe(10);
 });
 
-test("the font a new box was given warns when refused, not when drawn in a closest match", () => {
-  expect(newTextFontWarning("closestMatch")).toBeNull();
-  expect(newTextFontWarning(null)).toBeNull();
-  expect(newTextFontWarning("noGlyphs")).toBe("noGlyphs");
+test("the font a new box was given warns only when the user picked it and it was refused", () => {
+  expect(newTextFontWarning("noGlyphs", true)).toBe("noGlyphs");
+  expect(newTextFontWarning("closestMatch", true)).toBeNull();
+  expect(newTextFontWarning(null, true)).toBeNull();
+  expect(newTextFontWarning("noGlyphs", false)).toBeNull();
 });
 
 test("the body font is counted from the objects that draw the text, not the run's first font", async () => {
   const doc = await open();
   const page = doc.page(0);
   const body = page.runs.find((run) => run.text !== HEADING)!;
-  const drawnIn = body.fontId;
   // A grouped line keeps its first object's font, which a bold lead-in would set.
   body.fontId = "pdf:1:Lead-in Bold";
 
-  expect(newTextStyle(doc, page).family).toBe(drawnIn);
+  expect(newTextStyle(doc, page).family).toBe("Helvetica");
 });
 
 test("a page with no text falls back to the standard style", async () => {
@@ -168,7 +196,10 @@ test("a page with no text falls back to the standard style", async () => {
   page.setRuns([]);
 
   expect(bodyTextStyle(doc, page)).toBeNull();
-  expect(newTextStyle(doc, page)).toEqual(FALLBACK_NEW_TEXT_STYLE);
+  expect(newTextStyle(doc, page)).toEqual({
+    ...FALLBACK_NEW_TEXT_STYLE,
+    familyPicked: false,
+  });
 });
 
 test("what the user picked wins, in that document only", async () => {
@@ -180,10 +211,12 @@ test("what the user picked wins, in that document only", async () => {
   expect(newTextStyle(doc, doc.page(0))).toEqual({
     family: "Courier",
     size: 9,
+    familyPicked: true,
   });
-  expect(newTextStyle(other, other.page(0))).toEqual(
-    bodyTextStyle(other, other.page(0)),
-  );
+  expect(newTextStyle(other, other.page(0))).toEqual({
+    ...bodyTextStyle(other, other.page(0)),
+    familyPicked: false,
+  });
 });
 
 test("new text is black until a colour is picked, then in that colour in that document only", async () => {
@@ -197,18 +230,32 @@ test("new text is black until a colour is picked, then in that colour in that do
   expect(newTextFill(other)).toEqual({ r: 0, g: 0, b: 0, a: 255 });
 });
 
-test("a picked document font is dropped on a page that no longer draws with it", async () => {
-  const doc = await open();
+test("a picked font the PDF embeds is dropped on a page that does not draw with it", async () => {
+  const doc = await openEmbedded();
   const page = doc.page(0);
-  const heading = page.runs.find((run) => run.text === HEADING)!;
-  rememberNewTextFamily(doc, heading.fontId);
+  const body = page.runs.find((run) => run.text.startsWith("Body"))!;
+  rememberNewTextFamily(doc, body.fontId);
   rememberNewTextSize(doc, 20);
-  page.setRuns(page.runs.filter((run) => run.fontId !== heading.fontId));
+  expect(newTextStyle(doc, page).family).toBe(body.fontId);
+
+  page.setRuns(page.runs.filter((run) => run !== body));
 
   expect(newTextStyle(doc, page)).toEqual({
-    family: bodyTextStyle(doc, page)?.family ?? FALLBACK_NEW_TEXT_STYLE.family,
+    family: "Helvetica",
     size: 20,
+    familyPicked: false,
   });
+});
+
+test("a picked font the PDF does not embed holds on a page that does not draw with it", async () => {
+  const doc = await open(nestedFormBodyPdf());
+  const page = doc.page(0);
+  const { fontId } = page.runs[0];
+  rememberNewTextFamily(doc, fontId);
+  page.setRuns([]);
+
+  expect(isDocumentFontId(fontId)).toBe(true);
+  expect(newTextStyle(doc, page).family).toBe("Courier");
 });
 
 test("inserted text is drawn in the family, size and colour it was given", async () => {

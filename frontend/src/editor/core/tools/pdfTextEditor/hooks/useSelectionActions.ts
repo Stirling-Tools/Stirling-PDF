@@ -526,6 +526,7 @@ export function useSelectionActions(store: EditorStore) {
         fontIds: string[],
       ) => (fontId: string) => string | null | undefined,
       fallbackFace?: string,
+      onRecorded?: (step: Command) => void,
     ): Promise<FontPickFailure | null> => {
       const doc = store.document;
       if (!doc) return null;
@@ -580,6 +581,7 @@ export function useSelectionActions(store: EditorStore) {
       if (coverage === "none")
         return leftAsIs > 0 ? "styleUnavailable" : "noGlyphs";
       store.dispatch(command);
+      onRecorded?.(command);
       if (leftAsIs > 0) return "styleSkipped";
       return coverage === "some" ? "closestMatch" : null;
     },
@@ -608,6 +610,7 @@ export function useSelectionActions(store: EditorStore) {
           () => (fontId) =>
             picked ? faceKeepingStyle(picked, faceStyleOf(fontId)) : family,
           family,
+          onRecorded,
         );
       }
       const targets: SelectedRun[] = [];

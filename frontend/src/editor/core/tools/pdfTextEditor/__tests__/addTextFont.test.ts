@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 
@@ -14,6 +16,7 @@ import {
   type EditorSession,
 } from "@editor/tools/pdfTextEditor/store/EditorSession";
 import { pageViewHandlers } from "@editor/tools/pdfTextEditor/util/pageViewHandlers";
+import { isDocumentFontId } from "@editor/tools/pdfTextEditor/util/fontFamily";
 import {
   bodyTextStyle,
   newTextFill,
@@ -25,9 +28,11 @@ import {
   editorStores,
   servePdfiumWasm,
 } from "@editor/tools/pdfTextEditor/__tests__/editorStores";
+import { embeddedFontPdf } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+import { FONT_DIR } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
 
 servePdfiumWasm();
-const { fixture } = editorStores();
+const { fixture, storeWith } = editorStores();
 const sessions: EditorSession[] = [];
 
 beforeAll(() => {
@@ -40,10 +45,11 @@ afterEach(() => {
 
 const noop = () => {};
 
-/** The session PdfTextEditor provides, minus its toast: warnings land in the returned list. */
-function sessionFor(store: EditorStore): FontPickFailure[] {
+/** The session PdfTextEditor provides, minus its toast: warnings, and the fonts new boxes are redrawn in, land in the returned lists. */
+function sessionFor(store: EditorStore) {
   const { result } = renderHook(() => useSelectionActions(store));
   const warned: FontPickFailure[] = [];
+  const redraws: string[] = [];
   const session: EditorSession = {
     fileName: null,
     save: noop,
@@ -53,16 +59,18 @@ function sessionFor(store: EditorStore): FontPickFailure[] {
     revealPage: noop,
     mergeSelection: noop,
     ungroupSelection: noop,
-    applyNewTextFont: async (family, onRecorded) => {
+    applyNewTextFont: async (family, familyPicked, onRecorded) => {
+      redraws.push(family);
       const failure = newTextFontWarning(
         await result.current.changeFontFamily(family, onRecorded),
+        familyPicked,
       );
       if (failure) warned.push(failure);
     },
   };
   sessions.push(session);
   setEditorSession(session);
-  return warned;
+  return { warned, redraws };
 }
 
 function addTextAt(store: EditorStore, x: number, y: number) {
@@ -74,11 +82,17 @@ function newBox(store: EditorStore) {
   return store.document!.page(0).runs.find((run) => run.text === "New text");
 }
 
-test("Add text draws the box in the body's document font, and one undo takes both back", async () => {
-  const store = await fixture("paragraph-sample.pdf");
-  const warned = sessionFor(store);
+test("Add text draws the box in the body font the PDF embeds, and one undo takes both back", async () => {
+  const font = await readFile(
+    path.join(FONT_DIR, "LiberationSerif-Regular.ttf"),
+  );
+  const store = await storeWith(
+    embeddedFontPdf(new Uint8Array(font), "LiberationSerif"),
+  );
+  const { warned } = sessionFor(store);
   const doc = store.document!;
   const body = bodyTextStyle(doc, doc.page(0))!;
+  expect(isDocumentFontId(body.family)).toBe(true);
   const steps = store.history.size().undo;
 
   addTextAt(store, 300, 100);
@@ -94,9 +108,25 @@ test("Add text draws the box in the body's document font, and one undo takes bot
   expect(store.history.size().undo).toBe(steps);
 });
 
-test("a font refused for the new box leaves it in the standard font, with a warning", async () => {
+// PDFium finds character codes for a font the PDF does not embed only for some
+// letters the page already draws, so a redraw in it is refused on these pages.
+test.each(["signed-sample.pdf", "cropbox-control.pdf"])(
+  "Add text on %s, whose body font is not embedded, needs no font change and gives no warning",
+  async (name) => {
+    const store = await fixture(name);
+    const { warned, redraws } = sessionFor(store);
+
+    addTextAt(store, 200, 60);
+
+    expect(newBox(store)?.fontId).toBe("base14:Helvetica");
+    expect(redraws).toEqual([]);
+    expect(warned).toEqual([]);
+  },
+);
+
+test("a picked font refused for the new box leaves it in the standard font, with a warning", async () => {
   const store = await fixture("paragraph-sample.pdf");
-  const warned = sessionFor(store);
+  const { warned } = sessionFor(store);
   rememberNewTextFamily(store.document, "No Such Family");
   const steps = store.history.size().undo;
 
@@ -133,6 +163,29 @@ test("the toolbar remembers a font that applied, not one that was refused", asyn
 
   await act(() => toolbar.current.onChangeFontFamily("Times-Roman"));
   expect(newTextStyle(doc, doc.page(0)).family).toBe("Times-Roman");
+});
+
+test("the toolbar remembers a font picked for part of a box", async () => {
+  const store = await selectedBody("paragraph-sample.pdf");
+  const doc = store.document!;
+  const [runId] = store.selection.value.runIds;
+  act(() => store.selection.setTextRange(runId, { start: 0, end: 5 }));
+  const toolbar = toolbarFor(store);
+
+  await act(() => toolbar.current.onChangeFontFamily("Courier"));
+
+  expect(newTextStyle(doc, doc.page(0)).family).toBe("Courier");
+});
+
+test("the toolbar does not remember a font that changed no text", async () => {
+  const store = await selectedBody("paragraph-sample.pdf");
+  const doc = store.document!;
+  const toolbar = toolbarFor(store);
+  act(() => store.selection.clear());
+
+  await act(() => toolbar.current.onChangeFontFamily("Courier"));
+
+  expect(newTextStyle(doc, doc.page(0)).family).toBe("Helvetica");
 });
 
 test("the toolbar remembers a size and colour only once they applied", async () => {

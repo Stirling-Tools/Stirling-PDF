@@ -198,6 +198,7 @@ function createHandlers(store: EditorStore) {
       if (cmd.insertedRunId && standard !== style.family)
         void currentEditorSession()?.applyNewTextFont(
           style.family,
+          style.familyPicked,
           (fontChange) => store.history.foldTopInto(cmd, fontChange),
         );
     },

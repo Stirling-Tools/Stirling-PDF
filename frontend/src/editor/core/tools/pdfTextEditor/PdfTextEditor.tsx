@@ -876,10 +876,14 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       ungroupSelection: handleUngroupSelection,
       applyNewTextFont: (
         family: string,
-        onRecorded?: (step: Command) => void,
+        familyPicked: boolean,
+        onRecorded: (step: Command) => void,
       ) =>
         warnAboutFontChange(async () =>
-          newTextFontWarning(await sel.changeFontFamily(family, onRecorded)),
+          newTextFontWarning(
+            await sel.changeFontFamily(family, onRecorded),
+            familyPicked,
+          ),
         ),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>

@@ -102,22 +102,15 @@ export class HistoryStack {
   }
 
   /**
-   * Fold `step`, the top undo step, into the one directly below it when that
-   * one holds `cmd`, so a single undo takes both back. False, changing
-   * nothing, when `step` is not the top step, any other step sits between
-   * them, or `cmd` is no longer applied.
+   * Fold `step`, the top undo step, into `cmd` when that is the step directly
+   * below it, so a single undo takes both back. False, changing nothing, when
+   * `step` is not the top step, any other step sits between them, or `cmd` is
+   * no longer applied.
    */
   foldTopInto(cmd: Command, step: Command): boolean {
-    const count = this.undoStack.length;
-    if (count < 2 || this.undoStack[count - 1] !== step) return false;
-    const below = this.undoStack[count - 2];
-    const holdsCmd =
-      below === cmd ||
-      (below instanceof CompositeCommand && below.includes(cmd));
-    if (!holdsCmd) return false;
-    const top = this.undoStack.pop()!;
-    if (below instanceof CompositeCommand) below.push(top);
-    else this.undoStack[count - 2] = new CompositeCommand([below, top]);
+    if (this.undoStack.at(-1) !== step || this.undoStack.at(-2) !== cmd)
+      return false;
+    this.undoStack.splice(-2, 2, new CompositeCommand([cmd, step]));
     this.lastCoalesceKey = null;
     return true;
   }

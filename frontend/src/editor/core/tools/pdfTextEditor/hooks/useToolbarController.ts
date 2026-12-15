@@ -614,12 +614,11 @@ export function useToolbarController(
       if ((await sel.changeFill(hex)) && fill) rememberNewTextFill(doc, fill);
     },
     onChangeOutline: sel.changeOutline,
-    onChangeFontFamily: async (family: string) => {
+    onChangeFontFamily: (family: string) => {
       const doc = store.document;
-      const failure = await sel.changeFontFamily(family);
-      if (failure === null || failure === "closestMatch")
-        rememberNewTextFamily(doc, family);
-      return failure;
+      return sel.changeFontFamily(family, () =>
+        rememberNewTextFamily(doc, family),
+      );
     },
     onToggleBold: sel.toggleBold,
     onToggleItalic: sel.toggleItalic,
