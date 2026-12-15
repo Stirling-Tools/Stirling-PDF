@@ -25,8 +25,10 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
+import org.bouncycastle.asn1.DERNull;
 import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.DERSequence;
+import org.bouncycastle.asn1.cryptopro.CryptoProObjectIdentifiers;
 import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
 import org.bouncycastle.asn1.misc.ScryptParams;
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
@@ -765,6 +767,17 @@ class CertSignControllerTest {
                                 new KeyDerivationFunc(
                                         PKCSObjectIdentifiers.id_PBKDF2,
                                         new PBKDF2Params(new byte[8], 1_500_001)))),
+                Named.of(
+                        "PBKDF2 with an unsupported PRF",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        PKCSObjectIdentifiers.id_PBKDF2,
+                                        new PBKDF2Params(
+                                                new byte[8],
+                                                1_500_000,
+                                                new AlgorithmIdentifier(
+                                                        CryptoProObjectIdentifiers.gostR3411Hmac,
+                                                        DERNull.INSTANCE))))),
                 Named.of(
                         "PKCS#12 PBE iterations over limit",
                         new AlgorithmIdentifier(
