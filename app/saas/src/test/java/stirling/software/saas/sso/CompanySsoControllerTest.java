@@ -14,13 +14,15 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 
 class CompanySsoControllerTest {
     @Test
-    void bothRolloutStepsRequireExplicitConfirmation() {
+    void activationAndBothPolicyChangesRequireExplicitConfirmation() {
         var service = mock(CompanySsoService.class);
         var controller = new CompanySsoController(service, mock(JwtDecoder.class));
         var request = new CompanySsoController.ConfirmRequest(UUID.randomUUID(), 1, false);
         assertThatThrownBy(() -> controller.activate("Bearer test", request))
                 .hasMessageContaining("Confirm");
         assertThatThrownBy(() -> controller.requireSso("Bearer test", request))
+                .hasMessageContaining("Confirm");
+        assertThatThrownBy(() -> controller.makeOptional("Bearer test", request))
                 .hasMessageContaining("Confirm");
         verifyNoInteractions(service);
     }

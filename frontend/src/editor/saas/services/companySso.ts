@@ -55,7 +55,7 @@ export interface CompanySsoSettings {
   providerEntityId?: string | null;
   active: boolean;
   required: boolean;
-  canRequire: boolean;
+  canChangePolicy: boolean;
   revision: number;
   tested: boolean;
   testedEmail?: string | null;

@@ -14,6 +14,8 @@ import {
   Title,
 } from "@mantine/core";
 import axios from "axios";
+import { Modal } from "@editor/ui/Modal";
+import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
 import { Checkbox } from "@editor/ui/Checkbox";
 import { useSaaSTeam } from "@editor/contexts/SaaSTeamContext";
 import { Button } from "@editor/ui/Button";
@@ -197,6 +199,7 @@ export default function CompanySsoSection() {
   const { t } = useTranslation();
   const { refreshTeams } = useSaaSTeam();
   const [confirmed, setConfirmed] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
   const fileId = useId();
   const replacement = useRef<HTMLInputElement>(null);
   const replaceLabel = t("companySso.replaceXml", "Replace XML");
@@ -239,6 +242,18 @@ export default function CompanySsoSection() {
     } finally {
       setBusy(false);
     }
+  }
+  async function applyChange(action: "activate" | "require" | "optional") {
+    if (!settings?.connectionId) return;
+    setConfirmed(false);
+    setPolicyOpen(false);
+    await companySsoRequest(action, await token(), {
+      connectionId: settings.connectionId,
+      revision: settings.revision,
+      confirmed: action === "activate" ? confirmed : policyOpen,
+    });
+    await reload();
+    await refreshTeams();
   }
   const chooseMetadata = (file: File | null) => {
     setConfirmed(false);
@@ -540,141 +555,161 @@ export default function CompanySsoSection() {
           )}
           {settings.active && settings.connectionId && (
             <Paper withBorder radius="md" p="md">
-              <Stack gap="sm">
-                <Title order={2} size="h5">
-                  {settings.required
-                    ? t(
-                        "companySso.active",
-                        "Company SSO is required for this team.",
-                      )
-                    : t(
-                        "companySso.enabled",
-                        "Company SSO is optional for this team.",
-                      )}
-                </Title>
+              <Stack gap="md">
+                <Group gap="xs" wrap="nowrap">
+                  <Title order={2} size="h5">
+                    {t(
+                      "companySso.connectedCount",
+                      "{{count}} accounts connected",
+                      { count: settings.connectedUserIds.length },
+                    )}
+                  </Title>
+                  <ToolInfoTooltip
+                    label={t(
+                      "companySso.maintenance",
+                      "Contact Stirling support to change your identity provider, update its signing certificate or turn off SSO.",
+                    )}
+                  />
+                </Group>
                 <ConnectionValue
                   label={t("companySso.companyLink", "Company sign-in link")}
                   value={absoluteWithBasePath(
                     `/company-sso?connection=${settings.connectionId}`,
                   )}
                 />
-                <Group gap="xs" wrap="nowrap">
-                  <Text size="sm" fw={500}>
-                    {t(
-                      "companySso.connectedCount",
-                      "{{count}} accounts connected",
-                      { count: settings.connectedUserIds.length },
-                    )}
-                  </Text>
-                  <ToolInfoTooltip
-                    label={t(
-                      "companySso.maintenance",
-                      "Contact Stirling support before changing the signing certificate or identity provider.",
-                    )}
+                <Group justify="space-between" wrap="nowrap">
+                  <Group gap="xs" wrap="nowrap">
+                    <Text fw={500}>
+                      {t("companySso.require", "Require company SSO")}
+                    </Text>
+                    <ToolInfoTooltip
+                      ariaLabel={t("companySso.aboutField", "About {{label}}", {
+                        label: t("companySso.require", "Require company SSO"),
+                      })}
+                      label={
+                        <Stack gap="xs">
+                          <span>
+                            {t(
+                              "companySso.requireImpact",
+                              "When on, everyone must use company SSO. Other sign-in methods and personal API keys stop working. When off, SSO is optional.",
+                            )}
+                          </span>
+                          {settings.eligible && !settings.canChangePolicy && (
+                            <span>
+                              {t(
+                                "companySso.requireLogin",
+                                "This session uses another sign-in method. Use the company link above to switch to SSO.",
+                              )}
+                            </span>
+                          )}
+                        </Stack>
+                      }
+                    />
+                  </Group>
+                  <ToggleSwitch
+                    aria-label={t("companySso.require", "Require company SSO")}
+                    checked={settings.required}
+                    disabled={setupDisabled || !settings.canChangePolicy}
+                    onChange={() => setPolicyOpen(true)}
                   />
                 </Group>
-                <Text size="sm" c="dimmed">
-                  {t(
-                    "companySso.leavers",
-                    "Remove a leaver's access to the identity-provider application and remove them from Users. Directory sync is not enabled. A new successful company login can rejoin the team.",
-                  )}
-                </Text>
               </Stack>
+              <Modal
+                open={policyOpen}
+                onClose={() => setPolicyOpen(false)}
+                title={
+                  settings.required
+                    ? t("companySso.optionalTitle", "Make SSO optional?")
+                    : t("companySso.requireTitle", "Require SSO for everyone?")
+                }
+                footer={
+                  <Group justify="flex-end">
+                    <Button
+                      variant="secondary"
+                      onClick={() => setPolicyOpen(false)}
+                    >
+                      {t("common.cancel", "Cancel")}
+                    </Button>
+                    <Button
+                      disabled={setupDisabled || !settings.canChangePolicy}
+                      onClick={() =>
+                        void run(() =>
+                          applyChange(
+                            settings.required ? "optional" : "require",
+                          ),
+                        )
+                      }
+                    >
+                      {settings.required
+                        ? t("companySso.optional", "Make SSO optional")
+                        : t("companySso.require", "Require company SSO")}
+                    </Button>
+                  </Group>
+                }
+              >
+                <Text size="sm">
+                  {settings.required
+                    ? t(
+                        "companySso.optionalConfirm",
+                        "Members can use their previous sign-in methods and personal API keys again. SSO stays enabled and accounts stay linked.",
+                      )
+                    : t(
+                        "companySso.requireConfirm",
+                        "Everyone will need company SSO to access this team. Other sign-in methods and personal API keys will stop working immediately.",
+                      )}
+                </Text>
+              </Modal>
             </Paper>
           )}
-          {settings.connectionId && !settings.required && settings.eligible && (
+          {settings.connectionId && !settings.active && settings.eligible && (
             <Paper withBorder radius="md" p="md">
               <Stack gap="sm">
                 <Group gap="xs" wrap="nowrap">
                   <Title order={2} size="h5">
-                    {settings.active
-                      ? t("companySso.requireStep", "Require SSO for the team")
-                      : t("companySso.enableStep", "3. Enable SSO")}
+                    {t("companySso.enableStep", "3. Enable SSO")}
                   </Title>
                   <ToolInfoTooltip
-                    label={
-                      settings.active
-                        ? t(
-                            "companySso.requireImpact",
-                            "Everyone will need company SSO. Existing members must link their accounts. Contact Stirling support to reverse this change.",
-                          )
-                        : t(
-                            "companySso.enableImpact",
-                            "Enabling SSO links the work account you tested. Next time, you can sign in with SSO or keep using your current sign-in method.",
-                          )
-                    }
+                    label={t(
+                      "companySso.enableImpact",
+                      "Enabling SSO links the work account you tested. Next time, you can sign in with SSO or keep using your current sign-in method.",
+                    )}
                   />
                 </Group>
                 <Group gap="sm">
-                  {settings.active && !settings.canRequire ? (
-                    <Text size="sm">
-                      {t(
-                        "companySso.requireLogin",
-                        "Sign in with company SSO before requiring it for the team.",
-                      )}
-                    </Text>
-                  ) : (
-                    (settings.active ||
-                      (tested && settings.providerEntityId)) && (
-                      <div
-                        style={{
-                          flex: "1 1 20rem",
-                          minWidth: 0,
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        <Checkbox
-                          checked={confirmed}
-                          disabled={setupDisabled}
-                          onChange={(event) =>
-                            setConfirmed(event.currentTarget.checked)
-                          }
-                          label={
-                            settings.active
-                              ? t(
-                                  "companySso.requireConfirm",
-                                  "I confirm that everyone on this team must use company SSO.",
-                                )
-                              : t(
-                                  "companySso.enableConfirm",
-                                  "I confirm that {{issuer}} will manage SSO for my Stirling account.",
-                                  { issuer: providerName },
-                                )
-                          }
-                        />
-                      </div>
-                    )
+                  {tested && settings.providerEntityId && (
+                    <div
+                      style={{
+                        flex: "1 1 20rem",
+                        minWidth: 0,
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      <Checkbox
+                        checked={confirmed}
+                        disabled={setupDisabled}
+                        onChange={(event) =>
+                          setConfirmed(event.currentTarget.checked)
+                        }
+                        label={t(
+                          "companySso.enableConfirm",
+                          "I confirm that {{issuer}} will manage SSO for my Stirling account.",
+                          { issuer: providerName },
+                        )}
+                      />
+                    </div>
                   )}
                   <Button
                     style={{ marginInlineStart: "auto" }}
                     disabled={
                       setupDisabled ||
                       !confirmed ||
-                      (settings.active
-                        ? !settings.canRequire
-                        : !tested || !settings.providerEntityId)
+                      !tested ||
+                      !settings.providerEntityId
                     }
                     loading={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        setConfirmed(false);
-                        await companySsoRequest(
-                          settings.active ? "require" : "activate",
-                          await token(),
-                          {
-                            connectionId: settings.connectionId,
-                            revision: settings.revision,
-                            confirmed,
-                          },
-                        );
-                        await reload();
-                        await refreshTeams();
-                      })
-                    }
+                    onClick={() => void run(() => applyChange("activate"))}
                   >
-                    {settings.active
-                      ? t("companySso.require", "Require company SSO")
-                      : t("companySso.enable", "Enable company SSO")}
+                    {t("companySso.enable", "Enable company SSO")}
                   </Button>
                 </Group>
               </Stack>

@@ -1,6 +1,6 @@
 # Enterprise SSO UI review
 
-Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 15 December 2026. The implementation follows [SAML-01–08](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
+Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 15 December 2026. The implementation follows [SAML-01–09](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
 
 The setup flow separates testing, linking the leader and requiring company sign-in. Stirling tooltips explain each decision. Errors and membership restrictions stay visible.
 
@@ -93,13 +93,23 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 
 </details>
 
-## Active connection and expired access — SAML-05, SAML-06, SAML-07
+## Active connection and expired access — SAML-04, SAML-05, SAML-06, SAML-07
 
-Enabling SSO preserves the original sign-in method. Only a leader using a live SSO session can confirm the second action. Both stages keep the company link available.
+The card shows the connected account count, company link and one **Require company SSO** switch. Its position reflects the saved policy. The [Stirling tooltip](enterprise-sso-ui/after-policy-help.jpg) explains both positions, then gives sign-in guidance only when needed. Instructions for removing access appear when removing a member.
 
-| Leader using the original sign-in | Leader using company SSO |
+| Before | After enabling SSO |
 | --- | --- |
-| ![Optional SSO and instructions to sign in through the provider](enterprise-sso-ui/after-settings-optional-owner.jpg) | ![Separate team-wide SSO confirmation](enterprise-sso-ui/after-settings-optional.jpg) |
+| ![Removal instructions shown after setup](enterprise-sso-ui/before-settings-optional-owner.jpg) | ![Optional SSO with one connected account and a copyable sign-in link](enterprise-sso-ui/after-settings-optional-owner.jpg) |
+
+Only a leader using live company SSO can change enforcement. Both changes need confirmation. The switch stays in its saved position until the server accepts the change.
+
+| Narrow screen after setup | Leader using company SSO |
+| --- | --- |
+| ![Company sign-in at 355 pixels wide](enterprise-sso-ui/after-mobile-active.jpg) | ![A leader can change the policy](enterprise-sso-ui/after-settings-optional.jpg) |
+
+| Require SSO | Make SSO optional |
+| --- | --- |
+| ![Confirm blocking other sign-in methods](enterprise-sso-ui/after-confirm-required.jpg) | ![Confirm restoring previous sign-in methods](enterprise-sso-ui/after-confirm-optional.jpg) |
 
 | Before | After |
 | --- | --- |
@@ -148,7 +158,9 @@ Accounts on teams requiring SSO no longer see credential-generation controls or 
 | ![API key creation offered despite company policy](enterprise-sso-ui/before-api-keys.jpg) | ![Explanation that personal API keys are unavailable](enterprise-sso-ui/after-api-keys.jpg) |
 | ![MCP client setup instructions without supported company login](enterprise-sso-ui/before-mcp.jpg) | ![Explicit MCP company-login limitation](enterprise-sso-ui/after-mcp.jpg) |
 
-## Team membership — SAML-05, SAML-06
+## Team membership — SAML-05, SAML-06, SAML-09
+
+Users shows the seats in use on unlimited plans and hides **Add seats**. A new team with just its owner shows **1 seat · Unlimited**.
 
 The existing Team and Users views retain the managed-membership notice and omit invitations and self-leave. The removal confirmation now says to remove identity-provider application access **first**. The review opened and cancelled the fixture confirmation; it did not remove a person.
 

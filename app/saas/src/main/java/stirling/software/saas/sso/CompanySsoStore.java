@@ -250,10 +250,17 @@ public class CompanySsoStore {
             throw new CompanySsoException("TEST_REQUIRED", "Reload settings and test again.");
     }
 
-    public void require(UUID id) {
-        jdbc.update(
-                "update stirling_pdf.company_sso_connections set required=true, revision=revision+1 where id=? and active",
-                id);
+    public void setRequired(Connection connection, boolean required) {
+        if (jdbc.update(
+                        """
+                update stirling_pdf.company_sso_connections set required=?, revision=revision+1
+                where id=? and revision=? and active
+                """,
+                        required,
+                        connection.id(),
+                        connection.revision())
+                != 1)
+            throw new CompanySsoException("CONNECTION_CHANGED", "Reload your SSO settings.");
     }
 
     public void consume(String hash) {

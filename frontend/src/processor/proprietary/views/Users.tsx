@@ -412,7 +412,8 @@ export function Users() {
               })}
             </span>
           )}
-          {seatManagement.available &&
+          {seats?.limit != null &&
+            seatManagement.available &&
             (viewer?.orgOwner || viewer?.teamLead) && (
               <Button
                 fat

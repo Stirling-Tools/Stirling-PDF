@@ -17,14 +17,18 @@ You need an active Stirling Enterprise plan or trial, permission to manage the t
 7. Tick the box confirming which provider will manage SSO for your account. Select **Enable company SSO**. This links the tested work account to your existing Stirling account. Your role, billing and data stay with that account. You can now sign in with SSO or keep using your previous sign-in method.
 8. Assign employees to the Entra application and share the **Company sign-in link** with them. SSO is optional. Employees with an existing login can still use it. Employees who joined through SSO use their work account.
 
-### Require SSO for everyone
+The connected account count includes the leader who enabled SSO. Seeing **1 account connected** immediately after setup is expected. You can keep SSO optional for as long as you need.
+
+### Change whether SSO is required
 
 Leave SSO optional while your team tries it. Before requiring SSO, check that every team member can access the application in Entra and that existing members know how to connect their accounts.
 
 1. Use the company link to sign in with SSO as a team leader. Open **Settings → Workspace → Single Sign On**.
-2. Confirm that everyone on the team must use SSO and select **Require company SSO**.
+2. Turn on **Require company SSO** and confirm. Existing password sessions and personal API keys lose access immediately.
 
-This takes effect immediately. Existing password sessions and personal API keys lose access. Contact Stirling support to reverse this change.
+To make SSO optional again, turn the switch off and confirm **Make SSO optional**. Members can use their previous sign-in methods and personal API keys again. The provider and linked accounts stay in place. People who only have an SSO login continue to use it.
+
+If the switch is disabled, check that Enterprise access is active and that you signed in through the company link as a team leader. Testing the connection leaves you signed in with your original account.
 
 Hover over or focus an info icon beside a field for help. The copy buttons copy the full Entity ID, ACS URL or company link.
 
@@ -34,7 +38,9 @@ Before you enable SSO, you can repeat the test with another work account. Starti
 
 Use **Replace XML** to update the signing certificate or sign-in URL for the same issuer (Entity ID) while the connection is in draft. Clear the selection to keep the saved settings. Saving a replacement requires a new test.
 
-After enabling SSO, contact Stirling support before changing the issuer, signing certificate or Name ID in Entra. An uploaded XML file is a snapshot. If Entra changes signing certificates before Stirling trusts the new one, new SSO sign-ins can fail while existing sessions keep working. You can’t replace an enabled connection or unlink an account in Settings.
+After enabling SSO, contact Stirling support if you need to start over, turn off SSO or change the issuer, signing certificate or Name ID in Entra. Keep the current application available until you have a recovery plan. Employees who joined through SSO may depend on it to sign in.
+
+An uploaded XML file is a snapshot. If Entra changes signing certificates before Stirling trusts the new one, new SSO sign-ins can fail while existing sessions keep working.
 
 ## Join as a new employee
 

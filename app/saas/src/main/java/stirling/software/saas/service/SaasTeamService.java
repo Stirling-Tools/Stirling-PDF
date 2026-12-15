@@ -159,7 +159,11 @@ public class SaasTeamService {
                 UserLicenseSettingsService.DEFAULT_USER_LIMIT,
                 UserLicenseSettingsService.DEFAULT_USER_LIMIT);
         saasTeamExtensionService.setCreatedByUserId(savedTeam, user.getId());
-        saasTeamExtensionsRepository.incrementSeatsUsed(savedTeam.getId());
+        // A pending extension write can overwrite the native seat claim with its initial zero.
+        saasTeamExtensionsRepository.flush();
+        if (saasTeamExtensionsRepository.incrementSeatsUsed(savedTeam.getId()) != 1) {
+            throw new IllegalStateException("Could not reserve the team owner's seat");
+        }
 
         // Create membership
         TeamMembership membership = new TeamMembership();

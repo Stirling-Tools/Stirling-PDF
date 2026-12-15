@@ -58,7 +58,7 @@ public class CompanySsoService {
             String providerEntityId,
             boolean active,
             boolean required,
-            boolean canRequire,
+            boolean canChangePolicy,
             int revision,
             boolean tested,
             String testedEmail,
@@ -91,7 +91,7 @@ public class CompanySsoService {
                         : store.providerEntityId(connection.providerId()).orElse(null),
                 active,
                 active && connection.required(),
-                eligible && active && !connection.required() && CompanySsoClaims.isSaml(jwt),
+                eligible && active && CompanySsoClaims.isSaml(jwt),
                 connection == null ? 0 : connection.revision(),
                 tested,
                 tested ? test.email() : null,
@@ -313,18 +313,18 @@ public class CompanySsoService {
         store.activate(connection);
     }
 
-    /** A leader must have signed in through the live connection before blocking other sign-ins. */
+    /** Both policy changes require a leader signed in through the live connection. */
     @Transactional
-    public void requireSso(Jwt jwt, UUID connectionId, int revision) {
+    public void setRequired(Jwt jwt, UUID connectionId, int revision, boolean required) {
         if (!CompanySsoClaims.isSaml(jwt))
             throw error(
                     "SSO_LOGIN_REQUIRED",
-                    "Sign in with company SSO before requiring it for the team.");
+                    "Sign in with company SSO to change the team's sign-in policy.");
         User user = originalOrAdmitted(jwt, false);
         var connection = leaderConnection(user, connectionId, revision);
-        if (!connection.active() || connection.required())
+        if (!connection.active() || connection.required() == required)
             throw error("CONNECTION_CHANGED", "Reload your SSO settings.");
-        store.require(connection.id());
+        store.setRequired(connection, required);
     }
 
     private CompanySsoStore.Connection leaderConnection(

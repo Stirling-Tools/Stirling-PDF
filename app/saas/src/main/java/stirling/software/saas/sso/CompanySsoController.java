@@ -76,7 +76,17 @@ public class CompanySsoController {
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @RequestBody ConfirmRequest request) {
         request.check();
-        service.requireSso(bearer(authorization), request.connectionId(), request.revision());
+        service.setRequired(
+                bearer(authorization), request.connectionId(), request.revision(), true);
+    }
+
+    @PostMapping("/optional")
+    public void makeOptional(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @RequestBody ConfirmRequest request) {
+        request.check();
+        service.setRequired(
+                bearer(authorization), request.connectionId(), request.revision(), false);
     }
 
     @PostMapping("/discover")

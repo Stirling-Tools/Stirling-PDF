@@ -210,7 +210,7 @@ async function main() {
         await expect(page.getByLabel("Company sign-in link", { exact: true })).toHaveValue(
           `${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`,
         );
-        await expect(page.getByRole("button", { name: "Require company SSO", exact: true })).toBeDisabled();
+        await expect(page.getByRole("switch", { name: "Require company SSO", exact: true })).toBeDisabled();
         settings = await api("company-sso/settings", original.access_token);
         assert.ok(settings.active && !settings.required && settings.connectedUserIds.includes(checkpoint.ownerId));
         assert.equal((await me(original.access_token)).id, checkpoint.ownerId);
@@ -219,12 +219,16 @@ async function main() {
       } else if (username === "owner" && !settings.required) {
         step = "SAML-04: require SSO after the leader has signed in through the live connection";
         await page.goto(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
-        const enforce = page.getByRole("button", { name: "Require company SSO", exact: true });
-        await expect(enforce).toBeDisabled();
-        await page.getByText(/I confirm that everyone on this team/).click();
-        await enforce.click();
-        await expect(page.getByText("Company SSO is required for this team.", { exact: true })).toBeVisible();
-        pass("SAML-04: Signed-in SSO leader explicitly requires SSO for the team");
+        const enforce = page.getByRole("switch", { name: "Require company SSO", exact: true });
+        for (const mustRequire of [true, false, true]) {
+          await expect(enforce).toBeEnabled();
+          await enforce.press("Space");
+          await page.getByRole("button", { name: mustRequire ? "Require company SSO" : "Make SSO optional", exact: true }).click();
+          await expect(enforce).toBeChecked({ checked: mustRequire });
+          if (mustRequire) await required(original.access_token);
+          else assert.equal((await me(original.access_token)).id, checkpoint.ownerId);
+        }
+        pass("SAML-04: The SSO leader can confirm either policy without losing the original account");
       }
       return { session, provider: start.providerId };
     } finally {

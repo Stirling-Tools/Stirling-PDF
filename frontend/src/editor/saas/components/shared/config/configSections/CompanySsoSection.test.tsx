@@ -55,7 +55,7 @@ function settings(
     active: false,
     tested: true,
     required: false,
-    canRequire: false,
+    canChangePolicy: false,
     revision: 3,
     testedEmail: "owner@example.com",
     connectedUserIds: [],
@@ -122,48 +122,83 @@ it("SAML-01 enables the tested revision only after confirming the provider", asy
   expect(enable).toBeEnabled();
   request
     .mockResolvedValueOnce(undefined)
-    .mockResolvedValue(settings({ active: true, revision: 4 }));
+    .mockResolvedValue(
+      settings({ active: true, revision: 4, connectedUserIds: [1, 2] }),
+    );
   fireEvent.click(enable);
   expect(await screen.findByLabelText("Company sign-in link")).toBeVisible();
+  expect(screen.getByText("2 accounts connected")).toBeVisible();
+  expect(screen.queryByText(/leaver|directory sync/i)).toBeNull();
+  fireEvent.focus(
+    screen.getByRole("button", { name: /Contact Stirling support to change/ }),
+  );
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("turn off SSO");
   expect(request).toHaveBeenNthCalledWith(2, "activate", "leader", {
     connectionId: "company-1",
     revision: 3,
     confirmed: true,
   });
-  expect(
-    screen.getByText(
-      "Sign in with company SSO before requiring it for the team.",
-    ),
-  ).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "Require company SSO" }),
-  ).toBeDisabled();
+  const policy = screen.getByRole("switch", { name: "Require company SSO" });
+  expect(policy).toBeDisabled();
+  expect(policy).not.toBeChecked();
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
-it("SAML-04 asks for fresh confirmation from a leader using live SSO before enforcement", async () => {
-  renderSettings({ active: true, canRequire: true });
-  const requireSso = await screen.findByRole("button", {
-    name: "Require company SSO",
-  });
-  expect(requireSso).toBeDisabled();
-  fireEvent.click(
-    screen.getByRole("checkbox", { name: /everyone on this team/ }),
-  );
-  request
-    .mockResolvedValueOnce(undefined)
-    .mockResolvedValue(settings({ active: true, required: true }));
-  fireEvent.click(requireSso);
-  expect(
-    await screen.findByText("Company SSO is required for this team."),
-  ).toBeVisible();
-  expect(request).toHaveBeenNthCalledWith(2, "require", "leader", {
-    connectionId: "company-1",
-    revision: 3,
-    confirmed: true,
-  });
-  expect(screen.queryByRole("checkbox")).toBeNull();
-});
+it.each([true, false])(
+  "SAML-04 explains the switch for both sign-in methods (can change=%s)",
+  async (canChangePolicy) => {
+    renderSettings({ active: true, canChangePolicy });
+    fireEvent.focus(
+      await screen.findByRole("button", { name: "About Require company SSO" }),
+    );
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("When on, everyone must use company SSO");
+    expect(tip).toHaveTextContent("personal API keys stop working");
+    expect(tip).toHaveTextContent("When off, SSO is optional");
+    expect(tip.textContent?.includes("another sign-in method")).toBe(
+      !canChangePolicy,
+    );
+  },
+);
+
+it.each([false, true])(
+  "SAML-04 confirms policy changes in both directions (required=%s)",
+  async (required) => {
+    renderSettings({ active: true, canChangePolicy: true, required });
+    const control = await screen.findByRole("switch", {
+      name: "Require company SSO",
+    });
+    fireEvent.click(control);
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      required ? /API keys again/ : /stop working immediately/,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(control).toHaveProperty("checked", required);
+    fireEvent.click(control);
+    request.mockResolvedValueOnce(undefined).mockResolvedValue(
+      settings({
+        active: true,
+        required: !required,
+        canChangePolicy: true,
+        revision: 4,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: required ? "Make SSO optional" : "Require company SSO",
+      }),
+    );
+    await waitFor(() => expect(control).toHaveProperty("checked", !required));
+    expect(request).toHaveBeenNthCalledWith(
+      2,
+      required ? "optional" : "require",
+      "leader",
+      { connectionId: "company-1", revision: 3, confirmed: true },
+    );
+    expect(screen.queryByText(/optional for this team/)).toBeNull();
+  },
+);
 
 it("SAML-08 keeps provider instructions optional and specific to the chosen guide", async () => {
   renderSettings({ connectionId: null, tested: false });
@@ -429,9 +464,8 @@ it("keeps the company link visible after expiry and explains the admission restr
     "Company sign-in link",
   );
   expect(link.value).toContain("/company-sso?connection=company-1");
-  expect(
-    screen.getByText("Company SSO is required for this team."),
-  ).toBeVisible();
+  expect(screen.getByRole("switch")).toBeChecked();
+  expect(screen.getByRole("switch")).toBeDisabled();
   expect(
     screen.getByText(
       "Enterprise access has ended. Existing members can still use company SSO. New members can join after Enterprise access is renewed.",

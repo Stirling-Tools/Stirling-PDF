@@ -3,6 +3,7 @@ package stirling.software.saas.sso;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -198,7 +199,7 @@ class CompanySsoServiceTest {
         assertThat(service.settings(signedIn).tested()).isTrue();
         service.activate(signedIn, connectionId, 1);
         verify(store).bind(auth, 4, 7);
-        verify(store, never()).require(any());
+        verify(store, never()).setRequired(any(), anyBoolean());
         verify(store).activate(any());
     }
 
@@ -293,25 +294,38 @@ class CompanySsoServiceTest {
     }
 
     @Test
-    void onlyALeaderUsingLiveSsoCanRequireIt() {
-        assertThatThrownBy(() -> service.requireSso(original(), connectionId, 1))
+    void onlyALeaderUsingLiveSsoCanChangeThePolicy() {
+        assertThatThrownBy(() -> service.setRequired(original(), connectionId, 1, true))
                 .hasMessageContaining("Sign in with company SSO");
         var jwt = saml(provider);
         when(policy.resolve(jwt)).thenReturn(Optional.of(user));
-        assertThat(service.settings(jwt).canRequire()).isTrue();
+        assertThat(service.settings(jwt).canChangePolicy()).isTrue();
         membership.setRole(TeamRole.MEMBER);
-        assertThatThrownBy(() -> service.requireSso(jwt, connectionId, 1))
+        assertThatThrownBy(() -> service.setRequired(jwt, connectionId, 1, true))
                 .hasMessageContaining("Only a team leader");
         membership.setRole(TeamRole.LEADER);
         connection(false, 1);
-        assertThatThrownBy(() -> service.requireSso(jwt, connectionId, 1))
+        assertThatThrownBy(() -> service.setRequired(jwt, connectionId, 1, true))
                 .hasMessageContaining("Reload");
-        verify(store, never()).require(any());
+        verify(store, never()).setRequired(any(), anyBoolean());
         connection(true, 1);
-        service.requireSso(jwt, connectionId, 1);
-        verify(store).require(connectionId);
+        service.setRequired(jwt, connectionId, 1, true);
+        verify(store).setRequired(any(), eq(true));
+        var required =
+                new CompanySsoStore.Connection(connectionId, 7, provider, true, 2, true, null);
+        when(store.team(7)).thenReturn(Optional.of(required));
+        assertThat(service.settings(jwt).canChangePolicy()).isTrue();
+        assertThatThrownBy(() -> service.setRequired(original(), connectionId, 2, false))
+                .hasMessageContaining("Sign in with company SSO");
+        assertThatThrownBy(() -> service.setRequired(jwt, connectionId, 1, false))
+                .hasMessageContaining("Reload");
+        assertThatThrownBy(() -> service.setRequired(jwt, connectionId, 2, true))
+                .hasMessageContaining("Reload");
+        verify(store, never()).setRequired(any(), eq(false));
+        service.setRequired(jwt, connectionId, 2, false);
+        verify(store).setRequired(required, false);
         expireEnterprise();
-        assertThatThrownBy(() -> service.requireSso(jwt, connectionId, 1))
+        assertThatThrownBy(() -> service.setRequired(jwt, connectionId, 2, false))
                 .hasMessageContaining("active Enterprise");
     }
 
