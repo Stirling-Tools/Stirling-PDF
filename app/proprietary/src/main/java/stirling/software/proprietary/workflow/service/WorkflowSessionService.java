@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.math.BigInteger;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
@@ -19,7 +20,17 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1Integer;
+import org.bouncycastle.asn1.ASN1Sequence;
+import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
+import org.bouncycastle.asn1.misc.ScryptParams;
+import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
+import org.bouncycastle.asn1.pkcs.PBES2Parameters;
+import org.bouncycastle.asn1.pkcs.PBKDF2Params;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.openssl.PEMDecryptorProvider;
 import org.bouncycastle.openssl.PEMEncryptedKeyPair;
 import org.bouncycastle.openssl.PEMKeyPair;
@@ -84,6 +95,9 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 @Transactional
 public class WorkflowSessionService {
+
+    private static final BigInteger MAX_SCRYPT_COST = BigInteger.ONE.shiftLeft(22);
+    private static final BigInteger MAX_PBE_ITERATIONS = BigInteger.valueOf(2_000_000);
 
     private final WorkflowSessionRepository workflowSessionRepository;
     private final WorkflowParticipantRepository workflowParticipantRepository;
@@ -1198,6 +1212,11 @@ public class WorkflowSessionService {
             PrivateKeyInfo keyInfo;
             switch (pemObject) {
                 case PKCS8EncryptedPrivateKeyInfo encrypted -> {
+                    if (!hasSupportedEncryptionParameters(encrypted.getEncryptionAlgorithm())) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Unsupported PEM private key encryption parameters");
+                    }
                     InputDecryptorProvider decryptor =
                             new JceOpenSSLPKCS8DecryptorProviderBuilder().build(password);
                     keyInfo = encrypted.decryptPrivateKeyInfo(decryptor);
@@ -1215,6 +1234,53 @@ public class WorkflowSessionService {
             }
             return converter.getPrivateKey(keyInfo);
         }
+    }
+
+    private static boolean hasSupportedEncryptionParameters(AlgorithmIdentifier encryption) {
+        ASN1Encodable parameters = encryption.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        try {
+            if (PKCSObjectIdentifiers.id_PBES2.equals(encryption.getAlgorithm())) {
+                return hasSupportedKeyDerivation(
+                        PBES2Parameters.getInstance(parameters).getKeyDerivationFunc());
+            }
+            ASN1Sequence pbeParameters = ASN1Sequence.getInstance(parameters);
+            return pbeParameters.size() == 2
+                    && isWithin(
+                            ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue(),
+                            MAX_PBE_ITERATIONS);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static boolean hasSupportedKeyDerivation(KeyDerivationFunc kdf) {
+        ASN1Encodable parameters = kdf.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        if (PKCSObjectIdentifiers.id_PBKDF2.equals(kdf.getAlgorithm())) {
+            return isWithin(
+                    PBKDF2Params.getInstance(parameters).getIterationCount(), MAX_PBE_ITERATIONS);
+        }
+        if (MiscObjectIdentifiers.id_scrypt.equals(kdf.getAlgorithm())) {
+            ScryptParams scrypt = ScryptParams.getInstance(parameters);
+            BigInteger cost = scrypt.getCostParameter();
+            BigInteger blockSize = scrypt.getBlockSize();
+            BigInteger parallelization = scrypt.getParallelizationParameter();
+            return cost.signum() > 0
+                    && blockSize.signum() > 0
+                    && parallelization.signum() > 0
+                    && isWithin(
+                            cost.multiply(blockSize).multiply(parallelization), MAX_SCRYPT_COST);
+        }
+        return false;
+    }
+
+    private static boolean isWithin(BigInteger value, BigInteger max) {
+        return value.signum() > 0 && value.compareTo(max) <= 0;
     }
 
     /** Helper class to wrap byte array as MultipartFile. */
