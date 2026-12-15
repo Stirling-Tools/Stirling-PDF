@@ -188,6 +188,8 @@ function text<T>(
     /** Optional bold label rendered before the value as "Label: value". */
     label?: (row: T) => string | null | undefined;
     sortBy?: (row: T) => SortValue;
+    /** Tooltip/title shown on hover when the display value is shortened. */
+    title?: (row: T) => string | undefined;
   },
 ): DataTableColumn<T> {
   return base<T>(o, {
@@ -198,12 +200,15 @@ function text<T>(
     sortFn: "alphanumeric",
     renderCell: (r) => {
       const label = o.label?.(r);
+      const title = o.title?.(r);
       return label ? (
-        <span className="sui-dtc__text sui-dtc__text--labeled">
+        <span className="sui-dtc__text sui-dtc__text--labeled" title={title}>
           <strong className="sui-dtc__text-label">{label}:</strong> {o.get(r)}
         </span>
       ) : (
-        <span className="sui-dtc__text">{o.get(r)}</span>
+        <span className="sui-dtc__text" title={title}>
+          {o.get(r)}
+        </span>
       );
     },
   });
@@ -529,9 +534,9 @@ function links<T>(o: {
     interactive: true,
     renderCell: (r) => (
       <div className="sui-dtc__links">
-        {o.get(r).map((l) => (
+        {o.get(r).map((l, index) => (
           <a
-            key={l.label}
+            key={`${l.href}:${l.label}:${index}`}
             className="sui-dtc__link"
             href={l.href}
             target="_blank"

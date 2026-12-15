@@ -169,8 +169,9 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
   }, [query, sortedDependencies]);
 
   const hasLicenseText = useMemo(
-    () => sortedDependencies.some((dependency) => dependency.moduleLicenseText),
-    [sortedDependencies],
+    () =>
+      filteredDependencies.some((dependency) => dependency.moduleLicenseText),
+    [filteredDependencies],
   );
 
   const columns = useMemo<DataTableColumn<DependencyRow>[]>(
@@ -194,6 +195,7 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
         get: (d) => resolveLicenseDisplay(d.moduleLicense, d.moduleName).short,
         sortBy: (d) =>
           resolveLicenseDisplay(d.moduleLicense, d.moduleName).short,
+        title: (d) => d.moduleLicense,
         sortable: true,
       }),
       column.links({
@@ -217,7 +219,11 @@ function LicensesSectionBody({ dependencies }: LicensesSectionBodyProps) {
           const display = resolveLicenseDisplay(d.moduleLicense, d.moduleName);
           for (const link of resolveAboutLinks(display)) {
             linksList.push({
-              label: `${t("settings.licenses.licenseAbout", "About")} ${link.short}`,
+              label: t(
+                "settings.licenses.licenseAboutCompound",
+                "About {{short}}",
+                { short: link.short },
+              ),
               href: `${SPDX_LICENSE_PAGE}/${link.spdxId}.html`,
             });
           }

@@ -87,6 +87,10 @@ describe("third-party licenses layout", () => {
             moduleName: "com.github.jai-imageio:jai-imageio-core",
             moduleLicense: "BSD-3-Clause",
           },
+          {
+            moduleName: "bcpkix-jdk18on",
+            moduleLicense: "Bouncy Castle Licence",
+          },
         ],
       },
     });
@@ -119,9 +123,43 @@ describe("third-party licenses layout", () => {
         "https://spdx.org/licenses/BSD-3-Clause.html",
       ]),
     );
+    expect(screen.getByText("BouncyCastle").getAttribute("title")).toBe(
+      "Bouncy Castle Licence",
+    );
 
     fireEvent.click(viewLicense);
     expect(await screen.findByText("PDFium license body")).toBeTruthy();
+  });
+
+  it("hides the license action column when filtered rows have no license text", async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: {
+        dependencies: [
+          {
+            moduleName: "PDFium",
+            moduleLicense: "BSD-3-Clause",
+            moduleLicenseText: "PDFium license body",
+          },
+          {
+            moduleName: "com.github.jai-imageio:jai-imageio-core",
+            moduleLicense: "BSD-3-Clause",
+          },
+        ],
+      },
+    });
+    render(
+      <MantineProvider>
+        <BackendThirdPartyLicensesSection />
+      </MantineProvider>,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "View license" }),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("Search dependencies"), {
+      target: { value: "jai-imageio" },
+    });
+    expect(screen.queryByRole("button", { name: "View license" })).toBeNull();
   });
 
   it("renders the version column instead of clipping it", () => {
