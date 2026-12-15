@@ -177,7 +177,7 @@ class WorkflowSessionServicePemKeyTest {
                         pbes2(
                                 new KeyDerivationFunc(
                                         MiscObjectIdentifiers.id_scrypt,
-                                        new ScryptParams(new byte[8], 2, 1, 2_097_151)))),
+                                        new ScryptParams(new byte[8], 2, 1, 32_769)))),
                 Named.of(
                         "scrypt memory over limit",
                         pbes2(
@@ -197,12 +197,12 @@ class WorkflowSessionServicePemKeyTest {
                         pbes2(
                                 new KeyDerivationFunc(
                                         PKCSObjectIdentifiers.id_PBKDF2,
-                                        new PBKDF2Params(new byte[8], 1_000_001)))),
+                                        new PBKDF2Params(new byte[8], 1_500_001)))),
                 Named.of(
                         "PKCS#12 PBE iterations over limit",
                         new AlgorithmIdentifier(
                                 PKCSObjectIdentifiers.pbeWithSHAAnd3_KeyTripleDES_CBC,
-                                new PKCS12PBEParams(new byte[8], 1_000_001))));
+                                new PKCS12PBEParams(new byte[8], 1_500_001))));
     }
 
     private static AlgorithmIdentifier pbes2(KeyDerivationFunc kdf) {
