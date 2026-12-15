@@ -296,29 +296,34 @@ const AuditEventsTable: React.FC<AuditEventsTableProps> = ({
     );
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchEvents = async () => {
       try {
+        if (cancelled) return;
         setLoading(true);
         setError(null);
         const response = await auditService.getEvents({
           ...filters,
           page: currentPage - 1,
         });
+        if (cancelled) return;
         setEvents(response.events);
         setTotalPages(response.totalPages);
       } catch (err) {
+        if (cancelled) return;
         setError(
           err instanceof Error
             ? err.message
             : t("audit.events.loadFailed", "Failed to load events"),
         );
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     if (loginEnabled) {
-      fetchEvents();
+      void fetchEvents();
     } else {
       // Provide example audit events when login is disabled
       const now = new Date();
@@ -367,6 +372,10 @@ const AuditEventsTable: React.FC<AuditEventsTableProps> = ({
       setTotalPages(1);
       setLoading(false);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [filters, currentPage, loginEnabled]);
 
   // Wrap filter handlers to reset pagination
