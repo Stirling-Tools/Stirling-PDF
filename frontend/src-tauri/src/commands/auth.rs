@@ -14,6 +14,26 @@ const USER_INFO_KEY: &str = "user_info";
 const TOKENS_STORE_FILE: &str = "tokens.json";
 const REFRESH_TOKEN_STORE_KEY: &str = "refresh_token";
 const AUTH_TOKEN_STORE_KEY: &str = "auth_token";
+const AUTH_TOKEN_SOURCE_KEY: &str = "auth_token_source";
+const REFRESH_TOKEN_SOURCE_KEY: &str = "refresh_token_source";
+const TOKEN_SOURCE_KEYRING: &str = "keyring";
+const TOKEN_SOURCE_FALLBACK: &str = "fallback";
+
+/// Which store holds the latest token. Reads honour a `fallback` record even
+/// when an older keyring entry survives a failed write/delete, so a stale
+/// credential can never shadow the token the last save actually persisted.
+fn token_source_prefers_fallback<R: Runtime>(app_handle: &AppHandle<R>, source_key: &str) -> bool {
+    match app_handle.store(TOKENS_STORE_FILE) {
+        Ok(store) => {
+            store
+                .get(source_key)
+                .and_then(|v| serde_json::from_value::<String>(v.clone()).ok())
+                .as_deref()
+                == Some(TOKEN_SOURCE_FALLBACK)
+        }
+        Err(_) => false,
+    }
+}
 const KEYRING_SERVICE: &str = "stirling-pdf";
 const KEYRING_TOKEN_KEY: &str = "auth-token";
 const KEYRING_REFRESH_TOKEN_KEY: &str = "refresh-token";
@@ -58,9 +78,15 @@ pub fn try_save_refresh_token_to_keyring(token: &str) -> Result<bool, String> {
         Ok(entry) => match entry.set_password(token) {
             Ok(_) => match entry.get_password() {
                 Ok(saved) if saved == token => Ok(true),
-                _ => Ok(false),
+                _ => {
+                    let _ = entry.delete_credential();
+                    Ok(false)
+                }
             },
-            Err(_) => Ok(false),
+            Err(_) => {
+                let _ = entry.delete_credential();
+                Ok(false)
+            }
         },
         Err(_) => Ok(false),
     }
@@ -91,10 +117,12 @@ pub async fn save_auth_token(app_handle: AppHandle, token: String) -> Result<(),
                     Ok(saved) if saved == trimmed => {
                         // Clear any stale fallback copy so the keyring stays authoritative.
                         if let Ok(store) = app_handle.store(TOKENS_STORE_FILE) {
-                            if store.get(AUTH_TOKEN_STORE_KEY).is_some() {
-                                store.delete(AUTH_TOKEN_STORE_KEY);
-                                let _ = store.save();
-                            }
+                            store.delete(AUTH_TOKEN_STORE_KEY);
+                            store.set(
+                                AUTH_TOKEN_SOURCE_KEY,
+                                serde_json::json!(TOKEN_SOURCE_KEYRING),
+                            );
+                            let _ = store.save();
                         }
                         log::info!("Auth token saved to keyring");
                         return Ok(());
@@ -121,6 +149,12 @@ pub async fn save_auth_token(app_handle: AppHandle, token: String) -> Result<(),
         }
     }
 
+    // A failed keyring write leaves any older entry readable, and reads check
+    // the keyring first — delete it so reads return the fallback value below.
+    if let Ok(entry) = get_keyring_entry() {
+        let _ = entry.delete_credential();
+    }
+
     // Fallback to Tauri Store (same pattern as save_refresh_token)
     let store = app_handle
         .store(TOKENS_STORE_FILE)
@@ -129,6 +163,10 @@ pub async fn save_auth_token(app_handle: AppHandle, token: String) -> Result<(),
     store.set(
         AUTH_TOKEN_STORE_KEY,
         serde_json::to_value(trimmed).map_err(|e| format!("Failed to serialize token: {}", e))?,
+    );
+    store.set(
+        AUTH_TOKEN_SOURCE_KEY,
+        serde_json::json!(TOKEN_SOURCE_FALLBACK),
     );
 
     store
@@ -141,6 +179,14 @@ pub async fn save_auth_token(app_handle: AppHandle, token: String) -> Result<(),
 
 #[tauri::command]
 pub async fn get_auth_token(app_handle: AppHandle) -> Result<Option<String>, String> {
+    if token_source_prefers_fallback(&app_handle, AUTH_TOKEN_SOURCE_KEY) {
+        let store = app_handle
+            .store(TOKENS_STORE_FILE)
+            .map_err(|e| format!("Failed to access tokens store: {}", e))?;
+        return Ok(store
+            .get(AUTH_TOKEN_STORE_KEY)
+            .and_then(|v| serde_json::from_value(v.clone()).ok()));
+    }
     // Try keyring first (production / unrestricted environments). Any failure -
     // including entry creation - falls through to the Tauri Store fallback below.
     match get_keyring_entry() {
@@ -202,6 +248,12 @@ pub async fn clear_auth_token(app_handle: AppHandle) -> Result<(), String> {
         .map_err(|e| format!("Failed to access tokens store: {}", e))?;
 
     store.delete(AUTH_TOKEN_STORE_KEY);
+    // Shadow any keyring entry whose deletion just failed: reads honour the
+    // fallback record and return the (now empty) store value.
+    store.set(
+        AUTH_TOKEN_SOURCE_KEY,
+        serde_json::json!(TOKEN_SOURCE_FALLBACK),
+    );
 
     store
         .save()
@@ -221,10 +273,12 @@ pub async fn save_refresh_token<R: Runtime>(
         Ok(true) => {
             // Clear any stale fallback copy so the keyring stays authoritative.
             if let Ok(store) = app_handle.store(TOKENS_STORE_FILE) {
-                if store.get(REFRESH_TOKEN_STORE_KEY).is_some() {
-                    store.delete(REFRESH_TOKEN_STORE_KEY);
-                    let _ = store.save();
-                }
+                store.delete(REFRESH_TOKEN_STORE_KEY);
+                store.set(
+                    REFRESH_TOKEN_SOURCE_KEY,
+                    serde_json::json!(TOKEN_SOURCE_KEYRING),
+                );
+                let _ = store.save();
             }
             log::info!("Refresh token saved to keyring");
             return Ok(());
@@ -249,6 +303,10 @@ pub async fn save_refresh_token<R: Runtime>(
         REFRESH_TOKEN_STORE_KEY,
         serde_json::to_value(&token).map_err(|e| format!("Failed to serialize token: {}", e))?,
     );
+    store.set(
+        REFRESH_TOKEN_SOURCE_KEY,
+        serde_json::json!(TOKEN_SOURCE_FALLBACK),
+    );
 
     store
         .save()
@@ -262,6 +320,14 @@ pub async fn save_refresh_token<R: Runtime>(
 pub async fn get_refresh_token<R: Runtime>(
     app_handle: AppHandle<R>,
 ) -> Result<Option<String>, String> {
+    if token_source_prefers_fallback(&app_handle, REFRESH_TOKEN_SOURCE_KEY) {
+        let store = app_handle
+            .store(TOKENS_STORE_FILE)
+            .map_err(|e| format!("Failed to access tokens store: {}", e))?;
+        return Ok(store
+            .get(REFRESH_TOKEN_STORE_KEY)
+            .and_then(|v| serde_json::from_value(v.clone()).ok()));
+    }
     // Try keyring first (production / unrestricted environments). Any failure -
     // including entry creation - falls through to the Tauri Store fallback below.
     match get_refresh_token_keyring_entry() {
@@ -332,6 +398,10 @@ pub async fn clear_refresh_token<R: Runtime>(app_handle: AppHandle<R>) -> Result
         .map_err(|e| format!("Failed to access tokens store: {}", e))?;
 
     store.delete(REFRESH_TOKEN_STORE_KEY);
+    store.set(
+        REFRESH_TOKEN_SOURCE_KEY,
+        serde_json::json!(TOKEN_SOURCE_FALLBACK),
+    );
 
     store
         .save()

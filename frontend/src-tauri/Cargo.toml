@@ -40,7 +40,7 @@ tauri-plugin-deep-link = "2.4.6"
 tauri-plugin-notification = "2.3.3"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2.2.1"
-keyring = { version = "3.6.1", features = ["apple-native", "windows-native"] }
+keyring = { version = "3.6.1", features = ["apple-native", "windows-native", "linux-native-sync-persistent", "crypto-rust", "vendored"] }
 tokio = { version = "1.50", features = ["time", "sync"] }
 notify = "9.0"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "rustls-tls-native-roots"] }
