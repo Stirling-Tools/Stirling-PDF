@@ -11,7 +11,10 @@
     "beforeBuildCommand": "npx vite build --mode desktop"
   },
   "app": {
-    "windows": []
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://apis.google.com https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://static.scarf.sh; font-src 'self' data: blob:; media-src 'self' blob: data:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https: blob:; connect-src 'self' ipc: data: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:* http: https: ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self' https:"
+    }
   },
   "bundle": {
     "active": true,

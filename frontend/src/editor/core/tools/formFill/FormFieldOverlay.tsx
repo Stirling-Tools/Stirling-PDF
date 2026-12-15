@@ -31,6 +31,7 @@ import type {
   ButtonAction,
 } from "@editor/tools/formFill/types";
 import { FORM_COLORS, tint } from "@editor/tools/formFill/formFieldColors";
+import { runPdfJs } from "@editor/tools/formFill/pdfJsInterpreter";
 
 function widgetColors(error: boolean, isActive: boolean) {
   if (error) {
@@ -52,14 +53,11 @@ function widgetColors(error: boolean, isActive: boolean) {
 }
 
 /**
- * Execute PDF JavaScript in a minimally sandboxed context.
- *
- * Implements a heuristic security check by statically rejecting scripts containing
- * common browser globals (`window`, `document`, `fetch`), reflection APIs,
- * or execution sinks (`eval`, `Function`).
- *
- * Valid scripts run in strict mode with dangerous globals explicitly masked
- * to `undefined`, allowing safe Acrobat APIs like `this.print()` or `app.alert()`.
+ * Execute a PDF button/field script against the mocked Acrobat API below.
+ * Scripts containing browser globals or execution sinks are rejected whole;
+ * the rest run through the statement interpreter in pdfJsInterpreter.ts
+ * (the webview CSP forbids `new Function`), so calls like `this.print()` or
+ * `app.alert("...")` work and anything unsupported is skipped.
  */
 function executePdfJs(
   js: string,
@@ -171,10 +169,7 @@ function executePdfJs(
   };
 
   try {
-    // Pass doc, app, event as both `this` AND named parameters so scripts that
-    // reference them as free variables (not just via `this`) work correctly.
-    const fn = new Function("app", "doc", "event", js);
-    fn.call(doc, app, doc, event);
+    runPdfJs(js, { app, doc, event });
   } catch (err) {
     // Swallow errors from missing PDF APIs; log in debug mode for tracing
     console.debug(

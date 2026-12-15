@@ -8,9 +8,12 @@ import { formatFileSize } from "@editor/utils/fileUtils";
 
 interface HtmlViewerProps {
   file: File;
+  /** Desktop override: serve the file from a preview-only origin whose CSP
+   *  lets uploaded scripts run, instead of a blob URL inheriting the app's. */
+  resolveSrc?: (file: File) => Promise<string>;
 }
 
-export function HtmlViewer({ file }: HtmlViewerProps) {
+export function HtmlViewer({ file, resolveSrc }: HtmlViewerProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -22,10 +25,21 @@ export function HtmlViewer({ file }: HtmlViewerProps) {
 
   useEffect(() => {
     if (!showPreview) return;
+    let cancelled = false;
+    if (resolveSrc) {
+      resolveSrc(file)
+        .then((url) => {
+          if (!cancelled) setObjectUrl(url);
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }
     const url = URL.createObjectURL(file);
     setObjectUrl(url);
     return () => URL.revokeObjectURL(url);
-  }, [file, showPreview]);
+  }, [file, showPreview, resolveSrc]);
 
   return (
     <Box style={{ flex: 1, display: "flex", flexDirection: "column" }}>

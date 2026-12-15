@@ -28,6 +28,22 @@ use state::connection_state::AppConnectionState;
 use tauri_plugin_deep_link::DeepLinkExt;
 use utils::{add_log, get_tauri_logs};
 
+// Uploaded HTML previews are served from this origin (see the htmlpreview
+// protocol below) so their scripts run under a preview-scoped policy instead
+// of inheriting the app shell's CSP, which Tauri's inline-script hashes would
+// otherwise tighten to block them. The iframe stays sandboxed without
+// allow-same-origin, so preview scripts still cannot reach the app.
+static HTML_PREVIEWS: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<String, Vec<u8>>>,
+> = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+
+const HTML_PREVIEW_CSP: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https: http: data: blob:; style-src 'unsafe-inline' https: http: data:; img-src data: blob: https: http:; font-src data: https: http:; connect-src https: http: data: blob:; media-src data: blob: https: http:; frame-src https: http: data: blob:; object-src 'none'; base-uri 'none'; form-action *";
+
+#[tauri::command]
+fn cache_html_preview(id: String, bytes: Vec<u8>) {
+    HTML_PREVIEWS.lock().unwrap().insert(id, bytes);
+}
+
 fn dispatch_deep_link(app: &AppHandle, url: &str) {
     add_log(format!("🔗 Dispatching deep link: {}", url));
     let _ = app.emit("deep-link", url.to_string());
@@ -135,6 +151,22 @@ pub fn run() {
         .with_state_flags(StateFlags::all() & !StateFlags::DECORATIONS)
         .build()
     )
+    .register_uri_scheme_protocol("htmlpreview", |_app, request| {
+      let id = request.uri().path().trim_start_matches('/');
+      let previews = HTML_PREVIEWS.lock().unwrap();
+      match previews.get(id) {
+        Some(bytes) => tauri::http::Response::builder()
+          .status(200)
+          .header("Content-Type", "text/html; charset=utf-8")
+          .header("Content-Security-Policy", HTML_PREVIEW_CSP)
+          .body(bytes.clone())
+          .unwrap(),
+        None => tauri::http::Response::builder()
+          .status(404)
+          .body(Vec::new())
+          .unwrap(),
+      }
+    })
     .manage(AppConnectionState::default())
     .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
       // Runs in the existing instance when a second launch is attempted
@@ -285,6 +317,7 @@ pub fn run() {
       restart_app,
       commands::fonts::list_system_fonts,
       commands::fonts::read_system_font,
+      cache_html_preview,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
