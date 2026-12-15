@@ -14,7 +14,7 @@ import {
 } from "@editor/hooks/tools/repair/useRepairParameters";
 import { REPAIR_ENDPOINT } from "@editor/constants/toolEndpoints";
 
-// The tool sends only the file. A password is sent only by the unlock prompt, for damaged protected files.
+// The tool sends only the file; the endpoint's password is for the unlock prompt's repair of damaged protected files.
 const { toApiParams, fromApiParams } = fileOnlyMapping();
 
 export const buildRepairFormData = (
