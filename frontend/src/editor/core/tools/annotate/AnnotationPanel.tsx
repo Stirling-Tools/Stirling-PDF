@@ -9,7 +9,6 @@ import {
   Box,
   Tooltip as MantineTooltip,
   Tooltip,
-  Paper,
   Menu,
   Modal,
 } from "@mantine/core";
@@ -448,7 +447,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
   const hasFixedWidth = activeTool === "lineArrow";
 
   const defaultStyleControls = (
-    <Paper withBorder p="sm" radius="md">
+    <Box mt="sm">
       <Stack gap="sm">
         {activeTool === "select" ? (
           <>
@@ -869,8 +868,15 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
           </>
         )}
       </Stack>
-    </Paper>
+    </Box>
   );
+
+  // The style of the active tool sits under that tool's own row of buttons.
+  const styleControlsUnder = (tools: { id: AnnotationToolId }[]) =>
+    !TOOLS_WITHOUT_STYLE.includes(activeTool) &&
+    tools.some((tool) => tool.id === activeTool)
+      ? defaultStyleControls
+      : null;
 
   const colorPickerComponent = (
     <ColorPicker
@@ -1275,6 +1281,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
           {t("annotation.textMarkup", "Text Markup")}
         </Text>
         {renderToolButtons(textMarkupTools)}
+        {styleControlsUnder(textMarkupTools)}
       </Box>
 
       <Box>
@@ -1282,6 +1289,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
           {t("annotation.drawing", "Drawing")}
         </Text>
         {renderToolButtons(drawingTools)}
+        {styleControlsUnder(drawingTools)}
       </Box>
 
       <Box>
@@ -1293,6 +1301,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
           active={isMultiClickShape}
           annotationApiRef={annotationApiRef}
         />
+        {styleControlsUnder(shapeTools)}
       </Box>
 
       <Box>
@@ -1300,6 +1309,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
           {t("annotation.comments", "Comments")}
         </Text>
         {renderToolButtons(commentTools)}
+        {styleControlsUnder(commentTools)}
       </Box>
 
       <Box>
@@ -1307,9 +1317,8 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
           {t("annotation.notesStamps", "Notes & Stamps")}
         </Text>
         {renderToolButtons(otherTools)}
+        {styleControlsUnder(otherTools)}
       </Box>
-
-      {!TOOLS_WITHOUT_STYLE.includes(activeTool) && defaultStyleControls}
 
       {colorPickerComponent}
 
