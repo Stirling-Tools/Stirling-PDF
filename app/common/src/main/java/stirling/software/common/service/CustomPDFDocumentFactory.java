@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,6 +42,7 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.util.DeletingRandomAccessFile;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.WorkFiles;
 
 @Component
 @Slf4j
@@ -567,10 +567,10 @@ public class CustomPDFDocumentFactory {
             InputStream input = source.getInputStream();
             if (closeInput) {
                 try (input) {
-                    Files.copy(input, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                    WorkFiles.copy(input, tempFile);
                 }
             } else {
-                Files.copy(input, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                WorkFiles.copy(input, tempFile);
             }
             PDDocument doc = loadAdaptively(tempFile.toFile(), Files.size(tempFile), password);
             try {

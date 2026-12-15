@@ -13,6 +13,7 @@ import java.util.Map;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.util.WorkFiles;
 import stirling.software.common.util.YamlHelper;
 
 /**
@@ -79,14 +80,12 @@ public class ConfigInitializer {
             // Copy template to a temp location so we can read lines
             Path tempTemplatePath = Files.createTempFile("settings.yml", ".template");
             try (InputStream in = templateResource.openStream()) {
-                Files.copy(in, tempTemplatePath, StandardCopyOption.REPLACE_EXISTING);
+                WorkFiles.copy(in, tempTemplatePath);
             }
 
             // Copy setting.yaml to a temp location so we can read lines
             Path settingTempPath = Files.createTempFile("settings", ".yaml");
-            try (InputStream in = Files.newInputStream(destPath)) {
-                Files.copy(in, settingTempPath, StandardCopyOption.REPLACE_EXISTING);
-            }
+            WorkFiles.copy(destPath, settingTempPath);
 
             YamlHelper settingsTemplateFile = new YamlHelper(tempTemplatePath);
             YamlHelper settingsFile = new YamlHelper(settingTempPath);

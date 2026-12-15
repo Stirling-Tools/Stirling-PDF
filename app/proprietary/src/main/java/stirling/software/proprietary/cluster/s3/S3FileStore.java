@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
@@ -15,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.FileStore;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.WorkFiles;
 
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.exception.SdkException;
@@ -76,7 +76,7 @@ public class S3FileStore implements FileStore, AutoCloseable {
         long size;
         try {
             try (InputStream src = in) {
-                Files.copy(src, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                WorkFiles.copy(src, tempFile);
             }
             size = Files.size(tempFile);
             PutObjectRequest.Builder builder =

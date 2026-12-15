@@ -2,8 +2,6 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -26,6 +24,7 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.util.WorkFiles;
 
 @MiscApi
 @RequiredArgsConstructor
@@ -62,7 +61,7 @@ public class ReplaceAndInvertColorController {
 
         TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
         try (InputStream in = resource.getInputStream()) {
-            Files.copy(in, tempOut.getFile().toPath(), StandardCopyOption.REPLACE_EXISTING);
+            WorkFiles.copy(in, tempOut.getPath());
         } catch (IOException e) {
             tempOut.close();
             throw e;

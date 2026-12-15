@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.TempDirectory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.officeconvert.UnsupportedFormatException;
@@ -43,14 +44,16 @@ public class OfficeToPdfService {
 
     public byte[] convertHtml(byte[] html, boolean packaged, float zoom) throws IOException {
         try (TempFile in = new TempFile(tempFileManager, packaged ? ".zip" : ".html");
-                TempFile out = new TempFile(tempFileManager, ".pdf")) {
+                TempDirectory outDir = new TempDirectory(tempFileManager)) {
+            // The converter replaces its target, so it gets a directory of its own.
+            Path out = outDir.getPath().resolve("out.pdf");
             Files.write(in.getPath(), html);
             convert(
                     in.getPath(),
-                    out.getPath(),
+                    out,
                     options().allowPackages(packaged).zoom(zoom),
                     "the document");
-            return Files.readAllBytes(out.getPath());
+            return Files.readAllBytes(out);
         }
     }
 

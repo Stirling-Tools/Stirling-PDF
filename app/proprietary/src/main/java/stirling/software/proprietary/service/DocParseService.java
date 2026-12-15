@@ -2,8 +2,6 @@ package stirling.software.proprietary.service;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +24,7 @@ import stirling.software.common.pdf.PdfMarkdownExtractor;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.WorkFiles;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
@@ -145,7 +144,7 @@ public class DocParseService {
             // Copy rather than transferTo: transferTo moves the servlet part's backing file away,
             // and the controller still reads the upload afterwards to build the export ZIP.
             try (InputStream in = file.getInputStream()) {
-                Files.copy(in, tempInput.getPath(), StandardCopyOption.REPLACE_EXISTING);
+                WorkFiles.copy(in, tempInput.getPath());
             }
             try (PdfDocument doc = PdfDocument.open(tempInput.getPath())) {
                 sourcePages = doc.pageCount();

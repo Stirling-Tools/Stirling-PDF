@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 
 import org.springframework.context.annotation.Conditional;
 import org.springframework.core.io.InputStreamResource;
@@ -24,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.annotations.api.DatabaseApi;
+import stirling.software.common.util.WorkFiles;
 import stirling.software.proprietary.security.database.H2SQLCondition;
 import stirling.software.proprietary.security.service.DatabaseService;
 
@@ -57,7 +57,7 @@ public class DatabaseController {
         log.info("Received file: {}", file.getOriginalFilename());
         Path tempTemplatePath = Files.createTempFile("backup_", ".sql");
         try (InputStream in = file.getInputStream()) {
-            Files.copy(in, tempTemplatePath, StandardCopyOption.REPLACE_EXISTING);
+            WorkFiles.copy(in, tempTemplatePath);
             boolean importSuccess = databaseService.importDatabaseFromUI(tempTemplatePath);
             if (importSuccess) {
                 return ResponseEntity.ok(

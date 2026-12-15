@@ -1670,6 +1670,15 @@ public class ApplicationProperties {
             if (baseTmpDir != null && !baseTmpDir.isEmpty()) {
                 return baseTmpDir;
             }
+            return defaultBaseTmpDir();
+        }
+
+        @JsonIgnore
+        public boolean isDefaultBaseTmpDir() {
+            return new File(getBaseTmpDir()).equals(new File(defaultBaseTmpDir()));
+        }
+
+        private static String defaultBaseTmpDir() {
             String tmp = java.lang.System.getProperty("java.io.tmpdir");
             return new File(tmp, "stirling-pdf").getPath();
         }

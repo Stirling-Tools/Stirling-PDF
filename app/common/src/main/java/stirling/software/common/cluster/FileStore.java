@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 /** Low-level storage seam for result/job files. */
 public interface FileStore {
@@ -29,9 +30,8 @@ public interface FileStore {
      *
      * <p>Default implementation opens {@code source} as a stream and delegates to {@link
      * #store(InputStream, String, String)}. Local-disk implementations should override to use a
-     * direct file-to-file copy ({@code Files.copy(source, dest)} can use {@code sendfile(2)} on
-     * Linux), which avoids the two-memory-copy hit of streaming a disk-backed upload through the
-     * JVM heap.
+     * direct file-to-file copy, which avoids the two-memory-copy hit of streaming a disk-backed
+     * upload through the JVM heap.
      */
     default Stored store(Path source, String originalName, String owner) throws IOException {
         try (InputStream in = Files.newInputStream(source)) {
@@ -55,6 +55,16 @@ public interface FileStore {
 
     /** Delete the stored file. Returns true if a file was removed. */
     boolean delete(String fileId);
+
+    /**
+     * Deletes every stored file last written longer ago than {@code age}, whether or not a job
+     * still refers to it. Stores whose backend expires objects itself need not implement it.
+     *
+     * @return the number of files removed
+     */
+    default int deleteOlderThan(Duration age) {
+        return 0;
+    }
 
     /** Whether the file id exists in the store. */
     boolean exists(String fileId);

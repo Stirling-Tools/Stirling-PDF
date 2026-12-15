@@ -136,8 +136,8 @@ class TextRedactionService {
         File tempIn = null;
         File tempOut = null;
         try {
-            tempIn = File.createTempFile("jpdfium_redact_in_", ".pdf");
-            tempOut = File.createTempFile("jpdfium_redact_out_", ".pdf");
+            tempIn = Files.createTempFile("jpdfium_redact_in_", ".pdf").toFile();
+            tempOut = Files.createTempFile("jpdfium_redact_out_", ".pdf").toFile();
 
             document.save(tempIn);
 

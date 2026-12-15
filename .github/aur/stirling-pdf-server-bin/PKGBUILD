@@ -42,6 +42,8 @@ RestartSec=5
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=stirling-pdf-server
+PrivateTmp=true
+UMask=0027
 Environment=JAVA_OPTS=-Xmx512m
 
 [Install]

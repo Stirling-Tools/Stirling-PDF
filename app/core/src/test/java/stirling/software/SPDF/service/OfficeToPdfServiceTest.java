@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -140,7 +141,11 @@ class OfficeToPdfServiceTest {
             ArgumentCaptor<OfficeToPdf.Options> options =
                     ArgumentCaptor.forClass(OfficeToPdf.Options.class);
             engine.when(() -> OfficeToPdf.convert(in.capture(), any(Path.class), options.capture()))
-                    .thenReturn(new OfficeToPdf.Result(1, false, List.of(), false));
+                    .thenAnswer(
+                            inv -> {
+                                Files.createFile(inv.getArgument(1));
+                                return new OfficeToPdf.Result(1, false, List.of(), false);
+                            });
 
             html.convertHtml("<p>x</p>".getBytes(StandardCharsets.UTF_8), packaged);
 

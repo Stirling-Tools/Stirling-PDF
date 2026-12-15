@@ -34,6 +34,7 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.common.util.TempDirectory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -107,9 +108,7 @@ public class ConvertWebsiteToPDF {
             return ResponseEntity.status(status).location(location).build();
         }
 
-        Path tempOutputFile = null;
-        Path tempHtmlInput = null;
-        try {
+        try (TempDirectory workDir = new TempDirectory(tempFileManager)) {
             // Public addresses only, for the page, every asset it links and every redirect hop.
             WebAssets assets =
                     WebAssets.fetch(
@@ -130,9 +129,9 @@ public class ConvertWebsiteToPDF {
                 return ResponseEntity.status(status).location(rejectionLocation).build();
             }
 
-            tempHtmlInput = Files.createTempFile("url_input_", ".html");
+            Path tempHtmlInput = workDir.getPath().resolve("input.html");
+            Path tempOutputFile = workDir.getPath().resolve("output.pdf");
             Files.write(tempHtmlInput, assets.page());
-            tempOutputFile = Files.createTempFile("output_", ".pdf");
             officeToPdfService.convert(
                     tempHtmlInput, tempOutputFile, officeToPdfService.options().htmlAssets(assets));
 
@@ -146,22 +145,6 @@ public class ConvertWebsiteToPDF {
                 throw e;
             }
             return WebResponseUtils.pdfFileToWebResponse(tempOut, outputFilename);
-        } finally {
-            if (tempHtmlInput != null) {
-                try {
-                    Files.deleteIfExists(tempHtmlInput);
-                } catch (IOException e) {
-                    log.error("Error deleting temporary HTML input file", e);
-                }
-            }
-
-            if (tempOutputFile != null) {
-                try {
-                    Files.deleteIfExists(tempOutputFile);
-                } catch (IOException e) {
-                    log.error("Error deleting temporary output file", e);
-                }
-            }
         }
     }
 

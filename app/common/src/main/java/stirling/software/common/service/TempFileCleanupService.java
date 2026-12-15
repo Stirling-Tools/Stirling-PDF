@@ -110,7 +110,7 @@ public class TempFileCleanupService {
             if (customTempDirectory != null && !customTempDirectory.isEmpty()) {
                 Path tempDir = Path.of(customTempDirectory);
                 if (!Files.exists(tempDir)) {
-                    Files.createDirectories(tempDir);
+                    TempFileManager.createBaseDirectory(tempFiles);
                     log.info("Created temp directory: {}", tempDir);
                 }
             }

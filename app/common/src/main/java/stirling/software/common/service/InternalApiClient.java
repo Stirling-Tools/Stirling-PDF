@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.time.Duration;
 import java.util.regex.Pattern;
 
@@ -29,6 +28,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.WorkFiles;
 
 /**
  * Dispatches HTTP POST requests to internal Stirling API endpoints via loopback. Used by
@@ -182,10 +182,7 @@ public class InternalApiClient {
                             TempFile tempFile =
                                     tempFileManager.createManagedTempFile("internal-api");
                             try {
-                                Files.copy(
-                                        response.getBody(),
-                                        tempFile.getPath(),
-                                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                WorkFiles.copy(response.getBody(), tempFile.getPath());
                                 String filename = extractFilename(response.getHeaders());
                                 TempFileResource resource =
                                         new TempFileResource(tempFile, filename);

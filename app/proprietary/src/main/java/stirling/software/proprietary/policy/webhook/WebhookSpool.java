@@ -1,5 +1,6 @@
 package stirling.software.proprietary.policy.webhook;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -9,6 +10,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import stirling.software.common.configuration.InstallationPathConfig;
+import stirling.software.common.util.WorkFiles;
 
 @Component
 public class WebhookSpool {
@@ -41,14 +43,14 @@ public class WebhookSpool {
 
     public Path store(String webhookId, String filename, byte[] content) throws IOException {
         Path dir = dirFor(webhookId);
-        Files.createDirectories(dir);
+        WorkFiles.createDirectory(dir);
         String finalName = spoolName(filename);
         Path target = dir.resolve(finalName).normalize();
         Path temp = dir.resolve("." + finalName + TEMP_SUFFIX).normalize();
         if (!target.startsWith(dir) || !temp.startsWith(dir)) {
             throw new IllegalArgumentException("invalid delivery name");
         }
-        Files.write(temp, content);
+        WorkFiles.copy(new ByteArrayInputStream(content), temp);
         try {
             Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException atomicUnsupported) {

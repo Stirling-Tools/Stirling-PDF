@@ -81,15 +81,11 @@ public class GeneralUtils {
 
         if (customTempDir != null && !customTempDir.isEmpty()) {
             Path tempDir = Path.of(customTempDir);
-            if (!Files.exists(tempDir)) {
-                Files.createDirectories(tempDir);
-            }
+            WorkFiles.createDirectory(tempDir);
             tempFile = Files.createTempFile(tempDir, "stirling-pdf-", null).toFile();
         } else {
             Path tempDir = Path.of(System.getProperty("java.io.tmpdir"), "stirling-pdf");
-            if (!Files.exists(tempDir)) {
-                Files.createDirectories(tempDir);
-            }
+            WorkFiles.createDefaultDirectory(tempDir);
             tempFile = Files.createTempFile(tempDir, "stirling-pdf-", null).toFile();
         }
 

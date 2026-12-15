@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -40,6 +39,7 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.util.WorkFiles;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.PdfSplit;
 
@@ -79,7 +79,7 @@ public class SplitPdfBySizeController {
                     ZipOutputStream zipOut =
                             new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
                 try (InputStream in = file.getInputStream()) {
-                    Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
+                    WorkFiles.copy(in, sourceTempFile.getPath());
                 }
 
                 boolean hasForm;

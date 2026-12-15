@@ -1,11 +1,17 @@
 package stirling.software.common.cluster.inprocess;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
@@ -14,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.FileStore;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.WorkFiles;
 
 /** Local-disk {@link FileStore} storing files under a base directory keyed by a UUID file id. */
 @Slf4j
@@ -29,6 +36,7 @@ public class LocalDiskFileStore implements FileStore {
                     "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
     private final String baseDirPath;
+    private final boolean defaultLocation;
     // Fixed-size lock stripes so concurrent store/delete on the same (or colliding) fileId
     // serialise the data-file + owner-sidecar pair as one critical section. Striped (not
     // per-id) so the map never has to be cleaned up; collisions across unrelated ids are
@@ -37,7 +45,16 @@ public class LocalDiskFileStore implements FileStore {
     private final ReentrantLock[] stripes = new ReentrantLock[LOCK_STRIPES];
 
     public LocalDiskFileStore(String baseDirPath) {
+        this(baseDirPath, false);
+    }
+
+    /**
+     * @param defaultLocation whether {@code baseDirPath} is the app's own default rather than a
+     *     directory an operator chose, whose attributes are left as they are
+     */
+    LocalDiskFileStore(String baseDirPath, boolean defaultLocation) {
         this.baseDirPath = baseDirPath;
+        this.defaultLocation = defaultLocation;
         for (int i = 0; i < LOCK_STRIPES; i++) {
             stripes[i] = new ReentrantLock();
         }
@@ -47,11 +64,11 @@ public class LocalDiskFileStore implements FileStore {
     public Stored store(InputStream in, String originalName, String owner) throws IOException {
         String fileId = UUID.randomUUID().toString();
         Path filePath = resolve(fileId);
-        Files.createDirectories(filePath.getParent());
+        createBaseDirectory();
         ReentrantLock lock = acquire(fileId);
         boolean success = false;
         try {
-            long size = Files.copy(in, filePath);
+            long size = WorkFiles.copy(in, filePath);
             writeOwner(fileId, owner);
             success = true;
             return new Stored(fileId, size);
@@ -64,21 +81,18 @@ public class LocalDiskFileStore implements FileStore {
     }
 
     /**
-     * File-to-file copy. {@link Files#copy(Path, Path, java.nio.file.CopyOption...)} can use {@code
-     * sendfile(2)} on Linux for a zero-copy kernel transfer when source and destination share a
-     * filesystem, avoiding the streaming overhead of pulling the bytes through the JVM heap. Reads
-     * the source size before copying so the post-copy stat is unnecessary.
+     * File-to-file copy. Both ends are file channels, so on Linux the JDK can hand the transfer to
+     * the kernel rather than pull the bytes through the JVM heap.
      */
     @Override
     public Stored store(Path source, String originalName, String owner) throws IOException {
         String fileId = UUID.randomUUID().toString();
         Path filePath = resolve(fileId);
-        Files.createDirectories(filePath.getParent());
-        long size = Files.size(source);
+        createBaseDirectory();
         ReentrantLock lock = acquire(fileId);
         boolean success = false;
         try {
-            Files.copy(source, filePath);
+            long size = WorkFiles.copy(source, filePath);
             writeOwner(fileId, owner);
             success = true;
             return new Stored(fileId, size);
@@ -95,7 +109,16 @@ public class LocalDiskFileStore implements FileStore {
             return;
         }
         Path ownerPath = resolveOwner(fileId);
-        Files.write(ownerPath, owner.getBytes(StandardCharsets.UTF_8));
+        WorkFiles.copy(new ByteArrayInputStream(owner.getBytes(StandardCharsets.UTF_8)), ownerPath);
+    }
+
+    void createBaseDirectory() throws IOException {
+        Path baseDir = Path.of(baseDirPath);
+        if (defaultLocation) {
+            WorkFiles.createDefaultDirectory(baseDir);
+        } else {
+            WorkFiles.createDirectory(baseDir);
+        }
     }
 
     private void cleanupAfterFailedStore(String fileId, Path filePath) {
@@ -157,6 +180,54 @@ public class LocalDiskFileStore implements FileStore {
         } finally {
             release(fileId, lock);
         }
+    }
+
+    /** Files whose names this store could not have generated are left alone. */
+    @Override
+    public int deleteOlderThan(Duration age) {
+        Path baseDir = Path.of(baseDirPath);
+        if (!Files.isDirectory(baseDir)) {
+            return 0;
+        }
+        Instant cutoff = Instant.now().minus(age);
+        int deleted = 0;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(baseDir)) {
+            for (Path file : files) {
+                try {
+                    if (isExpired(file, cutoff) && deleteExpired(file)) {
+                        deleted++;
+                    }
+                } catch (IOException e) {
+                    log.debug("Could not remove old file {}", file, e);
+                }
+            }
+        } catch (IOException | DirectoryIteratorException e) {
+            log.warn("Could not finish removing old files from {}", baseDir, e);
+        }
+        return deleted;
+    }
+
+    /** An owner sidecar outlives its data here too, so that the data is never left unowned. */
+    private boolean deleteExpired(Path file) throws IOException {
+        String name = file.getFileName().toString();
+        if (!name.endsWith(OWNER_SUFFIX)) {
+            return delete(name);
+        }
+        if (!exists(name.substring(0, name.length() - OWNER_SUFFIX.length()))) {
+            Files.deleteIfExists(file);
+        }
+        return false;
+    }
+
+    private static boolean isExpired(Path file, Instant cutoff) throws IOException {
+        String name = file.getFileName().toString();
+        String fileId =
+                name.endsWith(OWNER_SUFFIX)
+                        ? name.substring(0, name.length() - OWNER_SUFFIX.length())
+                        : name;
+        return UUID_PATTERN.matcher(fileId).matches()
+                && Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
+                && Files.getLastModifiedTime(file).toInstant().isBefore(cutoff);
     }
 
     @Override

@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -53,6 +55,11 @@ public class TaskManager {
     @Value("${stirling.job.pendingExpiryMinutes:1440}")
     private int pendingJobExpiryMinutes = 1440;
 
+    @Value("${mcp.resultTtlMinutes:60}")
+    private int mcpResultTtlMinutes = 60;
+
+    private static final Duration MIN_FILE_AGE = Duration.ofDays(1);
+
     private final FileStorage fileStorage;
     private final JobStore jobStore;
     private final ClusterBackplane clusterBackplane;
@@ -67,7 +74,7 @@ public class TaskManager {
         this.jobStore = jobStore;
         this.clusterBackplane = clusterBackplane;
 
-        cleanupExecutor.scheduleAtFixedRate(this::cleanupOldJobs, 10, 10, TimeUnit.MINUTES);
+        cleanupExecutor.scheduleAtFixedRate(this::scheduledCleanup, 10, 10, TimeUnit.MINUTES);
 
         log.debug(
                 "Task manager initialized with job result expiry of {} minutes",
@@ -375,6 +382,31 @@ public class TaskManager {
      */
     public CleanupSummary cleanupFinishedJobsNow(Predicate<String> jobIdFilter) {
         return cleanupJobs(true, jobIdFilter);
+    }
+
+    private void scheduledCleanup() {
+        cleanupOldJobs();
+        deleteOutlivedFiles();
+    }
+
+    /**
+     * A job is dropped at the pending expiry at the latest and its files are kept for the result
+     * expiry after that; files the MCP server stores have no job and last for its own expiry. Never
+     * less than a day, as short expiries do not stop a running job from reading its input.
+     */
+    void deleteOutlivedFiles() {
+        Duration longestUse =
+                Stream.of(
+                                Duration.ofMinutes(
+                                        (long) pendingJobExpiryMinutes + jobResultExpiryMinutes),
+                                Duration.ofMinutes(mcpResultTtlMinutes),
+                                MIN_FILE_AGE)
+                        .max(Comparator.naturalOrder())
+                        .orElseThrow();
+        int deleted = fileStorage.deleteFilesOlderThan(longestUse);
+        if (deleted > 0) {
+            log.info("Removed {} stored files older than {}", deleted, longestUse);
+        }
     }
 
     private CleanupSummary cleanupJobs(boolean force, Predicate<String> filter) {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -277,5 +278,19 @@ class TaskManagerCleanupTest {
         verify(fileStorage).deleteFileAsSystem("page-1");
         verify(fileStorage).deleteFileAsSystem("page-2");
         verify(fileStorage).deleteFileAsSystem("input-file");
+    }
+
+    @Test
+    void outlivedFilesAreKeptForTheLongestExpiryAndAtLeastADay() {
+        taskManager.deleteOutlivedFiles();
+        verify(fileStorage).deleteFilesOlderThan(Duration.ofMinutes(1470));
+
+        ReflectionTestUtils.setField(taskManager, "pendingJobExpiryMinutes", 5);
+        taskManager.deleteOutlivedFiles();
+        verify(fileStorage).deleteFilesOlderThan(Duration.ofDays(1));
+
+        ReflectionTestUtils.setField(taskManager, "mcpResultTtlMinutes", 5000);
+        taskManager.deleteOutlivedFiles();
+        verify(fileStorage).deleteFilesOlderThan(Duration.ofMinutes(5000));
     }
 }

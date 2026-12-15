@@ -27,6 +27,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.util.FileSystemUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -77,6 +78,12 @@ public class ConvertWebsiteToPdfTest {
                             lenient().when(tf.getPath()).thenReturn(f.toPath());
                             return tf;
                         });
+
+        when(tempFileManager.createTempDirectory())
+                .thenAnswer(inv -> Files.createTempDirectory("test"));
+        Mockito.doAnswer(inv -> FileSystemUtils.deleteRecursively(inv.<Path>getArgument(0)))
+                .when(tempFileManager)
+                .deleteTempDirectory(any(Path.class));
 
         // Enable feature (adjust structure for your project if necessary)
         applicationProperties = new ApplicationProperties();
@@ -240,38 +247,6 @@ public class ConvertWebsiteToPdfTest {
                     Mockito.mockingDetails(options[0].htmlAssets()).isMock(),
                     "Linked assets must resolve against the fetched page");
             assertFalse(Files.exists(html[0]), "Temp HTML file should be deleted after the call");
-        }
-    }
-
-    @Test
-    void a_failed_temp_file_delete_does_not_fail_the_conversion() throws Exception {
-        UrlToPdfRequest request = new UrlToPdfRequest();
-        request.setUrlInput("https://example.com");
-
-        try (MockedStatic<GeneralUtils> gu = Mockito.mockStatic(GeneralUtils.class);
-                MockedStatic<WebAssets> fetch = fetchReturning("<html></html>");
-                MockedStatic<Files> files =
-                        Mockito.mockStatic(Files.class, Mockito.CALLS_REAL_METHODS)) {
-            gu.when(() -> GeneralUtils.isValidURL("https://example.com")).thenReturn(true);
-            gu.when(() -> GeneralUtils.isURLReachable("https://example.com")).thenReturn(true);
-            gu.when(() -> GeneralUtils.convertToFileName(anyString())).thenReturn("example_com");
-            gu.when(() -> GeneralUtils.generateFilename(anyString(), anyString()))
-                    .thenAnswer(inv -> inv.<String>getArgument(0) + inv.<String>getArgument(1));
-            files.when(
-                            () ->
-                                    Files.deleteIfExists(
-                                            Mockito.argThat(
-                                                    (Path path) ->
-                                                            path != null
-                                                                    && path.getFileName()
-                                                                            .toString()
-                                                                            .startsWith(
-                                                                                    "output_"))))
-                    .thenThrow(new java.io.IOException("fail delete"));
-
-            ResponseEntity<?> resp = sut.urlToPdf(request);
-
-            assertEquals(HttpStatus.OK, resp.getStatusCode());
         }
     }
 

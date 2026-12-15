@@ -54,9 +54,7 @@ public class TempFileManager {
         String customTempDirectory = tempFiles.getBaseTmpDir();
         if (customTempDirectory != null && !customTempDirectory.isEmpty()) {
             Path tempDir = Path.of(customTempDirectory);
-            if (!Files.exists(tempDir)) {
-                Files.createDirectories(tempDir);
-            }
+            createBaseDirectory(tempFiles);
             tempFilePath = Files.createTempFile(tempDir, tempFiles.getPrefix(), suffix);
         } else {
             tempFilePath = Files.createTempFile(tempFiles.getPrefix(), suffix);
@@ -79,14 +77,23 @@ public class TempFileManager {
         String customTempDirectory = tempFiles.getBaseTmpDir();
         if (customTempDirectory != null && !customTempDirectory.isEmpty()) {
             Path tempDir = Path.of(customTempDirectory);
-            if (!Files.exists(tempDir)) {
-                Files.createDirectories(tempDir);
-            }
+            createBaseDirectory(tempFiles);
             tempDirPath = Files.createTempDirectory(tempDir, tempFiles.getPrefix());
         } else {
             tempDirPath = Files.createTempDirectory(tempFiles.getPrefix());
         }
         return registry.registerDirectory(tempDirPath);
+    }
+
+    /** Prepares the directory every managed temp file goes in. */
+    public static void createBaseDirectory(ApplicationProperties.TempFileManagement tempFiles)
+            throws IOException {
+        Path tempDir = Path.of(tempFiles.getBaseTmpDir());
+        if (tempFiles.isDefaultBaseTmpDir()) {
+            WorkFiles.createDefaultDirectory(tempDir);
+        } else {
+            WorkFiles.createDirectory(tempDir);
+        }
     }
 
     /**

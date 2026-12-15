@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -35,6 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.model.api.misc.PrintFileRequest;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.WorkFiles;
 
 @RestController
 @RequestMapping("/api/v1/misc")
@@ -84,7 +84,7 @@ public class PrintFileController {
                 Path tempFile = Files.createTempFile("print-", ".pdf");
                 try {
                     try (InputStream in = file.getInputStream()) {
-                        Files.copy(in, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                        WorkFiles.copy(in, tempFile);
                     }
                     try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
                         PrinterJob job = PrinterJob.getPrinterJob();

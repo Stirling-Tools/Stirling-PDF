@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.common.util.WorkFiles;
 import stirling.software.proprietary.policy.input.StoredFileBacked;
 import stirling.software.proprietary.policy.ledger.ProcessedLedger;
 import stirling.software.proprietary.policy.ledger.StorageFileIdentities;
@@ -277,8 +278,7 @@ public class StorageOutputSink implements PolicyOutputSink {
         @Override
         public void transferTo(java.io.File dest) throws IOException {
             try (InputStream is = resource.getInputStream()) {
-                java.nio.file.Files.copy(
-                        is, dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                WorkFiles.copy(is, dest.toPath());
             }
         }
     }

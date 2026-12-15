@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.WorkFiles;
 
 /**
  * Extracts the PDF artefacts from a controller's response body for lineage OUTPUT recording. Two
@@ -167,7 +167,7 @@ public class PaygOutputExtractor {
                         continue;
                     }
                     TempFile temp = tempFileManager.createManagedTempFile(".pdf");
-                    Files.copy(zin, temp.getPath(), StandardCopyOption.REPLACE_EXISTING);
+                    WorkFiles.copy(zin, temp.getPath());
                     if (isPdfMagic(temp.getPath())) {
                         results.add(new ExtractedPdf(temp.getPath(), temp));
                     } else {

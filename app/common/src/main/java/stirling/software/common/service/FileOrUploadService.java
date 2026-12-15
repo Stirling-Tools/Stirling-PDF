@@ -3,25 +3,18 @@ package stirling.software.common.service;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.*;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.InputStreamSource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.util.WorkFiles;
+
 @Service
 @RequiredArgsConstructor
 public class FileOrUploadService {
-
-    @Value("${stirling.tempDir:/tmp/stirling-files}")
-    private String tempDirPath;
-
-    public Path resolveFilePath(String fileId) {
-        return Path.of(tempDirPath).resolve(fileId);
-    }
 
     /**
      * MultipartFile over stored content that is read on demand rather than held in the heap. Each
@@ -84,7 +77,7 @@ public class FileOrUploadService {
         @Override
         public void transferTo(File dest) throws IOException, IllegalStateException {
             try (InputStream in = source.getInputStream()) {
-                Files.copy(in, dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                WorkFiles.copy(in, dest.toPath());
             }
         }
     }

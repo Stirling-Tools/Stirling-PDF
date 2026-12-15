@@ -17,6 +17,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.util.WorkFiles;
+
 /**
  * Service for handling mobile scanner file uploads and temporary storage. Files are stored
  * temporarily and automatically cleaned up after 10 minutes or upon retrieval.
@@ -42,11 +44,9 @@ public class MobileScannerService {
     private final Object storageLock = new Object();
     private final Path tempDirectory;
 
-    public MobileScannerService() throws IOException {
-        // Create temp directory for mobile scanner uploads
+    public MobileScannerService() {
         this.tempDirectory =
                 Path.of(System.getProperty("java.io.tmpdir"), "stirling-mobile-scanner");
-        Files.createDirectories(tempDirectory);
         log.debug("Mobile scanner temp directory: {}", tempDirectory);
     }
 
@@ -121,7 +121,8 @@ public class MobileScannerService {
         long unstoredBytes = batchBytes;
         try {
             Path sessionDir = getSafeSessionDirectory(sessionId);
-            Files.createDirectories(sessionDir);
+            WorkFiles.createDefaultDirectory(tempDirectory);
+            WorkFiles.createDirectory(sessionDir);
 
             for (MultipartFile file : nonEmpty) {
                 storeFile(session, sessionDir, file);

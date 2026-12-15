@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedStatic;
 
 import stirling.software.common.model.ApplicationProperties;
 
@@ -133,5 +134,17 @@ class TempFileManagerTest {
         int deleted = manager.cleanupOldTempFiles(10);
         assertTrue(deleted >= 1);
         assertFalse(file.exists());
+    }
+
+    @Test
+    void aFailedDirectoryDeleteIsNotReportedToTheCaller() throws IOException {
+        Path directory = manager.createTempDirectory();
+
+        try (MockedStatic<GeneralUtils> utils = mockStatic(GeneralUtils.class)) {
+            utils.when(() -> GeneralUtils.deleteDirectory(directory))
+                    .thenThrow(new IOException("in use"));
+
+            assertDoesNotThrow(() -> manager.deleteTempDirectory(directory));
+        }
     }
 }

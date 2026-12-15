@@ -1,8 +1,5 @@
 package stirling.software.common.config;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 
 /**
@@ -42,12 +40,7 @@ public class TempFileConfiguration {
                     applicationProperties.getSystem().getTempFileManagement();
             String customTempDirectory = tempFiles.getBaseTmpDir();
 
-            // Create the temp directory if it doesn't exist
-            Path tempDir = Path.of(customTempDirectory);
-            if (!Files.exists(tempDir)) {
-                Files.createDirectories(tempDir);
-                log.debug("Created temporary directory: {}", tempDir);
-            }
+            TempFileManager.createBaseDirectory(tempFiles);
 
             log.debug("Temporary file configuration initialized");
             log.debug("Using temp directory: {}", customTempDirectory);

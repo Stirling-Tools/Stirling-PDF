@@ -60,6 +60,7 @@ import stirling.software.common.util.TempDirectory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.util.WorkFiles;
 
 @MiscApi
 @Slf4j
@@ -372,10 +373,7 @@ public class OCRController {
                         .runCommandWithOutputHandling(gsCommand);
 
                 // Replace output file with version without images
-                Files.copy(
-                        tempPdfWithoutImages.getPath(),
-                        tempOutputFile,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                WorkFiles.copy(tempPdfWithoutImages.getPath(), tempOutputFile);
             }
         }
     }
@@ -549,10 +547,7 @@ public class OCRController {
             merger.mergeDocuments(IOUtils.createTempFileOnlyStreamCache());
 
             // Copy final output to the expected location
-            Files.copy(
-                    finalOutputFile.toPath(),
-                    tempOutputFile,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            WorkFiles.copy(finalOutputFile.toPath(), tempOutputFile);
         }
     }
 }

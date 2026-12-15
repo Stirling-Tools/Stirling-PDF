@@ -3,10 +3,11 @@ package stirling.software.proprietary.storage.crypto;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
 
 import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.util.WorkFiles;
 
 /**
  * Presents a loaded {@link Resource} as a {@link MultipartFile} so existing blobs can be re-stored
@@ -68,7 +69,7 @@ public class ResourceUpload implements MultipartFile {
     @Override
     public void transferTo(File dest) throws IOException {
         try (InputStream in = resource.getInputStream()) {
-            Files.copy(in, dest.toPath());
+            WorkFiles.copy(in, dest.toPath());
         }
     }
 }
