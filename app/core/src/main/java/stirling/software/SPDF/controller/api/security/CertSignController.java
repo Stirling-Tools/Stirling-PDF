@@ -128,8 +128,9 @@ public class CertSignController {
     // Limits on the key-derivation work an encrypted key may ask for; OpenSSL's defaults (scrypt
     // N=2^14 r=8 p=1, PBKDF2 2048 iterations) sit well inside them.
     private static final BigInteger MAX_SCRYPT_MEMORY = BigInteger.ONE.shiftLeft(18); // N*r: 32 MiB
-    private static final BigInteger MAX_SCRYPT_COST = BigInteger.ONE.shiftLeft(22); // N*r*p
-    private static final BigInteger MAX_PBE_ITERATIONS = BigInteger.valueOf(2_000_000);
+    private static final BigInteger MAX_SCRYPT_BUFFER = BigInteger.ONE.shiftLeft(15); // r*p: 4 MiB
+    private static final BigInteger MAX_SCRYPT_COST = BigInteger.ONE.shiftLeft(20); // N*r*p
+    private static final BigInteger MAX_PBE_ITERATIONS = BigInteger.valueOf(1_000_000);
 
     static {
         Security.addProvider(new BouncyCastleProvider());
@@ -819,6 +820,7 @@ public class CertSignController {
             }
             BigInteger memoryCost = cost.multiply(blockSize);
             return isWithin(memoryCost, MAX_SCRYPT_MEMORY)
+                    && isWithin(blockSize.multiply(parallelization), MAX_SCRYPT_BUFFER)
                     && isWithin(memoryCost.multiply(parallelization), MAX_SCRYPT_COST);
         }
         return false;

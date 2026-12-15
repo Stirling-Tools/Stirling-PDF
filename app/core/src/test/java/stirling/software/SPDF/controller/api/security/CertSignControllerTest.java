@@ -684,7 +684,8 @@ class CertSignControllerTest {
         return Stream.of(
                 Named.of("scrypt with OpenSSL defaults", scrypt(16384, 8, 1)),
                 Named.of("scrypt at the memory limit", scrypt(32768, 8, 1)),
-                Named.of("scrypt at the cost limit", scrypt(16384, 8, 32)),
+                Named.of("scrypt at the cost limit", scrypt(16384, 8, 8)),
+                Named.of("scrypt at the buffer limit", scrypt(32, 1, 32768)),
                 Named.of(
                         "PBKDF2",
                         new JcePKCSPBEOutputEncryptorBuilder(NISTObjectIdentifiers.id_aes256_CBC)
@@ -737,7 +738,13 @@ class CertSignControllerTest {
                         pbes2(
                                 new KeyDerivationFunc(
                                         MiscObjectIdentifiers.id_scrypt,
-                                        new ScryptParams(new byte[8], 16384, 8, 33)))),
+                                        new ScryptParams(new byte[8], 16384, 8, 9)))),
+                Named.of(
+                        "scrypt buffer over limit",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        MiscObjectIdentifiers.id_scrypt,
+                                        new ScryptParams(new byte[8], 2, 1, 2_097_151)))),
                 Named.of(
                         "scrypt memory over limit",
                         pbes2(
@@ -757,12 +764,12 @@ class CertSignControllerTest {
                         pbes2(
                                 new KeyDerivationFunc(
                                         PKCSObjectIdentifiers.id_PBKDF2,
-                                        new PBKDF2Params(new byte[8], 2_000_001)))),
+                                        new PBKDF2Params(new byte[8], 1_000_001)))),
                 Named.of(
                         "PKCS#12 PBE iterations over limit",
                         new AlgorithmIdentifier(
                                 PKCSObjectIdentifiers.pbeWithSHAAnd3_KeyTripleDES_CBC,
-                                new PKCS12PBEParams(new byte[8], 2_000_001))));
+                                new PKCS12PBEParams(new byte[8], 1_000_001))));
     }
 
     private static AlgorithmIdentifier pbes2(KeyDerivationFunc kdf) {
