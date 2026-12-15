@@ -1,3 +1,5 @@
+import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
+import type { FontPickFailure } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
@@ -12,6 +14,9 @@ import type { Affine, RGBA } from "@editor/tools/pdfTextEditor/types";
 import { BLACK } from "@editor/tools/pdfTextEditor/model/Color";
 import { readTextSource } from "@editor/tools/pdfTextEditor/commands/textPieces";
 import { documentFontIdAt } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
+import { fontIsReusable } from "@editor/tools/pdfTextEditor/charcode/FontHelpers";
+import { lettersWithoutGlyph } from "@editor/tools/pdfTextEditor/charcode/fontGlyphs";
+import { fallbackFamilyFor } from "@editor/tools/pdfTextEditor/util/fontCapability";
 import {
   documentFontHandle,
   familyOf,
@@ -38,6 +43,7 @@ export const FALLBACK_NEW_TEXT_STYLE: NewTextStyle = {
 // own text.
 const picked = new WeakMap<EditorDocument, Partial<NewTextStyle>>();
 
+/** Remembers `family`, in the form the font picker passes, as the font of the next new text box in `doc`; a null `doc` is ignored. */
 export function rememberNewTextFamily(
   doc: EditorDocument | null,
   family: string,
@@ -57,11 +63,19 @@ export function rememberNewTextFill(
   pickedFill.set(doc, { ...fill, a: 255 });
 }
 
+/** The warning owed for the font a new text box was given: a refusal, but not a closest match, since nobody picked that font. */
+export function newTextFontWarning(
+  failure: FontPickFailure | null,
+): FontPickFailure | null {
+  return failure === "closestMatch" ? null : failure;
+}
+
 /** The text colour the user last picked in this document, else black. */
 export function newTextFill(doc: EditorDocument): RGBA {
   return { ...(pickedFill.get(doc) ?? BLACK) };
 }
 
+/** Remembers `size`, in points, as the size of the next new text box in `doc`; a null `doc` or a size that is not positive is ignored. */
 export function rememberNewTextSize(
   doc: EditorDocument | null,
   size: number,
@@ -134,6 +148,29 @@ function pickerFamily(fontId: string): string {
   return isDocumentFontId(fontId) ? fontId : familyOf(fontId);
 }
 
+// Text typed in a font lacking any of these comes out in two fonts.
+const NEW_TEXT_LETTERS =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+// A subset holds only the letters the document used, tagged as one or not; a
+// Type 3 font has no font program to lay new text out with.
+function takesNewText(m: WrappedPdfiumModule, font: number): boolean {
+  return (
+    font !== 0 &&
+    fontIsReusable(m, font) &&
+    lettersWithoutGlyph(m, font, NEW_TEXT_LETTERS).length === 0
+  );
+}
+
+// A font that cannot take new text gives way to the family an edit draws its
+// missing letters in, so a new box matches the edited lines around it.
+function startingFamily(m: WrappedPdfiumModule, family: string): string {
+  return isDocumentFontId(family) &&
+    !takesNewText(m, documentFontHandle(family))
+    ? fallbackFamilyFor(family)
+    : family;
+}
+
 // Half-point steps, but never down to zero for very small text.
 function roundedSize(size: number): number {
   return Math.round(size * 2) / 2 || size;
@@ -144,11 +181,17 @@ interface PageText {
   fonts: Set<number>;
 }
 
+interface Tally {
+  fontId: string;
+  size: number;
+  chars: number;
+}
+
 function readPageText(doc: EditorDocument, page: Page): PageText {
   const m = doc.module;
-  const tally = new Map<string, NewTextStyle & { chars: number }>();
+  const tally = new Map<string, Tally>();
   const fonts = new Set<number>();
-  let body: (NewTextStyle & { chars: number }) | null = null;
+  let body: Tally | null = null;
   const textPage = m.FPDFText_LoadPage(page.pagePtr);
   let formTransforms: Map<number, Affine> | null = null;
   const forms = () => (formTransforms ??= formTransformsOf(m, page.pagePtr));
@@ -161,7 +204,7 @@ function readPageText(doc: EditorDocument, page: Page): PageText {
         const size = roundedSize(piece.size);
         const key = `${piece.fontId}\u0000${size}`;
         const entry = tally.get(key) ?? {
-          family: pickerFamily(piece.fontId),
+          fontId: piece.fontId,
           size,
           chars: 0,
         };
@@ -174,12 +217,21 @@ function readPageText(doc: EditorDocument, page: Page): PageText {
     if (textPage) m.FPDFText_ClosePage(textPage);
   }
   return {
-    body: body ? { family: body.family, size: body.size } : null,
+    body: body
+      ? {
+          family: startingFamily(m, pickerFamily(body.fontId)),
+          size: body.size,
+        }
+      : null,
     fonts,
   };
 }
 
-/** The font and size that draw the most characters on the page, or null for a page with no editable text. */
+/**
+ * The font and size that draw the most characters on the page, or null for a
+ * page with no editable text. A document font that cannot take new text (a
+ * subset, a Type 3 font) is given as the family the editor completes it with.
+ */
 export function bodyTextStyle(
   doc: EditorDocument,
   page: Page,
@@ -198,7 +250,7 @@ export function newTextStyle(doc: EditorDocument, page: Page): NewTextStyle {
     family !== undefined &&
     (!isDocumentFontId(family) || fonts.has(documentFontHandle(family)));
   return {
-    family: familyUsable ? family : base.family,
+    family: familyUsable ? startingFamily(doc.module, family) : base.family,
     size: size ?? base.size,
   };
 }

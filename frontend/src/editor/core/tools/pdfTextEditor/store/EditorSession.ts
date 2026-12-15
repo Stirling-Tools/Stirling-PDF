@@ -16,8 +16,8 @@ export interface EditorSession {
   mergeSelection: () => void;
   /** Splits the one selected paragraph back into a run per line. */
   ungroupSelection: () => void;
-  /** Redraws the selected text in `family`, embedding it first when it is not a standard font; a refused change leaves the text as it was. Settles once the change has been made or refused. `onRecorded` gets the undo step it recorded; it is not called when the change is refused, records nothing, or is overtaken by a later pick for the same text. */
-  changeFontFamily: (
+  /** Redraws the selected new text box in the font it starts in, `family`, embedding it first when it is not a standard font; a refused change leaves the text as it was and warns, a closest match does not, since nobody picked the font. Settles once the change has been made or refused. `onRecorded` gets the undo step it recorded; it is not called when the change is refused, records nothing, or is overtaken by a later pick for the same text. */
+  applyNewTextFont: (
     family: string,
     onRecorded?: (step: Command) => void,
   ) => Promise<void>;

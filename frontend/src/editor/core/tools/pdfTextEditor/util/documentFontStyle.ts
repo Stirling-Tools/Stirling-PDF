@@ -80,9 +80,10 @@ export function isItalicFont(fontId: string): boolean {
 }
 
 /**
- * The family a document font's /BaseFont names, or null for any other font or
- * one not read yet. A fontId names the family PDFium loaded, which for a font
- * the PDF does not embed is the stand-in PDFium drew it with.
+ * The family a document font's /BaseFont names, without its style ("Georgia"
+ * for "Georgia-BoldItalic"), or null for any other font or one not read yet.
+ * For an embedded font this can differ from the family in its fontId, which
+ * comes from the font's own name table.
  */
 export function documentFontFamily(fontId: string): string | null {
   return styleByHandle.get(documentFontHandle(fontId))?.family || null;

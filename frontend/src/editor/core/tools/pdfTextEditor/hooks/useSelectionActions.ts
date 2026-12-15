@@ -377,8 +377,8 @@ export function useSelectionActions(store: EditorStore) {
   );
 
   const changeFontSize = useCallback(
-    (size: number) => {
-      void dispatchPerRun(
+    async (size: number): Promise<boolean> => {
+      const recorded = await dispatchPerRun(
         (run) =>
           new SetFontSizeCommand({
             pageIndex: run.pageIndex,
@@ -387,15 +387,16 @@ export function useSelectionActions(store: EditorStore) {
           }),
         true,
       );
+      return recorded !== null;
     },
     [dispatchPerRun],
   );
 
   const changeFill = useCallback(
-    (hex: string) => {
+    async (hex: string): Promise<boolean> => {
       const fill = parseCssColor(hex);
-      if (!fill) return;
-      void dispatchPerRun(
+      if (!fill) return false;
+      const recorded = await dispatchPerRun(
         (run) =>
           new SetColourCommand({
             pageIndex: run.pageIndex,
@@ -405,6 +406,7 @@ export function useSelectionActions(store: EditorStore) {
             nextFill: { ...fill, a: run.fill.a },
           }),
       );
+      return recorded !== null;
     },
     [dispatchPerRun],
   );

@@ -196,7 +196,7 @@ function createHandlers(store: EditorStore) {
       // One undo takes back the new box with the font it was given, unless
       // another edit landed while the font loaded or the font was refused.
       if (cmd.insertedRunId && standard !== style.family)
-        void currentEditorSession()?.changeFontFamily(
+        void currentEditorSession()?.applyNewTextFont(
           style.family,
           (fontChange) => store.history.foldTopInto(cmd, fontChange),
         );

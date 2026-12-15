@@ -672,7 +672,7 @@ describe("useSelectionActions font changes", () => {
     expect(dispatchedChanges(dispatch)).toEqual(["a:Helvetica"]);
     expect(setError).toHaveBeenCalledTimes(1);
 
-    actions.changeFill("#ff0000");
+    void actions.changeFill("#ff0000");
     await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(2));
     expect((dispatch.mock.calls[1][0] as Recorded).commands).toHaveLength(2);
     expect(setError).toHaveBeenCalledTimes(1);
@@ -944,7 +944,9 @@ describe("useSelectionActions on unfitted scanned text", () => {
     );
     const { result } = renderHook(() => useSelectionActions(store));
 
-    act(() => result.current.changeFill("#ff0000"));
+    act(() => {
+      void result.current.changeFill("#ff0000");
+    });
 
     expect(dispatch).not.toHaveBeenCalled();
     expect(result.current.fittingScan).toBe(true);
@@ -976,7 +978,9 @@ describe("useSelectionActions on unfitted scanned text", () => {
     const { store, dispatch } = fakeStore(runs, ["scan", "gone"]);
     const { result } = renderHook(() => useSelectionActions(store));
 
-    act(() => result.current.changeFill("#ff0000"));
+    act(() => {
+      void result.current.changeFill("#ff0000");
+    });
 
     await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
     const dispatched = dispatch.mock.calls[0][0] as {

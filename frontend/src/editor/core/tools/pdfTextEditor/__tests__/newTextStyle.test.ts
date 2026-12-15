@@ -11,6 +11,7 @@ import {
   bodyTextStyle,
   FALLBACK_NEW_TEXT_STYLE,
   newTextFill,
+  newTextFontWarning,
   newTextStyle,
   rememberNewTextFamily,
   rememberNewTextFill,
@@ -30,6 +31,7 @@ const SAMPLE = path.join(
   "../../../tests/test-fixtures/paragraph-sample.pdf",
 );
 const HEADING = "Heading in a bigger size";
+const FIXTURES = path.join(import.meta.dirname, "../../../tests/test-fixtures");
 
 const opened: EditorDocument[] = [];
 
@@ -74,6 +76,79 @@ test("new text starts in the font and size of the page's body text", async () =>
     size: Math.round(body.fontSize * 2) / 2,
   });
   expect(isDocumentFontId(body.fontId)).toBe(true);
+});
+
+test("a subset font, read from the body or picked, gives new text the family its missing letters are drawn in", async () => {
+  // LM Roman 12, embedded as a subset: typing into it draws most letters in a stand-in.
+  const doc = await open(
+    new Uint8Array(await readFile(path.join(FIXTURES, "mushroom-life.pdf"))),
+  );
+  const page = doc.page(0);
+  const body = bodyTextStyle(doc, page)!;
+  const bodyRun = page.runs.find(
+    (run) => Math.round(run.fontSize * 2) / 2 === body.size,
+  )!;
+  rememberNewTextFamily(doc, bodyRun.fontId);
+
+  expect(isDocumentFontId(bodyRun.fontId)).toBe(true);
+  expect(body.family).toBe("Times-Roman");
+  expect(newTextStyle(doc, page).family).toBe("Times-Roman");
+});
+
+// Body text in a Type 3 font of two drawn shapes, under a short Helvetica label.
+function type3BodyPdf(): Uint8Array {
+  const square = "10 0 0 0 10 10 d1\n0 0 10 10 re f\n";
+  const triangle = "10 0 0 0 10 10 d1\n0 0 m 10 0 l 5 10 l f\n";
+  return buildClassicPdf(
+    [
+      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+          "/Resources << /Font << /T3 5 0 R /F1 9 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          "BT /F1 8 Tf 72 720 Td (Label) Tj ET\n" +
+            "BT /T3 10 Tf 72 700 Td (abababababababababab) Tj ET\n",
+        ),
+      },
+      {
+        num: 5,
+        body:
+          "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] " +
+          "/FontMatrix [0.1 0 0 0.1 0 0] /CharProcs 6 0 R " +
+          "/Encoding << /Type /Encoding /Differences [97 /square 98 /tri] >> " +
+          "/FirstChar 97 /LastChar 98 /Widths [10 10] /Resources << >> >>",
+      },
+      { num: 6, body: "<< /square 7 0 R /tri 8 0 R >>" },
+      { num: 7, body: streamBody("", square) },
+      { num: 8, body: streamBody("", triangle) },
+      {
+        num: 9,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+    ],
+    1,
+  );
+}
+
+test("a Type 3 body font gives new text a standard family in the body's size", async () => {
+  const doc = await open(type3BodyPdf());
+  const style = newTextStyle(doc, doc.page(0));
+
+  expect(isDocumentFontId(style.family)).toBe(false);
+  expect(style.size).toBe(10);
+});
+
+test("the font a new box was given warns when refused, not when drawn in a closest match", () => {
+  expect(newTextFontWarning("closestMatch")).toBeNull();
+  expect(newTextFontWarning(null)).toBeNull();
+  expect(newTextFontWarning("noGlyphs")).toBe("noGlyphs");
 });
 
 test("the body font is counted from the objects that draw the text, not the run's first font", async () => {

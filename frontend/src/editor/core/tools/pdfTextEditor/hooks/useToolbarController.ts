@@ -604,14 +604,14 @@ export function useToolbarController(
     canRedo: history.canRedo,
     onUndo: () => store.undo(),
     onRedo: () => store.redo(),
-    onChangeFontSize: (size: number) => {
-      rememberNewTextSize(store.document, size);
-      sel.changeFontSize(size);
+    onChangeFontSize: async (size: number) => {
+      const doc = store.document;
+      if (await sel.changeFontSize(size)) rememberNewTextSize(doc, size);
     },
-    onChangeFill: (hex: string) => {
+    onChangeFill: async (hex: string) => {
+      const doc = store.document;
       const fill = parseCssColor(hex);
-      if (fill) rememberNewTextFill(store.document, fill);
-      sel.changeFill(hex);
+      if ((await sel.changeFill(hex)) && fill) rememberNewTextFill(doc, fill);
     },
     onChangeOutline: sel.changeOutline,
     onChangeFontFamily: async (family: string) => {
