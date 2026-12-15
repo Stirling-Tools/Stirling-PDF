@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
+import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 
 function makeCmd(type = "test") {
@@ -224,7 +225,7 @@ describe("HistoryStack coalescing", () => {
     expect(h.size().undo).toBe(2);
   });
 
-  it("joinStepsSince folds a step and everything after it into one undo", () => {
+  it("foldTopInto joins the top step into the step holding the command", () => {
     const h = new HistoryStack();
     const before = makeCmd("before");
     const insert = makeCmd("insert");
@@ -232,7 +233,7 @@ describe("HistoryStack coalescing", () => {
     h.execute(before.cmd, fakeDoc);
     h.execute(insert.cmd, fakeDoc);
     h.execute(font.cmd, fakeDoc);
-    h.joinStepsSince(insert.cmd);
+    expect(h.foldTopInto(insert.cmd)).toBe(true);
     expect(h.size().undo).toBe(2);
     h.undo(fakeDoc);
     expect(font.revert).toHaveBeenCalledOnce();
@@ -240,14 +241,39 @@ describe("HistoryStack coalescing", () => {
     expect(before.revert).not.toHaveBeenCalled();
   });
 
-  it("joinStepsSince leaves the stack alone once the step was undone", () => {
+  it("foldTopInto keeps an edit made in between as its own step", () => {
+    const h = new HistoryStack();
+    const insert = makeCmd("insert");
+    const other = makeCmd("other");
+    const font = makeCmd("font");
+    h.execute(insert.cmd, fakeDoc);
+    h.execute(other.cmd, fakeDoc);
+    h.execute(font.cmd, fakeDoc);
+    expect(h.foldTopInto(insert.cmd)).toBe(false);
+    expect(h.size().undo).toBe(3);
+  });
+
+  it("foldTopInto leaves the stack alone once the command was undone", () => {
     const h = new HistoryStack();
     const before = makeCmd("before");
     const insert = makeCmd("insert");
     h.execute(before.cmd, fakeDoc);
     h.execute(insert.cmd, fakeDoc);
     h.undo(fakeDoc);
-    h.joinStepsSince(insert.cmd);
+    expect(h.foldTopInto(insert.cmd)).toBe(false);
     expect(h.size()).toEqual({ undo: 1, redo: 1 });
+  });
+
+  it("replayFrom finds a command inside a folded group", () => {
+    const h = new HistoryStack();
+    const insert = makeCmd("insert");
+    const a = makeCmd("a");
+    const b = makeCmd("b");
+    h.execute(insert.cmd, fakeDoc);
+    h.record(new CompositeCommand([a.cmd, b.cmd]));
+    h.foldTopInto(insert.cmd);
+    expect(h.replayFrom(b.cmd, fakeDoc)).toBe(true);
+    expect(b.revert).toHaveBeenCalledOnce();
+    expect(b.apply).toHaveBeenCalledOnce();
   });
 });

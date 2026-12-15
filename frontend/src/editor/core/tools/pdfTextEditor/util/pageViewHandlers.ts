@@ -189,11 +189,14 @@ function createHandlers(store: EditorStore) {
       store.setMode("select");
       // PDFium only creates text in a standard font; any other family is
       // drawn by redrawing the new text, as picking it in the toolbar would.
-      // One undo takes back the whole new box, its font change included.
+      // One undo takes back the new box with the font it was given, unless
+      // another edit landed while the font loaded.
       if (cmd.insertedRunId && standard !== style.family)
         void currentEditorSession()
           ?.changeFontFamily(style.family)
-          .then(() => store.history.joinStepsSince(cmd));
+          .then((recorded) => {
+            if (recorded) store.history.foldTopInto(cmd);
+          });
     },
     onTransformImage: (
       pageIndex: number,

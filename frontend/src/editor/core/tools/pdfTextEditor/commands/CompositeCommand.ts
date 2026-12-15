@@ -19,8 +19,13 @@ export class CompositeCommand implements Command {
     this.commands.push(cmd);
   }
 
+  /** Whether `cmd` is in this group, inside a nested group included. */
   includes(cmd: Command): boolean {
-    return this.commands.includes(cmd);
+    return this.commands.some(
+      (child) =>
+        child === cmd ||
+        (child instanceof CompositeCommand && child.includes(cmd)),
+    );
   }
 
   /** The most recent child - used to derive the group's coalesce key. */
