@@ -54,8 +54,6 @@ dependencies {
     runtimeOnly 'com.sun.xml.bind:jaxb-impl:2.3.9'
     runtimeOnly 'com.sun.xml.bind:jaxb-core:4.0.9'
 
-    implementation "com.google.code.gson:gson:${gsonVersion}"
-
     // ONNX Runtime (Java) runs Auto Form Detection. The ~42MB multi-platform native is bundled
     // only with -PbundleOnnxRuntime=true (Docker); without it the tool reports unavailable.
     compileOnly "com.microsoft.onnxruntime:onnxruntime:$onnxruntimeVersion"
@@ -94,7 +92,10 @@ dependencies {
     implementation "com.hierynomus:smbj:${smbjVersion}"
 
     // Streaming AEAD (AES-GCM-HKDF segments) for storage encryption at rest. Apache-2.0.
-    implementation "com.google.crypto.tink:tink:${tinkVersion}"
+    // Tink's JSON keyset/JWK helpers are unused; streaming encryption uses the subtle API only.
+    implementation("com.google.crypto.tink:tink:${tinkVersion}") {
+        exclude group: 'com.google.code.gson', module: 'gson'
+    }
 
     // @DataJpaTest slice (Boot 4 ships test slices as separate starters, like webmvc-test at the
     // root) so policy.source repositories can be exercised against embedded H2.
