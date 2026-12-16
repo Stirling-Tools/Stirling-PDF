@@ -52,7 +52,6 @@ dependencies {
     // veraPDF still uses javax.xml.bind, not the new jakarta namespace
     implementation 'javax.xml.bind:jaxb-api:2.3.1'
     runtimeOnly 'com.sun.xml.bind:jaxb-impl:2.3.9'
-    runtimeOnly 'com.sun.xml.bind:jaxb-core:4.0.9'
 
     implementation "com.google.code.gson:gson:${gsonVersion}"
 

@@ -9,6 +9,16 @@ configurations {
     }
 }
 
+configurations.configureEach {
+    // veraPDF's validator API needs only javax JAXB. Saxon + xmlresolver (XML report/XSLT),
+    // stax-utils (report/schematron writers) and the legacy com.sun.xml.bind jaxb-core are
+    // unreachable from Stirling's validation path; xml-apis duplicates the JDK's java.xml.
+    exclude group: 'net.sf.saxon', module: 'Saxon-HE'
+    exclude group: 'net.java.dev.stax-utils', module: 'stax-utils'
+    exclude group: 'com.sun.xml.bind', module: 'jaxb-core'
+    exclude group: 'xml-apis', module: 'xml-apis'
+}
+
 dependencies {
     if (!gradle.ext.disableAdditional) {
         implementation project(':proprietary')
@@ -61,7 +71,6 @@ dependencies {
     // veraPDF still uses javax.xml.bind, not the new jakarta namespace
     implementation 'javax.xml.bind:jaxb-api:2.3.1'
     implementation 'com.sun.xml.bind:jaxb-impl:2.3.9'
-    implementation 'com.sun.xml.bind:jaxb-core:4.0.9'
 
     implementation 'org.apache.pdfbox:jbig2-imageio:3.0.5'
     // ImageIO plugins PDFBox finds at runtime: without jpeg2000 a JPXDecode image in a PDF cannot
