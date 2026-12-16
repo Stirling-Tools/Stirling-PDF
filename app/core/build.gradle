@@ -19,7 +19,13 @@ dependencies {
     }
 
     implementation project(':common')
-    implementation 'org.springframework.boot:spring-boot-starter-jetty'
+    implementation('org.springframework.boot:spring-boot-starter-jetty') {
+        // No WebSocket endpoints exist; Jetty's WebSocket stack and client are unused.
+        exclude group: 'jakarta.websocket', module: 'jakarta.websocket-api'
+        exclude group: 'jakarta.websocket', module: 'jakarta.websocket-client-api'
+        exclude group: 'org.eclipse.jetty.ee11.websocket', module: 'jetty-ee11-websocket-jakarta-server'
+        exclude group: 'org.eclipse.jetty.ee11.websocket', module: 'jetty-ee11-websocket-jetty-server'
+    }
     implementation 'org.eclipse.jetty.compression:jetty-compression-server'
     implementation 'org.eclipse.jetty.http2:jetty-http2-server'
     implementation 'org.eclipse.jetty:jetty-alpn-java-server'
