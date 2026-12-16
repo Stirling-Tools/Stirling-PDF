@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path, { resolve } from "node:path";
 import { constants, brotliCompress, gzip } from "node:zlib";
+import postcss from "postcss";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createLogger, defineConfig, loadEnv } from "vite";
@@ -443,6 +444,80 @@ function prerenderOgPlugin(options: {
 }
 
 /**
+ * Mantine's aggregate stylesheets carry every component, including the ones the
+ * app never imports. Their rules are keyed by `.m_<hash>` CSS-module classes
+ * that only exist in the emitted JS when the component ships, so rules whose
+ * hashes appear nowhere in the bundle cannot match. Only all-hashed rules are
+ * eligible: baseline resets, CSS variables and global helpers stay intact.
+ */
+function stripUnusedMantineCssPlugin(): PluginOption {
+  const HASH_TOKEN = /m_[0-9a-f]{6,}/g;
+  const HASH_CLASS = /^m_[0-9a-f]{6,}$/;
+  return {
+    name: "strip-unused-mantine-css",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      const used = new Set<string>();
+      for (const output of Object.values(bundle)) {
+        // CSS itself carries every selector, so only markup and JS count as uses.
+        const text =
+          output.type === "chunk"
+            ? output.code
+            : output.type === "asset" &&
+                /\.html$/.test(output.fileName) &&
+                typeof output.source === "string"
+              ? output.source
+              : "";
+        for (const match of text.matchAll(HASH_TOKEN)) used.add(match[0]);
+      }
+      for (const output of Object.values(bundle)) {
+        if (output.type !== "asset" || !output.fileName.endsWith(".css"))
+          continue;
+        const source = output.source;
+        const css =
+          typeof source === "string"
+            ? source
+            : source instanceof Uint8Array
+              ? Buffer.from(source).toString("utf8")
+              : "";
+        if (!css || !css.includes("m_")) continue;
+        const root = postcss.parse(css, { from: output.fileName });
+        root.walkRules((rule) => {
+          const parent = rule.parent;
+          if (parent?.type === "atrule" && /keyframes$/.test(parent.name))
+            return;
+          const classes = [
+            ...rule.selector.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g),
+          ].map((match) => match[1]);
+          if (
+            classes.length === 0 ||
+            !classes.every((name) => HASH_CLASS.test(name)) ||
+            classes.some((name) => used.has(name))
+          ) {
+            return;
+          }
+          rule.remove();
+        });
+        let dirty = true;
+        while (dirty) {
+          dirty = false;
+          root.walkAtRules((atRule) => {
+            if (
+              !/keyframes$/.test(atRule.name) &&
+              (!atRule.nodes || atRule.nodes.length === 0)
+            ) {
+              atRule.remove();
+              dirty = true;
+            }
+          });
+        }
+        output.source = root.toString();
+      }
+    },
+  };
+}
+
+/**
  * OG preview cards are ~14 MB of PNGs used only for social metadata on the
  * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
  * them. Vite copies `public/` before the bundle closes; remove the directory
@@ -629,6 +704,7 @@ export default defineConfig(async ({ mode, command }) => {
       tsconfigPaths({
         projects: [tsconfigProject],
       }),
+      stripUnusedMantineCssPlugin(),
       // Desktop/mobile output is embedded in the Tauri binary, which brotli-
       // compresses every asset itself and never negotiates encodings, so the
       // .br/.gz siblings would only add their full size (tens of MB) to the
