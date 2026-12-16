@@ -7,9 +7,15 @@ import { PrivateContent } from "@editor/components/shared/PrivateContent";
 interface PlacementStatusProps {
   placing: string | null;
   onStop: () => void;
+  /** Places the signature in hand again; without it the idle line asks for a pick. */
+  onPlace?: () => void;
 }
 
-export function PlacementStatus({ placing, onStop }: PlacementStatusProps) {
+export function PlacementStatus({
+  placing,
+  onStop,
+  onPlace,
+}: PlacementStatusProps) {
   const { t } = useTranslation();
   const icon = <Icon name="locate-fixed" size={16} />;
 
@@ -42,6 +48,13 @@ export function PlacementStatus({ placing, onStop }: PlacementStatusProps) {
             "sign.wallet.status.idle",
             "Pick a signature to place it",
           )}
+          action={
+            onPlace && (
+              <Button variant="secondary" size="sm" onClick={onPlace}>
+                {t("sign.wallet.status.place", "Place")}
+              </Button>
+            )
+          }
         />
       )}
     </div>

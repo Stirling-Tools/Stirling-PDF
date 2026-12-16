@@ -13848,6 +13848,7 @@ text = "Text"
 title = "Signature Type"
 
 [sign.request]
+decline = "Decline"
 from = "{{owner}} asked you to sign"
 later = "Sign later"
 
@@ -13859,7 +13860,9 @@ count = "{{count}} of {{max}}"
 default = "Default"
 lastUsed = "Last used"
 loading = "Loading your signatures..."
+change = "Change signature, current: {{name}}"
 new = "New signature"
+newEllipsis = "New signature…"
 shared = "Shared"
 sharedHint = "Everyone can use these"
 unsaved = "Unsaved"
@@ -13955,6 +13958,7 @@ title = "Rename signature"
 
 [sign.wallet.status]
 idle = "Pick a signature to place it"
+place = "Place"
 placing = "Click the page to place {{name}}."
 stop = "Stop"
 

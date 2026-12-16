@@ -17,7 +17,6 @@ import type { ActiveSignRequest } from "@editor/hooks/signing/activeSignRequest"
 import { readWetMarks } from "@editor/utils/signRequestSubmission";
 import { DeleteSignatureModal } from "@editor/components/tools/sign/wallet/DeleteSignatureModal";
 import { PlacedSignaturesList } from "@editor/components/tools/sign/wallet/PlacedSignaturesList";
-import { PlacementStatus } from "@editor/components/tools/sign/wallet/PlacementStatus";
 import { RenameSignatureModal } from "@editor/components/tools/sign/wallet/RenameSignatureModal";
 import { SignatureLibraryView } from "@editor/components/tools/sign/wallet/SignatureLibraryView";
 import { SignatureWalletIntro } from "@editor/components/tools/sign/wallet/SignatureWalletIntro";
@@ -152,10 +151,6 @@ export function SignatureWallet({
           onShare={(signature) => void actions.share(signature)}
           onSaveDraft={() => void actions.saveDraft()}
           onDiscardDraft={actions.discardDraft}
-        />
-        <PlacementStatus
-          placing={library.entryFor(placement.placingKey)?.label ?? null}
-          onStop={placement.stop}
         />
         <PlacedSignaturesList
           placed={placedSignatures}

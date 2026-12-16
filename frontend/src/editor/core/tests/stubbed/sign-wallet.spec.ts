@@ -56,6 +56,31 @@ async function openSign(page: Page) {
   });
 }
 
+function picker(page: Page) {
+  return page
+    .getByTestId("signature-picker")
+    .getByRole("button", { name: /^Change signature/ });
+}
+
+async function pickSignature(page: Page, name: string) {
+  await picker(page).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
+async function startNewSignature(page: Page) {
+  await picker(page).click();
+  await page.getByRole("menuitem", { name: "New signature…" }).click();
+}
+
+/** Counts the signatures the picker lists, besides "New signature…". */
+async function expectSignatureCount(page: Page, count: number) {
+  await picker(page).click();
+  await expect(page.getByRole("menu").getByRole("menuitem")).toHaveCount(
+    count + 1,
+  );
+  await page.keyboard.press("Escape");
+}
+
 async function startFromIntro(page: Page, method: "Draw" | "Type") {
   await page
     .getByTestId("signature-wallet-intro")
@@ -112,7 +137,7 @@ test.describe("Sign tool signature wallet", () => {
     await page.getByTestId("use-signature").click();
     await expect(page.getByRole("dialog")).toBeHidden();
 
-    await expect(page.getByTestId("signature-tile")).toHaveCount(2);
+    await expectSignatureCount(page, 2);
     const stored = await page.evaluate(
       (key) => JSON.parse(localStorage.getItem(key) ?? "[]"),
       STORAGE_KEY,
@@ -175,7 +200,7 @@ test.describe("Sign tool signature wallet", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByTestId("use-signature")).toBeEnabled();
     await page.getByTestId("use-signature").click();
-    await expect(page.getByTestId("signature-tile")).toHaveCount(1);
+    await expectSignatureCount(page, 1);
   });
 
   test("drawn ink stays under the cursor after the opening animation and resize", async ({
@@ -271,7 +296,7 @@ test.describe("Sign tool signature wallet", () => {
       )
       .toBeLessThan(box.width * 0.6);
     await page.getByTestId("use-signature").click();
-    await expect(page.getByTestId("signature-tile")).toHaveCount(1);
+    await expectSignatureCount(page, 1);
     const dimensions = await page.evaluate(async (key) => {
       const [signature] = JSON.parse(localStorage.getItem(key) ?? "[]");
       const image = new Image();
@@ -321,9 +346,7 @@ test.describe("Sign tool signature wallet", () => {
     await useBrowserStorage(page);
     await seedBrowserSignature(page, "My signature");
     await openSign(page);
-    await page
-      .getByRole("button", { name: "My signature", exact: true })
-      .click();
+    await pickSignature(page, "My signature");
     const pdfPage = page.locator("[data-page-index]").first();
     const box = await pdfPage.boundingBox();
     if (!box) throw new Error("PDF page has no bounding box");
@@ -437,9 +460,7 @@ test.describe("Sign tool signature wallet", () => {
     await useBrowserStorage(page);
     await seedBrowserSignature(page, "My signature");
     await openSign(page);
-    await page
-      .getByRole("button", { name: "My signature", exact: true })
-      .click();
+    await pickSignature(page, "My signature");
     await expect(page.getByTestId("placement-status")).toContainText(
       "Click the page",
     );
@@ -496,9 +517,7 @@ test.describe("Sign tool signature wallet", () => {
     await useBrowserStorage(page);
     await seedBrowserSignature(page, "My signature");
     await openSign(page);
-    await page
-      .getByRole("button", { name: "My signature", exact: true })
-      .click();
+    await pickSignature(page, "My signature");
     const box = await page.locator("[data-page-index]").first().boundingBox();
     if (!box) throw new Error("PDF page has no bounding box");
     await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.75);
@@ -531,9 +550,7 @@ test.describe("Sign tool signature wallet", () => {
     await expect(page.getByTestId("placement-status")).toContainText(
       "Company seal",
     );
-    await expect(
-      page.getByRole("button", { name: "Company seal", pressed: true }),
-    ).toBeVisible();
+    await expect(picker(page)).toContainText("Company seal");
   });
 
   test("Escape closes a dialog or menu without stopping placement", async ({
@@ -544,12 +561,10 @@ test.describe("Sign tool signature wallet", () => {
     await openSign(page);
 
     const status = page.getByTestId("placement-status");
-    await page
-      .getByRole("button", { name: "Company seal", exact: true })
-      .click();
+    await pickSignature(page, "Company seal");
     await expect(status).toContainText("Company seal");
 
-    await page.getByTestId("new-signature-tile").click();
+    await startNewSignature(page);
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
@@ -563,9 +578,7 @@ test.describe("Sign tool signature wallet", () => {
     await expect(page.getByRole("menu")).toBeHidden();
     await expect(status).toContainText("Company seal");
 
-    await page
-      .getByRole("button", { name: "Company seal", exact: true })
-      .focus();
+    await picker(page).focus();
     await page.keyboard.press("Escape");
     await expect(status).toContainText("Pick a signature");
   });
@@ -577,7 +590,7 @@ test.describe("Sign tool signature wallet", () => {
     await seedBrowserSignature(page, "Typed signature");
     await openSign(page);
 
-    await page.getByTestId("new-signature-tile").click();
+    await startNewSignature(page);
     await createTypedSignature(page, "Jordan Ellis");
     await page.getByText("Save to my signatures", { exact: true }).click();
     await page.getByTestId("use-signature").click();
@@ -667,7 +680,7 @@ test.describe("Sign tool signature wallet", () => {
 
       expect(posted).toHaveLength(1);
       expect(posted[0]).toMatchObject({ scope: "shared", type: "text" });
-      await expect(page.getByText("Shared", { exact: true })).toBeVisible();
+      await expect(picker(page)).toContainText("Shared");
     });
   });
 
@@ -695,8 +708,10 @@ test.describe("Sign tool signature wallet", () => {
       );
       await openSign(page);
 
+      await picker(page).click();
       await expect(page.getByText("1 of 20")).toBeVisible();
-      await expect(page.getByTestId("signature-tile")).toHaveCount(4);
+      await page.keyboard.press("Escape");
+      await expectSignatureCount(page, 4);
     });
   });
 

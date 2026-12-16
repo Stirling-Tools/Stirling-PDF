@@ -183,7 +183,7 @@ export function SignRequestActions({
           loading={busy === "decline"}
           disabled={disabled || busy === "sign"}
         >
-          {t("certSign.collab.signRequest.decline", "Decline Request")}
+          {t("sign.request.decline", "Decline")}
         </Button>
       </div>
       <CertificateConfigModal
