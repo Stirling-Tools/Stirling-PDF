@@ -211,12 +211,23 @@ export function SignatureLibraryView({
             </div>
           </Dropdown.Menu>
         </Dropdown.Root>
+        <button
+          type="button"
+          className={styles.iconButton}
+          disabled={disabled}
+          onClick={onNew}
+          aria-label={t("sign.wallet.new", "New signature")}
+          title={t("sign.wallet.new", "New signature")}
+          data-testid="new-signature-button"
+        >
+          <Icon name="plus" size={16} />
+        </button>
         {options.length > 0 && (
           <Dropdown.Root align="end">
             <Dropdown.Trigger>
               <button
                 type="button"
-                className={styles.kebab}
+                className={styles.iconButton}
                 disabled={disabled}
                 aria-label={t(
                   "sign.wallet.menu.options",

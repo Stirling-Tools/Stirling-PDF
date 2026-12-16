@@ -25,13 +25,13 @@
 }
 
 .picker:focus-visible,
-.kebab:focus-visible {
+.iconButton:focus-visible {
   outline: 2px solid var(--c-primary);
   outline-offset: 2px;
 }
 
 .picker:disabled,
-.kebab:disabled {
+.iconButton:disabled {
   cursor: default;
   opacity: 0.6;
 }
@@ -78,7 +78,7 @@
   color: var(--c-text-muted);
 }
 
-.kebab {
+.iconButton {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,7 +92,7 @@
   cursor: pointer;
 }
 
-.kebab:hover {
+.iconButton:hover {
   border-color: var(--c-border-strong);
   color: var(--c-text);
 }

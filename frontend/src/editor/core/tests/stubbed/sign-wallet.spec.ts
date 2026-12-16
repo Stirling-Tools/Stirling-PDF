@@ -68,8 +68,7 @@ async function pickSignature(page: Page, name: string) {
 }
 
 async function startNewSignature(page: Page) {
-  await picker(page).click();
-  await page.getByRole("menuitem", { name: "New signature…" }).click();
+  await page.getByTestId("new-signature-button").click();
 }
 
 /** Counts the signatures the picker lists, besides "New signature…". */
