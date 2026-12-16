@@ -243,6 +243,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       rm -rf /tmp/gconv-keep; \
     fi; \
     \
+    # legal/ holds OpenJDK module license notices, not runtime data; the JVM never reads it.
+    # Dropping it removes notices from the image, so ship them elsewhere if compliance requires.
+    rm -rf /opt/java/openjdk/legal; \
+    \
     # Misc caches
     rm -rf /var/cache/fontconfig/* /tmp/*
 

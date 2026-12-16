@@ -104,6 +104,8 @@ ENV VERSION_TAG=$VERSION_TAG \
     TMP=/tmp/stirling-pdf \
     ENDPOINTS_GROUPS_TO_REMOVE=CLI
 
+# legal/ holds OpenJDK module license notices, not runtime data; the JVM never reads it.
+# Dropping it removes notices from the image, so ship them elsewhere if compliance requires.
 # Install minimal dependencies
 RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipeline/finishedFolders /storage /tmp/stirling-pdf /tmp/stirling-pdf/heap_dumps && \
     mkdir -p /usr/share/fonts/opentype/noto && \
@@ -118,6 +120,7 @@ RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipelin
     procps \
     util-linux && \
     rm -rf /var/lib/apt/lists/* && \
+    rm -rf /opt/java/openjdk/legal && \
     # User permissions
     userdel -r ubuntu 2>/dev/null || true && \
     groupdel ubuntu 2>/dev/null || true && \
