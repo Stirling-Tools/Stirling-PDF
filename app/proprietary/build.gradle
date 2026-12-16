@@ -14,8 +14,8 @@ bootRun {
 dependencies {
     implementation project(':common')
     implementation 'org.apache.httpcomponents.client5:httpclient5'
-    implementation "com.stirling:stirling-office-convert:$officeConvertVersion"
-    implementation "com.stirling:stirling-office-convert-lineart:$officeConvertVersion"
+    implementation "com.stirling:stirling-office-convert:${rootProject.ext.officeConvertVersion}"
+    implementation "com.stirling:stirling-office-convert-lineart:${rootProject.ext.officeConvertVersion}"
 
     api 'org.springframework:spring-jdbc'
     api 'org.springframework.security:spring-security-saml2-service-provider'
@@ -36,25 +36,25 @@ dependencies {
     // Supplies GenericObjectPoolConfig for the Lettuce pool, which today backs only the single
     // shared native connection; headroom for a future dedicated-connection path.
     implementation 'org.apache.commons:commons-pool2'
-    implementation "com.bucket4j:bucket4j_jdk17-core:${bucket4jVersion}"
+    implementation "com.bucket4j:bucket4j_jdk17-core:${rootProject.ext.bucket4jVersion}"
     // Lettuce-backed Bucket4j ProxyManager used by ValkeyRateLimitStore for cluster-wide
     // token-bucket rate limiting (parity with in-process Bucket4j semantics; no fixed-window
     // boundary doubling).
-    implementation "com.bucket4j:bucket4j_jdk17-lettuce:${bucket4jVersion}"
+    implementation "com.bucket4j:bucket4j_jdk17-lettuce:${rootProject.ext.bucket4jVersion}"
 
     // https://mvnrepository.com/artifact/com.bucket4j/bucket4j_jdk17
-    implementation "org.bouncycastle:bcprov-jdk18on:$bouncycastleVersion"
+    implementation "org.bouncycastle:bcprov-jdk18on:${rootProject.ext.bouncycastleVersion}"
 
     // PDF/UA tagging and its validation oracle.
     implementation 'org.verapdf:validation-model:1.30.2'
     // CVE-2025-66453: Explicit rhino 1.7.15 to override verapdf's 1.7.13
-    implementation "org.mozilla:rhino:${rhinoVersion}"
+    implementation "org.mozilla:rhino:${rootProject.ext.rhinoVersion}"
     // veraPDF still uses javax.xml.bind, not the new jakarta namespace
     implementation 'javax.xml.bind:jaxb-api:2.3.1'
     runtimeOnly 'com.sun.xml.bind:jaxb-impl:2.3.9'
     runtimeOnly 'com.sun.xml.bind:jaxb-core:4.0.9'
 
-    implementation "com.google.code.gson:gson:${gsonVersion}"
+    implementation "com.google.code.gson:gson:${rootProject.ext.gsonVersion}"
 
     // ONNX Runtime (Java) runs Auto Form Detection. The ~42MB multi-platform native is bundled
     // only with -PbundleOnnxRuntime=true (Docker); without it the tool reports unavailable.
@@ -64,7 +64,7 @@ dependencies {
         runtimeOnly "com.microsoft.onnxruntime:onnxruntime:$onnxruntimeVersion"
     }
 
-    implementation("com.hubspot.jinjava:jinjava:${jinjavaVersion}") {
+    implementation("com.hubspot.jinjava:jinjava:${rootProject.ext.jinjavaVersion}") {
         // Compile-time-only annotation artifacts (class-retention annotations, not needed at
         // runtime) whose declared licences (LGPL / none) fail the licence compatibility check.
         exclude group: 'com.google.code.findbugs', module: 'annotations'
@@ -75,26 +75,26 @@ dependencies {
 
     api 'io.micrometer:micrometer-registry-prometheus'
 
-    api "io.jsonwebtoken:jjwt-api:${jwtVersion}"
-    runtimeOnly "io.jsonwebtoken:jjwt-impl:${jwtVersion}"
-    runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jwtVersion}"
+    api "io.jsonwebtoken:jjwt-api:${rootProject.ext.jwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-impl:${rootProject.ext.jwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-jackson:${rootProject.ext.jwtVersion}"
     runtimeOnly 'com.h2database:h2:2.3.232' // Don't upgrade h2database - file format incompatible with 2.4.x, would break existing user databases
     runtimeOnly 'org.postgresql:postgresql:42.7.13'
     implementation('com.coveo:saml-client:5.0.0') {
         exclude group: 'org.opensaml', module: 'opensaml-core'
     }
 
-    implementation "software.amazon.awssdk:s3:${awsSdkVersion}"
-    implementation "software.amazon.awssdk:url-connection-client:${awsSdkVersion}"
+    implementation "software.amazon.awssdk:s3:${rootProject.ext.awsSdkVersion}"
+    implementation "software.amazon.awssdk:url-connection-client:${rootProject.ext.awsSdkVersion}"
 
     // Network policy sources (SFTP/FTP/SMB drop folders). All permissively licensed:
     // jsch fork BSD, commons-net Apache-2.0, smbj Apache-2.0 (BouncyCastle already on classpath).
-    implementation "com.github.mwiede:jsch:${jschVersion}"
-    implementation "commons-net:commons-net:${commonsNetVersion}"
-    implementation "com.hierynomus:smbj:${smbjVersion}"
+    implementation "com.github.mwiede:jsch:${rootProject.ext.jschVersion}"
+    implementation "commons-net:commons-net:${rootProject.ext.commonsNetVersion}"
+    implementation "com.hierynomus:smbj:${rootProject.ext.smbjVersion}"
 
     // Streaming AEAD (AES-GCM-HKDF segments) for storage encryption at rest. Apache-2.0.
-    implementation "com.google.crypto.tink:tink:${tinkVersion}"
+    implementation "com.google.crypto.tink:tink:${rootProject.ext.tinkVersion}"
 
     // @DataJpaTest slice (Boot 4 ships test slices as separate starters, like webmvc-test at the
     // root) so policy.source repositories can be exercised against embedded H2.
@@ -102,11 +102,11 @@ dependencies {
 
     // Testcontainers: real MinIO/LocalStack (S3) and Valkey for integration tests in CI without
     // manually-started instances. Tests skip cleanly when Docker is unavailable.
-    testImplementation "org.testcontainers:testcontainers:${testcontainersMinioVersion}"
-    testImplementation "org.testcontainers:minio:${testcontainersMinioVersion}"
-    testImplementation "org.testcontainers:localstack:${testcontainersMinioVersion}"
-    testImplementation "org.testcontainers:postgresql:${testcontainersMinioVersion}"
-    testImplementation "org.testcontainers:junit-jupiter:${testcontainersMinioVersion}"
+    testImplementation "org.testcontainers:testcontainers:${rootProject.ext.testcontainersMinioVersion}"
+    testImplementation "org.testcontainers:minio:${rootProject.ext.testcontainersMinioVersion}"
+    testImplementation "org.testcontainers:localstack:${rootProject.ext.testcontainersMinioVersion}"
+    testImplementation "org.testcontainers:postgresql:${rootProject.ext.testcontainersMinioVersion}"
+    testImplementation "org.testcontainers:junit-jupiter:${rootProject.ext.testcontainersMinioVersion}"
 }
 
 // Golden extraction fixtures live in :common; the advanced converter is graded against the same
