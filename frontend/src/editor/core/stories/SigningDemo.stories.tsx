@@ -24,6 +24,11 @@ const REQUEST = {
   dueDate: "",
   myStatus: "PENDING",
   finalized: false,
+  participants: [
+    { id: 1, name: "Priya Shah", status: "SIGNED" },
+    { id: 2, name: "Jordan Ellis", status: "VIEWED" },
+    { id: 3, name: "Marcus Lee", status: "PENDING" },
+  ],
 };
 
 const PEOPLE = [

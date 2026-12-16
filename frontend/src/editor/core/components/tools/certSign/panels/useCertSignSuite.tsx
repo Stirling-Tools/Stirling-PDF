@@ -107,7 +107,7 @@ export function useCertSignSuite({
   );
 
   const fields = (
-    <Stack gap="lg">
+    <Stack gap="md">
       {submitError && (
         <Text role="alert" size="sm" c="var(--c-danger)">
           {submitError}

@@ -1,8 +1,10 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@editor/ui/Button";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import "@editor/components/tools/certSign/CertificateFormatSettings.css";
 
 interface CertificateFormatSettingsProps {
@@ -15,6 +17,7 @@ interface CertificateFormatSettingsProps {
 }
 
 type CertType = CertSignParameters["certType"];
+type FileKey = "p12File" | "jksFile" | "privateKeyFile" | "certFile";
 
 interface FormatOption {
   certType: CertType;
@@ -23,12 +26,28 @@ interface FormatOption {
   /** Also selected when the parameters hold one of these types. */
   aliases?: CertType[];
   extensions?: string;
-  /** File types the picker offers; file formats only. */
-  accept?: string;
   /** Held on this machine, so only the desktop app can reach it. */
   device?: boolean;
 }
 
+const PICKS: Record<FileKey, string> = {
+  p12File: ".p12,.pfx",
+  jksFile: ".jks,.keystore",
+  privateKeyFile: ".pem,.key,.der",
+  certFile: ".pem,.crt,.cer,.der",
+};
+
+const FILE_KEYS: FileKey[] = [
+  "p12File",
+  "jksFile",
+  "privateKeyFile",
+  "certFile",
+];
+
+/**
+ * Choosing a format opens the file browser for it. A PEM certificate is two
+ * files, so it asks for the private key and then the certificate.
+ */
 const CertificateFormatSettings = ({
   parameters,
   onParameterChange,
@@ -37,6 +56,9 @@ const CertificateFormatSettings = ({
   const { t } = useTranslation();
   const { config } = useAppConfig();
   const deviceAvailable = config?.hardwareSigningAvailable ?? false;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const target = useRef<{ certType: CertType; key: FileKey } | null>(null);
+  const [changing, setChanging] = useState(false);
 
   const options: FormatOption[] = [
     {
@@ -44,29 +66,18 @@ const CertificateFormatSettings = ({
       aliases: ["PFX"],
       label: "PKCS12 / PFX",
       icon: "file-lock",
-      extensions: ".p12, .pfx",
-      accept: ".p12,.pfx",
+      extensions: ".p12 .pfx",
     },
-    {
-      certType: "JKS",
-      label: "JKS",
-      icon: "file-lock",
-      extensions: ".jks",
-      accept: ".jks,.keystore",
-    },
+    { certType: "JKS", label: "JKS", icon: "file-lock", extensions: ".jks" },
     {
       certType: "PEM",
       label: "PEM",
       icon: "file-lock",
-      extensions: ".pem + .crt",
-      accept: ".pem,.der,.key,.crt,.cer",
+      extensions: t("certSign.certTypeStep.pemFiles", "Key + certificate"),
     },
     {
       certType: "WINDOWS_STORE",
-      label: t(
-        "certSign.certTypeStep.windowsStore",
-        "Windows certificate store",
-      ),
+      label: t("certSign.certTypeStep.windowsStore", "Windows store"),
       icon: "monitor",
       device: true,
     },
@@ -78,14 +89,19 @@ const CertificateFormatSettings = ({
     },
     {
       certType: "PKCS11",
-      label: t("certSign.certTypeStep.securityKey", "USB security key"),
+      label: t("certSign.certTypeStep.securityKey", "USB key"),
       icon: "usb",
       device: true,
     },
   ];
 
-  const fileInput = useRef<HTMLInputElement>(null);
-  const pending = useRef<FormatOption | null>(null);
+  const browse = (certType: CertType, key: FileKey) => {
+    target.current = { certType, key };
+    const input = fileInput.current;
+    if (!input) return;
+    input.accept = PICKS[key];
+    input.click();
+  };
 
   const select = (option: FormatOption) => {
     if (option.device) {
@@ -94,42 +110,59 @@ const CertificateFormatSettings = ({
       onParameterChange("certType", option.certType);
       return;
     }
-    pending.current = option;
-    const input = fileInput.current;
-    if (!input) return;
-    input.accept = option.accept ?? "";
-    // PEM comes as a private key file and a certificate file, chosen together.
-    input.multiple = option.certType === "PEM";
-    input.click();
+    browse(
+      option.certType,
+      option.certType === "JKS"
+        ? "jksFile"
+        : option.certType === "PEM"
+          ? "privateKeyFile"
+          : "p12File",
+    );
   };
 
-  const receive = (files: File[]) => {
-    const option = pending.current;
-    if (!option || files.length === 0) return;
-    onParameterChange("certType", option.certType);
-    onParameterChange("p12File", undefined);
-    onParameterChange("jksFile", undefined);
-    onParameterChange("privateKeyFile", undefined);
-    onParameterChange("certFile", undefined);
-    if (option.certType === "PKCS12") onParameterChange("p12File", files[0]);
-    else if (option.certType === "JKS") onParameterChange("jksFile", files[0]);
-    else {
-      const { key, cert } = splitPemFiles(files);
-      onParameterChange("privateKeyFile", key);
-      onParameterChange("certFile", cert);
+  const receive = (file: File | undefined) => {
+    const picked = target.current;
+    if (!picked || !file) return;
+    // A new format starts over; the PEM certificate joins the key already chosen.
+    if (picked.key !== "certFile") {
+      FILE_KEYS.forEach((key) => onParameterChange(key, undefined));
     }
+    onParameterChange("certType", picked.certType);
+    onParameterChange(picked.key, file);
+    setChanging(false);
   };
 
-  const chosen = [
-    parameters.p12File,
-    parameters.jksFile,
-    parameters.privateKeyFile,
-    parameters.certFile,
-  ].filter((file): file is File => Boolean(file));
-  const pemIncomplete =
-    parameters.certType === "PEM" &&
-    chosen.length > 0 &&
-    !(parameters.privateKeyFile && parameters.certFile);
+  const isPem = parameters.certType === "PEM";
+  const chosen = FILE_KEYS.map((key) => parameters[key]).filter(
+    (file): file is File => Boolean(file),
+  );
+  const showTiles = changing || chosen.length === 0;
+
+  const fileRow = (file: File | undefined, label: string, key: FileKey) => (
+    <div className="cert-formats__chosen" key={key}>
+      <Icon name={file ? "file-lock" : "file-plus"} size={16} />
+      <span className="cert-formats__chosen-name">
+        {isPem && <small>{label}</small>}
+        {file ? (
+          <span className={privateContentClassName}>{file.name}</span>
+        ) : (
+          <span className="cert-formats__chosen-missing">
+            {t("certSign.certTypeStep.notChosen", "Not chosen yet")}
+          </span>
+        )}
+      </span>
+      <Button
+        variant={file ? "tertiary" : "secondary"}
+        size="sm"
+        disabled={disabled}
+        onClick={() => browse(parameters.certType, key)}
+      >
+        {file
+          ? t("certSign.certTypeStep.replace", "Replace")
+          : t("certSign.certTypeStep.choose", "Choose file")}
+      </Button>
+    </div>
+  );
 
   return (
     <div className="cert-formats-picker">
@@ -138,74 +171,81 @@ const CertificateFormatSettings = ({
         type="file"
         hidden
         onChange={(event) => {
-          receive(Array.from(event.currentTarget.files ?? []));
+          receive(event.currentTarget.files?.[0]);
           event.currentTarget.value = "";
         }}
       />
-      <div
-        className="cert-formats"
-        role="group"
-        aria-label={t("certSign.certTypeStep.formatLabel", "Format")}
-      >
-        {options.map((option) => {
-          const unavailable = option.device && !deviceAvailable;
-          const selected =
-            parameters.certType === option.certType ||
-            (option.aliases ?? []).includes(parameters.certType);
-          return (
-            <button
-              key={option.certType}
-              type="button"
-              className="cert-formats__option"
-              aria-pressed={selected}
-              disabled={disabled || unavailable}
-              title={
-                unavailable
-                  ? t(
-                      "certSign.certTypeStep.desktopOnly",
-                      "Available in the desktop app",
-                    )
-                  : undefined
-              }
-              onClick={() => select(option)}
-            >
-              <Icon name={option.icon} size={16} />
-              <span>{option.label}</span>
-              {(unavailable || option.extensions) && (
-                <span className="cert-formats__note">
-                  {unavailable
-                    ? t("certSign.certTypeStep.desktop", "Desktop app")
-                    : option.extensions}
+      {showTiles ? (
+        <div
+          className="cert-formats"
+          role="group"
+          aria-label={t("certSign.certTypeStep.formatLabel", "Format")}
+        >
+          {options.map((option) => {
+            const unavailable = option.device && !deviceAvailable;
+            return (
+              <button
+                key={option.certType}
+                type="button"
+                className="cert-formats__option"
+                disabled={disabled || unavailable}
+                title={
+                  unavailable
+                    ? t(
+                        "certSign.certTypeStep.desktopOnly",
+                        "Available in the desktop app",
+                      )
+                    : undefined
+                }
+                onClick={() => select(option)}
+              >
+                <Icon name={option.icon} size={16} />
+                <span className="cert-formats__label">
+                  {option.label}
+                  <small>
+                    {unavailable
+                      ? t("certSign.certTypeStep.desktop", "Desktop app")
+                      : option.extensions}
+                  </small>
                 </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="cert-formats__files">
+          {isPem ? (
+            <>
+              {fileRow(
+                parameters.privateKeyFile,
+                t("certSign.certTypeStep.pemKey", "1. Private key"),
+                "privateKeyFile",
               )}
-            </button>
-          );
-        })}
-      </div>
-      {chosen.length > 0 && (
-        <p className="cert-formats__file">
-          <Icon name="file-text" size={14} />
-          {chosen.map((file) => file.name).join(" + ")}
-        </p>
-      )}
-      {pemIncomplete && (
-        <p className="cert-formats__note">
-          {t(
-            "certSign.certTypeStep.pemBoth",
-            "Choose the private key and the certificate file together.",
+              {fileRow(
+                parameters.certFile,
+                t("certSign.certTypeStep.pemCert", "2. Certificate"),
+                "certFile",
+              )}
+            </>
+          ) : (
+            fileRow(
+              parameters.p12File ?? parameters.jksFile,
+              "",
+              parameters.jksFile ? "jksFile" : "p12File",
+            )
           )}
-        </p>
+          <button
+            type="button"
+            className="cert-formats__other"
+            disabled={disabled}
+            onClick={() => setChanging(true)}
+          >
+            {t("certSign.certTypeStep.otherFormat", "Use a different format")}
+          </button>
+        </div>
       )}
     </div>
   );
 };
-
-/** Tells a PEM private key from its certificate by file name. */
-function splitPemFiles(files: File[]): { key?: File; cert?: File } {
-  const isKey = (file: File) => /key/i.test(file.name);
-  const key = files.find(isKey) ?? (files.length > 1 ? files[0] : undefined);
-  const cert = files.find((file) => file !== key);
-  return { key, cert };
-}
 
 export default CertificateFormatSettings;

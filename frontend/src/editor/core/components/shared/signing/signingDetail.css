@@ -291,3 +291,48 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.signing-progress__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.signing-progress__avatars {
+  display: flex;
+}
+.signing-progress__avatar {
+  display: flex;
+  margin-left: -6px;
+  border: 2px solid var(--c-surface);
+  border-radius: 50%;
+}
+.signing-progress__avatar:first-child {
+  margin-left: 0;
+}
+.signing-progress__avatar[data-status="SIGNED"] {
+  border-color: var(--c-success, #16a34a);
+}
+.signing-progress__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.signing-progress__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+.signing-progress__status {
+  color: var(--c-text-muted);
+}
+.signing-progress__list li[data-status="SIGNED"] .signing-progress__status {
+  color: var(--c-success, #16a34a);
+}
+.signing-progress__list li[data-status="DECLINED"] .signing-progress__status {
+  color: var(--c-danger);
+}

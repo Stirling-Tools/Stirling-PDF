@@ -29,7 +29,7 @@ import {
   requirementsFor,
   type FieldKind,
 } from "@editor/utils/signingRequirements";
-import { ParticipantListPanel } from "@editor/components/tools/certSign/panels/ParticipantListPanel";
+import { SigningProgress } from "@editor/components/shared/signing/SigningProgress";
 
 interface SignRequestPanelProps {
   data: SigningRequestData;
@@ -421,32 +421,22 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             )}
           </p>
         )}
-        {canSign && (
+        {canSign && requirements.autoFields.length > 0 && (
           <div className="signing-detail__placeholders">
             <PlaceholderAction
-              label={t("signWorkspace.placeholder.order", "Signing order")}
-              icon="users"
+              label={t(
+                "signWorkspace.placeholder.fields",
+                "Fill in your fields ({{count}})",
+                {
+                  count: requirements.autoFields.length,
+                },
+              )}
+              icon="type"
               description={t(
-                "signWorkspace.placeholder.orderBody",
-                "Shows who signs before and after you. When the request is in order, signing opens only once it's your turn.",
+                "signWorkspace.placeholder.fieldsBody",
+                "Date signed and name fill themselves in when you sign. Text fields ask you to type an answer.",
               )}
             />
-            {requirements.autoFields.length > 0 && (
-              <PlaceholderAction
-                label={t(
-                  "signWorkspace.placeholder.fields",
-                  "Fill in your fields ({{count}})",
-                  {
-                    count: requirements.autoFields.length,
-                  },
-                )}
-                icon="type"
-                description={t(
-                  "signWorkspace.placeholder.fieldsBody",
-                  "Date signed and name fill themselves in when you sign. Text fields ask you to type an answer.",
-                )}
-              />
-            )}
           </div>
         )}
         {!signRequest.finalized && !canSign && (
@@ -501,9 +491,18 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
           </div>
         )}
         {signRequest.participants && (
-          <ParticipantListPanel
+          <SigningProgress
             participants={signRequest.participants}
-            finalized={Boolean(signRequest.finalized)}
+            footer={
+              <PlaceholderAction
+                label={t("signWorkspace.placeholder.order", "Signing order")}
+                icon="users"
+                description={t(
+                  "signWorkspace.placeholder.orderBody",
+                  "Shows who signs before and after you. When the request is in order, signing opens only once it's your turn.",
+                )}
+              />
+            }
           />
         )}
         {canSign && needsDrawn && needsCertificate && (
