@@ -181,7 +181,9 @@ public class SPDFApplication {
     public void onApplicationReady(ApplicationReadyEvent event) {
         String port =
                 event.getApplicationContext().getEnvironment().getProperty("local.server.port");
-        if (port != null) {
+        // local.server.port is only set once the web server has bound a port; copying 0 or
+        // garbage over a known port poisons every URL built from it (and the desktop log scrape).
+        if (parsePort(port) != null) {
             serverPortStatic = port;
         }
         // Log the actual runtime port for Tauri to parse

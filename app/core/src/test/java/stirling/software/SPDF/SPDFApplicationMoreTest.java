@@ -219,6 +219,20 @@ class SPDFApplicationMoreTest {
         }
 
         @Test
+        @DisplayName("onApplicationReady ignores an invalid local.server.port")
+        void onApplicationReadyIgnoresInvalidPort() {
+            ApplicationReadyEvent event = mock(ApplicationReadyEvent.class, RETURNS_DEEP_STUBS);
+            when(event.getApplicationContext().getEnvironment().getProperty("local.server.port"))
+                    .thenReturn("0");
+            SPDFApplication.setServerPortStatic("8443");
+
+            SPDFApplication app = new SPDFApplication(appConfig, env, applicationProperties);
+            app.onApplicationReady(event);
+
+            assertThat(SPDFApplication.getStaticPort()).isEqualTo("8443");
+        }
+
+        @Test
         @DisplayName("init in Tauri mode logs parent pid and sets static URLs")
         void initTauriMode() {
             System.setProperty(TAURI_PROP, "true");
