@@ -86,6 +86,11 @@
       "title": "URL to PDF - Stirling PDF",
       "description": "Convert a web page into a PDF document"
     },
+    "archivePdf": {
+      "image": "/og_images/home.png",
+      "title": "Convert PDF to PDF/A - Stirling PDF",
+      "description": "Convert PDFs to the PDF/A archival standard for long-term preservation"
+    },
     "ocr": {
       "image": "/og_images/ocr.png",
       "title": "OCR PDF - Stirling PDF",
@@ -243,8 +248,8 @@
     },
     "checkAccessibility": {
       "image": "/og_images/home.png",
-      "title": "Check PDF accessibility - Stirling PDF",
-      "description": "Score a PDF against PDF/UA and see what blocks screen readers, without changing it"
+      "title": "PDF accessibility - Stirling PDF",
+      "description": "Check a PDF against PDF/UA, then tag and describe what screen readers miss"
     },
     "validateSignature": {
       "image": "/og_images/validate-pdf-signature.png",
@@ -482,6 +487,12 @@
       "description": "A free, private PDF editor you can run on any infrastructure.",
       "noindex": true
     },
+    "/settings/mcp": {
+      "image": "/og_images/home.png",
+      "title": "Mcp Settings - Stirling PDF",
+      "description": "A free, private PDF editor you can run on any infrastructure.",
+      "noindex": true
+    },
     "/settings/connectedAccounts": {
       "image": "/og_images/home.png",
       "title": "Connected Accounts Settings - Stirling PDF",
@@ -638,6 +649,12 @@
       "description": "A free, private PDF editor you can run on any infrastructure.",
       "noindex": true
     },
+    "/settings/privacy": {
+      "image": "/og_images/home.png",
+      "title": "Privacy Settings - Stirling PDF",
+      "description": "A free, private PDF editor you can run on any infrastructure.",
+      "noindex": true
+    },
     "/settings/backendThirdPartyLicenses": {
       "image": "/og_images/home.png",
       "title": "Backend Third Party Licenses Settings - Stirling PDF",
@@ -737,11 +754,6 @@
       "title": "PDF to XML Converter - Stirling PDF",
       "description": "Convert PDF documents into structured XML. Free, fast, and private."
     },
-    "/pdf-to-pdfa": {
-      "image": "/og_images/convert.png",
-      "title": "PDF to PDF/A Converter - Stirling PDF",
-      "description": "Convert PDFs to the PDF/A archival standard for long-term preservation. Free and private."
-    },
     "/img-to-pdf": {
       "image": "/og_images/convert.png",
       "title": "Image to PDF Converter - Stirling PDF",
@@ -811,6 +823,7 @@
     "/merge": "merge",
     "/convert": "convert",
     "/url-to-pdf": "urlToPdf",
+    "/archive-pdf": "archivePdf",
     "/ocr": "ocr",
     "/add-image": "addImage",
     "/rotate": "rotate",
@@ -862,6 +875,7 @@
     "/merge-pdfs": "merge",
     "/compress-pdf": "compress",
     "/rotate-pdf": "rotate",
+    "/pdf-to-pdfa": "archivePdf",
     "/convert-pdf": "convert",
     "/file-to-pdf": "/file-to-pdf",
     "/eml-to-pdf": "/eml-to-pdf",
@@ -871,7 +885,6 @@
     "/pdf-to-xlsx": "/pdf-to-xlsx",
     "/pdf-to-img": "/pdf-to-img",
     "/pdf-to-markdown": "/pdf-to-markdown",
-    "/pdf-to-pdfa": "/pdf-to-pdfa",
     "/pdf-to-word": "/pdf-to-word",
     "/pdf-to-xml": "/pdf-to-xml",
     "/cbr-to-pdf": "/cbr-to-pdf",
@@ -937,6 +950,7 @@
     "/settings/requests": "/settings/requests",
     "/settings/developer": "/settings/developer",
     "/settings/api-keys": "/settings/api-keys",
+    "/settings/mcp": "/settings/mcp",
     "/settings/connectedAccounts": "/settings/connectedAccounts",
     "/settings/hotkeys": "/settings/hotkeys",
     "/settings/adminGeneral": "/settings/adminGeneral",
@@ -963,6 +977,7 @@
     "/settings/help": "/settings/help",
     "/settings/feedback": "/settings/feedback",
     "/settings/legal": "/settings/legal",
+    "/settings/privacy": "/settings/privacy",
     "/settings/backendThirdPartyLicenses": "/settings/backendThirdPartyLicenses",
     "/settings/frontendThirdPartyLicenses": "/settings/frontendThirdPartyLicenses",
     "/settings/about": "/settings/about",
@@ -985,6 +1000,7 @@
     "/merge-pdfs": "/merge",
     "/compress-pdf": "/compress",
     "/rotate-pdf": "/rotate",
+    "/pdf-to-pdfa": "/archive-pdf",
     "/convert-pdf": "/convert",
     "/manage-signatures": "/cert-sign",
     "/sanitize-pdf": "/sanitize",

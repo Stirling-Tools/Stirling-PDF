@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useId } from "react";
 import { Text, Checkbox, Stack, Loader, Tooltip } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -47,8 +47,15 @@ export function LayerSidebar({
   const [status, setStatus] = useState<LoadStatus>("idle");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+  const labelIdPrefix = useId();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const loadedKeyRef = useRef<string | null>(null);
+  // The effect re-runs while a read is pending (the blob's identity changes
+  // during an open); reusing the read keeps it to one pdf.js parse per key.
+  const pendingReadRef = useRef<{
+    key: string;
+    read: Promise<LayerInfo[]>;
+  } | null>(null);
   // Track whether visibility was set by user interaction (not initial load)
   const userChangedRef = useRef(false);
 
@@ -59,6 +66,7 @@ export function LayerSidebar({
       setLayers([]);
       setVisibility({});
       loadedKeyRef.current = null;
+      pendingReadRef.current = null;
       userChangedRef.current = false;
       onLayersDetected?.(false);
       return;
@@ -72,8 +80,19 @@ export function LayerSidebar({
 
     let cancelled = false;
 
-    readPdfLayers(file)
+    let pending = pendingReadRef.current;
+    if (pending?.key !== documentCacheKey) {
+      pending = { key: documentCacheKey, read: readPdfLayers(file) };
+      pendingReadRef.current = pending;
+    }
+    const inFlight = pending;
+    const clearPending = () => {
+      if (pendingReadRef.current === inFlight) pendingReadRef.current = null;
+    };
+
+    inFlight.read
       .then((layerList) => {
+        clearPending();
         if (cancelled) return;
 
         if (layerList.length === 0) {
@@ -105,6 +124,7 @@ export function LayerSidebar({
         onLayersDetected?.(true);
       })
       .catch((err) => {
+        clearPending();
         if (cancelled) return;
         setStatus("error");
         setLoadError(
@@ -208,6 +228,7 @@ export function LayerSidebar({
     const hasChildren = Boolean(layer.children && layer.children.length > 0);
     const isExpanded = expanded[layer.id] !== false; // default expanded
     const isLeaf = !hasChildren;
+    const labelId = `${labelIdPrefix}-${layer.id}`;
 
     const isVisible = isLeaf
       ? (visibility[layer.id] ?? layer.visible)
@@ -232,18 +253,20 @@ export function LayerSidebar({
               toggleLayerVisibility(layer.id);
             }
           }}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              if (hasChildren) {
-                toggleExpanded(layer.id);
-              } else {
-                toggleLayerVisibility(layer.id);
-              }
-            }
-          }}
+          // A layer's own control is its checkbox, so only a group row, which
+          // has none, is a button: one control may not sit inside another.
+          role={hasChildren ? "button" : undefined}
+          tabIndex={hasChildren ? 0 : undefined}
+          onKeyDown={
+            hasChildren
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleExpanded(layer.id);
+                  }
+                }
+              : undefined
+          }
         >
           {hasChildren ? (
             <span
@@ -270,6 +293,7 @@ export function LayerSidebar({
               disabled={readOnly}
               onChange={() => toggleLayerVisibility(layer.id)}
               onClick={(e) => e.stopPropagation()}
+              aria-labelledby={labelId}
               style={{ flexShrink: 0 }}
             />
           )}
@@ -280,7 +304,10 @@ export function LayerSidebar({
             withinPortal
             disabled={layer.name.length < 20}
           >
-            <span className={`layer-item__label ${privateContentClassName}`}>
+            <span
+              id={labelId}
+              className={`layer-item__label ${privateContentClassName}`}
+            >
               {layer.name}
             </span>
           </Tooltip>

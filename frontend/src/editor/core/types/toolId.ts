@@ -23,6 +23,7 @@ export const CORE_REGULAR_TOOL_IDS = [
   "merge",
   "convert",
   "urlToPdf",
+  "archivePdf",
   "ocr",
   "addImage",
   "rotate",

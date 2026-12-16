@@ -106,14 +106,17 @@ export function useEndpointEnabled(endpoint: string): {
     void queryClient.invalidateQueries({ queryKey });
   }, [readinessMark]);
 
+  let enabled: boolean | null;
+  if (requiresExplicitEnablement) {
+    enabled = error ? false : (data ?? null);
+  } else if (endpoint) {
+    enabled = data ?? (!localOnly || !isOffDeviceEndpointName(endpoint));
+  } else {
+    enabled = null;
+  }
+
   return {
-    enabled: requiresExplicitEnablement
-      ? error
-        ? false
-        : (data ?? null)
-      : endpoint
-        ? (data ?? (!localOnly || !isOffDeviceEndpointName(endpoint)))
-        : null,
+    enabled,
     // Optimistic by design for most endpoints, but url-to-pdf is the
     // deliberate exception - it stays hidden until the backend confirms it.
     loading:

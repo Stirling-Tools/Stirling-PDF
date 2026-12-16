@@ -36,6 +36,7 @@ public class ToolKeyRegistry {
                     "merge",
                     "convert",
                     "urlToPdf",
+                    "archivePdf",
                     "ocr",
                     "addImage",
                     "rotate",
