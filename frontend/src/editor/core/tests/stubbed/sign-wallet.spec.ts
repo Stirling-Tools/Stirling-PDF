@@ -167,7 +167,7 @@ test.describe("Sign tool signature wallet", () => {
 
     await page.getByTestId("apply-signatures").click();
     await expect(page.getByTestId("apply-signatures")).toBeDisabled();
-    await expect(status).toContainText("Pick a signature");
+    await expect(status).toContainText("Click a signature to edit it");
     await expect(page.getByTestId("placed-signatures")).toContainText(
       "On this document (0)",
     );
@@ -468,7 +468,7 @@ test.describe("Sign tool signature wallet", () => {
     await expect(page.getByTestId("apply-signatures")).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("placement-status")).toContainText(
-      "Pick a signature",
+      "Click a signature to edit it",
     );
     await expect(pdfPage.locator(".pdf-selection-layer")).toBeAttached();
     const box = await pdfPage.boundingBox();
@@ -582,7 +582,7 @@ test.describe("Sign tool signature wallet", () => {
 
     await picker(page).focus();
     await page.keyboard.press("Escape");
-    await expect(status).toContainText("Pick a signature");
+    await expect(status).toContainText("Click a signature to edit it");
   });
 
   test("an unsaved signature does not reuse a saved one's name", async ({

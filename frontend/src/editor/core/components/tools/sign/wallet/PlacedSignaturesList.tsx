@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
@@ -36,6 +37,7 @@ export function PlacedSignaturesList({
     <section
       className={className ? `${styles.section} ${className}` : styles.section}
       data-testid="placed-signatures"
+      style={{ "--placed-rows": placed.length } as CSSProperties}
     >
       <div className={styles.header}>
         <h3 className={styles.title}>

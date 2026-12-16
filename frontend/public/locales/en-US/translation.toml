@@ -13954,10 +13954,11 @@ save = "Save"
 title = "Rename signature"
 
 [sign.wallet.status]
+editing = "Click a signature to edit it"
 idle = "Pick a signature to place it"
 place = "Place"
 placing = "Click the page to place {{name}}."
-stop = "Stop"
+toStop = "to stop"
 
 [sign.wallet.tabs]
 draw = "Draw"

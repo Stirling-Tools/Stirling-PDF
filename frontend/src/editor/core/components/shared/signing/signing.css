@@ -432,9 +432,10 @@
 .signing-workspace__panel .signing-detail__body > .sign-controls {
   display: contents;
 }
+/* Shrinks to its heading and up to two rows. */
 .signing-workspace__panel .sign-controls__placed {
   flex-shrink: 1;
-  min-height: 8.5rem;
+  min-height: calc(2.75rem + min(2, var(--placed-rows, 0)) * 3.2rem);
 }
 .sign-controls__placed > ul {
   flex: 1 1 auto;
