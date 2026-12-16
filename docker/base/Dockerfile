@@ -180,6 +180,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         -not -path '*/jvm/*' \
         -exec strip --strip-unneeded {} + 2>/dev/null || true; \
     \
+    # JRE shared libraries and native launcher helpers (jexec, jspawnhelper, bin/*)
+    find /opt/java/openjdk -type f \
+        \( -name '*.so' -o -name jexec -o -name jspawnhelper -o -path '/opt/java/openjdk/bin/*' \) \
+        -exec strip --strip-unneeded {} + 2>/dev/null || true; \
+    \
     # Remove GPU backends not needed for headless operation.
     MULTIARCH_LIBDIR=$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null \
       || find /usr/lib -maxdepth 1 -type d -name '*-linux-gnu' | head -1); \

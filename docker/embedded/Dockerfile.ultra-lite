@@ -118,6 +118,10 @@ RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipelin
     procps \
     util-linux && \
     rm -rf /var/lib/apt/lists/* && \
+    # Strip JRE shared libraries and native launcher helpers (jexec, jspawnhelper, bin/*).
+    find /opt/java/openjdk -type f \
+        \( -name '*.so' -o -name jexec -o -name jspawnhelper -o -path '/opt/java/openjdk/bin/*' \) \
+        -exec strip --strip-unneeded {} + 2>/dev/null || true && \
     # User permissions
     userdel -r ubuntu 2>/dev/null || true && \
     groupdel ubuntu 2>/dev/null || true && \
