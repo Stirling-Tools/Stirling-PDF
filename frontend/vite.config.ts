@@ -443,25 +443,35 @@ function prerenderOgPlugin(options: {
 }
 
 /**
- * OG preview cards are ~14 MB of PNGs used only for social metadata on the
- * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
- * them. Vite copies `public/` before the bundle closes; remove the directory
- * afterwards so every desktop output (including `--outDir dist-desktop`)
- * stays clean.
+ * OG preview cards and manifests exist only for social metadata on the hosted
+ * site, and mockServiceWorker.js serves Storybook and unit tests. Tauri embeds
+ * `dist/` verbatim, so desktop builds must not ship any of them. Vite copies
+ * `public/` before the bundle closes; remove them afterwards so every desktop
+ * output (including `--outDir dist-desktop`) stays clean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+function removeDesktopDevFilesPlugin(): PluginOption {
+  const devOnlyPaths = [
+    "og_images",
+    "og-metadata.json",
+    "og-metadata.saas.json",
+    "mockServiceWorker.js",
+  ];
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "remove-desktop-dev-files",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
     },
     async closeBundle() {
-      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
-        recursive: true,
-        force: true,
-      });
+      await Promise.all(
+        devOnlyPaths.map((name) =>
+          fs.rm(path.resolve(__dirname, outDir, name), {
+            recursive: true,
+            force: true,
+          }),
+        ),
+      );
     },
   };
 }
@@ -696,7 +706,7 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [removeDesktopDevFilesPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
