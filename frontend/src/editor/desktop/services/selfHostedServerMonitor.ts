@@ -1,4 +1,5 @@
 import { fetch } from "@tauri-apps/plugin-http";
+import { startVisibleInterval } from "@editor/utils/visibilityPolling";
 
 export interface SelfHostedServerState {
   status: "idle" | "checking" | "online" | "offline";
@@ -31,7 +32,7 @@ class SelfHostedServerMonitor {
   };
 
   private listeners = new Set<Listener>();
-  private intervalId: ReturnType<typeof setInterval> | null = null;
+  private stopPollingFn: (() => void) | null = null;
 
   static getInstance(): SelfHostedServerMonitor {
     if (!SelfHostedServerMonitor.instance) {
@@ -46,7 +47,7 @@ class SelfHostedServerMonitor {
    * Call stop() before calling start() again with a different URL.
    */
   start(serverUrl: string): void {
-    if (this.intervalId !== null && this.state.serverUrl === serverUrl) {
+    if (this.stopPollingFn !== null && this.state.serverUrl === serverUrl) {
       // Already polling this URL
       return;
     }
@@ -56,17 +57,15 @@ class SelfHostedServerMonitor {
     this.updateState({ serverUrl, status: "checking", isOnline: false });
 
     void this.pollOnce(serverUrl);
-    this.intervalId = setInterval(() => {
+    this.stopPollingFn = startVisibleInterval(() => {
       void this.pollOnce(serverUrl);
     }, POLL_INTERVAL_MS);
   }
 
   /** Stop polling. */
   stop(): void {
-    if (this.intervalId !== null) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
+    this.stopPollingFn?.();
+    this.stopPollingFn = null;
     this.updateState({ status: "idle", isOnline: false, serverUrl: null });
   }
 

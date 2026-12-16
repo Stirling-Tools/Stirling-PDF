@@ -19,6 +19,7 @@ import { JWT_STORAGE_KEY } from "@editor/auth/httpClient";
 import { type OAuthProvider } from "@editor/auth/spring/oauthTypes";
 import { resetOAuthState } from "@editor/auth/spring/oauthStorage";
 import { isSafePostLoginRedirect } from "@editor/services/postLoginRedirect";
+import { startVisibleInterval } from "@editor/utils/visibilityPolling";
 import type {
   AuthUser as User,
   AuthSession as Session,
@@ -143,7 +144,7 @@ type AuthChangeCallback = (
 
 class SpringAuthClient {
   private listeners: AuthChangeCallback[] = [];
-  private sessionCheckInterval: ReturnType<typeof setInterval> | null = null;
+  private stopSessionMonitoring: (() => void) | null = null;
 
   // Adaptive intervals - calculated based on actual JWT token lifetime
   // Defaults for initial startup (will be recalculated on first token)
@@ -761,7 +762,7 @@ class SpringAuthClient {
   private startSessionMonitoring() {
     // Periodically check session validity
     // Interval is adaptive based on token lifetime (calculated when token is received)
-    this.sessionCheckInterval = setInterval(async () => {
+    this.stopSessionMonitoring = startVisibleInterval(async () => {
       try {
         // Try to get current session
         const { data } = await this.getSession();
@@ -791,18 +792,15 @@ class SpringAuthClient {
 
   private restartSessionMonitoring() {
     // Stop existing interval
-    if (this.sessionCheckInterval) {
-      clearInterval(this.sessionCheckInterval);
-      this.sessionCheckInterval = null;
-    }
+    this.stopSessionMonitoring?.();
+    this.stopSessionMonitoring = null;
     // Start with new interval
     this.startSessionMonitoring();
   }
 
   public destroy() {
-    if (this.sessionCheckInterval) {
-      clearInterval(this.sessionCheckInterval);
-    }
+    this.stopSessionMonitoring?.();
+    this.stopSessionMonitoring = null;
   }
 }
 

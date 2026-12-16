@@ -20,6 +20,7 @@ import AuthLayout from "@editor/routes/authShared/AuthLayout";
 import { useBackendProbe } from "@editor/hooks/useBackendProbe";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { resolveLandingPath } from "@editor/utils/loginLanding";
+import { startVisibleInterval } from "@editor/utils/visibilityPolling";
 import { BASE_PATH, withBasePath } from "@editor/constants/app";
 import { updateSupportedLanguages } from "@editor/i18n";
 import SpringLoginForm from "@editor/auth/ui/SpringLoginForm";
@@ -199,10 +200,10 @@ export default function Login() {
         }
       }
     };
-    const intervalId = window.setInterval(() => {
+    const stopPolling = startVisibleInterval(() => {
       void tick();
     }, 5000);
-    return () => window.clearInterval(intervalId);
+    return stopPolling;
   }, [
     backendProbe.status,
     backendProbe.loginDisabled,

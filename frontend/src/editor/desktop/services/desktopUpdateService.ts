@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { startVisibleInterval } from "@editor/utils/visibilityPolling";
 
 export interface UpdateInfo {
   /** New version string, e.g. "2.8.0" */
@@ -64,7 +65,7 @@ const DEFAULT_CHECK_INTERVAL_HOURS = 24;
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 class DesktopUpdateService {
-  private periodicCheckTimer: ReturnType<typeof setInterval> | null = null;
+  private stopPeriodicChecksFn: (() => void) | null = null;
   private progressUnlisten: UnlistenFn | null = null;
   private finishUnlisten: UnlistenFn | null = null;
 
@@ -201,7 +202,7 @@ class DesktopUpdateService {
     const hours = intervalHours ?? this.getCheckIntervalHours();
     const intervalMs = hours * 60 * 60 * 1000;
 
-    this.periodicCheckTimer = setInterval(async () => {
+    this.stopPeriodicChecksFn = startVisibleInterval(async () => {
       if (!this.shouldCheckNow()) return;
       const update = await this.checkForUpdate();
       this.setLastChecked();
@@ -210,10 +211,8 @@ class DesktopUpdateService {
   }
 
   stopPeriodicChecks(): void {
-    if (this.periodicCheckTimer !== null) {
-      clearInterval(this.periodicCheckTimer);
-      this.periodicCheckTimer = null;
-    }
+    this.stopPeriodicChecksFn?.();
+    this.stopPeriodicChecksFn = null;
   }
 
   // ── Settings (persisted to localStorage) ──────────────────────────────────

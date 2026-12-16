@@ -10,6 +10,7 @@ import AuthLayout from "@editor/routes/authShared/AuthLayout";
 import LoginHeader from "@editor/routes/login/LoginHeader";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
+import { startVisibleInterval } from "@editor/utils/visibilityPolling";
 
 /**
  * Landing component - Smart router based on authentication status
@@ -48,10 +49,10 @@ export default function Landing() {
         }
       }
     };
-    const intervalId = window.setInterval(() => {
+    const stopPolling = startVisibleInterval(() => {
       void tick();
     }, 5000);
-    return () => window.clearInterval(intervalId);
+    return stopPolling;
   }, [
     backendProbe.status,
     backendProbe.loginDisabled,

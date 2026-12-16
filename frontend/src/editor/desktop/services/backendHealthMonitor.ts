@@ -1,12 +1,13 @@
 import i18n from "@editor/i18n";
 import { tauriBackendService } from "@editor/services/tauriBackendService";
 import type { BackendHealthState } from "@editor/types/backendHealth";
+import { startVisibleInterval } from "@editor/utils/visibilityPolling";
 
 type Listener = (state: BackendHealthState) => void;
 
 class BackendHealthMonitor {
   private listeners = new Set<Listener>();
-  private intervalId: ReturnType<typeof setInterval> | null = null;
+  private stopPollingFn: (() => void) | null = null;
   private readonly intervalMs: number;
   private state: BackendHealthState = {
     status: tauriBackendService.getBackendStatus(),
@@ -54,20 +55,18 @@ class BackendHealthMonitor {
   }
 
   private ensurePolling() {
-    if (this.intervalId !== null) {
+    if (this.stopPollingFn !== null) {
       return;
     }
     void this.pollOnce();
-    this.intervalId = setInterval(() => {
+    this.stopPollingFn = startVisibleInterval(() => {
       void this.pollOnce();
     }, this.intervalMs);
   }
 
   private stopPolling() {
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
+    this.stopPollingFn?.();
+    this.stopPollingFn = null;
   }
 
   private async pollOnce(): Promise<boolean> {

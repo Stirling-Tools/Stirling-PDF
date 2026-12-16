@@ -9,6 +9,7 @@ import {
   ConnectionConfig,
   connectionModeService,
 } from "@editor/services/connectionModeService";
+import { startVisibleInterval } from "@editor/utils/visibilityPolling";
 
 /** Withholds the workbench and background file handlers until managed sign-in succeeds. */
 export function DesktopAccessGate({
@@ -88,12 +89,12 @@ export function DesktopAccessGate({
       running = false;
     };
     void check();
-    const interval = window.setInterval(() => void check(), 15000);
+    const stopPolling = startVisibleInterval(() => void check(), 15000);
     window.addEventListener("focus", check);
     window.addEventListener("jwt-available", check);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
+      stopPolling();
       window.removeEventListener("focus", check);
       window.removeEventListener("jwt-available", check);
     };
