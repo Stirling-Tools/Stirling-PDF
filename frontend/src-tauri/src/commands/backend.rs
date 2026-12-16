@@ -1,5 +1,7 @@
 use crate::state::connection_state::{AppConnectionState, ConnectionMode};
 use crate::utils::{add_log, app_data_dir};
+use rand::distr::Alphanumeric;
+use rand::RngExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -27,6 +29,38 @@ fn sweep_stale_shutdown_files(work_dir: &Path, keep: &Path) {
     }
 }
 
+fn sweep_stale_ready_files(work_dir: &Path, keep: &Path) {
+    let Ok(entries) = std::fs::read_dir(work_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path == keep {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        if name.starts_with(".backend-ready") {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+}
+
+/// Parses a ready file written by the backend: line 1 is this launch's token,
+/// line 2 the bound port. Anything else (stale launch, planted file, port 0)
+/// is ignored.
+fn parse_ready_file(contents: &str, token: &str) -> Option<u16> {
+    let mut lines = contents.lines();
+    if lines.next()? != token {
+        return None;
+    }
+    match lines.next()?.trim().parse::<u16>() {
+        Ok(port) if port > 0 => Some(port),
+        _ => None,
+    }
+}
+
 // Store backend process handle and port globally
 static BACKEND_PROCESS: Mutex<Option<tauri_plugin_shell::process::CommandChild>> = Mutex::new(None);
 static BACKEND_STARTING: Mutex<bool> = Mutex::new(false);
@@ -34,6 +68,7 @@ static BACKEND_PORT: Mutex<Option<u16>> = Mutex::new(None);
 // Set by the event loop when the backend exits, so cleanup can wait for it.
 static BACKEND_EXITED: AtomicBool = AtomicBool::new(true);
 static BACKEND_SHUTDOWN_FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
+static BACKEND_READY: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 // Helper function to reset starting flag
 fn reset_starting_flag() {
@@ -459,6 +494,25 @@ fn run_stirling_pdf_jar(
     sweep_stale_shutdown_files(&work_dir, &shutdown_file);
     *BACKEND_SHUTDOWN_FILE.lock().unwrap() = Some(shutdown_file.clone());
 
+    // Ready-file handshake: the backend atomically publishes token+port here once
+    // bound, replacing stdout log scraping as the port source (scrape remains a
+    // fallback for jars built before the writer existed). The token is never logged.
+    let ready_token: String = rand::rng()
+        .sample_iter(Alphanumeric)
+        .take(32)
+        .map(char::from)
+        .collect();
+    let ready_file = work_dir.join(format!(
+        ".backend-ready-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_millis())
+            .unwrap_or(0)
+    ));
+    sweep_stale_ready_files(&work_dir, &ready_file);
+    *BACKEND_READY.lock().unwrap() = Some((ready_file.clone(), ready_token.clone()));
+
     let sidecar_command = app
         .shell()
         .command(java_path.to_str().unwrap())
@@ -471,7 +525,9 @@ fn run_stirling_pdf_jar(
         .env(
             "STIRLING_PDF_SHUTDOWN_FILE",
             shutdown_file.to_str().unwrap(),
-        );
+        )
+        .env("STIRLING_PDF_READY_FILE", ready_file.to_str().unwrap())
+        .env("STIRLING_PDF_READY_TOKEN", &ready_token);
 
     add_log("⚙️ Starting backend with bundled JRE...".to_string());
 
@@ -491,8 +547,42 @@ fn run_stirling_pdf_jar(
 
     // Start monitoring output
     monitor_backend_output(rx);
+    watch_ready_file(ready_file, ready_token);
 
     Ok(())
+}
+
+/// Polls this launch's ready file (250 ms, 120 s deadline — matching the JS
+/// waitForPort budget) and publishes the bound port when the token matches.
+/// The stdout scrape in the monitor remains as a fallback for older jars.
+fn watch_ready_file(path: PathBuf, token: String) {
+    tokio::spawn(async move {
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while Instant::now() < deadline {
+            if BACKEND_EXITED.load(Ordering::Acquire) {
+                return;
+            }
+            if let Ok(contents) = std::fs::read_to_string(&path) {
+                if let Some(port) = parse_ready_file(&contents, &token) {
+                    // A restart may have replaced the handshake; only publish
+                    // while this launch is still the recorded one.
+                    let current = BACKEND_READY
+                        .lock()
+                        .unwrap()
+                        .as_ref()
+                        .map(|(_, t)| t == &token)
+                        .unwrap_or(false);
+                    if current {
+                        *BACKEND_PORT.lock().unwrap() = Some(port);
+                        add_log(format!("🎉 Backend ready on port: {}", port));
+                        add_log(format!("🔌 Navigate to: http://127.0.0.1:{}/", port));
+                    }
+                    return;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    });
 }
 
 // Monitor backend output in a separate task
@@ -578,6 +668,8 @@ fn monitor_backend_output(
                         }
                     }
                     BACKEND_EXITED.store(true, Ordering::Release);
+                    *BACKEND_PORT.lock().unwrap() = None;
+                    *BACKEND_READY.lock().unwrap() = None;
                     let mut process_guard = BACKEND_PROCESS.lock().unwrap();
                     *process_guard = None;
                 }
@@ -712,7 +804,21 @@ pub fn cleanup_backend() {
 
 #[cfg(test)]
 mod tests {
-    use super::{find_stirling_jar, version_key};
+    use super::{find_stirling_jar, parse_ready_file, version_key};
+
+    #[test]
+    fn ready_file_parses_matching_token_and_port() {
+        assert_eq!(parse_ready_file("tok123\n49152\n", "tok123"), Some(49152));
+    }
+
+    #[test]
+    fn ready_file_rejects_stale_token_zero_port_and_garbage() {
+        assert_eq!(parse_ready_file("other\n49152\n", "tok123"), None);
+        assert_eq!(parse_ready_file("tok123\n0\n", "tok123"), None);
+        assert_eq!(parse_ready_file("tok123\nnope\n", "tok123"), None);
+        assert_eq!(parse_ready_file("tok123\n", "tok123"), None);
+        assert_eq!(parse_ready_file("", "tok123"), None);
+    }
 
     #[test]
     fn version_key_orders_numerically_not_lexically() {

@@ -184,8 +184,45 @@ public class SPDFApplication {
         if (port != null) {
             serverPortStatic = port;
         }
+        writeReadyFile(
+                System.getenv("STIRLING_PDF_READY_FILE"),
+                System.getenv("STIRLING_PDF_READY_TOKEN"),
+                serverPortStatic);
         // Log the actual runtime port for Tauri to parse
         log.info("Stirling-PDF running on port: {}", serverPortStatic);
+    }
+
+    /**
+     * Publishes {@code token\nport} atomically for the desktop shell when both envs are set. The
+     * token is a per-launch freshness nonce so a stale file from a previous launch (or a
+     * pre-planted one) is ignored. No-op without envs, so server mode is unchanged; the log line in
+     * {@link #onApplicationReady} remains for scripts that grep it.
+     */
+    static void writeReadyFile(String readyFile, String token, String port) {
+        if (readyFile == null
+                || readyFile.isBlank()
+                || token == null
+                || token.isBlank()
+                || parsePort(port) == null) {
+            return;
+        }
+        Path path = Path.of(readyFile);
+        Path tmp =
+                path.resolveSibling(path.getFileName() + ".tmp-" + ProcessHandle.current().pid());
+        try {
+            Files.writeString(tmp, token + "\n" + parsePort(port) + "\n");
+            try {
+                Files.move(
+                        tmp,
+                        path,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                Files.move(tmp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            log.warn("Could not write ready file {}: {}", readyFile, e.getMessage());
+        }
     }
 
     private static void printStartupLogs() {
