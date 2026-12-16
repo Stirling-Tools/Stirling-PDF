@@ -5,6 +5,7 @@ import { Icon, type IconName } from "@editor/ui/Icon";
 import { BarButton } from "@editor/components/viewer/ViewerBarControls";
 import { RenameFileDialog } from "@editor/components/shared/RenameFileDialog";
 import { VersionHistoryModal } from "@editor/components/filesPage/VersionHistoryModal";
+import { RevealInFileManagerMenuItem } from "@editor/components/shared/RevealInFileManagerMenuItem";
 import { alert } from "@editor/components/toast";
 import { useIndexedDB } from "@editor/contexts/IndexedDBContext";
 import { useFileHandler } from "@editor/hooks/useFileHandler";
@@ -144,22 +145,26 @@ export function ViewerDocumentMenu({ disabled }: { disabled?: boolean }) {
           >
             {t("fileSidebar.fileItem.versionHistory", "Version history")}
           </Menu.Item>
+          <RevealInFileManagerMenuItem
+            path={stub?.localFilePath}
+            iconSize="1rem"
+          />
           {tool(
-            "info",
+            "clipboard-check",
             "getPdfInfo",
             t("workbenchBar.docMenu.info", "Document info"),
           )}
           {tool(
-            "file-pen",
+            "clipboard-list",
             "changeMetadata",
-            t("workbenchBar.docMenu.metadata", "Edit properties"),
+            t("workbenchBar.docMenu.metadata", "Change metadata"),
           )}
           <Menu.Divider />
           <Menu.Label>
             {t("workbenchBar.docMenu.protect", "Protect and optimise")}
           </Menu.Label>
           {tool(
-            "lock",
+            "lock-password",
             "addPassword",
             t("workbenchBar.docMenu.password", "Add password"),
           )}

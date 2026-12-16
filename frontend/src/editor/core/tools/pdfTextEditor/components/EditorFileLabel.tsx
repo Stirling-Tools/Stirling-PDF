@@ -1,4 +1,5 @@
-import { Text, Tooltip } from "@mantine/core";
+import { Text } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
@@ -13,7 +14,10 @@ interface Props {
 export function EditorFileLabel({ fileName, dirty }: Props) {
   const { t } = useTranslation();
   return (
-    <Tooltip label={<PrivateContent>{fileName}</PrivateContent>}>
+    <Tooltip
+      position="top"
+      content={<PrivateContent>{fileName}</PrivateContent>}
+    >
       <Text
         size="xs"
         c="dimmed"

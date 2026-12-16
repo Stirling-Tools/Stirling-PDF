@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { loadScript, isScriptLoaded } from "@editor/utils/scriptLoader";
 

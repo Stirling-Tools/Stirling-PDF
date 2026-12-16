@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 vi.mock("@editor/contexts/LicenseContext", () => ({
   useLicense: () => ({ licenseInfo: service.license }),
 }));

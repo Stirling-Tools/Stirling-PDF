@@ -410,11 +410,11 @@ public class ApplicationProperties {
             /** Provider driving the model strings: 'anthropic', 'openai', 'ollama', or 'custom'. */
             private String provider = "anthropic";
 
-            /** High-quality tier model name (without provider prefix), e.g. 'claude-haiku-4-5'. */
-            private String smartModel = "claude-haiku-4-5";
+            /** High-quality tier model name (without provider prefix), e.g. 'claude-haiku-5-5'. */
+            private String smartModel = "claude-haiku-5-5";
 
             /** Cheap/fast tier model name (without provider prefix). */
-            private String fastModel = "claude-haiku-4-5";
+            private String fastModel = "claude-haiku-5-5";
 
             private int smartMaxTokens = 8192;
             private int fastMaxTokens = 2048;
@@ -533,9 +533,6 @@ public class ApplicationProperties {
          */
         private boolean scopesEnabled = true;
 
-        /** How often to refresh the AI capabilities manifest from the engine. */
-        private int engineCapabilityRefreshMinutes = 5;
-
         /**
          * Tool allow-list (operation ids, e.g. {@code compress-pdf}). When non-empty, ONLY these
          * operations are exposed over MCP; everything else is hidden, undescribable, and
@@ -545,26 +542,84 @@ public class ApplicationProperties {
 
         /**
          * Tool deny-list (operation ids). Any operation listed here is removed from MCP even if it
-         * would otherwise be allowed. Applied after {@link #allowedOperations}.
+         * would otherwise be allowed. Applied after {@link #allowedOperations}. url-to-pdf is never
+         * offered over MCP, whatever either list says.
          */
         private List<String> blockedOperations = new ArrayList<>();
 
         /** Max MCP request body size in bytes; inline file uploads ride in the JSON-RPC body. */
         private long maxRequestBytes = 10L * 1024 * 1024;
 
-        /** Results up to this size return inline as base64; larger ones return a fileId only. */
+        /** Largest file {@code stirling_download} returns inline as base64. */
         private long maxInlineResponseBytes = 10L * 1024 * 1024;
+
+        /**
+         * Most bytes of stored files one tool call reads into memory as inputs, summed across every
+         * file it names; 0 or less means no limit.
+         */
+        private long maxInputFileBytes = 500L * 1024 * 1024;
+
+        /** Most stored files one tool call may name as inputs; 0 or less means no limit. */
+        private int maxInputFiles = 50;
+
+        /** How long tool results stay downloadable before storage deletes them. */
+        private int resultTtlMinutes = 60;
+
+        /** Keep results as the user's temporary stored files; false = the shared temp store. */
+        private boolean storeResults = true;
+
+        /** Result download links: private (sign-in), public (anyone with the link) or off. */
+        private String downloadLinks = "private";
+
+        /** Also return results as base64: auto (only without stored files), always or never. */
+        private String inlineResults = "auto";
+
+        /** Wait this long for an operation, then hand back a job id to poll (0 = always wait). */
+        private int syncWaitSeconds = 100;
+
+        /** Tool calls each user may make per minute (0 = unlimited). */
+        private int rateLimitPerMinute = 60;
+
+        /**
+         * Operations one user may have running at once on a node, counting jobs still running after
+         * the client got a job id (0 = unlimited).
+         */
+        private int maxConcurrentCallsPerUser = 4;
+
+        /** Let chat apps run multi-step pipelines and use the team's saved automations. */
+        private boolean automationsEnabled = true;
+
+        /** Most steps one pipeline call may chain. */
+        private int maxPipelineSteps = 10;
+
+        /** Most bytes of step results one pipeline call holds between steps; 0 means no limit. */
+        private long maxPipelineCarryBytes = 500L * 1024 * 1024;
+
+        /** Serve the in-chat widget (MCP Apps) and the file picker tool. */
+        private boolean widgetEnabled = true;
+
+        /**
+         * Attachment hosts (HTTPS): suffix, {@code *} in one label, or lone {@code *}. Empty = off.
+         */
+        private List<String> fileUrlAllowedHosts =
+                new ArrayList<>(
+                        List.of(
+                                "oaiusercontent.com",
+                                "openai.com",
+                                "chatgpt.com",
+                                // ChatGPT serves attachments from regional Azure blob accounts.
+                                "oaisdmntpr*.blob.core.windows.net"));
+
+        /** Max size of a file fetched from a chat app's download URL. */
+        private long maxFileUrlBytes = 100L * 1024 * 1024;
 
         private Auth auth = new Auth();
 
         @Data
         public static class Auth {
             /**
-             * Authentication mode for the MCP endpoint. {@code oauth} (default) runs a full OAuth2
-             * resource server (JWT, RFC 8707 audience, RFC 9728 metadata). {@code apikey} accepts a
-             * Stirling per-user API key via the {@code X-API-KEY} header (or {@code Authorization:
-             * Bearer <key>}) and binds the request to that user - the low-friction self-host path,
-             * no external IdP required.
+             * {@code oauth} (default): resource server for an external IdP. {@code builtin}: also
+             * Stirling's own OAuth 2.1 authorization server. {@code apikey}: X-API-KEY, no OAuth.
              */
             private String mode = "oauth";
 
@@ -608,6 +663,45 @@ public class ApplicationProperties {
              * without a local account.
              */
             private boolean requireExistingAccount = true;
+
+            /** Create a disabled account for an unknown IdP subject instead of a 403. */
+            private boolean autoProvisionUsers = false;
+
+            /**
+             * Bind a token to an account that has no IdP link when the username claim matches its
+             * username. Off on SaaS, where web sign-in only ever uses the Supabase link.
+             */
+            private boolean matchUnlinkedByUsername = true;
+
+            private Builtin builtin = new Builtin();
+
+            /** Built-in authorization server settings ({@code mode: builtin}). */
+            @Data
+            public static class Builtin {
+
+                /** Token issuer. Blank derives it from resourceId minus the trailing /mcp. */
+                private String issuer = "";
+
+                /**
+                 * RFC 7591 dynamic client registration; clients that cannot pre-register need it.
+                 */
+                private boolean allowDynamicRegistration = true;
+
+                /** Accept https client_id URLs as Client ID Metadata Documents. */
+                private boolean allowClientMetadataDocuments = true;
+
+                /** Access-token lifetime in minutes. */
+                private int accessTokenMinutes = 60;
+
+                /** Refresh-token lifetime in days. Zero disables refresh tokens. */
+                private int refreshTokenDays = 30;
+
+                /** Authorization-code lifetime in seconds; also bounds the consent screen. */
+                private int authorizationCodeSeconds = 300;
+
+                /** Per-IP hourly cap on dynamic client registrations. */
+                private int registrationsPerHourPerIp = 20;
+            }
         }
     }
 
@@ -694,8 +788,12 @@ public class ApplicationProperties {
             return cachedNodeName != null ? cachedNodeName : resolvedNodeId();
         }
 
-        // Hostname resolution depends on DNS and can throw; a missing name must never fail startup.
-        private static String localHostname() {
+        /**
+         * {@code HOSTNAME}, {@code COMPUTERNAME}, then the resolved local host name; null when none
+         * is available. Never throws: hostname resolution depends on DNS, and a missing name must
+         * never fail startup.
+         */
+        public static String localHostname() {
             String env = java.lang.System.getenv("HOSTNAME");
             if (env == null || env.isBlank()) {
                 env = java.lang.System.getenv("COMPUTERNAME");
@@ -1091,7 +1189,7 @@ public class ApplicationProperties {
                 if (spCert.startsWith("classpath:")) {
                     return new ClassPathResource(spCert.substring("classpath:".length()));
                 } else {
-                    return new FileSystemResource(spCert);
+                    return fileResource(spCert);
                 }
             }
 
@@ -1101,7 +1199,7 @@ public class ApplicationProperties {
                 if (idpCert.startsWith("classpath:")) {
                     return new ClassPathResource(idpCert.substring("classpath:".length()));
                 } else {
-                    return new FileSystemResource(idpCert);
+                    return fileResource(idpCert);
                 }
             }
 
@@ -1111,8 +1209,14 @@ public class ApplicationProperties {
                 if (privateKey.startsWith("classpath:")) {
                     return new ClassPathResource(privateKey.substring("classpath:".length()));
                 } else {
-                    return new FileSystemResource(privateKey);
+                    return fileResource(privateKey);
                 }
+            }
+
+            // Accept Spring's "file:" prefix, otherwise it becomes part of the path
+            private static Resource fileResource(String path) {
+                return new FileSystemResource(
+                        path.startsWith("file:") ? path.substring("file:".length()) : path);
             }
         }
 
@@ -1358,6 +1462,7 @@ public class ApplicationProperties {
         private Boolean enableDesktopInstallSlide = true;
         private boolean enableEasterEggs = true;
         private boolean enableFeedback = true;
+        private String logFormat = "text";
         private Datasource datasource;
         private boolean disableSanitize;
         private int maxDPI = 500;
@@ -1992,6 +2097,8 @@ public class ApplicationProperties {
                         false; // Capture PDF author metadata (increases processing time)
                 private boolean captureOperationResults =
                         false; // Capture operation return values (not recommended, high volume)
+                private boolean writeToLogFile;
+                private boolean writeToConsole;
             }
 
             @Data

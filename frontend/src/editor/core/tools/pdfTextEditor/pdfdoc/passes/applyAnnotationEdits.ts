@@ -4,7 +4,8 @@
  * annotation through an OBJR kid, and the annotation names it back through
  * /StructParent and that key's ParentTree entry (ISO 32000-1 14.7.4.4).
  * PDF/UA-1 7.18 also wants the annotation's /Contents, a widget in a Form
- * element with its field's /TU, and /Tabs /S on its page.
+ * element with its field's /TU, any other annotation but a link in an Annot
+ * element (a popup in its parent's), and /Tabs /S on its page.
  */
 import { elementKids } from "@editor/tools/pdfTextEditor/pdfdoc/markedContent";
 import {
@@ -35,6 +36,9 @@ import {
 import { separateField } from "@editor/tools/pdfTextEditor/pdfdoc/readWidgets";
 import { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 
+/** The elements a save gives an annotation of its own: a Form for a widget, an Annot for any other but a link. */
+export type HolderType = "Form" | "Annot";
+
 /** A change to one annotation on a page. */
 export interface AnnotationEdit {
   pageIndex: number;
@@ -46,11 +50,17 @@ export interface AnnotationEdit {
    */
   mcid?: number;
   /**
-   * Give a widget a new Form element holding only it, read after the content
-   * with MCID `after` (see NewElement.after); absent leaves it where it is.
-   * Forms read after the same content keep the order of their edits.
+   * Give the annotation a new element of `type` holding only it, read after
+   * the content with MCID `after` (see NewElement.after); absent leaves it
+   * where it is. New elements read after the same content keep the order of
+   * their edits.
    */
-  newForm?: { after: number | null };
+  newElement?: { type: HolderType; after: number | null };
+  /**
+   * Give it to the element holding annotation `sameElementAs`, as the edits
+   * before it leave the tree; absent leaves it where it is.
+   */
+  sameElementAs?: number;
   /** The new /Contents; null removes it, absent leaves it. */
   contents?: string | null;
   /**
@@ -100,15 +110,15 @@ export async function applyAnnotationEdits(
   if (!opened) throw fail("the file could not be read");
   // Strings in an encrypted file must be encrypted too, which this cannot do.
   if (opened.encrypted) throw fail("the file is encrypted");
-  // A Form can be the first element in the file or on its page.
+  // A new holder can be the first element in the file or on its page.
   const skeleton = ensureStructureTree(
     opened,
-    edits.filter((edit) => edit.newForm).map((edit) => edit.pageIndex),
+    edits.filter((edit) => edit.newElement).map((edit) => edit.pageIndex),
   );
   if (typeof skeleton === "string") throw fail(skeleton);
   const pdf = skeleton ? await RawPdf.parse(skeleton) : opened;
   if (!pdf) throw fail("the file could not be read");
-  const keys = edits.some((edit) => edit.mcid !== undefined || edit.newForm)
+  const keys = edits.some((edit) => holderEdits(edit) > 0)
     ? ParentKeys.open(pdf)
     : null;
   if (typeof keys === "string") throw fail(keys);
@@ -143,7 +153,7 @@ class AnnotationRevision {
   readonly bodies = new Map<number, string>();
   /** The element this save gives each annotation to, by annotation. */
   private readonly holders = new Map<number, number>();
-  /** The Form last placed after each kid, by `parent:kid`. */
+  /** The element last placed after each kid, by `parent:kid`. */
   private readonly lastPlaced = new Map<string, number>();
   private nodes: StructureNodes | null = null;
 
@@ -181,11 +191,15 @@ class AnnotationRevision {
     if (!annotation || subtype === null) {
       throw new Refused("it is not an annotation");
     }
-    const widgetOnly = edit.newForm || edit.tooltip !== undefined;
+    const type = edit.newElement?.type;
+    const widgetOnly = type === "Form" || edit.tooltip !== undefined;
     if (widgetOnly && subtype !== "Widget") {
       throw new Refused("it is not a widget");
     }
-    if (edit.newForm && edit.mcid !== undefined) {
+    if (type === "Annot" && (subtype === "Widget" || subtype === "Link")) {
+      throw new Refused(`a ${subtype} takes its own element type`);
+    }
+    if (holderEdits(edit) > 1) {
       throw new Refused("it cannot be given two elements");
     }
     if (edit.contents !== undefined) {
@@ -224,18 +238,14 @@ class AnnotationRevision {
     pageNum: number,
     annotation: string,
   ): number | null {
-    if (edit.newForm) {
+    if (edit.newElement) {
       if (this.currentHolder(edit.annotation, annotation) !== null) {
         throw new Refused("an element already holds it");
       }
-      return this.addForm(pageNum, edit.annotation, edit.newForm.after);
+      return this.addHolder(pageNum, edit.annotation, edit.newElement);
     }
-    if (edit.mcid === undefined) return null;
-    const element = elementOwning(this.pdf, this.parentKeys().treeRoot, {
-      pageIndex: edit.pageIndex,
-      mcid: edit.mcid,
-    });
-    if (typeof element === "string") throw new Refused(element);
+    const element = this.existingHolder(edit);
+    if (element === null) return null;
     const current = this.currentHolder(edit.annotation, annotation);
     if (current === element) return null;
     if (current !== null) throw new Refused("another element holds it");
@@ -250,6 +260,26 @@ class AnnotationRevision {
     return element;
   }
 
+  /** The element the edit gives the annotation to that is already in the tree; null when it names none. */
+  private existingHolder(edit: AnnotationEdit): number | null {
+    if (edit.sameElementAs !== undefined) {
+      const other = this.body(edit.sameElementAs);
+      const element =
+        other === null ? null : this.currentHolder(edit.sameElementAs, other);
+      if (element === null) {
+        throw new Refused("no element holds the one it goes with");
+      }
+      return element;
+    }
+    if (edit.mcid === undefined) return null;
+    const element = elementOwning(this.pdf, this.parentKeys().treeRoot, {
+      pageIndex: edit.pageIndex,
+      mcid: edit.mcid,
+    });
+    if (typeof element === "string") throw new Refused(element);
+    return element;
+  }
+
   /** The element holding the annotation, as the edits so far leave it; null for none. */
   private currentHolder(num: number, annotation: string): number | null {
     return (
@@ -258,11 +288,11 @@ class AnnotationRevision {
     );
   }
 
-  /** A new Form element holding only the annotation, read after MCID `after` on the page. */
-  private addForm(
+  /** A new element of `type` holding only the annotation, read after MCID `after` on the page. */
+  private addHolder(
     pageNum: number,
     annotation: number,
-    after: number | null,
+    { type, after }: { type: HolderType; after: number | null },
   ): number {
     const { treeRoot } = this.parentKeys();
     const body = (num: number) => this.body(num);
@@ -276,11 +306,12 @@ class AnnotationRevision {
       body,
       treeRoot,
       this.nodes,
-      this.pageSlots(treeRoot, pageNum),
+      pageNum,
+      (num) => this.pageSlots(treeRoot, num),
       after,
     );
-    // Each Form placed after a kid goes after the last one placed there, so
-    // they read in the order of their edits.
+    // Each element placed after a kid goes after the last one placed there,
+    // so they read in the order of their edits.
     const anchor = `${anchored.parent}:${anchored.sibling}`;
     const previous = anchored.before ? undefined : this.lastPlaced.get(anchor);
     const place =
@@ -292,7 +323,7 @@ class AnnotationRevision {
     this.bodies.set(place.parent, joined);
     this.bodies.set(
       num,
-      `<< /Type /StructElem /S /Form /P ${indirectRef(this.pdf, place.parent)} ` +
+      `<< /Type /StructElem /S /${type} /P ${indirectRef(this.pdf, place.parent)} ` +
         `/Pg ${indirectRef(this.pdf, pageNum)} /K [${objr(this.pdf, annotation, pageNum)}] >>`,
     );
     if (!anchored.before) this.lastPlaced.set(anchor, num);
@@ -319,6 +350,13 @@ class AnnotationRevision {
     this.bodies.set(parent, written);
     return widget;
   }
+}
+
+/** How many elements the edit gives the annotation to. */
+function holderEdits(edit: AnnotationEdit): number {
+  return [edit.newElement, edit.mcid, edit.sameElementAs].filter(
+    (holder) => holder !== undefined,
+  ).length;
 }
 
 function dictionary(body: string | null): string {
@@ -427,7 +465,7 @@ class ParentKeys {
       bodies.set(num, written);
       return num;
     };
-    // A Form placed under the root has already changed its /K.
+    // An element placed under the root has already changed its /K.
     const extended = addTreeEntries(
       this.pdf,
       bodies.get(this.treeRoot) ?? this.rootBody,

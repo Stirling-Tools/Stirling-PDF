@@ -153,6 +153,11 @@ public class CustomSaml2AuthenticationSuccessHandler
                         response.sendRedirect(origin + "/logout?maxUsersReached=true");
                         return;
                     }
+                    // processSSOPostLogin skips invalid names silently, leaving a dead session
+                    if (!userExists && !userService.isUsernameValid(username)) {
+                        response.sendRedirect(contextPath + "/logout?invalidUsername=true");
+                        return;
+                    }
 
                     // Extract SSO provider information from SAML2 assertion
                     String ssoProviderId = saml2Principal.nameId();

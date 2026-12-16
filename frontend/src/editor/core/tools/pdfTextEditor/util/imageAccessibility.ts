@@ -3,13 +3,22 @@ import type {
   DescribableType,
   DescriptionBlocker,
 } from "@editor/tools/pdfTextEditor/model/PageStructure";
+import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { ImageObjectSnapshot } from "@editor/tools/pdfTextEditor/types";
-import { sharesMarkList } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
+import {
+  markListKey,
+  sharedMarkLists,
+} from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 
 /** What can be said and done about one image's accessibility. */
 export type ImageAccessibility =
   | { kind: "decorative"; canUndecorate: boolean }
-  | { kind: "blocked"; blocker: DescriptionBlocker; documentTagged: boolean }
+  | {
+      kind: "blocked";
+      /** "mixed" only for a graphic: see GraphicAccessibility. */
+      blocker: DescriptionBlocker | "mixed";
+      documentTagged: boolean;
+    }
   | {
       kind: "describable";
       description: string | null;
@@ -79,12 +88,7 @@ export function retaggableTag(
     // be tagged with it, which tagging that content does.
     const page = doc.page(image.pageIndex);
     const object = page.findImage(image.id);
-    if (
-      object &&
-      sharesMarkList(doc.module, page.pagePtr, object.pdfiumObjPtr)
-    ) {
-      return null;
-    }
+    if (object && sharesMarkList(doc, page, object.pdfiumObjPtr)) return null;
     return image.artifact ? { kind: "artifact" } : { kind: "untagged" };
   }
   const type = structure.describableType(mcid);
@@ -92,14 +96,42 @@ export function retaggableTag(
   return { kind: "element", type, mcid, alt: structure.alt(mcid) };
 }
 
-/** The image's MCID when an element owns it; undefined when none does, which leaves it untagged. */
+/**
+ * Each page's shared mark lists, as of its revision. Read once per page: a scan
+ * per image is quadratic and freezes the review on pages of thousands of images.
+ * Every edit that moves a mark bumps the revision.
+ */
+const sharedListsByPage = new WeakMap<
+  Page,
+  { revision: number; keys: Set<number> }
+>();
+
+function sharesMarkList(
+  doc: EditorDocument,
+  page: Page,
+  objPtr: number,
+): boolean {
+  const key = markListKey(doc.module, objPtr);
+  if (key === null) return false;
+  let shared = sharedListsByPage.get(page);
+  if (shared?.revision !== page.revision) {
+    shared = {
+      revision: page.revision,
+      keys: sharedMarkLists(doc.module, page.pagePtr),
+    };
+    sharedListsByPage.set(page, shared);
+  }
+  return shared.keys.has(key);
+}
+
+/** The image's or shape's MCID when an element owns it; undefined when none does, which leaves it untagged. */
 export function ownedMcid(
   doc: EditorDocument,
-  image: ImageObjectSnapshot,
+  object: { pageIndex: number; mcid?: number },
 ): number | undefined {
-  if (image.mcid === undefined) return undefined;
-  return doc.structure(image.pageIndex).owns(image.mcid)
-    ? image.mcid
+  if (object.mcid === undefined) return undefined;
+  return doc.structure(object.pageIndex).owns(object.mcid)
+    ? object.mcid
     : undefined;
 }
 
