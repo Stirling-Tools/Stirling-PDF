@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React from "react";
 import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
