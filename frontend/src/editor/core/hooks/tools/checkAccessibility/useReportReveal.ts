@@ -10,7 +10,6 @@ import {
 } from "react";
 import type { ReportControl } from "@editor/hooks/tools/checkAccessibility/reportFocus";
 import type { AccessibilityCategoryId } from "@editor/utils/accessibilityAssessment";
-import type { AccessibilityFixTarget } from "@editor/utils/accessibilityFixes";
 import { showControl } from "@editor/utils/showControl";
 
 /**
@@ -21,8 +20,6 @@ import { showControl } from "@editor/utils/showControl";
 export interface ReportReveal {
   control: ReportControl;
   area: AccessibilityCategoryId;
-  /** Set when the control is an issue's fix button, whose issue opens too. */
-  issueFix: AccessibilityFixTarget | null;
 }
 
 export const ReportRevealContext = createContext<ReportReveal | null>(null);

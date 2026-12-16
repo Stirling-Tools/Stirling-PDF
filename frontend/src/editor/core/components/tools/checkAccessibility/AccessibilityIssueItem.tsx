@@ -6,8 +6,6 @@ import type { AccessibilityIssue } from "@editor/types/checkAccessibility";
 import { describeIssue } from "@editor/utils/accessibilityReportContent";
 import { IssueFixButton } from "@editor/components/tools/checkAccessibility/AccessibilityFix";
 import { DeclareConformanceButton } from "@editor/components/tools/checkAccessibility/ConformanceClaimFix";
-import { useRevealableOpen } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
-import { fixTargetFor } from "@editor/utils/accessibilityFixes";
 
 const LABEL_WIDTH = "6rem";
 
@@ -17,10 +15,7 @@ interface AccessibilityIssueItemProps {
 
 export function AccessibilityIssueItem({ issue }: AccessibilityIssueItemProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useRevealableOpen(
-    (reveal) =>
-      reveal.issueFix !== null && reveal.issueFix === fixTargetFor(issue),
-  );
+  const [open, setOpen] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const { title, summary, explanation, details } = describeIssue(t, issue);
 
@@ -35,11 +30,15 @@ export function AccessibilityIssueItem({ issue }: AccessibilityIssueItemProps) {
             {summary && <span className="a11y-issue__meta">{summary}</span>}
           </span>
         }
+        persistent={
+          <div className="a11y-issue__actions">
+            <IssueFixButton issue={issue} />
+            <DeclareConformanceButton issue={issue} />
+          </div>
+        }
       >
         <div className="a11y-issue__body">
           {explanation && <p className="a11y-issue__rule">{explanation}</p>}
-          <IssueFixButton issue={issue} />
-          <DeclareConformanceButton issue={issue} />
           <Collapsible
             open={showDetails}
             onToggle={() => setShowDetails((value) => !value)}

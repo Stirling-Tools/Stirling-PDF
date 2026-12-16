@@ -473,11 +473,7 @@ function useRequestedControl(
     // The reading order takes the report's place.
     if (reviewMode.get().editingReadingOrder)
       reviewMode.set({ editingReadingOrder: false });
-    setReveal({
-      control: request.control,
-      area,
-      issueFix: isIssueFix(request.control) ? request.control : null,
-    });
+    setReveal({ control: request.control, area });
   }, [request, results, isLoading, selectedFileId, onSelectFile]);
   return reveal;
 }
