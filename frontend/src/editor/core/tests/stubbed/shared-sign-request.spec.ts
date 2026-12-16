@@ -166,12 +166,21 @@ test.describe("Signing a request in the signing view", () => {
       "On this document (1)",
     );
 
-    await page.getByTestId("complete-and-sign").click();
-    await page
-      .getByRole("dialog")
-      .getByText("Stirling Sign · Organization")
+    const certificate = page.getByRole("region", { name: "Certificate" });
+    await certificate.getByText("Stirling Sign · Organization").click();
+    // Typing in the panel's fields leaves the placed marks alone.
+    await certificate
+      .getByRole("button", { name: "Signing details (optional)" })
       .click();
-    await page.getByTestId("certificate-sign-button").click();
+    await page.getByTestId("placed-signatures").getByText("Jordan").click();
+    const reason = certificate.getByPlaceholder("Why are you signing?");
+    await reason.fill("Approved");
+    await reason.press("Backspace");
+    await reason.press("Control+z");
+    await expect(page.getByTestId("placed-signatures")).toContainText(
+      "On this document (1)",
+    );
+    await page.getByTestId("complete-and-sign").click();
 
     await expect(page.getByText("Your signature is submitted")).toBeVisible();
     await expect(page.getByTestId("complete-and-sign")).toHaveCount(0);
@@ -207,6 +216,12 @@ test.describe("Signing a request in the signing view", () => {
     await expect(page.getByTestId("placed-signatures")).toContainText(
       "On this document (1)",
     );
+    const certificate = page.getByRole("region", { name: "Certificate" });
+    await certificate.getByText("Upload a certificate").first().click();
+    const upload = certificate.getByRole("radio", {
+      name: "Upload a certificate",
+    });
+    await expect(upload).toBeChecked();
     const detailsBefore = state.detailFetches;
     const documentsBefore = state.documentFetches;
 
@@ -220,6 +235,7 @@ test.describe("Signing a request in the signing view", () => {
       "On this document (1)",
     );
     await expect(page.getByTestId("placement-status")).toContainText("Jordan");
+    await expect(upload).toBeChecked();
   });
 
   test("closing asks first, then returns to the screen signing was opened from", async ({

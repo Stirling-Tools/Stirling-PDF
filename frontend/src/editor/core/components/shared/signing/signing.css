@@ -414,9 +414,32 @@
   background: var(--c-surface);
 }
 /* Fills what the path above leaves, so the actions stay at the bottom. */
+/* The footer stays pinned: the body scrolls, and before it does the placed
+   signatures list gives up its height and scrolls on its own. */
 .signing-workspace__panel > .signing-detail {
-  flex: 1 0 auto;
-  min-height: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.signing-workspace__panel .signing-detail__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.signing-workspace__panel .signing-detail__body > * {
+  flex-shrink: 0;
+}
+/* Lays the picker and the list out in the body itself, so the list can shrink. */
+.signing-workspace__panel .signing-detail__body > .sign-controls {
+  display: contents;
+}
+.signing-workspace__panel .sign-controls__placed {
+  flex-shrink: 1;
+  min-height: 8.5rem;
+}
+.sign-controls__placed > ul {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 .signing-workspace__create {
   display: grid;
@@ -786,6 +809,11 @@
   }
   .signing-workspace__preview {
     flex: 0 0 55vh;
+  }
+  .signing-workspace__panel > .signing-detail,
+  .signing-workspace__panel .signing-detail__body {
+    flex: none;
+    overflow: visible;
   }
   .signing-workspace__panel {
     overflow: visible;

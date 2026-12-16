@@ -24,24 +24,19 @@ vi.mock("@editor/contexts/file/fileHooks", () => ({
 vi.mock("@editor/components/tools/certSign/panels/SignControlsPanel", () => ({
   default: () => <div>Visible mark editor</div>,
 }));
+const certificate = vi.hoisted(() => ({
+  canSubmit: false,
+  submit: vi.fn(),
+}));
 vi.mock(
   "@editor/components/tools/certSign/modals/CertificateConfigModal",
   () => ({
-    CertificateConfigModal: ({
-      opened,
-      signatureCount,
-      onClose,
-    }: {
-      opened: boolean;
-      signatureCount: number;
-      onClose: () => void;
-    }) =>
-      opened ? (
-        <div role="dialog" aria-label="Certificate">
-          <span>{signatureCount} visible marks</span>
-          <button onClick={onClose}>Cancel certificate</button>
-        </div>
-      ) : null,
+    useCertificateConfig: () => ({
+      fields: <div>Certificate fields</div>,
+      canSubmit: certificate.canSubmit,
+      signing: false,
+      submit: certificate.submit,
+    }),
   }),
 );
 
@@ -118,16 +113,24 @@ it("releases its own viewer on unmount without clearing a replacement owner prev
   expect(releaseOverlay(ownerOverlay)).toBe(ownerOverlay);
 });
 
-it("opens certificate-only signing without submitting and preserves the editor on cancel", () => {
-  const { data } = setup();
-  fireEvent.click(screen.getByRole("button", { name: "Complete & Sign" }));
-  expect(screen.getByRole("dialog", { name: "Certificate" })).toHaveTextContent(
-    "0 visible marks",
+it("chooses the certificate in the panel and signs once it is ready", () => {
+  certificate.canSubmit = false;
+  const { rerender, data } = setup();
+  expect(screen.getByRole("region", { name: "Certificate" })).toHaveTextContent(
+    "Certificate fields",
   );
+  const sign = screen.getByRole("button", { name: "Complete & Sign" });
+  expect(sign).toBeDisabled();
+
+  certificate.canSubmit = true;
+  rerender(
+    <MantineProvider>
+      <SignRequestPanel data={data} />
+    </MantineProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Complete & Sign" }));
+  expect(certificate.submit).toHaveBeenCalledTimes(1);
   expect(data.onSign).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Cancel certificate" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(screen.getByText("Visible mark editor")).toBeInTheDocument();
 });
 
 it.each([

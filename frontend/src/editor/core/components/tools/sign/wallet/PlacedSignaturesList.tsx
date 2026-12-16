@@ -16,6 +16,7 @@ interface PlacedSignaturesListProps {
   onShow: (entry: PlacedSignature) => void;
   onRemove: (entry: PlacedSignature) => void;
   disabled?: boolean;
+  className?: string;
 }
 
 export function PlacedSignaturesList({
@@ -27,11 +28,15 @@ export function PlacedSignaturesList({
   onShow,
   onRemove,
   disabled = false,
+  className,
 }: PlacedSignaturesListProps) {
   const { t } = useTranslation();
 
   return (
-    <section className={styles.section} data-testid="placed-signatures">
+    <section
+      className={className ? `${styles.section} ${className}` : styles.section}
+      data-testid="placed-signatures"
+    >
       <div className={styles.header}>
         <h3 className={styles.title}>
           {t("sign.wallet.placed.title", "On this document ({{count}})", {

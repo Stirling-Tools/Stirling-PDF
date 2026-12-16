@@ -14,7 +14,7 @@ import { useFileActions } from "@editor/contexts/file/fileHooks";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import SignControlsPanel from "@editor/components/tools/certSign/panels/SignControlsPanel";
-import { CertificateConfigModal } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
+import { useCertificateConfig } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
 import type { CertificateSubmitData } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
 import type { SigningRequestData } from "@editor/hooks/signing/useSigningSessionController";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
@@ -58,7 +58,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   const [placementMode, setPlacementMode] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
-  const [certificateModalOpen, setCertificateModalOpen] = useState(false);
   const [signing, setSigning] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -85,6 +84,12 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   };
 
   const signControlsVisible = canSign && signatureConfig !== null;
+  const certificate = useCertificateConfig({
+    active: canSign,
+    disabled: signing || declining,
+    defaultReason: signRequest.reason || "",
+    defaultLocation: signRequest.location || "",
+  });
 
   useEffect(() => {
     if (!canSign) overlayApiRef.current?.clearPreviews();
@@ -131,10 +136,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
         current?.signatureOverlayApiRef === overlayApiRef ? null : current,
       );
   }, [setOverlay]);
-
-  const handleOpenCertificateModal = () => {
-    setCertificateModalOpen(true);
-  };
 
   const handleSign = async (
     certData: CertificateSubmitData,
@@ -257,7 +258,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
 
       await onSign(formData);
       overlayApiRef.current?.clearPreviews();
-      setCertificateModalOpen(false);
     } finally {
       setSigning(false);
     }
@@ -401,6 +401,17 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             disabled={signing || declining}
           />
         )}
+        {canSign && (
+          <section
+            className="signing-detail__section"
+            aria-labelledby="sign-request-certificate"
+          >
+            <h3 id="sign-request-certificate">
+              {t("certSign.certTypeStep.stepTitle", "Certificate")}
+            </h3>
+            {certificate.fields}
+          </section>
+        )}
       </div>
       <footer className="signing-detail__footer">
         {data.onManageSession && (
@@ -418,9 +429,10 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
               leftSection={<Icon name="check" size={18} />}
               onClick={() => {
                 setPlacementMode(false);
-                handleOpenCertificateModal();
+                void certificate.submit(handleSign);
               }}
-              disabled={declining || signing}
+              disabled={declining || !certificate.canSubmit}
+              loading={signing}
               fullWidth
               data-testid="complete-and-sign"
             >
@@ -481,17 +493,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
           </div>
         )}
       </footer>
-      {canSign && (
-        <CertificateConfigModal
-          opened={certificateModalOpen}
-          onClose={() => setCertificateModalOpen(false)}
-          onSign={handleSign}
-          signatureCount={previews.length}
-          disabled={signing}
-          defaultReason={signRequest.reason || ""}
-          defaultLocation={signRequest.location || ""}
-        />
-      )}
     </div>
   );
 };

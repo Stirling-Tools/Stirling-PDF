@@ -172,7 +172,10 @@ export default function SignControlsPanel({
   const showIntro = !library.isLoading && library.isEmpty && !library.draft;
 
   return (
-    <div className={styles.wallet} data-testid="signature-wallet">
+    <div
+      className={`${styles.wallet} sign-controls`}
+      data-testid="signature-wallet"
+    >
       {library.isLoading ? (
         <p className={styles.loading}>
           {t("sign.wallet.loading", "Loading your signatures...")}
@@ -218,6 +221,7 @@ export default function SignControlsPanel({
             if (preview) onRemovePreview?.(preview);
           }}
           disabled={disabled}
+          className="sign-controls__placed"
         />
       )}
       {dialog?.kind === "create" && (
