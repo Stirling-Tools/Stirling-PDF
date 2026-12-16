@@ -14,8 +14,7 @@ export function helveticaVariantFor(fontId: string): string {
   const bold = /bold|black|heavy/i.test(fontId);
   const italic = /italic|oblique/i.test(fontId);
   const mono = /mono|courier|consol/i.test(fontId);
-  const serif =
-    !mono && isSerifFace(fontId, documentFontSerif(fontId), /roman/i);
+  const serif = !mono && isSerifFace(fontId, documentFontSerif(fontId));
   if (mono) {
     if (bold && italic) return "Courier-BoldOblique";
     if (bold) return "Courier-Bold";

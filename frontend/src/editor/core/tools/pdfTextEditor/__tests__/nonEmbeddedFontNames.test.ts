@@ -92,12 +92,20 @@ test.each([
   },
 );
 
-test("with no descriptor to ask, Roman in a name reads as a serif", async () => {
-  const fontId = await fontIdNamed("Utopia-Roman");
+test.each([
+  ["Utopia-Roman", "Times-Roman"],
+  ["CenturySchoolbook-Bold", "Times-Bold"],
+  ["BookmanOldStyle", "Times-Roman"],
+  ["Gotham-Book", "Helvetica"],
+])(
+  "with no descriptor to ask, %s is replaced by %s wherever it is drawn",
+  async (baseFont, standard) => {
+    const fontId = await fontIdNamed(baseFont);
 
-  expect(fallbackFamilyFor(fontId)).toBe("Times-Roman");
-  expect(standardFontFor(fontId)).toBe("Times-Roman");
-});
+    expect(fallbackFamilyFor(fontId)).toBe(standard);
+    expect(standardFontFor(fontId)).toBe(standard);
+  },
+);
 
 test("a name in bytes that are not UTF-8 is left to the stand-in's", async () => {
   // SimSun's Chinese name in GBK, then in UTF-8.
