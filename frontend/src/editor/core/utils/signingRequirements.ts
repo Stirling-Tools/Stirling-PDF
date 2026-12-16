@@ -1,12 +1,26 @@
-/** What the sender asks each signer for. */
+/** What the requester asks a signer for. */
 export type SignatureLevel = "drawn" | "certificate" | "both";
 
-export type SignBoxKind = "signature" | "initials";
+/** Signers sign; approvers approve without a signature; copies only receive the result. */
+export type RecipientRole = "signer" | "approver" | "copy";
 
-/** A box the sender placed, in page fractions like placed signatures. */
-export interface SignBox {
+export type FieldKind = "signature" | "initials" | "date" | "name" | "text";
+
+export interface RequestRecipient {
+  key: string;
+  label: string;
+  userId?: number;
+  email?: string;
+  role: RecipientRole;
+  level: SignatureLevel;
+  color: string;
+}
+
+/** A field the requester placed for one recipient, in page fractions like placed signatures. */
+export interface RequestField {
   id: string;
-  kind: SignBoxKind;
+  recipientKey: string;
+  kind: FieldKind;
   pageIndex: number;
   x: number;
   y: number;
@@ -14,42 +28,95 @@ export interface SignBox {
   height: number;
 }
 
-export interface SigningRequirements {
-  level: SignatureLevel;
-  /** Null lets signers sign anywhere. */
-  boxes: SignBox[] | null;
+export interface RequestOptions {
+  message: string;
+  reminderDays: number | null;
+  expiresInDays: number | null;
+  accessCode: boolean;
+  consent: boolean;
 }
 
-export const DEFAULT_REQUIREMENTS: SigningRequirements = {
+export interface SigningRequirements {
+  /** Recipients act one after another, in list order. */
+  ordered: boolean;
+  recipients: RequestRecipient[];
+  fields: RequestField[];
+  options: RequestOptions;
+}
+
+export const DEFAULT_OPTIONS: RequestOptions = {
+  message: "",
+  reminderDays: null,
+  expiresInDays: null,
+  accessCode: false,
+  consent: true,
+};
+
+export const RECIPIENT_COLORS = [
+  "rgb(37, 99, 235)",
+  "rgb(217, 119, 6)",
+  "rgb(5, 150, 105)",
+  "rgb(219, 39, 119)",
+  "rgb(124, 58, 237)",
+  "rgb(8, 145, 178)",
+];
+
+/** Fields a signer places themselves; the rest are filled in for them. */
+export const PLACED_KINDS: FieldKind[] = ["signature", "initials"];
+
+/** What one recipient has to do on the request they open. */
+export interface MyRequirements {
+  role: RecipientRole;
+  level: SignatureLevel;
+  /** Null lets them sign anywhere. */
+  boxes: RequestField[] | null;
+  /** Fields filled in for them, such as the date signed. */
+  autoFields: RequestField[];
+}
+
+const ANYWHERE: MyRequirements = {
+  role: "signer",
   level: "both",
   boxes: null,
+  autoFields: [],
 };
-
-const BOX_SIZE: Record<SignBoxKind, { width: number; height: number }> = {
-  signature: { width: 0.3, height: 0.07 },
-  initials: { width: 0.12, height: 0.05 },
-};
-
-/** Stands in for the sender placing a box on the document. */
-export function sampleSignBox(kind: SignBoxKind, index: number): SignBox {
-  const size = BOX_SIZE[kind];
-  return {
-    id: `box-${Date.now()}-${index}`,
-    kind,
-    pageIndex: 0,
-    x: kind === "signature" ? 0.6 : 0.1,
-    y: 0.82 - (index % 3) * 0.1,
-    ...size,
-  };
-}
 
 /*
- * Requests don't carry these yet, so the sender's choice is kept in this
+ * Requests don't carry these yet, so the requester's choices are kept in this
  * browser by document name, for the signing view to read back.
  */
 const STORAGE_KEY = "stirling:sign:requirements-mock";
 
-function readAll(): Record<string, SigningRequirements> {
+type LegacyRequirements = {
+  level: SignatureLevel;
+  boxes: (Omit<RequestField, "recipientKey"> & { kind: FieldKind })[] | null;
+};
+
+/** The first shape kept one level and one box list for everyone. */
+function migrate(
+  stored: SigningRequirements | LegacyRequirements,
+): SigningRequirements {
+  if ("recipients" in stored) return stored;
+  return {
+    ordered: false,
+    recipients: [
+      {
+        key: "everyone",
+        label: "",
+        role: "signer",
+        level: stored.level,
+        color: RECIPIENT_COLORS[0],
+      },
+    ],
+    fields: (stored.boxes ?? []).map((box) => ({
+      ...box,
+      recipientKey: "everyone",
+    })),
+    options: DEFAULT_OPTIONS,
+  };
+}
+
+function readAll(): Record<string, SigningRequirements | LegacyRequirements> {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
   } catch {
@@ -69,13 +136,40 @@ export function saveSigningRequirements(
 
 export function loadSigningRequirements(
   documentName: string,
-): SigningRequirements {
-  return readAll()[documentName] ?? DEFAULT_REQUIREMENTS;
+): SigningRequirements | null {
+  const stored = readAll()[documentName];
+  return stored ? migrate(stored) : null;
+}
+
+/** Picks the recipient matching this user, or the first signer when none does. */
+export function requirementsFor(
+  requirements: SigningRequirements | null,
+  me: { userId?: number; username?: string; email?: string },
+): MyRequirements {
+  if (!requirements) return ANYWHERE;
+  const { recipients, fields } = requirements;
+  const recipient =
+    recipients.find(
+      (r) =>
+        r.key === "everyone" ||
+        (me.userId !== undefined && r.userId === me.userId) ||
+        (me.email && r.email === me.email) ||
+        (me.username && r.label === me.username),
+    ) ?? recipients.find((r) => r.role === "signer");
+  if (!recipient) return ANYWHERE;
+  const mine = fields.filter((field) => field.recipientKey === recipient.key);
+  const boxes = mine.filter((field) => PLACED_KINDS.includes(field.kind));
+  return {
+    role: recipient.role,
+    level: recipient.level,
+    boxes: boxes.length > 0 ? boxes : null,
+    autoFields: mine.filter((field) => !PLACED_KINDS.includes(field.kind)),
+  };
 }
 
 /** A box counts as signed once a placed mark's centre falls inside it. */
 export function isBoxFilled(
-  box: SignBox,
+  box: RequestField,
   marks: {
     pageIndex: number;
     x: number;
@@ -97,8 +191,22 @@ export function isBoxFilled(
   });
 }
 
-/** A dashed placeholder the viewer can draw as a read-only mark. */
-export function signBoxImage(label: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80" viewBox="0 0 300 80"><rect x="2" y="2" width="296" height="76" rx="6" fill="rgba(255,196,0,0.12)" stroke="#d97706" stroke-width="3" stroke-dasharray="10 6"/><text x="150" y="48" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#b45309" text-anchor="middle">${label}</text></svg>`;
+const escapeXml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const clip = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+/** A dashed placeholder the viewer can draw as a mark, optionally naming whose it is. */
+export function signBoxImage(
+  label: string,
+  color = "rgb(217, 119, 6)",
+  owner?: string,
+): string {
+  const text = (value: string, y: number, size: number, weight: number) =>
+    `<text x="120" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="middle">${escapeXml(clip(value, 20))}</text>`;
+  const lines = owner
+    ? text(label, 56, 22, 700) + text(owner, 86, 17, 400)
+    : text(label, 68, 22, 600);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120"><rect x="3" y="3" width="234" height="114" rx="8" fill="${color}" fill-opacity="0.1" stroke="${color}" stroke-width="4" stroke-dasharray="12 8"/>${lines}</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

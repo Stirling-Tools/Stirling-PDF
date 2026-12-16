@@ -20,11 +20,13 @@ import type { CertificateSubmitData } from "@editor/components/tools/certSign/mo
 import type { SigningRequestData } from "@editor/hooks/signing/useSigningSessionController";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
 import { ActionIcon } from "@editor/ui/ActionIcon";
+import { useAuth } from "@editor/auth/UseSession";
 import {
   isBoxFilled,
   loadSigningRequirements,
   signBoxImage,
-  type SignBox,
+  requirementsFor,
+  type FieldKind,
 } from "@editor/utils/signingRequirements";
 import { ParticipantListPanel } from "@editor/components/tools/certSign/panels/ParticipantListPanel";
 
@@ -93,18 +95,25 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     }
   };
 
+  const { user } = useAuth();
   const requirements = useMemo(
-    () => loadSigningRequirements(signRequest.documentName),
-    [signRequest.documentName],
+    () =>
+      requirementsFor(loadSigningRequirements(signRequest.documentName), {
+        userId: user?.id ? Number(user.id) : undefined,
+        username: user?.username,
+        email: user?.email,
+      }),
+    [signRequest.documentName, user?.id, user?.username, user?.email],
   );
-  const needsDrawn = requirements.level !== "certificate";
-  const needsCertificate = requirements.level !== "drawn";
+  const approving = requirements.role === "approver";
+  const needsDrawn = !approving && requirements.level !== "certificate";
+  const needsCertificate = !approving && requirements.level !== "drawn";
   const boxes = needsDrawn ? requirements.boxes : null;
   const openBoxes = useMemo(
     () => (boxes ?? []).filter((box) => !isBoxFilled(box, previews)),
     [boxes, previews],
   );
-  const boxLabel = (kind: SignBox["kind"]) =>
+  const boxLabel = (kind: FieldKind) =>
     kind === "signature"
       ? t("signWorkspace.requirements.boxSignature", "Signature")
       : t("signWorkspace.requirements.boxInitials", "Initials");
@@ -397,6 +406,12 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
                   : t("signingDetail.needsSignature", "Signature")}
               </span>
             )}
+            {approving && (
+              <span className="signing-detail__need">
+                <Icon name="circle-check" size={14} />
+                {t("signingDetail.needsApproval", "Your approval")}
+              </span>
+            )}
             {needsCertificate && (
               <span className="signing-detail__need">
                 <Icon name="shield-check" size={14} />
@@ -562,7 +577,15 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             />
           </div>
         )}
-        {canSign && !needsCertificate && (
+        {canSign && approving && (
+          <p className="signing-detail__hint">
+            {t(
+              "signingDetail.approveHint",
+              "You're asked to approve this document. Approving adds no signature.",
+            )}
+          </p>
+        )}
+        {canSign && !approving && !needsCertificate && (
           <p className="signing-detail__hint">
             {t(
               "signingDetail.sealedHint",
@@ -602,10 +625,12 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
               fullWidth
               data-testid="complete-and-sign"
             >
-              {t(
-                "certSign.collab.signRequest.completeAndSign",
-                "Complete & Sign",
-              )}
+              {approving
+                ? t("signingDetail.approve", "Approve")
+                : t(
+                    "certSign.collab.signRequest.completeAndSign",
+                    "Complete & Sign",
+                  )}
             </Button>
             <div className="signing-detail__secondary">
               <Button
