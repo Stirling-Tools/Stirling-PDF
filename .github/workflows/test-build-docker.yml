@@ -152,5 +152,4 @@ jobs:
           # image and PR entries were evicted before the next PR read them.
           cache-from: type=gha,scope=${{ matrix.cache-scope }}
           platforms: ${{ matrix.platform }}
-          provenance: true
-          sbom: true
+          # Cache-only PR build discards attestations, so syft SBOM scanning is dead work.
