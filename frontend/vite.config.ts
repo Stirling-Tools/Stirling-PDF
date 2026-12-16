@@ -674,7 +674,13 @@ export default defineConfig(async ({ mode, command }) => {
           {
             // pdfjs-dist standard font data (Helvetica/Times/etc.) needed so
             // workers can substitute non-embedded base 14 fonts without DOM access.
-            src: "node_modules/pdfjs-dist/standard_fonts/*",
+            // The four LiberationSans TTFs are byte-identical to the bundled
+            // fonts/ copies below, so pixelCompareWorker loads those from fonts/
+            // and only the Foxit faces and licences ship here.
+            src: [
+              "node_modules/pdfjs-dist/standard_fonts/Foxit*",
+              "node_modules/pdfjs-dist/standard_fonts/LICENSE_*",
+            ],
             dest: "pdfjs/standard_fonts",
           },
           {

@@ -391,9 +391,13 @@ self.addEventListener(
     let compDoc: PDFDocumentProxy | null = null;
 
     try {
-      // Resolve pdfjs CMap/standard-font URLs against the worker's origin + subpath.
+      // Resolve pdfjs asset paths against the worker's origin + subpath.
       const assetsBase = new URL(
         `${import.meta.env.BASE_URL}pdfjs/`,
+        self.location.origin,
+      ).toString();
+      const fontsBase = new URL(
+        `${import.meta.env.BASE_URL}fonts/`,
         self.location.origin,
       ).toString();
       const loaderOpts = (data: ArrayBuffer) =>
@@ -404,6 +408,23 @@ self.addEventListener(
           cMapUrl: `${assetsBase}cmaps/`,
           cMapPacked: true,
           standardFontDataUrl: `${assetsBase}standard_fonts/`,
+          // The four LiberationSans faces are already shipped as the shared
+          // fonts/ set, so reuse those instead of duplicating them under pdfjs/.
+          StandardFontDataFactory: class {
+            async fetch({ filename }: { filename?: string }) {
+              if (!filename)
+                throw new Error("Font filename must be specified.");
+              const base = filename.startsWith("LiberationSans-")
+                ? fontsBase
+                : `${assetsBase}standard_fonts/`;
+              const url = `${base}${filename}`;
+              const response = await fetch(url);
+              if (!response.ok) {
+                throw new Error(`Unable to load font data at: ${url}`);
+              }
+              return new Uint8Array(await response.arrayBuffer());
+            }
+          },
           // Force glyph-path rendering. The default path uses the FontFace / document.fonts
           // APIs which reference `globalThis.document` — undefined in a DedicatedWorker, so
           // text either silently fails to install or renders as placeholder glyphs.
