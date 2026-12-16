@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from "react";
 import type { AnnotationToolId } from "@editor/components/viewer/viewerTypes";
 
@@ -18,6 +19,12 @@ export interface StyleFlyout {
   /** Whether a mouse is over the tool's button. Always false for touch. */
   isHovering: (tool: AnnotationToolId) => boolean;
   close: () => void;
+  /** Closes it, first moving focus from inside it to its tool's button. */
+  closeAndReturnFocus: () => void;
+  flyoutRef: RefObject<HTMLDivElement | null>;
+  buttonRef: (
+    tool: AnnotationToolId,
+  ) => (element: HTMLButtonElement | null) => void;
   buttonHover: (tool: AnnotationToolId) => {
     onPointerEnter: (event: ReactPointerEvent) => void;
     onPointerLeave: (event: ReactPointerEvent) => void;
@@ -43,6 +50,8 @@ export function useStyleFlyout(activeTool: AnnotationToolId): StyleFlyout {
   const hoveredTool = useRef<AnnotationToolId | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const stopWaitingForRelease = useRef<(() => void) | undefined>(undefined);
+  const flyoutRef = useRef<HTMLDivElement>(null);
+  const buttons = useRef(new Map<AnnotationToolId, HTMLButtonElement>());
 
   const cancelPending = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -67,13 +76,20 @@ export function useStyleFlyout(activeTool: AnnotationToolId): StyleFlyout {
     setFromKeyboard(false);
   }, [cancelPending]);
 
+  const closeAndReturnFocus = useCallback(() => {
+    if (openTool && flyoutRef.current?.contains(document.activeElement)) {
+      buttons.current.get(openTool)?.focus();
+    }
+    close();
+  }, [openTool, close]);
+
   const leave = (event: ReactPointerEvent) => {
     cancelPending();
     if (event.pointerType !== "mouse" || fromKeyboard || !requestedTool) {
       return;
     }
     const closeSoon = () => {
-      timer.current = window.setTimeout(close, CLOSE_DELAY_MS);
+      timer.current = window.setTimeout(closeAndReturnFocus, CLOSE_DELAY_MS);
     };
     if (event.buttons === 0) {
       closeSoon();
@@ -91,6 +107,12 @@ export function useStyleFlyout(activeTool: AnnotationToolId): StyleFlyout {
     open,
     isHovering: (tool) => hoveredTool.current === tool,
     close,
+    closeAndReturnFocus,
+    flyoutRef,
+    buttonRef: (tool) => (element) => {
+      if (element) buttons.current.set(tool, element);
+      else buttons.current.delete(tool);
+    },
     buttonHover: (tool) => ({
       onPointerEnter: (event) => {
         if (event.pointerType !== "mouse" || event.buttons !== 0) return;

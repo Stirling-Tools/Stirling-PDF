@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Group, Popover, Tooltip } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { AnnotationToolId } from "@editor/components/viewer/viewerTypes";
@@ -40,28 +40,29 @@ export function AnnotationToolRow({
   onStyleChange,
 }: AnnotationToolRowProps) {
   const { t } = useTranslation();
-  const buttons = useRef(new Map<AnnotationToolId, HTMLButtonElement>());
   const openTool = disabled
     ? undefined
     : tools.find((tool) => tool.id === flyout.openTool);
 
   const openToolId = openTool?.id;
-  const { close } = flyout;
+  const { close, closeAndReturnFocus, flyoutRef } = flyout;
 
   useEffect(() => {
     if (!openToolId) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // A hovered flyout can stay open under a menu or modal opened from the keyboard.
+      const focusedOverlay = document.activeElement?.closest(
+        "[role='dialog'], [role='menu']",
+      );
+      if (focusedOverlay && focusedOverlay !== flyoutRef.current) return;
       // Only the flyout closes: the viewer also cancels a drawing on Escape.
       event.stopPropagation();
-      if (document.activeElement?.closest("[role='dialog']")) {
-        buttons.current.get(openToolId)?.focus();
-      }
-      close();
+      closeAndReturnFocus();
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [openToolId, close]);
+  }, [openToolId, closeAndReturnFocus, flyoutRef]);
 
   const handleClick = (tool: AnnotationToolId) => {
     const inUse = tool === activeTool;
@@ -76,10 +77,7 @@ export function AnnotationToolRow({
     const inUse = tool.id === activeTool;
     const button = (
       <ActionIcon
-        ref={(element: HTMLButtonElement | null) => {
-          if (element) buttons.current.set(tool.id, element);
-          else buttons.current.delete(tool.id);
-        }}
+        ref={flyout.buttonRef(tool.id)}
         variant={inUse && !disabled ? "primary" : "tertiary"}
         onClick={() => handleClick(tool.id)}
         disabled={disabled}
@@ -134,6 +132,7 @@ export function AnnotationToolRow({
         <Group gap="xs">{tools.map(renderButton)}</Group>
       </Popover.Target>
       <Popover.Dropdown
+        ref={flyoutRef}
         role="dialog"
         aria-label={
           openTool &&

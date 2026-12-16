@@ -30,8 +30,8 @@ export interface ColorControl {
 /** The style settings one Annotate tool offers. */
 export interface ToolControls {
   colors: ColorControl[];
-  /** The first choice is the thinnest line the tool can draw. */
-  width?: { key: KeysOf<number>; choices: number[] };
+  /** A stored width below `min` is drawn at `min`. */
+  width?: { key: KeysOf<number>; choices: number[]; min?: number };
   textSizes?: number[];
   alignment?: boolean;
   /** Written together; the first is the one shown. */
@@ -80,7 +80,7 @@ const closedShape: ToolControls = {
 };
 const openShape: ToolControls = {
   colors: [{ ...shapeStroke, role: "color" }],
-  width: { key: "shapeThickness", choices: [1, 2, 4, 8, 12] },
+  width: { key: "shapeThickness", choices: [1, 2, 4, 8, 12], min: 1 },
   opacity: ["shapeStrokeOpacity", "shapeOpacity", "shapeFillOpacity"],
 };
 
@@ -174,7 +174,7 @@ export const TOOL_CONTROLS: Partial<Record<AnnotationToolId, ToolControls>> = {
 export const toolWidth = (
   width: NonNullable<ToolControls["width"]>,
   style: AnnotationStyle,
-): number => Math.max(width.choices[0], style[width.key]);
+): number => Math.max(width.min ?? 0, style[width.key]);
 
 /** The choices with the current value among them, so a size copied from an annotation still shows. */
 export const withCurrent = (choices: number[], current: number): number[] =>

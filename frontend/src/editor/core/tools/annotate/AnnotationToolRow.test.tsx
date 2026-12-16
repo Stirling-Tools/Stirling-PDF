@@ -23,6 +23,7 @@ vi.mock("react-i18next", () => ({
 
 const DRAWING: AnnotationTool[] = [
   { id: "ink", label: "Pen", icon: "pencil" },
+  { id: "inkHighlighter", label: "Freehand Highlighter", icon: "brush" },
   { id: "textComment", label: "Comment", icon: "message-square" },
 ];
 const SHAPES: AnnotationTool[] = [
@@ -218,6 +219,44 @@ describe("AnnotationToolRow", () => {
     expect(button("Pen")).toHaveFocus();
   });
 
+  it("leaves Escape to another dialog that has focus", () => {
+    renderRows("ink");
+    hover("Pen");
+    render(
+      <div role="dialog" aria-label="Clear all annotations?">
+        <button type="button">Cancel</button>
+      </div>,
+    );
+    const cancel = button("Cancel");
+    cancel.focus();
+    const onEscape = vi.fn();
+    cancel.addEventListener("keydown", onEscape);
+
+    fireEvent.keyDown(cancel, { key: "Escape" });
+    expect(onEscape).toHaveBeenCalledOnce();
+    expect(cancel).toHaveFocus();
+  });
+
+  it("gives focus back to the tool when leaving closes the control in use", () => {
+    renderRows("ink");
+    hover("Pen");
+    screen.getByRole("radio", { name: "4" }).focus();
+    fireEvent.pointerLeave(flyoutOf("Pen")!, mouse);
+    wait(300);
+    expect(flyoutOf("Pen")).toBeNull();
+    expect(button("Pen")).toHaveFocus();
+  });
+
+  it("leaves focus alone when leaving closes it and focus is elsewhere", () => {
+    renderRows("ink");
+    hover("Pen");
+    button("Line").focus();
+    fireEvent.pointerLeave(flyoutOf("Pen")!, mouse);
+    wait(300);
+    expect(flyoutOf("Pen")).toBeNull();
+    expect(button("Line")).toHaveFocus();
+  });
+
   it("offers no flyout for a tool without a style", () => {
     renderRows("textComment");
     hover("Comment");
@@ -250,6 +289,17 @@ describe("AnnotationToolRow", () => {
     renderRows("line", { shapeThickness: 5 });
     hover("Line");
     expect(screen.getByRole("radio", { name: "5" })).toBeChecked();
+  });
+
+  it("shows the width a pen or highlighter draws with, even below its presets", () => {
+    const { unmount } = renderRows("ink", { inkWidth: 0.5 });
+    hover("Pen");
+    expect(screen.getByRole("radio", { name: "0.5" })).toBeChecked();
+    unmount();
+
+    renderRows("inkHighlighter", { freehandHighlighterWidth: 2 });
+    hover("Freehand Highlighter");
+    expect(screen.getByRole("radio", { name: "2" })).toBeChecked();
   });
 
   it("shows a line at its thinnest when the shared shape border is off", () => {
