@@ -88,13 +88,13 @@ jobs:
           builder: ${{ steps.buildx.outputs.name }}
           context: docker/base
           file: ./docker/base/Dockerfile
-          push: true
+          outputs: type=image,push=true,compression=zstd,compression-level=10,force-compression=true,oci-mediatypes=true
           cache-from: type=gha,scope=stirling-pdf-base
           cache-to: type=gha,mode=max,scope=stirling-pdf-base
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           platforms: linux/amd64,linux/arm64/v8
-          provenance: true
+          provenance: mode=min
           sbom: true
 
       - name: Install cosign
