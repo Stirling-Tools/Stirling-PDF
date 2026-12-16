@@ -45,8 +45,14 @@ ENV JDK_JAVA_OPTIONS="--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNN
 RUN --mount=type=cache,id=stirling-pdf-gradle-cache,target=/home/gradle/.gradle,sharing=locked \
     ./gradlew dependencies --no-daemon || true
 
-# Copy entire project
-COPY . .
+# Build inputs only: changes to docker/, engine/, or scripts other than
+# RestartHelper.java do not invalidate the Gradle/frontend build layer.
+COPY gradle.properties ./
+COPY Taskfile.yml ./
+COPY .taskfiles/ .taskfiles/
+COPY app/ app/
+COPY frontend/ frontend/
+COPY scripts/RestartHelper.java scripts/RestartHelper.java
 
 # Build ultra-lite JAR with embedded frontend (minimal features).
 # Include the processor (admin portal) in the bundled editor; false leaves it out.

@@ -36,7 +36,14 @@ COPY app/proprietary/build.gradle           app/proprietary/
 # Use system gradle instead of gradlew to avoid SSL issues downloading gradle distribution on emulated arm64
 RUN gradle dependencies --no-daemon || true
 
-COPY . .
+# Build inputs only: changes to docker/, engine/, or scripts other than
+# RestartHelper.java do not invalidate the Gradle/frontend build layer.
+COPY gradle.properties ./
+COPY Taskfile.yml ./
+COPY .taskfiles/ .taskfiles/
+COPY app/ app/
+COPY frontend/ frontend/
+COPY scripts/RestartHelper.java scripts/RestartHelper.java
 
 ARG STIRLING_FLAVOR=proprietary
 ENV STIRLING_FLAVOR=${STIRLING_FLAVOR}
