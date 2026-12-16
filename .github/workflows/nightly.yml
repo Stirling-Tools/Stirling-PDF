@@ -167,6 +167,7 @@ jobs:
       deployment: false
     name: Cucumber (nightly scenarios + full concurrency)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # Fork pull requests get no MAVEN_* secrets, so the image build cannot work.
     if: >-
       github.event_name != 'pull_request' ||

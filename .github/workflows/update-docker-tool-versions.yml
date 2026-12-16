@@ -23,6 +23,7 @@ jobs:
       pull-requests: write
     name: Update ${{ matrix.name }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
     strategy:

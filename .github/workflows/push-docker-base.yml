@@ -22,6 +22,7 @@ jobs:
     environment: docker-base-publish
     if: ${{ vars.CI_PROFILE != 'lite' && contains(fromJSON('["Frooodle", "jbrunton96", "ConnorYoh", "reecebrowne"]'), github.triggering_actor) }}
     runs-on: ubuntu-24.04-8core
+    timeout-minutes: 60
     permissions:
       packages: write
       id-token: write
