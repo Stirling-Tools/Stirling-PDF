@@ -367,6 +367,12 @@ fn run_stirling_pdf_jar(
 
     let mut java_options = vec![
         "-Xmx2g",
+        // C1-only single compiler keeps desktop startup CPU and native code memory down.
+        // G1 stays: SerialGC does not return its committed heap after startup.
+        "-XX:TieredStopAtLevel=1",
+        "-XX:CICompilerCount=1",
+        "-XX:+UseCompactObjectHeaders",
+        "-XX:ReservedCodeCacheSize=64m",
         "-DBROWSER_OPEN=false",
         "-DSTIRLING_PDF_TAURI_MODE=true",
         &log_path_option,
