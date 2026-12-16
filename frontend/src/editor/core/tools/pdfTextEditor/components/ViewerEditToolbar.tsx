@@ -117,19 +117,23 @@ function ReviewOverlay({
   state,
   selection,
 }: BarProps & { doc: EditorDocument }) {
-  const { showAllTags } = useReviewMode();
+  const { showAllTags, editingReadingOrder } = useReviewMode();
   const controller = useToolbarController(store, state, selection);
   const review = useAccessibilityProgress(store, state, selection);
   return (
     <>
-      <ReviewXray
-        doc={doc}
-        pages={state.pages}
-        items={review.items}
-        showAll={showAllTags}
-        selectedId={review.current?.id ?? null}
-      />
-      <QuickTagCard store={store} controller={controller} review={review} />
+      {!editingReadingOrder && (
+        <>
+          <ReviewXray
+            doc={doc}
+            pages={state.pages}
+            items={review.items}
+            showAll={showAllTags}
+            selectedId={review.current?.id ?? null}
+          />
+          <QuickTagCard store={store} controller={controller} review={review} />
+        </>
+      )}
       <ReviewDocumentPanel
         store={store}
         state={state}

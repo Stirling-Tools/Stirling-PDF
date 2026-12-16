@@ -189,7 +189,7 @@ function hasTags(doc: EditorDocument, pageIndex: number): boolean {
  * `report`ing progress, so the progress paints. Resolves false when `current`
  * no longer holds, and the work should stop.
  */
-function slicer(
+export function slicer(
   current: () => boolean,
 ): (report: () => void) => Promise<boolean> {
   let sliceStart = -Infinity;
