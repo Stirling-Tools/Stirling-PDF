@@ -104,7 +104,7 @@ class AddPageNumbersParams(ApiModel):
     )
     starting_number: int = Field(1, description="Starting number for page numbering", ge=1)
     zero_pad: int = Field(
-        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0
+        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0, le=32
     )
 
 

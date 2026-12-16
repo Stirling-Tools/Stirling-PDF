@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useState, type ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

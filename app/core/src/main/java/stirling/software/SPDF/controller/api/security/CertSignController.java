@@ -15,6 +15,7 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.apache.pdfbox.cos.COSArray;
@@ -48,7 +49,19 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 import org.apache.pdfbox.util.Matrix;
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1Integer;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1Sequence;
+import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
+import org.bouncycastle.asn1.misc.ScryptParams;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
+import org.bouncycastle.asn1.pkcs.PBES2Parameters;
+import org.bouncycastle.asn1.pkcs.PBKDF2Params;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.openssl.PEMDecryptorProvider;
 import org.bouncycastle.openssl.PEMEncryptedKeyPair;
@@ -101,6 +114,8 @@ import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.KeyDerivationLimits;
+import stirling.software.common.util.KeystoreLimits;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -112,6 +127,18 @@ import stirling.software.common.util.WebResponseUtils;
 public class CertSignController {
 
     private static final int SIGNER_INFO_ALLOWANCE = 4096;
+
+    private static final Set<ASN1ObjectIdentifier> ALLOWED_PBKDF2_PRFS =
+            Set.of(
+                    PKCSObjectIdentifiers.id_hmacWithSHA1,
+                    PKCSObjectIdentifiers.id_hmacWithSHA224,
+                    PKCSObjectIdentifiers.id_hmacWithSHA256,
+                    PKCSObjectIdentifiers.id_hmacWithSHA384,
+                    PKCSObjectIdentifiers.id_hmacWithSHA512,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_224,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_256,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_384,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_512);
 
     static {
         Security.addProvider(new BouncyCastleProvider());
@@ -752,8 +779,15 @@ public class CertSignController {
     // A wrong password surfaces as an IOException caused by UnrecoverableKeyException.
     private static void loadKeyStore(KeyStore ks, MultipartFile file, String password, String label)
             throws IOException, NoSuchAlgorithmException, CertificateException {
-        try (InputStream in = file.getInputStream()) {
-            ks.load(in, password.toCharArray());
+        try {
+            byte[] keystore = file.getBytes();
+            if (!KeystoreLimits.allows(keystore, password.toCharArray())) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.invalidArgument",
+                        "Invalid argument: {0}",
+                        label + " - unsupported encryption parameters");
+            }
+            ks.load(new ByteArrayInputStream(keystore), password.toCharArray());
         } catch (IOException e) {
             if (e.getCause() instanceof UnrecoverableKeyException) {
                 throw wrongPassword(label);
@@ -780,6 +814,13 @@ public class CertSignController {
             JcaPEMKeyConverter converter = new JcaPEMKeyConverter().setProvider("BC");
             PrivateKeyInfo pkInfo;
             if (pemObject instanceof PKCS8EncryptedPrivateKeyInfo pkcs8EncryptedPrivateKeyInfo) {
+                if (!hasSupportedEncryptionParameters(
+                        pkcs8EncryptedPrivateKeyInfo.getEncryptionAlgorithm())) {
+                    throw ExceptionUtils.createIllegalArgumentException(
+                            "error.invalidArgument",
+                            "Invalid argument: {0}",
+                            "PEM private key - unsupported encryption parameters");
+                }
                 InputDecryptorProvider decProv =
                         new JceOpenSSLPKCS8DecryptorProviderBuilder()
                                 .build(requirePemPassword(password));
@@ -809,6 +850,47 @@ public class CertSignController {
             }
             return converter.getPrivateKey(pkInfo);
         }
+    }
+
+    private static boolean hasSupportedEncryptionParameters(AlgorithmIdentifier encryption) {
+        ASN1Encodable parameters = encryption.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        try {
+            if (PKCSObjectIdentifiers.id_PBES2.equals(encryption.getAlgorithm())) {
+                return hasSupportedKeyDerivation(
+                        PBES2Parameters.getInstance(parameters).getKeyDerivationFunc());
+            }
+            ASN1Sequence pbeParameters = ASN1Sequence.getInstance(parameters);
+            return pbeParameters.size() == 2
+                    && KeyDerivationLimits.allowsIterations(
+                            ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue());
+        } catch (RuntimeException e) {
+            // BouncyCastle's ASN.1 parsers report malformed input with several unchecked types,
+            // not only IllegalArgumentException.
+            return false;
+        }
+    }
+
+    private static boolean hasSupportedKeyDerivation(KeyDerivationFunc kdf) {
+        ASN1Encodable parameters = kdf.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        if (PKCSObjectIdentifiers.id_PBKDF2.equals(kdf.getAlgorithm())) {
+            PBKDF2Params pbkdf2 = PBKDF2Params.getInstance(parameters);
+            return ALLOWED_PBKDF2_PRFS.contains(pbkdf2.getPrf().getAlgorithm())
+                    && KeyDerivationLimits.allowsIterations(pbkdf2.getIterationCount());
+        }
+        if (MiscObjectIdentifiers.id_scrypt.equals(kdf.getAlgorithm())) {
+            ScryptParams scrypt = ScryptParams.getInstance(parameters);
+            return KeyDerivationLimits.allowsScrypt(
+                    scrypt.getCostParameter(),
+                    scrypt.getBlockSize(),
+                    scrypt.getParallelizationParameter());
+        }
+        return false;
     }
 
     private static char[] requirePemPassword(String password) {

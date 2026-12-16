@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { createRequire } from "node:module";
+import { webcrypto } from "node:crypto";
 import { vi } from "vitest";
 import i18n from "i18next";
 import { installFailOnConsole } from "@editor/tests/failOnConsole";
@@ -9,16 +10,28 @@ import { installFailOnConsole } from "@editor/tests/failOnConsole";
 import "@editor/utils/engineShims";
 
 // The save passes read and write XMP with the browser's XML parser, which the
-// node environment some PDF tests run in lacks.
+// node environment lacks. Built on first use: loading jsdom costs a node test
+// file nearly as much as the jsdom environment it skipped.
 if (typeof DOMParser === "undefined") {
-  const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
-    JSDOM: new () => {
-      window: Pick<typeof globalThis, "DOMParser" | "XMLSerializer">;
-    };
+  type XmlApis = Pick<typeof globalThis, "DOMParser" | "XMLSerializer">;
+  let xmlApis: XmlApis | undefined;
+  const loadXmlApis = (): XmlApis => {
+    if (!xmlApis) {
+      const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
+        JSDOM: new () => { window: XmlApis };
+      };
+      xmlApis = new JSDOM().window;
+    }
+    return xmlApis;
   };
-  const { window } = new JSDOM();
-  globalThis.DOMParser = window.DOMParser;
-  globalThis.XMLSerializer = window.XMLSerializer;
+  Object.defineProperty(globalThis, "DOMParser", {
+    configurable: true,
+    get: () => loadXmlApis().DOMParser,
+  });
+  Object.defineProperty(globalThis, "XMLSerializer", {
+    configurable: true,
+    get: () => loadXmlApis().XMLSerializer,
+  });
 }
 
 // Modules outside React call i18n.t directly; no resources means the English defaults render.
@@ -115,33 +128,10 @@ if (!globalThis.Blob.prototype.arrayBuffer) {
   };
 }
 
-// Mock crypto.subtle for hashing in tests - force override even if exists
-const mockHashBuffer = new ArrayBuffer(32);
-const mockHashView = new Uint8Array(mockHashBuffer);
-// Fill with predictable mock hash data
-for (let i = 0; i < 32; i++) {
-  mockHashView[i] = i;
-}
-
-// Force override crypto.subtle to avoid Node.js native implementation
+// jsdom's crypto has no subtle, so every environment gets Node's real WebCrypto:
+// hashes differ by input, which fingerprinting and dedupe code depends on.
 Object.defineProperty(globalThis, "crypto", {
-  value: {
-    subtle: {
-      digest: vi
-        .fn()
-        .mockImplementation(async (_algorithm: string, _data: BufferSource) => {
-          // Always return the mock hash buffer regardless of input
-          return mockHashBuffer.slice();
-        }),
-    },
-    getRandomValues: vi.fn().mockImplementation((array: Uint8Array) => {
-      // Mock getRandomValues if needed
-      for (let i = 0; i < array.length; i++) {
-        array[i] = Math.floor(Math.random() * 256);
-      }
-      return array;
-    }),
-  },
+  value: webcrypto,
   writable: true,
   configurable: true,
 });
@@ -243,6 +233,3 @@ if (typeof globalThis.DOMMatrix === "undefined") {
     configurable: true,
   });
 }
-
-// Set global test timeout to prevent hangs
-vi.setConfig({ testTimeout: 5000, hookTimeout: 5000 });

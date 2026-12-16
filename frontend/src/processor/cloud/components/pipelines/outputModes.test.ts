@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 // Resolves to the hosted edition (src/processor/cloud) via the saas @processor cascade.
 import { availableOutputModes } from "@processor/components/pipelines/outputModes";

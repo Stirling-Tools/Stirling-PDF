@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
 import java.security.KeyPair;
@@ -20,7 +21,21 @@ import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.Date;
 
+import org.bouncycastle.asn1.DEROctetString;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.AuthenticatedSafe;
+import org.bouncycastle.asn1.pkcs.ContentInfo;
+import org.bouncycastle.asn1.pkcs.EncryptedData;
+import org.bouncycastle.asn1.pkcs.EncryptedPrivateKeyInfo;
+import org.bouncycastle.asn1.pkcs.EncryptionScheme;
+import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
+import org.bouncycastle.asn1.pkcs.PBES2Parameters;
+import org.bouncycastle.asn1.pkcs.PBKDF2Params;
+import org.bouncycastle.asn1.pkcs.PKCS12PBEParams;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.Pfx;
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.ContentSigner;
@@ -28,6 +43,8 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -217,6 +234,75 @@ class CertificateSubmissionValidatorTest {
                         ex ->
                                 assertThat(((ResponseStatusException) ex).getStatusCode())
                                         .isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"P12", "JKS"})
+    void outOfRangeEncryptionParameters_throws400(String certType) throws Exception {
+        byte[] p12 = outOfRangeP12();
+
+        assertThatThrownBy(() -> validator.validateAndExtractInfo(p12, certType, "password"))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        e -> {
+                            assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                            assertThat(e.getReason()).contains("encryption parameters");
+                        });
+    }
+
+    @Test
+    void onlyUnlocksTheKeyThatHasACertificate() throws Exception {
+        char[] password = "password".toCharArray();
+        KeyStore source = KeyStore.getInstance("PKCS12");
+        source.load(new ByteArrayInputStream(validP12("password")), password);
+        KeyStore keystore = KeyStore.getInstance("PKCS12");
+        keystore.load(null, null);
+        keystore.setKeyEntry(
+                "no-certificate",
+                new EncryptedPrivateKeyInfo(
+                                new AlgorithmIdentifier(
+                                        PKCSObjectIdentifiers.pbeWithSHAAnd3_KeyTripleDES_CBC,
+                                        new PKCS12PBEParams(new byte[8], 1)),
+                                new byte[32])
+                        .getEncoded(),
+                null);
+        keystore.setKeyEntry(
+                "signer",
+                source.getKey("test", password),
+                password,
+                source.getCertificateChain("test"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        keystore.store(out, password);
+
+        assertThat(validator.validateAndExtractInfo(out.toByteArray(), "P12", "password"))
+                .isNotNull();
+    }
+
+    private static byte[] outOfRangeP12() throws Exception {
+        ContentInfo section =
+                new ContentInfo(
+                        PKCSObjectIdentifiers.encryptedData,
+                        new EncryptedData(
+                                PKCSObjectIdentifiers.data,
+                                new AlgorithmIdentifier(
+                                        PKCSObjectIdentifiers.id_PBES2,
+                                        new PBES2Parameters(
+                                                new KeyDerivationFunc(
+                                                        PKCSObjectIdentifiers.id_PBKDF2,
+                                                        new PBKDF2Params(
+                                                                new byte[8], 5_000_000, 32)),
+                                                new EncryptionScheme(
+                                                        NISTObjectIdentifiers.id_aes256_CBC,
+                                                        new DEROctetString(new byte[16])))),
+                                new DEROctetString(new byte[32])));
+        return new Pfx(
+                        new ContentInfo(
+                                PKCSObjectIdentifiers.data,
+                                new DEROctetString(
+                                        new AuthenticatedSafe(new ContentInfo[] {section})
+                                                .getEncoded())),
+                        null)
+                .getEncoded();
     }
 
     // ---- Corrupt keystore bytes ----

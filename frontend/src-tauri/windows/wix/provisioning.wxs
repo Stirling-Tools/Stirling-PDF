@@ -59,6 +59,13 @@
         <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Stirling PDF.pdf\shell\printto\command">
           <RegistryValue Type="string" Value="&quot;[INSTALLDIR]Stirling-PDF.exe&quot; --print-to &quot;%2&quot; &quot;%1&quot;" />
         </RegistryKey>
+        <!-- A shell key without open makes Explorer fall back to print on double-click (#9301). -->
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Applications\Stirling-PDF.exe\shell">
+          <RegistryValue Type="string" Value="open" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Applications\Stirling-PDF.exe\shell\open\command">
+          <RegistryValue Type="string" Value="&quot;[INSTALLDIR]Stirling-PDF.exe&quot; &quot;%1&quot;" />
+        </RegistryKey>
         <RegistryKey Root="HKLM" Key="SOFTWARE\Classes\Applications\Stirling-PDF.exe\shell\print\command">
           <RegistryValue Type="string" Value="&quot;[INSTALLDIR]Stirling-PDF.exe&quot; --print &quot;%1&quot;" />
         </RegistryKey>
