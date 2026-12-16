@@ -1,9 +1,10 @@
 /**
  * Stirling File Storage Service
  *
- * A file is two rows under one id: its bytes, written once, and its metadata, rewritten
- * freely. FILE_BYTES_STORE says why they must stay apart. Listings and metadata updates
- * open only the metadata store, so they never touch a stored Blob.
+ * A file is two rows under one id: its bytes, rewritten only as FILE_BYTES_STORE allows,
+ * and its metadata, rewritten freely. FILE_BYTES_STORE says why they must stay apart.
+ * Listings and metadata updates open only the metadata store, so they never touch a
+ * stored Blob.
  */
 
 import { FileId, BaseFileMetadata } from "@editor/types/file";
@@ -569,15 +570,21 @@ class FileStorageService {
     });
   }
 
-  /** Read-modify-write one file's metadata in one transaction. Resolves on COMMIT, with
-   *  false when there was nothing to write. */
+  /** Read-modify-write one file's metadata in one transaction, along with its bytes when
+   *  `contents` is given. Resolves on COMMIT, with false when there was nothing to write. */
   private async updateMetadata(
     fileId: FileId,
     mutate: (record: StoredFileMetadata) => boolean | void,
+    contents?: ArrayBuffer,
   ): Promise<boolean> {
     const db = await this.getDatabase();
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction(FILE_METADATA_STORE, "readwrite");
+      const transaction = db.transaction(
+        contents
+          ? [FILE_BYTES_STORE, FILE_METADATA_STORE]
+          : FILE_METADATA_STORE,
+        "readwrite",
+      );
       let written = false;
       settleOnAbort(transaction, reject);
       transaction.oncomplete = () => resolve(written);
@@ -591,6 +598,10 @@ class FileStorageService {
         if (!record || mutate(record) === false) return;
         written = true;
         store.put(record);
+        if (contents) {
+          const row: StoredFileBytes = { id: fileId, data: contents };
+          transaction.objectStore(FILE_BYTES_STORE).put(row);
+        }
       };
     });
   }
@@ -637,9 +648,9 @@ class FileStorageService {
   }
 
   /**
-   * Swap a stored blob for an in-memory copy of it. The only rewrite the bytes store
-   * allows, and it takes no Blob: see FILE_BYTES_STORE. Does nothing if the file was
-   * deleted meanwhile, which would otherwise leave bytes that no listing shows.
+   * Swap a stored blob for an in-memory copy of it. Does nothing if the file was deleted
+   * meanwhile, which would leave bytes that no listing shows, or if the row already holds
+   * a copy: {@link replaceFileContents} may have written it, and `data` is then stale.
    */
   private replaceBytes(
     db: IDBDatabase,
@@ -651,10 +662,12 @@ class FileStorageService {
       settleOnAbort(transaction, reject);
       transaction.oncomplete = () => resolve();
       const store = transaction.objectStore(FILE_BYTES_STORE);
-      const existing = store.count(id);
+      const existing = store.get(id) as IDBRequest<StoredFileBytes | undefined>;
       existing.onsuccess = () => {
+        const current = existing.result;
+        if (!current || "byteLength" in current.data) return;
         const row: StoredFileBytes = { id, data };
-        if (existing.result > 0) store.put(row);
+        store.put(row);
       };
     });
   }
@@ -1379,6 +1392,35 @@ class FileStorageService {
       });
     } catch (error) {
       console.error("Failed to update file metadata:", error);
+      return false;
+    }
+  }
+
+  /**
+   * Replace a stored file's contents, with the metadata that describes them, in one
+   * transaction. `updates` must carry every field derived from the bytes (size, quickKey,
+   * thumbnail). Holds all of `file` in memory: see FILE_BYTES_STORE.
+   *
+   * Returns `true` only once the write commits; `false` leaves the old file intact.
+   */
+  async replaceFileContents(
+    fileId: FileId,
+    file: File,
+    updates: Partial<StoredFileMetadata>,
+  ): Promise<boolean> {
+    try {
+      const replaced = await this.updateMetadata(
+        fileId,
+        (record) => {
+          Object.assign(record, updates);
+        },
+        await file.arrayBuffer(),
+      );
+      // A verdict on the old bytes must not block reads of the new ones.
+      if (replaced) this.unreadableRecords.delete(fileId);
+      return replaced;
+    } catch (error) {
+      console.error("Failed to replace file contents:", error);
       return false;
     }
   }

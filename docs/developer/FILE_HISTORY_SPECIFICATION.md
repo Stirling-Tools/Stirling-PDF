@@ -50,7 +50,7 @@ interface StoredFileMetadata extends BaseFileMetadata {
   // ...plus thumbnail, remote-storage, folder and classification fields
 }
 
-// `files` store: written once, never updated
+// `files` store: rewritten only when the contents change, and never with a Blob
 interface StoredFileBytes {
   id: FileId;
   data: ArrayBuffer | Blob;        // Actual file content

@@ -209,8 +209,7 @@ export async function persistDiskUpdate(
   state: PresentDiskFileState,
   reloadedAt: number,
 ): Promise<void> {
-  await fileStorage.updateFileMetadata(fileId, {
-    data: file,
+  await fileStorage.replaceFileContents(fileId, file, {
     size: file.size,
     lastModified: file.lastModified,
     quickKey: `${file.name}|${file.size}|${file.lastModified}`,

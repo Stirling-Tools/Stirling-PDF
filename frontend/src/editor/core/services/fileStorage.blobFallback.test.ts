@@ -535,7 +535,10 @@ describe("confirmed-unreadable records", () => {
 /** A readable-blob substitute, for the rescue path: fake-indexeddb never returns
  *  Blob values, so a healthy legacy blob record is injected the same way a dead
  *  one is. */
-function substituteHealthyBlobOnRead(reads: number) {
+function substituteHealthyBlobOnRead(
+  reads: number,
+  makeBlob = () => new Blob(["%PDF-1.7 stirling"], { type: "application/pdf" }),
+) {
   let remaining = reads;
   IDBObjectStore.prototype.get = function (
     this: IDBObjectStore,
@@ -553,10 +556,7 @@ function substituteHealthyBlobOnRead(reads: number) {
         if (!value || injected || remaining === 0) return value;
         injected = true;
         remaining--;
-        return {
-          ...(value as object),
-          data: new Blob(["%PDF-1.7 stirling"], { type: "application/pdf" }),
-        };
+        return { ...(value as object), data: makeBlob() };
       },
       set(target, prop, value) {
         Reflect.set(target, prop, value, target);
@@ -746,5 +746,134 @@ describe("a file's two rows live and die together", () => {
       } as never),
     ).rejects.toThrow();
     expect(await rowCounts(id)).toEqual({ bytes: 0, metadata: 0 });
+  });
+});
+
+/** A linked file whose disk original was edited elsewhere: the stored copy must follow. */
+describe("replaceFileContents", () => {
+  const bytesOf = (text: string) =>
+    Uint8Array.from(text, (char) => char.charCodeAt(0)).buffer;
+  // setupTests stubs arrayBuffer() with fixed bytes, so the real ones are supplied here
+  // and read back through FileReader.
+  const edited = () =>
+    Object.assign(
+      new File(["%PDF-1.7 edited on disk"], "linked.pdf", {
+        type: "application/pdf",
+        lastModified: 9000,
+      }),
+      { arrayBuffer: async () => bytesOf("%PDF-1.7 edited on disk") },
+    );
+  const textOf = (file: File | null) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(file!);
+    });
+  const updates = {
+    size: 23,
+    lastModified: 9000,
+    diskSyncedSize: 23,
+    diskSyncedModifiedMs: 9000,
+  };
+
+  test("stores the new bytes with their metadata, never as a Blob", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+    instrumentPut();
+
+    await expect(
+      fileStorage.replaceFileContents(id, edited(), updates),
+    ).resolves.toBe(true);
+
+    expect(putAttempts).toEqual(["copy"]);
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+    expect(await fileStorage.getStirlingFileStub(id)).toMatchObject(updates);
+  });
+
+  test("keeps the old baseline when the bytes cannot be written", async () => {
+    expectConsole.error(/Failed to replace file contents/);
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value) {
+      if (this.name === FILE_BYTES_STORE) {
+        return new FailingRequest(
+          new DOMException("no space left", "QuotaExceededError"),
+          this.transaction,
+        ) as unknown as IDBRequest<IDBValidKey>;
+      }
+      return nativePut.call(this, value);
+    } as typeof IDBObjectStore.prototype.put;
+
+    await expect(
+      fileStorage.replaceFileContents(id, edited(), updates),
+    ).resolves.toBe(false);
+
+    // A new baseline over old bytes would stop the next open from re-reading disk.
+    const stub = await fileStorage.getStirlingFileStub(id);
+    expect(stub?.diskSyncedSize).toBeUndefined();
+  });
+
+  test("writes nothing for a file that is no longer stored", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+    await fileStorage.deleteStirlingFile(id);
+    instrumentPut();
+
+    await expect(
+      fileStorage.replaceFileContents(id, edited(), updates),
+    ).resolves.toBe(false);
+    expect(putAttempts).toEqual([]);
+  });
+
+  test("makes a file whose old bytes were lost readable again", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("linked.pdf");
+    loseBackingStoreOnRead(1);
+    await fileStorage.getStirlingFile(id);
+    await vi.waitFor(async () =>
+      expect(await fileStorage.getStirlingFile(id)).toBeNull(),
+    );
+
+    await fileStorage.replaceFileContents(id, edited(), updates);
+
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+  });
+
+  test("is not undone by a rescue that read the old blob first", async () => {
+    localStorage.setItem("stirling.indexeddb.blobValuesUnsupported.v2", "true");
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+
+    let releaseOldBytes = () => {};
+    const released = new Promise<void>((resolve) => {
+      releaseOldBytes = resolve;
+    });
+    const oldBytesRead = vi.fn(async () => {
+      await released;
+      return bytesOf("%PDF-1.7 stale");
+    });
+    const rescued = vi.spyOn(console, "info").mockImplementation(() => {});
+    // The open and the rescue see the old blob; the row is replaced after that.
+    substituteHealthyBlobOnRead(2, () =>
+      Object.assign(new Blob(["%PDF-1.7 stale"]), {
+        arrayBuffer: oldBytesRead,
+      }),
+    );
+    await fileStorage.getStirlingFile(id);
+    await vi.waitFor(() => expect(oldBytesRead).toHaveBeenCalled());
+
+    await fileStorage.replaceFileContents(id, edited(), updates);
+    releaseOldBytes();
+    await vi.waitFor(() => expect(rescued).toHaveBeenCalled());
+    rescued.mockRestore();
+
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
   });
 });

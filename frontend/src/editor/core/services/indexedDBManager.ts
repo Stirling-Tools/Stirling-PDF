@@ -426,10 +426,11 @@ class IndexedDBManager {
 }
 
 /**
- * File contents, one `{ id, data }` row per file. Write a row once and leave it alone:
- * putting a stored Blob back, even unchanged, makes WebKit lose its bytes under
- * overlapping writes (`NotFoundError` on read, `UnknownError` on write). Anything that
- * changes about a file goes in {@link FILE_METADATA_STORE}.
+ * File contents, one `{ id, data }` row per file. Never put a Blob over an existing row:
+ * putting a stored one back, even unchanged, makes WebKit lose its bytes under
+ * overlapping writes (`NotFoundError` on read, `UnknownError` on write). Rewrite a row
+ * only to change its contents, as an ArrayBuffer. Anything else that changes about a
+ * file goes in {@link FILE_METADATA_STORE}.
  *
  * Rows older than v12 also carry the metadata they had then. It is stale; never read it.
  */

@@ -24,13 +24,19 @@ vi.mock("@editor/services/desktopFileLink", () => ({
 }));
 
 const updateFileMetadata = vi.hoisted(() => vi.fn(async () => true));
+const replaceFileContents = vi.hoisted(() => vi.fn(async () => true));
 const deleteStirlingFile = vi.hoisted(() => vi.fn(async () => undefined));
 const getStirlingFile = vi.hoisted(() =>
   vi.fn(async () => new File([new Uint8Array([9])], "report.pdf")),
 );
 
 vi.mock("@editor/services/fileStorage", () => ({
-  fileStorage: { updateFileMetadata, deleteStirlingFile, getStirlingFile },
+  fileStorage: {
+    updateFileMetadata,
+    replaceFileContents,
+    deleteStirlingFile,
+    getStirlingFile,
+  },
 }));
 
 const downloadFileWithPolicy = vi.hoisted(() =>
@@ -379,10 +385,10 @@ describe("persistDiskUpdate", () => {
       12345,
     );
 
-    expect(updateFileMetadata).toHaveBeenCalledWith(
+    expect(replaceFileContents).toHaveBeenCalledWith(
       "file-1",
+      file,
       expect.objectContaining({
-        data: file,
         size: 3,
         lastModified: 9000,
         quickKey: "report.pdf|3|9000",
