@@ -159,7 +159,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
         with:
-          toolchain: stable
+          toolchain: 1.94.1
           targets: ${{ matrix.platform == 'macos-15' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       # Cache the Cargo registry and compiled dependency crates so the build
@@ -768,7 +768,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
         with:
-          toolchain: stable
+          toolchain: 1.94.1
 
       # Dev-profile artifacts, kept apart from the release cache the bundle
       # build restores. Written on main (the nightly warm run); PRs restore.
