@@ -73,7 +73,10 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
 
 RUN find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true && \
     find /opt/venv \( -name '*.pyc' -o -name '*.pyi' \) -delete 2>/dev/null || true && \
-    rm -rf /opt/venv/lib/python*/site-packages/pip \
+    rm -f /opt/venv/bin/Activate.ps1 /opt/venv/bin/activate \
+          /opt/venv/bin/activate.csh /opt/venv/bin/activate.fish && \
+    rm -rf /opt/venv/share /opt/venv/include \
+           /opt/venv/lib/python*/site-packages/pip \
            /opt/venv/lib/python*/site-packages/pip-*.dist-info \
            /opt/venv/lib/python*/site-packages/setuptools \
            /opt/venv/lib/python*/site-packages/setuptools-*.dist-info && \
@@ -242,6 +245,24 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       cp -a /tmp/gconv-keep/* "$GCONV_DIR/" 2>/dev/null || true; \
       rm -rf /tmp/gconv-keep; \
     fi; \
+    \
+    # Packaging/build-time helpers left after apt/dpkg were purged: debconf/dpkg
+    # maintainer scripts and caches, Debian Python byte-compile/doc CLIs (their
+    # backing modules are already gone), and debug/report hooks for absent tools
+    # (gdb, apport, systemd, valgrind).
+    rm -f /usr/bin/debconf /usr/bin/debconf-apt-progress /usr/bin/debconf-communicate \
+          /usr/bin/debconf-copydb /usr/bin/debconf-escape /usr/bin/debconf-set-selections \
+          /usr/bin/debconf-show /usr/bin/deb-systemd-helper /usr/bin/deb-systemd-invoke \
+          /usr/bin/dpkg-maintscript-helper /usr/bin/dpkg-realpath \
+          /usr/bin/py3clean /usr/bin/py3compile /usr/bin/py3versions \
+          /usr/bin/pydoc3 /usr/bin/pydoc3.12 /usr/bin/pygettext3 /usr/bin/pygettext3.12 \
+          /usr/bin/man /usr/bin/unminimize \
+          /usr/bin/select-editor /usr/bin/sensible-browser /usr/bin/sensible-editor \
+          /usr/bin/sensible-pager /usr/bin/sensible-terminal \
+          /var/log/bootstrap.log; \
+    rm -rf /usr/share/debconf /usr/share/dpkg /usr/share/gdb /usr/share/apport \
+           /usr/lib/valgrind /usr/lib/systemd /var/cache/debconf \
+           /var/log/apt; \
     \
     # Misc caches
     rm -rf /var/cache/fontconfig/* /tmp/*
