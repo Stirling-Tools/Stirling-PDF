@@ -126,6 +126,13 @@ allprojects {
 
     configurations.configureEach {
         exclude group: "org.springframework.boot", module: "spring-boot-starter-tomcat"
+        // Spring Boot's Jetty starter pulls both the Jakarta and native Jetty WebSocket
+        // servers (plus client, annotation-scanning and JNDI transitives). No WebSocket
+        // endpoints are registered, so the whole stack is dead weight.
+        exclude group: "org.eclipse.jetty.ee11.websocket", module: "jetty-ee11-websocket-jakarta-server"
+        exclude group: "org.eclipse.jetty.ee11.websocket", module: "jetty-ee11-websocket-jetty-server"
+        exclude group: "jakarta.websocket", module: "jakarta.websocket-api"
+        exclude group: "jakarta.websocket", module: "jakarta.websocket-client-api"
     }
 }
 
