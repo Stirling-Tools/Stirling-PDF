@@ -433,6 +433,20 @@
 .signing-workspace__panel .signing-detail__tabpanel > .sign-controls {
   display: contents;
 }
+/* Scrolls on its own, so the header and tabs stay in view. Positioned so its
+   visually hidden text can't stretch the body. */
+.signing-workspace__panel .signing-detail__tabpanel--certificate:not([hidden]) {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.signing-detail__tabpanel--certificate > * {
+  flex-shrink: 0;
+}
 /* Shrinks to its heading and up to two rows. */
 .signing-workspace__panel .sign-controls__placed {
   flex-shrink: 1;

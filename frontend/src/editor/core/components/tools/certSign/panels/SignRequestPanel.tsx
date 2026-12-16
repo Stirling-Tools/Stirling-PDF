@@ -624,7 +624,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
         )}
         {canSign && needsCertificate && (
           <div
-            className="signing-detail__tabpanel"
+            className="signing-detail__tabpanel signing-detail__tabpanel--certificate"
             hidden={needsDrawn && tab !== "certificate"}
           >
             {certificate.fields}
