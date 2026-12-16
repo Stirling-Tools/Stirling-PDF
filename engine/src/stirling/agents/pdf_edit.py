@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Iterable
 from typing import Literal, Protocol, overload
 
@@ -129,13 +128,12 @@ class PdfEditSelectionAgent:
         return result.output
 
 
-PASSWORD_MASK = str(SecretStr("password"))
-# Ten asterisks can be a file's real password, so prompts hide passwords behind text that can't be.
-REDACTED_PASSWORD = "<hidden password>"
+# Pydantic's own mask, ten asterisks, could be a file's real password, so a copied one would go unnoticed.
+REDACTED_PASSWORD = "<user password>"
 
 
-class MaskedPasswordError(Exception):
-    """The model kept giving a placeholder for a password instead of the password itself."""
+class RedactedPasswordError(Exception):
+    """The model kept giving the placeholder for a password instead of the password itself."""
 
 
 def _step_for_prompt(step: ToolOperationStep) -> str:
@@ -147,16 +145,11 @@ def _step_for_prompt(step: ToolOperationStep) -> str:
     return to_json(shown, inf_nan_mode="null").decode()
 
 
-def _user_typed_mask(request: PdfEditRequest) -> bool:
-    user_messages = [message.content for message in request.conversation_history if message.role == "user"]
-    exact_mask = re.compile(rf"(?<!\*){re.escape(PASSWORD_MASK)}(?!\*)")
-    return any(exact_mask.search(text) for text in [*user_messages, request.user_message])
-
-
-def _placeholder_passwords(parameters: ParamToolModel, request: PdfEditRequest) -> list[str]:
-    placeholders = {REDACTED_PASSWORD} if _user_typed_mask(request) else {REDACTED_PASSWORD, PASSWORD_MASK}
+def _redacted_fields(parameters: ParamToolModel) -> list[str]:
     return [
-        name for name, value in parameters if isinstance(value, SecretStr) and value.get_secret_value() in placeholders
+        name
+        for name, value in parameters
+        if isinstance(value, SecretStr) and value.get_secret_value() == REDACTED_PASSWORD
     ]
 
 
@@ -192,7 +185,7 @@ class PdfEditParameterSelector:
         operation_index: int,
         generated_steps: list[ToolOperationStep],
     ) -> ParamToolModel:
-        """Raises MaskedPasswordError rather than lock a file with a password the user never gave."""
+        """Raises RedactedPasswordError rather than lock a file with a password the user never gave."""
         operation_id = operation_plan[operation_index]
         parameter_model = OPERATIONS[operation_id]
         prompt = self._build_parameter_prompt(request, operation_plan, operation_index, generated_steps)
@@ -205,15 +198,15 @@ class PdfEditParameterSelector:
             )
             parameters = parameter_result.output
             logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameters))
-            placeholders = _placeholder_passwords(parameters, request)
-            if not placeholders:
+            redacted = _redacted_fields(parameters)
+            if not redacted:
                 return parameters
-            logger.warning("[pdf-edit params %s] the model gave a placeholder for a password", operation_id.name)
+            logger.warning("[pdf-edit params %s] the model gave the placeholder for a password", operation_id.name)
             prompt += (
-                f"\nYour last answer gave a placeholder for {', '.join(placeholders)}, not a real password. "
+                f"\nYour last answer gave a placeholder for {', '.join(redacted)}, not a real password. "
                 "Use the password from the user's messages."
             )
-        raise MaskedPasswordError
+        raise RedactedPasswordError
 
     @staticmethod
     def _get_operation_instructions(operation_id: ToolEndpoint) -> str:
@@ -341,7 +334,7 @@ class PdfEditAgent:
                     operation_index,
                     steps,
                 )
-            except MaskedPasswordError:
+            except RedactedPasswordError:
                 return EditCannotDoResponse(
                     reason="The password for this PDF couldn't be read from your message, so nothing was changed. "
                     "Please send the request again with the password."

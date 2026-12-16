@@ -33,7 +33,6 @@ from stirling.contracts import (
     AgentRevisionRequest,
     AgentRevisionResponse,
     AgentSpec,
-    ConversationMessage,
     EditCannotDoResponse,
     EditPlanResponse,
     ExecutionContext,
@@ -273,10 +272,9 @@ def _answering_in_turn(*passwords: str) -> tuple[FunctionModel, list[str]]:
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("placeholder", [MASK, REDACTED_PASSWORD])
-async def test_a_placeholder_is_sent_back_for_the_real_password(runtime: AppRuntime, placeholder: str) -> None:
+async def test_a_copied_placeholder_is_sent_back_for_the_real_password(runtime: AppRuntime) -> None:
     selector = PdfEditParameterSelector(runtime)
-    model, prompts = _answering_in_turn(placeholder, OPENING)
+    model, prompts = _answering_in_turn(REDACTED_PASSWORD, OPENING)
     with selector.agent.override(model=model):
         selected = await selector.select(
             PdfEditRequest(user_message="relock it"), [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS
@@ -289,21 +287,16 @@ async def test_a_placeholder_is_sent_back_for_the_real_password(runtime: AppRunt
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(
-    "request_",
-    [
-        PdfEditRequest(user_message=f"unlock it, the password is {MASK}"),
-        PdfEditRequest(
-            user_message="yes, unlock it",
-            conversation_history=[ConversationMessage(role="user", content=f"the password is {MASK}")],
-        ),
-    ],
-)
-async def test_a_password_that_really_is_the_mask_is_accepted(runtime: AppRuntime, request_: PdfEditRequest) -> None:
+async def test_ten_asterisks_are_an_ordinary_password(runtime: AppRuntime) -> None:
     selector = PdfEditParameterSelector(runtime)
     model, prompts = _answering_in_turn(MASK)
     with selector.agent.override(model=model):
-        selected = await selector.select(request_, [ToolEndpoint.REMOVE_PASSWORD], 0, generated_steps=[])
+        selected = await selector.select(
+            PdfEditRequest(user_message=f"unlock it, the password is {MASK}"),
+            [ToolEndpoint.REMOVE_PASSWORD],
+            0,
+            generated_steps=[],
+        )
 
     assert isinstance(selected, RemovePasswordParams)
     assert selected.password == SecretStr(MASK)
@@ -311,8 +304,8 @@ async def test_a_password_that_really_is_the_mask_is_accepted(runtime: AppRuntim
 
 
 @pytest.mark.anyio
-async def test_replacing_a_password_that_is_the_mask_still_catches_a_copied_one(runtime: AppRuntime) -> None:
-    """The user's own asterisks must not excuse copying what hides an earlier step's password."""
+async def test_a_placeholder_copied_over_a_replaced_password_is_caught(runtime: AppRuntime) -> None:
+    """Even when the earlier password was ten asterisks itself, which is what the original bug left behind."""
     selector = PdfEditParameterSelector(runtime)
     prompts: list[str] = []
 
@@ -337,48 +330,17 @@ async def test_replacing_a_password_that_is_the_mask_still_catches_a_copied_one(
     assert selected.password == SecretStr(OPENING)
 
 
-@pytest.mark.anyio
-async def test_eleven_asterisks_from_the_user_are_not_ten(runtime: AppRuntime) -> None:
-    selector = PdfEditParameterSelector(runtime)
-    model, _ = _answering_in_turn(MASK, f"{MASK}*")
-    with selector.agent.override(model=model):
-        selected = await selector.select(
-            PdfEditRequest(user_message=f"unlock it, the password is {MASK}*"),
-            [ToolEndpoint.REMOVE_PASSWORD],
-            0,
-            generated_steps=[],
-        )
-
-    assert isinstance(selected, RemovePasswordParams)
-    assert selected.password == SecretStr(f"{MASK}*")
-
-
-@pytest.mark.anyio
-async def test_a_mask_in_the_assistants_own_reply_is_not_the_users_password(runtime: AppRuntime) -> None:
-    selector = PdfEditParameterSelector(runtime)
-    model, _ = _answering_in_turn(MASK, OPENING)
-    request = PdfEditRequest(
-        user_message="relock it",
-        conversation_history=[ConversationMessage(role="assistant", content=f"Locked with {MASK}")],
-    )
-    with selector.agent.override(model=model):
-        selected = await selector.select(request, [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS)
-
-    assert isinstance(selected, AddPasswordParams)
-    assert selected.password == SecretStr(OPENING)
-
-
 class RelockPlanner(PdfEditAgent):
     async def _select_plan(self, *args: object, **kwargs: object) -> PdfEditPlanSelection:
         return PdfEditPlanSelection(rationale="r", summary="s", operations=[ToolEndpoint.ADD_PASSWORD])
 
 
 @pytest.mark.anyio
-async def test_a_mask_copied_twice_gives_no_plan(runtime: AppRuntime) -> None:
+async def test_a_placeholder_copied_twice_gives_no_plan(runtime: AppRuntime) -> None:
     agent = RelockPlanner(runtime)
     selector = PdfEditParameterSelector(runtime)
     agent.parameter_selector = selector
-    model, _ = _answering_in_turn(MASK, MASK)
+    model, _ = _answering_in_turn(REDACTED_PASSWORD, REDACTED_PASSWORD)
     with selector.agent.override(model=model):
         response = await agent.handle(
             PdfEditRequest(user_message="relock it", enabled_endpoints=[ToolEndpoint.ADD_PASSWORD])
