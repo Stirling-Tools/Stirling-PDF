@@ -217,10 +217,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         ! -name '*Regular*' -delete 2>/dev/null || true; \
     find /usr/share/fonts/opentype -type f \
         ! -name '*Regular*' -delete 2>/dev/null || true; \
-    # DejaVu: keep Regular and Bold only
+    # DejaVu (fonts-dejavu-core/-mono): keep only Regular/Bold of Sans, Serif,
+    # and Mono; the mono Oblique/BoldOblique pair drops with everything else.
     find /usr/share/fonts/truetype -name '*DejaVu*' \
-        ! -name '*-Regular*' ! -name '*-Bold*' ! -name '*Bold.ttf' \
-        ! -name 'DejaVuSans.ttf' ! -name 'DejaVuSerif.ttf' ! -name 'DejaVuSansMono.ttf' \
+        ! -name 'DejaVuSans.ttf' ! -name 'DejaVuSans-Bold.ttf' \
+        ! -name 'DejaVuSerif.ttf' ! -name 'DejaVuSerif-Bold.ttf' \
+        ! -name 'DejaVuSansMono.ttf' ! -name 'DejaVuSansMono-Bold.ttf' \
         -type f -delete 2>/dev/null || true; \
     # Remove empty font directories after cleanup
     find /usr/share/fonts -type d -empty -delete 2>/dev/null || true; \
