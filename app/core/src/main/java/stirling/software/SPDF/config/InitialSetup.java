@@ -92,7 +92,9 @@ public class InitialSetup {
             appVersion = props.getProperty("version");
         } catch (Exception e) {
         }
-        GeneralUtils.saveKeyToSettings("AutomaticallyGenerated.appVersion", appVersion);
+        if (!appVersion.equals(existingVersion)) {
+            GeneralUtils.saveKeyToSettings("AutomaticallyGenerated.appVersion", appVersion);
+        }
         applicationProperties.getAutomaticallyGenerated().setAppVersion(appVersion);
         applicationProperties.getAutomaticallyGenerated().setIsNewServer(isNewServer);
     }

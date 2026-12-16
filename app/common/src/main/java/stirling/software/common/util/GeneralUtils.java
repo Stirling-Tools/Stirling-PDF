@@ -1165,12 +1165,12 @@ public class GeneralUtils {
         ClassPathResource res =
                 new ClassPathResource("static/" + PYTHON_SCRIPTS_DIR + "/" + scriptName);
         byte[] bundled = bundledScript(scriptName, res);
-        if (holdsBundledScript(target, bundled)) {
+        if (holdsBundledContents(target, bundled)) {
             return target;
         }
 
         synchronized (BUNDLED_SCRIPTS) {
-            if (holdsBundledScript(target, bundled)) {
+            if (holdsBundledContents(target, bundled)) {
                 return target;
             }
             Files.createDirectories(scriptsDir);
@@ -1196,7 +1196,7 @@ public class GeneralUtils {
         return BUNDLED_SCRIPTS.get(scriptName);
     }
 
-    private boolean holdsBundledScript(Path target, byte[] bundled) {
+    private boolean holdsBundledContents(Path target, byte[] bundled) {
         try {
             return Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)
                     && Files.size(target) == bundled.length
@@ -1214,10 +1214,17 @@ public class GeneralUtils {
      * @throws IOException if an I/O error occurs during the copy operation
      */
     private void copyResourceToFile(ClassPathResource resource, Path target) throws IOException {
+        byte[] bundled;
+        try (InputStream in = resource.getInputStream()) {
+            bundled = in.readAllBytes();
+        }
+        if (holdsBundledContents(target, bundled)) {
+            return;
+        }
         Path dir = target.getParent();
         Path tmp = Files.createTempFile(dir, target.getFileName().toString(), ".tmp");
-        try (InputStream in = resource.getInputStream()) {
-            Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            Files.write(tmp, bundled);
             try {
                 Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {

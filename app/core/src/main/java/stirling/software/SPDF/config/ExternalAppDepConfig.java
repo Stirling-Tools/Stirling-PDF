@@ -70,6 +70,13 @@ public class ExternalAppDepConfig {
     }
 
     @PostConstruct
+    void startDependencyCheck() {
+        // A slow or broken PATH can hold probes until the timeout; run them alongside the rest
+        // of startup and let the frontend gate on app-config's dependenciesReady flag.
+        Thread.ofVirtual().name("dependency-probes").start(this::runDependencyCheck);
+    }
+
+    /** Synchronous probe entry point; the Spring lifecycle calls it off-thread. */
     public void checkDependencies() {
         try {
             // core checks in parallel
@@ -93,6 +100,14 @@ public class ExternalAppDepConfig {
         } finally {
             endpointConfiguration.logDisabledEndpointsSummary();
             pool.shutdown();
+        }
+    }
+
+    private void runDependencyCheck() {
+        try {
+            checkDependencies();
+        } catch (RuntimeException e) {
+            log.error("Dependency check failed; required tool features may stay enabled", e);
         }
     }
 

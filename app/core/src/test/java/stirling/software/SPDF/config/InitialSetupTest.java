@@ -178,7 +178,33 @@ class InitialSetupTest {
                 initialSetup.initSetAppVersion();
 
                 assertThat(autoGen.getIsNewServer()).isFalse();
+                util.verify(
+                        () ->
+                                GeneralUtils.saveKeyToSettings(
+                                        eq("AutomaticallyGenerated.appVersion"), any()),
+                        times(1));
             }
+        }
+
+        @Test
+        @DisplayName("unchanged app version avoids rewriting settings")
+        void unchangedVersionSkipsWrite() throws Exception {
+            String current = readClasspathVersion();
+            autoGen.setAppVersion(current);
+            try (MockedStatic<GeneralUtils> util = mockStatic(GeneralUtils.class)) {
+                initialSetup.initSetAppVersion();
+
+                assertThat(autoGen.getAppVersion()).isEqualTo(current);
+                util.verify(() -> GeneralUtils.saveKeyToSettings(any(), any()), never());
+            }
+        }
+
+        private String readClasspathVersion() throws Exception {
+            java.util.Properties props = new java.util.Properties();
+            try (var in = getClass().getClassLoader().getResourceAsStream("version.properties")) {
+                props.load(in);
+            }
+            return props.getProperty("version");
         }
     }
 }
