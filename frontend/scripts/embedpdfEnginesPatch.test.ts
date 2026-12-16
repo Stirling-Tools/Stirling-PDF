@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 // oxlint-disable-next-line no-restricted-imports -- scripts have no alias for this local patch
-import { patchEmbedpdfEngines } from "./embedpdfEnginesPatch.mts";
+import {
+  patchEmbeddedWorker,
+  patchEmbedpdfEngines,
+  patchEmbedpdfEnginesForBuild,
+} from "./embedpdfEnginesPatch.mts";
 
 const enginesDist = new URL(
   "../node_modules/@embedpdf/engines/dist/",
@@ -66,5 +70,41 @@ describe("embedpdfEnginesPatch raster transfer", () => {
 
   it("leaves an unrelated engines file alone", () => {
     expect(patch("index.js")).toBeNull();
+  });
+
+  it("minifies both inline worker bodies for the build", () => {
+    const file = fileURLToPath(
+      new URL("lib/pdfium/web/worker-engine.js", enginesDist),
+    );
+    const original = readFileSync(file, "utf8");
+    const patched = patchEmbeddedWorker(original, file);
+    expect(patched).not.toBeNull();
+    expect(patched!.length).toBeLessThan(original.length - 300_000);
+    expect(patched).not.toContain("/** @inheritDoc");
+
+    const blobLiteral = patched!.match(/new Blob\(\[("(?:\\.|[^"\\])*")\]/);
+    expect(blobLiteral).not.toBeNull();
+    const workerBody = JSON.parse(blobLiteral![1]) as string;
+    expect(workerBody).toContain("Uint8ClampedArray");
+    // The Blob is a module worker, so import.meta is valid there but not in Function.
+    expect(
+      () => new Function(workerBody.replace(/import\.meta\.url/g, '""')),
+    ).not.toThrow();
+  });
+
+  it("keeps the source edits when minifying for the build", () => {
+    const file = fileURLToPath(
+      new URL("lib/pdfium/web/worker-engine.js", enginesDist),
+    );
+    const original = readFileSync(file, "utf8");
+    const workerOnly = patchEmbeddedWorker(original, file)!;
+    const combined = patchEmbedpdfEnginesForBuild(original, file)!;
+    expect(combined.length).toBeGreaterThan(workerOnly.length);
+  });
+
+  it("leaves non-worker engines files to the raster patch", () => {
+    const file = fileURLToPath(new URL("index.js", enginesDist));
+    const original = readFileSync(file, "utf8");
+    expect(patchEmbeddedWorker(original, file)).toBeNull();
   });
 });

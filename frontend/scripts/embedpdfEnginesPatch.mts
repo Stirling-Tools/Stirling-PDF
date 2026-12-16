@@ -1,19 +1,21 @@
-// In-memory patch combining font fallback and zero-copy raster transfer for @embedpdf/engines.
+// In-memory patch combining font fallback, zero-copy raster transfer and inline
+// worker minification for @embedpdf/engines.
 //
 // Upgrade steps when bumping @embedpdf/engines:
 // 1. Follow frontend/scripts/embedpdfFontFallbackPatch.mts for the font fallback patch.
-// 2. Re-check every `from` anchor in RASTER_EDITS against the new dist files.
+// 2. Re-check every `from` anchor in RASTER_EDITS and the inline worker Blob anchors
+//    against the new dist files.
 // 3. Update EXPECTED_VERSION, bump PATCH_REVISION so Vite discards its prebundle cache,
 //    and update the hashed dist filenames in frontend/scripts/embedpdfEnginesPatch.test.ts.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { Plugin as EsbuildPlugin } from "esbuild";
+import { transformSync, type Plugin as EsbuildPlugin } from "esbuild";
 import type { Plugin } from "vite";
 // oxlint-disable-next-line no-restricted-imports -- scripts have no alias for this local patch
 import { patchEmbedpdfFontFallback } from "./embedpdfFontFallbackPatch.mts";
 
 const EXPECTED_VERSION = "2.15.1";
-const PATCH_REVISION = "5";
+const PATCH_REVISION = "6";
 const ENGINES_DIST =
   /[\\/]node_modules[\\/]@embedpdf[\\/]engines[\\/]dist[\\/]/;
 
@@ -227,6 +229,94 @@ export function patchEmbedpdfRasterTransfer(
   return patched ? out : null;
 }
 
+const PDFIUM_WORKER_BLOB = /new Blob\(\[('(?:\\.|[^'\\])*')\]/;
+const ENCODER_WORKER_BLOB = /new Blob\(\[(`[^`]*`)\]/;
+
+const SIMPLE_ESCAPES: Record<string, string> = {
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  b: "\b",
+  f: "\f",
+  v: "\v",
+  "0": "\0",
+  "'": "'",
+  '"': '"',
+  "\\": "\\",
+};
+
+function decodeSingleQuoted(literal: string): string {
+  return literal
+    .slice(1, -1)
+    .replace(
+      /\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(\r?\n)|([\s\S]))/g,
+      (_all, codePoint, unicode, hex, continuation, char) => {
+        if (codePoint) return String.fromCodePoint(parseInt(codePoint, 16));
+        if (unicode) return String.fromCharCode(parseInt(unicode, 16));
+        if (hex) return String.fromCharCode(parseInt(hex, 16));
+        if (continuation) return "";
+        return SIMPLE_ESCAPES[char] ?? char;
+      },
+    );
+}
+
+const MINIFY_WORKER_OPTIONS = {
+  loader: "js" as const,
+  minify: true,
+  target: "esnext",
+  legalComments: "none" as const,
+};
+
+/**
+ * Minifies the two worker bodies worker-engine.js embeds as Blob string
+ * literals. The bundler leaves string contents untouched, so the PDFium
+ * worker ships unminified (comments, whitespace and full identifier names)
+ * inside the main chunk; the encoder body gets the same pass for consistency.
+ */
+export function patchEmbeddedWorker(code: string, file: string): string | null {
+  if (!ENGINES_DIST.test(file) || path.basename(file) !== "worker-engine.js") {
+    return null;
+  }
+
+  const pdfiumMatch = PDFIUM_WORKER_BLOB.exec(code);
+  const encoderMatch = ENCODER_WORKER_BLOB.exec(code);
+  if (!pdfiumMatch || !encoderMatch) {
+    fail(
+      file,
+      "expected inline PDFium and encoder worker Blob literals, found " +
+        `${pdfiumMatch ? 1 : 0}/${encoderMatch ? 1 : 0}`,
+    );
+  }
+
+  const pdfiumBody = decodeSingleQuoted(pdfiumMatch[1]);
+  const pdfiumMinified = transformSync(pdfiumBody, MINIFY_WORKER_OPTIONS).code;
+  let out =
+    code.slice(0, pdfiumMatch.index) +
+    `new Blob([${JSON.stringify(pdfiumMinified)}]` +
+    code.slice(pdfiumMatch.index + pdfiumMatch[0].length);
+
+  const encoderMatchAfter = ENCODER_WORKER_BLOB.exec(out);
+  if (!encoderMatchAfter) fail(file, "encoder worker Blob vanished");
+  const encoderBody = encoderMatchAfter[1].slice(1, -1);
+  if (
+    encoderBody.includes("${") ||
+    encoderBody.includes("\\") ||
+    encoderBody.includes("`")
+  ) {
+    fail(file, "encoder worker body has template syntax or escapes");
+  }
+  const encoderMinified = transformSync(
+    encoderBody,
+    MINIFY_WORKER_OPTIONS,
+  ).code;
+  out =
+    out.slice(0, encoderMatchAfter.index) +
+    `new Blob([${JSON.stringify(encoderMinified)}]` +
+    out.slice(encoderMatchAfter.index + encoderMatchAfter[0].length);
+
+  return out;
+}
+
 export function patchEmbedpdfEngines(
   code: string,
   file: string,
@@ -234,6 +324,15 @@ export function patchEmbedpdfEngines(
   const fontPatched = patchEmbedpdfFontFallback(code, file);
   const rasterPatched = patchEmbedpdfRasterTransfer(fontPatched ?? code, file);
   return rasterPatched ?? fontPatched;
+}
+
+/** Build-time patch set: source edits first, then inline worker minification. */
+export function patchEmbedpdfEnginesForBuild(
+  code: string,
+  file: string,
+): string | null {
+  const patched = patchEmbedpdfEngines(code, file);
+  return patchEmbeddedWorker(patched ?? code, file) ?? patched;
 }
 
 export function embedpdfEnginesPlugin(): Plugin {
@@ -244,7 +343,7 @@ export function embedpdfEnginesPlugin(): Plugin {
       build.onLoad(
         { filter: /[\\/]@embedpdf[\\/]engines[\\/]dist[\\/].*\.c?js$/ },
         (args) => {
-          const patched = patchEmbedpdfEngines(
+          const patched = patchEmbedpdfEnginesForBuild(
             readFileSync(args.path, "utf8"),
             args.path,
           );
@@ -262,7 +361,7 @@ export function embedpdfEnginesPlugin(): Plugin {
       optimizeDeps: { esbuildOptions: { plugins: [prebundle] } },
     }),
     transform(code, id) {
-      const patched = patchEmbedpdfEngines(code, id.split("?")[0]);
+      const patched = patchEmbedpdfEnginesForBuild(code, id.split("?")[0]);
       return patched === null ? null : { code: patched, map: null };
     },
   };
