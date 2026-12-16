@@ -34,6 +34,7 @@ import {
   type RequestRecipient,
   type SignatureLevel,
 } from "@editor/utils/signingRequirements";
+import { PlaceholderAction } from "@editor/components/shared/signing/PlaceholderAction";
 import "@editor/components/shared/signing/request/requestSignatures.css";
 
 export interface RequestSubmission {
@@ -425,6 +426,19 @@ export function RequestSignaturesPanel({
                         }),
                       )}
                     />
+                    {recipient.role === "copy" && (
+                      <PlaceholderAction
+                        label={t(
+                          "signWorkspace.placeholder.copy",
+                          "What they receive",
+                        )}
+                        icon="eye"
+                        description={t(
+                          "signWorkspace.placeholder.copyBody",
+                          "Copy recipients get the finished, signed PDF and its completion certificate by email. They aren't asked to do anything.",
+                        )}
+                      />
+                    )}
                     {recipient.role === "signer" && (
                       <Select
                         inputSize="sm"
@@ -593,6 +607,18 @@ export function RequestSignaturesPanel({
                             n: field.pageIndex + 1,
                           })}
                         </span>
+                        <PlaceholderAction
+                          iconOnly
+                          label={t(
+                            "signWorkspace.placeholder.fieldSettings",
+                            "Field settings",
+                          )}
+                          icon="settings"
+                          description={t(
+                            "signWorkspace.placeholder.fieldSettingsBody",
+                            "Required or optional, its size, and for signature boxes the signature level this box needs.",
+                          )}
+                        />
                         <ActionIcon
                           variant="tertiary"
                           size="sm"

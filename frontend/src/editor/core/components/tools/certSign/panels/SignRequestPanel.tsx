@@ -21,6 +21,7 @@ import type { SigningRequestData } from "@editor/hooks/signing/useSigningSession
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useAuth } from "@editor/auth/UseSession";
+import { PlaceholderAction } from "@editor/components/shared/signing/PlaceholderAction";
 import {
   isBoxFilled,
   loadSigningRequirements,
@@ -420,6 +421,34 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             )}
           </p>
         )}
+        {canSign && (
+          <div className="signing-detail__placeholders">
+            <PlaceholderAction
+              label={t("signWorkspace.placeholder.order", "Signing order")}
+              icon="users"
+              description={t(
+                "signWorkspace.placeholder.orderBody",
+                "Shows who signs before and after you. When the request is in order, signing opens only once it's your turn.",
+              )}
+            />
+            {requirements.autoFields.length > 0 && (
+              <PlaceholderAction
+                label={t(
+                  "signWorkspace.placeholder.fields",
+                  "Fill in your fields ({{count}})",
+                  {
+                    count: requirements.autoFields.length,
+                  },
+                )}
+                icon="type"
+                description={t(
+                  "signWorkspace.placeholder.fieldsBody",
+                  "Date signed and name fill themselves in when you sign. Text fields ask you to type an answer.",
+                )}
+              />
+            )}
+          </div>
+        )}
         {!signRequest.finalized && !canSign && (
           <p className="signing-detail__hint">
             {t(
@@ -599,6 +628,18 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             hidden={needsDrawn && tab !== "certificate"}
           >
             {certificate.fields}
+            <PlaceholderAction
+              label={t(
+                "signWorkspace.placeholder.remember",
+                "Remember this certificate",
+              )}
+              icon="key"
+              variant="secondary"
+              description={t(
+                "signWorkspace.placeholder.rememberBody",
+                "On desktop, keeps this certificate's password in the system keyring, only if you choose to, with a Forget option. Nothing is stored on the server or in the browser.",
+              )}
+            />
           </div>
         )}
       </div>
@@ -643,6 +684,14 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
               >
                 {t("sign.request.later", "Sign later")}
               </Button>
+              <PlaceholderAction
+                label={t("signWorkspace.placeholder.reassign", "Reassign")}
+                icon="user-plus"
+                description={t(
+                  "signWorkspace.placeholder.reassignBody",
+                  "Hands this request to someone else to sign in your place. The requester is told.",
+                )}
+              />
               <Button
                 variant="tertiary"
                 size="sm"

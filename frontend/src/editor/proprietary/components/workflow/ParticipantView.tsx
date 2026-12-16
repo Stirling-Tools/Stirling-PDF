@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PlaceholderAction } from "@editor/components/shared/signing/PlaceholderAction";
 import { Loader, Stack, Text } from "@mantine/core";
 import { Banner } from "@editor/ui/Banner";
 import { Button } from "@editor/ui/Button";
@@ -292,6 +293,35 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
                 "Your access to this document has expired.",
               )}
             />
+          )}
+
+          {canSign && (
+            <div className="signing-detail__placeholders">
+              <PlaceholderAction
+                label={t(
+                  "signWorkspace.placeholder.verify",
+                  "Verify your identity",
+                )}
+                icon="lock"
+                variant="secondary"
+                description={t(
+                  "signWorkspace.placeholder.verifyBody",
+                  "Before the document opens, the invitee enters a code sent to their email. Required when the requester turns on Confirm who they are.",
+                )}
+              />
+              <PlaceholderAction
+                label={t(
+                  "signWorkspace.placeholder.consent",
+                  "Consent to sign electronically",
+                )}
+                icon="badge-check"
+                variant="secondary"
+                description={t(
+                  "signWorkspace.placeholder.consentBody",
+                  "The invitee agrees to sign electronically before they can sign. The agreement is recorded in the audit trail.",
+                )}
+              />
+            </div>
           )}
 
           {canSign && (

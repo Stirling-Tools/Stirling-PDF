@@ -285,3 +285,9 @@
   font-size: 12px;
   color: var(--c-text-muted);
 }
+
+.signing-detail__placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
