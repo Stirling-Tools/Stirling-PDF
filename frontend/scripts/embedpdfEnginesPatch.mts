@@ -1,4 +1,5 @@
-// In-memory patch combining font fallback and zero-copy raster transfer for @embedpdf/engines.
+// In-memory patching for @embedpdf/engines: font fallback, zero-copy raster
+// transfer, and one reused encoder canvas per worker.
 //
 // Upgrade steps when bumping @embedpdf/engines:
 // 1. Follow frontend/scripts/embedpdfFontFallbackPatch.mts for the font fallback patch.
@@ -13,7 +14,7 @@ import type { Plugin } from "vite";
 import { patchEmbedpdfFontFallback } from "./embedpdfFontFallbackPatch.mts";
 
 const EXPECTED_VERSION = "2.15.1";
-const PATCH_REVISION = "5";
+const PATCH_REVISION = "6";
 const ENGINES_DIST =
   /[\\/]node_modules[\\/]@embedpdf[\\/]engines[\\/]dist[\\/]/;
 
@@ -141,6 +142,42 @@ const RASTER_EDITS: PatchSite[] = [
       if (!returned) throw error;
       return browserImageDataToBlobConverter(() => returned, imageType, quality);
     }`,
+      },
+    ],
+  },
+  {
+    // One OffscreenCanvas per encoder worker, reused across tiles. The worker's
+    // message handler is async, so without serializing, concurrent encodes would
+    // overwrite the shared canvas and each hold its own full-size backing store.
+    name: "encoder worker canvas pool",
+    edits: [
+      {
+        from: `async function encodeImage(imageData, imageType, quality) {`,
+        to: `let __stirlingEncodeCanvas = null;
+let __stirlingEncodeTail = Promise.resolve();
+function __stirlingEncodeSerial(imageData, imageType, quality) {
+  const run = () => encodeImage(imageData, imageType, quality);
+  const pending = __stirlingEncodeTail.then(run, run);
+  __stirlingEncodeTail = pending.catch(() => {});
+  return pending;
+}
+async function encodeImage(imageData, imageType, quality) {`,
+      },
+      {
+        from: `  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext("2d");`,
+        to: `  if (__stirlingEncodeCanvas === null) {
+    __stirlingEncodeCanvas = new OffscreenCanvas(width, height);
+  } else if (__stirlingEncodeCanvas.width !== width || __stirlingEncodeCanvas.height !== height) {
+    __stirlingEncodeCanvas.width = width;
+    __stirlingEncodeCanvas.height = height;
+  }
+  const canvas = __stirlingEncodeCanvas;
+  const ctx = canvas.getContext("2d");`,
+      },
+      {
+        from: `    const blob = await encodeImage(imageData, imageType, quality);`,
+        to: `    const blob = await __stirlingEncodeSerial(imageData, imageType, quality);`,
       },
     ],
   },
