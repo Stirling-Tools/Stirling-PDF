@@ -14,7 +14,7 @@ import {
 } from "@editor/hooks/tools/repair/useRepairParameters";
 import { REPAIR_ENDPOINT } from "@editor/constants/toolEndpoints";
 
-// Repair takes only a file; there are no request parameters to map.
+// The tool sends only the file; the endpoint's password is for the unlock prompt's repair of damaged protected files.
 const { toApiParams, fromApiParams } = fileOnlyMapping();
 
 export const buildRepairFormData = (

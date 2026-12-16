@@ -93,10 +93,13 @@ import {
   setPendingUnlocks,
 } from "@editor/services/pendingUnlocks";
 import { handlePasswordError } from "@editor/utils/toolErrorHandler";
+import { serverErrorReason } from "@editor/services/errorUtils";
 import { SignedPdfEditsBlockedError } from "@editor/services/pdfSessionUnlock";
 import apiClient from "@editor/services/apiClient";
 import { buildRemovePasswordFormData } from "@editor/hooks/tools/removePassword/buildRemovePasswordFormData";
 import { combineAbortSignals } from "@editor/utils/combineAbortSignals";
+import { isDamagedPdfError } from "@editor/utils/pdfDamage";
+import { REPAIR_ENDPOINT } from "@editor/constants/toolEndpoints";
 
 /** How long the opening check may run before its prompt shows. */
 const OPENING_CHECK_PROMPT_DELAY_MS = 2000;
@@ -155,6 +158,15 @@ function FileContextInner({
   // The file whose prompt has shown, because its check ran long or failed. It
   // stays up through retries until another file becomes active.
   const [promptShownFor, setPromptShownFor] = useState<FileId | null>(null);
+  // Protected files PDFium cannot parse with any password; only Repair with the password opens them.
+  // Each maps to the File inspected: a disk reload can put new bytes under the same id.
+  const [damagedProtected, setDamagedProtected] = useState<
+    ReadonlyMap<FileId, File>
+  >(() => new Map());
+  const isDamagedProtected = (fileId: FileId) => {
+    const file = filesRef.current.get(fileId);
+    return !!file && damagedProtected.get(fileId) === file;
+  };
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [openingPasswordToRemove, setOpeningPasswordToRemove] = useState<
     string | null
@@ -802,6 +814,7 @@ function FileContextInner({
   ): stub is StirlingFileStub =>
     !getPdfAccess(fileId) &&
     !ownerRequests.current.has(fileId) &&
+    !isDamagedProtected(fileId) &&
     !!stub &&
     stub.processedFile?.requiresOpeningPassword !== true;
 
@@ -812,6 +825,7 @@ function FileContextInner({
       if (!needsOpeningCheck(fileId, stub)) return;
       protectionOperation.current = controller;
       setOpeningInspection({ fileId });
+      const inspected = filesRef.current.get(fileId);
       // Only the file being opened is parsed; library admission never allocates a PDF heap.
       void runSessionUnlock(fileId, "", controller.signal)
         .then(() => {
@@ -838,6 +852,12 @@ function FileContextInner({
               void fileStorage
                 .updateFileMetadata(fileId, { requiresOpeningPassword: true })
                 .catch(() => {});
+            setOpeningInspection(null);
+          } else if (isDamagedPdfError(error)) {
+            if (inspected)
+              setDamagedProtected((marks) =>
+                new Map(marks).set(fileId, inspected),
+              );
             setOpeningInspection(null);
           } else {
             setPromptShownFor(fileId);
@@ -868,7 +888,13 @@ function FileContextInner({
   }, [activeEncryptedFileId, inspectionAttempt]);
 
   const admitProtectionCopy = useCallback(
-    async (fileId: FileId, file: File, copy: File, copyAccess: PdfAccess) => {
+    async (
+      fileId: FileId,
+      file: File,
+      copy: File,
+      copyAccess: PdfAccess,
+      toolId: "removePassword" | "repair" = "removePassword",
+    ) => {
       const pending = pendingAdmissions.current.get(fileId);
       const sourceStub = pending?.stub ?? stateRef.current.files.byId[fileId];
       if (!sourceStub || filesRef.current.get(fileId) !== file) {
@@ -889,7 +915,7 @@ function FileContextInner({
       if (filesRef.current.get(fileId) !== file) return;
       const stub = createChildStub(
         sourceStub,
-        { toolId: "removePassword", timestamp: Date.now() },
+        { toolId, timestamp: Date.now() },
         copy,
         metadata?.thumbnailUrl,
         metadata,
@@ -1057,6 +1083,87 @@ function FileContextInner({
     isUnlocking,
     unlockPassword,
     openingPasswordToRemove,
+    admitProtectionCopy,
+    t,
+  ]);
+
+  // Repair keeps the encryption, so the repaired copy opens with the password entered here.
+  const handleRepairProtected = useCallback(async () => {
+    if (!activeEncryptedFileId || isUnlocking) return;
+    const fileId = activeEncryptedFileId;
+    const file = filesRef.current.get(fileId);
+    if (!file) return;
+    setIsUnlocking(true);
+    setUnlockError(null);
+    const { signal, dispose } = combineAbortSignals([
+      pdfAccessLifetime(file),
+      ...(protectionOperation.current
+        ? [protectionOperation.current.signal]
+        : []),
+    ]);
+    try {
+      // Sent even when empty: it is what keeps a permissions-only file's protection.
+      const form = new FormData();
+      form.append("fileInput", file);
+      form.append("password", unlockPassword);
+      const response = await apiClient.post<Blob>(REPAIR_ENDPOINT, form, {
+        responseType: "blob",
+        suppressErrorToast: true,
+        signal,
+      });
+      if (filesRef.current.get(fileId) !== file) return;
+      const copy = new File([response.data], file.name, {
+        type: "application/pdf",
+      });
+      const copyAccess = await inspectLocalPdfAccess(
+        copy,
+        unlockPassword,
+        signal,
+      );
+      await admitProtectionCopy(fileId, file, copy, copyAccess, "repair");
+      setDamagedProtected((marks) => {
+        const next = new Map(marks);
+        next.delete(fileId);
+        return next;
+      });
+      setActiveEncryptedFileId(null);
+      alert({
+        alertType: "success",
+        title: t("damagedPdf.repaired", "Repaired {{name}}", {
+          name: file.name,
+        }),
+        privateTitle: true,
+        expandable: false,
+        durationMs: 3000,
+      });
+    } catch (error) {
+      if (signal.aborted) return;
+      const incorrect = t(
+        "encryptedPdfUnlock.incorrectPassword",
+        "Incorrect password",
+      );
+      const failed = t("damagedPdf.repairFailed", "Couldn't repair {{name}}", {
+        name: file.name,
+      });
+      // handlePasswordError also reads any 500 as a wrong password; Repair's failures carry a reason.
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      const passwordRejected =
+        status !== 500 &&
+        (await handlePasswordError(error, incorrect, failed)) === incorrect;
+      setUnlockError(
+        passwordRejected
+          ? incorrect
+          : ((await serverErrorReason(error)) ?? failed),
+      );
+    } finally {
+      dispose();
+      setIsUnlocking(false);
+    }
+  }, [
+    activeEncryptedFileId,
+    isUnlocking,
+    unlockPassword,
     admitProtectionCopy,
     t,
   ]);
@@ -1425,6 +1532,8 @@ function FileContextInner({
     // Running, or about to start on this file's first render as the active one.
     (openingInspection?.fileId === activeEncryptedFileId ||
       needsOpeningCheck(activeEncryptedFileId, activeEncryptedStub));
+  const activeIsDamaged =
+    !!activeEncryptedFileId && isDamagedProtected(activeEncryptedFileId);
   const isUnlockModalOpen = Boolean(
     activeEncryptedFileId && activeEncryptedStub && !checkingWithoutPrompt,
   );
@@ -1471,15 +1580,20 @@ function FileContextInner({
         <EncryptedPdfUnlockModal
           sessionUnlock
           preservationReason={
-            openingPasswordToRemove !== null
+            activeIsDamaged
               ? t(
-                  "encryptedPdfUnlock.retainOwnerVerification",
-                  "Verify the permissions password to keep it unchanged while removing the opening password. This will not remove it.",
+                  "damagedPdf.protectedRepairPrompt",
+                  "This PDF is damaged. Repair it to open it, entering its password first if it has one.",
                 )
-              : activeEncryptedFileId
-                ? ownerRequests.current.get(activeEncryptedFileId)
-                    ?.preservationReason
-                : undefined
+              : openingPasswordToRemove !== null
+                ? t(
+                    "encryptedPdfUnlock.retainOwnerVerification",
+                    "Verify the permissions password to keep it unchanged while removing the opening password. This will not remove it.",
+                  )
+                : activeEncryptedFileId
+                  ? ownerRequests.current.get(activeEncryptedFileId)
+                      ?.preservationReason
+                  : undefined
           }
           ownerUnlock={
             openingPasswordToRemove !== null ||
@@ -1506,15 +1620,27 @@ function FileContextInner({
           errorMessage={unlockError}
           isProcessing={isUnlocking}
           remainingCount={encryptedQueue.length}
+          confirmLabel={
+            activeIsDamaged ? t("damagedPdf.repair", "Repair") : undefined
+          }
+          passwordOptional={activeIsDamaged}
           onPasswordChange={setUnlockPassword}
           onUnlock={() =>
-            void (openingPasswordToRemove !== null
-              ? handleRemoveOpeningPassword()
-              : handleUnlockSubmit())
+            void (activeIsDamaged
+              ? handleRepairProtected()
+              : openingPasswordToRemove !== null
+                ? handleRemoveOpeningPassword()
+                : handleUnlockSubmit())
           }
-          onRemovePassword={() => void handleRemoveOpeningPassword()}
+          onRemovePassword={
+            activeIsDamaged
+              ? undefined
+              : () => void handleRemoveOpeningPassword()
+          }
           onUnlockAll={
-            openingPasswordToRemove !== null ? undefined : handleUnlockAll
+            activeIsDamaged || openingPasswordToRemove !== null
+              ? undefined
+              : handleUnlockAll
           }
           onSkip={handleUnlockSkip}
         />

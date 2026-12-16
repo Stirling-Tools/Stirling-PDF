@@ -4812,6 +4812,7 @@ title = "How to Crop PDFs"
 [damagedPdf]
 description = "This PDF is damaged and can't be opened."
 label = "Damaged"
+protectedRepairPrompt = "This PDF is damaged. Repair it to open it, entering its password first if it has one."
 repair = "Repair"
 repaired = "Repaired {{name}}"
 repairFailed = "Couldn't repair {{name}}"

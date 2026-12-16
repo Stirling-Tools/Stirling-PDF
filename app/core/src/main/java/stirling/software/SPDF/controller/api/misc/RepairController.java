@@ -1,6 +1,8 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,10 +19,10 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
+import stirling.software.SPDF.model.api.security.PDFPasswordRequest;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.MiscApi;
 import stirling.software.common.enumeration.ResourceWeight;
-import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -60,10 +62,14 @@ public class RepairController {
             description =
                     "This endpoint repairs a given PDF file by running Ghostscript (primary), qpdf"
                             + " (fallback), or PDFBox (if no external tools available). The PDF is first saved"
-                            + " to a temporary location, repaired, read back, and then returned as a response.")
-    public ResponseEntity<Resource> repairPdf(@ModelAttribute PDFFile file)
+                            + " to a temporary location, repaired, read back, and then returned as a response."
+                            + " When a password is sent, empty for a file that only restricts"
+                            + " permissions, only qpdf is used and the output keeps the input's"
+                            + " encryption.")
+    public ResponseEntity<Resource> repairPdf(@ModelAttribute PDFPasswordRequest file)
             throws IOException, InterruptedException {
         MultipartFile inputFile = file.getFileInput();
+        String password = file.getPassword();
 
         TempFile tempOutputFile = new TempFile(tempFileManager, ".pdf");
         try (TempFile tempInputFile = new TempFile(tempFileManager, ".pdf")) {
@@ -73,8 +79,13 @@ public class RepairController {
 
             boolean repairSuccess = false;
 
+            if (password != null) {
+                repairProtected(tempInputFile, tempOutputFile, password);
+                repairSuccess = true;
+            }
+
             // Try Ghostscript first if available
-            if (isGhostscriptEnabled()) {
+            if (!repairSuccess && isGhostscriptEnabled()) {
                 try {
                     List<String> gsCommand = new ArrayList<>();
                     gsCommand.add("gs");
@@ -146,6 +157,63 @@ public class RepairController {
         } catch (RuntimeException e) {
             tempOutputFile.close();
             throw e;
+        }
+    }
+
+    /**
+     * Ghostscript and PDFBox both write unencrypted output, so a protected file goes to qpdf alone,
+     * which keeps the input's encryption. The password goes in a file because commands are logged.
+     */
+    private void repairProtected(TempFile input, TempFile output, String password)
+            throws IOException, InterruptedException {
+        if (!isQpdfEnabled()) {
+            throw ExceptionUtils.createPdfUnrepairableException();
+        }
+        try (TempFile passwordFile = new TempFile(tempFileManager, ".txt")) {
+            Files.writeString(passwordFile.getPath(), password, StandardCharsets.UTF_8);
+            List<String> qpdfCommand =
+                    List.of(
+                            "qpdf",
+                            "--password-file=" + passwordFile.getPath(),
+                            "--object-streams=disable",
+                            input.getPath().toString(),
+                            output.getPath().toString());
+            ProcessExecutorResult result;
+            try {
+                result =
+                        ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF)
+                                .runCommandWithOutputHandling(qpdfCommand);
+            } catch (IOException e) {
+                if (passwordRejected(input, passwordFile)) {
+                    throw ExceptionUtils.createPdfPasswordException(e);
+                }
+                log.warn("QPDF repair of a protected PDF failed: ", e);
+                throw ExceptionUtils.createPdfUnrepairableException();
+            }
+            if (result.getRc() != 0 && result.getRc() != 3) {
+                throw ExceptionUtils.createPdfUnrepairableException();
+            }
+        }
+    }
+
+    /**
+     * qpdf exits 2 for a wrong password and for an unreadable file alike. --requires-password
+     * separates them: it exits 0 only when the file is encrypted and the password does not open it.
+     */
+    private boolean passwordRejected(TempFile input, TempFile passwordFile)
+            throws InterruptedException {
+        try {
+            return ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF)
+                            .runCommandWithOutputHandling(
+                                    List.of(
+                                            "qpdf",
+                                            "--requires-password",
+                                            "--password-file=" + passwordFile.getPath(),
+                                            input.getPath().toString()))
+                            .getRc()
+                    == 0;
+        } catch (IOException e) {
+            return false;
         }
     }
 }

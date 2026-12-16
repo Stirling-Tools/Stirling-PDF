@@ -794,7 +794,6 @@ export interface MetadataRequest {
   trapped?: "True" | "False" | "Unknown";
 }
 export type MiscDecompressPdfRequest = Record<string, never>;
-export type MiscRepairRequest = Record<string, never>;
 export type MiscShowJavascriptRequest = Record<string, never>;
 export type MiscUnlockPdfFormsRequest = Record<string, never>;
 export interface OptimizePdfRequest {
@@ -882,6 +881,12 @@ export interface PDFExtractImagesRequest {
    * The output image format e.g., 'png', 'jpeg', or 'gif'
    */
   format?: "png" | "jpeg" | "gif";
+}
+export interface PDFPasswordRequest {
+  /**
+   * The password of the PDF file
+   */
+  password?: string;
 }
 export type PDFVerificationRequest = Record<string, never>;
 export interface PDFWithPageNums {
@@ -1814,7 +1819,7 @@ export interface ToolApiParams {
   "/api/v1/misc/ocr-pdf": ProcessPdfWithOcrRequest;
   "/api/v1/misc/remove-blanks": RemoveBlankPagesRequest;
   "/api/v1/misc/rename-attachment": RenameAttachmentRequest;
-  "/api/v1/misc/repair": MiscRepairRequest;
+  "/api/v1/misc/repair": PDFPasswordRequest;
   "/api/v1/misc/replace-invert-pdf": ReplaceAndInvertColorRequest;
   "/api/v1/misc/scanner-effect": ScannerEffectRequest;
   "/api/v1/misc/show-javascript": MiscShowJavascriptRequest;

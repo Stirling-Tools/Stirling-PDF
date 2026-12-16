@@ -22,6 +22,8 @@ interface EncryptedPdfUnlockModalProps {
   ownerUnlock?: boolean;
   actionLabel?: string;
   preservationReason?: string;
+  /** Lets the confirm action run with an empty password. */
+  passwordOptional?: boolean;
   testIdPrefix?: string;
   onPasswordChange: (value: string) => void;
   onUnlock: () => void;
@@ -44,6 +46,7 @@ const EncryptedPdfUnlockModal = ({
   ownerUnlock = false,
   actionLabel,
   preservationReason,
+  passwordOptional = false,
   testIdPrefix,
   onPasswordChange,
   onUnlock,
@@ -153,7 +156,11 @@ const EncryptedPdfUnlockModal = ({
           value={password}
           onChange={(event) => onPasswordChange(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !isProcessing && password.length > 0) {
+            if (
+              event.key === "Enter" &&
+              !isProcessing &&
+              (passwordOptional || password.length > 0)
+            ) {
               event.preventDefault();
               onUnlock();
             }
@@ -192,7 +199,7 @@ const EncryptedPdfUnlockModal = ({
           <Button
             onClick={onUnlock}
             loading={isProcessing}
-            disabled={!password}
+            disabled={!passwordOptional && !password}
             data-testid={testIdPrefix ? `${testIdPrefix}-submit` : undefined}
           >
             {confirmLabel ??

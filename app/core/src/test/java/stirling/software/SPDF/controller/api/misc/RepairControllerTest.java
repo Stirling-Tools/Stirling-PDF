@@ -31,8 +31,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
+import stirling.software.SPDF.model.api.security.PDFPasswordRequest;
 import stirling.software.common.model.ApplicationProperties;
-import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
@@ -93,8 +93,8 @@ class RepairControllerTest {
         return document;
     }
 
-    private static PDFFile pdfFileFrom(MockMultipartFile multipartFile) {
-        PDFFile pdfFile = new PDFFile();
+    private static PDFPasswordRequest pdfFileFrom(MockMultipartFile multipartFile) {
+        PDFPasswordRequest pdfFile = new PDFPasswordRequest();
         pdfFile.setFileInput(multipartFile);
         return pdfFile;
     }
