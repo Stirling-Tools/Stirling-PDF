@@ -65,6 +65,28 @@ fn is_loopback_host(url: &Url) -> bool {
     }
 }
 
+/// Hop-by-hop and framing headers the caller must not control: reqwest owns Host,
+/// Content-Length and TE on the request, and the response frame length owns them
+/// on the way back. Forwarding caller values verbatim allows request truncation,
+/// hangs, and virtual-host override against the loopback backend.
+fn is_framing_header(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "host"
+            | "content-length"
+            | "transfer-encoding"
+            | "connection"
+            | "keep-alive"
+            | "proxy-authenticate"
+            | "proxy-authorization"
+            | "proxy-connection"
+            | "te"
+            | "trailer"
+            | "trailers"
+            | "upgrade"
+    )
+}
+
 /// Proxy a single request to the bundled localhost backend, moving the body as
 /// raw bytes instead of the plugin-http number-array. See the module docs for
 /// the frame layout.
@@ -103,6 +125,9 @@ pub async fn proxy_local_pdf_request(request: Request<'_>) -> Result<Response, S
 
     let mut builder = http_client().request(method, url);
     for (name, value) in &meta.headers {
+        if is_framing_header(name) {
+            continue;
+        }
         // Build the header explicitly and skip any invalid pair, rather than
         // letting one malformed header fail the whole request opaquely at send().
         if let (Ok(header_name), Ok(header_value)) = (
@@ -122,6 +147,7 @@ pub async fn proxy_local_pdf_request(request: Request<'_>) -> Result<Response, S
     let headers: Vec<(String, String)> = response
         .headers()
         .iter()
+        .filter(|(name, _)| !is_framing_header(name.as_str()))
         .filter_map(|(name, value)| {
             value
                 .to_str()
@@ -144,4 +170,31 @@ pub async fn proxy_local_pdf_request(request: Request<'_>) -> Result<Response, S
     out.extend_from_slice(&body_bytes);
 
     Ok(Response::new(out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_framing_header;
+
+    #[test]
+    fn framing_headers_are_denied_case_insensitively() {
+        for name in [
+            "Host",
+            "content-length",
+            "TRANSFER-ENCODING",
+            "Connection",
+            "keep-alive",
+            "TE",
+            "Upgrade",
+        ] {
+            assert!(is_framing_header(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn application_headers_are_allowed() {
+        for name in ["content-type", "authorization", "x-api-key", "accept"] {
+            assert!(!is_framing_header(name), "{name}");
+        }
+    }
 }
