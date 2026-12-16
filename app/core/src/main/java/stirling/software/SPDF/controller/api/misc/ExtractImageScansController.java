@@ -3,7 +3,6 @@ package stirling.software.SPDF.controller.api.misc;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -36,6 +35,7 @@ import stirling.software.common.util.TempDirectory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.util.WorkFiles;
 import stirling.software.officeconvert.photosplit.PhotoSplitter;
 
 @MiscApi
@@ -124,8 +124,7 @@ public class ExtractImageScansController {
                 return response;
             }
             finalOutput = tempFileManager.createManagedTempFile(".png");
-            Files.copy(
-                    photos.getFirst(), finalOutput.getPath(), StandardCopyOption.REPLACE_EXISTING);
+            WorkFiles.copy(photos.getFirst(), finalOutput.getPath());
             ResponseEntity<Resource> response =
                     WebResponseUtils.fileToWebResponse(
                             finalOutput,
