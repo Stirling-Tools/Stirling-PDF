@@ -178,17 +178,21 @@ export function useViewerWorkbenchBarButtons(
     [toolRegistry],
   );
 
-  const { isToolOpen: isMeasuring, setMeasuringInReader } = useMeasurements();
+  const {
+    isToolOpen: isMeasuring,
+    measuresInPlace,
+    setMeasuringInPlace,
+  } = useMeasurements();
   const { disablePan } = viewer.panActions;
   const toggleMeasure = useCallback(() => {
     if (isMeasuring) {
-      if (readerMode) setMeasuringInReader(false);
+      if (measuresInPlace) setMeasuringInPlace(false);
       else handleBackToTools();
       return;
     }
     if (isPanning) disablePan();
-    if (readerMode) {
-      setMeasuringInReader(true);
+    if (measuresInPlace) {
+      setMeasuringInPlace(true);
     } else if (isTextEditActive) {
       leaveTextEditThen(() => handleToolSelectForced("measure"));
     } else {
@@ -196,8 +200,8 @@ export function useViewerWorkbenchBarButtons(
     }
   }, [
     isMeasuring,
-    readerMode,
-    setMeasuringInReader,
+    measuresInPlace,
+    setMeasuringInPlace,
     handleBackToTools,
     isPanning,
     disablePan,
@@ -537,10 +541,10 @@ export function useViewerWorkbenchBarButtons(
           />
         ),
       },
-      // Reading has no tool panel to hold the scale card, so it opens from
-      // beside the ruler. It doesn't fold, so a narrow bar keeps it next to the
+      // With no tool panel to hold the scale card, it opens from beside the
+      // ruler. It doesn't fold, so a narrow bar keeps it next to the
       // Tools menu.
-      ...(readerMode && isMeasuring
+      ...(measuresInPlace && isMeasuring
         ? [
             {
               id: "viewer-ruler-settings",
@@ -734,6 +738,7 @@ export function useViewerWorkbenchBarButtons(
     rulerSettingsLabel,
     exitMeasureLabel,
     isMeasuring,
+    measuresInPlace,
     toggleMeasure,
     readAloudLabel,
     readAloudSpeedLabel,

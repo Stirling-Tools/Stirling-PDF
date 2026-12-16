@@ -71,14 +71,19 @@ interface MeasurementContextValue {
   measurements: Measurement[];
   fileScales: FileMeasureScales;
   embeddedScales: PageMeasureScales | null;
-  /** True while measuring: the Measure tool is selected, or measuring is on in Reader. */
+  /** True while measuring: the Measure tool is selected, or measuring is on in place. */
   isToolOpen: boolean;
   /**
-   * Turns measuring on or off in Reader, which shows no tool panel and which
-   * selecting a tool would leave. Starts on single distances, since the choice
-   * of shape is in the panel. Leaving Reader turns it off.
+   * True in Reader and the signing view. They show no tool panel and selecting a
+   * tool leaves them, so there measuring is switched with `setMeasuringInPlace`
+   * rather than by selecting the tool.
    */
-  setMeasuringInReader: (on: boolean) => void;
+  measuresInPlace: boolean;
+  /**
+   * Starts on single distances, since the choice of shape is in the panel.
+   * Leaving the view turns it off.
+   */
+  setMeasuringInPlace: (on: boolean) => void;
   mode: MeasureMode;
   setMode: (mode: MeasureMode) => void;
   selectedId: string | null;
@@ -161,11 +166,12 @@ function readStoredScales(fileKey: string): FileMeasureScales | undefined {
 }
 
 export function MeasurementProvider({ children }: { children: ReactNode }) {
-  const { selectedTool } = useNavigationState();
+  const { selectedTool, workbench } = useNavigationState();
   const { readerMode } = useToolWorkflow();
-  const [isMeasuringInReader, setIsMeasuringInReader] = useState(false);
-  const isToolOpen = readerMode
-    ? isMeasuringInReader
+  const measuresInPlace = readerMode || workbench === "signing";
+  const [isMeasuringInPlace, setIsMeasuringInPlace] = useState(false);
+  const isToolOpen = measuresInPlace
+    ? isMeasuringInPlace
     : selectedTool === "measure";
 
   const [fileKey, setFileKey] = useState<string | null>(null);
@@ -333,16 +339,16 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
     setCalibrationSample(null);
   }, []);
 
-  const setMeasuringInReader = useCallback(
+  const setMeasuringInPlace = useCallback(
     (on: boolean) => {
       if (on) setMode("distance");
-      setIsMeasuringInReader(on);
+      setIsMeasuringInPlace(on);
     },
     [setMode],
   );
   useEffect(() => {
-    if (!readerMode) setIsMeasuringInReader(false);
-  }, [readerMode]);
+    if (!measuresInPlace) setIsMeasuringInPlace(false);
+  }, [measuresInPlace]);
 
   const updateSettings = useCallback(
     (patch: Partial<MeasurementDisplaySettings>) => {
@@ -495,7 +501,8 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
       fileScales,
       embeddedScales,
       isToolOpen,
-      setMeasuringInReader,
+      measuresInPlace,
+      setMeasuringInPlace,
       mode,
       setMode,
       selectedId,
@@ -534,7 +541,8 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
       fileScales,
       embeddedScales,
       isToolOpen,
-      setMeasuringInReader,
+      measuresInPlace,
+      setMeasuringInPlace,
       mode,
       setMode,
       selectedId,
