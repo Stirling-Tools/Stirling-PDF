@@ -134,6 +134,10 @@ pub async fn set_connection_mode(
         .store(STORE_FILE)
         .map_err(|e| format!("Failed to access store: {}", e))?;
 
+    let stored_cloud_url: Option<String> = store
+        .get(SERVER_CONFIG_KEY)
+        .and_then(|v| serde_json::from_value::<ServerConfig>(v.clone()).ok())
+        .map(|c| c.url);
     validate_managed_connection(
         store
             .get(REQUIRE_SIGN_IN_KEY)
@@ -146,6 +150,7 @@ pub async fn set_connection_mode(
             .unwrap_or(false),
         &mode,
         server_config.as_ref(),
+        stored_cloud_url.as_deref(),
     )?;
 
     // If the store is already locked, protect connection_mode, server_config, and the lock
@@ -157,6 +162,23 @@ pub async fn set_connection_mode(
         .unwrap_or(false);
 
     if already_locked {
+        // Only an identical re-assertion may pass (setup-completed write below);
+        // a divergent switch must fail loudly instead of silently diverging
+        // from what the TS side optimistically installs as current config.
+        let stored_mode: Option<ConnectionMode> = store
+            .get(CONNECTION_MODE_KEY)
+            .and_then(|v| serde_json::from_value(v.clone()).ok());
+        let stored_url: Option<String> = store
+            .get(SERVER_CONFIG_KEY)
+            .and_then(|v| serde_json::from_value::<ServerConfig>(v.clone()).ok())
+            .map(|c| c.url);
+        let requested_url = server_config.as_ref().map(|c| c.url.clone());
+        let same_mode = stored_mode.as_ref() == Some(&mode);
+        let same_server =
+            normalize_url(stored_url.as_deref()) == normalize_url(requested_url.as_deref());
+        if !same_mode || !same_server {
+            return Err("Connection mode is locked by your administrator".to_string());
+        }
         log::warn!("set_connection_mode called while lock_connection_mode=true — preserving connection settings, but marking setup as completed");
         // Still allow setup_completed to be written so the onboarding doesn't repeat.
         store.set(FIRST_LAUNCH_KEY, serde_json::json!(true));
@@ -576,14 +598,38 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
     Ok(())
 }
 
+fn normalize_url(url: Option<&str>) -> Option<String> {
+    url.map(|u| u.trim().trim_end_matches('/').to_string())
+        .filter(|u| !u.is_empty())
+}
+
 fn validate_managed_connection(
     require_sign_in: bool,
     cloud_only: bool,
     mode: &ConnectionMode,
     server_config: Option<&ServerConfig>,
+    stored_cloud_url: Option<&str>,
 ) -> Result<(), String> {
     if cloud_only && *mode == ConnectionMode::SelfHosted {
         return Err("Your administrator requires Stirling Cloud sign-in".to_string());
+    }
+    // Canonical (mode, server) combos only: a missing/blank self-hosted URL or a
+    // server URL carried by Local mode would otherwise be persisted and locked in.
+    let url = normalize_url(server_config.map(|c| c.url.as_str()));
+    if *mode == ConnectionMode::SelfHosted && url.is_none() {
+        return Err("Self-hosted mode requires a server URL".to_string());
+    }
+    if *mode == ConnectionMode::Local && url.is_some() {
+        return Err("Local mode must not carry a server URL".to_string());
+    }
+    if cloud_only && *mode == ConnectionMode::SaaS {
+        if let (Some(requested), Some(stored)) =
+            (url.as_deref(), normalize_url(stored_cloud_url).as_deref())
+        {
+            if requested != stored {
+                return Err("Your administrator requires Stirling Cloud sign-in".to_string());
+            }
+        }
     }
     // Legacy renderers represent local mode as SaaS without a server.
     if require_sign_in
@@ -850,19 +896,29 @@ mod tests {
 
     #[test]
     fn managed_sign_in_rejects_both_local_representations() {
-        assert!(validate_managed_connection(true, false, &ConnectionMode::Local, None).is_err());
-        assert!(validate_managed_connection(true, false, &ConnectionMode::SaaS, None).is_err());
+        assert!(
+            validate_managed_connection(true, false, &ConnectionMode::Local, None, None).is_err()
+        );
+        assert!(
+            validate_managed_connection(true, false, &ConnectionMode::SaaS, None, None).is_err()
+        );
         let server = ServerConfig {
             url: "https://example.org".into(),
         };
-        assert!(
-            validate_managed_connection(true, false, &ConnectionMode::SaaS, Some(&server)).is_ok()
-        );
+        assert!(validate_managed_connection(
+            true,
+            false,
+            &ConnectionMode::SaaS,
+            Some(&server),
+            None
+        )
+        .is_ok());
         assert!(validate_managed_connection(
             true,
             false,
             &ConnectionMode::SelfHosted,
-            Some(&server)
+            Some(&server),
+            None
         )
         .is_ok());
     }
@@ -876,13 +932,51 @@ mod tests {
             false,
             true,
             &ConnectionMode::SelfHosted,
-            Some(&server)
+            Some(&server),
+            None
         )
         .is_err());
-        assert!(validate_managed_connection(false, true, &ConnectionMode::Local, None).is_ok());
         assert!(
-            validate_managed_connection(true, true, &ConnectionMode::SaaS, Some(&server)).is_ok()
+            validate_managed_connection(false, true, &ConnectionMode::Local, None, None).is_ok()
         );
+        assert!(validate_managed_connection(
+            true,
+            true,
+            &ConnectionMode::SaaS,
+            Some(&server),
+            None
+        )
+        .is_ok());
+        // cloud_only pins SaaS to the provisioned cloud URL once one is stored.
+        assert!(validate_managed_connection(
+            true,
+            true,
+            &ConnectionMode::SaaS,
+            Some(&server),
+            Some("https://other.example.org")
+        )
+        .is_err());
+        assert!(validate_managed_connection(
+            true,
+            true,
+            &ConnectionMode::SaaS,
+            Some(&server),
+            Some("https://example.org/")
+        )
+        .is_ok());
+        // Canonical combos: self-hosted needs a URL, local must not carry one.
+        assert!(
+            validate_managed_connection(false, false, &ConnectionMode::SelfHosted, None, None)
+                .is_err()
+        );
+        assert!(validate_managed_connection(
+            false,
+            false,
+            &ConnectionMode::Local,
+            Some(&server),
+            None
+        )
+        .is_err());
     }
 
     #[test]
