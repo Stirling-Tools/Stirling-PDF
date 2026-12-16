@@ -1,0 +1,42 @@
+name: Cargo Audit
+
+# Scheduled advisory scan for the three committed Cargo lockfiles. This is
+# report-first (weekly + manual): the current lockfiles carry known
+# advisories, so gating PRs on it would block unrelated work until the
+# dependency bump train clears them. Promote to a required check afterwards.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Cargo audit (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        crate:
+          - frontend/src-tauri
+          - frontend/src-tauri/provisioner
+          - frontend/src-tauri/thumbnail-handler
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit ${{ matrix.crate }}
+        uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: ${{ matrix.crate }}
