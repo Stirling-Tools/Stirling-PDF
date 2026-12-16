@@ -36,6 +36,11 @@ def resolveJpdfiumPlatforms = { String propertyName ->
     return jpdfiumPlatforms
 }
 
+// Opt-in slim build: drops the bundled PostHog SDK (which shades its own OkHttp/Kotlin stack)
+// and swaps in a no-op PostHogService so telemetry call sites keep working unchanged.
+def omitPosthog = (project.findProperty('omitPosthog') ?: System.getenv('OMIT_POSTHOG') ?: 'false')
+        .toString().equalsIgnoreCase('true')
+
 dependencies {
     // Security-hardening utilities (zip-slip, SSRF, filename sanitization, command injection).
     // Declared as api here so core + proprietary (which depend on common) get it transitively,
@@ -46,7 +51,9 @@ dependencies {
     api 'org.springframework.boot:spring-boot-starter-aspectj'
     api 'com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20260924.2'
     api 'com.fathzer:javaluator:3.0.6'
-    api 'com.posthog.java:posthog:1.2.0'
+    if (!omitPosthog) {
+        api 'com.posthog.java:posthog:1.2.0'
+    }
     api "org.apache.commons:commons-lang3:${commonsLang3}"
     api 'com.drewnoakes:metadata-extractor:2.21.0' // Image metadata extractor
     // In-process HTML to PDF for FileToPdf
@@ -96,6 +103,25 @@ dependencies {
 
     // ArchUnit: enforces module dependency direction (see ArchitectureTest)
     testImplementation "com.tngtech.archunit:archunit-junit5:${archunitVersion}"
+}
+
+sourceSets {
+    main {
+        java {
+            if (omitPosthog) {
+                srcDir 'src/omitPosthog/java'
+            } else {
+                srcDir 'src/posthog/java'
+            }
+        }
+    }
+    test {
+        if (omitPosthog) {
+            java {
+                exclude 'stirling/software/common/service/PostHogServiceTest.java'
+            }
+        }
+    }
 }
 
 tasks.register('stageJpdfiumNatives') {
