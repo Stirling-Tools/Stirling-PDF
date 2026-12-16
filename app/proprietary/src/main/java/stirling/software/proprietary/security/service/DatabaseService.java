@@ -251,7 +251,7 @@ public class DatabaseService implements DatabaseServiceInterface {
             backupNotificationService.notifyImportsSuccess(
                     "Database import completed", "Import file: " + fileName);
             return true;
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             log.error(
                     "Error importing database from file: {}, message: {}",
                     fileName,
@@ -577,6 +577,8 @@ public class DatabaseService implements DatabaseServiceInterface {
                 stmt.execute();
             } catch (SQLException e) {
                 log.error("Error during database import: {}", e.getMessage(), e);
+                throw new IllegalStateException(
+                        "Error during database import: " + e.getMessage(), e);
             } catch (ScriptException e) {
                 log.error("Error: File {} not found", scriptPath.toString(), e);
             }

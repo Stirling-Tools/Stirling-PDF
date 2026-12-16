@@ -230,5 +230,18 @@ class DatabaseServiceMoreTest {
                                     + " VALUES(1, 'plain text with FILE_WRITE() inside');");
             assertThat(databaseService.importDatabaseFromUI(script)).isTrue();
         }
+
+        @Test
+        @DisplayName("propagates a SQL failure instead of reporting a successful import")
+        void failedSqlPropagates() throws IOException {
+            Path first = writeScript("CREATE TABLE PUBLIC.COLLISION(ID INT PRIMARY KEY);");
+            assertThat(databaseService.importDatabaseFromUI(first)).isTrue();
+
+            Path second = writeScript("CREATE TABLE PUBLIC.COLLISION(ID INT PRIMARY KEY);");
+
+            assertThatThrownBy(() -> databaseService.importDatabaseFromUI(second))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Error during database import");
+        }
     }
 }
