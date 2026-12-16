@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
+use crate::commands::backend::cleanup_backend;
 use crate::commands::connection::{read_update_mode, UpdateMode};
 use crate::utils::add_log;
 
@@ -119,8 +120,8 @@ pub async fn download_and_install_update(app: AppHandle) -> Result<(), String> {
     let app_progress = app.clone();
     let app_finish = app.clone();
 
-    update
-        .download_and_install(
+    let bytes = update
+        .download(
             move |chunk_length, content_length| {
                 let mut dl = downloaded.lock().unwrap_or_else(|e| e.into_inner());
                 *dl += chunk_length as u64;
@@ -145,10 +146,21 @@ pub async fn download_and_install_update(app: AppHandle) -> Result<(), String> {
         )
         .await
         .map_err(|e| {
-            let msg = format!("Update installation failed: {}", e);
+            let msg = format!("Update download failed: {}", e);
             add_log(format!("❌ {}", msg));
             msg
         })?;
+
+    // The installer replaces the bundled jar/JRE the running JVM has open
+    // (locked files on Windows); stop the backend before installing, or the
+    // install fails or leaves an orphaned JVM holding the old jar.
+    cleanup_backend();
+
+    update.install(&bytes).map_err(|e| {
+        let msg = format!("Update installation failed: {}", e);
+        add_log(format!("❌ {}", msg));
+        msg
+    })?;
 
     add_log("✅ Update installed — waiting for restart".to_string());
     let _ = app.emit("update-ready-to-restart", ());
