@@ -160,20 +160,27 @@ const diskThumbCache = new Map<string, string>();
 const DISK_THUMB_CACHE_MAX_BYTES = 48 * 1024 * 1024;
 let diskThumbCacheBytes = 0;
 
+/** JS strings are UTF-16, so a data URL's retained memory is 2 bytes per char. */
+function thumbStringBytes(value: string): number {
+  return value.length * 2;
+}
+
 function cacheDiskThumb(key: string, url: string): void {
+  if (url && thumbStringBytes(url) > DISK_THUMB_CACHE_MAX_BYTES) return;
   const prior = diskThumbCache.get(key);
-  if (prior !== undefined) diskThumbCacheBytes -= prior.length;
+  if (prior !== undefined) diskThumbCacheBytes -= thumbStringBytes(prior);
+  const urlBytes = thumbStringBytes(url);
   while (
-    diskThumbCacheBytes + url.length > DISK_THUMB_CACHE_MAX_BYTES &&
+    diskThumbCacheBytes + urlBytes > DISK_THUMB_CACHE_MAX_BYTES &&
     diskThumbCache.size > 0
   ) {
     // Insertion order makes this FIFO; an evicted thumbnail re-renders on revisit.
     const oldest = diskThumbCache.keys().next().value!;
-    diskThumbCacheBytes -= diskThumbCache.get(oldest)!.length;
+    diskThumbCacheBytes -= thumbStringBytes(diskThumbCache.get(oldest)!);
     diskThumbCache.delete(oldest);
   }
   diskThumbCache.set(key, url);
-  diskThumbCacheBytes += url.length;
+  diskThumbCacheBytes += urlBytes;
 }
 
 // Reading the bytes is the expensive step, so only for types the generator renders.

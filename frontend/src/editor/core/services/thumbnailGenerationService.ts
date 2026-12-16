@@ -47,13 +47,17 @@ interface CachedPDFDocument {
   refCount: number;
 }
 
+/** Rough UTF-16 bytes of retained page thumbnails. Evicted pages re-render on
+ *  demand, so a 64 MiB ceiling bounds session growth while keeping hundreds of
+ *  full-page tiles warm. */
+const MAX_THUMBNAIL_CACHE_BYTES = 64 * 1024 * 1024;
+
 export class ThumbnailGenerationService {
   // Session-based thumbnail cache
   private thumbnailCache = new Map<
     FileId | string /* FIX ME: Page ID */,
     CachedThumbnail
   >();
-  private maxCacheSizeBytes = 1024 * 1024 * 1024; // 1GB cache limit
   private currentCacheSize = 0;
 
   // PDF document cache to reuse PDF instances and avoid creating multiple workers
@@ -62,7 +66,10 @@ export class ThumbnailGenerationService {
   /** Bumped by forgetFile so a worker render still running for the file stops. */
   private forgetGenerations = new Map<FileId, number>();
 
-  constructor(private maxWorkers: number = 10) {
+  constructor(
+    private maxWorkers: number = 10,
+    private maxCacheSizeBytes: number = MAX_THUMBNAIL_CACHE_BYTES,
+  ) {
     // PDF rendering requires DOM access, so we use optimized main thread processing
   }
 
@@ -81,7 +88,10 @@ export class ThumbnailGenerationService {
     }
 
     while (this.pdfDocumentCache.size >= this.maxPdfCacheSize) {
-      this.evictLeastRecentlyUsedPDF();
+      // Every cached document can be mid-render (refCount > 0); adding one more
+      // still beats spinning forever, and cleanupCompletedDocument trims the
+      // cache as those renders finish.
+      if (!this.evictLeastRecentlyUsedPDF()) break;
     }
 
     const docPtr = await openRawDocumentSafe(
@@ -112,21 +122,21 @@ export class ThumbnailGenerationService {
   /**
    * Evict the least recently used PDF document
    */
-  private evictLeastRecentlyUsedPDF(): void {
+  private evictLeastRecentlyUsedPDF(): boolean {
     let oldestEntry: [FileId, CachedPDFDocument] | null = null;
-    let oldestTime = Date.now();
+    let oldestTime = Infinity;
 
     for (const [key, value] of this.pdfDocumentCache.entries()) {
-      if (value.lastUsed < oldestTime && value.refCount === 0) {
+      if (value.refCount === 0 && value.lastUsed < oldestTime) {
         oldestTime = value.lastUsed;
         oldestEntry = [key, value];
       }
     }
 
-    if (oldestEntry) {
-      void closeRawDocument(oldestEntry[1].docPtr);
-      this.pdfDocumentCache.delete(oldestEntry[0]);
-    }
+    if (!oldestEntry) return false;
+    void closeRawDocument(oldestEntry[1].docPtr);
+    this.pdfDocumentCache.delete(oldestEntry[0]);
+    return true;
   }
 
   /**
@@ -331,13 +341,19 @@ export class ThumbnailGenerationService {
   ): void {
     const sizeBytes = thumbnail.length * 2; // Rough estimate for base64 string
 
-    // Enforce cache size limits
-    while (
-      this.currentCacheSize + sizeBytes > this.maxCacheSizeBytes &&
-      this.thumbnailCache.size > 0
-    ) {
-      this.evictLeastRecentlyUsed();
+    // Replacing an entry must release its old accounting or the cache
+    // over-counts forever and eventually evicts live tiles for no reason.
+    const existing = this.thumbnailCache.get(pageId);
+    if (existing) {
+      this.thumbnailCache.delete(pageId);
+      this.currentCacheSize -= existing.sizeBytes;
     }
+
+    // A single thumbnail larger than the whole budget cannot be bounded in
+    // cache; drop it rather than evicting every other tile to store it.
+    if (sizeBytes > this.maxCacheSizeBytes) return;
+
+    this.evictToFit(sizeBytes);
 
     this.thumbnailCache.set(pageId, {
       thumbnail,
@@ -349,21 +365,34 @@ export class ThumbnailGenerationService {
     this.currentCacheSize += sizeBytes;
   }
 
-  private evictLeastRecentlyUsed(): void {
-    let oldestEntry: [string, CachedThumbnail] | null = null;
-    let oldestTime = Date.now();
+  private evictToFit(incomingBytes: number): void {
+    while (
+      this.currentCacheSize + incomingBytes > this.maxCacheSizeBytes &&
+      this.thumbnailCache.size > 0
+    ) {
+      if (!this.evictLeastRecentlyUsed()) break;
+    }
+  }
+
+  private evictLeastRecentlyUsed(): boolean {
+    let oldestKey: string | null = null;
+    let oldestTime = Infinity;
 
     for (const [key, value] of this.thumbnailCache.entries()) {
+      // Seed with Infinity, not Date.now(): same-millisecond entries must still
+      // yield a victim instead of leaving the eviction loop with nothing to do.
       if (value.lastUsed < oldestTime) {
         oldestTime = value.lastUsed;
-        oldestEntry = [key, value];
+        oldestKey = key;
       }
     }
 
-    if (oldestEntry) {
-      this.thumbnailCache.delete(oldestEntry[0]);
-      this.currentCacheSize -= oldestEntry[1].sizeBytes;
-    }
+    if (oldestKey === null) return false;
+    const entry = this.thumbnailCache.get(oldestKey);
+    if (!entry) return false;
+    this.thumbnailCache.delete(oldestKey);
+    this.currentCacheSize -= entry.sizeBytes;
+    return true;
   }
 
   getCacheStats() {
