@@ -6,14 +6,9 @@
       "parameters": {
         "fromExtension": "image",
         "toExtension": "pdf",
-        "imageOptions": {
-          "colorType": "color",
-          "dpi": 300,
-          "singleOrMultiple": "multiple",
-          "fitOption": "fillPage",
-          "autoRotate": true,
-          "combineImages": true
-        },
+        "fitOption": "fillPage",
+        "colorType": "color",
+        "autoRotate": "true",
         "fileInput": "automated"
       }
     },
@@ -25,7 +20,12 @@
         ],
         "ocrType": "skip-text",
         "ocrRenderType": "hocr",
-        "additionalOptions": [],
+        "sidecar": false,
+        "deskew": false,
+        "rotatePages": false,
+        "clean": false,
+        "cleanFinal": false,
+        "removeImagesAfter": false,
         "fileInput": "automated"
       }
     }

@@ -22,19 +22,17 @@
     {
       "operation": "/api/v1/misc/compress-pdf",
       "parameters": {
-        "compressionLevel": 2,
+        "optimizeLevel": 2,
         "grayscale": false,
-        "expectedSize": "",
-        "compressionMethod": "quality",
-        "fileSizeValue": "",
-        "fileSizeUnit": "MB",
+        "lineArt": false,
+        "linearize": false,
         "fileInput": "automated"
       }
     },
     {
       "operation": "/api/v1/general/split-by-size-or-count",
       "parameters": {
-        "method": "bySize",
+        "splitType": 0,
         "splitValue": "15MB",
         "fileInput": "automated"
       }

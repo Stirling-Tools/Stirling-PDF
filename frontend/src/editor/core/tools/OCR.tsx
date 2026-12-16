@@ -124,8 +124,7 @@ const OCR = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
         tooltip: advancedOCRTips,
         content: (
           <AdvancedOCRSettings
-            advancedOptions={ocrParams.parameters.additionalOptions}
-            ocrRenderType={ocrParams.parameters.ocrRenderType}
+            parameters={ocrParams.parameters}
             onParameterChange={ocrParams.updateParameter}
             disabled={endpointLoading}
           />
@@ -133,7 +132,7 @@ const OCR = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
       },
     ],
     executeButton: {
-      text: t("ocr.operation.submit", "Process OCR and Review"),
+      text: t("ocr.operation.submit", "Run OCR"),
       loadingText: t("loading"),
       onClick: handleOCR,
       isVisible: !hasResults,

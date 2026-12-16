@@ -86,7 +86,9 @@ test.describe("Automate: server pipeline configs", () => {
       ).toBeVisible();
       await entry.click();
       await uploadFiles(page, SAMPLE);
-      const run = page.getByRole("button", { name: /Run Automation/i });
+      const run = page.getByRole("button", {
+        name: /^Run (automation|on \d+ files?)$/i,
+      });
       await expect(run).toBeEnabled();
       await run.click();
 
@@ -124,7 +126,7 @@ test.describe("Automate: server pipeline configs", () => {
       ),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Run Automation/i }),
+      page.getByRole("button", { name: /^Run (automation|on \d+ files?)$/i }),
     ).toBeDisabled();
   });
 

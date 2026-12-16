@@ -4,9 +4,8 @@
     {
       "operation": "/api/v1/general/split-pdf-by-sections",
       "parameters": {
-        "method": "bySections",
-        "hDiv": "2",
-        "vDiv": "2",
+        "horizontalDivisions": 2,
+        "verticalDivisions": 2,
         "merge": false,
         "splitMode": "SPLIT_ALL",
         "fileInput": "automated"

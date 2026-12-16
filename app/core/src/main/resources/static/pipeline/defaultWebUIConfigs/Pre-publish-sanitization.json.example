@@ -29,29 +29,26 @@
     {
       "operation": "/api/v1/misc/update-metadata",
       "parameters": {
-        "deleteAll": true,
         "title": "",
         "author": "",
         "subject": "",
         "keywords": "",
         "creator": "",
         "producer": "",
-        "creationDate": null,
-        "modificationDate": null,
+        "creationDate": "",
+        "modificationDate": "",
         "trapped": "Unknown",
-        "customMetadata": [],
+        "deleteAll": true,
         "fileInput": "automated"
       }
     },
     {
       "operation": "/api/v1/misc/compress-pdf",
       "parameters": {
-        "compressionLevel": 3,
+        "optimizeLevel": 3,
         "grayscale": false,
-        "expectedSize": "",
-        "compressionMethod": "quality",
-        "fileSizeValue": "",
-        "fileSizeUnit": "MB",
+        "lineArt": false,
+        "linearize": false,
         "fileInput": "automated"
       }
     }

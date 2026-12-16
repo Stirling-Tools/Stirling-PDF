@@ -9,9 +9,17 @@ import {
   collectMemberPtrs,
 } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import {
+  liftUntaggedForms,
+  untaggedForms,
+} from "@editor/tools/pdfTextEditor/commands/liftFromForm";
+import {
   furnitureKind,
   type Furniture,
 } from "@editor/tools/pdfTextEditor/model/artifactKind";
+import {
+  TagCommentCommand,
+  taggableComments,
+} from "@editor/tools/pdfTextEditor/commands/TagCommentCommand";
 import {
   TagFormFieldCommand,
   taggableFormFields,
@@ -39,6 +47,7 @@ import {
   oneObjectPerMarkList,
   restoreObject,
   retagObject,
+  syncShapeTags,
   type ObjectRetag,
 } from "@editor/tools/pdfTextEditor/commands/retagObjects";
 
@@ -103,8 +112,10 @@ interface Plan {
  * `furniture` names it as (by run or image id), every other object an
  * artifact, the new elements read in content order. Content already
  * tagged or marked an artifact is left alone. Content marked with an MCID no
- * element owns counts as untagged, losing that mark. Content in a form
- * XObject is left alone: the editor cannot tag inside one. Each link and
+ * element owns counts as untagged, losing that mark. The first apply lifts
+ * each untagged form onto the page (liftUntaggedForms) to tag what it draws,
+ * and undo leaves it lifted. Content in any other form XObject is left
+ * alone: the editor cannot tag inside one. Each link and
  * form field no element holds is then tagged (TagLinkCommand,
  * TagFormFieldCommand), where it can be. The page must already be read.
  */
@@ -141,6 +152,7 @@ export class TagPageContentCommand implements Command {
         ),
       );
     }
+    if (!this.plan) liftUntaggedForms(doc, page);
     this.plan ??= planTagging(
       doc,
       page,
@@ -159,6 +171,7 @@ export class TagPageContentCommand implements Command {
       for (const step of done.reverse()) revertStep(doc, page, structure, step);
       throw new RolledBackError(err);
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -173,6 +186,7 @@ export class TagPageContentCommand implements Command {
     for (const step of [...this.plan.steps].reverse()) {
       revertStep(doc, page, structure, step);
     }
+    syncShapeTags(doc, page);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -182,9 +196,10 @@ export class TagPageContentCommand implements Command {
   }
 
   /**
-   * Tag the links and form fields once the text is, which links cut from and
-   * fields are named by: on the first apply each one that can be, and on a
-   * redo the same ones. Throws, with none tagged, when a redo cannot.
+   * Tag the links, form fields and comments once the text is, which links cut
+   * from, fields are named by and comments read after: on the first apply
+   * each one that can be, and on a redo the same ones. Throws, with none
+   * tagged, when a redo cannot.
    */
   private tagAnnotations(doc: EditorDocument): void {
     if (this.annotations === null) {
@@ -219,6 +234,9 @@ export class TagPageContentCommand implements Command {
       ),
       ...taggableFormFields(doc, pageIndex).map(
         ({ annotation }) => new TagFormFieldCommand({ pageIndex, annotation }),
+      ),
+      ...taggableComments(doc, pageIndex).map(
+        ({ annotation }) => new TagCommentCommand({ pageIndex, annotation }),
       ),
     ];
   }
@@ -263,8 +281,10 @@ export function hasUntaggedContent(
   );
   return (
     steps.length > 0 ||
+    untaggedForms(doc, doc.page(pageIndex)).length > 0 ||
     taggableLinks(doc, pageIndex).length > 0 ||
-    taggableFormFields(doc, pageIndex).length > 0
+    taggableFormFields(doc, pageIndex).length > 0 ||
+    taggableComments(doc, pageIndex).length > 0
   );
 }
 

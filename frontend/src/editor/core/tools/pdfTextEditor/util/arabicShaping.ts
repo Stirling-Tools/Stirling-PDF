@@ -62,6 +62,17 @@ function joinsForward(cp: number | undefined): boolean {
   return cp === TATWEEL || (cp !== undefined && FORMS[cp]?.length === 4);
 }
 
+function contextualForm(
+  joinedBefore: boolean,
+  joinedAfter: boolean,
+  formCount: number,
+): number {
+  if (joinedBefore && joinedAfter) return 3;
+  if (joinedAfter) return 2;
+  if (joinedBefore && formCount >= 2) return 1;
+  return 0;
+}
+
 function joinsBack(cp: number | undefined): boolean {
   return cp === TATWEEL || (cp !== undefined && (FORMS[cp]?.length ?? 0) >= 2);
 }
@@ -136,14 +147,7 @@ export function shapeArabic(text: string): {
       continue;
     }
     const joinedAfter = forms.length === 4 && joinsBack(neighbour(i, 1));
-    const form =
-      joinedBefore && joinedAfter
-        ? 3
-        : joinedAfter
-          ? 2
-          : joinedBefore && forms.length >= 2
-            ? 1
-            : 0;
+    const form = contextualForm(joinedBefore, joinedAfter, forms.length);
     emit(forms[form], i);
   }
   return { text: out, source, sourceEnd };

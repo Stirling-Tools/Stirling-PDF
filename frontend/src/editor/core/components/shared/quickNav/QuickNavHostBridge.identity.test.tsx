@@ -1,9 +1,11 @@
+// @vitest-environment jsdom
 import { act, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { useAuth } from "@editor/auth/UseSession";
 import { AppConfigProvider } from "@editor/contexts/AppConfigContext";
+import { PreferencesProvider } from "@editor/contexts/PreferencesContext";
 import {
   QuickNavHostProvider,
   useQuickNavHost,
@@ -53,21 +55,23 @@ function setup(enableLogin = false) {
   });
   const markup = (view: string | null) => (
     <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <QuickNavHostProvider>
-          <Account />
-          {view && (
-            <AppConfigProvider
-              key={view}
-              autoFetch={false}
-              bootstrapMode="non-blocking"
-              initialConfig={{ enableLogin }}
-            >
-              <QuickNavHostBridge />
-            </AppConfigProvider>
-          )}
-        </QuickNavHostProvider>
-      </QueryClientProvider>
+      <PreferencesProvider>
+        <QueryClientProvider client={client}>
+          <QuickNavHostProvider>
+            <Account />
+            {view && (
+              <AppConfigProvider
+                key={view}
+                autoFetch={false}
+                bootstrapMode="non-blocking"
+                initialConfig={{ enableLogin }}
+              >
+                <QuickNavHostBridge />
+              </AppConfigProvider>
+            )}
+          </QuickNavHostProvider>
+        </QueryClientProvider>
+      </PreferencesProvider>
     </MemoryRouter>
   );
   const view = render(markup("editor"));
