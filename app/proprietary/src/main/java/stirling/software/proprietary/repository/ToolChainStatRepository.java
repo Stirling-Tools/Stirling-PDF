@@ -19,12 +19,19 @@ import stirling.software.proprietary.model.ToolChainStatId;
  * take the top N workflows without loading the table.
  */
 @Repository
-public interface ToolChainStatRepository extends JpaRepository<ToolChainStat, ToolChainStatId> {
+public interface ToolChainStatRepository
+        extends JpaRepository<ToolChainStat, ToolChainStatId>, ToolChainStatRepositoryCustom {
 
     String SELECT_TOP =
             "SELECT c.chainKey, MAX(c.chainLength), SUM(c.count) FROM ToolChainStat c WHERE ";
 
-    String GROUP_ORDER = " GROUP BY c.chainKey ORDER BY SUM(c.count) DESC, c.chainKey ASC";
+    String GROUP_ORDER =
+            " GROUP BY c.chainKey HAVING SUM(c.count) >= :minRuns"
+                    + " ORDER BY SUM(c.count) DESC, c.chainKey ASC";
+
+    String SUM_MULTI_STEP_RUNS =
+            "SELECT COALESCE(SUM(c.count), 0) FROM ToolChainStat c WHERE c.chainLength = 2"
+                    + " AND c.epochDay >= :cutoff";
 
     @Query(
             SELECT_TOP
@@ -35,6 +42,7 @@ public interface ToolChainStatRepository extends JpaRepository<ToolChainStat, To
             @Param("principal") String principal,
             @Param("cutoff") long cutoff,
             @Param("minLength") int minLength,
+            @Param("minRuns") long minRuns,
             Pageable pageable);
 
     @Query(
@@ -46,11 +54,26 @@ public interface ToolChainStatRepository extends JpaRepository<ToolChainStat, To
             @Param("principals") Collection<String> principals,
             @Param("cutoff") long cutoff,
             @Param("minLength") int minLength,
+            @Param("minRuns") long minRuns,
             Pageable pageable);
 
     @Query(SELECT_TOP + "c.epochDay >= :cutoff AND c.chainLength >= :minLength" + GROUP_ORDER)
     List<Object[]> topGlobal(
-            @Param("cutoff") long cutoff, @Param("minLength") int minLength, Pageable pageable);
+            @Param("cutoff") long cutoff,
+            @Param("minLength") int minLength,
+            @Param("minRuns") long minRuns,
+            Pageable pageable);
+
+    @Query(SUM_MULTI_STEP_RUNS + " AND c.principal = :principal")
+    long countMultiStepRunsByPrincipal(
+            @Param("principal") String principal, @Param("cutoff") long cutoff);
+
+    @Query(SUM_MULTI_STEP_RUNS + " AND c.principal IN :principals")
+    long countMultiStepRunsByPrincipals(
+            @Param("principals") Collection<String> principals, @Param("cutoff") long cutoff);
+
+    @Query(SUM_MULTI_STEP_RUNS)
+    long countMultiStepRunsGlobal(@Param("cutoff") long cutoff);
 
     /** Returns 0 when today's row does not exist yet, telling the caller to insert it. */
     @Modifying(clearAutomatically = true)
@@ -63,25 +86,6 @@ public interface ToolChainStatRepository extends JpaRepository<ToolChainStat, To
             @Param("principal") String principal,
             @Param("chainKey") String chainKey,
             @Param("epochDay") long epochDay,
-            @Param("delta") long delta);
-
-    /**
-     * Native insert so a concurrent first-run-of-day loses the primary key race instead of silently
-     * overwriting the winner - {@code save()} would merge, resetting their count.
-     */
-    @Modifying(clearAutomatically = true)
-    @Transactional
-    @Query(
-            value =
-                    "INSERT INTO tool_chain_stats (principal, chain_key, epoch_day, chain_length,"
-                            + " count) VALUES (:principal, :chainKey, :epochDay, :chainLength,"
-                            + " :delta)",
-            nativeQuery = true)
-    void insertCount(
-            @Param("principal") String principal,
-            @Param("chainKey") String chainKey,
-            @Param("epochDay") long epochDay,
-            @Param("chainLength") int chainLength,
             @Param("delta") long delta);
 
     @Modifying(clearAutomatically = true)

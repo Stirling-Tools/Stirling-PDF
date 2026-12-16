@@ -1,12 +1,13 @@
+import i18n from "i18next";
 import {
   RolledBackError,
   type Command,
 } from "@editor/tools/pdfTextEditor/commands/Command";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
-import type { StructureElementEdit } from "@editor/tools/pdfTextEditor/model/PageStructure";
 
 /**
- * Set or remove the description of the structure element owning `mcid`.
+ * Set or remove the description of the block the content `mcid` marks
+ * belongs to.
  * Touches no page content: the edit is held on the document's structure index
  * and written by the save pass, so the page is never regenerated for it.
  */
@@ -15,7 +16,7 @@ export class SetAltTextCommand implements Command {
   private readonly pageIndex: number;
   private readonly mcid: number;
   private readonly alt: string | null;
-  private previous: StructureElementEdit | null | undefined;
+  private previous: string | null | undefined;
 
   constructor(opts: { pageIndex: number; mcid: number; alt: string | null }) {
     this.pageIndex = opts.pageIndex;
@@ -30,24 +31,33 @@ export class SetAltTextCommand implements Command {
     const refusal = structure.cannotDescribe(this.mcid);
     if (refusal) {
       throw new RolledBackError(
-        new Error(`MCID ${this.mcid} cannot take a description: ${refusal}`),
+        new Error(
+          i18n.t(
+            "pdfTextEditor.inspector.accessibility.cannotChange",
+            "This image's accessibility can't be changed.",
+          ),
+        ),
       );
     }
     if (this.previous === undefined) {
-      this.previous = structure.editFor(this.mcid);
+      this.previous = structure.alt(this.mcid);
     }
-    structure.setEdit(this.mcid, { mcid: this.mcid, alt: this.alt });
+    doc.setDescription(this.pageIndex, this.mcid, this.alt);
     doc.page(this.pageIndex).bumpRevision();
   }
 
   revert(doc: EditorDocument): void {
     if (this.previous === undefined) return;
-    doc.structure(this.pageIndex).setEdit(this.mcid, this.previous);
+    doc.setDescription(this.pageIndex, this.mcid, this.previous);
     doc.page(this.pageIndex).bumpRevision();
   }
 
-  /** Keystrokes in one description field collapse into one undo step. */
   coalesceKey(): string {
-    return `${this.type}:${this.pageIndex}:${this.mcid}`;
+    return descriptionCoalesceKey(this.pageIndex, this.mcid);
   }
+}
+
+/** Keystrokes in one description field collapse into one undo step. */
+export function descriptionCoalesceKey(pageIndex: number, mcid: number) {
+  return `set-alt-text:${pageIndex}:${mcid}`;
 }

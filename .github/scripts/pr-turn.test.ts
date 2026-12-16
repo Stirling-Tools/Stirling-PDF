@@ -2,36 +2,32 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { type GitHubClient, LABELS } from "./github.ts";
-import {
-  clearStaleTurnLabel,
-  type ReviewNode,
-  type TimelineItem,
-  turnChangeForEvent,
-  type TurnPayload,
-  updateTurnLabel,
-} from "./pr-turn.ts";
+import { answeredPull, type ReviewNode, syncTurnLabel, type TimelineItem, type TurnPayload, updateTurnLabel } from "./pr-turn.ts";
 
 type TurnItem = ReviewNode | TimelineItem;
 
 const AUTHOR = "contributor";
 const HEAD = "head-sha";
-const FORK = "contributor/r";
-const BRANCH = "feature";
 const NOW = Date.parse("2026-10-01T12:00:00Z");
 const repo = { owner: "o", repo: "r" };
+const issue = { ...repo, issue_number: 7 };
 
 interface FakeOptions {
-  labelled?: boolean;
   alreadyRemoved?: boolean;
-  missing?: boolean;
   pageSize?: number;
+  labelledAt?: string[];
 }
 
-function fakeGitHub(items: TurnItem[] = [], { labelled = false, alreadyRemoved = false, missing = false, pageSize = 100 }: FakeOptions = {}) {
+function fakeGitHub(items: TurnItem[] = [], { alreadyRemoved = false, pageSize = 100, labelledAt = [] }: FakeOptions = {}) {
   const calls: string[] = [];
   const reads = { pages: 0 };
   const github: GitHubClient = {
     graphql: async <T>(query: string, variables: Record<string, unknown>) => {
+      if (query.includes("pullRequests(")) return { repository: { pullRequests: { nodes: [{ number: 7, headRefOid: HEAD }] } } } as T;
+      if (query.includes("itemTypes: [LABELED_EVENT]")) {
+        const nodes = labelledAt.map((createdAt) => ({ createdAt, label: { name: LABELS.waitingOnAuthor } }));
+        return { repository: { pullRequest: { author: { login: AUTHOR }, timelineItems: { nodes } } } } as T;
+      }
       reads.pages += 1;
       if (query.includes("reviews(last")) {
         const reviews = { nodes: items.filter((item) => item.__typename === "PullRequestReview") };
@@ -46,6 +42,7 @@ function fakeGitHub(items: TurnItem[] = [], { labelled = false, alreadyRemoved =
     rest: {
       repos: {
         getCollaboratorPermissionLevel: async () => assert.fail("no permission lookups"),
+        createCommitStatus: async () => assert.fail("no statuses"),
       },
       issues: {
         createComment: async () => assert.fail("no comments"),
@@ -58,11 +55,7 @@ function fakeGitHub(items: TurnItem[] = [], { labelled = false, alreadyRemoved =
         updateComment: async () => assert.fail("no comment edits"),
       },
       pulls: {
-        get: async () => {
-          if (missing) throw Object.assign(new Error("Not Found"), { status: 404 });
-          const labels = labelled ? [{ name: LABELS.waitingOnAuthor }] : [];
-          return { data: { mergeable: null, mergeable_state: "unknown", labels, head: { ref: BRANCH, repo: { full_name: FORK } } } };
-        },
+        get: async () => assert.fail("no PR reads"),
         update: async () => assert.fail("no closes"),
         listFiles: async () => assert.fail("no file lists"),
       },
@@ -93,149 +86,136 @@ const labelEvent = (typename: "LabeledEvent" | "UnlabeledEvent", ago: number, na
   label: { name },
 });
 
-const pushBy = (login: string): TurnPayload => ({ sender: { login }, pull_request: { number: 7, user: { login: AUTHOR } } });
+const runBy = (login: string, head = HEAD): TurnPayload => ({
+  workflow_run: { head_sha: head, head_branch: "feature", actor: { login }, created_at: minutesAgo(30) },
+});
 const commentBy = (login: string, onPullRequest = true): TurnPayload => ({
   issue: { number: 7, user: { login: AUTHOR }, ...(onPullRequest ? { pull_request: {} } : {}) },
   comment: { user: { login } },
 });
-const relayRun = ({ title = "Review on #7", event = "pull_request_review", headRepo = FORK, headBranch = BRANCH } = {}): TurnPayload => ({
-  workflow_run: { event, display_title: title, head_branch: headBranch, head_repository: { full_name: headRepo } },
-});
 
-const changeFor = (payload: TurnPayload, items: TurnItem[] = [], options: FakeOptions = {}) =>
-  turnChangeForEvent(fakeGitHub(items, options).github, { repo, payload });
+async function sync(items: TurnItem[], { labelled = false, live = true } = {}) {
+  const { github, calls } = fakeGitHub(items);
+  return { waiting: await syncTurnLabel(github, issue, labelled, live), calls };
+}
 
-describe("turn change for an author's event", () => {
-  it("hands the turn back when the author pushes, re-requests review or marks it ready", async () => {
-    assert.deepEqual(await changeFor(pushBy(AUTHOR)), { number: 7, add: false });
+const ADDED = ["label #7 waiting-on-author"];
+const REMOVED = ["unlabel #7 waiting-on-author"];
+
+describe("answered pull", () => {
+  it("hands the turn back when the author comments", () => {
+    assert.equal(answeredPull(commentBy(AUTHOR)), 7);
   });
 
-  it("ignores a maintainer's push, such as Update branch", async () => {
-    assert.equal(await changeFor(pushBy("maintainer")), null);
-  });
-
-  it("hands the turn back when the author comments", async () => {
-    assert.deepEqual(await changeFor(commentBy(AUTHOR)), { number: 7, add: false });
-  });
-
-  it("ignores someone else's comment, and comments on issues", async () => {
-    assert.equal(await changeFor(commentBy("maintainer")), null);
-    assert.equal(await changeFor(commentBy(AUTHOR, false)), null);
-  });
-});
-
-describe("turn change for a relayed review", () => {
-  it("gives the author the turn on a changes-requested review from someone who can push", async () => {
-    assert.deepEqual(await changeFor(relayRun(), [review("CHANGES_REQUESTED", "maintainer", true, 1)]), { number: 7, add: true });
-  });
-
-  it("ignores changes requested by someone who cannot push, or by a bot", async () => {
-    assert.equal(await changeFor(relayRun(), [review("CHANGES_REQUESTED", "passer-by", false, 1)]), null);
-    assert.equal(await changeFor(relayRun(), [review("CHANGES_REQUESTED", "review-bot", true, 1, HEAD, "Bot")]), null);
-  });
-
-  it("hands the turn back on an approval from someone who can push", async () => {
-    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), review("APPROVED", "maintainer", true, 1)];
-    assert.deepEqual(await changeFor(relayRun(), items, { labelled: true }), { number: 7, add: false });
-  });
-
-  it("ignores approvals from someone who cannot push, and comment-only reviews", async () => {
-    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9)];
-    assert.equal(await changeFor(relayRun(), [...items, review("APPROVED", "passer-by", false, 1)], { labelled: true }), null);
-    assert.equal(await changeFor(relayRun(), [...items, review("COMMENTED", "maintainer", true, 1)], { labelled: true }), null);
-  });
-
-  it("hands the turn back when the author replies in a review", async () => {
-    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), review("COMMENTED", AUTHOR, false, 1)];
-    assert.deepEqual(await changeFor(relayRun(), items, { labelled: true }), { number: 7, add: false });
-  });
-
-  it("hands the turn back when a changes-requested review is dismissed", async () => {
-    const items = [review("DISMISSED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), dismissal(1)];
-    assert.deepEqual(await changeFor(relayRun(), items, { labelled: true }), { number: 7, add: false });
-  });
-
-  it("goes by the latest review, whichever run arrives first", async () => {
-    const items = [review("CHANGES_REQUESTED", "maintainer", true, 2), review("APPROVED", "other-maintainer", true, 1)];
-    assert.equal(await changeFor(relayRun(), items), null);
-  });
-
-  it("does not add the label when the author answered before the run", async () => {
-    assert.equal(await changeFor(relayRun(), [review("CHANGES_REQUESTED", "maintainer", true, 2, "older-sha")]), null);
-    assert.equal(await changeFor(relayRun(), [review("CHANGES_REQUESTED", "maintainer", true, 2), comment(AUTHOR, 1)]), null);
-  });
-
-  it("keeps a label added by hand", async () => {
-    assert.equal(await changeFor(relayRun(), [review("APPROVED", "maintainer", true, 10), labelEvent("LabeledEvent", 1)], { labelled: true }), null);
-  });
-
-  it("reads further back in the timeline when the newest page moves nothing", async () => {
-    const noise = Array.from({ length: 5 }, (_, index) => comment("maintainer", 5 - index));
-    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), comment(AUTHOR, 8), ...noise];
-    const { github, reads } = fakeGitHub(items, { pageSize: 2 });
-    assert.equal(await turnChangeForEvent(github, { repo, payload: relayRun() }), null);
-    assert.ok(reads.pages > 2);
-  });
-
-  it("hands the turn back when the author replies to a review thread", async () => {
-    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), review("COMMENTED", AUTHOR, false, 1)];
-    const payload = relayRun({ event: "pull_request_review_comment" });
-    assert.deepEqual(await changeFor(payload, items, { labelled: true }), { number: 7, add: false });
-  });
-
-  it("ignores a run built from another PR, whatever its title says", async () => {
-    const { github, reads } = fakeGitHub([review("CHANGES_REQUESTED", "maintainer", true, 1)]);
-    assert.equal(await turnChangeForEvent(github, { repo, payload: relayRun({ headRepo: "attacker/r" }) }), null);
-    assert.equal(await turnChangeForEvent(github, { repo, payload: relayRun({ headBranch: "other" }) }), null);
-    assert.equal(await turnChangeForEvent(github, { repo, payload: relayRun({ event: "pull_request" }) }), null);
-    assert.equal(reads.pages, 0);
-  });
-
-  it("ignores runs it did not relay, and PRs that do not exist", async () => {
-    assert.equal(await changeFor(relayRun({ title: "Something else" })), null);
-    assert.equal(await changeFor(relayRun(), [], { missing: true }), null);
+  it("ignores someone else's comment, and comments on issues", () => {
+    assert.equal(answeredPull(commentBy("maintainer")), null);
+    assert.equal(answeredPull(commentBy(AUTHOR, false)), null);
   });
 });
 
 describe("update turn label", () => {
   const core = { info: () => {} };
 
-  it("adds the label", async () => {
-    const { github, calls } = fakeGitHub([review("CHANGES_REQUESTED", "maintainer", true, 1)]);
-    await updateTurnLabel({ github, context: { repo, payload: relayRun() }, core });
-    assert.deepEqual(calls, ["label #7 waiting-on-author"]);
+  const update = async (payload: TurnPayload, options: FakeOptions = {}) => {
+    const { github, calls } = fakeGitHub([], options);
+    await updateTurnLabel({ github, context: { repo, payload }, core });
+    return calls;
+  };
+
+  it("removes the label when the author pushes, re-requests review or marks it ready", async () => {
+    assert.deepEqual(await update(runBy(AUTHOR), { labelledAt: [minutesAgo(60)] }), REMOVED);
   });
 
-  it("removes the label, and does not mind when it is not there", async () => {
-    const present = fakeGitHub();
-    await updateTurnLabel({ github: present.github, context: { repo, payload: pushBy(AUTHOR) }, core });
-    assert.deepEqual(present.calls, ["unlabel #7 waiting-on-author"]);
+  it("keeps a label added after the author's response, while its run waited", async () => {
+    assert.deepEqual(await update(runBy(AUTHOR), { labelledAt: [minutesAgo(60), minutesAgo(10)] }), []);
+  });
 
-    const absent = fakeGitHub([], { alreadyRemoved: true });
-    await updateTurnLabel({ github: absent.github, context: { repo, payload: pushBy(AUTHOR) }, core });
-    assert.deepEqual(absent.calls, []);
+  it("removes the label when the author comments, and does not mind when it is not there", async () => {
+    assert.deepEqual(await update(commentBy(AUTHOR)), REMOVED);
+    assert.deepEqual(await update(commentBy(AUTHOR), { alreadyRemoved: true }), []);
+  });
+
+  it("ignores a maintainer's push, such as Update branch", async () => {
+    assert.deepEqual(await update(runBy("maintainer")), []);
+  });
+
+  it("leaves a PR alone once its head has moved past the run's commit", async () => {
+    assert.deepEqual(await update(runBy(AUTHOR, "older")), []);
+  });
+
+  it("leaves the label for a comment that is not the author's", async () => {
+    assert.deepEqual(await update(commentBy("maintainer")), []);
   });
 });
 
-describe("clear stale turn label", () => {
-  const issue = { ...repo, issue_number: 7 };
-  const answered = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), review("COMMENTED", AUTHOR, false, 1)];
-
-  it("removes a label whose turn has moved on", async () => {
-    const { github, calls } = fakeGitHub(answered);
-    assert.equal(await clearStaleTurnLabel(github, issue, true), true);
-    assert.deepEqual(calls, ["unlabel #7 waiting-on-author"]);
+describe("sync turn label", () => {
+  it("gives the author the turn on a changes-requested review from someone who can push", async () => {
+    assert.deepEqual(await sync([review("CHANGES_REQUESTED", "maintainer", true, 1)]), { waiting: true, calls: ADDED });
   });
 
-  it("keeps a label that still stands", async () => {
-    const { github, calls } = fakeGitHub([review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9)]);
-    assert.equal(await clearStaleTurnLabel(github, issue, true), false);
-    assert.deepEqual(calls, []);
+  it("ignores changes requested by someone who cannot push, or by a bot", async () => {
+    assert.deepEqual(await sync([review("CHANGES_REQUESTED", "passer-by", false, 1)]), { waiting: false, calls: [] });
+    assert.deepEqual(await sync([review("CHANGES_REQUESTED", "review-bot", true, 1, HEAD, "Bot")]), { waiting: false, calls: [] });
+  });
+
+  it("hands the turn back on an approval from someone who can push", async () => {
+    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), review("APPROVED", "maintainer", true, 1)];
+    assert.deepEqual(await sync(items, { labelled: true }), { waiting: false, calls: REMOVED });
+  });
+
+  it("ignores approvals from someone who cannot push, and comment-only reviews", async () => {
+    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9)];
+    const stillWaiting = { waiting: true, calls: [] };
+    assert.deepEqual(await sync([...items, review("APPROVED", "passer-by", false, 1)], { labelled: true }), stillWaiting);
+    assert.deepEqual(await sync([...items, review("COMMENTED", "maintainer", true, 1)], { labelled: true }), stillWaiting);
+  });
+
+  it("hands the turn back when the author replies in a review or a review thread", async () => {
+    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), review("COMMENTED", AUTHOR, false, 1)];
+    assert.deepEqual(await sync(items, { labelled: true }), { waiting: false, calls: REMOVED });
+  });
+
+  it("hands the turn back when a changes-requested review is dismissed", async () => {
+    const items = [review("DISMISSED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), dismissal(1)];
+    assert.deepEqual(await sync(items, { labelled: true }), { waiting: false, calls: REMOVED });
+  });
+
+  it("goes by the latest review", async () => {
+    const items = [review("CHANGES_REQUESTED", "maintainer", true, 2), review("APPROVED", "other-maintainer", true, 1)];
+    assert.deepEqual(await sync(items), { waiting: false, calls: [] });
+  });
+
+  it("does not add the label when the author answered before the triage ran", async () => {
+    assert.deepEqual(await sync([review("CHANGES_REQUESTED", "maintainer", true, 2, "older-sha")]), { waiting: false, calls: [] });
+    assert.deepEqual(await sync([review("CHANGES_REQUESTED", "maintainer", true, 2), comment(AUTHOR, 1)]), { waiting: false, calls: [] });
+  });
+
+  it("keeps a label added by hand", async () => {
+    const items = [review("APPROVED", "maintainer", true, 10), labelEvent("LabeledEvent", 1)];
+    assert.deepEqual(await sync(items, { labelled: true }), { waiting: true, calls: [] });
+  });
+
+  it("does not re-add a label removed by hand", async () => {
+    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), labelEvent("LabeledEvent", 9), labelEvent("UnlabeledEvent", 1)];
+    assert.deepEqual(await sync(items), { waiting: false, calls: [] });
+  });
+
+  it("reads further back in the timeline when the newest page moves nothing", async () => {
+    const noise = Array.from({ length: 5 }, (_, index) => comment("maintainer", 5 - index));
+    const items = [review("CHANGES_REQUESTED", "maintainer", true, 10), comment(AUTHOR, 8), ...noise];
+    const { github, reads } = fakeGitHub(items, { pageSize: 2 });
+    assert.equal(await syncTurnLabel(github, issue, false, true), false);
+    assert.ok(reads.pages > 2);
+  });
+
+  it("reads no timeline for an unlabelled PR no review hands to the author", async () => {
+    const { github, reads } = fakeGitHub([review("APPROVED", "maintainer", true, 2), comment(AUTHOR, 1)]);
+    assert.equal(await syncTurnLabel(github, issue, false, true), false);
+    assert.equal(reads.pages, 1);
   });
 
   it("changes nothing in a dry run", async () => {
-    const { github, calls } = fakeGitHub(answered);
-    assert.equal(await clearStaleTurnLabel(github, issue, false), true);
-    assert.deepEqual(calls, []);
+    assert.deepEqual(await sync([review("CHANGES_REQUESTED", "maintainer", true, 1)], { live: false }), { waiting: true, calls: [] });
+    assert.deepEqual(await sync([], { labelled: true, live: false }), { waiting: false, calls: [] });
   });
 });

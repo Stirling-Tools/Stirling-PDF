@@ -370,6 +370,8 @@ function MeasurementShape({
   const lineStep = Math.round(LINE_HEIGHT * zoomScale);
   const firstLineY = labelCenter.y - ((lines.length - 1) * lineStep) / 2;
   const closedForHit = kind === "area" ? [...pointsS, pointsS[0]] : pointsS;
+  const shapePointerEvents = kind === "area" ? "all" : "stroke";
+  const firstLineFontSize = isSelected ? 12 : 10;
 
   return (
     <g
@@ -396,11 +398,7 @@ function MeasurementShape({
         strokeLinecap="round"
         strokeLinejoin="round"
         pointerEvents={
-          isInteractionPassthroughActive
-            ? "none"
-            : kind === "area"
-              ? "all"
-              : "stroke"
+          isInteractionPassthroughActive ? "none" : shapePointerEvents
         }
       />
       <Shape
@@ -466,7 +464,7 @@ function MeasurementShape({
               dominantBaseline="middle"
               fill={index === 0 ? color : "black"}
               fillOpacity={index === 0 ? 1 : 0.62}
-              fontSize={index === 0 ? (isSelected ? 12 : 10) : 11}
+              fontSize={index === 0 ? firstLineFontSize : 11}
               fontFamily={MONO}
               fontWeight={index === 0 ? 600 : 500}
               style={{ userSelect: "none" }}
@@ -633,8 +631,10 @@ export function RulerMeasurementLayer({
     [measurements, zoom],
   );
   const orderedMeasurements = React.useMemo(() => {
-    const rank = (item: RulerRenderedMeasurement) =>
-      item.id === hoveredId ? 2 : item.id === selectedId ? 1 : 0;
+    const rank = (item: RulerRenderedMeasurement) => {
+      if (item.id === hoveredId) return 2;
+      return item.id === selectedId ? 1 : 0;
+    };
     return [...measurements].sort((a, b) => rank(a) - rank(b));
   }, [hoveredId, measurements, selectedId]);
 

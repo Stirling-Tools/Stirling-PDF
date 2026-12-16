@@ -1,3 +1,7 @@
+import {
+  SignedPdfEditsBlockedError,
+  signedPdfEditsBlockedMessage,
+} from "@editor/services/pdfSessionUnlock";
 import { useState } from "react";
 import { Group, Modal, Stack, Text } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
@@ -13,6 +17,41 @@ import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import type { StirlingFile } from "@editor/types/fileContext";
 import { Z_INDEX_OVER_FULLSCREEN_SURFACE } from "@editor/styles/zIndex";
 import { hasPdfPermissionOverride } from "@editor/services/pdfPermissions";
+import { signedPdfEditsBlocked } from "@editor/services/pdfAccessService";
+import type { TFunction } from "i18next";
+
+function permissionStatusLabel(
+  t: TFunction,
+  lowResolutionOnly: boolean,
+  allowed: boolean,
+): string {
+  if (lowResolutionOnly) {
+    return t("encryptedPdfUnlock.lowResolutionOnly", "Low resolution only");
+  }
+  if (allowed) return t("encryptedPdfUnlock.allowed", "Allowed");
+  return t("encryptedPdfUnlock.restricted", "Restricted");
+}
+
+function SignedPdfLockedStatus() {
+  const { t } = useTranslation();
+  return (
+    <Group gap="xs" px="sm" py={4}>
+      <Tooltip
+        content={signedPdfEditsBlockedMessage()}
+        position="bottom"
+        maxWidth={280}
+        arrow
+      >
+        <Group gap={6} role="status" tabIndex={0}>
+          <Icon name="signature" size={14} />
+          <Text size="xs">
+            {t("signedPdf.editsBlockedStatus", "Signed: edits blocked")}
+          </Text>
+        </Group>
+      </Tooltip>
+    </Group>
+  );
+}
 
 /** Persistent document settings; authentication is requested only when an action needs it. */
 export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
@@ -24,7 +63,8 @@ export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
   const [confirmCopy, setConfirmCopy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!access?.encrypted) return null;
+  if (!access?.encrypted)
+    return signedPdfEditsBlocked(access) ? <SignedPdfLockedStatus /> : null;
   const close = () => {
     setOpened(false);
     setConfirmCopy(false);
@@ -60,12 +100,14 @@ export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
     try {
       await fileActions.createUnprotectedCopy(file.fileId);
       close();
-    } catch {
+    } catch (error) {
       setError(
-        t(
-          "encryptedPdfUnlock.copyFailed",
-          "Unable to create the copy. Your PDF is unchanged.",
-        ),
+        error instanceof SignedPdfEditsBlockedError
+          ? error.message
+          : t(
+              "encryptedPdfUnlock.copyFailed",
+              "Unable to create the copy. Your PDF is unchanged.",
+            ),
       );
       setOpened(true);
     } finally {
@@ -197,7 +239,9 @@ export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
                                   : t(
                                       "encryptedPdfUnlock.actionUnlocked",
                                       "{{action}} unlocked for this session",
-                                      { action: label },
+                                      {
+                                        action: label,
+                                      },
                                     )
                               }
                             >
@@ -206,14 +250,7 @@ export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
                           </Tooltip>
                         )}
                       <Text size="sm">
-                        {lowResolutionOnly
-                          ? t(
-                              "encryptedPdfUnlock.lowResolutionOnly",
-                              "Low resolution only",
-                            )
-                          : allowed
-                            ? t("encryptedPdfUnlock.allowed", "Allowed")
-                            : t("encryptedPdfUnlock.restricted", "Restricted")}
+                        {permissionStatusLabel(t, lowResolutionOnly, allowed)}
                       </Text>
                     </Group>
                   </Group>

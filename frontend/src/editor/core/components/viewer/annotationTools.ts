@@ -4,6 +4,8 @@ import type {
 } from "@embedpdf/plugin-annotation";
 import { PdfAnnotationSubtype } from "@embedpdf/models";
 import type { PdfAnnotationObject } from "@embedpdf/models";
+import { clickToClickLineHandler } from "@editor/components/viewer/clickToClickLineHandler";
+import { uprightImageStampHandler } from "@editor/components/viewer/uprightImageStampHandler";
 
 // LooseAnnotationTool bypasses strict Partial<T> defaults typing from the library:
 // EmbedPDF accepts extra runtime properties (borderWidth, textColor, finishOnDoubleClick,
@@ -29,6 +31,7 @@ type LooseAnnotationTool = {
 /** Adds the viewer's annotation tools to the plugin, skipping any it already has. */
 export function registerAnnotationTools(
   annotationApi: Pick<AnnotationCapability, "getTool" | "addTool">,
+  getViewTurns: () => number = () => 0,
 ): void {
   const ensureTool = (tool: LooseAnnotationTool) => {
     const existing = annotationApi.getTool?.(tool.id);
@@ -419,4 +422,27 @@ export function registerAnnotationTools(
       borderWidth: 2,
     },
   });
+
+  // Line and arrow draw click-then-click as well as by dragging.
+  for (const id of ["line", "lineArrow"]) {
+    const tool = annotationApi.getTool?.(id);
+    if (tool?.pointerHandler) {
+      annotationApi.addTool({
+        ...tool,
+        pointerHandler: clickToClickLineHandler(tool.pointerHandler),
+      });
+    }
+  }
+
+  const stamp = annotationApi.getTool?.("stamp");
+  if (stamp?.pointerHandler) {
+    annotationApi.addTool({
+      ...stamp,
+      behavior: { ...stamp.behavior, insertUpright: false },
+      pointerHandler: uprightImageStampHandler(
+        stamp.pointerHandler,
+        getViewTurns,
+      ),
+    });
+  }
 }

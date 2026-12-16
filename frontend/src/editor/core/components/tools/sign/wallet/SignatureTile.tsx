@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Dropdown } from "@editor/ui/Dropdown";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import styles from "@editor/components/tools/sign/wallet/SignatureTile.module.css";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 export interface SignatureTileAction {
   id: string;
@@ -37,7 +38,10 @@ export function SignatureTile({
   const defaultLabel = t("sign.wallet.default", "Default");
 
   return (
-    <div className={styles.tile} data-testid="signature-tile">
+    <div
+      className={`${styles.tile} ${privateContentClassName}`}
+      data-testid="signature-tile"
+    >
       <button
         type="button"
         className={styles.paper}
@@ -52,7 +56,13 @@ export function SignatureTile({
           <Icon name="check" size={11} strokeWidth={3.2} />
         </span>
       </button>
-      <SignatureTileMenu label={label} actions={actions} disabled={disabled} />
+      {actions.length > 0 && (
+        <SignatureTileMenu
+          label={label}
+          actions={actions}
+          disabled={disabled}
+        />
+      )}
       <span className={styles.label}>
         <span className={styles.labelText}>{label}</span>
         {isDefault && (
@@ -136,6 +146,44 @@ export function NewSignatureTile({
         data-testid="new-signature-tile"
       >
         <Icon name="plus" size={20} />
+      </button>
+      <span className={styles.label}>
+        <span className={styles.labelText}>{label}</span>
+      </span>
+    </div>
+  );
+}
+
+interface IconSignatureTileProps {
+  label: string;
+  icon: IconName;
+  selected: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/** A choice that sits among signature tiles but draws an icon rather than an image. */
+export function IconSignatureTile({
+  label,
+  icon,
+  selected,
+  disabled = false,
+  onClick,
+}: IconSignatureTileProps) {
+  return (
+    <div className={styles.tile}>
+      <button
+        type="button"
+        className={`${styles.paper} ${styles.iconPaper}`}
+        aria-pressed={selected}
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <Icon name={icon} size={22} />
+        <span className={styles.check} aria-hidden>
+          <Icon name="check" size={11} strokeWidth={3.2} />
+        </span>
       </button>
       <span className={styles.label}>
         <span className={styles.labelText}>{label}</span>

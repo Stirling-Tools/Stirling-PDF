@@ -1,11 +1,12 @@
 import { useCallback, useRef } from "react";
 import axios, { type CancelTokenSource } from "axios"; // Real axios for static methods (CancelToken, isCancel)
+import i18n from "i18next";
 import apiClient from "@editor/services/apiClient"; // Our configured instance
 import {
   processResponse,
   ResponseHandler,
 } from "@editor/utils/toolResponseProcessor";
-import { isEmptyOutput } from "@editor/services/errorUtils";
+import { isEmptyOutput, serverErrorReason } from "@editor/services/errorUtils";
 import type { ProcessingProgress } from "@editor/hooks/tools/shared/useToolState";
 import type { StirlingFile, FileId } from "@editor/types/fileContext";
 import { isSignupRequiredError } from "@editor/utils/toolErrorHandler";
@@ -33,6 +34,8 @@ export interface FailedInput {
 export interface ApiCallsConfig<TParams = void> {
   endpoint: string | null | ((params: TParams) => string | null);
   buildFormData: (params: TParams, file: File) => FormData;
+  paramsPerFile?: (params: TParams, files: File[]) => Promise<TParams[]>;
+  allOrNothing?: (params: TParams) => boolean;
   filePrefix?: string;
   responseHandler?: ResponseHandler;
   preserveBackendFilename?: boolean;
@@ -62,6 +65,7 @@ export const useToolApiCalls = <TParams = void>() => {
       const failedInputs: FailedInput[] = [];
       const unprocessedSourceIds: FileId[] = [];
       const failedFiles: string[] = [];
+      let firstFailureReason: string | undefined;
       const total = validFiles.length;
 
       const cancellation = axios.CancelToken.source();
@@ -83,6 +87,31 @@ export const useToolApiCalls = <TParams = void>() => {
           "This operation has no backend endpoint and cannot be executed directly.",
         );
       }
+
+      const perFileParams = config.paramsPerFile
+        ? await config.paramsPerFile(params, validFiles)
+        : undefined;
+      const allOrNothing = config.allOrNothing?.(params) ?? false;
+      // Thrown before any output is returned, so the caller applies nothing.
+      const stopBatch = (
+        file: StirlingFile,
+        reason: string | undefined,
+        cause: unknown,
+      ) => {
+        try {
+          markFileError?.(file.fileId);
+        } catch (e) {
+          console.debug("markFileError", e);
+        }
+        return new Error(
+          i18n.t(
+            "batchStopped",
+            "No files were changed because {{name}} could not be processed.",
+            { name: file.name },
+          ) + (reason ? ` (${reason})` : ""),
+          { cause },
+        );
+      };
 
       for (let i = 0; i < validFiles.length; i++) {
         const file = validFiles[i];
@@ -110,7 +139,10 @@ export const useToolApiCalls = <TParams = void>() => {
             fileSignal,
             cancellation.token,
           );
-          const formData = config.buildFormData(params, workingFile);
+          const formData = config.buildFormData(
+            perFileParams?.[i] ?? params,
+            workingFile,
+          );
           console.debug("[processFiles] POST", { endpoint, name: file.name });
           const response =
             endpoint === "/api/v1/security/add-password" ||
@@ -178,6 +210,10 @@ export const useToolApiCalls = <TParams = void>() => {
             console.warn("[processFiles] Empty output treated as failure", {
               name: file.name,
             });
+            // The catch below stops the batch.
+            if (allOrNothing) {
+              throw new Error(`${endpoint} returned an empty output`);
+            }
             failedFiles.push(file.name);
             failedInputs.push({
               fileId: file.fileId,
@@ -212,11 +248,12 @@ export const useToolApiCalls = <TParams = void>() => {
             throw new Error("Operation was cancelled", { cause: error });
           }
           if (sourceLifetime.aborted) {
+            if (allOrNothing) throw stopBatch(file, undefined, error);
             unprocessedSourceIds.push(file.fileId);
             continue;
           }
           if (isSignupRequiredError(error)) {
-            if (processedFiles.length === 0) throw error;
+            if (processedFiles.length === 0 || allOrNothing) throw error;
             unprocessedSourceIds.push(
               ...validFiles.slice(i).map((input) => input.fileId),
             );
@@ -229,7 +266,11 @@ export const useToolApiCalls = <TParams = void>() => {
             throw new Error("Operation was cancelled", { cause: error });
           }
           console.error("[processFiles] Failed", { name: file.name, error });
+          if (allOrNothing) {
+            throw stopBatch(file, await serverErrorReason(error), error);
+          }
           failedFiles.push(file.name);
+          firstFailureReason ??= await serverErrorReason(error);
           failedInputs.push({ fileId: file.fileId, name: file.name, error });
           // mark errored file so UI can highlight
           try {
@@ -246,6 +287,7 @@ export const useToolApiCalls = <TParams = void>() => {
       for (let i = 0; i < validFiles.length; i++) {
         const id = validFiles[i].fileId;
         if (!sourceLifetimes[i].aborted || !outputsBySource.has(id)) continue;
+        if (allOrNothing) throw stopBatch(validFiles[i], undefined, undefined);
         const outputs = new Set(outputsBySource.get(id));
         for (let j = processedFiles.length - 1; j >= 0; j--)
           if (outputs.has(processedFiles[j])) processedFiles.splice(j, 1);
@@ -253,16 +295,17 @@ export const useToolApiCalls = <TParams = void>() => {
         unprocessedSourceIds.push(id);
       }
 
+      const reasonSuffix = firstFailureReason ? ` (${firstFailureReason})` : "";
       if (failedFiles.length > 0 && processedFiles.length === 0) {
         if (failedInputs.length === 1) throw failedInputs[0].error;
         throw new Error(
-          `Failed to process all files: ${failedFiles.join(", ")}`,
+          `Failed to process all files: ${failedFiles.join(", ")}${reasonSuffix}`,
         );
       }
 
       if (failedFiles.length > 0) {
         onStatus(
-          `Processed ${processedFiles.length}/${total} files. Failed: ${failedFiles.join(", ")}`,
+          `Processed ${processedFiles.length}/${total} files. Failed: ${failedFiles.join(", ")}${reasonSuffix}`,
         );
       } else {
         onStatus(

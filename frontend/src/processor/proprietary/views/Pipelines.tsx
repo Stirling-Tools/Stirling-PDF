@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
-import { Banner, Button, CardRail, EmptyState, Skeleton } from "@editor/ui";
+import { Banner, Button, EmptyState, Skeleton } from "@editor/ui";
 import { errorMessage } from "@processor/api/http";
 import { useSectionFlags } from "@processor/hooks/useAsync";
 import { usePipelines } from "@processor/queries/pipelines";
@@ -24,6 +24,7 @@ import { qk } from "@processor/queries/keys";
 import { VIEW_PATHS, toPortalPath } from "@processor/contexts/ViewContext";
 import { PipelinesTable } from "@processor/components/pipelines/PipelinesTable";
 import { PipelineTemplateCard } from "@processor/components/pipelines/PipelineTemplateCard";
+import { ActivityPipelineSuggestions } from "@processor/components/pipelines/ActivityPipelineSuggestions";
 import { PolicySetupWizard } from "@processor/components/policies/PolicySetupWizard";
 import { useAiEngineEnabled } from "@processor/hooks/useAiEngineEnabled";
 import { useCanManagePolicies } from "@processor/queries/policyPermissions";
@@ -254,12 +255,17 @@ export function Pipelines() {
         )}
       </section>
 
+      <ActivityPipelineSuggestions
+        pipelines={pipelines}
+        onOpen={(draft) => navigate(`${listPath}/new`, { state: { draft } })}
+      />
+
       {galleryEntries.length > 0 && (
         <section className="portal-pipelines__templates">
           <h2 className="portal-pipelines__section-title">
             {t("portal.pipelines.templates.title")}
           </h2>
-          <CardRail itemWidth="16rem" itemHeight="10.75rem">
+          <div className="portal-pipelines__template-grid">
             {galleryEntries.map((entry) => (
               <PipelineTemplateCard
                 key={entry.category.id}
@@ -269,7 +275,7 @@ export function Pipelines() {
                 lockedLabel={t("portal.policies.card.requiresAiEngine")}
               />
             ))}
-          </CardRail>
+          </div>
         </section>
       )}
 

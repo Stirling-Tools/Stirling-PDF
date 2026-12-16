@@ -18,6 +18,7 @@ import React, {
   type ReactNode,
 } from "react";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
+import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import type {
   FileMeasureScales,
   Measurement,
@@ -70,8 +71,14 @@ interface MeasurementContextValue {
   measurements: Measurement[];
   fileScales: FileMeasureScales;
   embeddedScales: PageMeasureScales | null;
-  /** True while the Measure tool is the selected tool. */
+  /** True while measuring: the Measure tool is selected, or measuring is on in Reader. */
   isToolOpen: boolean;
+  /**
+   * Turns measuring on or off in Reader, which shows no tool panel and which
+   * selecting a tool would leave. Starts on single distances, since the choice
+   * of shape is in the panel. Leaving Reader turns it off.
+   */
+  setMeasuringInReader: (on: boolean) => void;
   mode: MeasureMode;
   setMode: (mode: MeasureMode) => void;
   selectedId: string | null;
@@ -155,7 +162,11 @@ function readStoredScales(fileKey: string): FileMeasureScales | undefined {
 
 export function MeasurementProvider({ children }: { children: ReactNode }) {
   const { selectedTool } = useNavigationState();
-  const isToolOpen = selectedTool === "measure";
+  const { readerMode } = useToolWorkflow();
+  const [isMeasuringInReader, setIsMeasuringInReader] = useState(false);
+  const isToolOpen = readerMode
+    ? isMeasuringInReader
+    : selectedTool === "measure";
 
   const [fileKey, setFileKey] = useState<string | null>(null);
   const [fileBlob, setFileBlob] = useState<Blob | null>(null);
@@ -322,6 +333,17 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
     setCalibrationSample(null);
   }, []);
 
+  const setMeasuringInReader = useCallback(
+    (on: boolean) => {
+      if (on) setMode("distance");
+      setIsMeasuringInReader(on);
+    },
+    [setMode],
+  );
+  useEffect(() => {
+    if (!readerMode) setIsMeasuringInReader(false);
+  }, [readerMode]);
+
   const updateSettings = useCallback(
     (patch: Partial<MeasurementDisplaySettings>) => {
       setSettings((current) => {
@@ -473,6 +495,7 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
       fileScales,
       embeddedScales,
       isToolOpen,
+      setMeasuringInReader,
       mode,
       setMode,
       selectedId,
@@ -511,6 +534,7 @@ export function MeasurementProvider({ children }: { children: ReactNode }) {
       fileScales,
       embeddedScales,
       isToolOpen,
+      setMeasuringInReader,
       mode,
       setMode,
       selectedId,

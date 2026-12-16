@@ -95,8 +95,7 @@ public class PdfOverlayController {
                 tempOut = tempFileManager.createManagedTempFile(".pdf");
                 overlay.overlay(overlayGuide).save(tempOut.getFile());
                 String outputFilename =
-                        GeneralUtils.generateFilename(
-                                baseFile.getOriginalFilename(), "_overlayed.pdf");
+                        GeneralUtils.generateFilename(baseFile.getOriginalFilename(), ".pdf");
 
                 TempFile out = tempOut;
                 tempOut = null; // ownership transferred to response Resource
@@ -167,7 +166,7 @@ public class PdfOverlayController {
             int basePageCount,
             List<File> tempFiles)
             throws IOException {
-        int overlayFileIndex = 0;
+        int overlayFileIndex = -1; // the first iteration advances to file 0
         int pageCountInCurrentOverlay = 0;
 
         for (int basePageIndex = 1; basePageIndex <= basePageCount; basePageIndex++) {

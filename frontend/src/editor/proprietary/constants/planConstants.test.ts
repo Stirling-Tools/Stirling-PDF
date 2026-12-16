@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -6,7 +7,10 @@ import {
 } from "@editor/constants/planConstants";
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
+  useTranslation: () => ({
+    t: (_key: string, fallback: string, values?: Record<string, unknown>) =>
+      fallback.replace(/\{\{(\w+)\}\}/g, (_, name) => String(values?.[name])),
+  }),
 }));
 
 describe("self-hosted authentication entitlements", () => {
@@ -29,6 +33,8 @@ describe("self-hosted authentication entitlements", () => {
     expect(result.current.FREE).toEqual(
       expect.arrayContaining(["SSO (OAuth2/OIDC)", "Up to 5 users"]),
     );
-    expect(result.current.SERVER_MONTHLY).toContain("100 users included");
+    expect(result.current.SERVER_MONTHLY).toContain(
+      "Free allowance plus individual paid seats",
+    );
   });
 });

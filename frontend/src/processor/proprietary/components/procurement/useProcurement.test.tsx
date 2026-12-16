@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -148,7 +149,7 @@ it("closes the purchase dialog on expired authorization without replaying the mu
   await waitFor(() => expect(ctl.started).toBe(true));
   act(() => {
     ctl.setOpen(true);
-    ctl.setExtra("setup");
+    ctl.setExtra("schedule");
   });
   startAgreement.mockRejectedValue(new SaasSessionRequiredError());
   await act(async () => {

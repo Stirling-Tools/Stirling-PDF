@@ -12,6 +12,8 @@ import {
   calculateTotalWithSeats,
 } from "@editor/components/shared/stripeCheckout/utils/pricingUtils";
 import { getClickablePaperStyle } from "@editor/components/shared/stripeCheckout/utils/cardStyles";
+import { USERS_PER_BLOCK } from "@editor/components/shared/stripeCheckout/utils/capacity";
+import "@editor/components/shared/stripeCheckout/team-checkout.css";
 
 interface PlanSelectionStageProps {
   planGroup: PlanTierGroup;
@@ -42,7 +44,7 @@ export const PlanSelectionStage: React.FC<PlanSelectionStageProps> = ({
   if (compact) {
     return (
       <div
-        role="group"
+        role="radiogroup"
         aria-label={t("payment.billingPeriod", "Billing period")}
         style={{
           display: "grid",
@@ -54,40 +56,63 @@ export const PlanSelectionStage: React.FC<PlanSelectionStageProps> = ({
           const plan = planGroup[period];
           if (!plan) return null;
           const selected = selectedPeriod === period;
+          const perUserPeriod =
+            period === "monthly"
+              ? t("payment.perUserMonth", "/user/month")
+              : t("payment.perUserYear", "/user/year");
           return (
             <button
               key={period}
               type="button"
-              aria-pressed={selected}
+              role="radio"
+              aria-checked={selected}
               onClick={() => onSelectPlan(period)}
               style={{
                 textAlign: "left",
-                padding: "0.75rem",
+                padding: "0.875rem 1rem",
                 borderRadius: "0.75rem",
                 cursor: "pointer",
                 color: "var(--c-text)",
-                border: `1px solid ${selected ? "var(--c-primary)" : "var(--c-border)"}`,
+                border: `${selected ? 2 : 1}px solid ${selected ? "var(--c-primary)" : "var(--c-border)"}`,
                 background: selected
                   ? "var(--c-primary-subtle)"
                   : "transparent",
               }}
             >
-              <Text component="span" display="block" fw={600}>
+              <Text
+                component="span"
+                fw={600}
+                style={{ display: "flex", alignItems: "center", gap: 8 }}
+              >
                 {period === "monthly"
                   ? t("payment.monthly", "Monthly")
-                  : t("payment.yearly", "Yearly")}
+                  : t("payment.annually", "Annually")}
+                {period === "yearly" && savings && (
+                  <span className="team-period__saving">
+                    {t("payment.planStage.savePercent", "Save {{percent}}%", {
+                      percent: savings.percent,
+                    })}
+                  </span>
+                )}
               </Text>
               <Text component="span" display="block" size="sm" c="dimmed">
-                {formatPrice(plan.price, plan.currency, 0)}
-                {period === "monthly"
-                  ? t("payment.capacityStage.perMonth", "/mo")
-                  : t("payment.capacityStage.perYear", "/yr")}
-                {" · "}
-                {period === "yearly" && savings
-                  ? t("payment.planStage.savePercent", "Save {{percent}}%", {
-                      percent: savings.percent,
-                    })
-                  : t("payment.perUserBlock", "per 100 users")}
+                {formatPrice(
+                  plan.price,
+                  plan.currency,
+                  plan.userBlockSize === 1 ? 2 : 0,
+                )}
+                {plan.userBlockSize === 1 ? (
+                  perUserPeriod
+                ) : (
+                  <>
+                    {period === "monthly"
+                      ? t("payment.capacityStage.perMonth", "/mo")
+                      : t("payment.capacityStage.perYear", "/yr")}{" "}
+                    {t("payment.perUserBlock", "per {{users}} users", {
+                      users: plan.userBlockSize ?? USERS_PER_BLOCK,
+                    })}
+                  </>
+                )}
               </Text>
             </button>
           );
@@ -140,7 +165,11 @@ export const PlanSelectionStage: React.FC<PlanSelectionStageProps> = ({
                     mode="simple"
                     price={planGroup.monthly?.price || 0}
                     currency={planGroup.monthly?.currency || "£"}
-                    period={t("payment.perMonth", "/month")}
+                    period={
+                      planGroup.monthly.userBlockSize === 1
+                        ? t("payment.perUserMonth", "/user/month")
+                        : t("payment.perMonth", "/month")
+                    }
                     size="2.5rem"
                   />
                 )}
@@ -237,7 +266,11 @@ export const PlanSelectionStage: React.FC<PlanSelectionStageProps> = ({
                         planGroup.yearly?.price || 0,
                       )}
                       currency={planGroup.yearly?.currency || "£"}
-                      period={t("payment.perMonth", "/month")}
+                      period={
+                        planGroup.yearly.userBlockSize === 1
+                          ? t("payment.perUserMonth", "/user/month")
+                          : t("payment.perMonth", "/month")
+                      }
                       size="2.5rem"
                     />
                     <Text size="sm" c="dimmed" mt="xs">

@@ -11,11 +11,15 @@ import { KvRow } from "@editor/billing/KvRow";
 import { TeamPlanRow } from "@editor/billing/TeamPlanRow";
 import { ProcessorPlanRow } from "@editor/billing/ProcessorPlanRow";
 import { estimatedBillWithPending } from "@editor/billing/pendingUsage";
-import { fleetUsersInUse } from "@editor/billing/fleetSeats";
+import { teamUsersInUse } from "@editor/billing/fleetSeats";
 import type { ServerPlan } from "@editor/billing/serverPlan";
 import type { Wallet } from "@editor/billing/types";
 import type { LegacyTeamAllowance } from "@editor/types/legacyBilling";
+import { COMPARE_PLANS_ANCHOR } from "@editor/billing/compareAnchor";
 import "@editor/billing/billing-screen.css";
+
+// Kept in its own module so callers that only link here need not load this screen.
+export { COMPARE_PLANS_ANCHOR };
 
 export interface BillingScreenProps {
   /** Host-specific occupied seats; null means unavailable, undefined uses the wallet. */
@@ -92,6 +96,23 @@ function cycleDay(
 }
 
 /**
+ * The column the matrix marks as the caller's own. A Server licence sits in the Team column:
+ * it is the same hundred-user deal the cloud sells, bought locally instead.
+ */
+function currentComparePlan(
+  wallet: Wallet | null,
+  serverPlan: ServerPlan | undefined,
+  walletPays: boolean,
+): ComparePlan | null {
+  if (wallet?.enterprise) return "enterprise";
+  if (serverPlan) {
+    return serverPlan.licenseType === "ENTERPRISE" ? "enterprise" : "team";
+  }
+  if (!wallet) return null;
+  return walletPays ? "team" : "free";
+}
+
+/**
  * The billing screen, one view for every edition.
  *
  * <p>Nothing here reaches for a router, an API client or a modal stack: the wallet, the actions
@@ -129,7 +150,10 @@ export function BillingScreen({
   extras,
 }: BillingScreenProps) {
   const { t } = useTranslation();
-  const [comparing, setComparing] = useState(false);
+  // Opened straight away when linked to it, e.g. from a quote too small for Enterprise.
+  const [comparing, setComparing] = useState(
+    () => window.location.hash === `#${COMPARE_PLANS_ANCHOR}`,
+  );
 
   const enterpriseProcessor =
     Boolean(wallet?.enterprise) || serverPlan?.licenseType === "ENTERPRISE";
@@ -251,21 +275,11 @@ export function BillingScreen({
     t,
   ]);
 
-  /**
-   * The column the matrix marks as the caller's own. A Server licence sits in the Team column:
-   * it is the same hundred-user deal the cloud sells, bought locally instead.
-   */
-  const currentPlan: ComparePlan | null = wallet?.enterprise
-    ? "enterprise"
-    : serverPlan
-      ? serverPlan.licenseType === "ENTERPRISE"
-        ? "enterprise"
-        : "team"
-      : !wallet
-        ? null
-        : paying || teamHeld
-          ? "team"
-          : "free";
+  const currentPlan = currentComparePlan(
+    wallet,
+    serverPlan,
+    paying || teamHeld,
+  );
 
   /**
    * {@code freeAllowance} is whatever grant the WALLET carries, so it describes the Team column
@@ -286,11 +300,7 @@ export function BillingScreen({
   const creditUnits = (wallet?.spendUnitsThisPeriod ?? 0) + pendingUnits;
   const occupiedSeats = serverPlan
     ? serverPlan.usersInUse
-    : wallet?.team.fleet
-      ? fleetUsersInUse(wallet.team, deviceId, usersInUse)
-      : usersInUse === undefined
-        ? wallet?.team.usersInUse
-        : usersInUse;
+    : teamUsersInUse(wallet?.team, deviceId, usersInUse);
   const showTeam = Boolean(
     wallet &&
     (wallet.team.held ||

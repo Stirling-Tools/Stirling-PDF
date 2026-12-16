@@ -5,6 +5,7 @@ import PreferencesSection, {
   type PreferencesSectionProps,
 } from "@editor-core/components/shared/config/configSections/preferences/PreferencesSection";
 import { DefaultAppSettings } from "@editor/components/shared/config/configSections/DefaultAppSettings";
+import { MissingRecentFilesSettings } from "@editor/components/shared/config/configSections/MissingRecentFilesSettings";
 import { useDesktopInstall } from "@editor/hooks/useDesktopInstall";
 import {
   desktopUpdateService,
@@ -97,14 +98,11 @@ const GeneralSection: React.FC<PreferencesSectionProps> = ({
           <>
             {editorDefaultsSlot}
             <DefaultAppSettings />
+            <MissingRecentFilesSettings />
           </>
         }
         // Mounting the card starts its summary request, so policy must be known first.
-        hideUpdateSection={
-          hideUpdateSection ||
-          !updateModeInfo ||
-          (updateModeInfo.mode === "disabled" && updateModeInfo.locked)
-        }
+        hideUpdateSection={hideUpdateSection || !updateModeInfo}
         desktopInstall={{
           state: install.state,
           progress: install.progress,

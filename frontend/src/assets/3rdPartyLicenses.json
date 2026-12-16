@@ -8,6 +8,13 @@
       "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
     },
     {
+      "moduleName": "@azure/msal-browser",
+      "moduleUrl": "https://github.com/AzureAD/microsoft-authentication-library-for-js",
+      "moduleVersion": "5.24.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
       "moduleName": "@cantoo/pdf-lib",
       "moduleUrl": "https://github.com/cantoo-scribe/pdf-lib",
       "moduleVersion": "2.8.2",
@@ -183,6 +190,48 @@
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
+      "moduleName": "@fontsource/allura",
+      "moduleUrl": "https://github.com/fontsource/font-files",
+      "moduleVersion": "5.3.0",
+      "moduleLicense": "OFL-1.1",
+      "moduleLicenseUrl": "https://openfontlicense.org/open-font-license-official-text/"
+    },
+    {
+      "moduleName": "@fontsource/caveat",
+      "moduleUrl": "https://github.com/fontsource/font-files",
+      "moduleVersion": "5.3.0",
+      "moduleLicense": "OFL-1.1",
+      "moduleLicenseUrl": "https://openfontlicense.org/open-font-license-official-text/"
+    },
+    {
+      "moduleName": "@fontsource/dancing-script",
+      "moduleUrl": "https://github.com/fontsource/font-files",
+      "moduleVersion": "5.3.0",
+      "moduleLicense": "OFL-1.1",
+      "moduleLicenseUrl": "https://openfontlicense.org/open-font-license-official-text/"
+    },
+    {
+      "moduleName": "@fontsource/great-vibes",
+      "moduleUrl": "https://github.com/fontsource/font-files",
+      "moduleVersion": "5.3.0",
+      "moduleLicense": "OFL-1.1",
+      "moduleLicenseUrl": "https://openfontlicense.org/open-font-license-official-text/"
+    },
+    {
+      "moduleName": "@fontsource/homemade-apple",
+      "moduleUrl": "https://github.com/fontsource/font-files",
+      "moduleVersion": "5.3.0",
+      "moduleLicense": "Apache-2.0",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "@fontsource/mrs-saint-delafield",
+      "moduleUrl": "https://github.com/fontsource/font-files",
+      "moduleVersion": "5.3.0",
+      "moduleLicense": "OFL-1.1",
+      "moduleLicenseUrl": "https://openfontlicense.org/open-font-license-official-text/"
+    },
+    {
       "moduleName": "@mantine/core",
       "moduleUrl": "https://github.com/mantinedev/mantine",
       "moduleVersion": "8.3.18",
@@ -207,13 +256,6 @@
       "moduleName": "@mantine/hooks",
       "moduleUrl": "https://github.com/mantinedev/mantine",
       "moduleVersion": "8.3.18",
-      "moduleLicense": "MIT",
-      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
-    },
-    {
-      "moduleName": "@posthog/react",
-      "moduleUrl": "https://github.com/PostHog/posthog-js",
-      "moduleVersion": "1.8.2",
       "moduleLicense": "MIT",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
@@ -309,6 +351,13 @@
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
+      "moduleName": "@tauri-apps/plugin-opener",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.5.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
       "moduleName": "@tauri-apps/plugin-shell",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
       "moduleVersion": "2.3.5",
@@ -332,7 +381,7 @@
     {
       "moduleName": "axios",
       "moduleUrl": "https://github.com/axios/axios",
-      "moduleVersion": "1.18.1",
+      "moduleVersion": "1.20.0",
       "moduleLicense": "MIT",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
@@ -386,13 +435,6 @@
       "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
     },
     {
-      "moduleName": "peerjs",
-      "moduleUrl": "https://github.com/peers/peerjs",
-      "moduleVersion": "1.5.5",
-      "moduleLicense": "MIT",
-      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
-    },
-    {
       "moduleName": "pixelmatch",
       "moduleUrl": "https://github.com/mapbox/pixelmatch",
       "moduleVersion": "7.1.0",
@@ -416,14 +458,14 @@
     {
       "moduleName": "react",
       "moduleUrl": "https://github.com/react/react",
-      "moduleVersion": "19.3.0",
+      "moduleVersion": "19.3.1",
       "moduleLicense": "MIT",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
       "moduleName": "react-dom",
       "moduleUrl": "https://github.com/react/react",
-      "moduleVersion": "19.3.0",
+      "moduleVersion": "19.3.1",
       "moduleLicense": "MIT",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
@@ -503,13 +545,6 @@
       "moduleVersion": "1.6.0",
       "moduleLicense": "MIT",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
-    },
-    {
-      "moduleName": "web-vitals",
-      "moduleUrl": "https://github.com/GoogleChrome/web-vitals",
-      "moduleVersion": "5.3.0",
-      "moduleLicense": "Apache-2.0",
-      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
     }
   ]
 }

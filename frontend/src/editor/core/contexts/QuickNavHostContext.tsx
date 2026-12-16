@@ -3,6 +3,7 @@ import {
   EMPTY_QUICK_NAV_ACCOUNT,
   updateQuickNavAccount,
   type QuickNavAccount,
+  type QuickNavAccountMenu,
   type QuickNavAccountUpdate,
 } from "@editor/contexts/quickNavAccount";
 import {
@@ -20,7 +21,13 @@ import {
 export type QuickNavEntryId = ToolId | "sharedSign";
 export type QuickNavToolReasons = Partial<Record<QuickNavEntryId, string>>;
 
-export type { QuickNavIdentity } from "@editor/contexts/quickNavAccount";
+export type {
+  QuickNavIdentity,
+  QuickNavAccountAction,
+  QuickNavAccountHeader,
+  QuickNavAccountMenu,
+  QuickNavAccountShortcut,
+} from "@editor/contexts/quickNavAccount";
 
 export interface QuickNavViewData {
   readerMode: boolean;
@@ -31,6 +38,8 @@ export interface QuickNavViewData {
   notificationsOpen: boolean;
   /** Translated; absent means usable. */
   toolReasons: QuickNavToolReasons;
+  /** Unavailable entries the hide-unavailable-tools setting leaves off the rail. */
+  hiddenTools: QuickNavEntryId[];
   /** Mirrors `openFromComputer`, which lives in a ref and so cannot trigger a render. */
   hasOpenFromComputer: boolean;
 }
@@ -53,6 +62,8 @@ export interface QuickNavHostActions {
    * clicked control, for whatever flies out of it.
    */
   onBrandFlourish?: (originRect: DOMRect | null) => void;
+  /** Read when the avatar menu opens, so it reflects the session at that moment. */
+  accountMenu?: QuickNavAccountMenu;
 }
 
 interface QuickNavHostValue extends QuickNavAccount, QuickNavViewData {
@@ -69,9 +80,11 @@ interface QuickNavHostValue extends QuickNavAccount, QuickNavViewData {
 }
 
 const EMPTY_REASONS: QuickNavToolReasons = {};
+const EMPTY_HIDDEN: QuickNavEntryId[] = [];
 
 const EMPTY_VIEW: QuickNavViewData = {
   toolReasons: EMPTY_REASONS,
+  hiddenTools: EMPTY_HIDDEN,
   readerMode: false,
   fileLibrary: false,
   activeTool: null,
@@ -88,6 +101,10 @@ function sameReasons(
   return nextKeys.every(
     (key) => next[key as QuickNavEntryId] === prev[key as QuickNavEntryId],
   );
+}
+
+function sameEntries(next: QuickNavEntryId[], prev: QuickNavEntryId[]) {
+  return next.length === prev.length && next.every((id) => prev.includes(id));
 }
 
 const QuickNavHostContext = createContext<QuickNavHostValue | null>(null);
@@ -111,6 +128,7 @@ export function QuickNavHostProvider({ children }: { children: ReactNode }) {
         activeTool: next.activeTool ?? null,
         notificationsOpen: next.notificationsOpen ?? false,
         toolReasons: next.toolReasons ?? prev.toolReasons,
+        hiddenTools: next.hiddenTools ?? prev.hiddenTools,
         hasOpenFromComputer: next.hasOpenFromComputer ?? false,
       };
       const unchanged =
@@ -121,7 +139,8 @@ export function QuickNavHostProvider({ children }: { children: ReactNode }) {
         merged.notificationsOpen === prev.notificationsOpen &&
         merged.hasOpenFromComputer === prev.hasOpenFromComputer &&
         // Compared by value: the object is rebuilt every render.
-        sameReasons(merged.toolReasons, prev.toolReasons);
+        sameReasons(merged.toolReasons, prev.toolReasons) &&
+        sameEntries(merged.hiddenTools, prev.hiddenTools);
       return unchanged ? prev : merged;
     });
   }, []);
@@ -180,6 +199,7 @@ export function useRegisterQuickNavView(
     activeTool,
     notificationsOpen,
     toolReasons,
+    hiddenTools,
   } = data;
   const hasOpenFromComputer = Boolean(actions.openFromComputer);
   useEffect(() => {
@@ -189,6 +209,7 @@ export function useRegisterQuickNavView(
       activeTool,
       notificationsOpen,
       toolReasons,
+      hiddenTools,
       hasOpenFromComputer,
     });
   }, [
@@ -198,6 +219,7 @@ export function useRegisterQuickNavView(
     activeTool,
     notificationsOpen,
     toolReasons,
+    hiddenTools,
     hasOpenFromComputer,
   ]);
 

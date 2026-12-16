@@ -17,6 +17,8 @@ export const VALID_NAV_KEYS = [
   "requests",
   "developer",
   "api-keys",
+  "mcp",
+  "connectedAccounts",
   "hotkeys",
   "adminGeneral",
   "adminSecurity",
@@ -41,7 +43,9 @@ export const VALID_NAV_KEYS = [
   // Holds all four AI rows above; they stay listed so their deep links alias.
   "adminAi",
   "help",
+  "feedback",
   "legal",
+  "privacy",
   "backendThirdPartyLicenses",
   "frontendThirdPartyLicenses",
   // Holds all four of the rows above; they stay listed so their deep links alias.

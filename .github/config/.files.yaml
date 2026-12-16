@@ -13,6 +13,8 @@ build: &build
   - build.gradle
   - gradle/spotless.gradle
   - app/(common|core|proprietary|saas)/build.gradle
+  - app/allowed-licenses.json
+  - app/license-overrides.json
   - Taskfile.yml
   - .taskfiles/backend.yml
   - .github/workflows/check-licence.yml
@@ -31,7 +33,10 @@ backend: &backend
   - app/(common|core|proprietary|saas)/src/(main|test)/java/**
   - "app/(common|core|proprietary|saas)/src/(main|test)/resources/**/!(messages_*.properties|*.md)*"
   - scripts/db-migration/**
+  - testing/tool-io-cases.json
+  - testing/failure-kind-codes.json
   - .github/workflows/backend-build.yml
+  - .github/workflows/db-migration-test.yml
 
 openapi: &openapi
   - *ci
@@ -42,7 +47,7 @@ openapi: &openapi
 docker-base: &docker-base
   - docker/base/**
 
-# Dockerfiles only (base, embedded, and unoserver). The slow multi-architecture
+# Dockerfiles only (base, embedded, backend and engine). The slow multi-architecture
 # (arm64) leg of the PR Docker test build runs only when a Dockerfile changes,
 # rather than for every code PR.
 dockerfiles: &dockerfiles
@@ -77,25 +82,20 @@ project: &project
   - Taskfile.yml
   - .taskfiles/backend.yml
   - .taskfiles/docker.yml
-  - scripts/db-migration/**
-  - .github/workflows/db-migration-test.yml
+  - testing/**
   - .github/workflows/docker-compose-tests.yml
   - .github/workflows/test-build-docker.yml
 
+# The Rust shell (src-tauri) is the tauri filter's; of testing/ the frontend only
+# reads the top-level fixtures (contract JSON, sample PDFs).
 frontend: &frontend
   - *ci
-  - frontend/**
-  - testing/**
-  - docker/**
+  - frontend/*
+  - frontend/!(src-tauri)/**
+  - testing/*
   - scripts/translations/*.py
   - .taskfiles/desktop.yml
-  - scripts/convert_cff_to_ttf.py
-  - scripts/harvest_type3_fonts.py
   - scripts/ignore_translation.toml
-  - scripts/index_type3_catalogue.py
-  - scripts/summarize_type3_signatures.py
-  - scripts/type3_to_cff.py
-  - scripts/update_type3_library.py
   - Taskfile.yml
   - .taskfiles/frontend.yml
   - .taskfiles/e2e.yml
@@ -115,6 +115,7 @@ tauri: &tauri
   - frontend/package-lock.json
   - frontend/vite.config.ts
   - .github/workflows/tauri-build.yml
+  - .github/workflows/rust-lint.yml
   - Taskfile.yml
   - .taskfiles/desktop.yml
 
@@ -125,6 +126,7 @@ engine: &engine
   - *ci
   - engine/**
   - docker/engine/**
+  - testing/tool-io-cases.json
   - app/(common|core|proprietary|saas)/src/main/java/**
   - .github/workflows/ai-engine.yml
   - Taskfile.yml
@@ -166,8 +168,10 @@ proprietary: &proprietary
   - frontend/src/editor/proprietary/**
   - frontend/src/editor/core/tests/enterprise/**
   - testing/compose/docker-compose-keycloak-oauth.yml
+  - testing/compose/docker-compose-keycloak-oauth-adfs.yml
   - testing/compose/docker-compose-keycloak-saml.yml
   - testing/compose/keycloak-realm-oauth.json
+  - testing/compose/keycloak-realm-oauth-adfs.json
   - testing/compose/keycloak-realm-saml.json
   - testing/compose/start-oauth-test.sh
   - testing/compose/start-saml-test.sh

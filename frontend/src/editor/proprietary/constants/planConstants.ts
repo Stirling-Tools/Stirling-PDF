@@ -52,7 +52,7 @@ export const usePlanFeatures = (): PlanFeaturesMap => {
     const upToFiveUsers = t("plan.features.upToFiveUsers", "Up to 5 users");
     const usersIncluded = t(
       "plan.features.usersIncluded",
-      "100 users included",
+      "Free allowance plus individual paid seats",
     );
     const googleDriveIntegration = t(
       "plan.features.googleDriveIntegration",
@@ -155,7 +155,7 @@ export const usePlanHighlights = (): PlanHighlightsMap => {
     );
     const usersIncluded = t(
       "plan.highlights.usersIncluded",
-      "100 users included",
+      "Free allowance plus individual paid seats",
     );
     const advancedIntegrations = t(
       "plan.highlights.advancedIntegrations",

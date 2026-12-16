@@ -41,6 +41,7 @@ import {
 } from "@editor/components/shared/ownership/OwnershipTransferModal";
 import { ownershipAdapter, pendingOwnership } from "@processor/api/ownership";
 import { useUI } from "@processor/contexts/UIContext";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface Confirm {
   title: string;
@@ -387,16 +388,24 @@ export function Users() {
               {seatsLabel(t, seats.used, seats.limit)}
             </StatusBadge>
           )}
-          {seatManagement.available && (
-            <Button
-              fat
-              variant="secondary"
-              loading={seatManagement.busy}
-              onClick={() => seatManagement.open(refresh)}
-            >
-              {t("users.seats.update", "Update seats")}
-            </Button>
+          {seats?.limit != null && (
+            <span>
+              {t("users.seats.remaining", "{{count}} seats remaining", {
+                count: Math.max(0, seats.limit - seats.used),
+              })}
+            </span>
           )}
+          {seatManagement.available &&
+            (viewer?.orgOwner || viewer?.teamLead) && (
+              <Button
+                fat
+                variant="secondary"
+                loading={seatManagement.busy}
+                onClick={() => seatManagement.open(refresh)}
+              >
+                {t("users.seats.add", "Add seats")}
+              </Button>
+            )}
           {caps.createTeam && (
             <Button fat variant="secondary" onClick={openNewTeam}>
               {t("users.newTeam.action", "+ New team")}
@@ -419,7 +428,7 @@ export function Users() {
 
       {pendingTransfer && viewer?.orgOwner && (
         <div role="status">
-          <p>
+          <p className={privateContentClassName}>
             {t(
               "ownership.pending",
               "An ownership transfer to {{name}} is pending.",

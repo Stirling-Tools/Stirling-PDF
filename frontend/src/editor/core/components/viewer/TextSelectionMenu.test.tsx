@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
@@ -64,8 +65,11 @@ const mockHandleToolSelectForced = vi.fn();
 const mockSetLeftPanelView = vi.fn();
 vi.mock("@editor/contexts/ToolWorkflowContext", () => ({
   useToolWorkflow: () => ({
+    handleToolSelect: vi.fn(),
     handleToolSelectForced: mockHandleToolSelectForced,
     setLeftPanelView: mockSetLeftPanelView,
+    toolAvailability: {},
+    toolRegistry: {},
   }),
 }));
 
@@ -92,6 +96,8 @@ vi.mock("@editor/contexts/NavigationContext", () => ({
       setHasUnsavedChanges: mockSetHasUnsavedChanges,
     },
   }),
+  useNavigationGuard: () => ({ requestNavigation: (fn: () => void) => fn() }),
+  useNavigationState: () => ({ selectedTool: null }),
 }));
 
 const mockAlert = vi.fn();

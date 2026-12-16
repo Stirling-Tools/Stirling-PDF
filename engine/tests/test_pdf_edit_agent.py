@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import pytest
 
 from stirling.agents import PdfEditAgent, PdfEditParameterSelector, PdfEditPlanSelection
-from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput
+from stirling.agents.pdf_edit import PdfEditNeedContentSelection, PdfEditPlanOutput, per_file_copy_single_pass
 from stirling.contracts import (
     AiFile,
     ConversationMessage,
@@ -24,10 +24,10 @@ from stirling.contracts import (
 )
 from stirling.models import OPERATIONS, FileId, ParamToolModel
 from stirling.models.tool_models import (
+    AddWatermarkParams,
     Angle,
-    EditTextOperation,
-    EditTextParams,
     FlattenParams,
+    PdfToCsvParams,
     RotatePdfParams,
     SplitPagesParams,
     ToolEndpoint,
@@ -85,6 +85,7 @@ class StubPdfEditAgent(PdfEditAgent):
         # Selections handed out on retry, in order, so a test can drive the repair loop.
         self.later_selections = list(later_selections or [])
         self.repair_notes: list[str] = []
+        self.per_file_copies: list[bool] = []
         if parameter_selector is not None:
             self.parameter_selector = parameter_selector
 
@@ -103,8 +104,10 @@ class StubPdfEditAgent(PdfEditAgent):
         *,
         allow_need_content: bool = True,
         repair_note: str = "",
+        per_file_copy: bool = False,
     ) -> PdfEditPlanOutput:
         self.repair_notes.append(repair_note)
+        self.per_file_copies.append(per_file_copy)
         if repair_note and self.later_selections:
             return self.later_selections.pop(0)
         return self.selection
@@ -250,6 +253,156 @@ async def test_pdf_edit_agent_accepts_a_chain_that_lines_up(runtime: AppRuntime)
     # A fan-out is information, not a problem, so no retry.
     assert isinstance(response, EditPlanResponse)
     assert agent.repair_notes == [""]
+
+
+def _pdf_files(count: int) -> list[AiFile]:
+    return [AiFile(id=FileId(f"file-{index}"), name=f"report-{index}.pdf") for index in range(count)]
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_retries_a_per_file_copy_telling_the_model_each_step_runs_on_every_file(
+    runtime: AppRuntime,
+) -> None:
+    parameter_selector = RecordingParameterSelector([PdfToCsvParams(page_numbers="2-4")])
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.PDF_TO_CSV] * 3,
+            summary="Convert each PDF to CSV.",
+            rationale="One conversion per file.",
+        ),
+        later_selections=[
+            PdfEditPlanSelection(
+                operations=[ToolEndpoint.PDF_TO_CSV],
+                summary="Convert the PDFs to CSV.",
+                rationale="One conversion runs on every file.",
+            )
+        ],
+        parameter_selector=parameter_selector,
+    )
+
+    response = await agent.handle(
+        PdfEditRequest(user_message="Convert all of these to CSV, only pages 2 to 4.", files=_pdf_files(3))
+    )
+
+    assert isinstance(response, EditPlanResponse)
+    assert response.steps == [
+        ToolOperationStep(tool=ToolEndpoint.PDF_TO_CSV, parameters=PdfToCsvParams(page_numbers="2-4"))
+    ]
+    assert agent.per_file_copies == [False, True]
+    assert [call.operation_plan for call in parameter_selector.calls] == [[ToolEndpoint.PDF_TO_CSV]]
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_gives_a_broken_single_pass_the_reorder_note(runtime: AppRuntime) -> None:
+    # Listing each step once would not fix this plan, so it is not treated as a per-file copy.
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.EXTRACT_IMAGES, ToolEndpoint.ROTATE_PDF] * 2,
+            summary="Extract the images, then rotate.",
+            rationale="Per file.",
+        ),
+    )
+
+    await agent.handle(PdfEditRequest(user_message="Pull out the images and rotate them.", files=_pdf_files(2)))
+
+    assert agent.per_file_copies == [False, False]
+
+
+def test_per_file_copy_prompt_says_each_step_runs_on_every_file(runtime: AppRuntime) -> None:
+    agent = StubPdfEditAgent(runtime, _ANY_SELECTION)
+    prompt = agent._build_selection_prompt(
+        PdfEditRequest(user_message="anything", files=_pdf_files(3)),
+        list(OPERATIONS),
+        "step 2 (PDF_TO_CSV) accepts PDF but the previous step produces CSV.",
+        per_file_copy=True,
+    )
+    assert "once for each of the 3 selected files" in prompt
+    assert "List each step once." in prompt
+    assert "different order" not in prompt
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_keeps_a_valid_chain_that_repeats_with_the_same_settings(runtime: AppRuntime) -> None:
+    # Rotating 90 degrees twice is the same plan as a per-file copy, so a plan that runs is run as
+    # the model wrote it.
+    rotate = RotatePdfParams(angle=Angle(90))
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.ROTATE_PDF] * 2,
+            summary="Rotate both PDFs 90 degrees twice.",
+            rationale="Two quarter turns.",
+        ),
+        parameter_selector=RecordingParameterSelector([rotate, rotate]),
+    )
+
+    response = await agent.handle(
+        PdfEditRequest(user_message="Rotate both 90 degrees, then 90 degrees again.", files=_pdf_files(2))
+    )
+
+    assert isinstance(response, EditPlanResponse)
+    assert response.steps == [ToolOperationStep(tool=ToolEndpoint.ROTATE_PDF, parameters=rotate)] * 2
+
+
+@pytest.mark.anyio
+async def test_pdf_edit_agent_keeps_a_step_repeated_with_different_settings(runtime: AppRuntime) -> None:
+    draft = AddWatermarkParams(watermark_text="DRAFT", custom_color="#FF0000")
+    confidential = AddWatermarkParams(watermark_text="CONFIDENTIAL", custom_color="#0000FF")
+    agent = StubPdfEditAgent(
+        runtime,
+        PdfEditPlanSelection(
+            operations=[ToolEndpoint.ADD_WATERMARK] * 2,
+            summary="Add two watermarks.",
+            rationale="One watermark per text and colour.",
+        ),
+        parameter_selector=RecordingParameterSelector([draft, confidential]),
+    )
+
+    response = await agent.handle(
+        PdfEditRequest(
+            user_message="Add DRAFT in red and CONFIDENTIAL in blue to both.",
+            files=_pdf_files(2),
+        )
+    )
+
+    assert isinstance(response, EditPlanResponse)
+    assert response.steps == [
+        ToolOperationStep(tool=ToolEndpoint.ADD_WATERMARK, parameters=draft),
+        ToolOperationStep(tool=ToolEndpoint.ADD_WATERMARK, parameters=confidential),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("operations", "file_count"),
+    [
+        ([ToolEndpoint.ROTATE_PDF, ToolEndpoint.ROTATE_PDF], 1),
+        ([ToolEndpoint.ROTATE_PDF, ToolEndpoint.ROTATE_PDF], 3),
+        ([ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN, ToolEndpoint.FLATTEN], 3),
+        ([ToolEndpoint.MERGE_PDFS], 4),
+    ],
+)
+def test_plans_that_are_not_a_per_file_repetition_have_no_single_pass(
+    operations: list[ToolEndpoint], file_count: int
+) -> None:
+    assert per_file_copy_single_pass(operations, file_count) is None
+
+
+def test_a_plan_written_out_once_per_file_has_its_single_pass() -> None:
+    operations = [ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN] * 2
+    assert per_file_copy_single_pass(operations, 2) == [ToolEndpoint.ROTATE_PDF, ToolEndpoint.FLATTEN]
+
+
+def test_selection_prompt_says_every_step_runs_on_all_the_files(runtime: AppRuntime) -> None:
+    agent = StubPdfEditAgent(runtime, _ANY_SELECTION)
+    prompt = agent._build_selection_prompt(PdfEditRequest(user_message="anything", files=_pdf_files(2)), [])
+    assert "Files (every step runs on all of them together): report-0.pdf, report-1.pdf" in prompt
+
+
+def test_plan_selection_schema_tells_the_model_the_plan_runs_on_every_file() -> None:
+    description = PdfEditPlanSelection.model_json_schema()["properties"]["operations"]["description"]
+    assert "every selected file" in description
 
 
 @pytest.mark.anyio
@@ -533,174 +686,6 @@ async def test_pdf_edit_agent_rejects_plan_referencing_unavailable_operations(
     assert "not available" in response.reason
     assert "COMPRESS_PDF" in response.reason
     assert parameter_selector.calls == []
-
-
-@pytest.mark.anyio
-async def test_pdf_edit_agent_supports_literal_find_replace(runtime: AppRuntime) -> None:
-    params = EditTextParams(
-        edits=[EditTextOperation(find="2025", replace="2026")],
-        page_numbers="all",
-        whole_word_search=False,
-    )
-    parameter_selector = RecordingParameterSelector([params])
-    agent = StubPdfEditAgent(
-        runtime,
-        PdfEditPlanSelection(
-            operations=[ToolEndpoint.EDIT_TEXT],
-            summary="Replace 2025 with 2026 throughout the document.",
-            rationale="test rationale",
-        ),
-        parameter_selector=parameter_selector,
-    )
-
-    response = await agent.handle(
-        PdfEditRequest(
-            user_message="Change every 2025 to 2026.",
-            files=[AiFile(id=FileId("contract-id"), name="contract.pdf")],
-        )
-    )
-
-    assert isinstance(response, EditPlanResponse)
-    assert len(response.steps) == 1
-    step = response.steps[0]
-    assert step.tool == ToolEndpoint.EDIT_TEXT
-    assert isinstance(step.parameters, EditTextParams)
-    assert step.parameters.edits == [EditTextOperation(find="2025", replace="2026")]
-
-
-@pytest.mark.anyio
-async def test_pdf_edit_agent_supports_copy_edit_using_page_text(runtime: AppRuntime) -> None:
-    page_text = [
-        ExtractedFileText(
-            file_name="memo.pdf",
-            pages=[
-                PdfTextSelection(
-                    page_number=3,
-                    text="The quick brown fox jumps over the lazy dog.",
-                )
-            ],
-        )
-    ]
-    params = EditTextParams(
-        edits=[
-            EditTextOperation(find="quick", replace="slow"),
-            EditTextOperation(find="lazy", replace="energetic"),
-        ],
-        page_numbers="3",
-        whole_word_search=False,
-    )
-    parameter_selector = RecordingParameterSelector([params])
-    agent = StubPdfEditAgent(
-        runtime,
-        PdfEditPlanSelection(
-            operations=[ToolEndpoint.EDIT_TEXT],
-            summary="Fix typos on page 3.",
-            rationale="test rationale",
-        ),
-        parameter_selector=parameter_selector,
-    )
-
-    response = await agent.handle(
-        PdfEditRequest(
-            user_message="Fix typos on page 3.",
-            files=[AiFile(id=FileId("memo-id"), name="memo.pdf")],
-            page_text=page_text,
-        )
-    )
-
-    assert isinstance(response, EditPlanResponse)
-    assert len(parameter_selector.calls) == 1
-    # The parameter selector receives the extracted page text, which is what enables free-form
-    # copy-editing: it can read the current text and propose specific edits.
-    assert parameter_selector.calls[0].request.page_text == page_text
-    step = response.steps[0]
-    assert step.tool == ToolEndpoint.EDIT_TEXT
-    assert isinstance(step.parameters, EditTextParams)
-    assert step.parameters.page_numbers == "3"
-    assert step.parameters.edits is not None
-    assert len(step.parameters.edits) == 2
-
-
-@pytest.mark.anyio
-async def test_pdf_edit_agent_supports_natural_language_directed_edit(runtime: AppRuntime) -> None:
-    page_text = [
-        ExtractedFileText(
-            file_name="agreement.pdf",
-            pages=[
-                PdfTextSelection(
-                    page_number=1,
-                    text="This agreement is between OldCompany Inc. and the client.",
-                )
-            ],
-        )
-    ]
-    params = EditTextParams(
-        edits=[EditTextOperation(find="OldCompany Inc.", replace="Acme Corp")],
-        page_numbers="all",
-        whole_word_search=False,
-    )
-    parameter_selector = RecordingParameterSelector([params])
-    agent = StubPdfEditAgent(
-        runtime,
-        PdfEditPlanSelection(
-            operations=[ToolEndpoint.EDIT_TEXT],
-            summary="Update the company name to Acme Corp.",
-            rationale="test rationale",
-        ),
-        parameter_selector=parameter_selector,
-    )
-
-    response = await agent.handle(
-        PdfEditRequest(
-            user_message="Update the company name to Acme Corp.",
-            files=[AiFile(id=FileId("agreement-id"), name="agreement.pdf")],
-            page_text=page_text,
-        )
-    )
-
-    assert isinstance(response, EditPlanResponse)
-    step = response.steps[0]
-    assert step.tool == ToolEndpoint.EDIT_TEXT
-    assert isinstance(step.parameters, EditTextParams)
-    # The exact find string came from interpreting the user's intent against the extracted text.
-    assert step.parameters.edits is not None
-    assert step.parameters.edits[0].find == "OldCompany Inc."
-    assert step.parameters.edits[0].replace == "Acme Corp"
-
-
-@pytest.mark.anyio
-async def test_pdf_edit_agent_composes_edit_text_with_other_operations(runtime: AppRuntime) -> None:
-    """EDIT_TEXT can appear alongside other operations in a single plan."""
-    edit_params = EditTextParams(
-        edits=[EditTextOperation(find="DRAFT", replace="")],
-        page_numbers="all",
-        whole_word_search=False,
-    )
-    parameter_selector = RecordingParameterSelector([edit_params, RotatePdfParams(angle=Angle(90))])
-    agent = StubPdfEditAgent(
-        runtime,
-        PdfEditPlanSelection(
-            operations=[ToolEndpoint.EDIT_TEXT, ToolEndpoint.ROTATE_PDF],
-            summary="Remove DRAFT marker, then rotate.",
-            rationale="test rationale",
-        ),
-        parameter_selector=parameter_selector,
-    )
-
-    response = await agent.handle(
-        PdfEditRequest(
-            user_message="Remove the DRAFT watermark text and then rotate.",
-            files=[AiFile(id=FileId("draft-id"), name="draft.pdf")],
-        )
-    )
-
-    assert isinstance(response, EditPlanResponse)
-    assert [step.tool for step in response.steps] == [
-        ToolEndpoint.EDIT_TEXT,
-        ToolEndpoint.ROTATE_PDF,
-    ]
-    assert isinstance(response.steps[0].parameters, EditTextParams)
-    assert isinstance(response.steps[1].parameters, RotatePdfParams)
 
 
 class RecordingShortlist:

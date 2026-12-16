@@ -5,6 +5,11 @@ import static org.assertj.core.api.Assertions.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 
 @DisplayName("AddPageNumbersRequest")
 class AddPageNumbersRequestTest {
@@ -19,13 +24,39 @@ class AddPageNumbersRequestTest {
             AddPageNumbersRequest req = new AddPageNumbersRequest();
             assertThat(req.getZeroPad()).isZero();
             assertThat(req.getPosition()).isEqualTo(8);
-            assertThat(req.getStartingNumber()).isZero();
-            assertThat(req.getFontSize()).isEqualTo(0f);
-            assertThat(req.getCustomMargin()).isNull();
+            assertThat(req.getStartingNumber()).isEqualTo(1);
+            assertThat(req.getFontSize()).isEqualTo(12f);
+            assertThat(req.getCustomMargin()).isEqualTo("medium");
             assertThat(req.getFontType()).isNull();
-            assertThat(req.getFontColor()).isNull();
-            assertThat(req.getPagesToNumber()).isNull();
-            assertThat(req.getCustomText()).isNull();
+            assertThat(req.getFontColor()).isEqualTo("#000000");
+            assertThat(req.getPagesToNumber()).isEqualTo("all");
+            assertThat(req.getCustomText()).isEqualTo("{n}");
+        }
+    }
+
+    @Nested
+    @DisplayName("validation")
+    class ValidationRules {
+
+        private final Validator validator =
+                Validation.buildDefaultValidatorFactory().getValidator();
+
+        @ParameterizedTest
+        @ValueSource(ints = {0, 6, AddPageNumbersRequest.MAX_ZERO_PAD})
+        @DisplayName("zero-pad widths in range are accepted")
+        void zeroPadInRange(int zeroPad) {
+            AddPageNumbersRequest req = new AddPageNumbersRequest();
+            req.setZeroPad(zeroPad);
+            assertThat(validator.validateProperty(req, "zeroPad")).isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {-1, AddPageNumbersRequest.MAX_ZERO_PAD + 1, Integer.MAX_VALUE})
+        @DisplayName("zero-pad widths out of range are rejected")
+        void zeroPadOutOfRange(int zeroPad) {
+            AddPageNumbersRequest req = new AddPageNumbersRequest();
+            req.setZeroPad(zeroPad);
+            assertThat(validator.validateProperty(req, "zeroPad")).hasSize(1);
         }
     }
 
@@ -94,7 +125,7 @@ class AddPageNumbersRequestTest {
         void differByInheritedField() {
             AddPageNumbersRequest a = new AddPageNumbersRequest();
             AddPageNumbersRequest b = new AddPageNumbersRequest();
-            b.setPageNumbers("all");
+            b.setPageNumbers("1-3");
             assertThat(a).isNotEqualTo(b);
         }
 

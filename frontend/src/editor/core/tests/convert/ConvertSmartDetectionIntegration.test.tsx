@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Integration tests for Convert Tool Smart Detection with real file scenarios
  * Tests the complete flow from file upload through auto-detection to API calls
@@ -103,7 +104,25 @@ vi.mock("../../services/thumbnailGenerationService", () => ({
       .mockResolvedValue("data:image/png;base64,fake-thumbnail"),
     cleanup: vi.fn(),
     destroy: vi.fn(),
+    forgetFile: vi.fn(),
   },
+}));
+
+vi.mock("@editor/utils/thumbnailUtils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@editor/utils/thumbnailUtils")>()),
+  generateThumbnailForFile: vi
+    .fn()
+    .mockResolvedValue("data:image/png;base64,fake-thumbnail"),
+  generateThumbnailPairWithMetadata: vi.fn().mockResolvedValue({
+    unrotated: {
+      thumbnail: "data:image/png;base64,fake-thumbnail",
+      pageCount: 1,
+    },
+    rotated: {
+      thumbnail: "data:image/png;base64,fake-thumbnail",
+      pageCount: 1,
+    },
+  }),
 }));
 
 const TestWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -182,6 +201,7 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "file-to-pdf",
         },
       );
 
@@ -236,6 +256,7 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "file-to-pdf",
         },
       );
     });
@@ -291,6 +312,7 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "img-to-pdf",
         },
       );
 
@@ -301,7 +323,7 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
       expect(files).toHaveLength(3);
     });
 
-    test("should detect mixed file types and use file-to-pdf endpoint", async () => {
+    test("converts mixed Office uploads individually and keeps the existing PDF", async () => {
       const { result: paramsResult } = renderHook(
         () => useConvertParameters(),
         {
@@ -358,11 +380,13 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
       });
 
       expect(onToolRunComplete).toHaveBeenCalledTimes(1);
+      expect(mockedApiClient.post).toHaveBeenCalledTimes(2);
       expect(mockedApiClient.post).toHaveBeenCalledWith(
         "/api/v1/convert/file/pdf",
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "file-to-pdf",
         },
       );
     });
@@ -417,6 +441,7 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "html-to-pdf",
         },
       );
 
@@ -447,7 +472,6 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
         "text/html",
       );
 
-      // Set up HTML conversion parameters
       act(() => {
         paramsResult.current.analyzeFileTypes([htmlFile]);
         paramsResult.current.updateParameter("htmlOptions", {
@@ -515,7 +539,7 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
       expect(formData.get("includeAllRecipients")).toBe("true");
     });
 
-    test("should send correct PDF/A parameters for pdf-to-pdfa conversion", async () => {
+    test("should send PDF/X through the shared PDF/A endpoint", async () => {
       // Test files aren't registered in the FileContext stub registry, so
       // production warns about the stub/output mismatch - incidental to what
       // this test asserts.
@@ -542,14 +566,9 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
         "application/pdf",
       );
 
-      // Set up PDF/A conversion parameters
       act(() => {
         paramsResult.current.updateParameter("fromExtension", "pdf");
-        paramsResult.current.updateParameter("toExtension", "pdfa");
-        paramsResult.current.updateParameter("pdfaOptions", {
-          outputFormat: "pdfa",
-          strict: false,
-        });
+        paramsResult.current.updateParameter("toExtension", "pdfx");
       });
 
       await act(async () => {
@@ -561,13 +580,13 @@ describe("Convert Tool - Smart Detection Integration Tests", () => {
 
       const formData = (mockedApiClient.post as Mock).mock
         .calls[0][1] as FormData;
-      expect(formData.get("outputFormat")).toBe("pdfa");
-      expect(formData.get("strict")).toBe("false");
+      expect(formData.get("outputFormat")).toBe("pdfx");
       expect(mockedApiClient.post).toHaveBeenCalledWith(
         "/api/v1/convert/pdf/pdfa",
         expect.any(FormData),
         {
           responseType: "blob",
+          endpointName: "pdf-to-pdfa",
         },
       );
     });

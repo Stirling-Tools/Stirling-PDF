@@ -49,13 +49,21 @@ function customTextSize(value: number | string): "normal" | "long" | "longer" {
 
 interface MeasureScaleCardProps {
   currentPageIndex: number;
+  /**
+   * Set when the card is shown on its own in a popover: it opens ready to edit,
+   * and calls this when the user is done or needs the page to calibrate on.
+   */
+  onClose?: () => void;
 }
 
 /**
  * The drawing scale for the page in view, collapsed to one line until the
  * user chooses to change it.
  */
-export function MeasureScaleCard({ currentPageIndex }: MeasureScaleCardProps) {
+export function MeasureScaleCard({
+  currentPageIndex,
+  onClose,
+}: MeasureScaleCardProps) {
   const { t } = useTranslation();
   const {
     fileScales,
@@ -66,7 +74,7 @@ export function MeasureScaleCard({ currentPageIndex }: MeasureScaleCardProps) {
     mode,
     setMode,
   } = useMeasurements();
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(onClose !== undefined);
   const pageNumber = currentPageIndex + 1;
 
   const target: ScaleTarget =
@@ -122,13 +130,20 @@ export function MeasureScaleCard({ currentPageIndex }: MeasureScaleCardProps) {
     .map(([page, scale]) => ({ pageIndex: Number(page), scale }))
     .sort((a, b) => a.pageIndex - b.pageIndex);
 
-  const source = pageOverride
-    ? t("measure.scale.sourcePage", "Page {{page}} only", { page: pageNumber })
-    : fileScales.defaultScale
-      ? t("measure.scale.sourceAll", "All pages")
-      : activeScale
-        ? t("measure.scale.sourcePdf", "Set in the PDF")
-        : t("measure.scale.sourceNone", "Measuring paper size");
+  let source = t("measure.scale.sourceNone", "Measuring paper size");
+  if (pageOverride) {
+    source = t("measure.scale.sourcePage", "Page {{page}} only", {
+      page: pageNumber,
+    });
+  } else if (fileScales.defaultScale) {
+    source = t("measure.scale.sourceAll", "All pages");
+  } else if (activeScale) {
+    source = t("measure.scale.sourcePdf", "Set in the PDF");
+  }
+
+  let toggleLabel = t("measure.scale.set", "Set scale");
+  if (isEditing) toggleLabel = t("measure.scale.done", "Done");
+  else if (activeScale) toggleLabel = t("measure.scale.change", "Change");
 
   return (
     <section className={styles.card}>
@@ -152,13 +167,9 @@ export function MeasureScaleCard({ currentPageIndex }: MeasureScaleCardProps) {
         <Button
           size="sm"
           variant={activeScale || isEditing ? "secondary" : "primary"}
-          onClick={() => setIsEditing((open) => !open)}
+          onClick={onClose ?? (() => setIsEditing((open) => !open))}
         >
-          {isEditing
-            ? t("measure.scale.done", "Done")
-            : activeScale
-              ? t("measure.scale.change", "Change")
-              : t("measure.scale.set", "Set scale")}
+          {toggleLabel}
         </Button>
       </div>
 
@@ -250,7 +261,10 @@ export function MeasureScaleCard({ currentPageIndex }: MeasureScaleCardProps) {
             variant={isCalibrating ? "primary" : "secondary"}
             fullWidth
             leftSection={<Icon name="drafting-compass" size={14} />}
-            onClick={() => setMode(isCalibrating ? "distance" : "calibrate")}
+            onClick={() => {
+              setMode(isCalibrating ? "distance" : "calibrate");
+              onClose?.();
+            }}
           >
             {isCalibrating
               ? t("measure.scale.cancelCalibration", "Cancel calibration")

@@ -214,8 +214,13 @@ export function WorkbenchSessionPersistence() {
       clearTimeout(timer);
       timer = setTimeout(() => writeRef.current(), WRITE_DEBOUNCE_MS);
     });
+    // Hydrating files keeps resetting the debounce, and a reload or a navigation that leaves
+    // before the shell switch commits never unmounts this, so the page going away flushes too.
+    const flushOnPageHide = () => writeRef.current();
+    window.addEventListener("pagehide", flushOnPageHide);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("pagehide", flushOnPageHide);
       // Flush, so the state at the moment of the shell switch is what survives.
       writeRef.current();
       unsubscribe();
@@ -285,7 +290,7 @@ export function WorkbenchSessionPersistence() {
           if (view) held = beginRestoredView();
           // The same entry point My Files uses, so a restored file is governed by the same rules as
           // any other file entering the workbench - including whether a policy has already run on it.
-          await actions.addStirlingFileStubs(toRestore);
+          await actions.addStirlingFileStubs(toRestore, { recordOpen: false });
           const restoredIds = new Set(toRestore.map((stub) => stub.id));
           // File intake can begin during either storage lookup or insertion. Keep its selection
           // and view, while still reopening the saved files alongside it.

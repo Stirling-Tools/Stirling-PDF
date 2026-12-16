@@ -1,6 +1,8 @@
 package stirling.software.proprietary.security.filter;
 
+import static stirling.software.common.util.RequestUriUtils.isApiRequest;
 import static stirling.software.common.util.RequestUriUtils.isPublicAuthEndpoint;
+import static stirling.software.common.util.RequestUriUtils.isShareLinkRead;
 import static stirling.software.common.util.RequestUriUtils.isStaticResource;
 import static stirling.software.proprietary.security.model.AuthenticationType.OAUTH2;
 import static stirling.software.proprietary.security.model.AuthenticationType.SAML2;
@@ -78,7 +80,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // Check if this is a public endpoint BEFORE validating JWT
             // This allows public endpoints to work even with expired tokens in the request
             if (isPublicAuthEndpoint(requestURI, contextPath)) {
-                // For public auth endpoints, skip JWT validation and continue
+                // Private share links still need the signed-in user; a bad token stays anonymous.
+                if (jwtToken != null && isShareLinkRead(requestURI, contextPath)) {
+                    tryAuthenticate(request, jwtToken);
+                }
                 filterChain.doFilter(request, response);
                 return;
             }
@@ -87,7 +92,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // No JWT token and not a public endpoint
                 // For API requests, return 401 JSON
                 String acceptHeader = request.getHeader("Accept");
-                if (requestURI.startsWith(contextPath + "/api/")
+                if (isApiRequest(contextPath, requestURI)
                         || (acceptHeader != null && acceptHeader.contains("application/json"))) {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.setContentType("application/json");
@@ -114,6 +119,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             try {
                 authenticate(request, claims);
+            } catch (AuthenticationException e) {
+                log.debug("JWT user rejected for {}: {}", tokenUsername, e.getMessage());
+                SecurityContextHolder.clearContext();
+                handleAuthenticationFailure(
+                        request, response, new AuthenticationFailureException("Invalid token", e));
+                return;
             } catch (SQLException | UnsupportedProviderException e) {
                 log.error("Error processing user authentication for user: {}", tokenUsername, e);
                 handleAuthenticationFailure(
@@ -175,6 +186,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         return true;
+    }
+
+    private void tryAuthenticate(HttpServletRequest request, String jwtToken) {
+        try {
+            jwtService.validateToken(jwtToken);
+            authenticate(request, jwtService.extractClaims(jwtToken));
+        } catch (AuthenticationException | SQLException | UnsupportedProviderException e) {
+            log.debug("Optional JWT on a public endpoint ignored: {}", e.getMessage());
+            SecurityContextHolder.clearContext();
+        }
     }
 
     private void authenticate(HttpServletRequest request, Map<String, Object> claims)

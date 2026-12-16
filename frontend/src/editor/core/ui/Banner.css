@@ -9,6 +9,13 @@
   line-height: 1.5;
 }
 
+/* A one-line prompt with a button beside it (a placement's Stop) reads as a row,
+   so the icon and button sit level with the text rather than its first line. A
+   titled banner keeps its icon on the title. */
+.sui-banner--centred {
+  align-items: center;
+}
+
 .sui-banner--info {
   background: var(--c-primary-tint);
   color: var(--c-text-muted);
@@ -67,6 +74,8 @@
 }
 .sui-banner__desc {
   color: var(--c-text-subtle);
+}
+.sui-banner__title + .sui-banner__desc {
   margin-top: 0.125rem;
 }
 

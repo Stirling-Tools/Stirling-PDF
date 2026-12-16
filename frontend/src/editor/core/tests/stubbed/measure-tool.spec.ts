@@ -195,3 +195,55 @@ test("saving draws measurements into the PDF, keeping them until the new version
     });
   }).toPass();
 });
+
+test("measuring in Reader stays in Reader, with scales beside the ruler", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto("/editor");
+  await page.locator('input[type="file"]').first().setInputFiles(SAMPLE_PDF);
+  const firstPage = page.locator('[data-page-index="0"]').first();
+  await expect(firstPage).toBeVisible({ timeout: 30_000 });
+  await page
+    .getByRole("navigation", { name: /Quick navigation/i })
+    .getByRole("button", { name: /^Reader$/i })
+    .click();
+  await expect(page).toHaveURL(/\/reader/);
+
+  const ruler = page.getByRole("button", { name: "Ruler / Measure" });
+  await ruler.click();
+  await expect(ruler).toHaveAttribute("aria-pressed", "true");
+  const box = await firstPage.boundingBox();
+  if (!box) throw new Error("Sample page has no bounding box");
+  await clickPath(page, box, [
+    [0.2, 0.3],
+    [0.6, 0.3],
+  ]);
+  await expect.poll(async () => (await storedLines(page)).length).toBe(1);
+
+  const scaleToggle = page.getByTestId("viewer-ruler-scale");
+  await expect(scaleToggle).toHaveAccessibleName("Scale Settings: Not set");
+  await scaleToggle.click();
+  await page.getByRole("button", { name: "1:50", exact: true }).click();
+  await expect(scaleToggle).toHaveAccessibleName("Scale Settings: 1:50");
+
+  // Calibrating needs the page, so the card gets out of the way.
+  const calibrate = page.getByRole("button", {
+    name: "Calibrate from a known length",
+  });
+  await calibrate.click();
+  await expect(calibrate).toBeHidden();
+  await clickPath(page, box, [
+    [0.2, 0.6],
+    [0.6, 0.6],
+  ]);
+  const dialog = page.getByRole("dialog", { name: "Calibrate Scale" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  await ruler.click();
+  await expect(ruler).toHaveAttribute("aria-pressed", "false");
+  await expect(scaleToggle).toHaveCount(0);
+  await expect(page).toHaveURL(/\/reader/);
+});

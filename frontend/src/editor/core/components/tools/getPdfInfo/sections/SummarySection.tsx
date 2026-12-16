@@ -8,6 +8,7 @@ import type {
 } from "@editor/types/getPdfInfo";
 import SectionBlock from "@editor/components/tools/getPdfInfo/shared/SectionBlock";
 import KeyValueList from "@editor/components/tools/getPdfInfo/shared/KeyValueList";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface SummarySectionProps {
   sections: ParsedPdfSections;
@@ -96,7 +97,7 @@ const SummarySection: React.FC<SummarySectionProps> = ({
     };
 
     const documentInformation: Record<string, unknown> = {
-      [t("getPdfInfo.summary.title", "Title")]: metadata.Title,
+      [t("changeMetadata.title.label", "Title")]: metadata.Title,
       [t("getPdfInfo.summary.author", "Author")]: metadata.Author,
       [t("getPdfInfo.summary.created", "Created")]: metadata.CreationDate,
       [t("getPdfInfo.summary.modified", "Modified")]: metadata.ModificationDate,
@@ -241,7 +242,7 @@ const SummarySection: React.FC<SummarySectionProps> = ({
         <Text fw={600} size="sm">
           {t("getPdfInfo.summary.overviewTitle", "PDF Overview")}
         </Text>
-        <Text size="sm" c="dimmed">
+        <Text size="sm" c="dimmed" className={privateContentClassName}>
           {summaryBlocks.overview}
         </Text>
       </Stack>

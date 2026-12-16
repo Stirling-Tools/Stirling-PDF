@@ -52,10 +52,12 @@ import stirling.software.proprietary.security.filter.JwtAuthenticationFilter;
 import stirling.software.proprietary.security.filter.UserAuthenticationFilter;
 import stirling.software.proprietary.security.oauth2.CustomOAuth2AuthenticationFailureHandler;
 import stirling.software.proprietary.security.oauth2.CustomOAuth2AuthenticationSuccessHandler;
+import stirling.software.proprietary.security.oauth2.IdpHttpClient;
 import stirling.software.proprietary.security.oauth2.TauriAuthorizationRequestResolver;
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationFailureHandler;
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationSuccessHandler;
 import stirling.software.proprietary.security.saml2.CustomSaml2ResponseAuthenticationConverter;
+import stirling.software.proprietary.security.scim.ScimTokenFilter;
 import stirling.software.proprietary.security.service.ApiKeyAuthenticationService;
 import stirling.software.proprietary.security.service.CustomOAuth2UserService;
 import stirling.software.proprietary.security.service.CustomUserDetailsService;
@@ -71,6 +73,9 @@ import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 @DependsOn("runningProOrHigher")
 @Profile("!saas")
 public class SecurityConfiguration {
+
+    private static final Pattern HEADER_SPLITTING =
+            Pattern.compile("[\\x00-\\x08\\x0A-\\x1F\\x7F]");
 
     private final CustomUserDetailsService userDetailsService;
     private final UserService userService;
@@ -137,25 +142,14 @@ public class SecurityConfiguration {
         this.aiUserDataService = aiUserDataService;
     }
 
-    /**
-     * Configures HttpFirewall to allow non-ASCII characters in header values. This fixes issues
-     * with reverse proxies (like Authelia) that may set headers with non-ASCII characters (e.g.,
-     * "Remote-User: Dvořák").
-     *
-     * <p>By default, StrictHttpFirewall rejects header values containing non-ASCII characters. This
-     * configuration allows valid UTF-8 encoded characters while maintaining security.
-     *
-     * @return Configured HttpFirewall that allows non-ASCII characters in headers
-     */
+    // Proxies send raw UTF-8 headers (Cf-Ipcity, Remote-User) that decode into C1 controls,
+    // so allow those and tab but still reject C0 controls (CR, LF, NUL...) and DEL.
     @Bean
     public HttpFirewall httpFirewall() {
         StrictHttpFirewall firewall = new StrictHttpFirewall();
-        // Allow non-ASCII characters but continue to reject control characters such as newlines.
-        // Pattern adapted from Spring Security's StrictHttpFirewall documentation.
-        Pattern allowedChars = Pattern.compile("[\\p{IsAssigned}&&[^\\p{IsControl}]]*");
-
         firewall.setAllowedHeaderValues(
-                headerValue -> headerValue != null && allowedChars.matcher(headerValue).matches());
+                headerValue ->
+                        headerValue != null && !HEADER_SPLITTING.matcher(headerValue).find());
 
         // Allow non-ASCII characters and newlines in parameter values.
         Pattern allowedParamChars = Pattern.compile("[\\p{IsAssigned}&&[^\\p{IsControl}]\\r\\n]*");
@@ -200,11 +194,17 @@ public class SecurityConfiguration {
                         "X-API-KEY",
                         "X-CSRF-TOKEN",
                         "X-XSRF-TOKEN",
-                        "X-Browser-Id"));
+                        "X-Browser-Id",
+                        // MCP Streamable HTTP headers, for browser-based MCP clients
+                        "MCP-Protocol-Version",
+                        "Mcp-Method",
+                        "Mcp-Name",
+                        "Mcp-Session-Id"));
 
         cfg.setExposedHeaders(
                 List.of(
                         "WWW-Authenticate",
+                        "Mcp-Session-Id",
                         "X-Total-Count",
                         "X-Page-Number",
                         "X-Page-Size",
@@ -301,6 +301,9 @@ public class SecurityConfiguration {
                     // OncePerRequestFilter with proper config-driven limits.
                     // .addFilterBefore(rateLimitingFilter,
                     // UsernamePasswordAuthenticationFilter.class)
+                    // Same order as the JWT filter; registered first so SCIM's bearer token wins.
+                    .addFilterBefore(
+                            new ScimTokenFilter(securityProperties), UserAuthenticationFilter.class)
                     .addFilterBefore(jwtAuthenticationFilter, UserAuthenticationFilter.class);
 
             http.sessionManagement(
@@ -313,11 +316,10 @@ public class SecurityConfiguration {
                     exceptions ->
                             exceptions.defaultAuthenticationEntryPointFor(
                                     jwtAuthenticationEntryPoint,
-                                    request -> {
-                                        String contextPath = request.getContextPath();
-                                        String requestURI = request.getRequestURI();
-                                        return requestURI.startsWith(contextPath + "/api/");
-                                    }));
+                                    request ->
+                                            RequestUriUtils.isApiRequest(
+                                                    request.getContextPath(),
+                                                    request.getRequestURI())));
 
             http.logout(
                     logout ->
@@ -400,6 +402,15 @@ public class SecurityConfiguration {
                                                                                 clientRegistrationRepository));
                                                     }
                                                 })
+                                        .tokenEndpoint(
+                                                tokenEndpoint ->
+                                                        tokenEndpoint.accessTokenResponseClient(
+                                                                IdpHttpClient
+                                                                        .authorizationCodeTokenClient(
+                                                                                Boolean.TRUE.equals(
+                                                                                        securityProperties
+                                                                                                .getOauth2()
+                                                                                                .getDebugLogging()))))
                                         .successHandler(
                                                 new CustomOAuth2AuthenticationSuccessHandler(
                                                         loginAttemptService,

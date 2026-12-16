@@ -36,7 +36,23 @@ export function plainObject(body: string): Uint8Array {
 }
 
 /**
- * Serialise `objects` as a new revision appended to `pdf`.
+ * A number for a new object: above every object the file has and every one
+ * in `bodies`, so passes adding objects to one revision never collide.
+ */
+export function unusedObjectNumber(
+  pdf: RawPdf,
+  bodies: ReadonlyMap<number, string>,
+): number {
+  let highest = pdf.highestObjectNumber;
+  for (const num of bodies.keys()) highest = Math.max(highest, num);
+  return highest + 1;
+}
+
+/**
+ * Serialise `objects` as a new revision appended to `pdf`, whose trailer names
+ * `info` as the document's /Info, or else the file's own /Info: readers take it
+ * from the newest trailer only, so a revision without it drops the metadata
+ * (ISO 32000-1 7.5.6).
  *
  * Returns null when the file's structure is not one this can extend safely -
  * the caller then keeps the original bytes, which is always a valid outcome.
@@ -44,6 +60,7 @@ export function plainObject(body: string): Uint8Array {
 export function appendRevision(
   pdf: RawPdf,
   objects: RevisionObject[],
+  info?: number,
 ): Uint8Array | null {
   if (objects.length === 0) return pdf.bytes;
   if (pdf.startXref < 0) return null;
@@ -88,6 +105,10 @@ export function appendRevision(
     xrefStreamNum >= 0 ? xrefStreamNum + 1 : 0,
   );
   const idPart = pdf.trailerId ? ` /ID ${pdf.trailerId}` : "";
+  const infoNum = info ?? pdf.infoNum;
+  const infoPart =
+    infoNum === null ? "" : ` /Info ${infoNum} ${pdf.generationOf(infoNum)} R`;
+  const rootRef = `${pdf.rootNum} ${pdf.generationOf(pdf.rootNum)} R`;
 
   if (xrefStreamNum < 0) {
     const xrefAt = at;
@@ -100,8 +121,8 @@ export function appendRevision(
       }
     }
     table +=
-      `trailer\n<< /Size ${size} /Root ${pdf.rootNum} 0 R ` +
-      `/Prev ${pdf.startXref}${idPart} >>\n` +
+      `trailer\n<< /Size ${size} /Root ${rootRef} ` +
+      `/Prev ${pdf.startXref}${idPart}${infoPart} >>\n` +
       `startxref\n${xrefAt}\n%%EOF\n`;
     parts.push(fromLatin1(table));
     return concatBytes(parts);
@@ -136,11 +157,63 @@ export function appendRevision(
   });
   const dict =
     `<< /Type /XRef /W [1 4 2] /Index [${index.join(" ")}] ` +
-    `/Size ${size} /Root ${pdf.rootNum} 0 R /Prev ${pdf.startXref}${idPart} >>`;
+    `/Size ${size} /Root ${rootRef} /Prev ${pdf.startXref}${idPart}${infoPart} >>`;
   const xrefBody = streamObject(dict, data);
   const header = fromLatin1(`${xrefStreamNum} 0 obj\n`);
   parts.push(header, xrefBody, fromLatin1("\nendobj\n"));
   parts.push(fromLatin1(`startxref\n${at}\n%%EOF\n`));
+  return concatBytes(parts);
+}
+
+/** Rewrite `objects` in place, for when a new revision would keep the old bytes; null unless the file has one classic xref table. */
+export function replaceObjects(
+  pdf: RawPdf,
+  objects: RevisionObject[],
+): Uint8Array | null {
+  const xref = pdf.startXref;
+  if (xref < 0 || pdf.src.slice(xref, xref + 4) !== "xref") return null;
+  const tail = pdf.src.slice(xref);
+  const trailerAt = tail.indexOf("trailer");
+  const startxrefAt = tail.lastIndexOf("startxref");
+  if (trailerAt < 0 || startxrefAt < trailerAt) return null;
+  const trailer = tail.slice(trailerAt, startxrefAt);
+  if (/\/(Prev|XRefStm)\b/.test(trailer)) return null;
+
+  const spans: Array<{
+    start: number;
+    end: number;
+    bytes: Uint8Array;
+    delta: number;
+  }> = [];
+  for (const { num, body } of objects) {
+    const extent = pdf.objectExtent(num);
+    if (!extent || extent.end < 0 || extent.end > xref) return null;
+    const { start, end } = extent;
+    const bytes = concatBytes([fromLatin1("\n"), body, fromLatin1("\n")]);
+    spans.push({ start, end, bytes, delta: bytes.length - (end - start) });
+  }
+  spans.sort((a, b) => a.start - b.start);
+  const shifted = (offset: number): number =>
+    spans.reduce((at, s) => (s.start < offset ? at + s.delta : at), offset);
+
+  const parts: Uint8Array[] = [];
+  let cursor = 0;
+  for (const span of spans) {
+    if (span.start < cursor) return null;
+    parts.push(pdf.bytes.subarray(cursor, span.start), span.bytes);
+    cursor = span.end;
+  }
+  parts.push(pdf.bytes.subarray(cursor, xref));
+  const table = tail
+    .slice(0, trailerAt)
+    .replace(
+      /(\d{10}) (\d{5}) n/g,
+      (_entry, offset: string, generation: string) =>
+        `${String(shifted(parseInt(offset, 10))).padStart(10, "0")} ${generation} n`,
+    );
+  parts.push(
+    fromLatin1(`${table}${trailer}startxref\n${shifted(xref)}\n%%EOF\n`),
+  );
   return concatBytes(parts);
 }
 

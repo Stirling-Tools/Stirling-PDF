@@ -14,6 +14,7 @@ import TableOfContentsSection from "@editor/components/tools/getPdfInfo/sections
 import OtherSection from "@editor/components/tools/getPdfInfo/sections/OtherSection";
 import PerPageSection from "@editor/components/tools/getPdfInfo/sections/PerPageSection";
 import ComplianceSection from "@editor/components/tools/getPdfInfo/sections/ComplianceSection";
+import { PrivateContent } from "@editor/components/shared/PrivateContent";
 
 /** Valid section anchor IDs for navigation */
 const VALID_ANCHORS = new Set([
@@ -79,7 +80,11 @@ const GetPdfInfoReportView: React.FC<GetPdfInfoReportViewProps> = ({
       compliance: raw.Compliancy ?? raw.Compliance ?? null,
       encryption: raw.Encryption ?? null,
       permissions: raw.Permissions ?? null,
-      toc: raw["Bookmarks/Outline/TOC"] ?? raw["Table of Contents"] ?? null,
+      toc:
+        raw.Other?.["Bookmarks/Outline/TOC"] ??
+        raw["Bookmarks/Outline/TOC"] ??
+        raw["Table of Contents"] ??
+        null,
       other: raw.Other ?? null,
       perPage: raw.PerPageInfo ?? raw["Per Page Info"] ?? null,
       summaryData: raw.SummaryData ?? null,
@@ -112,7 +117,7 @@ const GetPdfInfoReportView: React.FC<GetPdfInfoReportViewProps> = ({
                 size="xl"
                 style={{ lineHeight: 1.3, wordBreak: "break-word" }}
               >
-                {entry.fileName}
+                <PrivateContent>{entry.fileName}</PrivateContent>
                 <Text component="span" fw={700}>
                   {" "}
                   - {t("getPdfInfo.summary.title", "PDF Summary")}

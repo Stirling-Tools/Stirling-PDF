@@ -43,6 +43,14 @@ const StaticPlanSection: React.FC<StaticPlanSectionProps> = ({
     plan: "server" | "enterprise",
     upgrade: boolean,
   ) => {
+    if (plan === "server") {
+      window.open(
+        `${import.meta.env.VITE_SAAS_FRONTEND_URL}/team`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+      return;
+    }
     // Prevent Free → Enterprise (must have Server first)
     const currentTier = mapLicenseToTier(currentLicenseInfo || null);
     if (currentTier === "free" && plan === "enterprise") {
@@ -99,7 +107,10 @@ const StaticPlanSection: React.FC<StaticPlanSectionProps> = ({
       popular: false,
       highlights: planHighlights.SERVER_MONTHLY,
       features: planFeatures.SERVER,
-      maxUsers: t("plan.team.maxUsers", "100 users"),
+      maxUsers: t(
+        "plan.team.individualUsers",
+        "5 free users, then $1/user/month",
+      ),
     },
     {
       id: "enterprise",

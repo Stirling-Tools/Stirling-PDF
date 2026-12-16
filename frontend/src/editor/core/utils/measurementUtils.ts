@@ -655,11 +655,8 @@ export function formatLength(
   const value = pts * unitsPerPoint(scale, unit);
   if (value === 0) return `0 ${unit}`;
   const isPaperAuto = !scale && settings.displayUnit === "auto";
-  const autoDecimals = isPaperAuto
-    ? unit === "m"
-      ? 2
-      : 1
-    : getDecimalPlaces(value);
+  const paperDecimals = unit === "m" ? 2 : 1;
+  const autoDecimals = isPaperAuto ? paperDecimals : getDecimalPlaces(value);
   return `${formatNumber(value, settings.precision, autoDecimals)} ${unit}`;
 }
 

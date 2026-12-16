@@ -1,6 +1,8 @@
 import { PlanTierGroup } from "@editor/services/licenseService";
+import type { TeamCheckoutCapacity } from "@editor/services/serverPlanCheckout";
 
 export interface StripeCheckoutProps {
+  capacity?: TeamCheckoutCapacity;
   /**
    * Put the period and capacity choices on one page instead of walking them separately. Nothing
    * precedes it: the buyer is never asked for an address, so the combined page is the first thing
@@ -11,6 +13,8 @@ export interface StripeCheckoutProps {
   currentLimit?: number | null;
   /** Present only for a self-hosted server above its actual allowance. */
   capacityNotice?: { users: number; limit: number };
+  /** Where a buyer above the self-serve maximum is sent; without it the capacity step offers no way on. */
+  onContactSales?: () => void;
   opened: boolean;
   onClose: () => void;
   planGroup: PlanTierGroup;

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -42,6 +43,7 @@ import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.model.exception.UserLimitExceededException;
 import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.session.SessionPersistentRegistry;
+import stirling.software.proprietary.security.util.EmailAddresses;
 import stirling.software.proprietary.storage.model.FileShare;
 import stirling.software.proprietary.storage.model.StoredFile;
 import stirling.software.proprietary.storage.repository.FileShareAccessRepository;
@@ -77,6 +79,10 @@ class UserServiceTest {
     @Mock
     private stirling.software.proprietary.integration.repository.IntegrationConfigRepository
             integrationConfigRepository;
+
+    @Mock
+    private stirling.software.proprietary.connectedaccount.ConnectedAccountService
+            connectedAccountService;
 
     @Mock private TeamMembershipService teamMembershipService;
     @Mock private ApiKeyAuthenticationService apiKeyAuthenticationService;
@@ -274,6 +280,19 @@ class UserServiceTest {
         assertEquals(AuthenticationType.SAML2, captured.getAuthenticationType());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"\u017Fam", "adm\u0131n", "\u212Aim"})
+    void processSSOPostLogin_lookalikeClaimNeverBindsToAnotherAccount(String claim)
+            throws IllegalArgumentException, SQLException, UnsupportedProviderException {
+        // These fold onto sam/admin/kim under upper(), so they must stop before any lookup
+        userService.processSSOPostLogin(
+                claim, "attacker-sub", "prov", true, AuthenticationType.OAUTH2);
+
+        verify(userRepository, never()).findByUsernameIgnoreCase(any());
+        verify(userRepository, never()).save(any(User.class));
+        verify(userService, never()).saveUserCore(any(SaveUserRequest.class));
+    }
+
     @Test
     void addApiKeyToUserGeneratesAndPersists() {
         User user = new User();
@@ -329,6 +348,26 @@ class UserServiceTest {
     void isUsernameValidRejectsReservedAndAcceptsEmail() {
         assertFalse(userService.isUsernameValid("ALL_USERS"));
         assertTrue(userService.isUsernameValid("valid@example.com"));
+    }
+
+    @Test
+    void saveUserCoreAcceptsEveryAddressTheInviteGateLetsThrough() {
+        for (String address :
+                List.of(
+                        "a@b.co",
+                        "first.last+tag@sub.example.co.uk",
+                        "o'brien@example.com",
+                        "a!b@ex.com",
+                        "a@ex..com",
+                        "-a@ex.com",
+                        "admin@localhost",
+                        "a@b")) {
+            if (EmailAddresses.isValidAccountAddress(address)) {
+                assertTrue(
+                        userService.isUsernameValid(address.trim()),
+                        address + " passes the invite gate but saveUserCore would reject it");
+            }
+        }
     }
 
     @Test

@@ -83,7 +83,9 @@ class ControllerAuditAspectTest {
         properties.getPremium().getEnterpriseFeatures().getAudit().setLevel(3);
         var config = new AuditConfigurationProperties(properties);
         var persisted = mock(PersistentAuditEventRepository.class);
-        var writer = new CustomAuditEventRepository(persisted, JsonMapper.builder().build());
+        var writer =
+                new CustomAuditEventRepository(
+                        persisted, JsonMapper.builder().build(), mock(AuditLogStream.class));
         var service = new AuditService(writer, config, true, null, null);
         var realAspect = new ControllerAuditAspect(service, config);
         var jp = mock(ProceedingJoinPoint.class);
@@ -250,6 +252,24 @@ class ControllerAuditAspectTest {
             assertThat(data).containsEntry("outcome", "failure");
             assertThat(data).containsEntry("errorType", "IllegalStateException");
             assertThat(data).containsEntry("errorMessage", "boom");
+        }
+
+        @Test
+        @DisplayName("failure while capturing context leaves nothing in the MDC")
+        void captureFailureRestoresMdc() throws Throwable {
+            ProceedingJoinPoint jp = joinPointFor("postEndpoint");
+            when(auditService.shouldAudit(any(), any(Method.class), eq(auditConfig)))
+                    .thenReturn(true);
+            when(auditService.captureCurrentPrincipal()).thenReturn("alice");
+            when(auditService.captureCurrentOrigin()).thenThrow(new IllegalStateException("boom"));
+
+            assertThatThrownBy(() -> aspect.auditPostMethod(jp))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("boom");
+
+            assertThat(MDC.get("auditPrincipal")).isNull();
+            assertThat(MDC.get("auditOrigin")).isNull();
+            verify(jp, never()).proceed();
         }
     }
 

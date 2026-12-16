@@ -33,6 +33,10 @@ import {
 import { useLicense } from "@editor/contexts/LicenseContext";
 import { getPreferredCurrency } from "@editor/utils/currencyDetection";
 import {
+  getTeamCheckoutCapacity,
+  type TeamCheckoutCapacity,
+} from "@editor/services/serverPlanCheckout";
+import {
   usePlanFeatures,
   usePlanHighlights,
 } from "@editor/constants/planConstants";
@@ -54,6 +58,10 @@ export interface CheckoutOptions {
   currentLimit?: number | null;
   /** Present only for a self-hosted server above its actual allowance. */
   capacityNotice?: { users: number; limit: number };
+  /** Where a buyer above the self-serve maximum is sent. */
+  onContactSales?: () => void;
+  /** Runs when the checkout is dismissed, so a caller can move on from it once the buyer has paid. */
+  onClose?: (paid: boolean) => void;
 }
 
 interface CheckoutContextValue {
@@ -88,6 +96,7 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
   const [selectedPlanGroup, setSelectedPlanGroup] =
     useState<PlanTierGroup | null>(null);
   const [minimumSeats, setMinimumSeats] = useState<number>(1);
+  const [capacity, setCapacity] = useState<TeamCheckoutCapacity>();
   const [currentCurrency, setCurrentCurrency] = useState(() => {
     return defaultCurrency || getPreferredCurrency();
   });
@@ -101,6 +110,7 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
   const [plans, setPlans] = useState<PlanTier[]>([]);
   const [plansLoaded, setPlansLoaded] = useState(false);
   const openingCheckout = useRef(false);
+  const paid = useRef(false);
 
   // Lazy fetch plans only when needed
   const fetchPlansIfNeeded = useCallback(
@@ -427,10 +437,29 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
           throw new Error(`No ${tier} plan available`);
         }
 
+        const teamCapacity =
+          tier === "server" ? await getTeamCheckoutCapacity() : undefined;
+        setCapacity(teamCapacity);
+
         // Store options for callbacks
+        paid.current = false;
         setCurrentOptions(options);
         setMinimumSeats(calculatedMinSeats);
-        setSelectedPlanGroup(planGroup);
+        if (teamCapacity?.interval) {
+          const period =
+            teamCapacity.interval === "month" ? "monthly" : "yearly";
+          if (!planGroup[period])
+            throw new Error(
+              "The current billing period has no available Team price",
+            );
+          setSelectedPlanGroup({
+            ...planGroup,
+            monthly: period === "monthly" ? planGroup.monthly : null,
+            yearly: period === "yearly" ? planGroup.yearly : null,
+          });
+        } else {
+          setSelectedPlanGroup(planGroup);
+        }
         setIsOpen(true);
       } catch (err) {
         const errorMessage =
@@ -447,6 +476,7 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
   );
 
   const closeCheckout = useCallback(() => {
+    currentOptions.onClose?.(paid.current);
     setIsOpen(false);
     setSelectedPlanGroup(null);
     setCurrentOptions({});
@@ -455,11 +485,12 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
     // Refetch plans and license after modal closes to update subscription display
     refetchPlans();
     refetchLicense();
-  }, [refetchPlans, refetchLicense]);
+  }, [currentOptions, refetchPlans, refetchLicense]);
 
   const handlePaymentSuccess = useCallback(
     (sessionId: string) => {
       console.log("Payment successful, session:", sessionId);
+      paid.current = true;
       currentOptions.onSuccess?.(sessionId);
       // Don't close modal - let user view license key and close manually
     },
@@ -505,10 +536,20 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
             opened={isOpen}
             onClose={closeCheckout}
             planGroup={selectedPlanGroup}
+            capacity={capacity}
             minimumSeats={minimumSeats}
             combinedChoose={currentOptions.combinedChoose}
             currentLimit={currentOptions.currentLimit ?? null}
             capacityNotice={currentOptions.capacityNotice}
+            onContactSales={
+              currentOptions.onContactSales &&
+              (() => {
+                // Enterprise is its own flow, so the checkout steps aside.
+                const contactSales = currentOptions.onContactSales;
+                closeCheckout();
+                contactSales?.();
+              })
+            }
             onSuccess={handlePaymentSuccess}
             onError={handlePaymentError}
             onLicenseActivated={handleLicenseActivated}

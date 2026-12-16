@@ -18,12 +18,14 @@ on:
       - ".github/workflows/stale-prs.yml"
       - ".github/scripts/*.ts"
       - ".github/workflows/pr-turn-labels.yml"
-      - ".github/workflows/pr-review-events.yml"
       - ".github/scripts/package.json"
       - ".github/scripts/package-lock.json"
       - ".github/scripts/tsconfig.json"
       - ".github/workflows/pr-conflict-labeler.yml"
       - ".github/workflows/pr-size-limit.yml"
+      - ".github/workflows/pr-size-limit-enforce.yml"
+      - ".github/workflows/auto-labelerV2.yml"
+      - ".github/workflows/check_toml.yml"
 
 permissions:
   contents: read
@@ -43,7 +45,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 
@@ -91,7 +93,7 @@ jobs:
       pull-requests: write # close PRs
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 

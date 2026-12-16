@@ -1,5 +1,4 @@
 import type {
-  Affine,
   PageRect,
   ShapeObjectSnapshot,
 } from "@editor/tools/pdfTextEditor/types";
@@ -11,27 +10,27 @@ export class ShapeObject {
   pdfiumObjPtr: number;
   /** Owning form XObject, or 0 when the shape sits on the page. */
   containerPtr: number;
-  /** The page-level form that holds the container, or 0 on the page. */
-  topLevelContainerPtr: number;
-  /** Maps the container's local space to page space; identity on the page. */
-  containerTransform: Affine;
   bounds: PageRect;
+  /**
+   * The page's MCID for the shape, as ImageObject.mcid. Changed by
+   * TagGraphicCommand, along with the object's marks.
+   */
+  mcid: number | null;
+  artifact: boolean;
 
   constructor(
     init: Omit<ShapeObjectSnapshot, "movable"> & {
       pdfiumObjPtr: number;
       containerPtr: number;
-      topLevelContainerPtr: number;
-      containerTransform: Affine;
     },
   ) {
     this.id = init.id;
     this.pageIndex = init.pageIndex;
     this.pdfiumObjPtr = init.pdfiumObjPtr;
     this.containerPtr = init.containerPtr;
-    this.topLevelContainerPtr = init.topLevelContainerPtr;
-    this.containerTransform = init.containerTransform;
     this.bounds = init.bounds;
+    this.mcid = init.mcid ?? null;
+    this.artifact = init.artifact ?? false;
   }
 
   snapshot(): ShapeObjectSnapshot {
@@ -40,6 +39,8 @@ export class ShapeObject {
       pageIndex: this.pageIndex,
       bounds: { ...this.bounds },
       movable: this.containerPtr === 0,
+      mcid: this.mcid ?? undefined,
+      artifact: this.artifact || undefined,
     };
   }
 }

@@ -78,7 +78,6 @@ const AddStamp = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
   const getSteps = () => {
     const steps: MiddleStepConfig[] = [];
 
-    // Step 1: Stamp Setup
     steps.push({
       title: t("AddStampRequest.stampSetup", "Stamp Setup"),
       isCollapsed: accordion.getCollapsedState(AddStampStep.STAMP_SETUP),
@@ -95,7 +94,6 @@ const AddStamp = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
       ),
     });
 
-    // Step 2: Formatting & Position
     steps.push({
       title: t(
         "AddStampRequest.positionAndFormatting",
@@ -109,8 +107,7 @@ const AddStamp = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
       isVisible: hasFiles || hasResults,
       content: (
         <Stack gap="md" justify="space-between">
-          {/* Mode toggle: Quick grid vs Custom drag - only show for image stamps */}
-          {params.parameters.stampType === "image" && (
+          {params.parameters.stampType !== "text" && (
             <ButtonSelector
               value={quickPositionModeSelected ? "quick" : "custom"}
               onChange={(v: "quick" | "custom") => {
@@ -126,11 +123,10 @@ const AddStamp = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
                 },
               ]}
               disabled={endpointLoading}
-              textClassName={styles.modeToggleButtonText}
             />
           )}
 
-          {params.parameters.stampType === "image" &&
+          {params.parameters.stampType !== "text" &&
             customPositionModeSelected && (
               <div className={styles.informationContainer}>
                 <Text className={styles.informationText}>
@@ -141,7 +137,7 @@ const AddStamp = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
                 </Text>
               </div>
             )}
-          {params.parameters.stampType === "image" &&
+          {params.parameters.stampType !== "text" &&
             !customPositionModeSelected && (
               <div className={styles.informationContainer}>
                 <Text className={styles.informationText}>
@@ -163,7 +159,7 @@ const AddStamp = ({ onPreviewFile, onComplete, onError }: BaseToolProps) => {
           <ObscuredOverlay
             obscured={
               accordion.currentStep === AddStampStep.POSITION_FORMATTING &&
-              ((params.parameters.stampType === "text" &&
+              ((params.parameters.stampType !== "image" &&
                 params.parameters.stampText.trim().length === 0) ||
                 (params.parameters.stampType === "image" &&
                   !params.parameters.stampImage))

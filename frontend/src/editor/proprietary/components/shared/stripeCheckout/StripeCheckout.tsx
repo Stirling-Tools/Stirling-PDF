@@ -15,7 +15,10 @@ import { useLicensePolling } from "@editor/components/shared/stripeCheckout/hook
 import { useCheckoutSession } from "@editor/components/shared/stripeCheckout/hooks/useCheckoutSession";
 import { PlanSelectionStage } from "@editor/components/shared/stripeCheckout/stages/PlanSelectionStage";
 import { CapacityStage } from "@editor/components/shared/stripeCheckout/stages/CapacityStage";
-import { blocksForUsers } from "@editor/components/shared/stripeCheckout/utils/capacity";
+import {
+  blocksForUsers,
+  PRESET_USERS,
+} from "@editor/components/shared/stripeCheckout/utils/capacity";
 import { PaymentStage } from "@editor/components/shared/stripeCheckout/stages/PaymentStage";
 import { SuccessStage } from "@editor/components/shared/stripeCheckout/stages/SuccessStage";
 import { ErrorStage } from "@editor/components/shared/stripeCheckout/stages/ErrorStage";
@@ -45,7 +48,9 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
   minimumSeats = 1,
   combinedChoose: requestedCombinedChoose = false,
   currentLimit = null,
+  capacity,
   capacityNotice,
+  onContactSales,
   onSuccess,
   onError,
   onLicenseActivated,
@@ -55,7 +60,23 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
   const isMobile = useIsMobile();
   const sellsCapacity = planGroup.tier === "server";
   const combinedChoose = requestedCombinedChoose && sellsCapacity;
-  const minimumCapacity = Math.max(minimumSeats, currentLimit ?? 0);
+  const includedUsers = capacity?.freeUsers ?? 0;
+  const heldCapacity = capacity
+    ? capacity.purchasedUsers > 0
+      ? includedUsers + capacity.purchasedUsers
+      : null
+    : currentLimit;
+  const minimumCapacity = Math.max(minimumSeats, heldCapacity ?? 0);
+  const blockSize =
+    planGroup.monthly?.userBlockSize ?? planGroup.yearly?.userBlockSize ?? 100;
+  // A first purchase opens on the smallest preset; held capacity opens where it stands.
+  const initialQuantity = blocksForUsers(
+    heldCapacity == null
+      ? Math.max(minimumCapacity, PRESET_USERS[0])
+      : minimumCapacity,
+    blockSize,
+    includedUsers,
+  );
 
   // Initialize all state via custom hook
   const checkoutState = useCheckoutState(planGroup);
@@ -104,7 +125,7 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
     checkoutState.setSelectedPeriod(period);
     if (sellsCapacity) {
       // Arrive on the capacity an installation already needs rather than on a blocked minimum.
-      checkoutState.setServerQuantity(blocksForUsers(minimumCapacity));
+      checkoutState.setServerQuantity(initialQuantity);
       navigation.goToStage("capacity");
       return;
     }
@@ -165,7 +186,7 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
       const landing = combinedChoose ? "choose" : "plan-selection";
       try {
         if (combinedChoose && sellsCapacity)
-          checkoutState.setServerQuantity(blocksForUsers(minimumCapacity));
+          checkoutState.setServerQuantity(initialQuantity);
         const licenseInfo = sellsCapacity
           ? null
           : await licenseService.getLicenseInfo();
@@ -185,7 +206,7 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
     hostedCheckoutSuccess,
     combinedChoose,
     sellsCapacity,
-    minimumCapacity,
+    initialQuantity,
     checkoutState.setServerQuantity,
     checkoutState.setEmailInput,
     checkoutState.setCurrentLicenseKey,
@@ -224,7 +245,8 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
             serverQuantity={checkoutState.serverQuantity}
             setServerQuantity={checkoutState.setServerQuantity}
             currentUsers={minimumSeats}
-            currentLimit={currentLimit}
+            currentLimit={heldCapacity}
+            capacity={capacity}
             capacityNotice={capacityNotice}
             periodPicker={
               <PlanSelectionStage
@@ -237,6 +259,7 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
               />
             }
             onContinue={() => navigation.goToStage("payment")}
+            onContactSales={onContactSales}
           />
         );
 
@@ -257,9 +280,11 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
             serverQuantity={checkoutState.serverQuantity}
             setServerQuantity={checkoutState.setServerQuantity}
             currentUsers={minimumSeats}
-            currentLimit={currentLimit}
+            currentLimit={heldCapacity}
+            capacity={capacity}
             capacityNotice={capacityNotice}
             onContinue={() => navigation.goToStage("payment")}
+            onContactSales={onContactSales}
           />
         );
 
@@ -322,7 +347,7 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
             {combinedChoose
               ? currentLimit != null
                 ? t("payment.adjustTeam.title", "Adjust Team plan")
-                : t("payment.upgradeTeam.title", "Upgrade to Team")
+                : t("payment.upgradeTeam.title", "Get Stirling Team")
               : getModalTitle(
                   checkoutState.state.currentStage,
                   planGroup.name,
@@ -331,7 +356,7 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
           </Text>
         </Group>
       }
-      size={isMobile ? "100%" : combinedChoose ? 500 : 980}
+      size={isMobile ? "100%" : combinedChoose ? 860 : 980}
       centered
       radius="lg"
       withCloseButton

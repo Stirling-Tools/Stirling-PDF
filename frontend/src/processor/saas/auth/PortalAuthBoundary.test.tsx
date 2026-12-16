@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -25,11 +26,6 @@ vi.mock("@editor/auth", () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@editor/auth/context", () => ({ useAuth: () => authState }));
-// Passthrough too — the real one builds a Supabase client at import time, which
-// needs env this suite deliberately does not set.
-vi.mock("@editor/auth/UseSession", () => ({
-  AuthProvider: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@editor/ui", () => ({ Spinner: () => null }));
 vi.mock("@processor/auth/saasSupabase", () => ({
   ensureSaasSupabase: vi.fn(),

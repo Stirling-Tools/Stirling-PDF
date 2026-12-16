@@ -129,6 +129,10 @@ async function openFormTool(page: Page) {
 }
 
 /** The Mantine SegmentedControl hides the radio input; the label is the target. */
+function toolPanel(page: Page) {
+  return page.locator('[data-sidebar="tool-panel"]');
+}
+
 function modeTab(page: Page, name: string) {
   return page
     .locator(".mantine-SegmentedControl-label")
@@ -404,8 +408,9 @@ test.describe("Form field editor", () => {
     await page.getByTestId("form-create-type-signature").click();
     await drawField(page);
 
-    // The editor makes clear you don't sign here - it's a placeholder a signer fills.
-    await expect(page.getByText(/Placeholder only/i)).toBeVisible();
+    await expect(
+      page.getByText("This adds a placeholder for where a signature goes."),
+    ).toBeVisible();
   });
 
   test("modify mode: lists fields and deletes one via /edit-fields", async ({
@@ -452,7 +457,7 @@ test.describe("Form field editor", () => {
     await page.getByTestId("form-modify-row-firstName").click();
 
     // The property editor reveals the label input; change it.
-    const labelInput = page.getByLabel("Label").first();
+    const labelInput = page.getByLabel("Label", { exact: true });
     await expect(labelInput).toBeVisible();
     await labelInput.fill("Given name");
 
@@ -470,6 +475,32 @@ test.describe("Form field editor", () => {
     expectEditFieldsEnvelope(captured["edit-fields"]);
 
     await expect(commit).toBeDisabled();
+  });
+
+  test("modify mode: an option's (i) opens its help without toggling the option", async ({
+    page,
+  }) => {
+    await stubFormEndpoints(page, STUB_FIELDS);
+    await openFormTool(page);
+
+    await selectMode(page, "Modify");
+    await page.getByTestId("form-modify-row-firstName").click();
+
+    await page.getByRole("button", { name: "More options" }).click();
+    const readOnly = page.getByRole("checkbox", { name: "Read-only" });
+    await expect(readOnly).not.toBeChecked();
+
+    // Real pointer events: hover and click fail if anything covers the (i).
+    const info = page.getByRole("button", { name: "About Read-only" });
+    const help = page.getByRole("tooltip").getByText(/stops anyone editing it/);
+    // Selecting the row and opening the section both move the (i), which can carry
+    // it out from under the pointer and close the tooltip, so hover until it holds.
+    await expect(async () => {
+      await info.hover();
+      await expect(help).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await info.click();
+    await expect(readOnly).not.toBeChecked();
   });
 
   test("Create and Modify share a draft and Ctrl+S saves both", async ({
@@ -520,7 +551,9 @@ test.describe("Form field editor", () => {
     await selectMode(page, "Fill");
     await page.getByTestId("unsaved-save").click();
     await expect(
-      page.getByText("Field could not be saved", { exact: true }),
+      page
+        .getByText("Field could not be saved", { exact: true })
+        .and(page.locator(":not(.toast-body)")),
     ).toBeVisible();
     await expect(page.getByLabel("Label", { exact: true })).toHaveValue(
       "Keep this draft",
@@ -537,7 +570,7 @@ test.describe("Form field editor", () => {
   }) => {
     await stubFormEndpoints(page, STUB_FIELDS);
     await openFormTool(page);
-    await page
+    await toolPanel(page)
       .getByRole("textbox", { name: "First name", exact: true })
       .fill("Unsaved answer");
     await selectMode(page, "Create");
@@ -546,13 +579,13 @@ test.describe("Form field editor", () => {
       .getByRole("button", { name: "Keep Working", exact: true })
       .click();
     await expect(
-      page.getByRole("textbox", { name: "First name", exact: true }),
+      toolPanel(page).getByRole("textbox", { name: "First name", exact: true }),
     ).toHaveValue("Unsaved answer");
     await selectMode(page, "Modify");
     await page.getByTestId("unsaved-discard").click();
     await selectMode(page, "Fill");
     await expect(
-      page.getByRole("textbox", { name: "First name", exact: true }),
+      toolPanel(page).getByRole("textbox", { name: "First name", exact: true }),
     ).toHaveValue("");
     await expect(
       page.getByRole("button", { name: "Save", exact: true }),
@@ -597,7 +630,9 @@ test.describe("Form field editor", () => {
     } finally {
       release();
     }
-    await expect(page.getByTestId("form-modify-commit")).toContainText("0");
+    await expect(page.getByTestId("form-modify-commit")).toHaveText(
+      "Save changes",
+    );
     await expect(page.getByTestId("form-modify-row-firstName")).toContainText(
       "Fresh label",
     );
@@ -624,9 +659,11 @@ test.describe("Form field editor", () => {
     expect((await readEditBatch(page)).modify).toEqual([
       { targetName: "firstName", label: "Second document" },
     ]);
-    await expect(page.getByTestId("form-modify-commit")).toContainText("0");
+    await expect(page.getByTestId("form-modify-commit")).toHaveText(
+      "Save changes",
+    );
     await selectMode(page, "Fill");
-    await page
+    await toolPanel(page)
       .getByRole("textbox", { name: "First name", exact: true })
       .fill("Still editable");
     await expect(

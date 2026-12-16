@@ -13,6 +13,7 @@ import { errorMessage } from "@processor/api/http";
 import type { Team } from "@processor/api/teams";
 import { useTier } from "@processor/contexts/TierContext";
 import "@processor/views/Users.css";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface InviteMemberModalProps {
   open: boolean;
@@ -51,7 +52,7 @@ const ROLE_SELECT_OPTIONS: { value: InviteRole; labelKey: string }[] = [
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE =
-  /^[a-zA-Z0-9](?!.*[-@._+]{2,})[a-zA-Z0-9@._+-]{1,48}[a-zA-Z0-9]$/;
+  /^[\p{L}\p{Nd}](?!.*[-@._+]{2,})[\p{L}\p{M}\p{Nd}@._+-]{0,48}[\p{L}\p{M}\p{Nd}]$/u;
 const RESERVED_USERNAMES = new Set(["all_users", "anonymoususer"]);
 
 interface TouchedFields {
@@ -385,6 +386,7 @@ export function InviteMemberModal({
               )}
               value={email}
               invalid={!!emailError}
+              className={privateContentClassName}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={() => touch("email")}
             />
@@ -400,6 +402,7 @@ export function InviteMemberModal({
                 placeholder={t("users.invite.usernamePlaceholder", "jsmith")}
                 value={username}
                 invalid={!!usernameError}
+                className={privateContentClassName}
                 onChange={(e) => setUsername(e.target.value)}
                 onBlur={() => touch("username")}
               />

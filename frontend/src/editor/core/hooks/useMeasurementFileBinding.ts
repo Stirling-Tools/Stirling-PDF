@@ -11,9 +11,8 @@ export function useMeasurementFileBinding(
   fileBlob: Blob | null | undefined,
 ): void {
   const { bindFile } = useMeasurements();
-  const fileKey = !currentFile
-    ? null
-    : isStirlingFile(currentFile)
+  const fileKey =
+    currentFile && isStirlingFile(currentFile)
       ? currentFile.fileId
       : getFormFillFileId(currentFile);
 

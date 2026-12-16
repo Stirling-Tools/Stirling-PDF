@@ -38,7 +38,7 @@ test.describe("Enterprise OAuth (Keycloak) — full SSO flow", () => {
 
     const keycloakBtn = page
       .locator('a[href*="oauth2/authorization/keycloak"]')
-      .or(page.getByRole("button", { name: /keycloak|continue with/i }))
+      .or(page.getByRole("button", { name: /keycloak/i }))
       .first();
     await expect(keycloakBtn).toBeVisible({ timeout: 10_000 });
     await keycloakBtn.click();
@@ -58,6 +58,7 @@ test.describe("Enterprise OAuth (Keycloak) — full SSO flow", () => {
 
     // ── 2. Identity surfaced in settings → Account ────────────
     await page.locator('[data-testid="config-button"]').first().click();
+    await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
     await page
       .getByText(/account settings/i)
       .first()

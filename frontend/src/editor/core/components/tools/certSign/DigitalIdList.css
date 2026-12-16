@@ -1,0 +1,20 @@
+.digital-id-location {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-inline-end: 4px;
+}
+
+/* Autosize content grows to min-content, so long details scrolled sideways instead of truncating. */
+div.digital-id-scroll .digital-id-scroll-content {
+  min-width: 0;
+  display: block;
+}
+
+.digital-id-warn {
+  color: var(--mantine-color-orange-text);
+}
+
+.digital-id-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
