@@ -79,6 +79,9 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
                         applicationProperties);
 
         when(userService.usernameExistsIgnoreCase("user")).thenReturn(false);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(true);
         when(userService.isUserDisabled("user")).thenReturn(false);
         when(jwtService.isJwtEnabled()).thenReturn(true);
         when(jwtService.generateToken(
@@ -144,6 +147,9 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
                         applicationProperties);
 
         when(userService.usernameExistsIgnoreCase("user")).thenReturn(false);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(true);
         when(userService.isUserDisabled("user")).thenReturn(false);
         when(jwtService.isJwtEnabled()).thenReturn(true);
         when(jwtService.generateToken(
@@ -309,6 +315,9 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
                 new UserLicenseSettingsService(
                         repository, userService, properties, checkerProvider, entitlementProvider);
         when(userService.usernameExistsIgnoreCase("user")).thenReturn(existingUser);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(true);
         if (!existingUser) {
             UserLicenseSettings settings = new UserLicenseSettings();
             settings.setGrandfatheredUserCount(5);
@@ -516,6 +525,53 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
         handler.onAuthenticationSuccess(request, response, authentication);
 
         assertEquals("http://localhost:8080/stirling/protected", response.getRedirectedUrl());
+        verifyNoInteractions(jwtService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "false, true, /stirling/logout?oAuth2AutoCreateDisabled=true",
+        "true, false, /stirling/logout?invalidUsername=true"
+    })
+    void newUserWithoutAccountIsRefusedInsteadOfGettingDeadToken(
+            boolean autoCreateUser, boolean usernameValid, String expected) throws Exception {
+        UserService userService = mock(UserService.class);
+        JwtServiceInterface jwtService = mock(JwtServiceInterface.class);
+        ApplicationProperties properties = new ApplicationProperties();
+        ApplicationProperties.Security.OAUTH2 oauth2 = properties.getSecurity().getOauth2();
+        oauth2.setAutoCreateUser(autoCreateUser);
+        oauth2.setBlockRegistration(false);
+
+        when(userService.usernameExistsIgnoreCase("New User")).thenReturn(false);
+        when(userService.isUserDisabled("New User")).thenReturn(false);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid("New User"))
+                .thenReturn(usernameValid);
+
+        CustomOAuth2AuthenticationSuccessHandler handler =
+                new CustomOAuth2AuthenticationSuccessHandler(
+                        mock(LoginAttemptService.class),
+                        oauth2,
+                        userService,
+                        jwtService,
+                        mock(UserLicenseSettingsService.class),
+                        properties);
+        DefaultOAuth2User principal =
+                new DefaultOAuth2User(
+                        List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                        Map.of("sub", "provider-sub", "name", "New User"),
+                        "name");
+        OAuth2AuthenticationToken authentication =
+                new OAuth2AuthenticationToken(principal, principal.getAuthorities(), "keycloak");
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setContextPath("/stirling");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, authentication);
+
+        assertEquals(expected, response.getRedirectedUrl());
+        verify(userService, never())
+                .processSSOPostLogin(anyString(), anyString(), anyString(), anyBoolean(), any());
         verifyNoInteractions(jwtService);
     }
 }

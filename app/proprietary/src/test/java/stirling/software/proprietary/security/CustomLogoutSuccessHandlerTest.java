@@ -60,6 +60,24 @@ class CustomLogoutSuccessHandlerTest {
     }
 
     @Test
+    void unauthenticatedLogoutWithErrorRedirectsToLoginWithCode() throws IOException {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        String expected = "/pdf/login?errorOAuth=oAuth2AutoCreateDisabled";
+
+        when(response.isCommitted()).thenReturn(false);
+        when(jwtService.extractToken(request)).thenReturn(null);
+        when(request.getContextPath()).thenReturn("/pdf");
+        when(request.getParameter(org.mockito.ArgumentMatchers.anyString())).thenReturn(null);
+        when(request.getParameter("oAuth2AutoCreateDisabled")).thenReturn("true");
+        when(response.encodeRedirectURL(expected)).thenReturn(expected);
+
+        customLogoutSuccessHandler.onLogoutSuccess(request, response, null);
+
+        verify(response).sendRedirect(expected);
+    }
+
+    @Test
     void testSuccessfulLogoutViaJWT() throws IOException {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getParameter("state")).thenReturn(null);

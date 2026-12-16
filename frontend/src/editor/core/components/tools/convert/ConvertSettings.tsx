@@ -24,6 +24,8 @@ import ConvertToPdfUaSettings from "@editor/components/tools/convert/ConvertToPd
 import ConvertToPdfxSettings from "@editor/components/tools/convert/ConvertToPdfxSettings";
 import ConvertFromCbrSettings from "@editor/components/tools/convert/ConvertFromCbrSettings";
 import ConvertToCbrSettings from "@editor/components/tools/convert/ConvertToCbrSettings";
+import ConvertToCsvSettings from "@editor/components/tools/convert/ConvertToCsvSettings";
+import ConvertTableDetectionSettings from "@editor/components/tools/convert/ConvertTableDetectionSettings";
 import ConvertFromEbookSettings from "@editor/components/tools/convert/ConvertFromEbookSettings";
 import ConvertFromSvgSettings from "@editor/components/tools/convert/ConvertFromSvgSettings";
 import ConvertToEpubSettings from "@editor/components/tools/convert/ConvertToEpubSettings";
@@ -227,6 +229,12 @@ const ConvertSettings = ({
     });
     onParameterChange("pdfToCbrOptions", {
       dpi: 150,
+    });
+    onParameterChange("pdfToCsvOptions", {
+      singleFile: false,
+    });
+    onParameterChange("tableOptions", {
+      detection: "BALANCED",
     });
     onParameterChange("cbzOptions", {
       optimizeForEbook: false,
@@ -472,6 +480,25 @@ const ConvertSettings = ({
               disabled={disabled}
             />
           </>
+        )}
+
+      {parameters.fromExtension === "pdf" &&
+        (parameters.toExtension === "csv" ||
+          parameters.toExtension === "xlsx") && (
+          <ConvertTableDetectionSettings
+            parameters={parameters}
+            onParameterChange={onParameterChange}
+            disabled={disabled}
+          />
+        )}
+
+      {parameters.fromExtension === "pdf" &&
+        parameters.toExtension === "csv" && (
+          <ConvertToCsvSettings
+            parameters={parameters}
+            onParameterChange={onParameterChange}
+            disabled={disabled}
+          />
         )}
 
       {/* PDF to CBR options */}

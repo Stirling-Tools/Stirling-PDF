@@ -199,6 +199,11 @@ public class OAuth2Configuration {
         if (isOAuth2Disabled(oauth) || isClientInitialised(oauth)) {
             return Optional.empty();
         }
+        // Unused generic entry: its default provider 'google' would reject valid claims
+        if (isStringEmpty(oauth.getIssuer())) {
+            log.debug("No generic OIDC issuer configured, skipping generic provider");
+            return Optional.empty();
+        }
 
         String name = oauth.getProvider();
         String firstChar = String.valueOf(name.charAt(0));

@@ -30,6 +30,10 @@ import stirling.software.proprietary.security.model.User;
 @Slf4j
 public class CustomOAuth2UserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
+    // Refusal codes double as the errorOAuth value shown on the login page
+    private static final String INVALID_USERNAME = "invalidUsername";
+    private static final String LOCAL_ACCOUNT = "userAlreadyExistsWeb";
+
     private final OidcUserService delegate = new OidcUserService();
 
     private final UserService userService;
@@ -112,9 +116,16 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
 
             // Extract SSO provider information
             String ssoProviderId = user.getSubject(); // Standard OIDC 'sub' claim
-            String username = user.getAttribute(usernameAttributeKey);
-            if (username == null || username.isBlank()) {
+            Object usernameClaim = user.getAttributes().get(usernameAttributeKey);
+            if (usernameClaim == null) {
                 throw missingUsernameClaim(usernameAttributeKey);
+            }
+            // Blank or non-string claims otherwise surface as a 500 or a ClassCastException
+            if (!(usernameClaim instanceof String username) || username.isBlank()) {
+                log.warn(
+                        "OAuth2 claim '{}' is empty or not a string, cannot use it as a username",
+                        usernameAttributeKey);
+                throw new IllegalArgumentException(INVALID_USERNAME);
             }
 
             log.debug(
@@ -132,6 +143,11 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                             "The account "
                                     + internalUsername
                                     + " has been locked due to too many failed login attempts.");
+                }
+                // Local-password accounts must never sign in through SSO
+                if (userService.hasPassword(internalUsername)
+                        && !userService.isSsoAuthenticationTypeByUsername(internalUsername)) {
+                    throw new IllegalArgumentException(LOCAL_ACCOUNT);
                 }
             }
 
@@ -164,6 +180,8 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
             }
             // Spring's own user builder throws this when the configured claim is absent.
             if (usernameAttributeKey != null
+                    && !INVALID_USERNAME.equals(e.getMessage())
+                    && !LOCAL_ACCOUNT.equals(e.getMessage())
                     && (userRequest.getIdToken() == null
                             || userRequest.getIdToken().getClaim(usernameAttributeKey) == null)) {
                 throw missingUsernameClaim(usernameAttributeKey);
