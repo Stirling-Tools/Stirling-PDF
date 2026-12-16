@@ -268,8 +268,8 @@ class GetInfoOnPDFMoreTest {
     class Errors {
 
         @Test
-        @DisplayName("an XMP packet over the parse limit is returned raw")
-        void oversizedXmpReturnedRaw() throws Exception {
+        @DisplayName("an XMP packet over the parse limit is omitted instead of read unbounded")
+        void oversizedXmpOmitted() throws Exception {
             PDDocument doc = new PDDocument();
             doc.addPage(new PDPage(PDRectangle.A4));
             PDMetadata metadata = new PDMetadata(doc);
@@ -280,8 +280,8 @@ class GetInfoOnPDFMoreTest {
 
             JsonNode json = run(doc);
 
-            String xmp = json.path("Other").path("XMPMetadata").asText();
-            assertThat(xmp).startsWith("<!--").hasSizeGreaterThan(XmpUtils.MAX_XMP_BYTES);
+            JsonNode xmp = json.path("Other").path("XMPMetadata");
+            assertThat(xmp.isMissingNode() || xmp.isNull()).isTrue();
         }
 
         @Test
