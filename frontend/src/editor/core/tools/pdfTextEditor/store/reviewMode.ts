@@ -12,6 +12,8 @@ export interface ReviewModeState {
   autoAdvance: boolean;
   /** Every item shows its outline and tag on the page; off, only the selected one does. */
   showAllTags: boolean;
+  /** The panel shows the reading order in place of the report, and the pages show its numbers instead of their tags. */
+  editingReadingOrder: boolean;
   /** Where the editor should open the review, once that file is open: `target` on or after the page. */
   startAt: {
     fileId: FileId;
@@ -32,6 +34,7 @@ let state: ReviewModeState = {
   reviewing: false,
   autoAdvance: true,
   showAllTags: true,
+  editingReadingOrder: false,
   startAt: null,
   closeRequested: false,
   autoTagProgress: null,
@@ -57,6 +60,7 @@ export const reviewMode = {
       reviewing: false,
       startAt: null,
       closeRequested: false,
+      editingReadingOrder: false,
     });
   },
   /** Closes now when no editor is open, else leaves it to the editor's prompt. */
@@ -80,4 +84,12 @@ export function useReviewMode(): ReviewModeState {
  */
 export function useReviewing(): boolean {
   return useSyncExternalStore(reviewMode.subscribe, () => state.reviewing);
+}
+
+/** Whether the review is showing the reading order, re-rendering only when that flips. */
+export function useEditingReadingOrder(): boolean {
+  return useSyncExternalStore(
+    reviewMode.subscribe,
+    () => state.reviewing && state.editingReadingOrder,
+  );
 }
