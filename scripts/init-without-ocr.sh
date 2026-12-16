@@ -29,13 +29,13 @@ _append_env_path() {
 }
 
 _python_site_dir() {
-  local venv_dir="$1" python_bin="$1/bin/python" py_tag
-  if [ -x "$python_bin" ]; then
-    if py_tag="$("$python_bin" -c 'import sys; print(f"python{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null)" \
-       && [ -n "$py_tag" ] && [ -d "$venv_dir/lib/$py_tag/site-packages" ]; then
-      printf '%s' "$venv_dir/lib/$py_tag/site-packages"
+  local venv_dir="$1" site
+  for site in "$venv_dir"/lib/python*/site-packages; do
+    if [ -d "$site" ]; then
+      printf '%s' "$site"
+      return
     fi
-  fi
+  done
 }
 
 # LD_LIBRARY_PATH: arch-specific system libs
@@ -85,8 +85,16 @@ print_versions() {
   log "--- Binary Versions ---"
   command_exists java && java -version 2>&1 | head -n 1 | log
   command_exists qpdf && qpdf --version | head -n 1 | log
-  # Use python to get versions of pip-installed tools to be sure
-  command_exists ocrmypdf && ocrmypdf --version 2>&1 | head -n 1 | printf "ocrmypdf %s\n" "$(cat)" | log
+  # ocrmypdf --version imports the full package (seconds); read its version file instead.
+  if command_exists ocrmypdf; then
+    local _ocr_version
+    _ocr_version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' /opt/venv/lib/python*/site-packages/ocrmypdf/_version.py 2>/dev/null | head -n 1)"
+    if [ -n "$_ocr_version" ]; then
+      log "ocrmypdf ${_ocr_version}"
+    else
+      ocrmypdf --version 2>&1 | head -n 1 | printf "ocrmypdf %s\n" "$(cat)" | log
+    fi
+  fi
   command_exists tesseract && tesseract --version | head -n 1 | log
   command_exists gs && gs --version | printf "Ghostscript %s\n" "$(cat)" | log
   # ffmpeg disabled due to raised CVEs
@@ -666,8 +674,9 @@ fi
 # ---------- Permissions ----------
 # Ensure required directories exist and set correct permissions.
 mkdir -p /tmp/stirling-pdf /tmp/stirling-pdf/heap_dumps /logs /configs /configs/heap_dumps /configs/cache /customFiles /pipeline /storage || true
+# /usr/share/fonts/truetype is read-only at runtime (BundledFontsExtractor writes to
+# /tmp/stirling-pdf); chowning distro fonts here only forces overlay copy-up.
 CHOWN_PATHS=("$HOME" "/logs" "/scripts" "/configs" "/customFiles" "/pipeline" "/storage" "/tmp/stirling-pdf" "/app.jar")
-[ -d /usr/share/fonts/truetype ] && CHOWN_PATHS+=("/usr/share/fonts/truetype")
 # Chowned here rather than at build time so it follows PUID/PGID remapping.
 if [ -d "${STIRLING_ENGINE_HOME:-/opt/stirling-engine}" ]; then
   mkdir -p "${STIRLING_ENGINE_HOME:-/opt/stirling-engine}/data" || true
