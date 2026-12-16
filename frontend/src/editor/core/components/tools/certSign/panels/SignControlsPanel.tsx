@@ -8,7 +8,7 @@ import type { SavedSignature } from "@editor/types/signature";
 import type { SignaturePreview } from "@editor/components/viewer/viewerTypes";
 import { useSignatureLibrary } from "@editor/components/tools/sign/wallet/useSignatureLibrary";
 import type { SignaturePlacement } from "@editor/components/tools/sign/wallet/useSignaturePlacement";
-import { useWalletActions } from "@editor/components/tools/sign/wallet/useWalletActions";
+import { useLibraryActions } from "@editor/components/tools/sign/wallet/useWalletActions";
 import { SignatureLibraryView } from "@editor/components/tools/sign/wallet/SignatureLibraryView";
 import { SignatureWalletIntro } from "@editor/components/tools/sign/wallet/SignatureWalletIntro";
 import { PlacedSignaturesList } from "@editor/components/tools/sign/wallet/PlacedSignaturesList";
@@ -97,7 +97,7 @@ export default function SignControlsPanel({
     }),
     [placingKey, arm, stop],
   );
-  const actions = useWalletActions(library, placement);
+  const actions = useLibraryActions(library, placement);
 
   // Ready to place the starting signature on open, as Sign is; this is not a choice, so it
   // does not count as a use.

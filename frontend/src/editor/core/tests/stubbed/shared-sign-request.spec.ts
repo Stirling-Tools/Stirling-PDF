@@ -19,10 +19,20 @@ const REQUEST = {
   finalized: false,
 };
 
+/** Serves one request the user can sign, with a saved typed signature as their default. */
 async function mockSigning(page: Page) {
+  const state = {
+    submitted: null as string | null,
+    detailFetches: 0,
+    documentFetches: 0,
+  };
   await page.route("**/api/v1/config/app-config", (route: Route) =>
     route.fulfill({
-      json: { enableLogin: false, storageGroupSigningEnabled: true },
+      json: {
+        enableLogin: false,
+        storageGroupSigningEnabled: true,
+        serverCertificateEnabled: true,
+      },
     }),
   );
   await page.route("**/api/v1/proprietary/signatures**", (route: Route) =>
@@ -37,15 +47,32 @@ async function mockSigning(page: Page) {
   );
   await page.route(
     "**/api/v1/security/cert-sign/sign-requests/req-1",
-    (route: Route) =>
-      route.fulfill({
-        json: { ...REQUEST, message: "Please sign", canSign: true },
-      }),
+    (route: Route) => {
+      state.detailFetches += 1;
+      return route.fulfill({
+        json: state.submitted
+          ? { ...REQUEST, message: "Please sign", myStatus: "SIGNED" }
+          : { ...REQUEST, message: "Please sign", canSign: true },
+      });
+    },
   );
   await page.route(
     "**/api/v1/security/cert-sign/sign-requests/req-1/document",
-    (route: Route) =>
-      route.fulfill({ contentType: "application/pdf", path: SAMPLE_PDF }),
+    (route: Route) => {
+      state.documentFetches += 1;
+      return route.fulfill({
+        contentType: "application/pdf",
+        path: SAMPLE_PDF,
+      });
+    },
+  );
+  await page.route(
+    "**/api/v1/security/cert-sign/sign-requests/req-1/sign",
+    (route: Route) => {
+      state.submitted =
+        route.request().postDataBuffer()?.toString("latin1") ?? "";
+      return route.fulfill({ json: {} });
+    },
   );
   await page.addInitScript((png) => {
     localStorage.setItem(
@@ -53,10 +80,14 @@ async function mockSigning(page: Page) {
       JSON.stringify([
         {
           id: "sig-1",
-          type: "image",
+          type: "text",
           label: "Jordan",
           scope: "localStorage",
           dataUrl: png,
+          signerName: "Jordan Ellis",
+          fontFamily: "Helvetica",
+          fontSize: 24,
+          textColor: "#000000",
           createdAt: 1,
           updatedAt: 1,
         },
@@ -64,6 +95,32 @@ async function mockSigning(page: Page) {
     );
     localStorage.setItem("stirling:sign:default-signature-id", "sig-1");
   }, PNG);
+  return state;
+}
+
+async function openRequest(page: Page) {
+  await page.goto("/shared-sign");
+  await page.getByText("agreement.pdf").first().click();
+  await expect(page.getByTestId("placement-status")).toContainText("Jordan", {
+    timeout: 20_000,
+  });
+  const pdfPage = page.locator("[data-page-index]").first();
+  await expect(pdfPage).toBeVisible({ timeout: 20_000 });
+  const box = await pdfPage.boundingBox();
+  if (!box) throw new Error("PDF page has no bounding box");
+  return box;
+}
+
+// The page can be taller than the window, so place near its visible top.
+async function placeAt(
+  page: Page,
+  box: { x: number; y: number; width: number },
+  fx: number,
+  dy: number,
+) {
+  const x = box.x + box.width * fx;
+  await page.mouse.move(x, box.y + dy - 20);
+  await page.mouse.click(x, box.y + dy);
 }
 
 test.describe("Signing a request in the signing view", () => {
@@ -71,42 +128,85 @@ test.describe("Signing a request in the signing view", () => {
     page,
   }) => {
     await mockSigning(page);
-    await page.goto("/shared-sign");
-    await page.getByText("agreement.pdf").first().click();
+    const box = await openRequest(page);
 
-    const picker = page.getByTestId("signature-picker");
-    await expect(picker).toContainText("Jordan", { timeout: 20_000 });
-    await expect(page.getByTestId("placement-status")).toContainText("Jordan");
+    await placeAt(page, box, 0.4, 300);
+    const placed = page.getByTestId("placed-signatures");
+    await expect(placed).toContainText("On this document (1)");
 
-    const pdfPage = page.locator("[data-page-index]").first();
-    await expect(pdfPage).toBeVisible({ timeout: 20_000 });
-    const box = await pdfPage.boundingBox();
-    if (!box) throw new Error("PDF page has no bounding box");
-    // The page can be taller than the window, so click near its visible top.
-    const x = box.x + box.width * 0.4;
-    await page.mouse.move(x, box.y + 280);
-    await page.mouse.click(x, box.y + 300);
-    await expect(page.getByTestId("placed-signatures")).toContainText(
-      "On this document (1)",
-    );
-
-    await page
-      .getByTestId("placed-signatures")
-      .getByRole("button", { name: "Remove Jordan" })
-      .click();
-    await expect(page.getByTestId("placed-signatures")).toContainText(
-      "On this document (0)",
-    );
+    await placed.getByRole("button", { name: "Remove Jordan" }).click();
+    await expect(placed).toContainText("On this document (0)");
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByTestId("placed-signatures")).toContainText(
-      "On this document (1)",
-    );
+    await expect(placed).toContainText("On this document (1)");
 
     await expect(
       page.getByRole("button", { name: "Edit Text", exact: true }),
     ).toHaveCount(0);
+  });
+
+  test("submits the placed marks with the certificate and then shows the request as signed", async ({
+    page,
+  }) => {
+    const state = await mockSigning(page);
+    const box = await openRequest(page);
+    await placeAt(page, box, 0.4, 300);
+    await expect(page.getByTestId("placed-signatures")).toContainText(
+      "On this document (1)",
+    );
 
     await page.getByTestId("complete-and-sign").click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await page
+      .getByRole("dialog")
+      .getByText("Stirling Sign · Organization")
+      .click();
+    await page.getByTestId("certificate-sign-button").click();
+
+    await expect(page.getByText("Your signature is submitted")).toBeVisible();
+    await expect(page.getByTestId("complete-and-sign")).toHaveCount(0);
+    expect(/name="certType"\r\n\r\nSERVER/.test(state.submitted ?? "")).toBe(
+      true,
+    );
+    const marks = JSON.parse(
+      /name="wetSignaturesData"\r\n\r\n([^\r]*)/.exec(
+        state.submitted ?? "",
+      )?.[1] ?? "[]",
+    ) as {
+      type: string;
+      data: string;
+      page: number;
+      x: number;
+      width: number;
+    }[];
+    expect(marks).toHaveLength(1);
+    // Typed signatures are placed as their rendered image, as in Sign.
+    expect(marks[0].type).toBe("image");
+    expect(marks[0].data).toMatch(/^data:image\//);
+    expect(marks[0].page).toBe(0);
+    expect(marks[0].x + marks[0].width / 2).toBeCloseTo(0.4, 1);
+  });
+
+  test("keeps placed marks and the signature in hand through the periodic refresh", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    const state = await mockSigning(page);
+    const box = await openRequest(page);
+    await placeAt(page, box, 0.4, 300);
+    await expect(page.getByTestId("placed-signatures")).toContainText(
+      "On this document (1)",
+    );
+    const detailsBefore = state.detailFetches;
+    const documentsBefore = state.documentFetches;
+
+    await page.clock.runFor(31_000);
+    await page.waitForTimeout(1500);
+
+    // The details are read again; the document is not, so the preview stays as it is.
+    expect(state.detailFetches).toBeGreaterThan(detailsBefore);
+    expect(state.documentFetches).toBe(documentsBefore);
+    await expect(page.getByTestId("placed-signatures")).toContainText(
+      "On this document (1)",
+    );
+    await expect(page.getByTestId("placement-status")).toContainText("Jordan");
   });
 });

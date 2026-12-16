@@ -31,10 +31,6 @@ vi.mock("@editor/components/tools/sign/wallet/useSignatureLibrary", () => ({
   }),
 }));
 
-vi.mock("@editor/components/tools/sign/wallet/useWalletActions", () => ({
-  useWalletActions: () => ({}),
-}));
-
 it("exposes undo and redo controls and keyboard shortcuts without intercepting form editing", () => {
   const onUndo = vi.fn();
   const onRedo = vi.fn();

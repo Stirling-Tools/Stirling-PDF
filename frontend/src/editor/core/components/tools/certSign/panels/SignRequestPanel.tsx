@@ -398,6 +398,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             canRedo={canRedo}
             onUndo={() => overlayApiRef.current?.undo()}
             onRedo={() => overlayApiRef.current?.redo()}
+            disabled={signing || declining}
           />
         )}
       </div>
