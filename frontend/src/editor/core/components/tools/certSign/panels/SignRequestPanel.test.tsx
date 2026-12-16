@@ -8,7 +8,8 @@ import type { SigningRequestData } from "@editor/hooks/signing/useSigningSession
 const { setOverlay, addFiles, t } = vi.hoisted(() => ({
   setOverlay: vi.fn(),
   addFiles: vi.fn(),
-  t: (key: string, fallback?: string) => fallback ?? key,
+  t: (key: string, fallback?: string, values?: Record<string, string>) =>
+    (fallback ?? key).replace(/{{(\w+)}}/g, (_, name) => values?.[name] ?? ""),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t }) }));
 vi.mock("@editor/contexts/SigningOverlayContext", () => ({
@@ -84,7 +85,7 @@ it("shows the owner's message and a local-calendar due date", () => {
   expect(screen.getByText("Please check the second page.")).toBeInTheDocument();
   expect(
     container.querySelector('time[datetime="2026-10-12"]'),
-  ).toHaveTextContent(new Date(2026, 9, 12).toLocaleDateString());
+  ).toHaveTextContent(`Due ${new Date(2026, 9, 12).toLocaleDateString()}`);
 });
 
 it("directs an owner back to their session after submitting their own signature", () => {

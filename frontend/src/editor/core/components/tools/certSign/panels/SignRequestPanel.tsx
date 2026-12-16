@@ -318,11 +318,11 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
                   ? t("signMenu.submitted", "Submitted · awaiting finalization")
                   : signRequest.myStatus === "DECLINED"
                     ? t("certSign.declined", "Declined")
-                    : t("signingDetail.requestTitle", "Signature request")}
+                    : t("signWorkspace.needsYou", "Needs your signature")}
             </StatusBadge>
           }
         />
-        {!signRequest.finalized && (
+        {!signRequest.finalized && !canSign && (
           <p className="signing-detail__hint">
             {t(
               "signingDetail.inProgressPreview",

@@ -5,6 +5,7 @@ import { Alert, Center, Loader } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
+import { ActionIcon } from "@editor/ui/ActionIcon";
 import { SigningSessionsTable } from "@editor/components/shared/signing/SigningSessionsTable";
 import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
 import { useAuth } from "@editor/auth/UseSession";
@@ -28,7 +29,6 @@ import {
   usePendingSigningIntent,
 } from "@editor/utils/pendingSigningIntent";
 import "@editor/components/shared/signing/signing.css";
-import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 const Viewer = lazy(() => import("@editor/components/viewer/Viewer"));
 
@@ -140,43 +140,33 @@ export default function SigningWorkspace() {
         controller.requestData?.signRequest.documentName)
       : null;
 
+  const sectionTitle = showCreate
+    ? t("signMenu.request", "Request signatures")
+    : controller.view === "request"
+      ? t("signingDetail.requestTitle", "Signature request")
+      : t("signingDetail.sessionTitle", "Signing session");
+
   // Inside the page, as the library's folders are: the app's own bar stays above.
   const path = currentLocation && (
     <header className="signing-workspace__header">
-      <nav
-        className="signing-workspace__navigation"
-        aria-label={t("signWorkspace.navigation", "Signing navigation")}
-      >
-        <h1 className="signing-workspace__path">
-          <Button
-            variant="tertiary"
-            shape="pill"
-            size="sm"
-            disabled={controller.creating || uploading || opening}
-            onClick={() =>
-              requestNavigation(() => {
-                controller.backToList();
-                setShowCreate(false);
-                setError(null);
-              })
-            }
-          >
-            {t("signMenu.sessions", "Signing sessions")}
-          </Button>
-          <Icon name="chevron-right" size={16} aria-hidden="true" />
-          <span
-            className={
-              showCreate
-                ? "signing-workspace__current"
-                : `signing-workspace__current ${privateContentClassName}`
-            }
-            aria-current="page"
-            title={currentLocation}
-          >
-            {currentLocation}
-          </span>
-        </h1>
-      </nav>
+      <div className="signing-workspace__path">
+        <ActionIcon
+          variant="tertiary"
+          size="sm"
+          aria-label={t("signWorkspace.back", "Back to signing sessions")}
+          disabled={controller.creating || uploading || opening}
+          onClick={() =>
+            requestNavigation(() => {
+              controller.backToList();
+              setShowCreate(false);
+              setError(null);
+            })
+          }
+        >
+          <Icon name="arrow-left" size={16} />
+        </ActionIcon>
+        <h1 className="signing-workspace__current">{sectionTitle}</h1>
+      </div>
     </header>
   );
 

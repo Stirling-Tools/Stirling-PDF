@@ -325,6 +325,9 @@
 }
 .signing-workspace__current {
   min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -409,6 +412,10 @@
   overflow-y: auto;
   border-left: 1px solid var(--c-border);
   background: var(--c-surface);
+}
+.signing-workspace__panel > .signing-workspace__header {
+  padding: 12px 16px 0;
+  border-bottom: 0;
 }
 /* Fills what the path above leaves, so the actions stay at the bottom. */
 .signing-workspace__panel > .signing-detail {
