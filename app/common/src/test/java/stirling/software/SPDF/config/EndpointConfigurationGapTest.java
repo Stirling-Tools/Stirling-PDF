@@ -284,19 +284,29 @@ class EndpointConfigurationGapTest {
         @DisplayName("disabling a tool group does NOT cascade to its endpoints directly")
         void toolGroupNoCascade() {
             EndpointConfiguration config = buildDefault();
-            // repair has alternatives (qpdf, Ghostscript); disabling only qpdf keeps it enabled
-            config.disableGroup("qpdf");
-            assertTrue(config.isEndpointEnabled("repair"));
+            // ocr-pdf has alternatives (tesseract, OCRmyPDF); disabling only one keeps it enabled
+            config.disableGroup("OCRmyPDF");
+            assertTrue(config.isEndpointEnabled("ocr-pdf"));
         }
 
         @Test
         @DisplayName("endpoint with alternatives is disabled only when all tool groups are gone")
         void allAlternativesDisabled() {
             EndpointConfiguration config = buildDefault();
+            config.disableGroup("OCRmyPDF");
+            config.disableGroup("tesseract");
+            // ocr-pdf's only alternatives are tesseract and OCRmyPDF
+            assertFalse(config.isEndpointEnabled("ocr-pdf"));
+        }
+
+        @Test
+        @DisplayName("repair needs neither Ghostscript nor qpdf")
+        void repairNeedsNoExternalTools() {
+            EndpointConfiguration config = buildDefault();
             config.disableGroup("qpdf");
             config.disableGroup("Ghostscript");
-            // repair's only alternatives are qpdf and Ghostscript
-            assertFalse(config.isEndpointEnabled("repair"));
+            config.disableGroup("CLI");
+            assertTrue(config.isEndpointEnabled("repair"));
         }
 
         @Test
