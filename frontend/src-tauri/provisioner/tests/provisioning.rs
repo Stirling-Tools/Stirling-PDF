@@ -219,3 +219,26 @@ fn license_key_is_written_and_blank_key_is_ignored() {
         .success());
     assert_eq!(file.read()["licenseKey"], "key/abc.def");
 }
+
+#[test]
+fn missing_recent_files_policy_is_written_only_when_supplied() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--remove-missing-recent-files", "1"])
+        .status
+        .success());
+    assert_eq!(
+        file.read(),
+        serde_json::json!({"removeMissingRecentFiles":true})
+    );
+    assert!(file
+        .run(&["--cloud-only", "1", "--remove-missing-recent-files", ""])
+        .status
+        .success());
+    assert_eq!(file.read()["removeMissingRecentFiles"], true);
+    assert!(file
+        .run(&["--remove-missing-recent-files", "0"])
+        .status
+        .success());
+    assert_eq!(file.read()["removeMissingRecentFiles"], false);
+}

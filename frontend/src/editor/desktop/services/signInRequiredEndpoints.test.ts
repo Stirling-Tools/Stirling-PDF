@@ -36,4 +36,13 @@ describe("requiresSignIn", () => {
     const { requiresSignIn } = await load();
     expect(await requiresSignIn("pdf-to-word")).toBe(true);
   });
+
+  it.each(["pdf-to-xlsx", "pdf-to-csv"])(
+    "%s stays free: it ran offline without an account before Office Convert",
+    async (endpoint) => {
+      invoke.mockResolvedValue({ valid: false });
+      const { requiresSignIn } = await load();
+      expect(await requiresSignIn(endpoint)).toBe(false);
+    },
+  );
 });

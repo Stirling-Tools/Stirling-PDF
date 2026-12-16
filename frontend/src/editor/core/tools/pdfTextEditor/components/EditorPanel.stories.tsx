@@ -35,6 +35,7 @@ function EditorPanelDemo({
       save: noop,
       download: noop,
       pickImage: noop,
+      insertImage: noop,
       revealPage: noop,
       mergeSelection: noop,
       ungroupSelection: noop,
