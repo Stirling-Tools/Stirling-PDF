@@ -402,11 +402,18 @@
   position: relative;
 }
 .signing-workspace__panel {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   border-left: 1px solid var(--c-border);
   background: var(--c-surface);
+}
+/* Fills what the path above leaves, so the actions stay at the bottom. */
+.signing-workspace__panel > .signing-detail {
+  flex: 1 0 auto;
+  min-height: auto;
 }
 .signing-workspace__create {
   display: grid;

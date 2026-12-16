@@ -95,9 +95,7 @@ export default function Workbench() {
     (v) => v.workbenchId === currentView,
   );
   const topControlsAvailable =
-    currentView !== "signing" &&
-    !activeCustomView?.hideTopControls &&
-    !pageToolOwnsTop;
+    !activeCustomView?.hideTopControls && !pageToolOwnsTop;
   const hasWorkbenchContent =
     hasFiles ||
     fileIds.length > 0 ||

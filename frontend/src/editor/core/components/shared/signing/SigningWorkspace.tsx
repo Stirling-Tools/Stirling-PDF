@@ -140,49 +140,51 @@ export default function SigningWorkspace() {
         controller.requestData?.signRequest.documentName)
       : null;
 
+  // Inside the page, as the library's folders are: the app's own bar stays above.
+  const path = currentLocation && (
+    <header className="signing-workspace__header">
+      <nav
+        className="signing-workspace__navigation"
+        aria-label={t("signWorkspace.navigation", "Signing navigation")}
+      >
+        <h1 className="signing-workspace__path">
+          <Button
+            variant="tertiary"
+            shape="pill"
+            size="sm"
+            disabled={controller.creating || uploading || opening}
+            onClick={() =>
+              requestNavigation(() => {
+                controller.backToList();
+                setShowCreate(false);
+                setError(null);
+              })
+            }
+          >
+            {t("signMenu.sessions", "Signing sessions")}
+          </Button>
+          <Icon name="chevron-right" size={16} aria-hidden="true" />
+          <span
+            className={
+              showCreate
+                ? "signing-workspace__current"
+                : `signing-workspace__current ${privateContentClassName}`
+            }
+            aria-current="page"
+            title={currentLocation}
+          >
+            {currentLocation}
+          </span>
+        </h1>
+      </nav>
+    </header>
+  );
+
   return (
     <section
       className="signing-workspace"
       aria-label={t("signMenu.sessions", "Signing sessions")}
     >
-      {currentLocation && (
-        <header className="signing-workspace__header">
-          <nav
-            className="signing-workspace__navigation"
-            aria-label={t("signWorkspace.navigation", "Signing navigation")}
-          >
-            <h1 className="signing-workspace__path">
-              <Button
-                variant="tertiary"
-                shape="pill"
-                size="sm"
-                disabled={controller.creating || uploading || opening}
-                onClick={() =>
-                  requestNavigation(() => {
-                    controller.backToList();
-                    setShowCreate(false);
-                    setError(null);
-                  })
-                }
-              >
-                {t("signMenu.sessions", "Signing sessions")}
-              </Button>
-              <Icon name="chevron-right" size={16} aria-hidden="true" />
-              <span
-                className={
-                  showCreate
-                    ? "signing-workspace__current"
-                    : `signing-workspace__current ${privateContentClassName}`
-                }
-                aria-current="page"
-                title={currentLocation}
-              >
-                {currentLocation}
-              </span>
-            </h1>
-          </nav>
-        </header>
-      )}
       {!enabled ? (
         <div className="signing-workspace__body">
           <SigningUnavailableNotice />
@@ -221,6 +223,7 @@ export default function SigningWorkspace() {
             )}
           </div>
           <div className="signing-workspace__panel">
+            {path}
             {controller.view === "detail" && controller.detailData && (
               <SessionDetailPanel data={controller.detailData} />
             )}
@@ -236,6 +239,7 @@ export default function SigningWorkspace() {
               {error}
             </Alert>
           )}
+          {showCreate && path}
           {showCreate && (
             <CreateSessionFlow
               documentPicker={
