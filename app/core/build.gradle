@@ -146,6 +146,16 @@ bootJar {
     // Exclude source maps from production JAR, dev-only debugging artifacts, not needed at runtime
     exclude 'static/**/*.map'
 
+    // Dead bundled assets: no class, route, template, or frontend source loads them.
+    // Jar-only exclusion leaves dev/test classpaths untouched.
+    exclude 'static/css/fonts/bootstrap-icons.woff'
+    exclude 'static/css/fonts/bootstrap-icons.woff2'
+    exclude 'static/files/Auto Splitter Divider (with instructions).pdf'
+    if (gradle.ext.disableAdditional) {
+        // Only proprietary SigningFinalizationService reads this logo; core builds omit it.
+        exclude 'static/images/stirling-logo-white.png'
+    }
+
     manifest {
         attributes(
             'Implementation-Title': 'Stirling-PDF',
