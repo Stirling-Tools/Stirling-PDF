@@ -140,7 +140,7 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                                     + internalUsername
                                     + " has been locked due to too many failed login attempts.");
                 }
-                // The success handler's saved-request path skips its own local-password check
+                // Local-password accounts must never sign in through SSO
                 if (userService.hasPassword(internalUsername)
                         && !userService.isSsoAuthenticationTypeByUsername(internalUsername)) {
                     throw new OAuth2AuthenticationException(
