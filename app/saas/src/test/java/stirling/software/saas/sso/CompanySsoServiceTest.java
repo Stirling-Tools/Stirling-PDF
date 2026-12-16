@@ -246,6 +246,20 @@ class CompanySsoServiceTest {
     }
 
     @Test
+    void activeMemberMustVerifyTheMatchingAccountAfterSignIn() {
+        assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
+                .hasMessageContaining("work email");
+        verify(store, never()).bind(any(), anyLong(), anyLong());
+        verify(store, never()).admit(any(), anyLong(), anyLong(), anyLong());
+
+        user.setEmail("Company@example.com");
+        assertThat(service.complete(token, saml(provider), original()).active()).isTrue();
+        verify(store).bind(auth, 4, 7);
+        verify(store).admit(session, 4, 7, 10);
+        verify(seats, never()).incrementSeatsUsed(anyLong());
+    }
+
+    @Test
     void activeMemberLinkingStillRequiresFreshProof() {
         var oldLogin = originalAt(now.minusSeconds(3600));
         assertThatThrownBy(() -> service.start(connectionId, oldLogin))
@@ -471,14 +485,15 @@ class CompanySsoServiceTest {
             when(store.binding(auth))
                     .thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
         } else {
-            attempt(4L, 1, now.plusSeconds(600));
+            user.setEmail("company@example.com");
         }
         var settings = service.settings(original());
         assertThat(settings.eligible()).isFalse();
         assertThat(settings.active()).isTrue();
         assertThat(settings.connectionId()).isEqualTo(connectionId);
-        service.start(connectionId, connected ? null : original());
-        assertThat(service.complete(token, saml(provider), null).active()).isTrue();
+        service.start(connectionId, null);
+        assertThat(service.complete(token, saml(provider), connected ? null : original()).active())
+                .isTrue();
         verify(store).admit(session, 4, 7, 10);
         verify(seats, never()).incrementSeatsUsed(anyLong());
     }

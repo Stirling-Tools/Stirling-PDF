@@ -33,7 +33,9 @@ If Stirling still has a session that the team cannot accept, **Sign out and swit
 
 ## Existing-account connection — SAML-02
 
-Members with a different Stirling email select **Link an existing Stirling account** from the company link before authenticating. A matching email prompts verification after company authentication. Password, social sign-in and email-code options verify the original account. **Cancel linking** discards the attempt and both temporary sign-ins.
+The company link offers one sign-in action. Members verify an existing account only after company authentication finds a matching email. Password, social sign-in and email-code options verify the original account. **Cancel linking** discards the attempt and both temporary sign-ins.
+
+![Company link before authentication](enterprise-sso-ui/after-company-link.jpg)
 
 | Before | After |
 | --- | --- |

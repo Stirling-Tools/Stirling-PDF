@@ -4,7 +4,7 @@ import { companyAuth, companySsoRequest } from "@editor/services/companySso";
 /** A setup test is bound to the current tab and must never replace the leader's app session. */
 export async function startCompanySignIn(
   connectionId: string,
-  purpose: "login" | "connect" | "setup",
+  purpose: "login" | "setup",
   accessToken?: string,
 ) {
   if (purpose !== "login" && !accessToken)

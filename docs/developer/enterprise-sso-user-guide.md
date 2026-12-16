@@ -21,7 +21,7 @@ The connected account count includes the leader who enabled SSO. Seeing **1 acco
 
 ### Change whether SSO is required
 
-Leave SSO optional while your team tries it. Before requiring SSO, check that every team member can access the application in Entra and that existing members know how to connect their accounts.
+Leave SSO optional while your team tries it. Before requiring SSO, check that each member can sign in with Entra and reach their original Stirling account.
 
 1. Use the company link to sign in with SSO as a team leader. Open **Settings → Workspace → Single Sign On**.
 2. Turn on **Require company SSO** and confirm. Existing password sessions and personal API keys lose access immediately.
@@ -50,15 +50,15 @@ Your Stirling account joins the mapped team as a Member while Enterprise access 
 
 You can also select **Continue with company SSO** on Stirling's login page and enter your work email if your company's domain has been registered for discovery. The company link works without email discovery.
 
-## Link an existing Stirling account
+## Verify an existing team account
 
-If your work and Stirling emails differ, open the company link and choose **Link an existing Stirling account** before work sign-in. A matching email prompts verification after work sign-in. Verify your Stirling account, complete company sign-in if prompted, then select **Connect my existing account**. Stirling may ask you to verify the account even if you have another tab open.
+If you already belong to the team, check that your work email matches your Stirling email before your first company sign-in. If they differ, contact your team leader first. Signing in with a different address could create a separate account. The leader who enabled SSO already connected their tested work account during setup.
+
+Sign in with your company. When prompted, verify the Stirling account with the same email, check both identities and select **Connect my existing account**. This keeps your role and data. Stirling may ask you to verify the account even if you have another tab open.
 
 Select **Cancel linking** to discard this attempt and return to company sign-in.
 
 For email-code verification, enter your existing account email, expand **Use an email verification code**, and select **Email me a verification code**. Keep this tab open, enter the code and select **Verify code**.
-
-Your existing account and team role are preserved. Matching email addresses do not automatically combine accounts. If your existing account uses a different email, choose the connection option explicitly and prove access to both identities.
 
 An account in a separate personal team or another company team cannot be moved into this enterprise team through this screen. Contact your team leader or Stirling support to resolve membership before connecting it. If you cannot access your existing account, recover that account first.
 

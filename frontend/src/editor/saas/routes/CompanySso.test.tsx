@@ -197,77 +197,56 @@ it("SAML-03 returns an expired attempt to the single company sign-in action", as
   expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
 });
 
-it.each(["", "&error=access_denied"])(
-  "SAML-02 discards the bound attempt when leaving account linking (%s)",
-  async (callback) => {
+it.each(["", "&connect=1"])(
+  "SAML-03 only offers company sign-in on a team link (%s)",
+  async (query) => {
     window.history.replaceState(
       null,
       "",
-      "/company-sso?connection=company-1&connect=1" + callback,
+      "/company-sso?connection=company-1" + query,
     );
-    sessionStorage.setItem("company-sso-attempt", "bound-attempt");
-    sessionStorage.setItem("company-sso-connection", "company-1");
-    sessionStorage.setItem("company-original-session", "proof");
-    companySession.mockResolvedValue({ data: { session: { user: {} } } });
+    appSession.mockResolvedValue({
+      data: { session: { access_token: "app-token", user: {} } },
+    });
+    request.mockResolvedValueOnce({
+      attempt: "one-time-attempt",
+      providerId: "provider-1",
+    });
     render(
       <MantineProvider>
         <CompanySso />
       </MantineProvider>,
     );
-    const back = screen.getByRole("button", {
-      name: "Cancel linking",
+    const start = screen.getByRole("button", {
+      name: "Continue with company SSO",
     });
-    await waitFor(() => expect(back).toBeEnabled());
-    fireEvent.click(back);
-    expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
-    expect(sessionStorage.getItem("company-original-session")).toBeNull();
-    expect(request).not.toHaveBeenCalled();
-    expect(signOut).not.toHaveBeenCalled();
+    await waitFor(() => expect(start).toBeEnabled());
+    expect(screen.queryByText(/existing.*account|cancel linking/i)).toBeNull();
+    expect(screen.queryByLabelText("Work email")).toBeNull();
+    fireEvent.click(start);
+    await waitFor(() => expect(signInWithSSO).toHaveBeenCalledOnce());
+    expect(request).toHaveBeenCalledExactlyOnceWith("start", undefined, {
+      connectionId: "company-1",
+    });
+    const callback = new URL(signInWithSSO.mock.calls[0][0].options.redirectTo);
+    expect(callback.searchParams.has("connect")).toBe(false);
   },
 );
 
-it("SAML-02 preserves an existing member's proof across the SAML redirect", async () => {
+it("SAML-02 restores both identities after verification with a social provider", async () => {
   window.history.replaceState(
     null,
     "",
-    "/company-sso?connection=company-1&connect=1",
+    "/company-sso?connection=company-1&proof=original&code=original-code",
   );
+  sessionStorage.setItem("company-sso-attempt", "one-time-attempt");
+  sessionStorage.setItem("company-sso-connection", "company-1");
+  const user = { email: "member@example.com" };
   originalSession.mockResolvedValue({
-    data: {
-      session: {
-        access_token: "original-token",
-        user: { email: "owner@example.com" },
-      },
-    },
+    data: { session: { access_token: "original-token", user } },
   });
-  request.mockResolvedValueOnce({
-    attempt: "one-time-attempt",
-    providerId: "provider-1",
-  });
-  const started = render(
-    <MantineProvider>
-      <CompanySso />
-    </MantineProvider>,
-  );
-  const start = screen.getByRole("button", {
-    name: "Continue with company SSO",
-  });
-  await waitFor(() => expect(start).not.toBeDisabled());
-  fireEvent.click(start);
-  await waitFor(() => expect(signInWithSSO).toHaveBeenCalledOnce());
-  const callback = new URL(signInWithSSO.mock.calls[0][0].options.redirectTo);
-  expect(callback.searchParams.get("connect")).toBe("1");
-  started.unmount();
-
-  callback.searchParams.set("code", "company-code");
-  window.history.replaceState(null, "", callback);
   companySession.mockResolvedValue({
-    data: {
-      session: {
-        access_token: "company-token",
-        user: { email: "saml-owner@example.com" },
-      },
-    },
+    data: { session: { access_token: "company-token", user } },
   });
   request.mockResolvedValueOnce({ active: true, teamName: "Company" });
   render(
@@ -278,31 +257,19 @@ it("SAML-02 preserves an existing member's proof across the SAML redirect", asyn
   const confirm = await screen.findByRole("button", {
     name: "Connect my existing account",
   });
-  await waitFor(() => expect(confirm).not.toBeDisabled());
-  expect(
-    screen.getByRole("heading", { name: "Verify your existing account" }),
-  ).toBeVisible();
-  expect(
-    screen.queryByRole("button", { name: "Continue to my company team" }),
-  ).not.toBeInTheDocument();
+  await waitFor(() => expect(confirm).toBeEnabled());
+  expect(exchange).toHaveBeenCalledWith("original-code", "original");
+  expect(request).not.toHaveBeenCalled();
   fireEvent.click(confirm);
   await waitFor(() => expect(setSession).toHaveBeenCalledOnce());
-  expect(request).toHaveBeenLastCalledWith("complete", "company-token", {
+  expect(request).toHaveBeenCalledExactlyOnceWith("complete", "company-token", {
     attempt: "one-time-attempt",
     originalAccessToken: "original-token",
   });
 });
 
-it("SAML-02 keeps company discovery separate from the existing account email", async () => {
-  window.history.replaceState(null, "", "/company-sso?connect=1");
-  originalSession.mockResolvedValue({
-    data: {
-      session: {
-        access_token: "original-token",
-        user: { email: "owner@personal.example" },
-      },
-    },
-  });
+it("SAML-03 uses only the work email for company discovery", async () => {
+  window.history.replaceState(null, "", "/company-sso");
   request
     .mockResolvedValueOnce({ connectionId: "company-1" })
     .mockResolvedValueOnce({ attempt: "attempt", providerId: "provider-1" });
@@ -314,9 +281,6 @@ it("SAML-02 keeps company discovery separate from the existing account email", a
   fireEvent.change(screen.getByLabelText("Work email"), {
     target: { value: "owner@company.example" },
   });
-  fireEvent.change(screen.getByLabelText("Existing account email"), {
-    target: { value: "owner@personal.example" },
-  });
   const start = screen.getByRole("button", {
     name: "Continue with company SSO",
   });
@@ -327,7 +291,7 @@ it("SAML-02 keeps company discovery separate from the existing account email", a
       email: "owner@company.example",
     }),
   );
-  expect(request).toHaveBeenCalledWith("start", "original-token", {
+  expect(request).toHaveBeenCalledWith("start", undefined, {
     connectionId: "company-1",
   });
 });
@@ -471,6 +435,11 @@ it("SAML-02 pauses for verification when an existing email needs account linking
   ).toBeDisabled();
   expect(request).toHaveBeenCalledOnce();
   expect(setSession).not.toHaveBeenCalled();
+  sessionStorage.setItem("company-original-session", "proof");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel linking" }));
+  expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
+  expect(sessionStorage.getItem("company-original-session")).toBeNull();
+  expect(signOut).not.toHaveBeenCalled();
 });
 
 it("shows failed callbacks without provisioning an application account", async () => {

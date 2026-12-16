@@ -62,9 +62,6 @@ export default function CompanySso() {
   const [otp, setOtp] = useState("");
   const [original, setOriginal] = useState<Session | null>(null);
   const [company, setCompany] = useState<Session | null>(null);
-  const [connect, setConnect] = useState(
-    new URLSearchParams(window.location.search).get("connect") === "1",
-  );
   const [setup] = useState(
     new URLSearchParams(window.location.search).get("setup") === "1",
   );
@@ -156,7 +153,7 @@ export default function CompanySso() {
       }
       setOriginal(originalData.session ?? appSession);
       if (!matches || !companyData.session) return;
-      if (connect) {
+      if (params.get("proof") === "original" && originalData.session) {
         setCompany(companyData.session);
       } else if (code && !params.has("proof")) {
         await finish(companyData.session);
@@ -192,7 +189,6 @@ export default function CompanySso() {
   }
 
   function cancelLinking() {
-    // The server may have bound the attempt to the original account already.
     clearCompanyAttempt();
     const query = connection
       ? `?connection=${encodeURIComponent(connection)}`
@@ -221,21 +217,17 @@ export default function CompanySso() {
       id = result.connectionId;
       setConnection(id);
     }
-    await startCompanySignIn(
-      id,
-      connect ? "connect" : "login",
-      connect ? original?.access_token : undefined,
-    );
+    await startCompanySignIn(id, "login");
   }
 
-  async function finish(saml: Session) {
+  async function finish(saml: Session, originalAccessToken?: string) {
     try {
       const result = await companySsoRequest<{ active: boolean }>(
         "complete",
         saml.access_token,
         {
           attempt: sessionStorage.getItem("company-sso-attempt"),
-          originalAccessToken: connect ? original?.access_token : undefined,
+          originalAccessToken,
         },
       );
       if (!result.active)
@@ -252,7 +244,6 @@ export default function CompanySso() {
         switch (e.response?.data.code) {
           case "ACCOUNT_CONNECTION_REQUIRED":
             setCompany(saml);
-            setConnect(true);
             break;
           case "ATTEMPT_EXPIRED":
           case "SESSION_ALREADY_USED":
@@ -283,10 +274,10 @@ export default function CompanySso() {
   }
 
   const redirectTo = absoluteWithBasePath(
-    `/company-sso?connection=${encodeURIComponent(connection)}&proof=original&connect=1`,
+    `/company-sso?connection=${encodeURIComponent(connection)}&proof=original`,
   );
   return (
-    <AuthShell size={connect ? "wide" : "medium"}>
+    <AuthShell size={company ? "wide" : "medium"}>
       <Stack gap="md">
         <Group justify="center">
           <img
@@ -309,7 +300,7 @@ export default function CompanySso() {
           <ToolInfoTooltip
             label={t(
               "companySso.explanation",
-              "Use your company's sign-in to join its team. If you already have a Stirling account in this team, connect it to keep your role and data.",
+              "Sign in with your work account to join your team. If your work email matches an existing Stirling account, we'll ask you to verify it.",
             )}
           />
         </Group>
@@ -323,7 +314,7 @@ export default function CompanySso() {
           <Loader role="status" />
         ) : (
           <>
-            {connect && (
+            {company && (
               <Stack gap="sm">
                 <Group gap="xs" wrap="nowrap">
                   <Title order={2} size="h4">
@@ -505,7 +496,6 @@ export default function CompanySso() {
                   fullWidth
                   fat
                   loading={busy}
-                  disabled={connect && !original}
                   onClick={() => void run(start)}
                 >
                   {t("companySso.signIn", "Continue with company SSO")}
@@ -530,7 +520,9 @@ export default function CompanySso() {
                   fat
                   loading={busy}
                   disabled={!original}
-                  onClick={() => void run(() => finish(company))}
+                  onClick={() =>
+                    void run(() => finish(company, original?.access_token))
+                  }
                 >
                   {t(
                     "companySso.connectAccount",
@@ -539,21 +531,7 @@ export default function CompanySso() {
                 </Button>
               </>
             )}
-            {connection && !connect && !busy && !error && (
-              <Button
-                variant="tertiary"
-                fullWidth
-                size="md"
-                disabled={busy}
-                onClick={() => setConnect(true)}
-              >
-                {t(
-                  "companySso.existingAccount",
-                  "Link an existing Stirling account",
-                )}
-              </Button>
-            )}
-            {connect && (
+            {company && (
               <Button
                 variant="tertiary"
                 fullWidth

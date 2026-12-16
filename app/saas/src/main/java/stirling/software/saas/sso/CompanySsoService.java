@@ -219,6 +219,13 @@ public class CompanySsoService {
         } else if (originalId != null) {
             user = users.findById(originalId).orElseThrow();
             requireMember(team.getId(), user);
+            if (connection.active()) {
+                String email = company.getClaimAsString("email");
+                if (email == null || email.isBlank() || !email.equalsIgnoreCase(user.getEmail()))
+                    throw error(
+                            "ACCOUNT_MISMATCH",
+                            "Verify the Stirling account that uses your work email.");
+            }
             if (store.userBinding(user.getId()).isPresent())
                 throw error(
                         "ACCOUNT_MISMATCH",
