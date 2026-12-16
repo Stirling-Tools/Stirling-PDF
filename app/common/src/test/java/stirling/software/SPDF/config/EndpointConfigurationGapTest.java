@@ -293,10 +293,10 @@ class EndpointConfigurationGapTest {
         @DisplayName("endpoint with alternatives is disabled only when all tool groups are gone")
         void allAlternativesDisabled() {
             EndpointConfiguration config = buildDefault();
-            config.disableGroup("tesseract");
-            config.disableGroup("OCRmyPDF");
-            // ocr-pdf's only alternatives are tesseract and OCRmyPDF
-            assertFalse(config.isEndpointEnabled("ocr-pdf"));
+            config.disableGroup("qpdf");
+            config.disableGroup("Ghostscript");
+            // repair's only alternatives are qpdf and Ghostscript
+            assertFalse(config.isEndpointEnabled("repair"));
         }
 
         @Test

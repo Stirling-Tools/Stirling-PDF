@@ -17,7 +17,7 @@ describe("requiresSignIn", () => {
     invoke.mockResolvedValue({ valid: false });
     const { requiresSignIn } = await load();
     expect(await requiresSignIn("pdf-to-word")).toBe(true);
-    expect(await requiresSignIn("repair")).toBe(true);
+    expect(await requiresSignIn("replace-invert-pdf")).toBe(true);
     expect(await requiresSignIn("merge-pdfs")).toBe(false);
   });
 
