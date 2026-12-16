@@ -130,6 +130,7 @@ COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
 
 # Permissions and configuration
 RUN set -eux; \
+    rm -f /scripts/installFonts.sh; \
     chmod +x /scripts/*; \
     ln -s /logs /app/logs; \
     ln -s /configs /app/configs; \
