@@ -69,8 +69,6 @@ RUN apt-get update \
 # Stage 3: Final runtime image on top of pre-built base
 FROM ${BASE_IMAGE}
 
-ARG VERSION_TAG
-
 WORKDIR /app
 
 # Application layers
@@ -102,6 +100,8 @@ RUN set -eux; \
     chmod 750 /tmp/stirling-pdf/heap_dumps; \
     fc-cache -f
 
+# Declared after the permissions layer so a VERSION_TAG bump doesn't invalidate it.
+ARG VERSION_TAG
 # Version file for scripts (init-without-ocr.sh reads /etc/stirling_version).
 RUN echo "${VERSION_TAG:-dev}" > /etc/stirling_version
 
