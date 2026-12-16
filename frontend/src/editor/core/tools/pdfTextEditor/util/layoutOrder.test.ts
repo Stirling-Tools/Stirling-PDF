@@ -110,6 +110,69 @@ describe("layoutOrder", () => {
     expect(layoutOrder(page, "ltr")).toEqual(["heading", "flowing", "after"]);
   });
 
+  test("reads a table row by row, its cells in the script's direction", () => {
+    const table = items({
+      item: [box(72, 700, 30)],
+      qty: [box(300, 700, 20)],
+      widget: [box(72, 670, 40)],
+      five: [box(300, 670, 8)],
+      gadget: [box(72, 640, 40)],
+      three: [box(300, 640, 8)],
+    });
+    expect(layoutOrder(table, "ltr")).toEqual([
+      "item",
+      "qty",
+      "widget",
+      "five",
+      "gadget",
+      "three",
+    ]);
+    expect(layoutOrder(table, "rtl")).toEqual([
+      "qty",
+      "item",
+      "five",
+      "widget",
+      "three",
+      "gadget",
+    ]);
+  });
+
+  test("reads a table row by row with a cell that wraps, one left empty and one set larger", () => {
+    const table = items({
+      item: [box(72, 700, 30)],
+      qty: [box(300, 701, 20, 12)],
+      widget: [box(72, 670, 150), box(72, 656, 120)],
+      five: [box(300, 670, 8)],
+      gadget: [box(72, 630, 40)],
+      total: [box(72, 600, 40)],
+      eight: [box(300, 600, 8)],
+    });
+    expect(layoutOrder(table, "ltr")).toEqual([
+      "item",
+      "qty",
+      "widget",
+      "five",
+      "gadget",
+      "total",
+      "eight",
+    ]);
+  });
+
+  test("reads short columns that line up only once by column", () => {
+    const page = items({
+      left1: [box(72, 700, 40)],
+      left2: [box(72, 680, 40)],
+      right1: [box(300, 700, 40)],
+      right2: [box(300, 670, 40)],
+    });
+    expect(layoutOrder(page, "ltr")).toEqual([
+      "left1",
+      "left2",
+      "right1",
+      "right2",
+    ]);
+  });
+
   test("reads words on one line in the script's direction", () => {
     const page = items({
       first: [box(72, 700, 40)],

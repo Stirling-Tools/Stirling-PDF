@@ -311,6 +311,33 @@ describe("TagPageContentCommand", () => {
     ]);
   });
 
+  test("reads a table drawn row by row by its rows, not its columns", async () => {
+    const cell = (x: number, y: number, text: string) =>
+      `BT /F1 12 Tf ${x} ${y} Td (${text}) Tj ET\n`;
+    const doc = await open(
+      pagePdf(
+        cell(72, 700, "Item") +
+          cell(300, 700, "Qty") +
+          cell(72, 670, "Widget") +
+          cell(300, 670, "5") +
+          cell(72, 640, "Gadget") +
+          cell(300, 640, "3"),
+      ),
+    );
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(await savedReading(await savedBytes(doc))).toEqual([
+      "P: Item",
+      "P: Qty",
+      "P: Widget",
+      "P: 5",
+      "P: Gadget",
+      "P: 3",
+    ]);
+  });
+
   test("retags content marked with MCIDs the file has no tree for", async () => {
     const stale = COLUMNS.split("\n")
       .filter(Boolean)

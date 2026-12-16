@@ -4,7 +4,8 @@
  * read in the script's direction, and full-width content such as a title or
  * a figure across both columns divides the page into bands read top to
  * bottom (a recursive XY-cut). A rule drawn across the page divides it too,
- * though it is not read.
+ * though it is not read. Columns that are a table's are read row by row
+ * instead (isTable).
  *
  * Vertical text, as in traditional Chinese or Japanese layout, is not read
  * as such: its columns would be taken for lines.
@@ -92,6 +93,7 @@ function orderPieces(
   if (pieces.length <= 1) return [...pieces];
   const columns = columnsOf(pieces);
   if (columns.length > 1) {
+    if (isTable(columns)) return byRows(pieces, direction);
     if (direction === "rtl") columns.reverse();
     return columns.flatMap((column) => orderPieces(column, direction));
   }
@@ -120,6 +122,81 @@ function columnsOf(pieces: readonly Piece[]): Piece[][] {
     ),
   );
   return besideAnother ? columns : [[...pieces]];
+}
+
+/**
+ * Whether `columns` are a table's: its items start on rows the columns
+ * share, at least two and most of those any starts on, and some gutter is
+ * wider than the column beside it. A page's columns line up on a row or two
+ * at most, by chance, and are wider than their gutters, even where each of
+ * their lines is tagged on its own.
+ */
+function isTable(columns: readonly Piece[][]): boolean {
+  const content = columns.map((column) =>
+    column.filter((piece) => piece.item !== RULE),
+  );
+  if (content.some((column) => column.length === 0)) return false;
+  const starts = content.flatMap((column, index) =>
+    [...firstBoxes(column)].map((box) => ({ box, column: index })),
+  );
+  const rows = rowsOf(starts, ({ box }) => box).map(
+    (row) => new Set(row.map(({ column }) => column)),
+  );
+  const shared = rows.filter((row) => row.size > 1).length;
+  if (shared < 2 || shared * 2 <= rows.length) return false;
+  const spans = content.map((column) => ({
+    left: Math.min(...column.map((piece) => piece.box.left)),
+    right: Math.max(...column.map((piece) => piece.box.right)),
+  }));
+  return spans.some((span, i) => {
+    const next = spans[i + 1];
+    if (!next) return false;
+    const gap = next.left - span.right;
+    return gap > Math.min(span.right - span.left, next.right - next.left);
+  });
+}
+
+/** The highest box of each item among `pieces`: where it starts there. */
+function firstBoxes(pieces: readonly Piece[]): Iterable<DisplayBox> {
+  const first = new Map<number, DisplayBox>();
+  for (const { item, box } of pieces) {
+    const known = first.get(item);
+    if (!known || box.top > known.top) first.set(item, box);
+  }
+  return first.values();
+}
+
+/** `pieces` row by row, top to bottom, each row in the script's direction. */
+function byRows(
+  pieces: readonly Piece[],
+  direction: ReadingDirection,
+): Piece[] {
+  return rowsOf(pieces, (piece) => piece.box).flatMap((row) =>
+    row.sort((a, b) =>
+      direction === "rtl" ? b.box.right - a.box.right : a.box.left - b.box.left,
+    ),
+  );
+}
+
+/** `things` in rows, top to bottom: each row what sits level with its highest. */
+function rowsOf<T>(
+  things: readonly T[],
+  boxOf: (thing: T) => DisplayBox,
+): T[][] {
+  const rows: { first: DisplayBox; things: T[] }[] = [];
+  for (const thing of [...things].sort((a, b) => boxOf(b).top - boxOf(a).top)) {
+    const row = rows.at(-1);
+    if (row && level(row.first, boxOf(thing))) row.things.push(thing);
+    else rows.push({ first: boxOf(thing), things: [thing] });
+  }
+  return rows.map((row) => row.things);
+}
+
+// Level when they overlap by half the shorter's height: cells of one row set
+// in different sizes still are.
+function level(a: DisplayBox, b: DisplayBox): boolean {
+  const overlap = Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom);
+  return overlap * 2 >= Math.min(a.top - a.bottom, b.top - b.bottom);
 }
 
 function splitAtGutters(pieces: readonly Piece[]): Piece[][] {
