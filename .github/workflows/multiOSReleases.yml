@@ -508,8 +508,11 @@ jobs:
       # Bundled libwayland conflicts with the host's on some distros (Fedora
       # Wayland: EGL_BAD_PARAMETER, blank window - #6878). Repack without it,
       # then regenerate the updater .sig (repack invalidates the original) and
-      # GPG-sign again when release signing is on.
-      - name: Strip bundled Wayland libs from AppImage
+      # GPG-sign again when release signing is on. linuxdeploy also copies
+      # dependencies of the bundled JRE/JPDFium into usr/lib, duplicating
+      # libjvm and exact copies of the native pdfium, skia and ICU libraries
+      # already shipped under runtime/jre.
+      - name: Strip bundled Wayland and duplicate JRE libs from AppImage
         if: matrix.platform == 'ubuntu-22.04'
         continue-on-error: true
         env:
@@ -525,12 +528,34 @@ jobs:
           chmod +x "$AI"
           WORK=$(mktemp -d)
           (cd "$WORK" && "$AI" --appimage-extract >/dev/null)
-          if ! ls "$WORK/squashfs-root/usr/lib/"libwayland-* >/dev/null 2>&1; then
-            echo "No bundled libwayland - nothing to strip"
+          CHANGED=0
+          if ls "$WORK/squashfs-root/usr/lib/"libwayland-* >/dev/null 2>&1; then
+            rm -f "$WORK/squashfs-root/usr/lib/"libwayland-*
+            CHANGED=1
+          fi
+          JRE="$WORK/squashfs-root/usr/lib/Stirling PDF/runtime/jre"
+          # The JVM loads libjvm.so from lib/server; the top-level copy only
+          # exists because linuxdeploy resolved the other JRE libs' DT_NEEDED
+          # entries against the host JDK symlink created above, which the
+          # already-loaded libjvm.so satisfies at runtime.
+          if [ -e "$WORK/squashfs-root/usr/lib/libjvm.so" ] && [ -f "$JRE/lib/server/libjvm.so" ]; then
+            rm -f "$WORK/squashfs-root/usr/lib/libjvm.so"
+            CHANGED=1
+          fi
+          if [ -d "$JRE/natives" ]; then
+            while IFS= read -r -d '' lib; do
+              copy="$WORK/squashfs-root/usr/lib/$(basename "$lib")"
+              if [ -f "$copy" ] && cmp -s "$lib" "$copy"; then
+                rm -f "$copy"
+                CHANGED=1
+              fi
+            done < <(find "$JRE/natives" -type f -print0)
+          fi
+          if [ "$CHANGED" -eq 0 ]; then
+            echo "No bundled libwayland or duplicate JRE libs - nothing to strip"
             rm -rf "$WORK"
             exit 0
           fi
-          rm -f "$WORK/squashfs-root/usr/lib/"libwayland-*
           curl -fsSL -o "$WORK/appimagetool" \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           # Pinned checksum: never execute an unverified downloaded binary. On
@@ -551,7 +576,7 @@ jobs:
           fi
           mv "$AI.new" "$AI"
           rm -rf "$WORK"
-          echo "Stripped bundled libwayland from $(basename "$AI")"
+          echo "Stripped bundled libwayland and duplicate JRE libs from $(basename "$AI")"
 
       - name: Clear release GPG key from runner keyring (Linux)
         if: always() && matrix.platform == 'ubuntu-22.04' && env.RELEASE_GPG_PRIVATE_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release')
