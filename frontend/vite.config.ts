@@ -621,6 +621,14 @@ export default defineConfig(async ({ mode, command }) => {
     define: {
       __DEV_WORKTREE_LABEL__: JSON.stringify(devWorktreeLabel),
     },
+    ...(command === "build"
+      ? {
+          esbuild: {
+            drop: ["console", "debugger"],
+            legalComments: "none",
+          },
+        }
+      : {}),
     plugins: [
       embedpdfEnginesPlugin(),
       iconSvgr(),
