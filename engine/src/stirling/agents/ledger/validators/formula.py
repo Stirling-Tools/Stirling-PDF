@@ -4,7 +4,7 @@ FormulaEvaluator — verifies LLM-inferred formulas against CSV table data.
 Supports a safe expression syntax:
   - Column refs:  col0, col1, col2 ...
   - Cell refs:    cell(row, col)
-  - Operators:    +  -  *  /
+  - Operators:    +  -  *  /  and brackets
   - Functions:    sum(colN, rows start-end)
 
 All arithmetic is Decimal. No eval(), no arbitrary code execution.
@@ -12,16 +12,20 @@ All arithmetic is Decimal. No eval(), no arbitrary code execution.
 
 from __future__ import annotations
 
+import ast
 import logging
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from stirling.contracts.ledger import Discrepancy, DiscrepancyKind, Severity
 
+from ._parsing import normalise_decimal_commas, printed_unit
 from ._parsing import parse_csv as _parse_csv
 from ._parsing import to_decimal as _to_decimal
 
 logger = logging.getLogger(__name__)
+
+_SUM = re.compile(r"sum\(\s*col(\d+)\s*,\s*(\d+)\s*-\s*(\d+)\s*\)")
 
 
 class FormulaEvaluator:
@@ -52,7 +56,7 @@ class FormulaEvaluator:
 
         scope: "each_row" | "column_total" | "single_cell"
         """
-        rows = _parse_csv(table_csv)
+        rows = normalise_decimal_commas(_parse_csv(table_csv))
         if len(rows) < 2:
             return []
 
@@ -103,7 +107,7 @@ class FormulaEvaluator:
             if computed is None:
                 continue
 
-            if abs(stated - computed) > self.tolerance:
+            if self._differs(stated, computed):
                 discrepancies.append(
                     Discrepancy(
                         page=page,
@@ -142,8 +146,7 @@ class FormulaEvaluator:
             # Check all numeric columns in the total row
             cols_to_check = list(range(len(total_row)))
 
-        # Determine addend rows (all rows between header and total row)
-        addend_rows = list(range(1, target_row))
+        addend_rows = self._addend_rows(formula, target_row)
 
         for col in cols_to_check:
             stated = self._get_cell(total_row, col)
@@ -163,7 +166,7 @@ class FormulaEvaluator:
             if not has_addends:
                 continue
 
-            if abs(stated - computed) > self.tolerance:
+            if self._differs(stated, computed):
                 discrepancies.append(
                     Discrepancy(
                         page=page,
@@ -177,6 +180,18 @@ class FormulaEvaluator:
                 )
 
         return discrepancies
+
+    @staticmethod
+    def _addend_rows(formula: str, target_row: int) -> list[int]:
+        """The rows ``formula`` sums, or every row between the header and the total if it names none.
+
+        The named rows must win: rows above a total can belong to another section, or be subtotals
+        that would count twice.
+        """
+        ranges = [(int(start), int(end)) for _, start, end in _SUM.findall(formula)]
+        if not ranges:
+            return list(range(1, target_row))
+        return [row for row in range(target_row) if any(start <= row <= end for start, end in ranges)]
 
     def _check_single_cell(
         self,
@@ -214,7 +229,7 @@ class FormulaEvaluator:
         if computed is None:
             return []
 
-        if abs(stated - computed) > self.tolerance:
+        if self._differs(stated, computed):
             return [
                 Discrepancy(
                     page=page,
@@ -235,13 +250,12 @@ class FormulaEvaluator:
     def _eval_row_expr(self, expr: str, row: list[str], all_rows: list[list[str]]) -> Decimal | None:
         """
         Evaluate an expression in the context of a specific row.
-        Supports: colN refs, cell(r,c) refs, +, -, *, /
+        Supports: colN refs, cell(r,c) refs, +, -, *, / and brackets
         Also supports: sum(colN, start-end)
         """
-        # Handle sum() function first
-        sum_pattern = re.compile(r"sum\(\s*col(\d+)\s*,\s*(\d+)\s*-\s*(\d+)\s*\)")
+        # Values go in bracketed, so a negative one stays a single operand.
         resolved = expr
-        for match in sum_pattern.finditer(expr):
+        for match in _SUM.finditer(expr):
             col = int(match.group(1))
             start = int(match.group(2))
             end = int(match.group(3))
@@ -251,7 +265,7 @@ class FormulaEvaluator:
                     val = self._get_cell(all_rows[r_idx], col)
                     if val is not None:
                         total += val
-            resolved = resolved.replace(match.group(0), str(total))
+            resolved = resolved.replace(match.group(0), f"({total})")
 
         # Handle cell(r, c) references
         cell_pattern = re.compile(r"cell\(\s*(\d+)\s*,\s*(\d+)\s*\)")
@@ -261,7 +275,7 @@ class FormulaEvaluator:
             if r < len(all_rows):
                 val = self._get_cell(all_rows[r], c)
                 if val is not None:
-                    resolved = resolved.replace(match.group(0), str(val))
+                    resolved = resolved.replace(match.group(0), f"({val})")
                 else:
                     return None
             else:
@@ -278,7 +292,7 @@ class FormulaEvaluator:
             if val is None:
                 _failed = True
                 return m.group(0)
-            return str(val)
+            return f"({val})"
 
         resolved = re.sub(r"\bcol(\d+)\b", _col_replacer, resolved)
         if _failed:
@@ -288,80 +302,43 @@ class FormulaEvaluator:
         return self._safe_eval(resolved)
 
     def _safe_eval(self, expr: str) -> Decimal | None:
+        """Evaluate numbers, + - * / and brackets at standard precedence, without eval().
+
+        Returns None for anything else, such as a function call: guessing at part of an expression
+        would report a correct figure as wrong.
         """
-        Evaluate a simple arithmetic expression containing only
-        numbers and +, -, *, / operators.  Respects standard operator
-        precedence (* and / bind tighter than + and -).  No eval().
-        """
+        source = expr.strip()
         try:
-            raw = re.findall(r"\d+(?:\.\d+)?|[+\-*/]", expr.strip())
-            if not raw:
-                return None
-
-            # Build (values, ops) lists, merging a leading '-' or an
-            # operator-adjacent '-' into the next number token.
-            values: list[Decimal] = []
-            ops: list[str] = []
-            i = 0
-            while i < len(raw):
-                tok = raw[i]
-                if tok in "+-*/" and not values and tok == "-":
-                    # Leading negative: merge with next number
-                    i += 1
-                    if i >= len(raw):
-                        return None
-                    values.append(Decimal("-" + raw[i]))
-                elif tok in "+-*/":
-                    # Operator followed by '-' → negative operand
-                    if (
-                        tok in "+-*/"
-                        and i + 1 < len(raw)
-                        and raw[i + 1] == "-"
-                        and i + 2 < len(raw)
-                        and raw[i + 2] not in "+-*/"
-                    ):
-                        ops.append(tok)
-                        values.append(Decimal("-" + raw[i + 2]))
-                        i += 2  # skip the '-' and the number
-                    else:
-                        ops.append(tok)
-                else:
-                    values.append(Decimal(tok))
-                i += 1
-
-            if not values:
-                return None
-
-            # Pass 1: evaluate * and /
-            j = 0
-            while j < len(ops):
-                if ops[j] in ("*", "/"):
-                    if ops[j] == "*":
-                        values[j] = values[j] * values[j + 1]
-                    else:
-                        if values[j + 1] == 0:
-                            return None
-                        values[j] = values[j] / values[j + 1]
-                    values.pop(j + 1)
-                    ops.pop(j)
-                else:
-                    j += 1
-
-            # Pass 2: evaluate + and -
-            result = values[0]
-            for j, op in enumerate(ops):
-                if op == "+":
-                    result += values[j + 1]
-                elif op == "-":
-                    result -= values[j + 1]
-
-            return result
-        except (InvalidOperation, IndexError, ValueError):
+            return self._eval_node(ast.parse(source, mode="eval").body, source)
+        except (SyntaxError, ValueError, ArithmeticError, RecursionError, MemoryError):
             return None
+
+    def _eval_node(self, node: ast.expr, source: str) -> Decimal:
+        match node:
+            case ast.Constant():
+                # From the source text, because node.value is already a float.
+                return Decimal(ast.get_source_segment(source, node) or "")
+            case ast.UnaryOp(op=ast.USub()):
+                return -self._eval_node(node.operand, source)
+            case ast.BinOp(op=ast.Add()):
+                return self._eval_node(node.left, source) + self._eval_node(node.right, source)
+            case ast.BinOp(op=ast.Sub()):
+                return self._eval_node(node.left, source) - self._eval_node(node.right, source)
+            case ast.BinOp(op=ast.Mult()):
+                return self._eval_node(node.left, source) * self._eval_node(node.right, source)
+            case ast.BinOp(op=ast.Div()):
+                return self._eval_node(node.left, source) / self._eval_node(node.right, source)
+            case _:
+                raise ValueError(f"unsupported expression: {source}")
 
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _differs(self, stated: Decimal, computed: Decimal) -> bool:
+        """Whether ``stated`` is wrong, rather than ``computed`` rounded to the decimals it is printed with."""
+        rounding = printed_unit(stated) / 2
+        return abs(stated - computed) > max(self.tolerance, rounding)
 
     @staticmethod
     def _parse_col_ref(ref: str) -> int | None:
