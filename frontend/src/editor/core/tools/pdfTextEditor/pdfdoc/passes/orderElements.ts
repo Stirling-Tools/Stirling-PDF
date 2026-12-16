@@ -14,16 +14,25 @@ import {
   setDictEntry,
   type RawPdf,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import { holderKey } from "@editor/tools/pdfTextEditor/pdfdoc/readLinks";
 import type { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
+
+/** Content a unit owns on the page, by MCID. */
+export interface McidRef {
+  mcid: number;
+}
+
+/** A unit by what it holds on the page: content, or a widget annotation (by object number) its Form element holds. */
+export type UnitRef = McidRef | { annotation: number };
 
 export interface UnitOrder {
   pageIndex: number;
   /**
-   * Content each unit owns on the page, in the order to read the units.
-   * Content of a unit already named is passed over. A unit that cannot move
-   * keeps its place, and no other is moved past it.
+   * The units in the order to read them. A unit already named is passed
+   * over. A unit that cannot move keeps its place, and no other is moved
+   * past it.
    */
-  mcids: readonly number[];
+  units: readonly UnitRef[];
 }
 
 /**
@@ -42,7 +51,7 @@ export function orderElements(
   const failed = new Map<number, string>();
   const tree = new TreeEditor(pdf, treeRoot, nodes, bodies);
   for (const [index, order] of orders.entries()) {
-    const runs = orderedRuns(nodes, parentTree, order);
+    const runs = orderedRuns(pdf, treeRoot, nodes, parentTree, order);
     const reason = typeof runs === "string" ? runs : tree.orderRuns(runs);
     if (reason) failed.set(index, reason);
   }
@@ -55,14 +64,19 @@ export function orderElements(
  * moved past one that keeps its place.
  */
 function orderedRuns(
+  pdf: RawPdf,
+  treeRoot: number,
   nodes: StructureNodes,
   parentTree: ParentTreeWriter,
-  { pageIndex, mcids }: UnitOrder,
+  { pageIndex, units }: UnitOrder,
 ): number[][] | string {
   const runs: number[][] = [[]];
   const named = new Set<number>();
-  for (const mcid of mcids) {
-    const owner = parentTree.owner(pageIndex, mcid);
+  for (const ref of units) {
+    const owner =
+      "mcid" in ref
+        ? parentTree.owner(pageIndex, ref.mcid)
+        : annotationHolder(pdf, treeRoot, ref.annotation);
     if (owner === null) return "no structure element owns a unit's content";
     const unit = nodes.readingUnit(owner);
     if (unit === null) runs.push([]);
@@ -72,6 +86,17 @@ function orderedRuns(
     }
   }
   return runs;
+}
+
+/** The element annotation `num`'s /StructParent names; null for none. */
+function annotationHolder(
+  pdf: RawPdf,
+  treeRoot: number,
+  num: number,
+): number | null {
+  const body = pdf.objectBody(num);
+  const holder = body === null ? null : holderKey(pdf, body, treeRoot);
+  return holder === null ? null : Number(holder);
 }
 
 /** An element's /K entries, and the object each references (null for marked content). */

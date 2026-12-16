@@ -10,6 +10,8 @@ export interface ReadingUnit extends StructureRole {
   key: string;
   /** Its content on the page, in the page's layout order. */
   mcids: number[];
+  /** The form field widgets it holds on the page, by index in the page's /Annots (AnnotationBox.index). */
+  widgets: number[];
   /**
    * False when the save cannot move it: nothing above it could hold it
    * without taking other blocks with it, as for text a section owns itself.

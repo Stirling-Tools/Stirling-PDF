@@ -23,9 +23,9 @@ import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityP
 import { revealOnPage } from "@editor/tools/pdfTextEditor/util/dom";
 import { graphicFigures } from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 
-/** What on the page shows a unit, which selecting it selects. */
+/** What on the page shows a unit, which selecting it selects: for a form field, its AnnotationBox. */
 export interface UnitTarget {
-  kind: "text" | "image" | "graphic";
+  kind: "text" | "image" | "graphic" | "formField";
   id: string;
 }
 
@@ -291,6 +291,12 @@ export function readingOrderRows(
     }
     shown.set(shape.mcid, { kind: "graphic", id: shape.id });
   }
+  const fields = new Map<number, UnitTarget>();
+  for (const box of page.annotations ?? []) {
+    if (box.kind === "widget") {
+      fields.set(box.index, { kind: "formField", id: box.id });
+    }
+  }
   return units.map((unit) => ({
     ...unit,
     text: unit.mcids
@@ -299,8 +305,10 @@ export function readingOrderRows(
       .replace(/\s+/g, " ")
       .trim(),
     target:
-      unit.mcids.map((mcid) => shown.get(mcid)).find((target) => target) ??
-      null,
+      [
+        ...unit.mcids.map((mcid) => shown.get(mcid)),
+        ...unit.widgets.map((index) => fields.get(index)),
+      ].find((target) => target) ?? null,
   }));
 }
 
@@ -312,6 +320,11 @@ function selectedKey(
   const page = current && pages[current.pageIndex];
   const rows = current && orders.get(current.pageIndex)?.rows;
   if (!page || !rows) return null;
+  if (current.kind === "formField") {
+    const box = page.annotations?.find((each) => each.id === current.id);
+    if (!box) return null;
+    return rows.find((row) => row.widgets.includes(box.index))?.key ?? null;
+  }
   const mcid =
     page.runs.find((run) => run.id === current.id)?.mcid ??
     page.images.find((image) => image.id === current.id)?.mcid ??
@@ -328,7 +341,9 @@ function selectUnit(
   if (!target) return;
   if (target.kind === "text") store.selection.selectOne(target.id);
   else if (target.kind === "image") store.selection.selectImage(target.id);
-  else {
+  else if (target.kind === "formField") {
+    store.selection.selectAnnotation(target.id);
+  } else {
     store.selection.selectMany(
       [],
       false,
@@ -340,6 +355,7 @@ function selectUnit(
     text: "pdf-editor-run",
     image: "pdf-editor-image",
     graphic: "pdf-editor-shape",
+    formField: "pdf-editor-annot",
   }[target.kind];
   // A page not mounted yet has no overlay until React commits it.
   window.requestAnimationFrame(() =>

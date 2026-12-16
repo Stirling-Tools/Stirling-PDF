@@ -404,6 +404,8 @@ function placeholder(t: TFunction, row: ReadingOrderRow): string {
       return t("pdfTextEditor.review.readingOrder.image", "Image");
     case "graphic":
       return t("pdfTextEditor.review.readingOrder.graphic", "Graphic");
+    case "formField":
+      return t("pdfTextEditor.review.readingOrder.formField", "Form field");
     default:
       return t("pdfTextEditor.review.readingOrder.noText", "No text");
   }

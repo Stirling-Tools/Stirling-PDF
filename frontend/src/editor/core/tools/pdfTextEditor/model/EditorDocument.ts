@@ -33,6 +33,10 @@ import {
 } from "@editor/tools/pdfTextEditor/model/languageTag";
 import type { AnnotationEdit } from "@editor/tools/pdfTextEditor/pdfdoc/passes/applyAnnotationEdits";
 import type { StructureEdit } from "@editor/tools/pdfTextEditor/pdfdoc/passes/applyStructureEdits";
+import type {
+  McidRef,
+  UnitRef,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/orderElements";
 import {
   readPageStructure,
   readString,
@@ -1394,10 +1398,18 @@ export class EditorDocument {
     for (const { mcid, bounds } of taggedContentInReadingOrder(page)) {
       boxes.set(mcid, [...(boxes.get(mcid) ?? []), displayBox(page, bounds)]);
     }
+    const fields = this.structure(pageIndex).formFields.all();
+    const fieldBox = (index: number) =>
+      fields
+        .filter((widget) => widget.position === index)
+        .map((widget) => displayBox(page, widget.rect));
     const layout = layoutOrder(
-      units.map(({ key, mcids }) => ({
+      units.map(({ key, mcids, widgets }) => ({
         key,
-        boxes: mcids.flatMap((mcid) => boxes.get(mcid) ?? []),
+        boxes: [
+          ...mcids.flatMap((mcid) => boxes.get(mcid) ?? []),
+          ...widgets.flatMap(fieldBox),
+        ],
       })),
       textDirection(page.runs.map((run) => run.text)),
       pageRules(page),
@@ -1438,7 +1450,16 @@ export class EditorDocument {
       if (!unit) continue;
       const known = units.get(unit.key);
       if (known) known.mcids.push(mcid);
-      else units.set(unit.key, { ...unit, mcids: [mcid] });
+      else units.set(unit.key, { ...unit, mcids: [mcid], widgets: [] });
+    }
+    for (const widget of structure.formFields.all()) {
+      const unit = widget.holder && this.fileBlockUnit(widget.holder);
+      if (!unit) continue;
+      const known = units.get(unit.key);
+      if (known) known.widgets.push(widget.position);
+      else {
+        units.set(unit.key, { ...unit, mcids: [], widgets: [widget.position] });
+      }
     }
     const position = new Map(content.map((mcid, index) => [mcid, index]));
     const placed = this.placeBlockUnits(pageIndex, structure, units, position);
@@ -1460,7 +1481,7 @@ export class EditorDocument {
     pageIndex: number,
     structure: PageStructure,
     mcid: number,
-  ): Omit<BlockUnit, "mcids"> | null {
+  ): UnitIdentity | null {
     const block = structure.block(mcid);
     if (!block || structure.decorative(mcid)) return null;
     const table = structure.addedTable(mcid);
@@ -1486,7 +1507,7 @@ export class EditorDocument {
     return this.fileBlockUnit(block.key);
   }
 
-  private fileBlockUnit(key: string): Omit<BlockUnit, "mcids"> | null {
+  private fileBlockUnit(key: string): UnitIdentity | null {
     const order = this.fileReadingOrder!;
     if (this.untaggedTables.size > 0 || this.untaggedLists.size > 0) {
       for (
@@ -1569,16 +1590,20 @@ export class EditorDocument {
     const merged = new Map<string, ReadingUnit>();
     const captions: { holder: CaptionHolder; unit: BlockUnit }[] = [];
     for (const unit of units) {
-      const holder = this.captionOf(pageIndex, unit.mcids[0]);
+      const first = unit.mcids.at(0);
+      const holder =
+        first === undefined ? null : this.captionOf(pageIndex, first);
       if (holder) {
         captions.push({ holder, unit });
         continue;
       }
-      const group = this.groupOf(pageIndex, unit.mcids[0]);
+      const group = first === undefined ? null : this.groupOf(pageIndex, first);
       const key = group ? `group:${group.key}` : unit.key;
       const known = merged.get(key);
-      if (known) known.mcids.push(...unit.mcids);
-      else if (group) {
+      if (known) {
+        known.mcids.push(...unit.mcids);
+        known.widgets.push(...unit.widgets);
+      } else if (group) {
         const { type } = group;
         merged.set(key, readingUnit({ ...unit, key, role: type, type }));
       } else merged.set(key, readingUnit(unit));
@@ -1589,23 +1614,32 @@ export class EditorDocument {
           ? units.find((u) => u.mcids.includes(holder.mcid))
           : undefined;
       const into = target && merged.get(target.key);
-      if (into) into.mcids.push(...unit.mcids);
-      else merged.set(unit.key, readingUnit(unit));
+      if (into) {
+        into.mcids.push(...unit.mcids);
+        into.widgets.push(...unit.widgets);
+      } else merged.set(unit.key, readingUnit(unit));
     }
     return [...merged.values()];
   }
 
   /**
    * One edit per page the session set an order for, naming each unit by
-   * content it owns on the page.
+   * content it owns on the page, or else by a form field it holds there.
    */
   private readingOrderEdits(): StructureEdit[] {
     return [...this.readingOrders.keys()].flatMap((pageIndex) => {
-      const order = (this.readingOrder(pageIndex) ?? []).map(
-        (unit) => unit.mcids[0],
+      const fields = this.structure(pageIndex).formFields.all();
+      const order = (this.readingOrder(pageIndex) ?? []).flatMap(
+        ({ mcids, widgets }): UnitRef[] => {
+          if (mcids.length > 0) return [{ mcid: mcids[0] }];
+          const widget = fields.find((w) => w.position === widgets[0]);
+          return widget ? [{ annotation: widget.annotation }] : [];
+        },
       );
-      if (order.length === 0) return [];
-      return [{ pageIndex, mcid: order[0], decorative: false, order }];
+      // An edit is addressed by an MCID, which a page of fields alone lacks.
+      const first = order.find((ref): ref is McidRef => "mcid" in ref);
+      if (!first) return [];
+      return [{ pageIndex, mcid: first.mcid, decorative: false, order }];
     });
   }
 
@@ -2557,14 +2591,18 @@ interface BlockUnit extends ReadingUnit {
   tree: number | null;
 }
 
+/** What a BlockUnit is, before what it holds on the page is gathered. */
+type UnitIdentity = Omit<BlockUnit, "mcids" | "widgets">;
+
 function readingUnit({
   key,
   role,
   type,
   mcids,
+  widgets,
   movable,
 }: BlockUnit): ReadingUnit {
-  return { key, role, type, mcids: [...mcids], movable };
+  return { key, role, type, mcids: [...mcids], widgets: [...widgets], movable };
 }
 
 interface OutlineBlock {

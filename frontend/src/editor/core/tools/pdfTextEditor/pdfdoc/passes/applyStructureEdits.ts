@@ -37,7 +37,10 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 import { ensureStructureTree } from "@editor/tools/pdfTextEditor/pdfdoc/passes/ensureStructureTree";
 import { markDecorative } from "@editor/tools/pdfTextEditor/pdfdoc/passes/markDecorative";
-import { orderElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/orderElements";
+import {
+  orderElements,
+  type UnitRef,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/orderElements";
 import { unwrapElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/unwrapElements";
 import { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 import { encodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
@@ -119,11 +122,10 @@ export interface StructureEdit {
   /** As `group`, for blocks made the items of a new list (see listElements). */
   list?: BlockList;
   /**
-   * Read the page's reading units in this order, each named by content it
-   * owns on the page (see orderElements), once every other element is in
-   * place. `mcid` is the first.
+   * Read the page's reading units in this order (see orderElements), once
+   * every other element is in place. `mcid` is the first content named.
    */
-  order?: readonly number[];
+  order?: readonly UnitRef[];
 }
 
 export interface StructureEditFailure {
@@ -358,7 +360,7 @@ export async function applyStructureEdits(
     nodes,
     bodies,
     parentTree,
-    orders.map(({ pageIndex, order }) => ({ pageIndex, mcids: order! })),
+    orders.map(({ pageIndex, order }) => ({ pageIndex, units: order! })),
   );
   for (const [index, reason] of unordered) {
     failures.push({ edit: orders[index], reason });

@@ -26,6 +26,7 @@ function row(key: string, text: string, movable = true): ReadingOrderRow {
     role: "P",
     type: "P",
     mcids: [Number(key)],
+    widgets: [],
     movable,
     text,
     target: { kind: "text", id: `run-${key}` },
@@ -125,6 +126,27 @@ describe("ReadingOrderView", () => {
       "pdfTextEditor.review.readingOrder.earlier 1 First",
       "pdfTextEditor.review.readingOrder.earlier 2 A paragraph long enough that its name is...",
     ]);
+  });
+
+  it("names a form field's row as one", () => {
+    renderView({
+      pages: [
+        {
+          ...OPEN_PAGE,
+          rows: [
+            {
+              ...row("1", ""),
+              mcids: [],
+              widgets: [0],
+              target: { kind: "formField", id: "widget-0" },
+            },
+          ],
+        },
+      ],
+    });
+    expect(rows()[0]).toHaveTextContent(
+      "pdfTextEditor.review.readingOrder.formField",
+    );
   });
 
   it("selects a unit on the page from its row", () => {

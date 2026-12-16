@@ -15,6 +15,7 @@ import type {
 const unit = (key: string, mcid: number): ReadingUnit => ({
   key,
   mcids: [mcid],
+  widgets: [],
   movable: true,
   role: "P",
   type: "P",
@@ -41,12 +42,12 @@ const document = {
   readingOrder: () => [unit("b", 2), unit("a", 1)],
 } as unknown as EditorDocument;
 
-function renderBadges() {
+function renderBadges(shown = page, doc = document) {
   render(
     <div style={{ position: "relative" }}>
       <ReadingOrderBadges
-        document={document}
-        page={page}
+        document={doc}
+        page={shown}
         transform={DisplayTransform.identity(600, 800)}
         scale={2}
       />
@@ -70,6 +71,28 @@ describe("ReadingOrderBadges", () => {
     expect(badges.map((badge) => badge.textContent)).toEqual(["1", "2"]);
     expect(badges[0]).toHaveStyle({ left: "600px", top: "580px" });
     expect(badges[1]).toHaveStyle({ left: "200px", top: "180px" });
+  });
+
+  it("numbers a form field at the top-left corner of its widget", () => {
+    reviewMode.set({ reviewing: true, editingReadingOrder: true });
+    reviewPanelSlot.attach(window.document.createElement("div"));
+    const field: ReadingUnit = { ...unit("field", 0), mcids: [], widgets: [3] };
+    const badges = renderBadges(
+      {
+        ...page,
+        annotations: [
+          {
+            id: "widget-3",
+            kind: "widget",
+            index: 3,
+            rect: { x: 100, y: 400, width: 100, height: 20 },
+          },
+        ],
+      },
+      { readingOrder: () => [field] } as unknown as EditorDocument,
+    );
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).toHaveStyle({ left: "200px", top: "760px" });
   });
 
   it("shows nothing while the panel that lists the order is closed", () => {

@@ -70,6 +70,10 @@ function targetBounds(page: PageSnapshot, target: UnitTarget): PageRect | null {
       return (
         page.shapes.find((shape) => shape.id === target.id)?.bounds ?? null
       );
+    case "formField":
+      return (
+        page.annotations?.find((box) => box.id === target.id)?.rect ?? null
+      );
   }
 }
 
