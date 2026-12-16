@@ -499,6 +499,12 @@ jobs:
       - name: Strip bundled Wayland libs from AppImage
         if: matrix.platform == 'ubuntu-22.04' && !inputs.minimal
         continue-on-error: true
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          GPG_SIGN: ${{ (inputs.sign && env.RELEASE_GPG_PRIVATE_KEY != '' && github.ref == 'refs/heads/main') && '1' || '0' }}
+          SIGN_KEY: ${{ vars.RELEASE_GPG_FINGERPRINT }}
+          APPIMAGETOOL_SIGN_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
         run: |
           set -euo pipefail
           AI=$(find "$PWD/frontend/src-tauri/target" -name "*.AppImage" | head -1)
@@ -517,9 +523,20 @@ jobs:
           # Pinned checksum: never execute an unverified downloaded binary. On
           # mismatch (upstream rebuilt continuous) the step aborts and the
           # original AppImage ships unchanged - update the pin deliberately.
-          echo "a6d71e2b6cd66f8e8d16c37ad164658985e0cf5fcaa950c90a482890cb9d13e0  $WORK/appimagetool" | sha256sum -c -
+          echo "e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03  $WORK/appimagetool" | sha256sum -c -
           chmod +x "$WORK/appimagetool"
-          "$WORK/appimagetool" --appimage-extract-and-run "$WORK/squashfs-root" "$AI.new"
+          SIGN_ARGS=()
+          if [ "$GPG_SIGN" = "1" ] && [ -n "${SIGN_KEY:-}" ]; then
+            SIGN_ARGS=(--sign --sign-key "$SIGN_KEY")
+          fi
+          # Level 22 at the default 128K block saves ~1.3 MB with no startup regression.
+          "$WORK/appimagetool" --appimage-extract-and-run \
+            --mksquashfs-opt=-Xcompression-level --mksquashfs-opt=22 \
+            "${SIGN_ARGS[@]}" "$WORK/squashfs-root" "$AI.new"
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            (cd frontend && npx tauri signer sign "$AI.new")
+            mv "$AI.new.sig" "$AI.sig"
+          fi
           mv "$AI.new" "$AI"
           rm -rf "$WORK"
           echo "Stripped bundled libwayland from $(basename "$AI")"
