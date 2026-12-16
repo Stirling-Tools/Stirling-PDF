@@ -300,13 +300,14 @@ class EndpointConfigurationGapTest {
         }
 
         @Test
-        @DisplayName("repair needs neither Ghostscript nor qpdf")
-        void repairNeedsNoExternalTools() {
+        @DisplayName("repair and scanner effect need neither Ghostscript nor qpdf")
+        void repairAndScannerEffectNeedNoExternalTools() {
             EndpointConfiguration config = buildDefault();
             config.disableGroup("qpdf");
             config.disableGroup("Ghostscript");
             config.disableGroup("CLI");
             assertTrue(config.isEndpointEnabled("repair"));
+            assertTrue(config.isEndpointEnabled("scanner-effect"));
         }
 
         @Test

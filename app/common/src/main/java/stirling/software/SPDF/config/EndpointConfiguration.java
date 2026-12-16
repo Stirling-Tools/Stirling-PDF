@@ -550,6 +550,8 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "html-to-pdf");
         addEndpointToGroup("Java", "handleData");
         addEndpointToGroup("Java", "form-detection");
+        // Renders with PDFBox only; it never called Ghostscript.
+        addEndpointToGroup("Java", "scanner-effect");
         // Office Convert and JPDFium repair in-process; Ghostscript is only a last resort.
         addEndpointToGroup("Java", "repair");
         addEndpointToGroup("rar", "pdf-to-cbr");
@@ -566,7 +568,6 @@ public class EndpointConfiguration {
         /* Ghostscript */
         addEndpointToGroup("Ghostscript", "crop");
         addEndpointToGroup("Ghostscript", "replace-invert-pdf");
-        addEndpointToGroup("Ghostscript", "scanner-effect");
 
         /* tesseract */
         addEndpointToGroup("tesseract", "ocr-pdf");
