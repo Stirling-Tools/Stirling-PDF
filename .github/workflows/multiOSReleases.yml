@@ -676,6 +676,23 @@ jobs:
             Write-Host "smctl log directory not found at $logDir"
           }
 
+      # Fatal post-build gate: a broken signature or missing staple must fail the
+      # release job here instead of shipping users an app Gatekeeper rejects.
+      - name: Verify macOS signature and notarization
+        if: ${{ matrix.platform == 'macos-15' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=$(find ./frontend/src-tauri/target -name "*.app" -type d | head -n 1)
+          test -n "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          spctl --assess --type execute --verbose=4 "$APP"
+          xcrun stapler validate "$APP"
+          DMG=$(find ./frontend/src-tauri/target -name "*.dmg" -type f | head -n 1)
+          test -n "$DMG"
+          codesign --verify --verbose=2 "$DMG"
+          xcrun stapler validate "$DMG"
+
       # Rename + Upload: use always() so artifacts are still collected when verify
       # fails - we need them to manually inspect what actually came out of the build.
       - name: Rename artifacts
