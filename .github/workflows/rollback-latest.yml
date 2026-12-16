@@ -86,8 +86,19 @@ jobs:
             done
           done
 
+          ENGINE_IMAGE="ghcr.io/${REPO_OWNER}/stirling-engine"
+          echo "::group::${ENGINE_IMAGE} — ${VERSION} → latest"
+          if crane manifest "${ENGINE_IMAGE}:${VERSION}" > /dev/null 2>&1; then
+            crane cp "${ENGINE_IMAGE}:${VERSION}" "${ENGINE_IMAGE}:latest"
+            echo "✅ ${ENGINE_IMAGE}:latest now points to ${VERSION}"
+          else
+            echo "::warning::⚠️ ${ENGINE_IMAGE}:${VERSION} not found, skipping"
+            FAILED=1
+          fi
+          echo "::endgroup::"
+
           if [ "$FAILED" -ne 0 ]; then
-            echo "::warning::Some source tags were not found. This is expected if not all variants exist for this version."
+            echo "::warning::Some source tags were not found. This is expected if not all image variants exist for this version."
           fi
 
           echo ""
