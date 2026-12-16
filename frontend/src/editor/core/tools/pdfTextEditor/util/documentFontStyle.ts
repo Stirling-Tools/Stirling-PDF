@@ -2,7 +2,9 @@ import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
 import { readFontName } from "@editor/tools/pdfTextEditor/charcode/FontHelpers";
 import {
   documentFontHandle,
+  familyOf,
   isItalicFamily,
+  nearestStandardFont,
   stripSubsetTag,
 } from "@editor/tools/pdfTextEditor/util/fontFamily";
 import {
@@ -11,6 +13,8 @@ import {
 } from "@editor/tools/pdfTextEditor/util/faceNames";
 import { clearOnDocumentClose } from "@editor/tools/pdfTextEditor/pdfium/pointerCaches";
 
+/** The Serif bit of a font descriptor's /Flags (ISO 32000-1, table 123). */
+const SERIF_FLAG = 1 << 1;
 /** The Italic bit of a font descriptor's /Flags (ISO 32000-1, table 123). */
 const ITALIC_FLAG = 1 << 6;
 /** The ForceBold bit of a font descriptor's /Flags (ISO 32000-1, table 123). */
@@ -22,6 +26,8 @@ interface DocumentFontStyle {
   family: string;
   italic: boolean;
   weight: number;
+  /** What the descriptor of a font the PDF does not embed says; null for any other font. */
+  serif: boolean | null;
 }
 
 // Keyed by PDFium font handle, unique only within one open document: cleared when any document closes.
@@ -45,7 +51,8 @@ export function noteDocumentFontStyle(
 ): void {
   if (!fontPtr || styleByHandle.has(fontPtr)) return;
   // PDFium answers -1 for a font with no descriptor, which has every bit set.
-  const flags = Math.max(0, m.FPDFFont_GetFlags(fontPtr));
+  const declared = m.FPDFFont_GetFlags(fontPtr);
+  const flags = Math.max(0, declared);
   const baseFont = readFontName(m, fontPtr) ?? "";
   const named = parseFaceName(baseFont);
   // Not the descriptor's FontWeight: PDFium estimates it from stem widths when
@@ -58,6 +65,13 @@ export function noteDocumentFontStyle(
     italic:
       named.italic || isItalicFamily(baseFont) || (flags & ITALIC_FLAG) !== 0,
     weight,
+    // Embedded fonts are left out: their descriptors often set only Symbolic,
+    // which would read a serif as sans. No flags at all says nothing either: a
+    // descriptor has to set Symbolic or Nonsymbolic.
+    serif:
+      declared <= 0 || m.FPDFFont_GetIsEmbedded(fontPtr) === 1
+        ? null
+        : (declared & SERIF_FLAG) !== 0,
   });
 }
 
@@ -92,4 +106,17 @@ export function documentFontFamily(fontId: string): string | null {
 /** The weight a document font declares, or null for any other font or one not read yet. */
 export function documentFontWeight(fontId: string): number | null {
   return styleByHandle.get(documentFontHandle(fontId))?.weight ?? null;
+}
+
+/**
+ * Whether the PDF declares a font it does not embed to be a serif, or null when
+ * it does not say, or for any other font or one not read yet.
+ */
+export function documentFontSerif(fontId: string): boolean | null {
+  return styleByHandle.get(documentFontHandle(fontId))?.serif ?? null;
+}
+
+/** The standard PDF font closest to the one `fontId` names. */
+export function standardFontFor(fontId: string): string {
+  return nearestStandardFont(familyOf(fontId), documentFontSerif(fontId));
 }

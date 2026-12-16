@@ -8,14 +8,23 @@ import {
   buildClassicPdf,
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+import { standardFontFor } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
 import { fallbackFamilyFor } from "@editor/tools/pdfTextEditor/util/fontCapability";
 import { familyOf } from "@editor/tools/pdfTextEditor/util/fontFamily";
 
 servePdfiumWasm();
 const { storeWith, fixture } = editorStores();
 
-/** The id of the font of a one-line page drawn in `baseFont`, which the PDF names but does not embed. */
-async function fontIdNamed(baseFont: string): Promise<string> {
+/** Font descriptor /Flags (ISO 32000-1, table 123). */
+const SERIF = 2;
+const NONSYMBOLIC = 32;
+
+/**
+ * The id of the font of a one-line page drawn in `baseFont`, which the PDF
+ * names but does not embed. Given `flags`, the font has a descriptor.
+ */
+async function fontIdNamed(baseFont: string, flags?: number): Promise<string> {
+  const descriptor = flags === undefined ? "" : "/FontDescriptor 6 0 R ";
   const store = await storeWith(
     buildClassicPdf(
       [
@@ -33,7 +42,14 @@ async function fontIdNamed(baseFont: string): Promise<string> {
         },
         {
           num: 5,
-          body: `<< /Type /Font /Subtype /TrueType /BaseFont /${baseFont} >>`,
+          body: `<< /Type /Font /Subtype /TrueType /BaseFont /${baseFont} ${descriptor}>>`,
+        },
+        {
+          num: 6,
+          body:
+            `<< /Type /FontDescriptor /FontName /${baseFont} /Flags ${flags ?? 0} ` +
+            "/FontBBox [-200 -250 1200 950] /ItalicAngle 0 /Ascent 900 " +
+            "/Descent -250 /CapHeight 700 /StemV 80 >>",
         },
       ],
       1,
@@ -56,6 +72,32 @@ test.each([
     expect(fallbackFamilyFor(fontId)).toBe(fallback);
   },
 );
+
+test.each([
+  ["Baskerville", SERIF | NONSYMBOLIC, "Times-Roman"],
+  ["CenturySchoolbook-Bold", SERIF | NONSYMBOLIC, "Times-Bold"],
+  ["NimbusRomNo9L-Regu", SERIF | NONSYMBOLIC, "Times-Roman"],
+  ["Avenir-Roman", NONSYMBOLIC, "Helvetica"],
+  ["Univers-Roman", NONSYMBOLIC, "Helvetica"],
+  ["Georgia", NONSYMBOLIC, "Times-Roman"],
+  ["Arial", SERIF | NONSYMBOLIC, "Helvetica"],
+])(
+  "%s, declared with flags %i, is replaced by %s in edits, the typing overlay and new table cells",
+  async (baseFont, flags, standard) => {
+    const fontId = await fontIdNamed(baseFont, flags);
+
+    expect(familyOf(fontId)).toBe(baseFont);
+    expect(fallbackFamilyFor(fontId)).toBe(standard);
+    expect(standardFontFor(fontId)).toBe(standard);
+  },
+);
+
+test("with no descriptor to ask, Roman in a name reads as a serif", async () => {
+  const fontId = await fontIdNamed("Utopia-Roman");
+
+  expect(fallbackFamilyFor(fontId)).toBe("Times-Roman");
+  expect(standardFontFor(fontId)).toBe("Times-Roman");
+});
 
 test("a name in bytes that are not UTF-8 is left to the stand-in's", async () => {
   // SimSun's Chinese name in GBK, then in UTF-8.

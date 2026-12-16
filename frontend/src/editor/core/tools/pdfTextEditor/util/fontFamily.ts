@@ -131,11 +131,34 @@ export function encodesInBase14(cp: number): boolean {
 }
 
 /** A name that says sans outright, so its "Roman" ("HelveticaNeue-Roman") is the upright weight, not a serif. */
-export const NAMED_SANS = /helvetica|arial|sans|gothic|grotesk/i;
+const NAMED_SANS = /helvetica|arial|sans|gothic|grotesk/i;
+
+// "cmr"/"lmroman" cover LaTeX Computer Modern serif families.
+const NAMED_SERIF =
+  /times|serif|georgia|garamond|minion|palatino|cambria|book\s?antiqua|(^|[^a-z])(cmr|lmroman|lmr)/i;
+
+/**
+ * Whether a font reads as a serif: by its name when that names a known family,
+ * otherwise by `declared`, what the PDF says of it. A name matching only `weak`
+ * ("Avenir-Roman") decides when the PDF says nothing.
+ */
+export function isSerifFace(
+  name: string,
+  declared: boolean | null,
+  weak: RegExp,
+): boolean {
+  if (NAMED_SANS.test(name)) return false;
+  if (NAMED_SERIF.test(name)) return true;
+  return declared ?? weak.test(name);
+}
 
 // The standard PDF font that best stands in for an arbitrary family: PDFium
 // can only build a text object for one of the 14, so approximate, don't drop.
-export function nearestStandardFont(family: string): string {
+// `declaredSerif` is what the PDF says of a font whose name settles nothing.
+export function nearestStandardFont(
+  family: string,
+  declaredSerif: boolean | null = null,
+): string {
   if (STANDARD_FONTS.has(family)) return family;
   const name = family.toLowerCase();
   const bold = /bold|black|heavy|semibold|demi/.test(name);
@@ -143,10 +166,7 @@ export function nearestStandardFont(family: string): string {
   if (/mono|courier|consol|menlo|code/.test(name)) {
     return base14Name("Courier", bold, italic);
   }
-  if (
-    !NAMED_SANS.test(name) &&
-    /serif|times|georgia|garamond|book|roman|minion|cambria|palatino/.test(name)
-  ) {
+  if (isSerifFace(name, declaredSerif, /book|roman/)) {
     return base14Name("Times", bold, italic);
   }
   return base14Name("Helvetica", bold, italic);
