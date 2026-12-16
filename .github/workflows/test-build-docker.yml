@@ -1,9 +1,10 @@
 name: Build Docker images (PR test)
 
-# Reusable workflow called from build.yml on PRs to verify the three
-# embedded Dockerfiles (default, ultra-lite, fat) still build cleanly,
-# optionally against a freshly-built base image when the PR touches the
-# base Dockerfile.
+# Reusable workflow called from build.yml on PRs to verify the embedded
+# Dockerfiles still build cleanly, optionally against a freshly-built base
+# image when the PR touches the base Dockerfile. Ultra-lite and fat are
+# always built by docker-compose-tests on project PRs, so this workflow only
+# repeats them when a Dockerfile changes.
 #
 # Each Dockerfile compiles the backend and frontend in its own build stage
 # and .dockerignore keeps host build output out of the context, so nothing
@@ -73,20 +74,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        docker-rev:
-          - docker/embedded/Dockerfile
-          - docker/embedded/Dockerfile.ultra-lite
-          - docker/embedded/Dockerfile.fat
+        # Ultra-lite and fat already build in docker-compose-tests on every
+        # project PR; only repeat them here when a Dockerfile changes (which
+        # also enables the arm64 legs).
+        docker-rev: ${{ fromJSON(inputs.dockerfiles-changed == 'true' && '["docker/embedded/Dockerfile", "docker/embedded/Dockerfile.ultra-lite", "docker/embedded/Dockerfile.fat"]' || '["docker/embedded/Dockerfile"]') }}
         # arm64 is verified only when a Dockerfile changed and the base did
         # not (a PR-built base exists for amd64 only), as before.
         platform: ${{ fromJSON(inputs.dockerfiles-changed == 'true' && inputs.docker-base-changed != 'true' && '["linux/amd64", "linux/arm64/v8"]' || '["linux/amd64"]') }}
-        include:
-          - docker-rev: docker/embedded/Dockerfile
-            cache-scope: stirling-pdf-latest
-          - docker-rev: docker/embedded/Dockerfile.ultra-lite
-            cache-scope: stirling-pdf-ultra-lite
-          - docker-rev: docker/embedded/Dockerfile.fat
-            cache-scope: stirling-pdf-fat
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -124,6 +118,17 @@ jobs:
         id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      - name: Select GHA cache scope
+        id: cache
+        run: |
+          case "${{ matrix.docker-rev }}" in
+            docker/embedded/Dockerfile) scope=stirling-pdf-latest ;;
+            docker/embedded/Dockerfile.ultra-lite) scope=stirling-pdf-ultra-lite ;;
+            docker/embedded/Dockerfile.fat) scope=stirling-pdf-fat ;;
+            *) echo "::error::Unknown Dockerfile: ${{ matrix.docker-rev }}"; exit 1 ;;
+          esac
+          echo "scope=${scope}" >> "$GITHUB_OUTPUT"
+
       # Base-changed PRs build the embedded image with the local docker driver
       # so the locally-built stirling-pdf-base:pr-test (in the daemon image
       # store) resolves. A buildx container builder cannot see it and would try
@@ -150,7 +155,7 @@ jobs:
           # Read the cache the main-branch publish writes, never write it
           # back: exporting the build stage (mode=max) took ~5 minutes per
           # image and PR entries were evicted before the next PR read them.
-          cache-from: type=gha,scope=${{ matrix.cache-scope }}
+          cache-from: type=gha,scope=${{ steps.cache.outputs.scope }}
           platforms: ${{ matrix.platform }}
           provenance: true
           sbom: true
