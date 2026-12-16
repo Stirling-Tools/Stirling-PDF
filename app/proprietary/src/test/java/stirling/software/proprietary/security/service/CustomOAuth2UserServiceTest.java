@@ -3,7 +3,6 @@ package stirling.software.proprietary.security.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -41,38 +40,45 @@ class CustomOAuth2UserServiceTest {
     @Mock private OidcUserRequest userRequest;
 
     @Test
-    void localPasswordAccountIsLeftToTheSuccessHandler() throws Exception {
-        ApplicationProperties.Security.OAUTH2 props = new ApplicationProperties.Security.OAUTH2();
-        props.setEnabled(true);
-        props.setUseAsUsername("email");
-        CustomOAuth2UserService service =
-                new CustomOAuth2UserService(props, userService, loginAttemptService);
-        OidcIdToken idToken =
-                new OidcIdToken(
-                        "raw-token",
-                        Instant.now(),
-                        Instant.now().plusSeconds(300),
-                        Map.of(
-                                IdTokenClaimNames.SUB,
-                                "provider-sub",
-                                IdTokenClaimNames.ISS,
-                                "https://idp.example.com",
-                                "email",
-                                "jane@example.com"));
+    void localPasswordAccountIsRefusedWithItsOwnCode() throws Exception {
+        CustomOAuth2UserService service = service();
+        OidcIdToken idToken = idToken("jane@example.com");
+        stubDelegate(service, idToken);
+        when(userRequest.getClientRegistration()).thenReturn(registration());
+        User local = new User();
+        local.setUsername("jane@example.com");
+        when(userService.findByUsernameIgnoreCase("jane@example.com"))
+                .thenReturn(Optional.of(local));
+        when(loginAttemptService.isBlocked("jane@example.com")).thenReturn(false);
+        when(userService.hasPassword("jane@example.com")).thenReturn(true);
+        when(userService.isSsoAuthenticationTypeByUsername("jane@example.com")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.loadUser(userRequest))
+                .isInstanceOfSatisfying(
+                        OAuth2AuthenticationException.class,
+                        e ->
+                                assertThat(e.getError().getErrorCode())
+                                        .isEqualTo("userAlreadyExistsWeb"));
+    }
+
+    @Test
+    void ssoAccountWithAPasswordSignsIn() throws Exception {
+        CustomOAuth2UserService service = service();
+        OidcIdToken idToken = idToken("jane@example.com");
         stubDelegate(service, idToken);
         when(userRequest.getClientRegistration()).thenReturn(registration());
         when(userRequest.getIdToken()).thenReturn(idToken);
         User local = new User();
         local.setUsername("jane@example.com");
-        local.setPassword("hash");
         when(userService.findByUsernameIgnoreCase("jane@example.com"))
                 .thenReturn(Optional.of(local));
         when(loginAttemptService.isBlocked("jane@example.com")).thenReturn(false);
+        when(userService.hasPassword("jane@example.com")).thenReturn(true);
+        when(userService.isSsoAuthenticationTypeByUsername("jane@example.com")).thenReturn(true);
 
         OidcUser user = service.loadUser(userRequest);
 
         assertThat(user.getName()).isEqualTo("jane@example.com");
-        verify(userService, never()).hasPassword(anyString());
     }
 
     @Test

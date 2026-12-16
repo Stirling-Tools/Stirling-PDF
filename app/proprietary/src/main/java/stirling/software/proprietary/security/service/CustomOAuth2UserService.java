@@ -112,9 +112,16 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
 
             // Extract SSO provider information
             String ssoProviderId = user.getSubject(); // Standard OIDC 'sub' claim
-            String username = user.getAttribute(usernameAttributeKey);
-            if (username == null || username.isBlank()) {
+            Object usernameClaim = user.getAttributes().get(usernameAttributeKey);
+            if (usernameClaim == null) {
                 throw missingUsernameClaim(usernameAttributeKey);
+            }
+            // Blank or non-string claims otherwise surface as a 500 or a ClassCastException
+            if (!(usernameClaim instanceof String username) || username.isBlank()) {
+                log.warn(
+                        "OAuth2 claim '{}' is empty or not a string, cannot use it as a username",
+                        usernameAttributeKey);
+                throw new OAuth2AuthenticationException(new OAuth2Error("invalidUsername"));
             }
 
             log.debug(
@@ -132,6 +139,12 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                             "The account "
                                     + internalUsername
                                     + " has been locked due to too many failed login attempts.");
+                }
+                // The success handler's saved-request path skips its own local-password check
+                if (userService.hasPassword(internalUsername)
+                        && !userService.isSsoAuthenticationTypeByUsername(internalUsername)) {
+                    throw new OAuth2AuthenticationException(
+                            new OAuth2Error("userAlreadyExistsWeb"));
                 }
             }
 

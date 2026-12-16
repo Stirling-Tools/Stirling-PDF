@@ -72,6 +72,40 @@ export function readTagMarks(
 }
 
 /**
+ * The object's marks when readTagMarks holds every one whole, so removing and
+ * re-adding them (retagObject, restoreObject) loses nothing. Null when a mark
+ * carries more than its MCID and artifact kind, such as /ActualText or an
+ * artifact's /BBox, or is a structure mark without an MCID.
+ */
+export function restorableTagMarks(
+  m: WrappedPdfiumModule,
+  objPtr: number,
+): TagMark[] | null {
+  const marks = readTagMarks(m, objPtr);
+  try {
+    const count = m.FPDFPageObj_CountMarks(objPtr);
+    if (count !== marks.length) return null;
+    for (let i = 0; i < count; i++) {
+      const mark = m.FPDFPageObj_GetMark(objPtr, i);
+      if (!mark) return null;
+      if (m.FPDFPageObjMark_CountParams(mark) !== paramCount(marks[i])) {
+        return null;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return marks;
+}
+
+/** The parameters addTagMark writes for `tag`. */
+function paramCount(tag: TagMark): number {
+  const mcid = tag.mcid === null ? 0 : 1;
+  if (!tag.artifact) return mcid;
+  return mcid + 1 + (tag.artifact.subtype === null ? 0 : 1);
+}
+
+/**
  * Identifies the object's mark list, or null when it has no marks. PDFium shares
  * one list between every object a marked-content sequence draws, so objects with
  * the same key change together: a mark added to or removed from one is on, or

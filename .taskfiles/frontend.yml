@@ -544,6 +544,13 @@ tasks:
       - task: lint:colors
       - task: lint:icons
       - task: lint:css
+      - task: lint:translations
+
+  lint:translations:
+    desc: "Check that translations meet requirements"
+    deps: [install]
+    cmds:
+      - npx tsx scripts/lint/translation-lint.mts
 
   lint:icons:
     desc: "Enforce one icon system - no inline svg, no retired icon libraries"
@@ -704,7 +711,7 @@ tasks:
       - task: typecheck
       - task: lint
       - task: format:check
-      - task: test
+      - task: test:changed
 
   og:check:
     desc: "Fail if committed OG/social-preview metadata is out of date"
@@ -747,6 +754,14 @@ tasks:
         --coverage.reporter=json-summary
         --coverage.reporter=html
         --coverage.reportsDirectory=./coverage{{end}}
+
+  test:changed:
+    desc: "Run the tests affected by changes since main"
+    deps: [prepare]
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+    cmds:
+      - npx vitest run --root . --changed {{.BASE}}{{.VITEST_JOBS}}
 
   test:watch:
     desc: "Run tests in watch mode"
