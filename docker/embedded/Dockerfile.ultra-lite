@@ -124,6 +124,13 @@ RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipelin
     groupadd -g 1000 stirlingpdfgroup && useradd -u 1000 -d $HOME -s /bin/bash -g stirlingpdfgroup stirlingpdfuser && \
     chown -R stirlingpdfuser:stirlingpdfgroup $HOME /configs /customFiles /pipeline /storage /tmp/stirling-pdf
 
+# Strip residual JRE ELF debug metadata when binutils is available.
+RUN if command -v strip >/dev/null 2>&1; then \
+      find "${JAVA_HOME:-/opt/java/openjdk}" -type f \
+        \( -name '*.so' -o -path '*/bin/*' -o -name jspawnhelper -o -name jexec \) \
+        -exec strip --strip-unneeded -R .gnu_debuglink -R .gnu_debugdata {} +; \
+    fi
+
 # Copy scripts and built artifacts after OS package layer to maximize cache reuse.
 COPY --chown=1000:1000 scripts/init-without-ocr.sh /scripts/init-without-ocr.sh
 COPY --chown=1000:1000 scripts/installFonts.sh /scripts/installFonts.sh

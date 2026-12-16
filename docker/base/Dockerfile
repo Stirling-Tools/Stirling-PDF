@@ -77,7 +77,7 @@ RUN find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || tr
            /opt/venv/lib/python*/site-packages/pip-*.dist-info \
            /opt/venv/lib/python*/site-packages/setuptools \
            /opt/venv/lib/python*/site-packages/setuptools-*.dist-info && \
-    find /opt/venv -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
+    find /opt/venv -name '*.so' -exec strip --strip-unneeded -R .gnu_debuglink -R .gnu_debugdata {} + 2>/dev/null || true
 
 
 # Final runtime image - the actual base image
@@ -179,6 +179,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     find /usr/lib -name '*.so*' -type f \
         -not -path '*/jvm/*' \
         -exec strip --strip-unneeded {} + 2>/dev/null || true; \
+    \
+    # Strip residual JRE binaries/libraries and drop dangling debug links.
+    find "${JAVA_HOME:-/opt/java/openjdk}" -type f \
+        \( -name '*.so' -o -path '*/bin/*' -o -name jspawnhelper -o -name jexec \) \
+        -exec strip --strip-unneeded -R .gnu_debuglink -R .gnu_debugdata {} + 2>/dev/null || true; \
     \
     # Remove GPU backends not needed for headless operation.
     MULTIARCH_LIBDIR=$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null \
