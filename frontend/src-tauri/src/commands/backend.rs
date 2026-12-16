@@ -178,6 +178,27 @@ fn find_stirling_jar(resource_dir: &Path) -> Result<PathBuf, String> {
     Ok(jar_path)
 }
 
+/// Downloaded backend pack staged under `<app_data>/backend/<version>/` with
+/// the bundle layout (`libs/`, `runtime/jre/`), selected by the `current.txt`
+/// pointer the downloader flips only after the pack verifies.
+fn find_external_backend(app_data_dir: &Path) -> Option<(PathBuf, PathBuf)> {
+    let backend_root = app_data_dir.join("backend");
+    let version = std::fs::read_to_string(backend_root.join("current.txt")).ok()?;
+    let version = version.trim();
+    if version.is_empty()
+        || version.contains('/')
+        || version.contains('\\')
+        || version == ".."
+    {
+        return None;
+    }
+    let pack_dir = backend_root.join(version);
+    let java = find_bundled_jre(&pack_dir).ok()?;
+    let jar = find_stirling_jar(&pack_dir).ok()?;
+    add_log(format!("📦 Using downloaded backend pack: {:?}", pack_dir));
+    Some((java, jar))
+}
+
 /// One component of a prerelease suffix. Recognized stages sort by maturity
 /// (snapshot < alpha < beta < milestone < rc) rather than alphabetically, so a
 /// development `SNAPSHOT` cannot outrank a release candidate. Unrecognized words
@@ -643,11 +664,28 @@ pub async fn start_backend(
 
     add_log(format!("🔍 Resource directory: {:?}", resource_dir));
 
-    // Find the bundled JRE
-    let java_executable = find_bundled_jre(&resource_dir).inspect_err(|_| reset_starting_flag())?;
-
-    // Find the Stirling-PDF JAR
-    let jar_path = find_stirling_jar(&resource_dir).inspect_err(|_| reset_starting_flag())?;
+    // Bundled backend first; a lite bundle without jar/JRE falls back to the
+    // downloaded pack staged in app data.
+    let (java_executable, jar_path) =
+        match (find_bundled_jre(&resource_dir), find_stirling_jar(&resource_dir)) {
+            (Ok(java), Ok(jar)) => (java, jar),
+            (jre_result, jar_result) => {
+                let bundled_error = jre_result.err().or_else(|| jar_result.err());
+                let app_data_dir = app.path().app_data_dir().map_err(|e| {
+                    let error_msg =
+                        format!("❌ Failed to get app data directory: {}", e);
+                    add_log(error_msg.clone());
+                    reset_starting_flag();
+                    error_msg
+                })?;
+                find_external_backend(&app_data_dir)
+                    .ok_or_else(|| {
+                        bundled_error
+                            .unwrap_or_else(|| "No backend found".to_string())
+                    })
+                    .inspect_err(|_| reset_starting_flag())?
+            }
+        };
 
     // Normalize the paths to remove Windows UNC prefix
     let normalized_java_path = normalize_path(&java_executable);
@@ -850,6 +888,37 @@ mod tests {
         let selected = find_stirling_jar(&dir).unwrap();
 
         assert_eq!(selected.file_name().unwrap(), "stirling-pdf-3.0.0-rc1.jar");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn find_external_backend_resolves_the_pointed_pack() {
+        let dir =
+            std::env::temp_dir().join(format!("stirling-pack-{}", std::process::id()));
+        let pack = dir.join("backend").join("3.6.1");
+        std::fs::create_dir_all(pack.join("libs")).unwrap();
+        std::fs::create_dir_all(pack.join("runtime").join("jre").join("bin")).unwrap();
+        std::fs::write(pack.join("libs").join("stirling-pdf-3.6.1.jar"), b"").unwrap();
+        std::fs::write(
+            pack.join("runtime")
+                .join("jre")
+                .join("bin")
+                .join(if cfg!(windows) { "java.exe" } else { "java" }),
+            b"",
+        )
+        .unwrap();
+        std::fs::write(dir.join("backend").join("current.txt"), "3.6.1\n").unwrap();
+
+        let (java, jar) = super::find_external_backend(&dir).unwrap();
+        assert!(java.starts_with(&pack));
+        assert_eq!(jar.file_name().unwrap(), "stirling-pdf-3.6.1.jar");
+
+        std::fs::write(dir.join("backend").join("current.txt"), "../escape").unwrap();
+        assert!(super::find_external_backend(&dir).is_none());
+
+        std::fs::remove_file(dir.join("backend").join("current.txt")).unwrap();
+        assert!(super::find_external_backend(&dir).is_none());
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 
