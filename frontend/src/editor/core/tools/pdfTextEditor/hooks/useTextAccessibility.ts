@@ -1,20 +1,35 @@
 import { useCallback, useMemo } from "react";
-import { ACCESSIBILITY_EDITING } from "@editor/constants/featureFlags";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
+import { leaveGroupsCommand } from "@editor/tools/pdfTextEditor/commands/groupMembership";
 import { RetagInnerCommand } from "@editor/tools/pdfTextEditor/commands/RetagInnerCommand";
-import { RetagTextCommand } from "@editor/tools/pdfTextEditor/commands/RetagTextCommand";
+import { RetagBlockCommand } from "@editor/tools/pdfTextEditor/commands/RetagBlockCommand";
+import { SetAltTextCommand } from "@editor/tools/pdfTextEditor/commands/SetAltTextCommand";
+import { SetCaptionCommand } from "@editor/tools/pdfTextEditor/commands/SetCaptionCommand";
+import { SetDecorativeCommand } from "@editor/tools/pdfTextEditor/commands/SetDecorativeCommand";
 import { SetInnerLanguageCommand } from "@editor/tools/pdfTextEditor/commands/SetInnerLanguageCommand";
+import { SetLinkContentsCommand } from "@editor/tools/pdfTextEditor/commands/SetLinkContentsCommand";
 import {
   SetTextLanguageCommand,
   type LanguageTarget,
 } from "@editor/tools/pdfTextEditor/commands/SetTextLanguageCommand";
+import {
+  TagLinkCommand,
+  taggableLinks,
+  undescribedLinks,
+} from "@editor/tools/pdfTextEditor/commands/TagLinkCommand";
 import { TagTextCommand } from "@editor/tools/pdfTextEditor/commands/TagTextCommand";
 import {
   rangeTagTypes,
   TagTextRangeCommand,
 } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
+import type { Furniture } from "@editor/tools/pdfTextEditor/model/artifactKind";
+import type {
+  CaptionHolder,
+  DescribableType,
+} from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type { StructureType } from "@editor/tools/pdfTextEditor/model/structureTypes";
+import { describableTextBlock } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
 import type { TextLanguage } from "@editor/tools/pdfTextEditor/model/languageTag";
 import type {
   EditorStore,
@@ -26,12 +41,17 @@ import type {
   TextRunSnapshot,
 } from "@editor/tools/pdfTextEditor/types";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import { ensureAllPagesRead } from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
+import { captionHolderFor } from "@editor/tools/pdfTextEditor/util/captionPlacement";
+import { matchingRuns } from "@editor/tools/pdfTextEditor/util/pageFurniture";
 import {
+  canBeArtifact,
   innerTags,
   sharedTextTag,
   textTag,
   type InnerTag,
   type TextTag,
+  type TextTagChoice,
 } from "@editor/tools/pdfTextEditor/util/textAccessibility";
 
 /** The tags marking parts of the selected text, and the selection inside it. */
@@ -49,6 +69,27 @@ export interface InnerTagsControl {
   onSetLanguage: (index: number, lang: string | null) => void;
   /** Tags the characters selected inside the run as a Span in `lang`; null when they cannot take one. */
   onLanguageSelection: ((lang: string) => void) | null;
+  /** Sets the description of the links tag `index` holds; empty removes it. */
+  onSetLinkDescription: (index: number, description: string) => void;
+}
+
+/** The selected run's links no element holds that can be tagged, and a way to tag them. */
+export interface UntaggedLinksControl {
+  count: number;
+  onTag: () => void;
+}
+
+/** Tagged links over the selected run with no description, and a way to give each its text as one. */
+export interface UndescribedLinksControl {
+  count: number;
+  onDescribe: () => void;
+}
+
+/** Matching text on other pages that the selected artifact's kind can be given, and a way to give it. */
+export interface OtherPagesControl {
+  /** How many other pages show such text. */
+  pages: number;
+  onApply: () => void;
 }
 
 /** The language the selected text's blocks are read in, and a way to change it. */
@@ -56,6 +97,14 @@ export interface TextLanguageControl {
   /** The language the blocks share; undefined when they differ. */
   language: TextLanguage | undefined;
   onSet: (lang: string | null) => void;
+}
+
+/** The description of the formula or figure the selected text makes up, and a way to change it. */
+export interface TextDescriptionControl {
+  type: DescribableType;
+  description: string | null;
+  /** An empty string removes the description. */
+  onSet: (text: string) => void;
 }
 
 /**
@@ -79,13 +128,11 @@ export function useTextAccessibility(
         : null,
     [store, state, selection],
   );
-  const { run, targets, tag, inner, newTagTypes } = useMemo(() => {
+  const { run, targets, tag, caption, inner, newTagTypes } = useMemo(() => {
     const doc = store.document;
     const ids = new Set(selection.runIds);
     const selected =
-      ACCESSIBILITY_EDITING &&
-      selection.imageIds.length === 0 &&
-      selection.shapeIds.length === 0
+      selection.imageIds.length === 0 && selection.shapeIds.length === 0
         ? state.pages.flatMap((page) => page.runs).filter((r) => ids.has(r.id))
         : [];
     if (!doc || selected.length === 0) {
@@ -93,27 +140,127 @@ export function useTextAccessibility(
         run: null,
         targets: [],
         tag: null,
+        caption: null,
         inner: [],
         newTagTypes: null,
       };
     }
     const targets = selected.map((r) => ({ run: r, tag: textTag(doc, r) }));
     const shared = sharedTextTag(targets.map((target) => target.tag));
+    const caption = captionHolderFor(doc, selected);
     const only = selected.length === 1 ? selected[0] : null;
     if (!only) {
-      return { run: null, targets, tag: shared, inner: [], newTagTypes: null };
+      return {
+        run: null,
+        targets,
+        tag: shared,
+        caption,
+        inner: [],
+        newTagTypes: null,
+      };
     }
     const tags = innerTags(doc, only);
     const range = selection.textRange;
     const picksTag = tags.some((t) => sameRange(t, range));
+    const offersNew = range && !picksTag && shared.kind !== "artifact";
     return {
       run: only,
       targets,
       tag: shared,
+      caption,
       inner: tags,
-      newTagTypes: range && !picksTag ? tagTypesFor(doc, only, range) : null,
+      newTagTypes: offersNew ? tagTypesFor(doc, only, range) : null,
     };
   }, [store, state.pages, selection]);
+
+  const otherPages = useMemo((): OtherPagesControl | null => {
+    const doc = store.document;
+    if (!doc || !run || tag?.kind !== "artifact") return null;
+    const pending = pendingMatches(doc, state.pages, run, tag.furniture);
+    if (pending.length === 0) return null;
+    return {
+      pages: new Set(pending.map((target) => target.run.pageIndex)).size,
+      onApply: () => {
+        // A page not yet scrolled to would otherwise keep its furniture untagged.
+        ensureAllPagesRead(store);
+        const command = setTextTagCommand(
+          doc,
+          pendingMatches(doc, store.getState().pages, run, tag.furniture),
+          { artifact: tag.furniture },
+        );
+        if (command) store.dispatch(command);
+      },
+    };
+  }, [store, state.pages, run, tag]);
+
+  const description = useMemo((): TextDescriptionControl | null => {
+    const doc = store.document;
+    const element = doc ? describedElement(doc, targets) : null;
+    if (!doc || !element) return null;
+    const { pageIndex, mcid } = element;
+    const structure = doc.structure(pageIndex);
+    return {
+      type: element.type,
+      description: structure.alt(mcid),
+      onSet: (text) =>
+        store.dispatch(
+          new SetAltTextCommand({
+            pageIndex,
+            mcid,
+            alt: text === "" ? null : text,
+          }),
+        ),
+    };
+    // state.pages: a description change republishes the pages, not the targets.
+  }, [store, targets, state.pages]);
+
+  const untaggedLinks = useMemo((): UntaggedLinksControl | null => {
+    const doc = store.document;
+    const links = doc && run ? taggableLinks(doc, run.pageIndex, run.id) : [];
+    if (!doc || !run || links.length === 0) return null;
+    return {
+      count: links.length,
+      onTag: () => {
+        const commands = links.map(
+          ({ annotation }) =>
+            new TagLinkCommand({ pageIndex: run.pageIndex, annotation }),
+        );
+        store.dispatch(
+          commands.length === 1 ? commands[0] : new CompositeCommand(commands),
+        );
+        // Selecting the one link's text opens its description.
+        if (links.length === 1) {
+          const { start, end } = links[0].text;
+          store.selection.setTextRange(run.id, { start, end });
+        }
+      },
+    };
+    // state.pages: tagging republishes the pages, not the run.
+  }, [store, run, state.pages]);
+
+  const undescribed = useMemo((): UndescribedLinksControl | null => {
+    const doc = store.document;
+    const links =
+      doc && run ? undescribedLinks(doc, run.pageIndex, run.id) : [];
+    if (!doc || !run || links.length === 0) return null;
+    return {
+      count: links.length,
+      onDescribe: () => {
+        const commands = links.map(
+          ({ annotation, contents }) =>
+            new SetLinkContentsCommand({
+              pageIndex: run.pageIndex,
+              annotations: [annotation],
+              contents,
+            }),
+        );
+        store.dispatch(
+          commands.length === 1 ? commands[0] : new CompositeCommand(commands),
+        );
+      },
+    };
+    // state.pages: describing republishes the pages, not the run.
+  }, [store, run, state.pages]);
 
   const activeInner = useMemo(
     () => inner.findIndex((t) => sameRange(t, selection.textRange)),
@@ -121,15 +268,18 @@ export function useTextAccessibility(
   );
 
   /**
-   * Retags each selected run's block, or gives its untagged text an element of
-   * its own, as one undo step.
+   * Retags each selected run's block, gives its untagged text an element of
+   * its own, or makes it an artifact, as one undo step. Caption makes the
+   * selected text a caption of the Figure or Table beside it. A choice for an
+   * entry of a table of contents takes it out of that.
    */
   const setTag = useCallback(
-    (type: StructureType) => {
-      const command = setTextTagCommand(targets, type);
+    (choice: TextTagChoice) => {
+      const doc = store.document;
+      const command = doc ? tagCommand(doc, targets, choice, caption) : null;
       if (command) store.dispatch(command);
     },
-    [store, targets],
+    [store, targets, caption],
   );
 
   /** Selects inner tag `index`'s text. */
@@ -199,6 +349,21 @@ export function useTextAccessibility(
     [store, run, inner],
   );
 
+  const setLinkDescription = useCallback(
+    (index: number, description: string) => {
+      const link = inner[index]?.link;
+      if (!run || !link) return;
+      store.dispatch(
+        new SetLinkContentsCommand({
+          pageIndex: run.pageIndex,
+          annotations: link.annotations,
+          contents: description === "" ? null : description,
+        }),
+      );
+    },
+    [store, run, inner],
+  );
+
   const spansSelection = newTagTypes?.includes("Span") ?? false;
   const setSelectionLanguage = useCallback(
     (lang: string) => {
@@ -228,6 +393,7 @@ export function useTextAccessibility(
       onTagSelection: tagSelectedText,
       onSetLanguage: setInnerLanguage,
       onLanguageSelection: spansSelection ? setSelectionLanguage : null,
+      onSetLinkDescription: setLinkDescription,
     }),
     [
       inner,
@@ -239,6 +405,7 @@ export function useTextAccessibility(
       setInnerLanguage,
       spansSelection,
       setSelectionLanguage,
+      setLinkDescription,
     ],
   );
 
@@ -261,7 +428,41 @@ export function useTextAccessibility(
     // state.pages: a language change republishes the pages, not the targets.
   }, [store, languageTargets, state.pages]);
 
-  return { tag, setTag, inner: innerControl, language };
+  return {
+    tag,
+    setTag,
+    canCaption: caption !== null,
+    inner: innerControl,
+    language,
+    otherPages,
+    description,
+    untaggedLinks,
+    undescribedLinks: undescribed,
+  };
+}
+
+/**
+ * The figure or formula every selected run's text belongs to, addressed by
+ * one of its MCIDs; null when the runs do not all make up one that can take
+ * a description.
+ */
+function describedElement(
+  doc: EditorDocument,
+  targets: readonly { run: TextRunSnapshot; tag: TextTag }[],
+): { pageIndex: number; mcid: number; type: DescribableType } | null {
+  const [first, ...rest] = targets.map(({ run }) => run);
+  const described = first ? describableTextBlock(doc, first) : null;
+  if (!first || !described) return null;
+  // A file block may continue on the next page; one description covers it.
+  const block = doc.documentBlockId(first.pageIndex, described.key);
+  const sameBlock = rest.every((run) => {
+    if (run.mcid === undefined || run.inForm) return false;
+    const key = doc.structure(run.pageIndex).block(run.mcid)?.key;
+    return !!key && doc.documentBlockId(run.pageIndex, key) === block;
+  });
+  return sameBlock
+    ? { pageIndex: first.pageIndex, mcid: first.mcid!, type: described.type }
+    : null;
 }
 
 /**
@@ -274,7 +475,6 @@ function textLanguageTargets(
   selection: SelectionState,
 ): LanguageTarget[] | null {
   if (
-    !ACCESSIBILITY_EDITING ||
     selection.runIds.length === 0 ||
     selection.imageIds.length > 0 ||
     selection.shapeIds.length > 0
@@ -285,52 +485,157 @@ function textLanguageTargets(
   const runs = state.pages
     .flatMap((page) => page.runs)
     .filter((r) => ids.has(r.id));
-  const targets = runs.flatMap((r) =>
-    r.mcid !== undefined &&
-    !r.inForm &&
-    doc.structure(r.pageIndex).cannotSetLanguage(r.mcid) === null
+  const targets = runs.flatMap((r) => {
+    const structure = doc.structure(r.pageIndex);
+    return r.mcid !== undefined &&
+      !r.inForm &&
+      structure.cannotSetLanguage(r.mcid) === null &&
+      !structure.decorative(r.mcid)
       ? [{ pageIndex: r.pageIndex, mcid: r.mcid }]
-      : [],
-  );
+      : [];
+  });
   return targets.length > 0 && targets.length === ids.size ? targets : null;
 }
 
 /**
- * One undo step setting `type` on every run whose tag can be set; null when
+ * One undo step setting `choice` on every run whose tag can be set; null when
  * none can.
  */
 export function setTextTagCommand(
+  doc: EditorDocument,
   targets: readonly { run: TextRunSnapshot; tag: TextTag }[],
-  type: StructureType,
+  choice: TextTagChoice,
 ): Command | null {
   const commands = targets.flatMap(({ run, tag }) => {
-    const command = runTagCommand(run, tag, type);
+    const command =
+      typeof choice === "string"
+        ? typeCommand(doc, run, tag, choice)
+        : artifactCommand(doc, run, tag, choice.artifact);
     return command ? [command] : [];
   });
   if (commands.length <= 1) return commands[0] ?? null;
   return new CompositeCommand(commands);
 }
 
-function runTagCommand(
+function tagCommand(
+  doc: EditorDocument,
+  targets: readonly { run: TextRunSnapshot; tag: TextTag }[],
+  choice: TextTagChoice,
+  caption: CaptionHolder | null,
+): Command | null {
+  const tag =
+    choice === "Caption"
+      ? captionCommand(doc, targets, caption)
+      : setTextTagCommand(doc, targets, choice);
+  if (!tag) return null;
+  const leave = leaveGroupsCommand(
+    doc,
+    targets.map(({ run }) => run),
+  );
+  return leave ? new CompositeCommand([leave, tag]) : tag;
+}
+
+/**
+ * One undo step making the selected text the caption of `holder`, giving
+ * untagged text an element first; null without a holder.
+ */
+function captionCommand(
+  doc: EditorDocument,
+  targets: readonly { run: TextRunSnapshot }[],
+  holder: CaptionHolder | null,
+): Command | null {
+  const run = targets[0]?.run;
+  if (!run || !holder) return null;
+  const { pageIndex } = run;
+  const caption = new SetCaptionCommand({ pageIndex, runId: run.id, holder });
+  if (run.mcid !== undefined && doc.structure(pageIndex).owns(run.mcid)) {
+    return caption;
+  }
+  return new CompositeCommand([
+    new TagTextCommand({ pageIndex, runId: run.id, as: "P" }),
+    caption,
+  ]);
+}
+
+/**
+ * Text in the file's own element, or made an artifact through it, becomes an
+ * artifact of `furniture` through that element; any other is retagged.
+ */
+function artifactCommand(
+  doc: EditorDocument,
+  run: TextRunSnapshot,
+  tag: TextTag,
+  furniture: Furniture | null,
+): Command | null {
+  const { pageIndex, mcid } = run;
+  if (!canBeArtifact(tag)) return null;
+  if (tag.kind === "artifact" && tag.furniture === furniture) return null;
+  const retag = new TagTextCommand({
+    pageIndex,
+    runId: run.id,
+    as: { artifact: furniture },
+  });
+  const throughElement =
+    mcid !== undefined &&
+    !run.artifact &&
+    (tag.kind === "artifact" ||
+      (tag.kind === "tagged" && !doc.structure(pageIndex).isAdded(mcid)));
+  if (!throughElement) return retag;
+  return new SetDecorativeCommand({
+    pageIndex,
+    mcid,
+    decorative: true,
+    furniture,
+  });
+}
+
+function typeCommand(
+  doc: EditorDocument,
   run: TextRunSnapshot,
   tag: TextTag,
   type: StructureType,
 ): Command | null {
-  if (tag.kind === "tagged" && run.mcid !== undefined) {
-    return new RetagTextCommand({
-      pageIndex: run.pageIndex,
-      mcid: run.mcid,
-      type,
-    });
+  const { pageIndex } = run;
+  // An MCID no element owns marks untagged text, which is retagged like any other.
+  const mcid =
+    run.mcid !== undefined && doc.structure(pageIndex).owns(run.mcid)
+      ? run.mcid
+      : undefined;
+  if (tag.kind === "tagged") {
+    if (tag.cannotRetag !== null || mcid === undefined) return null;
+    return new RetagBlockCommand({ pageIndex, mcid, type });
   }
-  if (tag.kind === "untagged" && tag.taggable) {
-    return new TagTextCommand({
-      pageIndex: run.pageIndex,
-      runId: run.id,
-      as: type,
-    });
+  if (tag.kind === "untagged" || tag.kind === "artifact") {
+    if (!tag.taggable) return null;
+    // An artifact by mark has no MCID; one by the session's decorative mark
+    // keeps its element, which unmarking returns to the tree.
+    if (mcid === undefined) {
+      return new TagTextCommand({ pageIndex, runId: run.id, as: type });
+    }
+    return new CompositeCommand([
+      new SetDecorativeCommand({ pageIndex, mcid, decorative: false }),
+      new RetagBlockCommand({ pageIndex, mcid, type }),
+    ]);
   }
   return null;
+}
+
+/**
+ * The text on pages other than `run`'s that matches it as page furniture
+ * does, and that marking as `furniture` would change.
+ */
+function pendingMatches(
+  doc: EditorDocument,
+  pages: EditorViewState["pages"],
+  run: TextRunSnapshot,
+  furniture: Furniture | null,
+): { run: TextRunSnapshot; tag: TextTag }[] {
+  return matchingRuns(pages, run.pageIndex, run).flatMap(({ run: match }) => {
+    const tag = textTag(doc, match);
+    return artifactCommand(doc, match, tag, furniture)
+      ? [{ run: match, tag }]
+      : [];
+  });
 }
 
 function sameRange(a: TextRange, b: TextRange | null): boolean {

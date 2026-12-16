@@ -37,10 +37,7 @@ import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import Workbench from "@editor/components/layout/Workbench";
 import FileSidebar from "@editor/components/shared/FileSidebar";
 import FileManager from "@editor/components/FileManager";
-import {
-  getStartupNavigationAction,
-  getDefaultWorkbenchForFileCount,
-} from "@editor/utils/homePageNavigation";
+import { getDefaultWorkbenchForFileCount } from "@editor/utils/homePageNavigation";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { READER_PATH } from "@editor/routes/readerRoute";
 import { PolicyAutoRunController } from "@editor/components/policies/PolicyAutoRunController";
@@ -49,6 +46,7 @@ import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavH
 import type { QuickNavToolReasons } from "@editor/contexts/QuickNavHostContext";
 import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
 import { SignMenu } from "@editor/components/shared/signing/SignMenu";
+import { useSignMenuEmpty } from "@editor/components/shared/signing/useSignMenuEmpty";
 import { useOpenSigning } from "@editor/hooks/signing/useOpenSigning";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
 import {
@@ -71,6 +69,7 @@ import { useLibraryRefresh } from "@editor/hooks/useLibraryRefresh";
 import { useAuth } from "@editor/auth/UseSession";
 import { canPickDirectory } from "@editor/services/directoryPicker";
 import { useLibraryUpload } from "@editor/components/filesPage/useLibraryUpload";
+import { useStartupNavigation } from "@editor/hooks/useStartupNavigation";
 import { useProcessingFolderCreation } from "@editor/hooks/useProcessingFolderCreation";
 import { consumeProcessingFolderCreationRequest } from "@editor/utils/pendingProcessingFolderCreation";
 import type { FileSidebarProps } from "@editor/components/shared/FileSidebar";
@@ -160,6 +159,7 @@ export default function HomePage() {
   const navigationState = useNavigationState();
   const { requestNavigation } = useNavigationGuard();
   const quickNavHost = useQuickNavHost();
+  const signMenuEmpty = useSignMenuEmpty(quickNavHost?.hiddenTools);
   const openSigning = useOpenSigning();
   const [mobileSignOpen, setMobileSignOpen] = useState(false);
 
@@ -332,43 +332,18 @@ export default function HomePage() {
   }, [readerMode, location.pathname, navigate]);
 
   const { setActiveFileIndex } = useViewer();
-  const prevFileCountRef = useRef(activeFiles.length);
-
-  // Startup/open transition behavior:
-  // - opening exactly 1 file from empty -> viewer (unless already in fileEditor)
-  // - opening 2+ files from empty -> fileEditor
-  useEffect(() => {
-    const prevCount = prevFileCountRef.current;
-    const currentCount = activeFiles.length;
-
-    const action = getStartupNavigationAction(
-      prevCount,
-      currentCount,
-      selectedToolKey,
-      navigationState.workbench,
-    );
-
-    // A session restore fills an empty workbench too, but it already knows which view the user
-    // left - so it wins over this heuristic rather than being overwritten by it.
-    if (action && !isApplyingRestoredView()) {
+  useStartupNavigation(
+    activeFiles.length,
+    selectedToolKey,
+    navigationState.workbench,
+    (action) => {
       actions.setWorkbench(action.workbench);
       if (typeof action.activeFileIndex === "number") {
         setActiveFileIndex(action.activeFileIndex);
       }
-      if (isMobile) {
-        setActiveMobileView("workbench");
-      }
-    }
-
-    prevFileCountRef.current = currentCount;
-  }, [
-    activeFiles.length,
-    actions,
-    setActiveFileIndex,
-    selectedToolKey,
-    navigationState.workbench,
-    isMobile,
-  ]);
+      if (isMobile) setActiveMobileView("workbench");
+    },
+  );
 
   const isWorkspaceHub =
     navigationState.workbench === "myFiles" ||
@@ -595,42 +570,45 @@ export default function HomePage() {
 
   const mobileNavigation = (
     <div className="mobile-bottom-bar">
-      <SignMenu
-        opened={mobileSignOpen}
-        onClose={() => setMobileSignOpen(false)}
-        reasons={quickNavHost?.toolReasons ?? {}}
-        items={quickNavHost?.signingItems ?? []}
-        onOpenSigning={openSigning}
-        onSelect={(tool) => {
-          handleToolSelect(tool);
-          setActiveMobileView("tools");
-        }}
-      >
-        <Button
-          variant="tertiary"
-          className="mobile-bottom-button"
-          aria-label={
-            quickNavHost?.signingBadge
-              ? t(
-                  "signMenu.triggerUnreadCount",
-                  "Sign · {{count}} unread sessions",
-                  { count: quickNavHost.signingBadge },
-                )
-              : t("signMenu.title", "Sign")
-          }
-          onClick={() => setMobileSignOpen((open) => !open)}
+      {!signMenuEmpty && (
+        <SignMenu
+          opened={mobileSignOpen}
+          onClose={() => setMobileSignOpen(false)}
+          reasons={quickNavHost?.toolReasons ?? {}}
+          hidden={quickNavHost?.hiddenTools}
+          items={quickNavHost?.signingItems ?? []}
+          onOpenSigning={openSigning}
+          onSelect={(tool) => {
+            handleToolSelect(tool);
+            setActiveMobileView("tools");
+          }}
         >
-          <Icon name="pen-tool" size="1.5rem" />
-          {quickNavHost && quickNavHost.signingBadge > 0 && (
-            <span className="sign-menu__trigger-badge" aria-hidden>
-              {quickNavHost.signingBadge}
+          <Button
+            variant="tertiary"
+            className="mobile-bottom-button"
+            aria-label={
+              quickNavHost?.signingBadge
+                ? t(
+                    "signMenu.triggerUnreadCount",
+                    "Sign · {{count}} unread sessions",
+                    { count: quickNavHost.signingBadge },
+                  )
+                : t("signMenu.title", "Sign")
+            }
+            onClick={() => setMobileSignOpen((open) => !open)}
+          >
+            <Icon name="pen-tool" size="1.5rem" />
+            {quickNavHost && quickNavHost.signingBadge > 0 && (
+              <span className="sign-menu__trigger-badge" aria-hidden>
+                {quickNavHost.signingBadge}
+              </span>
+            )}
+            <span className="mobile-bottom-button-label">
+              {t("signMenu.title", "Sign")}
             </span>
-          )}
-          <span className="mobile-bottom-button-label">
-            {t("signMenu.title", "Sign")}
-          </span>
-        </Button>
-      </SignMenu>
+          </Button>
+        </SignMenu>
+      )}
       <Button
         variant="tertiary"
         className="mobile-bottom-button"
@@ -661,7 +639,7 @@ export default function HomePage() {
             }
           }}
         >
-          <Icon name="automate" size="1.5rem" />
+          <Icon name="git-branch" size="1.5rem" />
           <span className="mobile-bottom-button-label">
             {t("quickAccess.automate", "Automate")}
           </span>
@@ -894,7 +872,7 @@ const MyFilesSidebarOverrides = forwardRef<HTMLDivElement, FileSidebarProps>(
           ref={ref}
           {...props}
           onUploadFiles={handleUpload}
-          onPickGoogleDriveFiles={handleUpload}
+          onPickCloudFiles={handleUpload}
           extraActions={[
             {
               icon: <Icon name="folder-plus" />,

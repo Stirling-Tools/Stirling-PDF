@@ -1,13 +1,14 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { fromLatin1, toLatin1 } from "@editor/tools/pdfTextEditor/pdfdoc/bytes";
 import { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
   appendRevision,
   plainObject,
+  replaceObjects,
   streamObject,
 } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import {
+  buildClassicPdf,
   buildXrefStreamPdf,
   singleContentPdf,
   streamBody,
@@ -146,5 +147,119 @@ describe("appendRevision", () => {
     const original = singleContentPdf();
     const pdf = await RawPdf.parse(original);
     expect(appendRevision(pdf as RawPdf, [])).toBe(original);
+  });
+});
+
+describe("appendRevision's /Info", () => {
+  const objects = [
+    { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+    { num: 2, body: "<< /Type /Pages /Kids [] /Count 0 >>" },
+    { num: 5, body: "<< /Title (T) >>" },
+  ];
+  const pages = {
+    num: 2,
+    body: plainObject("<< /Type /Pages /Kids [] /Count 0 /V 2 >>"),
+  };
+
+  /** The newest trailer, or cross-reference stream dictionary onwards. */
+  function newestTrailer(bytes: Uint8Array): string {
+    const src = toLatin1(bytes);
+    return src.slice(
+      Math.max(src.lastIndexOf("trailer"), src.lastIndexOf("/Type /XRef")),
+    );
+  }
+
+  it("carries the file's /Info into a classic trailer", async () => {
+    const pdf = (await RawPdf.parse(
+      buildClassicPdf(objects, 1, " /Info 5 0 R"),
+    ))!;
+    const out = appendRevision(pdf, [pages])!;
+    expect(newestTrailer(out)).toContain("/Info 5 0 R");
+  });
+
+  it("carries the file's /Info into a cross-reference stream", async () => {
+    const base = (await RawPdf.parse(buildXrefStreamPdf(objects, 1)))!;
+    const named = (await RawPdf.parse(appendRevision(base, [pages], 5)!))!;
+    const out = appendRevision(named, [pages])!;
+    expect(newestTrailer(out)).toContain("/Info 5 0 R");
+  });
+
+  it("names the catalog at its own generation", async () => {
+    const src = toLatin1(buildClassicPdf(objects, 1))
+      .replace("\n1 0 obj", "\n1 1 obj")
+      .replace("/Root 1 0 R", "/Root 1 1 R");
+    const pdf = (await RawPdf.parse(fromLatin1(src)))!;
+    expect(newestTrailer(appendRevision(pdf, [pages])!)).toContain(
+      "/Root 1 1 R",
+    );
+  });
+
+  it("names no /Info for a file without one", async () => {
+    const pdf = (await RawPdf.parse(buildClassicPdf(objects, 1)))!;
+    expect(newestTrailer(appendRevision(pdf, [pages])!)).not.toContain("/Info");
+  });
+});
+
+describe("replaceObjects", () => {
+  it("rewrites objects in place and shifts the offsets after them", async () => {
+    const pdf = (await RawPdf.parse(singleContentPdf()))!;
+    const longer = "BT /F1 12 Tf (a much longer line of text) Tj ET";
+    const out = replaceObjects(pdf, [
+      { num: 4, body: streamObject("<< >>", fromLatin1(longer)) },
+    ])!;
+
+    const reparsed = (await RawPdf.parse(out))!;
+    expect(toLatin1((await reparsed.pageContent(3))!)).toContain(longer);
+    expect(reparsed.objectBody(5)).toContain("/Helvetica");
+    expect(toLatin1(out)).not.toContain("/Prev");
+    expect(out.length).toBeGreaterThan(pdf.bytes.length);
+  });
+
+  it("replaces only the object whose dictionary holds a (stream) string", async () => {
+    const pdf = (await RawPdf.parse(
+      buildClassicPdf(
+        [
+          { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+          { num: 2, body: "<< /Type /Pages /Kids [] /Count 0 >>" },
+          { num: 3, body: "<< /Title (stream) >>" },
+          { num: 4, body: streamBody("", "data") },
+          { num: 5, body: "<< /Kept true >>" },
+        ],
+        1,
+      ),
+    ))!;
+
+    const reparsed = (await RawPdf.parse(
+      replaceObjects(pdf, [{ num: 3, body: plainObject("<< /Title (x) >>") }])!,
+    ))!;
+
+    expect(reparsed.objectBody(3)).toContain("(x)");
+    expect(toLatin1((await reparsed.streamData(4))!)).toBe("data");
+    expect(reparsed.objectBody(5)).toContain("/Kept true");
+  });
+
+  it("declines a file with more than one cross-reference section", async () => {
+    const pdf = (await RawPdf.parse(singleContentPdf()))!;
+    const updated = (await RawPdf.parse(
+      appendRevision(pdf, [{ num: 6, body: plainObject("<< >>") }])!,
+    ))!;
+    expect(
+      replaceObjects(updated, [{ num: 1, body: plainObject("<< >>") }]),
+    ).toBeNull();
+  });
+
+  it("declines a cross-reference stream", async () => {
+    const pdf = (await RawPdf.parse(
+      buildXrefStreamPdf(
+        [
+          { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+          { num: 2, body: "<< /Type /Pages /Kids [] /Count 0 >>" },
+        ],
+        1,
+      ),
+    ))!;
+    expect(
+      replaceObjects(pdf, [{ num: 2, body: plainObject("<< >>") }]),
+    ).toBeNull();
   });
 });

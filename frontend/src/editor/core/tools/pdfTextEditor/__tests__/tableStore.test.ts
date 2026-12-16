@@ -31,7 +31,13 @@ async function makeStore() {
     page: () => page,
     loadedPages: () => [page],
     documentLanguage: () => null,
+    conformanceClaim: () => null,
+    markedTagged: () => false,
+    documentTitle: () => null,
+    documentTitleComplete: () => false,
+    tabOrderFollowsStructure: () => false,
     languagesInUse: () => [],
+    onArtifactKinds: () => () => {},
     module: {},
     dispose: () => {},
   } as unknown as EditorDocument;

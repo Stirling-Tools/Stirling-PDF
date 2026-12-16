@@ -103,9 +103,7 @@ async function openFormFill(page: Page): Promise<void> {
   await page.waitForLoadState("domcontentloaded");
   await uploadFiles(page, SAMPLE_PDF);
   // The panel only renders its actions once the field fetch resolves.
-  await expect(
-    page.getByRole("button", { name: /Import form data/i }),
-  ).toBeVisible({
+  await expect(page.getByRole("button", { name: "More actions" })).toBeVisible({
     timeout: 20_000,
   });
 }
@@ -132,7 +130,7 @@ test.describe("Form Fill - XFDF / FDF exchange", () => {
 
     // Values reached the form store: the panel's progress counter moves and
     // the text input shows the imported value.
-    await expect(page.getByText("3 / 3 filled")).toBeVisible();
+    await expect(page.getByText("3 of 3 filled")).toBeVisible();
     await expect(
       page.locator('input[value="Ada Lovelace"]').first(),
     ).toBeVisible();
@@ -151,7 +149,8 @@ test.describe("Form Fill - XFDF / FDF exchange", () => {
     });
 
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Export as XFDF/i }).click();
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "XFDF" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.xfdf$/);
   });
@@ -208,7 +207,7 @@ test.describe("Form Fill - XFDF / FDF exchange", () => {
       "Imported 0 fields from XFDF. 1 field is not in this PDF: Surname",
       { timeout: 10_000 },
     );
-    await expect(summary.locator(".mantine-Alert-icon")).toBeVisible();
+    await expect(summary.locator(".sui-banner__icon")).toBeVisible();
   });
 
   test("the import summary clears once the form is saved", async ({ page }) => {
@@ -241,7 +240,10 @@ test.describe("Form Fill - XFDF / FDF exchange", () => {
     page,
   }) => {
     await openFormFill(page);
-    const fullName = page.getByRole("textbox", { name: "Enter Full name" });
+    // The viewer's form layer has its own "Full name" input; target the panel's.
+    const fullName = page
+      .getByRole("textbox", { name: "Full name" })
+      .and(page.locator(".mantine-TextInput-input"));
     await fullName.fill("Typed by me");
 
     const importXfdf = () =>
@@ -280,8 +282,8 @@ test.describe("Form Fill - XFDF / FDF exchange", () => {
     const summary = page.getByTestId("form-import-summary");
     await expect(summary).toBeVisible({ timeout: 10_000 });
 
-    await summary.getByRole("button", { name: "Close" }).click();
+    await summary.getByRole("button", { name: "Dismiss" }).click();
     await expect(summary).toHaveCount(0);
-    await expect(page.getByText("3 / 3 filled")).toBeVisible();
+    await expect(page.getByText("3 of 3 filled")).toBeVisible();
   });
 });

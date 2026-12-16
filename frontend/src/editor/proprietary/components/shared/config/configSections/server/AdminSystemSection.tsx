@@ -13,6 +13,7 @@ import { SettingsStickyFooter } from "@editor/components/shared/config/SettingsS
 import apiClient from "@editor/services/apiClient";
 import { useLoginRequired } from "@editor/hooks/useLoginRequired";
 import { useUnsavedChanges } from "@editor/contexts/UnsavedChangesContext";
+import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { qk } from "@editor/query/keys";
 import { toUnderscoreLanguages } from "@editor/i18n";
 import type {
@@ -30,6 +31,7 @@ import { FolderAccessCard } from "@editor/components/shared/config/configSection
 import { CustomPathsCard } from "@editor/components/shared/config/configSections/server/CustomPathsCard";
 import { CustomMetadataCard } from "@editor/components/shared/config/configSections/server/CustomMetadataCard";
 import { ServerCertificateCard } from "@editor/components/shared/config/configSections/server/ServerCertificateCard";
+import { SignatureLogoCard } from "@editor/components/shared/config/configSections/server/SignatureLogoCard";
 import AdminFormDetectionSection from "@editor/components/shared/config/configSections/AdminFormDetectionSection";
 import "@editor/components/shared/config/configSections/server/AdminSystemSection.css";
 
@@ -65,6 +67,7 @@ export default function AdminSystemSection() {
     restartServer,
   } = useRestartServer();
   const { markClean } = useUnsavedChanges();
+  const { refetch: refetchAppConfig } = useAppConfig();
   // The folder-access entry box: page state so Discard clears it with the draft.
   const [newRoot, setNewRoot] = useState("");
 
@@ -126,11 +129,6 @@ export default function AdminSystemSection() {
             watchedFoldersDir: pipelinePaths.watchedFoldersDir || "",
             watchedFoldersDirs: normalizedWatchedFoldersDirs,
             finishedFoldersDir: pipelinePaths.finishedFoldersDir || "",
-          },
-          operations: {
-            ...(system.customPaths?.operations || {}),
-            weasyprint: system.customPaths?.operations?.weasyprint || "",
-            unoconvert: system.customPaths?.operations?.unoconvert || "",
           },
         },
         customMetadata: premium.proFeatures?.customMetadata || {
@@ -211,10 +209,6 @@ export default function AdminSystemSection() {
           settings.customPaths?.pipeline?.watchedFoldersDirs;
         deltaSettings["system.customPaths.pipeline.finishedFoldersDir"] =
           settings.customPaths?.pipeline?.finishedFoldersDir;
-        deltaSettings["system.customPaths.operations.weasyprint"] =
-          settings.customPaths?.operations?.weasyprint;
-        deltaSettings["system.customPaths.operations.unoconvert"] =
-          settings.customPaths?.operations?.unoconvert;
       }
 
       return {
@@ -379,7 +373,25 @@ export default function AdminSystemSection() {
 
     markSaved();
     markClean();
-    showRestartModal();
+
+    // The User Preferences card applies on save, so this browser picks up the
+    // new policy now and the restart prompt shows only while other saved
+    // changes still wait for one.
+    const [stillPending] = await Promise.all([
+      apiClient
+        .get<{ hasPendingChanges?: boolean }>("/api/v1/admin/settings/delta")
+        .then((response) => response.data?.hasPendingChanges !== false)
+        .catch(() => true),
+      refetchAppConfig().catch(() => undefined),
+    ]);
+    if (stillPending) {
+      showRestartModal();
+      return;
+    }
+    alert({
+      alertType: "success",
+      title: t("admin.settings.saved", "Settings saved successfully"),
+    });
   };
 
   const handleDiscard = useCallback(() => {
@@ -426,13 +438,10 @@ export default function AdminSystemSection() {
 
         <SettingsCard
           id="adminUserDefaults"
-          title={t(
-            "admin.settings.endpoints.userDefaults",
-            "User Preference Defaults",
-          )}
+          title={t("admin.settings.endpoints.userDefaults", "User Preferences")}
           description={t(
             "admin.settings.endpoints.userDefaultsDescription",
-            "Set default values for user preferences. Users can override these in their personal settings.",
+            "Set the tool picker mode and launch view users start with, and whether unavailable tools are hidden for everyone.",
           )}
         >
           <UserDefaultsCard
@@ -547,6 +556,7 @@ export default function AdminSystemSection() {
           )}
         >
           <ServerCertificateCard {...generalCard} />
+          <SignatureLogoCard loginEnabled={loginEnabled} />
         </SettingsCard>
 
         <SettingsCard

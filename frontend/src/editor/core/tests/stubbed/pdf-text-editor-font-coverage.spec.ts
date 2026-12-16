@@ -1,6 +1,12 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
+import {
+  openInTextEditor,
+  waitForDocumentSettings,
+} from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
+
+test.use({ autoGoto: false });
 
 // End-to-end coverage for the fonts panel's client-side glyph-coverage probe.
 
@@ -14,9 +20,7 @@ async function open(page: Page, file: string): Promise<void> {
   await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
     timeout: 20_000,
   });
-  await page
-    .locator('[data-testid="pdf-editor-file-input"]')
-    .setInputFiles(file);
+  await openInTextEditor(page, file);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 30_000,
   });
@@ -35,7 +39,7 @@ test("fonts panel reports concrete a-zA-Z0-9 coverage gaps client-side", async (
   // must not corrupt PDFium.
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible();
 
-  await page.getByTestId("pdf-editor-tab-document").click();
+  await waitForDocumentSettings(page);
   const panel = page.getByTestId("pdf-editor-fonts-panel");
   await expect(panel).toBeVisible();
 

@@ -373,6 +373,7 @@ class FileStorageService {
       size: stirlingFile.size,
       lastModified: stirlingFile.lastModified,
       createdAt: stub.createdAt,
+      lastOpenedAt: stub.lastOpenedAt,
       // Store the File (a Blob) itself: IndexedDB persists it by reference and
       // streams to disk, so multi-GB files never materialize in JS memory.
       // Engines that reject blob values fall back to a copy — see addFileRecord.
@@ -403,6 +404,7 @@ class FileStorageService {
       remoteSharedViaLink: stub.remoteSharedViaLink,
       remoteHasShareLinks: stub.remoteHasShareLinks,
       remoteShareToken: stub.remoteShareToken,
+      cloudOrigin: stub.cloudOrigin,
 
       // History data from stub
       versionNumber: stub.versionNumber ?? 1,
@@ -821,6 +823,7 @@ class FileStorageService {
           isDirty: record.isDirty,
           isLeaf: record.isLeaf,
           remoteStorageId: record.remoteStorageId,
+          cloudOrigin: record.cloudOrigin,
           remoteStorageUpdatedAt: record.remoteStorageUpdatedAt,
           remoteOwnerUsername: record.remoteOwnerUsername,
           remoteOwnedByCurrentUser: record.remoteOwnedByCurrentUser,
@@ -837,6 +840,7 @@ class FileStorageService {
           sourceFileIds: record.sourceFileIds,
           folderId: record.folderId ?? null,
           createdAt: record.createdAt || Date.now(),
+          lastOpenedAt: record.lastOpenedAt,
           classificationLabels: record.classificationLabels,
           classificationConfidence: record.classificationConfidence,
           classificationLocked: record.classificationLocked,
@@ -905,6 +909,7 @@ class FileStorageService {
               isDirty: record.isDirty,
               isLeaf: record.isLeaf,
               remoteStorageId: record.remoteStorageId,
+              cloudOrigin: record.cloudOrigin,
               remoteStorageUpdatedAt: record.remoteStorageUpdatedAt,
               remoteOwnerUsername: record.remoteOwnerUsername,
               remoteOwnedByCurrentUser: record.remoteOwnedByCurrentUser,
@@ -921,6 +926,7 @@ class FileStorageService {
               sourceFileIds: record.sourceFileIds,
               folderId: record.folderId ?? null,
               createdAt: record.createdAt || Date.now(),
+              lastOpenedAt: record.lastOpenedAt,
               classificationLabels: record.classificationLabels,
               classificationConfidence: record.classificationConfidence,
               classificationLocked: record.classificationLocked,
@@ -1021,6 +1027,7 @@ class FileStorageService {
               isDirty: record.isDirty,
               isLeaf: record.isLeaf,
               remoteStorageId: record.remoteStorageId,
+              cloudOrigin: record.cloudOrigin,
               remoteStorageUpdatedAt: record.remoteStorageUpdatedAt,
               remoteOwnerUsername: record.remoteOwnerUsername,
               remoteOwnedByCurrentUser: record.remoteOwnedByCurrentUser,
@@ -1037,6 +1044,7 @@ class FileStorageService {
               sourceFileIds: record.sourceFileIds,
               folderId: record.folderId ?? null,
               createdAt: record.createdAt || Date.now(),
+              lastOpenedAt: record.lastOpenedAt,
               classificationLabels: record.classificationLabels,
               classificationConfidence: record.classificationConfidence,
               classificationLocked: record.classificationLocked,
@@ -1148,16 +1156,37 @@ class FileStorageService {
    * Deleting a file removes one record; its older versions keep their full bytes
    * and are invisible (listings filter on isLeaf), so they accumulate forever.
    * Only for user-facing "delete this file" - deleting ONE version from the
-   * history journey must leave the rest of the chain alone.
+   * history journey must leave the rest of the chain alone. Versions in
+   * {@code keeping}, such as open ones, stay along with their own history.
    */
-  async orphanedAncestorIds(deleting: FileId[]): Promise<FileId[]> {
+  async orphanedAncestorIds(
+    deleting: FileId[],
+    keeping: ReadonlySet<string> = new Set(),
+  ): Promise<FileId[]> {
     if (deleting.length === 0) return [];
     const stubs = await this.getAllStirlingFileStubs();
     const byId = new Map(stubs.map((s) => [s.id as string, s]));
     const doomed = new Set(deleting.map(String));
 
+    const candidates: string[] = [];
+    for (const id of deleting) {
+      let cursor = byId.get(String(id))?.parentFileId as string | undefined;
+      while (
+        cursor &&
+        byId.has(cursor) &&
+        !doomed.has(cursor) &&
+        !keeping.has(cursor)
+      ) {
+        doomed.add(cursor);
+        candidates.push(cursor);
+        cursor = byId.get(cursor)?.parentFileId;
+      }
+    }
+
     // Anything a surviving record descends from has to stay: split siblings
     // share a lineage, so one leaf's delete must not strip another's history.
+    // The candidates themselves don't count as survivors, or each superseded
+    // version would hold on to the one before it.
     const keep = new Set<string>();
     for (const stub of stubs) {
       if (doomed.has(stub.id)) continue;
@@ -1168,18 +1197,7 @@ class FileStorageService {
       }
     }
 
-    const orphans: FileId[] = [];
-    for (const id of deleting) {
-      let cursor = byId.get(String(id))?.parentFileId as string | undefined;
-      while (cursor) {
-        if (!keep.has(cursor) && !doomed.has(cursor) && byId.has(cursor)) {
-          doomed.add(cursor);
-          orphans.push(cursor as FileId);
-        }
-        cursor = byId.get(cursor)?.parentFileId;
-      }
-    }
-    return orphans;
+    return candidates.filter((id) => !keep.has(id)) as FileId[];
   }
 
   /**

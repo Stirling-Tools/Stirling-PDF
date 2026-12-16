@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -11,6 +12,9 @@ vi.mock("react-i18next", () => ({
         String(vars?.[name] ?? ""),
       ),
   }),
+  // The copy as plain text, so tests read it the way the buyer does.
+  Trans: ({ defaults }: { defaults: string }) =>
+    defaults.split(/<\/?\w+>/).join(""),
 }));
 
 const render = (ui: ReactElement) =>

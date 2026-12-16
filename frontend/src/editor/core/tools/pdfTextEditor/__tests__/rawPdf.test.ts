@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   fromLatin1,
   toLatin1,
@@ -11,6 +11,10 @@ import {
   setDictEntry,
   spliceValue,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
+import {
+  appendRevision,
+  plainObject,
+} from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import {
   buildClassicPdf,
   buildXrefStreamPdf,
@@ -71,6 +75,98 @@ describe("RawPdf.parse", () => {
     );
     expect(pdf?.objectBody(12)).toContain("/Decoy true");
     expect(pdf?.pageNumbers()).toEqual([912]);
+  });
+});
+
+describe("RawPdf.infoNum", () => {
+  const objects = [
+    { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+    { num: 2, body: "<< /Type /Pages /Kids [] /Count 0 >>" },
+    { num: 5, body: "<< /Title (T) >>" },
+  ];
+
+  it("is null when no trailer names an Info dictionary", async () => {
+    const pdf = await RawPdf.parse(buildClassicPdf(objects, 1));
+    expect(pdf?.infoNum).toBeNull();
+  });
+
+  it("is read from an older trailer when the newest names none", async () => {
+    const base = (await RawPdf.parse(
+      buildClassicPdf(objects, 1, " /Info 5 0 R"),
+    ))!;
+    const src = toLatin1(
+      appendRevision(base, [
+        { num: 2, body: plainObject("<< /Type /Pages /Kids [] /Count 0 >>") },
+      ])!,
+    );
+    const newest = src.lastIndexOf("trailer");
+    const updated = fromLatin1(
+      src.slice(0, newest) + src.slice(newest).replace(" /Info 5 0 R", ""),
+    );
+    expect((await RawPdf.parse(updated))?.infoNum).toBe(5);
+  });
+
+  it("is null when the newest trailer sets it to null", async () => {
+    const base = (await RawPdf.parse(
+      buildClassicPdf(objects, 1, " /Info 5 0 R"),
+    ))!;
+    const src = toLatin1(
+      appendRevision(base, [
+        { num: 2, body: plainObject("<< /Type /Pages /Kids [] /Count 0 >>") },
+      ])!,
+    );
+    const newest = src.lastIndexOf("trailer");
+    const updated = fromLatin1(
+      src.slice(0, newest) +
+        src.slice(newest).replace("/Info 5 0 R", "/Info null"),
+    );
+    expect((await RawPdf.parse(updated))?.infoNum).toBeNull();
+  });
+
+  it("is read from a cross-reference stream that updated a classic file", async () => {
+    const classic = toLatin1(buildClassicPdf(objects, 1, " /Info 5 0 R"));
+    const prevAt = parseInt(
+      classic.slice(classic.lastIndexOf("startxref") + 9).trim(),
+      10,
+    );
+    let src = `${classic}\n`;
+    const infoAt = src.length;
+    src += "9 0 obj\n<< /Title (New) >>\nendobj\n";
+    const xrefAt = src.length;
+    const row = (offset: number) =>
+      String.fromCharCode(
+        1,
+        (offset >>> 24) & 0xff,
+        (offset >>> 16) & 0xff,
+        (offset >>> 8) & 0xff,
+        offset & 0xff,
+        0,
+        0,
+      );
+    const rows = row(infoAt) + row(xrefAt);
+    src +=
+      `10 0 obj\n<< /Type /XRef /W [1 4 2] /Index [9 2] /Size 11 /Root 1 0 R ` +
+      `/Prev ${prevAt} /Info 9 0 R /Length ${rows.length} >>\n` +
+      `stream\n${rows}\nendstream\nendobj\nstartxref\n${xrefAt}\n%%EOF`;
+    expect((await RawPdf.parse(fromLatin1(src)))?.infoNum).toBe(9);
+  });
+
+  it("is read from the trailer text when startxref leads to no section", async () => {
+    const src = toLatin1(buildClassicPdf(objects, 1, " /Info 5 0 R"));
+    const broken = fromLatin1(
+      `${src.slice(0, src.lastIndexOf("startxref"))}startxref\n3\n%%EOF`,
+    );
+    expect((await RawPdf.parse(broken))?.infoNum).toBe(5);
+  });
+
+  it("is named by the trailer of a revision given one", async () => {
+    const base = (await RawPdf.parse(buildXrefStreamPdf(objects, 1)))!;
+    const updated = appendRevision(
+      base,
+      [{ num: 5, body: plainObject("<< /Title (U) >>") }],
+      5,
+    )!;
+    expect((await RawPdf.parse(updated))?.infoNum).toBe(5);
   });
 });
 
@@ -219,6 +315,22 @@ describe("RawPdf streams and pages", () => {
     expect(pdf?.pageNumbers()).toEqual([4]);
   });
 
+  it("follows a /Kids array written as a reference", async () => {
+    const pdf = await RawPdf.parse(
+      buildClassicPdf(
+        [
+          { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+          { num: 2, body: "<< /Type /Pages /Kids 3 0 R /Count 2 >>" },
+          { num: 3, body: "[4 0 R 5 0 R]" },
+          { num: 4, body: "<< /Type /Page /Parent 2 0 R >>" },
+          { num: 5, body: "<< /Type /Page /Parent 2 0 R >>" },
+        ],
+        1,
+      ),
+    );
+    expect(pdf?.pageNumbers()).toEqual([4, 5]);
+  });
+
   it("inherits /Resources from an ancestor page-tree node", async () => {
     const pdf = await RawPdf.parse(
       buildClassicPdf(
@@ -348,6 +460,31 @@ describe("RawPdf.numberTreeEntry", () => {
     );
   });
 
+  it("reads a node's /Nums once, however many keys are looked up", async () => {
+    const nums = Array.from({ length: 500 }, (_, i) => `${i} ${i + 1000} 0 R`);
+    const pdf = await treePdf(
+      { num: 5, body: "<< /ParentTree 6 0 R >>" },
+      { num: 6, body: `<< /Nums [${nums.join(" ")}] >>` },
+    );
+    const valueSpan = vi.spyOn(pdf, "valueSpan");
+    for (let key = 0; key < 500; key++) {
+      expect(pdf.numberTreeEntry(5, "ParentTree", key)?.span.text).toBe(
+        `${key + 1000} 0 R`,
+      );
+    }
+    expect(valueSpan.mock.calls.filter(([, k]) => k === "Nums")).toHaveLength(
+      1,
+    );
+  });
+
+  it("takes the first value of a key written twice", async () => {
+    const pdf = await treePdf({
+      num: 5,
+      body: "<< /ParentTree << /Nums [2 [8 0 R] 2 [9 0 R]] >> >>",
+    });
+    expect(pdf.numberTreeEntry(5, "ParentTree", 2)?.span.text).toBe("[8 0 R]");
+  });
+
   it("returns null when the holder has no such tree", async () => {
     const pdf = await treePdf({ num: 5, body: "<< /Type /StructTreeRoot >>" });
     expect(pdf.numberTreeEntry(5, "ParentTree", 0)).toBeNull();
@@ -382,6 +519,18 @@ describe("setDictEntry", () => {
     const out = setDictEntry("<< /A << /Alt (inner) >> >>", "Alt", "(outer)");
     expect(out).toContain("/A << /Alt (inner) >>");
     expect(out).toContain("/Alt (outer) >>");
+  });
+
+  it("adds after a hex string that closes the dictionary", () => {
+    expect(setDictEntry("<</T<FEFF0041>>>", "TU", "(x)")).toBe(
+      "<</T<FEFF0041> /TU (x) >>",
+    );
+  });
+
+  it("replaces a nested dictionary that ends in a hex string whole", () => {
+    expect(setDictEntry("<< /A <</B<41>>> /S /P >>", "A", "1")).toBe(
+      "<< /A 1 /S /P >>",
+    );
   });
 
   it("keeps the result lexable when the value abuts its key", () => {

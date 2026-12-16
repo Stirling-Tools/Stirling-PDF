@@ -1,6 +1,6 @@
 import { PdfiumFont, PdfiumPage, rgb } from "@editor/services/pdfiumDocBuilder";
-import { wrapText } from "@editor/hooks/tools/validateSignature/utils/pdfText";
-import { colorPalette } from "@editor/hooks/tools/validateSignature/utils/pdfPalette";
+import { wrapText } from "@editor/services/reportPdf/reportText";
+import { colorPalette } from "@editor/services/reportPdf/reportPalette";
 
 interface DrawCenteredMessageOptions {
   page: PdfiumPage;
@@ -29,7 +29,7 @@ export const drawCenteredMessage = ({
   const badgePaddingX = 14;
   const badgePaddingY = 6;
   const badgeWidth =
-    font.widthOfTextAtSize(text, badgeFontSize) + badgePaddingX * 2;
+    fontBold.widthOfTextAtSize(text, badgeFontSize) + badgePaddingX * 2;
   const badgeHeight = badgeFontSize + badgePaddingY * 2;
   const badgeX = marginX + (contentWidth - badgeWidth) / 2;
 

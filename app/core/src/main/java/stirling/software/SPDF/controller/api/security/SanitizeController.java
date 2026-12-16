@@ -103,8 +103,7 @@ public class SanitizeController {
 
             return WebResponseUtils.pdfDocToWebResponse(
                     document,
-                    GeneralUtils.generateFilename(
-                            inputFile.getOriginalFilename(), "_sanitized.pdf"),
+                    GeneralUtils.generateFilename(inputFile.getOriginalFilename(), ".pdf"),
                     tempFileManager);
         }
     }
@@ -132,8 +131,11 @@ public class SanitizeController {
             catalog.setOpenAction(null);
         }
 
-        PDDocumentCatalogAdditionalActions catalogActions = catalog.getActions();
-        if (catalogActions != null) {
+        // getActions() creates an empty /AA in the catalog as a side effect when
+        // none exists (#7441), so only call it if /AA is already present.
+        COSDictionary aaDict = catalog.getCOSObject().getCOSDictionary(COSName.AA);
+        if (aaDict != null) {
+            PDDocumentCatalogAdditionalActions catalogActions = catalog.getActions();
             if (catalogActions.getWC() instanceof PDActionJavaScript) {
                 catalogActions.setWC(null);
             }

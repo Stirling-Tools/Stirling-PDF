@@ -18,7 +18,13 @@ function makeDoc(): EditorDocument {
     pageCount: 0,
     loadedPages: () => [],
     documentLanguage: () => null,
+    conformanceClaim: () => null,
+    markedTagged: () => false,
+    documentTitle: () => null,
+    documentTitleComplete: () => false,
+    tabOrderFollowsStructure: () => false,
     languagesInUse: () => [],
+    onArtifactKinds: () => () => {},
     dispose: () => {},
   } as unknown as EditorDocument;
 }

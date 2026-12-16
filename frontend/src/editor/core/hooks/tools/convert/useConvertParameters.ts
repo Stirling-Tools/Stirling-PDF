@@ -6,6 +6,7 @@ import {
   type ColorType,
   type OutputOption,
   type FitOption,
+  type TableDetection,
 } from "@editor/constants/convertConstants";
 import {
   getEndpointName as getEndpointNameUtil,
@@ -42,10 +43,6 @@ export interface ConvertParameters extends BaseParameters {
     downloadHtml: boolean;
     includeAllRecipients: boolean;
   };
-  pdfaOptions: {
-    outputFormat: string;
-    strict?: boolean;
-  };
   pdfUaOptions: {
     profile: string;
     language: string;
@@ -64,6 +61,13 @@ export interface ConvertParameters extends BaseParameters {
   pdfToCbrOptions: {
     dpi: number;
   };
+  pdfToCsvOptions: {
+    singleFile: boolean;
+  };
+  /** Shared by PDF to CSV and PDF to Excel. */
+  tableOptions: {
+    detection: TableDetection;
+  };
   cbzOptions: {
     optimizeForEbook: boolean;
   };
@@ -71,7 +75,6 @@ export interface ConvertParameters extends BaseParameters {
     dpi: number;
   };
   ebookOptions?: {
-    embedAllFonts: boolean;
     includeTableOfContents: boolean;
     includePageNumbers: boolean;
     optimizeForEbook: boolean;
@@ -81,8 +84,6 @@ export interface ConvertParameters extends BaseParameters {
     targetDevice: string;
     outputFormat: string;
   };
-  /** Per-request engine pick; undefined follows the server setting. */
-  useStirlingOfficeConvert?: boolean;
   isSmartDetection: boolean;
   smartDetectionType: "mixed" | "images" | "web" | "none";
 }
@@ -115,10 +116,6 @@ export const defaultParameters: ConvertParameters = {
     downloadHtml: false,
     includeAllRecipients: false,
   },
-  pdfaOptions: {
-    outputFormat: "pdfa-2b",
-    strict: false,
-  },
   pdfUaOptions: {
     profile: "ua1",
     language: "en-US",
@@ -136,6 +133,12 @@ export const defaultParameters: ConvertParameters = {
   pdfToCbrOptions: {
     dpi: 150,
   },
+  pdfToCsvOptions: {
+    singleFile: false,
+  },
+  tableOptions: {
+    detection: "BALANCED",
+  },
   cbzOptions: {
     optimizeForEbook: false,
   },
@@ -143,7 +146,6 @@ export const defaultParameters: ConvertParameters = {
     dpi: 150,
   },
   ebookOptions: {
-    embedAllFonts: false,
     includeTableOfContents: false,
     includePageNumbers: false,
     optimizeForEbook: false,

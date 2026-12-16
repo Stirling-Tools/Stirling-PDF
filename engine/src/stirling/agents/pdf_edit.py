@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from typing import Literal, overload
+from typing import Literal, Protocol, overload
 
 from pydantic import Field
 from pydantic_ai import Agent
@@ -43,7 +43,13 @@ logger = logging.getLogger(__name__)
 class PdfEditPlanSelection(ApiModel):
     outcome: Literal["plan"] = "plan"
     rationale: str
-    operations: list[ToolEndpoint] = Field(min_length=1)
+    operations: list[ToolEndpoint] = Field(
+        min_length=1,
+        description=(
+            "The steps of one pipeline, in order. The pipeline runs on every selected file, so list "
+            "each step once, not once per file."
+        ),
+    )
     summary: str
 
 
@@ -65,6 +71,18 @@ class PdfEditNeedContentSelection(ApiModel):
     )
     max_pages: int | None = None
     max_characters: int | None = None
+
+
+def per_file_copy_single_pass(operations: list[ToolEndpoint], file_count: int) -> list[ToolEndpoint] | None:
+    """The one pass a plan repeats, if it is the same sequence written out once per selected file.
+
+    None when the plan is not an exact repetition, one copy per file. A repetition alone does not
+    prove the copy was a mistake: the caller decides that.
+    """
+    if file_count < 2 or len(operations) % file_count:
+        return None
+    single_pass = operations[: len(operations) // file_count]
+    return single_pass if single_pass * file_count == operations else None
 
 
 type PdfEditPlanOutput = (
@@ -107,6 +125,16 @@ class PdfEditSelectionAgent:
         result = await self.agent.run(prompt)
         logger.debug("[pdf-edit selection] output: %s", Pretty(result.output))
         return result.output
+
+
+class ParameterSelector(Protocol):
+    async def select(
+        self,
+        request: PdfEditRequest,
+        operation_plan: list[ToolEndpoint],
+        operation_index: int,
+        generated_steps: list[ToolOperationStep],
+    ) -> ParamToolModel: ...
 
 
 class PdfEditParameterSelector:
@@ -182,7 +210,7 @@ class PdfEditParameterSelector:
 class PdfEditAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         self.runtime = runtime
-        self.parameter_selector = PdfEditParameterSelector(runtime)
+        self.parameter_selector: ParameterSelector = PdfEditParameterSelector(runtime)
         self.shortlist: OperationRanker = runtime.operation_shortlist
 
     async def orchestrate(self, request: OrchestratorRequest) -> PdfEditResponse:
@@ -221,6 +249,7 @@ class PdfEditAgent:
         # One retry, told exactly which transition fails. Cheaper than carrying the whole
         # compatibility matrix in the prompt.
         repair_note = ""
+        per_file_copy = False
         for attempt in range(2):
             selection = await self._select_plan(
                 request,
@@ -228,6 +257,7 @@ class PdfEditAgent:
                 unavailable_operations,
                 allow_need_content=allow_need_content,
                 repair_note=repair_note,
+                per_file_copy=per_file_copy,
             )
             if isinstance(selection, EditClarificationRequest | EditCannotDoResponse):
                 logger.info("[pdf-edit] selection -> %s: %s", selection.outcome, Pretty(selection))
@@ -251,6 +281,8 @@ class PdfEditAgent:
                 break
             logger.warning("[pdf-edit] plan rejected on attempt %d: %s", attempt + 1, problems)
             repair_note = problems
+            single_pass = per_file_copy_single_pass(selection.operations, len(request.files))
+            per_file_copy = single_pass is not None and not self._chain_problems(single_pass)
         else:
             return EditCannotDoResponse(
                 reason=("No workable order of the available operations achieves this: " + repair_note)
@@ -284,6 +316,7 @@ class PdfEditAgent:
         *,
         allow_need_content: bool = True,
         repair_note: str = "",
+        per_file_copy: bool = False,
     ) -> PdfEditPlanOutput:
         can_request_content = allow_need_content and not has_page_text(request.page_text)
         available = list(supported_operations)
@@ -298,7 +331,9 @@ class PdfEditAgent:
             unavailable_operations,
             allow_need_content=can_request_content,
         )
-        return await agent.select(self._build_selection_prompt(request, candidates, repair_note))
+        return await agent.select(
+            self._build_selection_prompt(request, candidates, repair_note, per_file_copy=per_file_copy)
+        )
 
     def _build_selection_agent(
         self,
@@ -326,6 +361,9 @@ class PdfEditAgent:
                 "Treat that list as authoritative: an operation can ONLY do what its listed parameters "
                 "and description allow. "
                 "Return an ordered list of one or more supported operations for the plan. "
+                "The plan runs once, as one pipeline over all the selected files together, so every "
+                "step already applies to every file: list each step once however many files there "
+                "are, never once per file. "
                 "Chain multiple operations together whenever the request needs effects that no single "
                 "supported operation provides on its own (for example, splitting then rotating then "
                 "merging, or extracting pages then re-inserting them). "
@@ -345,22 +383,36 @@ class PdfEditAgent:
         request: PdfEditRequest,
         supported_operations: Iterable[ToolEndpoint],
         repair_note: str = "",
+        *,
+        per_file_copy: bool = False,
     ) -> str:
-        repair_line = (
-            f"A previous attempt planned operations in an order that cannot run: {repair_note}\n"
-            "If running them in a different order still gives the user what they asked for, "
-            "return that plan. If it would not - reordering changes the result, or no order "
-            "works - return cannot_do and say plainly which step cannot accept the previous "
-            "step's output. This is the one case where cannot_do is right even though some "
-            "order of these operations would run.\n"
-            if repair_note
-            else ""
-        )
+        """``per_file_copy``: the rejected plan is its steps written out once per selected file, and
+        would run with each step listed once. The retry is then told how files are handled: told
+        only about step order, a model returns the same per-file plan.
+        """
+        if per_file_copy:
+            repair_line = (
+                f"A previous attempt wrote the same steps out once for each of the "
+                f"{len(request.files)} selected files, and that plan cannot run: {repair_note}\n"
+                "The plan runs once, over all the selected files together, so every step already "
+                "applies to every file. List each step once.\n"
+            )
+        elif repair_note:
+            repair_line = (
+                f"A previous attempt planned operations in an order that cannot run: {repair_note}\n"
+                "If running them in a different order still gives the user what they asked for, "
+                "return that plan. If it would not - reordering changes the result, or no order "
+                "works - return cannot_do and say plainly which step cannot accept the previous "
+                "step's output. This is the one case where cannot_do is right even though some "
+                "order of these operations would run.\n"
+            )
+        else:
+            repair_line = ""
         return (
             f"Supported operations:\n{self._get_supported_operations_prompt(supported_operations)}\n"
             f"{repair_line}"
             f"Conversation history:\n{format_conversation_history(request.conversation_history)}\n"
-            f"Files: {format_file_names(request.files)}\n"
+            f"Files (every step runs on all of them together): {format_file_names(request.files)}\n"
             f"Extracted page text:\n{format_page_text(request.page_text)}\n"
             f"{language_directive()}\n"
             f"User request: {request.user_message}"

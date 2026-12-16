@@ -58,7 +58,7 @@ jobs:
       SYSTEM_ENABLEANALYTICS: "false"
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
       - name: Checkout repository
@@ -164,6 +164,8 @@ jobs:
           exit 1
       - name: Boot Stirling-PDF (frontend baked in, OAuth env)
         env:
+          # A fresh server signs in as the default admin and hides the SSO buttons.
+          SYSTEM_SETUPCOMPLETED: "true"
           SECURITY_ENABLELOGIN: "true"
           SECURITY_LOGINMETHOD: "all"
           SECURITY_OAUTH2_ENABLED: "true"
@@ -176,6 +178,13 @@ jobs:
           SECURITY_OAUTH2_CLIENT_KEYCLOAK_CLIENTSECRET: "test-client-secret-change-in-production"
           SECURITY_OAUTH2_CLIENT_KEYCLOAK_USEASUSERNAME: "email"
           SECURITY_OAUTH2_CLIENT_KEYCLOAK_SCOPES: "openid,profile,email"
+          # Generic provider against the AD FS-style realm (ID-token-only claims, sparse /userinfo)
+          SECURITY_OAUTH2_PROVIDER: "adfs"
+          SECURITY_OAUTH2_ISSUER: "http://kubernetes.docker.internal:9080/realms/stirling-oauth-adfs"
+          SECURITY_OAUTH2_CLIENTID: "stirling-pdf-adfs-client"
+          SECURITY_OAUTH2_CLIENTSECRET: "test-adfs-client-secret"
+          SECURITY_OAUTH2_SCOPES: "openid,profile,email"
+          SECURITY_OAUTH2_USEASUSERNAME: "email"
         run: |
           source /tmp/helpers.sh
           nohup ./gradlew :stirling-pdf:bootRun -PbuildWithFrontend=true > /tmp/backend.log 2>&1 &
@@ -231,6 +240,8 @@ jobs:
           echo "✓ SAML certs prepared"
       - name: Boot Stirling-PDF (frontend baked in, SAML env)
         env:
+          # A fresh server signs in as the default admin and hides the SSO buttons.
+          SYSTEM_SETUPCOMPLETED: "true"
           SECURITY_ENABLELOGIN: "true"
           SECURITY_LOGINMETHOD: "all"
           SECURITY_SAML2_ENABLED: "true"
@@ -360,7 +371,7 @@ jobs:
       MN_FILES: -f docker-compose-multinode.yml ${{ matrix.valkey != 'standalone' && format('-f docker-compose-multinode.valkey-{0}.yml', matrix.valkey) || '' }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
       - name: Checkout repository
