@@ -16,7 +16,20 @@ import {
   addElements,
   noteId,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/addElements";
+import {
+  moveCaptions,
+  type CaptionTarget,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/captionElements";
 import { cutElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/cutElements";
+import {
+  groupElements,
+  type BlockGroup,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/groupElements";
+import {
+  listElements,
+  type BlockList,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/listElements";
+import { replaceListWithParagraphs } from "@editor/tools/pdfTextEditor/pdfdoc/passes/untagLists";
 import {
   replaceTableWithParagraphs,
   retagTableCells,
@@ -81,10 +94,29 @@ export interface StructureEdit {
    */
   untagTable?: boolean;
   /**
+   * Replace the list holding the element with paragraphs (see
+   * replaceListWithParagraphs). Must come before any retag of one of its
+   * items, which then sets the paragraph's /S.
+   */
+  untagList?: boolean;
+  /**
    * Set when the content was cut out of an element's: give it one of `type`,
    * or give it back to that element with null (see cutElements).
    */
   cut?: ContentCut & { type: StructureType | null };
+  /**
+   * Move the element's block into `caption.of` as a kid (see moveCaptions),
+   * once every element the save adds is in the tree. Its /S comes from a
+   * retag, or the type of the element the save adds.
+   */
+  caption?: CaptionTarget;
+  /**
+   * Wrap blocks in a new element (see groupElements), `mcid` addressing the
+   * first, once every element the save adds is in the tree.
+   */
+  group?: BlockGroup;
+  /** As `group`, for blocks made the items of a new list (see listElements). */
+  list?: BlockList;
 }
 
 export interface StructureEditFailure {
@@ -151,9 +183,20 @@ export async function applyStructureEdits(
   const unwraps: { edit: StructureEdit; owner: number }[] = [];
   const added = edits.filter((edit) => edit.newElement);
   const cuts = edits.filter((edit) => edit.cut);
+  const captions = edits.flatMap((edit) =>
+    edit.caption ? [{ edit, move: { ...edit, target: edit.caption } }] : [],
+  );
   const cutsFromAdded = cutsFromAddedElements(added, cuts);
   for (const edit of edits) {
-    if (edit.newElement || edit.cut) continue;
+    if (
+      edit.newElement ||
+      edit.cut ||
+      edit.caption ||
+      edit.group ||
+      edit.list
+    ) {
+      continue;
+    }
     const owner = elementOwning(pdf, treeRoot, edit);
     if (typeof owner === "string") {
       failures.push({ edit, reason: owner });
@@ -170,6 +213,15 @@ export async function applyStructureEdits(
     if (edit.untagTable) {
       const reason = replaceTableWithParagraphs(pdf, nodes, bodies, owner);
       if (reason) failures.push({ edit, reason });
+      continue;
+    }
+    if (edit.untagList) {
+      const spans = replaceListWithParagraphs(pdf, nodes, bodies, owner);
+      if (typeof spans === "string") {
+        failures.push({ edit, reason: spans });
+      } else {
+        unwraps.push(...spans.map((span) => ({ edit, owner: span })));
+      }
       continue;
     }
     if (edit.tableCells) {
@@ -256,6 +308,38 @@ export async function applyStructureEdits(
     failures.push({ edit: added[index], reason });
   }
   await writeCuts([...cutsFromAdded]);
+  const unmoved = moveCaptions(
+    pdf,
+    nodes,
+    bodies,
+    parentTree,
+    captions.map(({ move }) => move),
+  );
+  for (const [index, reason] of unmoved) {
+    failures.push({ edit: captions[index].edit, reason });
+  }
+  const groups = edits.filter((edit) => edit.group);
+  const ungrouped = groupElements(
+    pdf,
+    nodes,
+    bodies,
+    parentTree,
+    groups.flatMap((edit) => (edit.group ? [edit.group] : [])),
+  );
+  for (const [index, reason] of ungrouped) {
+    failures.push({ edit: groups[index], reason });
+  }
+  const lists = edits.filter((edit) => edit.list);
+  const unlisted = listElements(
+    pdf,
+    nodes,
+    bodies,
+    parentTree,
+    lists.flatMap((edit) => (edit.list ? [edit.list] : [])),
+  );
+  for (const [index, reason] of unlisted) {
+    failures.push({ edit: lists[index], reason });
+  }
   const { streams, failed } = await markDecorative(
     pdf,
     new Map(

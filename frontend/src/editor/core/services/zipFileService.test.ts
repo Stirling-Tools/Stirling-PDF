@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, test } from "vitest";
 import JSZip from "jszip";
 import { zipFileService } from "@editor/services/zipFileService";

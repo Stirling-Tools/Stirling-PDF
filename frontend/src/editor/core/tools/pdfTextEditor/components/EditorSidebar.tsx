@@ -86,7 +86,7 @@ export const EditorSidebar = memo(function EditorSidebar({
     selection.runIds.length > 0 ||
     selection.imageIds.length > 0 ||
     selection.shapeIds.length > 0 ||
-    selection.formFieldId !== null;
+    selection.annotationId !== null;
 
   if (!state.hasDocument) {
     return (

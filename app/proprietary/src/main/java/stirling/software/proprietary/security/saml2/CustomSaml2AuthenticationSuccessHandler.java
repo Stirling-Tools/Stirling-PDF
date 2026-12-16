@@ -125,6 +125,7 @@ public class CustomSaml2AuthenticationSuccessHandler
                 rejectToLogin(request, response, "oAuth2AutoCreateDisabled");
                 return;
             }
+            // processSSOPostLogin skips invalid names silently, leaving a dead session
             if (!userExists && !userService.isUsernameValid(username)) {
                 log.debug("Rejected invalid username '{}' for new SSO user", username);
                 rejectToLogin(request, response, "invalidUsername");
