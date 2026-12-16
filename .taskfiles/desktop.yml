@@ -260,6 +260,22 @@ tasks:
       # `desktop:build` run `jlink:clean` first to force a fresh build.
       - cmd: chmod -R u+w runtime/jre
         platforms: [linux, darwin]
+      # jlink --strip-debug leaves local symbols in the shared objects.
+      # Stripping the shipped runtime saves ~12 MB on macOS (measured) and
+      # ~6 MB on Linux; on macOS restore the ad-hoc signature strip
+      # invalidates, since an unsigned arm64 dylib is killed before main().
+      # Tauri re-signs the finished app with the release identity.
+      - cmd: |
+          find runtime/jre -type f -name '*.dylib' -exec sh -c '
+            for lib do
+              strip -x "$lib"
+              codesign --force --sign - "$lib"
+            done
+          ' sh {} +
+        platforms: [darwin]
+      - cmd: |
+          find runtime/jre -type f -name '*.so' -exec strip --strip-unneeded {} \;
+        platforms: [linux]
       # Single-quoted so Task's shell leaves `$_` and `$false` alone. Double
       # quotes let it expand them as its own variables, and since neither is
       # set the command PowerShell actually received was

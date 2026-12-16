@@ -99,6 +99,13 @@ done < <(find "$ARM_JRE" -type f -print0)
 
 echo "Universal JRE written to $OUTPUT_DIR (merged $merged Mach-O files, skipped $skipped arm-only files)"
 
+find "$OUTPUT_DIR" -type f -name '*.dylib' -exec sh -c '
+  for lib do
+    strip -x "$lib"
+    codesign --force --sign - "$lib"
+  done
+' sh {} +
+
 if [[ "$merged" -eq 0 ]]; then
   echo "Refusing to ship a JRE with zero merged Mach-O binaries" >&2
   exit 1
