@@ -19,6 +19,13 @@ import { useCertSignSuite } from "@editor/components/tools/certSign/panels/useCe
 import type { CertificateSubmitData } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
 import type { SigningRequestData } from "@editor/hooks/signing/useSigningSessionController";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import {
+  isBoxFilled,
+  loadSigningRequirements,
+  signBoxImage,
+  type SignBox,
+} from "@editor/utils/signingRequirements";
 import { ParticipantListPanel } from "@editor/components/tools/certSign/panels/ParticipantListPanel";
 
 interface SignRequestPanelProps {
@@ -86,13 +93,64 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     }
   };
 
-  const signControlsVisible = canSign && signatureConfig !== null;
+  const requirements = useMemo(
+    () => loadSigningRequirements(signRequest.documentName),
+    [signRequest.documentName],
+  );
+  const needsDrawn = requirements.level !== "certificate";
+  const needsCertificate = requirements.level !== "drawn";
+  const boxes = needsDrawn ? requirements.boxes : null;
+  const openBoxes = useMemo(
+    () => (boxes ?? []).filter((box) => !isBoxFilled(box, previews)),
+    [boxes, previews],
+  );
+  const boxLabel = (kind: SignBox["kind"]) =>
+    kind === "signature"
+      ? t("signWorkspace.requirements.boxSignature", "Signature")
+      : t("signWorkspace.requirements.boxInitials", "Initials");
+  const boxPreviews = useMemo<SignaturePreview[]>(
+    () =>
+      openBoxes.map((box) => ({
+        id: box.id,
+        pageIndex: box.pageIndex,
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+        signatureData: signBoxImage(
+          box.kind === "signature"
+            ? t("signingDetail.signHere", "Sign here")
+            : t("signingDetail.initialHere", "Initial here"),
+        ),
+        signatureType: "image",
+      })),
+    [openBoxes, t],
+  );
+
+  const signControlsVisible = canSign && needsDrawn && signatureConfig !== null;
   const [tab, setTab] = useState<SignTab>("sign");
   const certificate = useCertSignSuite({
     disabled: signing || declining,
     defaultReason: signRequest.reason || "",
     defaultLocation: signRequest.location || "",
   });
+  const drawnReady =
+    !needsDrawn || (boxes ? openBoxes.length === 0 : previews.length > 0);
+  const certificateReady = !needsCertificate || certificate.canSubmit;
+  const busy = signing || declining;
+  // Without a certificate step the server seals the document, so any choice will do.
+  const completeAndSign = () =>
+    needsCertificate
+      ? certificate.submit(handleSign)
+      : handleSign({
+          certType: "SERVER",
+          uploadFormat: "PKCS12",
+          p12File: null,
+          privateKeyFile: null,
+          certFile: null,
+          jksFile: null,
+          password: "",
+        });
 
   useEffect(() => {
     if (!canSign) overlayApiRef.current?.clearPreviews();
@@ -112,7 +170,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   useEffect(() => {
     setOverlay({
       file: pdfFile,
-      readOnlySignaturePreviews: submittedPreviews,
+      readOnlySignaturePreviews: [...submittedPreviews, ...boxPreviews],
       signaturePreviewsReadOnly: !canSign,
       signaturePlacementMode: signControlsVisible ? placementMode : false,
       signaturePlacementData: signControlsVisible ? placementData : undefined,
@@ -123,6 +181,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   }, [
     pdfFile,
     submittedPreviews,
+    boxPreviews,
     canSign,
     signControlsVisible,
     placementMode,
@@ -325,6 +384,27 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             </StatusBadge>
           }
         />
+        {canSign && (
+          <p className="signing-detail__needs">
+            <span>{t("signingDetail.needs", "Needs")}</span>
+            {needsDrawn && (
+              <span className="signing-detail__need">
+                <Icon name="signature" size={14} />
+                {boxes
+                  ? t("signingDetail.needsBoxes", "{{count}} boxes", {
+                      count: boxes.length,
+                    })
+                  : t("signingDetail.needsSignature", "Signature")}
+              </span>
+            )}
+            {needsCertificate && (
+              <span className="signing-detail__need">
+                <Icon name="shield-check" size={14} />
+                {t("signingDetail.tabCertificate", "Digital certificate")}
+              </span>
+            )}
+          </p>
+        )}
         {!signRequest.finalized && !canSign && (
           <p className="signing-detail__hint">
             {t(
@@ -382,18 +462,20 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             finalized={Boolean(signRequest.finalized)}
           />
         )}
-        {canSign && (
+        {canSign && needsDrawn && needsCertificate && (
           <Tabs<SignTab>
             items={[
-              { key: "sign", label: t("signingDetail.tabSign", "Sign") },
+              {
+                key: "sign",
+                label: t("signingDetail.tabSign", "Sign"),
+                // Each dot marks a tab that still holds back Complete & Sign.
+                dotColor: drawnReady || busy ? undefined : "var(--c-warning)",
+              },
               {
                 key: "certificate",
                 label: t("signingDetail.tabCertificate", "Digital certificate"),
-                // Marks the tab that holds back Complete & Sign.
                 dotColor:
-                  certificate.canSubmit || signing || declining
-                    ? undefined
-                    : "var(--c-warning)",
+                  certificateReady || busy ? undefined : "var(--c-warning)",
               },
             ]}
             activeKey={tab}
@@ -405,7 +487,59 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
         {/* Both stay mounted, so the signature in hand and the chosen
             certificate survive switching. */}
         {signControlsVisible && (
-          <div className="signing-detail__tabpanel" hidden={tab !== "sign"}>
+          <div
+            className="signing-detail__tabpanel"
+            hidden={needsCertificate && tab !== "sign"}
+          >
+            {boxes && (
+              <section
+                className="signing-detail__boxes"
+                aria-labelledby="sign-request-boxes"
+              >
+                <h3 id="sign-request-boxes">
+                  {t("signingDetail.yourBoxes", "Your boxes")}
+                  <span>
+                    {t("signingDetail.boxesDone", "{{done}} of {{total}}", {
+                      done: boxes.length - openBoxes.length,
+                      total: boxes.length,
+                    })}
+                  </span>
+                </h3>
+                <ul>
+                  {boxes.map((box) => {
+                    const done = !openBoxes.includes(box);
+                    return (
+                      <li key={box.id} data-done={done || undefined}>
+                        <Icon
+                          name={done ? "circle-check" : "circle-dashed"}
+                          size={16}
+                        />
+                        <span>{boxLabel(box.kind)}</span>
+                        <span className="signing-detail__box-page">
+                          {t("signWorkspace.requirements.page", "Page {{n}}", {
+                            n: box.pageIndex + 1,
+                          })}
+                        </span>
+                        <ActionIcon
+                          variant="tertiary"
+                          size="sm"
+                          aria-label={t(
+                            "signingDetail.showBox",
+                            "Show {{name}} box",
+                            { name: boxLabel(box.kind) },
+                          )}
+                          onClick={() =>
+                            scrollActions.scrollToPage(box.pageIndex + 1)
+                          }
+                        >
+                          <Icon name="locate-fixed" size={16} />
+                        </ActionIcon>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
             <SignControlsPanel
               placementMode={placementMode}
               onPlacementModeChange={setPlacementMode}
@@ -428,10 +562,18 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             />
           </div>
         )}
-        {canSign && (
+        {canSign && !needsCertificate && (
+          <p className="signing-detail__hint">
+            {t(
+              "signingDetail.sealedHint",
+              "No certificate needed from you. The finished document is sealed with the organization's certificate.",
+            )}
+          </p>
+        )}
+        {canSign && needsCertificate && (
           <div
             className="signing-detail__tabpanel"
-            hidden={tab !== "certificate"}
+            hidden={needsDrawn && tab !== "certificate"}
           >
             {certificate.fields}
           </div>
@@ -453,9 +595,9 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
               leftSection={<Icon name="check" size={18} />}
               onClick={() => {
                 setPlacementMode(false);
-                void certificate.submit(handleSign);
+                void completeAndSign();
               }}
-              disabled={declining || !certificate.canSubmit}
+              disabled={busy || !drawnReady || !certificateReady}
               loading={signing}
               fullWidth
               data-testid="complete-and-sign"

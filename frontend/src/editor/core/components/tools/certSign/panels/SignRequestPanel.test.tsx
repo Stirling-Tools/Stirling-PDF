@@ -110,14 +110,34 @@ it("releases its own viewer on unmount without clearing a replacement owner prev
   expect(releaseOverlay(ownerOverlay)).toBe(ownerOverlay);
 });
 
-it("chooses the certificate in the panel and signs once it is ready", () => {
-  certificate.canSubmit = false;
-  const { rerender, data } = setup();
+const requireOf = (level: "drawn" | "certificate" | "both") =>
+  localStorage.setItem(
+    "stirling:sign:requirements-mock",
+    JSON.stringify({ "agreement.pdf": { level, boxes: null } }),
+  );
+
+it("asks for both a signature and a certificate in two tabs", () => {
+  localStorage.clear();
+  certificate.canSubmit = true;
+  setup();
   expect(screen.getByText("Certificate fields")).not.toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Digital certificate" }));
   expect(screen.getByText("Certificate fields")).toBeVisible();
-  const sign = screen.getByRole("button", { name: "Complete & Sign" });
-  expect(sign).toBeDisabled();
+  // Nothing is placed yet, so the signature tab still holds it back.
+  expect(
+    screen.getByRole("button", { name: "Complete & Sign" }),
+  ).toBeDisabled();
+});
+
+it("asks only for a certificate, and signs once it is ready", () => {
+  requireOf("certificate");
+  certificate.canSubmit = false;
+  const { rerender, data } = setup();
+  expect(screen.queryByRole("group", { name: "Signing steps" })).toBeNull();
+  expect(screen.getByText("Certificate fields")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Complete & Sign" }),
+  ).toBeDisabled();
 
   certificate.canSubmit = true;
   rerender(
@@ -128,6 +148,15 @@ it("chooses the certificate in the panel and signs once it is ready", () => {
   fireEvent.click(screen.getByRole("button", { name: "Complete & Sign" }));
   expect(certificate.submit).toHaveBeenCalledTimes(1);
   expect(data.onSign).not.toHaveBeenCalled();
+  localStorage.clear();
+});
+
+it("asks only for a signature, leaving the seal to the server", () => {
+  requireOf("drawn");
+  setup();
+  expect(screen.queryByText("Certificate fields")).toBeNull();
+  expect(screen.getByText(/sealed with the organization/)).toBeVisible();
+  localStorage.clear();
 });
 
 it.each([

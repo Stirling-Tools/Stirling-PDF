@@ -306,4 +306,37 @@ test.describe("Signing a request in the signing view", () => {
       page.getByRole("button", { name: "Add Files" }).first(),
     ).toBeVisible();
   });
+
+  test("a signature placed in a sender's box fills it", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "stirling:sign:requirements-mock",
+        JSON.stringify({
+          "agreement.pdf": {
+            level: "drawn",
+            boxes: [
+              {
+                id: "b1",
+                kind: "signature",
+                pageIndex: 0,
+                x: 0.55,
+                y: 0.2,
+                width: 0.3,
+                height: 0.07,
+              },
+            ],
+          },
+        }),
+      );
+    });
+    await mockSigning(page);
+    const box = await openRequest(page);
+    const boxes = page.getByRole("region", { name: /Your boxes/ });
+    await expect(boxes).toContainText("0 of 1");
+    await expect(page.getByTestId("complete-and-sign")).toBeDisabled();
+
+    await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.235);
+    await expect(boxes).toContainText("1 of 1");
+    await expect(page.getByTestId("complete-and-sign")).toBeEnabled();
+  });
 });

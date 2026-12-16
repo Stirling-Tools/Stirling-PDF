@@ -158,7 +158,10 @@ export const SignaturePreviewLayer = memo(function SignaturePreviewLayer({
                 backgroundColor: readOnly
                   ? "transparent"
                   : "rgba(255, 255, 255, 0.1)",
-                pointerEvents: "auto",
+                // A read-only mark without a name to show lets clicks reach the
+                // page, so a signature can be placed over it.
+                pointerEvents:
+                  readOnly && !preview.participantName ? "none" : "auto",
               }}
             >
               {/* Delete button - only show when not read-only */}

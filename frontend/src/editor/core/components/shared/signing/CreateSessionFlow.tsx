@@ -12,6 +12,12 @@ import SignatureSettingsInput, {
   type SignatureSettings,
 } from "@editor/components/tools/certSign/SignatureSettingsInput";
 import type { FileState } from "@editor/types/file";
+import { SigningRequirementsInput } from "@editor/components/shared/signing/SigningRequirementsInput";
+import {
+  DEFAULT_REQUIREMENTS,
+  saveSigningRequirements,
+  type SigningRequirements,
+} from "@editor/utils/signingRequirements";
 import "@editor/components/shared/signing/signing.css";
 
 interface CreateSessionFlowProps {
@@ -52,6 +58,8 @@ export function CreateSessionFlow({
     showLogo: false,
     includeSummaryPage: false,
   });
+  const [requirements, setRequirements] =
+    useState<SigningRequirements>(DEFAULT_REQUIREMENTS);
   const file = selectedFiles.length === 1 ? selectedFiles[0] : null;
   const hasParticipants = selectedUserIds.length + guestEmails.length > 0;
   const activeStep = !file ? 0 : !hasParticipants && step === 2 ? 1 : step;
@@ -70,7 +78,10 @@ export function CreateSessionFlow({
       fullWidth
       disabled={!file || !hasParticipants || creating}
       loading={creating}
-      onClick={() => onSubmit(settings)}
+      onClick={() => {
+        if (file) saveSigningRequirements(file.name, requirements);
+        onSubmit(settings);
+      }}
     >
       {t("signMenu.send", "Send signing request")}
     </Button>
@@ -128,6 +139,11 @@ export function CreateSessionFlow({
           className="signing-request__options"
           hidden={isMobile && activeStep !== 2}
         >
+          <SigningRequirementsInput
+            value={requirements}
+            onChange={setRequirements}
+            disabled={creating}
+          />
           <fieldset className="signing-request__calendar" disabled={creating}>
             <legend>
               {t("signMenu.dueDate", "Due date (optional)")}
