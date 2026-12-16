@@ -65,8 +65,10 @@ keyid_pub, pub = load_pubkey()
 print(f"updater pubkey keyid={keyid_pub.hex()}\n")
 sigs = sorted(ART_ROOT.rglob("*.sig"))
 if not sigs:
-    print(f"WARN: no .sig files under {ART_ROOT} - nothing to verify")
-    sys.exit(0)
+    # Fail closed: this verifier gates publish, so "no signatures found" must
+    # never pass — a missing-artifact regression would otherwise ship unsigned.
+    print(f"FAIL: no .sig files under {ART_ROOT} - nothing to verify")
+    sys.exit(1)
 bad = 0
 for sig_file in sigs:
     artifact = sig_file.with_suffix("")
