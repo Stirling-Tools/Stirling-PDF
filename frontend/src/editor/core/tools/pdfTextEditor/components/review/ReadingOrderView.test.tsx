@@ -32,7 +32,7 @@ const CLOSED_PAGE: ReadingOrderPage = {
   pageIndex: 1,
   open: false,
   rows: null,
-  canOrderByLayout: false,
+  canOrderByLayout: true,
 };
 
 function renderView(
@@ -108,14 +108,27 @@ describe("ReadingOrderView", () => {
 
   it("orders an open page by its layout from its header", () => {
     const { control } = renderView();
-    const layout = screen.getByTestId("pdf-editor-reading-order-layout");
-    fireEvent.click(layout);
+    fireEvent.click(
+      within(pages()[0]).getByTestId("pdf-editor-reading-order-layout"),
+    );
     expect(control.orderByLayout).toHaveBeenCalledWith(0);
   });
 
-  it("offers no layout order for a page that already reads that way", () => {
+  it("orders a closed page by its layout, whose order is not known yet", () => {
+    const { control } = renderView();
+    const layout = within(pages()[1]).getByTestId(
+      "pdf-editor-reading-order-layout",
+    );
+    expect(layout).toBeEnabled();
+    fireEvent.click(layout);
+    expect(control.orderByLayout).toHaveBeenCalledWith(1);
+  });
+
+  it("disables the layout order for a page that already reads that way", () => {
     renderView({ pages: [{ ...OPEN_PAGE, canOrderByLayout: false }] });
-    expect(screen.queryByTestId("pdf-editor-reading-order-layout")).toBeNull();
+    expect(
+      screen.getByTestId("pdf-editor-reading-order-layout"),
+    ).toBeDisabled();
   });
 
   it("orders every page by layout from the menu", () => {
@@ -136,7 +149,9 @@ describe("ReadingOrderView", () => {
     expect(
       screen.getByTestId("pdf-editor-reading-order-none"),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("pdf-editor-reading-order-layout")).toBeNull();
+    expect(
+      screen.getByTestId("pdf-editor-reading-order-layout"),
+    ).toBeDisabled();
   });
 
   it("goes back to the summary, even while the document is not ready", () => {

@@ -147,8 +147,7 @@ function PageGroup({
   });
   const layoutLabel = t(
     "pdfTextEditor.review.readingOrder.pageByLayout",
-    "Order page {{page}} by layout",
-    { page: page.pageIndex + 1 },
+    "Order page by layout",
   );
   // Follows the page the review moves to; jsdom has no scrollIntoView.
   useEffect(() => {
@@ -176,19 +175,19 @@ function PageGroup({
           />
           {label}
         </button>
-        {page.canOrderByLayout && (
-          <Tooltip content={layoutLabel} position="left">
-            <ActionIcon
-              variant="quiet"
-              size="sm"
-              onClick={onOrderByLayout}
-              aria-label={layoutLabel}
-              data-testid="pdf-editor-reading-order-layout"
-            >
-              <Icon name="columns-2" size={14} />
-            </ActionIcon>
-          </Tooltip>
-        )}
+        <Tooltip content={layoutLabel} position="left">
+          <ActionIcon
+            className="reading-order__layout"
+            variant="quiet"
+            size="sm"
+            disabled={!page.canOrderByLayout}
+            onClick={onOrderByLayout}
+            aria-label={layoutLabel}
+            data-testid="pdf-editor-reading-order-layout"
+          >
+            <Icon name="columns-2" size={14} />
+          </ActionIcon>
+        </Tooltip>
       </div>
       {page.open && (
         <div id={bodyId}>

@@ -8346,7 +8346,7 @@ none = "Nothing on this page is tagged yet"
 noText = "No text"
 ordering = "Ordering pages"
 page = "Page {{page}}"
-pageByLayout = "Order page {{page}} by layout"
+pageByLayout = "Order page by layout"
 title = "Reading order"
 
 [pdfTextEditor.review.summary]

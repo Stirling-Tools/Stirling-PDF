@@ -38,7 +38,7 @@ export interface ReadingOrderPage {
   open: boolean;
   /** Null while the page is closed or not read yet. */
   rows: ReadingOrderRow[] | null;
-  /** False when the rows already read in the order the page lays them out. */
+  /** False when the rows already read in the order the page lays them out; true while that is not known. */
   canOrderByLayout: boolean;
 }
 
@@ -49,6 +49,7 @@ export interface ReadingOrderControl {
   /** Opens or closes a page's rows, reading the page first. */
   toggle: (pageIndex: number) => void;
   move: (pageIndex: number, from: number, to: number) => void;
+  /** Reads the page first if need be. */
   orderByLayout: (pageIndex: number) => void;
   /** Reads every page, behind the loading overlay, and orders each as one undo step. */
   orderAllByLayout: () => void;
@@ -125,13 +126,8 @@ export function useReadingOrder(
   );
 
   const orderByLayout = useCallback(
-    (pageIndex: number) => {
-      const order = orders.get(pageIndex);
-      if (order && !inOrder(order)) {
-        store.dispatch(new SetReadingOrderCommand(pageIndex, order.layout));
-      }
-    },
-    [orders, store],
+    (pageIndex: number) => orderPageByLayout(store, pageIndex),
+    [store],
   );
 
   const orderAllByLayout = useCallback(
@@ -159,7 +155,7 @@ export function useReadingOrder(
         pageIndex,
         open: isOpen(pageIndex),
         rows: order?.rows ?? null,
-        canOrderByLayout: !!order && !inOrder(order),
+        canOrderByLayout: !order || !inOrder(order),
       };
     }),
     selectedKey: selectedKey(orders, state.pages, current),
@@ -179,7 +175,27 @@ function pageOrder(doc: EditorDocument, page: PageSnapshot): PageOrder {
 }
 
 function inOrder({ rows, layout }: PageOrder): boolean {
-  return layout.every((key, i) => key === rows[i]?.key);
+  return sameOrder(
+    layout,
+    rows.map((row) => row.key),
+  );
+}
+
+function sameOrder(
+  layout: readonly string[],
+  keys: readonly string[],
+): boolean {
+  return layout.every((key, i) => key === keys[i]);
+}
+
+function orderPageByLayout(store: EditorStore, pageIndex: number): void {
+  ensurePageRead(store, pageIndex);
+  const doc = store.document;
+  const keys = doc?.readingOrder(pageIndex)?.map((unit) => unit.key);
+  const layout = doc?.layoutReadingOrder(pageIndex);
+  if (keys && layout && !sameOrder(layout, keys)) {
+    store.dispatch(new SetReadingOrderCommand(pageIndex, layout));
+  }
 }
 
 /**
@@ -214,7 +230,7 @@ export async function orderAllPagesByLayout(store: EditorStore): Promise<void> {
       }
       const keys = doc.readingOrder(pageIndex)?.map((unit) => unit.key);
       const layout = doc.layoutReadingOrder(pageIndex);
-      if (!keys || !layout || layout.every((key, i) => key === keys[i])) {
+      if (!keys || !layout || sameOrder(layout, keys)) {
         continue;
       }
       const command = new SetReadingOrderCommand(pageIndex, layout);

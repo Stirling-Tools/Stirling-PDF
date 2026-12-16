@@ -192,3 +192,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Mantine fills a disabled ActionIcon grey; a quiet one stays bare. */
+.reading-order__layout:disabled {
+  background: transparent;
+}
