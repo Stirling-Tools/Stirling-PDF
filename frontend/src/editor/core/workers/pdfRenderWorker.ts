@@ -71,6 +71,10 @@ export type PdfRenderResponse =
 
 /** Documents kept open for the page editor; each holds a whole file in the heap. */
 const MAX_OPEN_DOCUMENTS = 3;
+/** Source bytes of all kept-open documents together. WASM memory never shrinks,
+ *  so without a byte ceiling three large files would raise the worker heap
+ *  permanently. The document being rendered is always kept, even above this. */
+const MAX_OPEN_DOCUMENT_BYTES = 128 * 1024 * 1024;
 
 let modulePromise: Promise<WrappedPdfiumModule> | null = null;
 let wasm: { url: string; module: WebAssembly.Module | null } | null = null;
@@ -107,9 +111,16 @@ async function documentFor(
     return cached.doc;
   }
   if (cached) closeDocument(m, key);
-  while (openDocuments.size >= MAX_OPEN_DOCUMENTS) {
+  let totalBytes = 0;
+  for (const entry of openDocuments.values()) totalBytes += entry.source.size;
+  while (
+    openDocuments.size > 0 &&
+    (openDocuments.size >= MAX_OPEN_DOCUMENTS ||
+      totalBytes + source.size > MAX_OPEN_DOCUMENT_BYTES)
+  ) {
     const oldest = openDocuments.keys().next().value;
     if (oldest === undefined) break;
+    totalBytes -= openDocuments.get(oldest)?.source.size ?? 0;
     closeDocument(m, oldest);
   }
   const doc = openMemoryDocument(m, await readBytes(source), password);
