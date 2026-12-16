@@ -76,7 +76,6 @@ import CircleDashed from "lucide-static/icons/circle-dashed.svg?react";
 import CircleDollarSign from "lucide-static/icons/circle-dollar-sign.svg?react";
 import CirclePause from "lucide-static/icons/circle-pause.svg?react";
 import CirclePlay from "lucide-static/icons/circle-play.svg?react";
-import CirclePlus from "lucide-static/icons/circle-plus.svg?react";
 import CircleQuestionMark from "lucide-static/icons/circle-question-mark.svg?react";
 import CircleUser from "lucide-static/icons/circle-user.svg?react";
 import CircleX from "lucide-static/icons/circle-x.svg?react";
@@ -95,7 +94,6 @@ import Code from "lucide-static/icons/code.svg?react";
 import Cog from "lucide-static/icons/cog.svg?react";
 import Coins from "lucide-static/icons/coins.svg?react";
 import Columns2 from "lucide-static/icons/columns-2.svg?react";
-import Columns3 from "lucide-static/icons/columns-3.svg?react";
 import Construction from "lucide-static/icons/construction.svg?react";
 import Contact from "lucide-static/icons/contact.svg?react";
 import Copy from "lucide-static/icons/copy.svg?react";
@@ -105,7 +103,6 @@ import CornerDownRight from "lucide-static/icons/corner-down-right.svg?react";
 import CreditCard from "lucide-static/icons/credit-card.svg?react";
 import Crop from "lucide-static/icons/crop.svg?react";
 import Database from "lucide-static/icons/database.svg?react";
-import Delete from "lucide-static/icons/delete.svg?react";
 import Diamond from "lucide-static/icons/diamond.svg?react";
 import DollarSign from "lucide-static/icons/dollar-sign.svg?react";
 import Download from "lucide-static/icons/download.svg?react";
@@ -120,7 +117,6 @@ import EyeOff from "lucide-static/icons/eye-off.svg?react";
 import Factory from "lucide-static/icons/factory.svg?react";
 import File from "lucide-static/icons/file.svg?react";
 import FileDigit from "lucide-static/icons/file-digit.svg?react";
-import FileLock from "lucide-static/icons/file-lock.svg?react";
 import FileOutput from "lucide-static/icons/file-output.svg?react";
 import FilePen from "lucide-static/icons/file-pen.svg?react";
 import FilePlus from "lucide-static/icons/file-plus.svg?react";
@@ -133,15 +129,12 @@ import Film from "lucide-static/icons/film.svg?react";
 import FlaskConical from "lucide-static/icons/flask-conical.svg?react";
 import FlipHorizontal2 from "lucide-static/icons/flip-horizontal-2.svg?react";
 import Folder from "lucide-static/icons/folder.svg?react";
-import FolderBookmark from "lucide-static/icons/folder-bookmark.svg?react";
 import FolderInput from "lucide-static/icons/folder-input.svg?react";
 import FolderOpen from "lucide-static/icons/folder-open.svg?react";
 import FolderPlus from "lucide-static/icons/folder-plus.svg?react";
 import FolderUp from "lucide-static/icons/folder-up.svg?react";
 import Folders from "lucide-static/icons/folders.svg?react";
 import Forklift from "lucide-static/icons/forklift.svg?react";
-import FormInput from "lucide-static/icons/form-input.svg?react";
-import Fullscreen from "lucide-static/icons/fullscreen.svg?react";
 import Gauge from "lucide-static/icons/gauge.svg?react";
 import Gavel from "lucide-static/icons/gavel.svg?react";
 import Gem from "lucide-static/icons/gem.svg?react";
@@ -150,7 +143,6 @@ import GitBranch from "lucide-static/icons/git-branch.svg?react";
 import GitFork from "lucide-static/icons/git-fork.svg?react";
 import Globe from "lucide-static/icons/globe.svg?react";
 import Grape from "lucide-static/icons/grape.svg?react";
-import Grid2x2Plus from "lucide-static/icons/grid-2x2-plus.svg?react";
 import GripVertical from "lucide-static/icons/grip-vertical.svg?react";
 import Hand from "lucide-static/icons/hand.svg?react";
 import Handshake from "lucide-static/icons/handshake.svg?react";
@@ -208,9 +200,6 @@ import MessageSquareText from "lucide-static/icons/message-square-text.svg?react
 import MessagesSquare from "lucide-static/icons/messages-square.svg?react";
 import Minus from "lucide-static/icons/minus.svg?react";
 import Monitor from "lucide-static/icons/monitor.svg?react";
-import MonitorCloud from "lucide-static/icons/monitor-cloud.svg?react";
-import MonitorSmartphone from "lucide-static/icons/monitor-smartphone.svg?react";
-import Moon from "lucide-static/icons/moon.svg?react";
 import Move from "lucide-static/icons/move.svg?react";
 import MoveUpRight from "lucide-static/icons/move-up-right.svg?react";
 import Music from "lucide-static/icons/music.svg?react";
@@ -231,7 +220,6 @@ import Pencil from "lucide-static/icons/pencil.svg?react";
 import PencilRuler from "lucide-static/icons/pencil-ruler.svg?react";
 import Percent from "lucide-static/icons/percent.svg?react";
 import Phone from "lucide-static/icons/phone.svg?react";
-import PictureInPicture from "lucide-static/icons/picture-in-picture.svg?react";
 import PiggyBank from "lucide-static/icons/piggy-bank.svg?react";
 import Pill from "lucide-static/icons/pill.svg?react";
 import Pin from "lucide-static/icons/pin.svg?react";
@@ -263,7 +251,6 @@ import Rows2 from "lucide-static/icons/rows-2.svg?react";
 import Rows3 from "lucide-static/icons/rows-3.svg?react";
 import Ruler from "lucide-static/icons/ruler.svg?react";
 import Save from "lucide-static/icons/save.svg?react";
-import SaveAll from "lucide-static/icons/save-all.svg?react";
 import Scale from "lucide-static/icons/scale.svg?react";
 import Scan from "lucide-static/icons/scan.svg?react";
 import ScanLine from "lucide-static/icons/scan-line.svg?react";
@@ -300,20 +287,16 @@ import SquareArrowDown from "lucide-static/icons/square-arrow-down.svg?react";
 import SquareCheck from "lucide-static/icons/square-check.svg?react";
 import SquareDashed from "lucide-static/icons/square-dashed.svg?react";
 import SquarePen from "lucide-static/icons/square-pen.svg?react";
-import SquareSplitVertical from "lucide-static/icons/square-split-vertical.svg?react";
 import Stamp from "lucide-static/icons/stamp.svg?react";
 import Star from "lucide-static/icons/star.svg?react";
 import Stethoscope from "lucide-static/icons/stethoscope.svg?react";
 import StickyNote from "lucide-static/icons/sticky-note.svg?react";
 import Store from "lucide-static/icons/store.svg?react";
 import Strikethrough from "lucide-static/icons/strikethrough.svg?react";
-import Sun from "lucide-static/icons/sun.svg?react";
-import Sunset from "lucide-static/icons/sunset.svg?react";
 import Syringe from "lucide-static/icons/syringe.svg?react";
 import Table from "lucide-static/icons/table.svg?react";
 import TableColumnsSplit from "lucide-static/icons/table-columns-split.svg?react";
 import TableOfContents from "lucide-static/icons/table-of-contents.svg?react";
-import TabletSmartphone from "lucide-static/icons/tablet-smartphone.svg?react";
 import Tag from "lucide-static/icons/tag.svg?react";
 import Tags from "lucide-static/icons/tags.svg?react";
 import Terminal from "lucide-static/icons/terminal.svg?react";
@@ -526,7 +509,6 @@ export const ICONS = {
   "circle-dollar-sign": { Component: CircleDollarSign, kind: "lucide" },
   "circle-pause": { Component: CirclePause, kind: "lucide" },
   "circle-play": { Component: CirclePlay, kind: "lucide" },
-  "circle-plus": { Component: CirclePlus, kind: "lucide" },
   "circle-question-mark": { Component: CircleQuestionMark, kind: "lucide" },
   "circle-user": { Component: CircleUser, kind: "lucide" },
   "circle-x": { Component: CircleX, kind: "lucide" },
@@ -545,7 +527,6 @@ export const ICONS = {
   cog: { Component: Cog, kind: "lucide" },
   coins: { Component: Coins, kind: "lucide" },
   "columns-2": { Component: Columns2, kind: "lucide" },
-  "columns-3": { Component: Columns3, kind: "lucide" },
   construction: { Component: Construction, kind: "lucide" },
   contact: { Component: Contact, kind: "lucide" },
   copy: { Component: Copy, kind: "lucide" },
@@ -555,7 +536,6 @@ export const ICONS = {
   "credit-card": { Component: CreditCard, kind: "lucide" },
   crop: { Component: Crop, kind: "lucide" },
   database: { Component: Database, kind: "lucide" },
-  delete: { Component: Delete, kind: "lucide" },
   diamond: { Component: Diamond, kind: "lucide" },
   "dollar-sign": { Component: DollarSign, kind: "lucide" },
   download: { Component: Download, kind: "lucide" },
@@ -570,7 +550,6 @@ export const ICONS = {
   factory: { Component: Factory, kind: "lucide" },
   file: { Component: File, kind: "lucide" },
   "file-digit": { Component: FileDigit, kind: "lucide" },
-  "file-lock": { Component: FileLock, kind: "lucide" },
   "file-output": { Component: FileOutput, kind: "lucide" },
   "file-pen": { Component: FilePen, kind: "lucide" },
   "file-plus": { Component: FilePlus, kind: "lucide" },
@@ -583,15 +562,12 @@ export const ICONS = {
   "flask-conical": { Component: FlaskConical, kind: "lucide" },
   "flip-horizontal-2": { Component: FlipHorizontal2, kind: "lucide" },
   folder: { Component: Folder, kind: "lucide" },
-  "folder-bookmark": { Component: FolderBookmark, kind: "lucide" },
   "folder-input": { Component: FolderInput, kind: "lucide" },
   "folder-open": { Component: FolderOpen, kind: "lucide" },
   "folder-plus": { Component: FolderPlus, kind: "lucide" },
   "folder-up": { Component: FolderUp, kind: "lucide" },
   folders: { Component: Folders, kind: "lucide" },
   forklift: { Component: Forklift, kind: "lucide" },
-  "form-input": { Component: FormInput, kind: "lucide" },
-  fullscreen: { Component: Fullscreen, kind: "lucide" },
   gauge: { Component: Gauge, kind: "lucide" },
   gavel: { Component: Gavel, kind: "lucide" },
   gem: { Component: Gem, kind: "lucide" },
@@ -600,7 +576,6 @@ export const ICONS = {
   "git-fork": { Component: GitFork, kind: "lucide" },
   globe: { Component: Globe, kind: "lucide" },
   grape: { Component: Grape, kind: "lucide" },
-  "grid-2x2-plus": { Component: Grid2x2Plus, kind: "lucide" },
   "grip-vertical": { Component: GripVertical, kind: "lucide" },
   hand: { Component: Hand, kind: "lucide" },
   handshake: { Component: Handshake, kind: "lucide" },
@@ -658,9 +633,6 @@ export const ICONS = {
   "messages-square": { Component: MessagesSquare, kind: "lucide" },
   minus: { Component: Minus, kind: "lucide" },
   monitor: { Component: Monitor, kind: "lucide" },
-  "monitor-cloud": { Component: MonitorCloud, kind: "lucide" },
-  "monitor-smartphone": { Component: MonitorSmartphone, kind: "lucide" },
-  moon: { Component: Moon, kind: "lucide" },
   move: { Component: Move, kind: "lucide" },
   "move-up-right": { Component: MoveUpRight, kind: "lucide" },
   music: { Component: Music, kind: "lucide" },
@@ -681,7 +653,6 @@ export const ICONS = {
   "pencil-ruler": { Component: PencilRuler, kind: "lucide" },
   percent: { Component: Percent, kind: "lucide" },
   phone: { Component: Phone, kind: "lucide" },
-  "picture-in-picture": { Component: PictureInPicture, kind: "lucide" },
   "piggy-bank": { Component: PiggyBank, kind: "lucide" },
   pill: { Component: Pill, kind: "lucide" },
   pin: { Component: Pin, kind: "lucide" },
@@ -713,7 +684,6 @@ export const ICONS = {
   "rows-3": { Component: Rows3, kind: "lucide" },
   ruler: { Component: Ruler, kind: "lucide" },
   save: { Component: Save, kind: "lucide" },
-  "save-all": { Component: SaveAll, kind: "lucide" },
   scale: { Component: Scale, kind: "lucide" },
   scan: { Component: Scan, kind: "lucide" },
   "scan-line": { Component: ScanLine, kind: "lucide" },
@@ -750,20 +720,16 @@ export const ICONS = {
   "square-check": { Component: SquareCheck, kind: "lucide" },
   "square-dashed": { Component: SquareDashed, kind: "lucide" },
   "square-pen": { Component: SquarePen, kind: "lucide" },
-  "square-split-vertical": { Component: SquareSplitVertical, kind: "lucide" },
   stamp: { Component: Stamp, kind: "lucide" },
   star: { Component: Star, kind: "lucide" },
   stethoscope: { Component: Stethoscope, kind: "lucide" },
   "sticky-note": { Component: StickyNote, kind: "lucide" },
   store: { Component: Store, kind: "lucide" },
   strikethrough: { Component: Strikethrough, kind: "lucide" },
-  sun: { Component: Sun, kind: "lucide" },
-  sunset: { Component: Sunset, kind: "lucide" },
   syringe: { Component: Syringe, kind: "lucide" },
   table: { Component: Table, kind: "lucide" },
   "table-columns-split": { Component: TableColumnsSplit, kind: "lucide" },
   "table-of-contents": { Component: TableOfContents, kind: "lucide" },
-  "tablet-smartphone": { Component: TabletSmartphone, kind: "lucide" },
   tag: { Component: Tag, kind: "lucide" },
   tags: { Component: Tags, kind: "lucide" },
   terminal: { Component: Terminal, kind: "lucide" },
