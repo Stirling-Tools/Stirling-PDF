@@ -1,3 +1,5 @@
+import stirling.software.gradle.CommonsCompressJarSlimmerTask
+
 apply plugin: 'org.springframework.boot'
 
 import org.apache.tools.ant.taskdefs.condition.Os
@@ -158,6 +160,26 @@ bootJar {
 // Configure main class for Spring Boot
 springBoot {
     mainClass = 'stirling.software.SPDF.SPDFApplication'
+}
+
+// Application and POI code reach only commons-compress zip support and its
+// four zip compression input streams; strip the rest before bootJar embeds it.
+def runtimeJars = configurations.runtimeClasspath
+def commonsCompressJar = providers.provider {
+    runtimeJars.resolvedConfiguration.resolvedArtifacts.find {
+        it.moduleVersion.id.name == 'commons-compress'
+    }.file
+}
+def slimCommonsCompressJar = tasks.register('slimCommonsCompressJar', CommonsCompressJarSlimmerTask) {
+    inputJar.set(layout.file(commonsCompressJar))
+    outputJar.set(layout.buildDirectory.file(commonsCompressJar.map { "slim-jars/${it.name}" }))
+}
+bootJar {
+    def originalClasspath = classpath
+    classpath = files(
+        { originalClasspath.filter { !it.name.startsWith('commons-compress-') } },
+        slimCommonsCompressJar.flatMap { it.outputJar }
+    )
 }
 
 // Frontend build tasks - only enabled with -PbuildWithFrontend=true
