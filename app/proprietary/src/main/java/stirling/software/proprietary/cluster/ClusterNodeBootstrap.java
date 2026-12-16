@@ -42,6 +42,7 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
     @Value("${server.port:8080}")
     private int serverPort;
 
+    private final Object registrationLock = new Object();
     private volatile String nodeId;
     private volatile String internalAddress;
     private volatile boolean running = false;
@@ -62,25 +63,28 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
 
     @EventListener(ApplicationReadyEvent.class)
     public void registerOnStartup() {
-        nodeId = applicationProperties.getCluster().resolvedNodeId();
-        internalAddress = resolveInternalAddress();
-        registerSelf("register");
+        synchronized (registrationLock) {
+            nodeId = applicationProperties.getCluster().resolvedNodeId();
+            internalAddress = resolveInternalAddress();
+            registerSelf("register");
+        }
     }
 
     @Scheduled(fixedDelayString = "${cluster.node.heartbeat-interval-ms:5000}")
     public void heartbeat() {
-        // Heartbeat-after-stop race: SmartLifecycle.stop() deregisters, but the @Scheduled
-        // tick keeps firing during a slow drain. Without this guard, the next tick re-registers
-        // the dead node and the entry resurfaces in the registry until TTL expiry.
-        if (!running) {
-            return;
+        synchronized (registrationLock) {
+            // SmartLifecycle.stop() deregisters, but an in-flight @Scheduled tick could finish
+            // after it and resurrect the dead node until TTL expiry.
+            if (!running) {
+                return;
+            }
+            if (nodeId == null) {
+                return; // not yet registered (startup race)
+            }
+            // Self-healing: register() is idempotent and re-populates every field, so a wiped
+            // Valkey (FLUSHALL, hash eviction) recovers on the next tick without operator action.
+            registerSelf("heartbeat");
         }
-        if (nodeId == null) {
-            return; // not yet registered (startup race)
-        }
-        // Self-healing: register() is idempotent and re-populates every field, so a wiped
-        // Valkey (FLUSHALL, hash eviction) recovers on the next tick without operator action.
-        registerSelf("heartbeat");
     }
 
     private void registerSelf(String reason) {
@@ -102,25 +106,29 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
 
     @Override
     public void start() {
-        running = true;
+        synchronized (registrationLock) {
+            running = true;
+        }
     }
 
     @Override
     public void stop() {
-        running = false;
-        if (nodeId == null) {
-            return;
-        }
-        try {
-            instanceRegistry.deregister(nodeId);
-            log.info("Cluster node deregistered: {}", nodeId);
-        } catch (RuntimeException e) {
-            // Registry entry will TTL-expire within heartbeatTtl anyway.
-            log.warn(
-                    "Cluster deregister failed for {} (will TTL-expire within {}s): {}",
-                    nodeId,
-                    heartbeatTtl.toSeconds(),
-                    e.getMessage());
+        synchronized (registrationLock) {
+            running = false;
+            if (nodeId == null) {
+                return;
+            }
+            try {
+                instanceRegistry.deregister(nodeId);
+                log.info("Cluster node deregistered: {}", nodeId);
+            } catch (RuntimeException e) {
+                // Registry entry will TTL-expire within heartbeatTtl anyway.
+                log.warn(
+                        "Cluster deregister failed for {} (will TTL-expire within {}s): {}",
+                        nodeId,
+                        heartbeatTtl.toSeconds(),
+                        e.getMessage());
+            }
         }
     }
 
