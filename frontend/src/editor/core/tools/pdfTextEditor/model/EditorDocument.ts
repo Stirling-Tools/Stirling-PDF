@@ -1440,9 +1440,9 @@ export class EditorDocument {
       if (known) known.mcids.push(mcid);
       else units.set(unit.key, { ...unit, mcids: [mcid] });
     }
-    const placed = this.placeBlockUnits(pageIndex, structure, units);
-    const merged = this.mergeGroupsAndCaptions(pageIndex, placed);
     const position = new Map(content.map((mcid, index) => [mcid, index]));
+    const placed = this.placeBlockUnits(pageIndex, structure, units, position);
+    const merged = this.mergeGroupsAndCaptions(pageIndex, placed);
     for (const unit of merged) {
       unit.mcids.sort((a, b) => position.get(a)! - position.get(b)!);
     }
@@ -1515,12 +1515,15 @@ export class EditorDocument {
   /**
    * `units` in reading order: the file's as its tree reads them, each the
    * session added after the content it reads after as the save places it
-   * (addedElementEdits), and each block split off another just after it.
+   * (addedElementEdits), and each block split off another just after it, or
+   * just before it when it was its start. `position` is each MCID's place
+   * in the page's content.
    */
   private placeBlockUnits(
     pageIndex: number,
     structure: PageStructure,
     units: ReadonlyMap<string, BlockUnit>,
+    position: ReadonlyMap<number, number>,
   ): BlockUnit[] {
     const ordered = [...units.values()]
       .filter((unit) => unit.tree !== null)
@@ -1529,17 +1532,24 @@ export class EditorDocument {
       mcid === null
         ? null
         : (this.blockUnit(pageIndex, structure, mcid)?.key ?? null);
-    const placeAfter = (mcid: number, anchor: number | null) => {
+    const place = (mcid: number, anchor: number | null, before = false) => {
       const unit = units.get(keyOf(mcid) ?? "");
       if (!unit || ordered.includes(unit)) return;
-      const after = keyOf(anchor);
-      ordered.splice(ordered.findIndex((u) => u.key === after) + 1, 0, unit);
+      const beside = ordered.findIndex((u) => u.key === keyOf(anchor));
+      ordered.splice(before ? Math.max(beside, 0) : beside + 1, 0, unit);
     };
     for (const edit of this.addedElementEdits(pageIndex, structure)) {
-      placeAfter(edit.mcid, edit.newElement!.after);
+      place(edit.mcid, edit.newElement!.after);
     }
     for (const { mcid, cut } of structure.cutElements()) {
-      placeAfter(mcid, cut.from[0]);
+      // The save puts a block cut from the start of another before it.
+      const owner = units.get(keyOf(cut.from[0]) ?? "");
+      const at = position.get(mcid);
+      const first =
+        owner !== undefined &&
+        at !== undefined &&
+        owner.mcids.every((m) => (position.get(m) ?? -1) > at);
+      place(mcid, cut.from[0], first);
     }
     for (const unit of units.values()) {
       if (!ordered.includes(unit)) ordered.push(unit);

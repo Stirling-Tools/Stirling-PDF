@@ -43,13 +43,7 @@ export function orderElements(
   const tree = new TreeEditor(pdf, treeRoot, nodes, bodies);
   for (const [index, order] of orders.entries()) {
     const runs = orderedRuns(nodes, parentTree, order);
-    const reason =
-      typeof runs === "string"
-        ? runs
-        : runs.reduce<string | null>(
-            (failure, units) => failure ?? tree.order(units),
-            null,
-          );
+    const reason = typeof runs === "string" ? runs : tree.orderRuns(runs);
     if (reason) failed.set(index, reason);
   }
   return failed;
@@ -80,8 +74,25 @@ function orderedRuns(
   return runs;
 }
 
-/** Moves elements among their parents' kids, reading each body as the save leaves it. */
+/** An element's /K entries, and the object each references (null for marked content). */
+interface Kids {
+  texts: string[];
+  refs: (number | null)[];
+}
+
+/**
+ * Moves elements among their parents' kids, reading each body as the save
+ * leaves it. Kids and parents are read once and kept as moves change them,
+ * and a parent's /K is written once per order (orderRuns): the Document
+ * element can hold every block in the file, and rewriting its /K for each
+ * move made a save of a long document take as long as its pages squared.
+ */
 class TreeEditor {
+  private readonly kidsOf = new Map<number, Kids | null>();
+  private readonly parents = new Map<number, number | null>();
+  /** Elements whose kids moves changed, not yet written to `bodies`. */
+  private readonly changed = new Set<number>();
+
   constructor(
     private readonly pdf: RawPdf,
     private readonly treeRoot: number,
@@ -89,8 +100,24 @@ class TreeEditor {
     private readonly bodies: Map<number, string>,
   ) {}
 
+  /** Order each run (see order), then write what moved; why not when it cannot. */
+  orderRuns(runs: readonly (readonly number[])[]): string | null {
+    for (const units of runs) {
+      const reason = this.order(units);
+      if (reason) return reason;
+    }
+    for (const num of this.changed) {
+      const kids = this.kidsOf.get(num)!.texts.join(" ");
+      const body = setDictEntry(this.body(num), "K", `[${kids}]`);
+      if (!body) return "a unit's parent cannot be written";
+      this.bodies.set(num, body);
+    }
+    this.changed.clear();
+    return null;
+  }
+
   /** Make `units` read in the order given; why not when it cannot. */
-  order(units: readonly number[]): string | null {
+  private order(units: readonly number[]): string | null {
     const paths = new Map<number, number[]>();
     for (const unit of units) {
       const path = this.pathFromRoot(unit);
@@ -116,37 +143,35 @@ class TreeEditor {
   /** Take `num` from its parent's kids and put it to be read just before or after `sibling`. */
   private move(num: number, sibling: number, before: boolean): string | null {
     const from = this.parentOf(num);
-    if (from === null) return "a unit's parent cannot be read";
-    const fromKids = this.kids(from);
-    const at = fromKids?.findIndex((kid) => referencedObject(kid) === num);
-    if (!fromKids || at === undefined || at < 0) {
+    const fromKids = from === null ? null : this.kids(from);
+    const at = fromKids?.refs.indexOf(num) ?? -1;
+    if (from === null || !fromKids || at < 0) {
       return "a unit's parent cannot be read";
     }
-    fromKids.splice(at, 1);
-    const left = setDictEntry(this.body(from), "K", `[${fromKids.join(" ")}]`);
-    if (!left) return "a unit's parent cannot be read";
-    this.bodies.set(from, left);
+    fromKids.texts.splice(at, 1);
+    fromKids.refs.splice(at, 1);
+    this.changed.add(from);
 
     const target = this.beside(sibling, before, from);
     const to = target?.parent ?? null;
     const toKids = to === null ? null : this.kids(to);
-    const place = toKids?.findIndex(
-      (kid) => referencedObject(kid) === target?.sibling,
-    );
-    if (to === null || !toKids || place === undefined || place < 0) {
+    const place = (target && toKids?.refs.indexOf(target.sibling)) ?? -1;
+    if (to === null || !toKids || place < 0) {
       return "a unit's parent cannot be read";
     }
-    toKids.splice(before ? place : place + 1, 0, indirectRef(this.pdf, num));
-    const joined = setDictEntry(this.body(to), "K", `[${toKids.join(" ")}]`);
+    const index = before ? place : place + 1;
+    toKids.texts.splice(index, 0, indirectRef(this.pdf, num));
+    toKids.refs.splice(index, 0, num);
+    this.changed.add(to);
     const reparented = setDictEntry(
       this.body(num),
       "P",
       indirectRef(this.pdf, to),
     );
     const moved = reparented && this.nodes.keepingLanguage(num, reparented, to);
-    if (!joined || !moved) return "a unit cannot be moved";
-    this.bodies.set(to, joined);
+    if (!moved) return "a unit cannot be moved";
     this.bodies.set(num, moved);
+    this.parents.set(num, to);
     this.nodes.forget([num]);
     return null;
   }
@@ -168,7 +193,7 @@ class TreeEditor {
     if (parent === null) return null;
     const places = [{ parent, sibling: at }];
     while (parent !== this.treeRoot) {
-      const kids = this.kids(parent)?.map(referencedObject);
+      const kids = this.kids(parent)?.refs;
       const edge = kids && (before ? kids[0] : kids.at(-1));
       const up = this.parentOf(parent);
       if (edge !== at || up === null || up === this.treeRoot) break;
@@ -198,16 +223,26 @@ class TreeEditor {
     // One holding the other reads first: its own content comes before its kids'.
     if (depth === a.length || depth === b.length) return a.length - b.length;
     const parent = depth === 0 ? this.treeRoot : a[depth - 1];
-    const kids = (this.kids(parent) ?? []).map(referencedObject);
+    const kids = this.kids(parent)?.refs ?? [];
     return kids.indexOf(a[depth]) - kids.indexOf(b[depth]);
   }
 
   private parentOf(num: number): number | null {
-    return this.pdf.dictRef(this.body(num), "P");
+    if (!this.parents.has(num)) {
+      this.parents.set(num, this.pdf.dictRef(this.body(num), "P"));
+    }
+    return this.parents.get(num)!;
   }
 
-  private kids(num: number): string[] | null {
-    return elementKids(this.pdf, this.body(num));
+  private kids(num: number): Kids | null {
+    if (!this.kidsOf.has(num)) {
+      const texts = elementKids(this.pdf, this.body(num));
+      this.kidsOf.set(
+        num,
+        texts && { texts, refs: texts.map(referencedObject) },
+      );
+    }
+    return this.kidsOf.get(num)!;
   }
 
   private body(num: number): string {

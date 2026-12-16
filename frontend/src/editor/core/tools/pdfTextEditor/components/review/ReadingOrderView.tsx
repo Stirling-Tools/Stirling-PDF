@@ -17,7 +17,6 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Dropdown } from "@editor/ui/Dropdown";
 import { Icon } from "@editor/ui/Icon";
 import { Spinner } from "@editor/ui/Spinner";
-import { typeName } from "@editor/tools/pdfTextEditor/components/inspector/TextAccessibilitySection";
 import type {
   ReadingOrderControl,
   ReadingOrderPage,
@@ -318,7 +317,7 @@ function Row({
     disabled: !movable,
   });
   const lands = isOver ? landing(dragged, index) : undefined;
-  const label = unitLabel(t, row);
+  const name = { position: index + 1, text: rowName(t, row) };
   return (
     <li
       ref={setDropRef}
@@ -356,8 +355,8 @@ function Row({
         disabled={!canMove(index - 1)}
         onClick={() => onMove(index, index - 1)}
         aria-label={t("pdfTextEditor.review.readingOrder.earlier", {
-          defaultValue: "Read {{label}} earlier",
-          label,
+          defaultValue: "Move row {{position}} earlier: {{text}}",
+          ...name,
         })}
         data-testid="pdf-editor-reading-order-earlier"
       >
@@ -370,8 +369,8 @@ function Row({
         disabled={!canMove(index + 1)}
         onClick={() => onMove(index, index + 1)}
         aria-label={t("pdfTextEditor.review.readingOrder.later", {
-          defaultValue: "Read {{label}} later",
-          label,
+          defaultValue: "Move row {{position}} later: {{text}}",
+          ...name,
         })}
         data-testid="pdf-editor-reading-order-later"
       >
@@ -390,12 +389,14 @@ function landing(
   return dragged < index ? "after" : "before";
 }
 
-/** As the review's tag badges name it: paragraphs and headings by their tag, the rest in words. */
-export function unitLabel(t: TFunction, row: ReadingOrderRow): string {
-  const { type } = row;
-  if (type === "P" || /^H[1-6]$/.test(type ?? "")) return type!;
-  return type ? typeName(t, type) : row.role;
+/** The row as its move buttons name it: the start of its text, or what it shows instead. */
+function rowName(t: TFunction, row: ReadingOrderRow): string {
+  const text = row.text || placeholder(t, row);
+  if (text.length <= NAME_LENGTH) return text;
+  return `${text.slice(0, NAME_LENGTH).trimEnd()}...`;
 }
+
+const NAME_LENGTH = 40;
 
 function placeholder(t: TFunction, row: ReadingOrderRow): string {
   switch (row.target?.kind) {

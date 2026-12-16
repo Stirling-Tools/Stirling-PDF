@@ -12,6 +12,7 @@ import {
 } from "vitest";
 import { SetReadingOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetReadingOrderCommand";
 import { TagPageContentCommand } from "@editor/tools/pdfTextEditor/commands/TagPageContentCommand";
+import { TagTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/TagTextRangeCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import {
   canMoveUnit,
@@ -170,6 +171,55 @@ function fixedSectionPdf(): Uint8Array {
         body: "<< /Type /StructElem /S /P /P 7 0 R /Pg 3 0 R /K 3 >>",
       },
       { num: 12, body: "<< /Nums [0 [8 0 R 9 0 R 10 0 R 11 0 R]] >>" },
+    ],
+    1,
+  );
+}
+
+/** Document [P (8) reading `first` then `second` on one line, P (9) reading "Next"]. */
+function paragraphsPdf(first: string, second: string): Uint8Array {
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          `/P <</MCID 0>> BDC BT /F1 12 Tf 72 700 Td (${first} ${second}) Tj ET EMC\n` +
+            "/P <</MCID 1>> BDC BT /F1 12 Tf 72 660 Td (Next) Tj ET EMC\n",
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 6,
+        body: "<< /Type /StructTreeRoot /K 7 0 R /ParentTree 10 0 R /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R 9 0 R] >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /P /P 7 0 R /Pg 3 0 R /K 0 >>",
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /P /P 7 0 R /Pg 3 0 R /K 1 >>",
+      },
+      { num: 10, body: "<< /Nums [0 [8 0 R 9 0 R]] >>" },
     ],
     1,
   );
@@ -448,6 +498,30 @@ describe("EditorDocument.readingOrder", () => {
     expect(reading(doc)).toEqual(kept);
     expect(reading(await open(await savedBytes(doc)))).toEqual(kept);
   });
+
+  test.each([
+    ["start", "Heading", "the body", ["H1: Heading", "P: the body", "P: Next"]],
+    ["end", "The body", "Heading", ["P: The body", "H1: Heading", "P: Next"]],
+  ])(
+    "reads a heading split from the %s of a paragraph where the save puts it",
+    async (_, first, second, expected) => {
+      const doc = await open(paragraphsPdf(first, second));
+      const run = doc.page(0).runs.find((r) => r.text.includes("Heading"))!;
+      const start = run.text.indexOf("Heading");
+      new HistoryStack().execute(
+        new TagTextRangeCommand({
+          pageIndex: 0,
+          runId: run.id,
+          start,
+          end: start + "Heading".length,
+          as: "H1",
+        }),
+        doc,
+      );
+      expect(reading(doc)).toEqual(expected);
+      expect(reading(await open(await savedBytes(doc)))).toEqual(expected);
+    },
+  );
 
   test("orders the elements tagging adds, as the save places them", async () => {
     const doc = await open(

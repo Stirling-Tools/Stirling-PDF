@@ -9,6 +9,17 @@ import type {
   ReadingOrderRow,
 } from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
 
+// The shared mock returns the key alone; the move buttons' names are checked
+// by what they interpolate.
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { position?: number; text?: string }) =>
+      typeof options === "object" && options.text !== undefined
+        ? `${key} ${options.position} ${options.text}`
+        : key,
+  }),
+}));
+
 function row(key: string, text: string, movable = true): ReadingOrderRow {
   return {
     key,
@@ -100,6 +111,20 @@ describe("ReadingOrderView", () => {
     fireEvent.click(earlier(second));
     expect(control.move).toHaveBeenNthCalledWith(1, 0, 0, 1);
     expect(control.move).toHaveBeenNthCalledWith(2, 0, 1, 0);
+  });
+
+  it("names each row's move buttons by its position and the start of its text", () => {
+    const long = "A paragraph long enough that its name is cut short";
+    renderView({
+      pages: [{ ...OPEN_PAGE, rows: [row("1", "First"), row("2", long)] }],
+    });
+    const names = screen
+      .getAllByTestId("pdf-editor-reading-order-earlier")
+      .map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual([
+      "pdfTextEditor.review.readingOrder.earlier 1 First",
+      "pdfTextEditor.review.readingOrder.earlier 2 A paragraph long enough that its name is...",
+    ]);
   });
 
   it("selects a unit on the page from its row", () => {
