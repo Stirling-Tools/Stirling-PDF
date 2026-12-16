@@ -93,12 +93,6 @@ jobs:
         with:
           cosign-release: "v2.4.1"
 
-      - name: Install cosign
-        if: github.ref == 'refs/heads/release'
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
-        with:
-          cosign-release: "v2.4.1"
-
       - name: Login to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
