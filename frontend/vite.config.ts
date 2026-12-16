@@ -299,10 +299,12 @@ function compressStaticCopyPlugin(): PluginOption {
 //
 // The SPA sets these client-side for real browsers, but link-unfurling crawlers
 // (Slack, Facebook, X, LinkedIn, iMessage, ...) do not run JavaScript. Prerendering
-// flat per-route files (e.g. dist/compress.html) means every static host - Cloudflare
-// Pages, Docker's bundled static dir, desktop - serves correct previews with NO
+// flat per-route files (e.g. dist/compress.html) means static hosts - Cloudflare
+// Pages and Docker's bundled static dir - serve correct previews with NO
 // server-side rendering. Cloudflare Pages serves `compress.html` at `/compress`
 // automatically (clean URLs), and the Spring backend serves the same file.
+// Desktop (Tauri) opens every window at `/` and navigates through the SPA
+// router, so its build skips the per-route files and keeps only index.html.
 //
 // Absolute URLs (best for Facebook/X) are used when the deploy origin is known:
 // VITE_OG_BASE_URL (custom domain) or CF_PAGES_URL (set automatically by Cloudflare
@@ -314,8 +316,9 @@ function prerenderOgPlugin(options: {
   isSaas: boolean;
   precompress: boolean;
   canonicalOrigin: string;
+  prerenderRoutes: boolean;
 }): PluginOption {
-  const { isSaas, precompress, canonicalOrigin } = options;
+  const { isSaas, precompress, canonicalOrigin, prerenderRoutes } = options;
   // SaaS (stirling.com) prerenders the marketing cards from a dedicated
   // manifest; every other flavour uses the tool-registry manifest.
   const manifestFile = isSaas
@@ -364,6 +367,7 @@ function prerenderOgPlugin(options: {
         ogBase,
         canonicalBase,
         baseHref,
+        prerenderRoutes,
       });
       console.log(
         `[prerender-og] wrote ${count} prerendered route pages` +
@@ -702,6 +706,7 @@ export default defineConfig(async ({ mode, command }) => {
         isSaas: effectiveMode === "saas",
         precompress: effectiveMode !== "desktop",
         canonicalOrigin: env.VITE_OG_BASE_URL || "",
+        prerenderRoutes: effectiveMode !== "desktop",
       }),
     ],
     // Worker bundles are a separate Rollup pass and do NOT inherit `plugins`,

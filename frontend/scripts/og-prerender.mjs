@@ -261,6 +261,10 @@ function cleanSegments(routePath) {
  * `ogBase` and `canonicalBase` are absolute deploy roots (see injectOg) - any
  * sub-path already folded in by the caller, because only the caller knows
  * whether a given origin serves the app at the sub-path or at its own root.
+ *
+ * `prerenderRoutes` false writes only the home index.html: desktop (Tauri)
+ * opens every window at `/` and navigates through the SPA router, so per-route
+ * files are never requested.
  * @returns {Promise<number>}
  */
 export async function prerenderOg({
@@ -269,6 +273,7 @@ export async function prerenderOg({
   ogBase = "",
   canonicalBase = "",
   baseHref = "/",
+  prerenderRoutes = true,
 }) {
   const template = await fs.readFile(path.join(distDir, "index.html"), "utf8");
   const homePath = "/";
@@ -282,6 +287,7 @@ export async function prerenderOg({
     isHome: true,
   });
   await fs.writeFile(path.join(distDir, "index.html"), home);
+  if (!prerenderRoutes) return 0;
 
   let count = 0;
   for (const [routePath, id] of Object.entries(manifest.byPath || {})) {

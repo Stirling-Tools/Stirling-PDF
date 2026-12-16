@@ -478,6 +478,50 @@ describe("prerenderOg (flat + nested route files)", () => {
   });
 });
 
+describe("prerenderOg skips route pages for desktop", () => {
+  it("writes the home shell and no per-route files or nested directories", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "og-desktop-"));
+    await fs.writeFile(path.join(dir, "index.html"), TEMPLATE);
+    const manifest = {
+      default: {
+        image: "/og_images/home.png",
+        title: "Stirling PDF",
+        description: "home",
+      },
+      byTool: {
+        compress: {
+          image: "/og_images/compress.png",
+          title: "Compress - Stirling PDF",
+          description: "c",
+        },
+        "/settings/people": {
+          image: "/og_images/home.png",
+          title: "People Settings - Stirling PDF",
+          description: "p",
+        },
+      },
+      byPath: {
+        "/compress": "compress",
+        "/settings/people": "/settings/people",
+      },
+    };
+
+    const count = await prerenderOg({
+      distDir: dir,
+      manifest,
+      prerenderRoutes: false,
+    });
+
+    expect(count).toBe(0);
+    expect(await fs.readdir(dir)).toEqual(["index.html"]);
+    const home = await fs.readFile(path.join(dir, "index.html"), "utf8");
+    expect(home).toContain("<title>Stirling PDF</title>");
+    expect(home).toContain('<div id="root"></div>');
+
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+});
+
 describe("resolveDeployBases (which origin may be published)", () => {
   it("prefixes only the canonical origin with the deploy sub-path", () => {
     expect(

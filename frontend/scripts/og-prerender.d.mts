@@ -57,6 +57,8 @@ export function prerenderOg(args: {
   ogBase?: string;
   canonicalBase?: string;
   baseHref?: string;
+  /** False skips per-route files (desktop opens the SPA shell at `/` only). */
+  prerenderRoutes?: boolean;
 }): Promise<number>;
 export function buildSitemap(
   manifest: OgManifest,
