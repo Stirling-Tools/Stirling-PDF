@@ -31,7 +31,8 @@ COPY --chown=stirling:stirling engine/src/ ./src/
 
 ENV PATH="/app/engine/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
-ENV STIRLING_ENGINE_WORKERS=4
+# Each worker re-imports the full AI stack (~190 MiB PSS idle); two async workers cover concurrency.
+ENV STIRLING_ENGINE_WORKERS=2
 ENV STIRLING_ENGINE_PORT=5001
 # Fail closed: without a secret the document routes trust caller-supplied X-User-Id.
 # Set STIRLING_ENGINE_SHARED_SECRET (the backend sends it as X-Engine-Auth), or false to opt out.
@@ -46,4 +47,4 @@ EXPOSE 5001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD ["python", "-c", "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('STIRLING_ENGINE_PORT','5001'), timeout=4).status==200 else 1)"]
 
-CMD ["sh", "-c", "exec uvicorn stirling.api.app:app --host 0.0.0.0 --port ${STIRLING_ENGINE_PORT:-5001} --workers ${STIRLING_ENGINE_WORKERS:-4}"]
+CMD ["sh", "-c", "exec uvicorn stirling.api.app:app --host 0.0.0.0 --port ${STIRLING_ENGINE_PORT:-5001} --workers ${STIRLING_ENGINE_WORKERS:-2}"]
