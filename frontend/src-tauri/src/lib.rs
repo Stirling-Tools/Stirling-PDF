@@ -97,7 +97,8 @@ pub fn run() {
     // Wayland stacks (blank window, app dying on tool switch). Opt out unless overridden.
     #[cfg(target_os = "linux")]
     if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        // SAFETY: single-threaded startup before any threads are spawned.
+        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
     }
 
     tauri::Builder::default()

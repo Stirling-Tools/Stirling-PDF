@@ -141,7 +141,7 @@ fn check_default_macos() -> Result<bool, String> {
 
     // Define the LSCopyDefaultRoleHandlerForContentType function
     #[link(name = "CoreServices", kind = "framework")]
-    extern "C" {
+    unsafe extern "C" {
         fn LSCopyDefaultRoleHandlerForContentType(
             content_type: CFStringRef,
             role: c_int,
@@ -183,7 +183,7 @@ fn set_default_macos() -> Result<String, String> {
     // switching *away* from Stirling — Open With → Always Open With can trip a
     // Gatekeeper false positive (LSRiskCategoryHasRedirectedBinding).
     #[link(name = "CoreServices", kind = "framework")]
-    extern "C" {
+    unsafe extern "C" {
         fn LSSetDefaultRoleHandlerForContentType(
             content_type: CFStringRef,
             role: c_int,

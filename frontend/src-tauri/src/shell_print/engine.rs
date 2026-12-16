@@ -159,22 +159,24 @@ impl Pdfium {
 
     /// SAFETY: each signature matches its declaration in PDFium's fpdfview.h.
     unsafe fn bind(module: HMODULE) -> Option<Self> {
-        let init: unsafe extern "system" fn() = export(module, s!("FPDF_InitLibrary"))?;
-        let pdfium = Self {
-            module,
-            destroy_library: export(module, s!("FPDF_DestroyLibrary"))?,
-            load_document: export(module, s!("FPDF_LoadMemDocument64"))?,
-            last_error: export(module, s!("FPDF_GetLastError"))?,
-            close_document: export(module, s!("FPDF_CloseDocument"))?,
-            page_count: export(module, s!("FPDF_GetPageCount"))?,
-            load_page: export(module, s!("FPDF_LoadPage"))?,
-            close_page: export(module, s!("FPDF_ClosePage"))?,
-            page_width: export(module, s!("FPDF_GetPageWidthF"))?,
-            page_height: export(module, s!("FPDF_GetPageHeightF"))?,
-            render_page: export(module, s!("FPDF_RenderPage"))?,
-        };
-        init();
-        Some(pdfium)
+        unsafe {
+            let init: unsafe extern "system" fn() = export(module, s!("FPDF_InitLibrary"))?;
+            let pdfium = Self {
+                module,
+                destroy_library: export(module, s!("FPDF_DestroyLibrary"))?,
+                load_document: export(module, s!("FPDF_LoadMemDocument64"))?,
+                last_error: export(module, s!("FPDF_GetLastError"))?,
+                close_document: export(module, s!("FPDF_CloseDocument"))?,
+                page_count: export(module, s!("FPDF_GetPageCount"))?,
+                load_page: export(module, s!("FPDF_LoadPage"))?,
+                close_page: export(module, s!("FPDF_ClosePage"))?,
+                page_width: export(module, s!("FPDF_GetPageWidthF"))?,
+                page_height: export(module, s!("FPDF_GetPageHeightF"))?,
+                render_page: export(module, s!("FPDF_RenderPage"))?,
+            };
+            init();
+            Some(pdfium)
+        }
     }
 
     pub fn print(&self, printer: &str, pdf: &Path) -> Result<JobOutcome, String> {
@@ -380,7 +382,7 @@ impl Drop for PrinterDc {
 
 /// SAFETY: `T` must be the function pointer type of the export.
 unsafe fn export<T>(module: HMODULE, name: PCSTR) -> Option<T> {
-    GetProcAddress(module, name).map(|address| std::mem::transmute_copy(&address))
+    unsafe { GetProcAddress(module, name).map(|address| std::mem::transmute_copy(&address)) }
 }
 
 fn describe(error: &windows::core::Error) -> String {

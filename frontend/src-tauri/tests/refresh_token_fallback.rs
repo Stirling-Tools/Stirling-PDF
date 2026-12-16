@@ -14,7 +14,8 @@ const ENV_FORCE_FAIL: &str = "STIRLING_PDF_TEST_FORCE_REFRESH_KEYRING_FAIL";
 #[test]
 fn refresh_token_fallback_proof() {
     // ===== Step 1: env-var injection forces keyring entry-creation to Err =====
-    std::env::set_var(ENV_FORCE_FAIL, "1");
+    // SAFETY: the only test in this binary mutates this process-global var.
+    unsafe { std::env::set_var(ENV_FORCE_FAIL, "1") };
 
     let entry_result = get_refresh_token_keyring_entry();
     assert!(
@@ -44,7 +45,8 @@ fn refresh_token_fallback_proof() {
         outcome
     );
 
-    std::env::remove_var(ENV_FORCE_FAIL);
+    // SAFETY: the only test in this binary mutates this process-global var.
+    unsafe { std::env::remove_var(ENV_FORCE_FAIL) };
 
     // ===== Step 3: env-var unset does NOT carry the forced-failure marker =====
     let result_unset = get_refresh_token_keyring_entry();

@@ -457,31 +457,33 @@ impl IClassFactory_Impl for ThumbnailProviderFactory_Impl {
 // DLL exports
 // ---------------------------------------------------------------------------
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "system" fn DllGetClassObject(
     rclsid: *const GUID,
     riid: *const GUID,
     ppv: *mut *mut c_void,
 ) -> HRESULT {
-    if ppv.is_null() {
-        return E_FAIL;
-    }
-    *ppv = std::ptr::null_mut();
+    unsafe {
+        if ppv.is_null() {
+            return E_FAIL;
+        }
+        *ppv = std::ptr::null_mut();
 
-    if *rclsid != CLSID_STIRLING_THUMBNAIL {
-        return CLASS_E_CLASSNOTAVAILABLE;
-    }
+        if *rclsid != CLSID_STIRLING_THUMBNAIL {
+            return CLASS_E_CLASSNOTAVAILABLE;
+        }
 
-    let factory = ThumbnailProviderFactory;
-    let unknown: IUnknown = factory.into();
+        let factory = ThumbnailProviderFactory;
+        let unknown: IUnknown = factory.into();
 
-    match unknown.query(&*riid, ppv).ok() {
-        Ok(()) => S_OK,
-        Err(e) => e.into(),
+        match unknown.query(&*riid, ppv).ok() {
+            Ok(()) => S_OK,
+            Err(e) => e.into(),
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 extern "system" fn DllCanUnloadNow() -> HRESULT {
     if DLL_REF_COUNT.load(Ordering::SeqCst) == 0 {
         S_OK

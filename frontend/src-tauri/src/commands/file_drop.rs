@@ -148,15 +148,16 @@ mod macos_capture {
         cmd: Sel,
         sender: *mut AnyObject,
     ) -> Bool {
-        if let Some(info) = (sender as *const ProtocolObject<dyn NSDraggingInfo>).as_ref() {
+        let info = unsafe { (sender as *const ProtocolObject<dyn NSDraggingInfo>).as_ref() };
+        if let Some(info) = info {
             // Always replace, so a path-less drag (e.g. an in-page reorder) clears
             // any prior paths instead of leaving them for the next resolve.
             *snapshot() = dragged_filenames(info);
         }
         // Set before the swizzle is installed, so it is never null when reached.
         let original: unsafe extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject) -> Bool =
-            std::mem::transmute(ORIGINAL.load(Ordering::Acquire));
-        original(this, cmd, sender)
+            unsafe { std::mem::transmute(ORIGINAL.load(Ordering::Acquire)) };
+        unsafe { original(this, cmd, sender) }
     }
 
     pub fn install(webview: *mut c_void) {
