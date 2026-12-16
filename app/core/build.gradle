@@ -109,6 +109,39 @@ dependencies {
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
 }
 
+// Batik's svggen and transcoder jars ship code this app never reaches: svggen's SVG-font
+// glyph reader and the JPEG/PNG/TIFF/print/SVG pretty-printer transcoders. imageio-batik uses
+// only ImageTranscoder and WMFTranscoder, so repackage these two nested jars without the dead
+// classes. The declared dependencies stay intact for tests and license reporting.
+def registerSlimBatikJar = { String module, List<String> excludes ->
+    def resolved = configurations.detachedConfiguration(
+            dependencies.create("org.apache.xmlgraphics:${module}:${batikVersion}"))
+    resolved.transitive = false
+    def slimTaskSuffix = module.split('-').collect { it.capitalize() }.join('')
+    tasks.register("slim${slimTaskSuffix}Jar", Jar) {
+        from({ zipTree(resolved.singleFile) }) {
+            excludes.each { exclude it }
+        }
+        archiveFileName = "${module}-${batikVersion}.jar"
+        destinationDirectory = layout.buildDirectory.dir('slim-jars')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}
+def slimBatikSvggenJar = registerSlimBatikJar('batik-svggen', ['org/apache/batik/svggen/font/**'])
+def slimBatikTranscoderJar = registerSlimBatikJar('batik-transcoder', [
+        'org/apache/batik/transcoder/image/JPEGTranscoder*.class',
+        'org/apache/batik/transcoder/image/PNGTranscoder*.class',
+        'org/apache/batik/transcoder/image/TIFFTranscoder*.class',
+        'org/apache/batik/transcoder/image/resources/**',
+        'org/apache/batik/transcoder/print/**',
+        'org/apache/batik/transcoder/svg2svg/**',
+])
+def slimmedBatikJars = [
+        "batik-svggen-${batikVersion}.jar".toString(),
+        "batik-transcoder-${batikVersion}.jar".toString(),
+] as Set
+
 sourceSets {
     main {
         resources {
@@ -152,6 +185,14 @@ bootJar {
             'Implementation-Version': project.version,
             'Enable-Native-Access': 'ALL-UNNAMED'
         )
+    }
+}
+
+// Spring Boot wires bootJar's classpath from project evaluation hooks, so swap the Batik jars last.
+gradle.projectsEvaluated {
+    bootJar {
+        classpath = classpath.filter { !slimmedBatikJars.contains(it.name) } +
+                files(slimBatikSvggenJar, slimBatikTranscoderJar)
     }
 }
 
