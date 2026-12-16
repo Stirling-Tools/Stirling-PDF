@@ -4,7 +4,7 @@ import logging
 from collections.abc import Iterable
 from typing import Literal, Protocol, overload
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
 
@@ -127,6 +127,19 @@ class PdfEditSelectionAgent:
         return result.output
 
 
+PASSWORD_MASK = str(SecretStr("password"))
+
+
+class MaskedPasswordError(Exception):
+    """The model kept giving the mask over an earlier step's password as the password itself."""
+
+
+def _masked_passwords(parameters: ParamToolModel) -> list[str]:
+    return [
+        name for name, value in parameters if isinstance(value, SecretStr) and value.get_secret_value() == PASSWORD_MASK
+    ]
+
+
 class ParameterSelector(Protocol):
     async def select(
         self,
@@ -159,17 +172,28 @@ class PdfEditParameterSelector:
         operation_index: int,
         generated_steps: list[ToolOperationStep],
     ) -> ParamToolModel:
+        """Raises MaskedPasswordError rather than lock a file with the mask, which nobody could open."""
         operation_id = operation_plan[operation_index]
         parameter_model = OPERATIONS[operation_id]
         prompt = self._build_parameter_prompt(request, operation_plan, operation_index, generated_steps)
-        logger.debug("[pdf-edit params %s] prompt:\n%s", operation_id.name, prompt)
-        parameter_result = await self.agent.run(
-            prompt,
-            output_type=NativeOutput(parameter_model),
-            instructions=self._get_operation_instructions(operation_id),
-        )
-        logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameter_result.output))
-        return parameter_result.output
+        for _ in range(2):
+            logger.debug("[pdf-edit params %s] prompt:\n%s", operation_id.name, prompt)
+            parameter_result = await self.agent.run(
+                prompt,
+                output_type=NativeOutput(parameter_model),
+                instructions=self._get_operation_instructions(operation_id),
+            )
+            parameters = parameter_result.output
+            logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameters))
+            masked = _masked_passwords(parameters)
+            if not masked:
+                return parameters
+            logger.warning("[pdf-edit params %s] masked password given for %s", operation_id.name, masked)
+            prompt += (
+                f"\nYour last answer gave {PASSWORD_MASK} for {', '.join(masked)}. That is how passwords are "
+                "hidden in earlier steps, not a real password. Use the password from the user's messages."
+            )
+        raise MaskedPasswordError
 
     @staticmethod
     def _get_operation_instructions(operation_id: ToolEndpoint) -> str:
@@ -290,12 +314,18 @@ class PdfEditAgent:
         logger.info("[pdf-edit] plan: %s", [op.name for op in selection.operations])
         steps: list[ToolOperationStep] = []
         for operation_index, operation_id in enumerate(selection.operations):
-            parameters = await self.parameter_selector.select(
-                request,
-                selection.operations,
-                operation_index,
-                steps,
-            )
+            try:
+                parameters = await self.parameter_selector.select(
+                    request,
+                    selection.operations,
+                    operation_index,
+                    steps,
+                )
+            except MaskedPasswordError:
+                return EditCannotDoResponse(
+                    reason="The password for this PDF couldn't be read from your message, so nothing was changed. "
+                    "Please send the request again with the password."
+                )
             steps.append(
                 ToolOperationStep(
                     tool=operation_id,

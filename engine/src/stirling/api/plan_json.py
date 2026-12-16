@@ -14,7 +14,7 @@ from stirling.models import ApiModel
 
 
 def dump_json_with_secrets(content: object) -> bytes:
-    """Encode ``content``, models included, with its passwords readable. Never log the result."""
+    """Encode ``content``, models included, with its passwords readable."""
     # JSON has no infinity or NaN, and Java rejects a line that contains one.
     return to_json(_reveal(content), inf_nan_mode="null")
 

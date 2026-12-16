@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from stirling.agents import PdfEditParameterSelector, UserSpecAgent
+from stirling.agents import PdfEditAgent, PdfEditParameterSelector, PdfEditPlanSelection, UserSpecAgent
 from stirling.api import app
 from stirling.api.dependencies import (
     get_execution_planning_agent,
@@ -31,6 +31,7 @@ from stirling.contracts import (
     AgentRevisionRequest,
     AgentRevisionResponse,
     AgentSpec,
+    EditCannotDoResponse,
     EditPlanResponse,
     ExecutionContext,
     OrchestratorRequest,
@@ -254,6 +255,52 @@ async def test_saved_agent_prompt_does_not_contain_the_passwords(runtime: AppRun
 
     assert len(prompts) == 2
     assert not [secret for secret in SECRETS if secret in "".join(prompts)]
+
+
+def _answering_in_turn(*passwords: str) -> tuple[FunctionModel, list[str]]:
+    """A model that gives the next password each time it is asked, and the prompts it was sent."""
+    prompts: list[str] = []
+    answers = iter(passwords)
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        prompts.append(str(messages))
+        return ModelResponse(parts=[TextPart(json.dumps({"password": next(answers)}))])
+
+    return FunctionModel(answer), prompts
+
+
+@pytest.mark.anyio
+async def test_a_copied_mask_is_sent_back_for_the_real_password(runtime: AppRuntime) -> None:
+    selector = PdfEditParameterSelector(runtime)
+    model, prompts = _answering_in_turn(MASK, OPENING)
+    with selector.agent.override(model=model):
+        selected = await selector.select(
+            PdfEditRequest(user_message="relock it"), [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS
+        )
+
+    assert isinstance(selected, AddPasswordParams)
+    assert selected.password == SecretStr(OPENING)
+    assert "not a real password" not in prompts[0]
+    assert "not a real password" in prompts[1]
+
+
+class RelockPlanner(PdfEditAgent):
+    async def _select_plan(self, *args: object, **kwargs: object) -> PdfEditPlanSelection:
+        return PdfEditPlanSelection(rationale="r", summary="s", operations=[ToolEndpoint.ADD_PASSWORD])
+
+
+@pytest.mark.anyio
+async def test_a_mask_copied_twice_gives_no_plan(runtime: AppRuntime) -> None:
+    agent = RelockPlanner(runtime)
+    selector = PdfEditParameterSelector(runtime)
+    agent.parameter_selector = selector
+    model, _ = _answering_in_turn(MASK, MASK)
+    with selector.agent.override(model=model):
+        response = await agent.handle(
+            PdfEditRequest(user_message="relock it", enabled_endpoints=[ToolEndpoint.ADD_PASSWORD])
+        )
+
+    assert isinstance(response, EditCannotDoResponse)
 
 
 def test_every_generated_secret_is_exercised() -> None:

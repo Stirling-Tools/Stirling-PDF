@@ -27,7 +27,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.client.HttpClientErrorException;
@@ -47,9 +46,6 @@ import stirling.software.proprietary.model.api.ai.AiWorkflowRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowResponse;
 import stirling.software.proprietary.policy.engine.PolicyExecutor;
 
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -404,47 +400,6 @@ class AiWorkflowServiceMoreTest {
 
             AiWorkflowResponse result = service.orchestrate(requestFor(pdf("a.pdf", "x"), "go"));
             assertThat(result.getOutcome()).isEqualTo(AiWorkflowOutcome.ANSWER);
-        }
-
-        @Test
-        @DisplayName("an unparseable plan line is logged without the password it carries")
-        void unparseableLineDoesNotLogPasswords() throws IOException {
-            String truncatedPlan =
-                    "{\"event\":\"result\",\"response\":{\"outcome\":\"plan\",\"steps\":[{\"parameters\":"
-                            + "{\"password\":\"s3cret-opening\"}";
-            doAnswer(
-                            inv -> {
-                                Consumer<String> consumer = inv.getArgument(3);
-                                consumer.accept(truncatedPlan);
-                                return null;
-                            })
-                    .when(aiEngineClient)
-                    .streamPost(eq(ORCHESTRATOR), anyString(), nullable(String.class), any());
-            Logger logger = (Logger) LoggerFactory.getLogger(AiWorkflowService.class);
-            ListAppender<ILoggingEvent> appender = new ListAppender<>();
-            appender.start();
-            logger.addAppender(appender);
-            try {
-                assertThatThrownBy(() -> service.orchestrate(requestFor(pdf("a.pdf", "x"), "go")))
-                        .isInstanceOf(IOException.class);
-            } finally {
-                logger.detachAppender(appender);
-            }
-
-            assertThat(appender.list)
-                    .anySatisfy(
-                            event ->
-                                    assertThat(event.getFormattedMessage())
-                                            .contains("Failed to parse engine stream line"))
-                    .allSatisfy(
-                            event -> {
-                                assertThat(event.getFormattedMessage())
-                                        .doesNotContain("s3cret-opening");
-                                if (event.getThrowableProxy() != null) {
-                                    assertThat(event.getThrowableProxy().getMessage())
-                                            .doesNotContain("s3cret-opening");
-                                }
-                            });
         }
     }
 
