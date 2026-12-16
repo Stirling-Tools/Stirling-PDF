@@ -48,7 +48,6 @@ dependencies {
     api 'com.fathzer:javaluator:3.0.6'
     api 'com.posthog.java:posthog:1.2.0'
     api "org.apache.commons:commons-lang3:${commonsLang3}"
-    api 'com.drewnoakes:metadata-extractor:2.21.0' // Image metadata extractor
     // In-process HTML to PDF for FileToPdf
     implementation "com.stirling:stirling-office-convert-topdf:$officeConvertVersion"
     api "org.apache.pdfbox:pdfbox:$pdfboxVersion"

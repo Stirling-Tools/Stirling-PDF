@@ -7,18 +7,13 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.OptionalInt;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
 import org.springframework.web.multipart.MultipartFile;
-
-import com.drew.imaging.ImageMetadataReader;
-import com.drew.imaging.ImageProcessingException;
-import com.drew.metadata.Metadata;
-import com.drew.metadata.MetadataException;
-import com.drew.metadata.exif.ExifSubIFDDirectory;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -77,27 +72,20 @@ public class ImageProcessingUtils {
     }
 
     public static double extractImageOrientation(InputStream is) throws IOException {
-        try {
-            Metadata metadata = ImageMetadataReader.readMetadata(is);
-            ExifSubIFDDirectory directory =
-                    metadata.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
-            if (directory == null) {
-                return 0;
-            }
-            int orientationTag = directory.getInt(ExifSubIFDDirectory.TAG_ORIENTATION);
-            return switch (orientationTag) {
-                case 1 -> 0;
-                case 6 -> 90;
-                case 3 -> 180;
-                case 8 -> 270;
-                default -> {
-                    log.warn("Unknown orientation tag: {}", orientationTag);
-                    yield 0;
-                }
-            };
-        } catch (ImageProcessingException | MetadataException e) {
+        OptionalInt orientationTag = ExifOrientationReader.readOrientationTag(is);
+        if (orientationTag.isEmpty()) {
             return 0;
         }
+        return switch (orientationTag.getAsInt()) {
+            case 1 -> 0;
+            case 6 -> 90;
+            case 3 -> 180;
+            case 8 -> 270;
+            default -> {
+                log.warn("Unknown orientation tag: {}", orientationTag.getAsInt());
+                yield 0;
+            }
+        };
     }
 
     public static BufferedImage applyOrientation(BufferedImage image, double orientation) {
