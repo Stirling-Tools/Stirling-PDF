@@ -47,7 +47,8 @@ export interface SignatureSubmissionRequest {
   location?: string;
   reason?: string;
   showLogo?: boolean;
-  wetSignatureData?: string;
+  /** JSON array of the server's WetSignatureMetadata: data URL, page and page fractions. */
+  wetSignaturesData?: string;
 }
 
 /**
@@ -95,8 +96,8 @@ class WorkflowService {
     if (request.reason) formData.append("reason", request.reason);
     if (request.showLogo !== undefined)
       formData.append("showLogo", request.showLogo.toString());
-    if (request.wetSignatureData)
-      formData.append("wetSignatureData", request.wetSignatureData);
+    if (request.wetSignaturesData)
+      formData.append("wetSignaturesData", request.wetSignaturesData);
 
     const response = await api.post(
       "/api/v1/workflow/participant/submit-signature",

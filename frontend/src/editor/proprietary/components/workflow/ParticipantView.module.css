@@ -1,0 +1,108 @@
+/* The document on the left and the signing panel on the right, as in the Sign tool. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  height: 100vh;
+  background: var(--c-bg);
+}
+
+.document {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow-y: auto;
+  border-left: 1px solid var(--c-border);
+  background: var(--c-surface, #fff);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.headerTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.message {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--c-bg);
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+
+.stampCard {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--c-border);
+  border-radius: 0.5rem;
+}
+
+.stampPreview {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 4rem;
+  border-radius: 0.375rem;
+  background: #fff;
+}
+
+.stampPreview img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.secondaryActions {
+  display: flex;
+  justify-content: space-between;
+}
+
+@media (max-width: 48rem) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .panel {
+    max-height: 55vh;
+    border-top: 1px solid var(--c-border);
+    border-left: 0;
+  }
+}

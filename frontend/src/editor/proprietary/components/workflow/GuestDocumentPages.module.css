@@ -1,0 +1,76 @@
+.pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.page {
+  position: relative;
+  width: min(100%, 52rem);
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 12%),
+    0 0 0 1px var(--c-border);
+  user-select: none;
+}
+
+.placing {
+  cursor: crosshair;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mark {
+  position: absolute;
+  cursor: move;
+  touch-action: none;
+  outline: 1px dashed var(--c-accent, #3b82f6);
+  outline-offset: 2px;
+}
+
+.markImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.remove {
+  position: absolute;
+  top: -0.65rem;
+  right: -0.65rem;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: 50%;
+  background: var(--c-surface, #fff);
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.resize {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.35rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid var(--c-accent, #3b82f6);
+  background: var(--c-surface, #fff);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.message {
+  padding: 2rem;
+  text-align: center;
+  color: var(--c-text-muted);
+}

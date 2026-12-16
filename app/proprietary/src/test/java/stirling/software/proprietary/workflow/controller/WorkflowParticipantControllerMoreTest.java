@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,7 @@ import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
 import stirling.software.proprietary.workflow.dto.ParticipantResponse;
 import stirling.software.proprietary.workflow.dto.SignatureSubmissionRequest;
+import stirling.software.proprietary.workflow.dto.WetSignatureMetadata;
 import stirling.software.proprietary.workflow.dto.WorkflowSessionResponse;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
@@ -253,6 +255,31 @@ class WorkflowParticipantControllerMoreTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(p.getStatus()).isEqualTo(ParticipantStatus.SIGNED);
             verify(eventPublisher).publishEvent(new SigningResponseEvent(5L, null));
+        }
+
+        @Test
+        void placedMarks_areStoredWithTheSignature() {
+            WorkflowParticipant p = participant(ParticipantStatus.PENDING);
+            when(workflowSessionService.lockParticipantByToken(TOKEN)).thenReturn(p);
+            when(metadataEncryptionService.encrypt(org.mockito.ArgumentMatchers.any()))
+                    .thenReturn("enc");
+            when(participantRepository.save(org.mockito.ArgumentMatchers.any()))
+                    .thenAnswer(i -> i.getArgument(0));
+            SignatureSubmissionRequest r = request(TOKEN);
+            r.setWetSignaturesData(
+                    "[{\"type\":\"image\",\"data\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\","
+                            + "\"page\":0,\"x\":0.23,\"y\":0.57,\"width\":0.25,\"height\":0.06}]");
+
+            controller.submitSignature(r);
+
+            @SuppressWarnings("unchecked")
+            List<WetSignatureMetadata> marks =
+                    (List<WetSignatureMetadata>) p.getParticipantMetadata().get("wetSignatures");
+            assertThat(marks).hasSize(1);
+            assertThat(marks.get(0).getPage()).isZero();
+            assertThat(marks.get(0).getX()).isEqualTo(0.23);
+            assertThat(marks.get(0).getWidth()).isEqualTo(0.25);
+            assertThat(p.getStatus()).isEqualTo(ParticipantStatus.SIGNED);
         }
     }
 

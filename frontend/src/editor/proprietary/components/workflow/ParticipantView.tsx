@@ -2,10 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Stack,
-  Card,
   Text,
   Badge,
-  Group,
   Loader,
   Alert,
   TextInput,
@@ -18,9 +16,26 @@ import { Icon } from "@editor/ui/Icon";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { uploadSafeFormData } from "@editor/utils/inMemoryUpload";
+import workflowService from "@editor/services/workflowService";
+import { CreateSignatureModal } from "@editor/components/tools/sign/createSignature/CreateSignatureModal";
+import {
+  GuestDocumentPages,
+  type GuestMark,
+  type GuestStamp,
+} from "@editor/components/workflow/GuestDocumentPages";
+import styles from "@editor/components/workflow/ParticipantView.module.css";
+
 interface ParticipantViewProps {
   token: string;
 }
+
+// Nothing a guest creates is kept: they have no library to save to.
+const NO_LIBRARY = {
+  canSave: false,
+  canShare: false,
+  maxLimit: 0,
+  browserStorage: false,
+};
 
 const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
   const { t } = useTranslation();
@@ -34,16 +49,18 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
     downloadDocument,
   } = useParticipantSession(token);
 
-  const [certType, setCertType] = useState<string>("P12");
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
+  const [stamp, setStamp] = useState<GuestStamp | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [marks, setMarks] = useState<GuestMark[]>([]);
+  // A guest who only draws is signed with the server's certificate, which seals the PDF.
+  const [certType, setCertType] = useState<string>("SERVER");
   const [password, setPassword] = useState<string>("");
   const [certFile, setCertFile] = useState<File | null>(null);
   const [location, setLocation] = useState<string>("");
   const [reason, setReason] = useState<string>(() =>
     t("workflow.participant.defaultReason", "Document Signing"),
   );
-  const [showSignature, _setShowSignature] = useState<boolean>(true);
-  const [pageNumber, setPageNumber] = useState<number>(1);
-  const [declineReason, _setDeclineReason] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [notification, setNotification] = useState<{
     type: "success" | "error";
@@ -60,6 +77,19 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
     status: "idle",
   });
   const validationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    workflowService
+      .getParticipantDocument(token)
+      .then((blob) => {
+        if (!cancelled) setPdfBlob(blob);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
     if (certType === "SERVER" || !certFile) {
@@ -135,6 +165,17 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
       });
       return;
     }
+    // The server certificate only seals what the guest placed, so it needs a mark to seal.
+    if (certType === "SERVER" && marks.length === 0) {
+      setNotification({
+        type: "error",
+        message: t(
+          "workflow.participant.placeSignatureFirst",
+          "Place your signature on the document first.",
+        ),
+      });
+      return;
+    }
 
     setIsSubmitting(true);
     setNotification(null);
@@ -145,11 +186,25 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
         password,
         p12File: certType === "P12" ? certFile || undefined : undefined,
         jksFile: certType === "JKS" ? certFile || undefined : undefined,
-        showSignature,
-        pageNumber,
+        showSignature: false,
+        pageNumber: (marks[0]?.page ?? 0) + 1,
         location,
         reason,
         showLogo: true,
+        wetSignaturesData:
+          marks.length > 0
+            ? JSON.stringify(
+                marks.map(({ dataUrl, page, x, y, width, height }) => ({
+                  type: "image",
+                  data: dataUrl,
+                  page,
+                  x,
+                  y,
+                  width,
+                  height,
+                })),
+              )
+            : undefined,
       });
       setNotification({
         type: "success",
@@ -185,7 +240,7 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
     ) {
       setNotification(null);
       try {
-        await decline(token, declineReason || "Declined by participant");
+        await decline(token, "Declined by participant");
         setNotification({
           type: "success",
           message: t(
@@ -285,51 +340,41 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
     session.status === "IN_PROGRESS";
 
   return (
-    <Stack gap="md">
-      {notification && (
-        <Alert
-          icon={
-            notification.type === "success" ? (
-              <Icon name="circle-check" size={20} />
-            ) : (
-              <Icon name="info" size={20} />
-            )
-          }
-          color={notification.type === "success" ? "green" : "red"}
-          withCloseButton
-          onClose={() => setNotification(null)}
-        >
-          {notification.message}
-        </Alert>
-      )}
-      <Card shadow="sm" padding="md" radius="md" withBorder>
-        <Stack gap="sm">
-          <Group justify="space-between">
-            <div>
-              <Text fw={500} size="lg" className={privateContentClassName}>
-                {session.documentName}
-              </Text>
-              <Text size="sm" c="dimmed" className={privateContentClassName}>
-                {t("workflow.participant.from", "From: {{name}}", {
-                  name: session.ownerUsername,
-                })}
-              </Text>
-            </div>
+    <div className={styles.layout}>
+      <main className={styles.document}>
+        {pdfBlob ? (
+          <GuestDocumentPages
+            pdf={pdfBlob}
+            marks={marks}
+            onMarksChange={setMarks}
+            stamp={canSign ? stamp : null}
+            disabled={!canSign || isSubmitting}
+          />
+        ) : (
+          <Stack align="center" p="xl">
+            <Loader />
+          </Stack>
+        )}
+      </main>
+
+      <aside className={styles.panel}>
+        <header className={styles.header}>
+          <div className={styles.headerTop}>
+            <Text fw={600} size="lg" className={privateContentClassName}>
+              {session.documentName}
+            </Text>
             {getStatusBadge(participant.status)}
-          </Group>
-
+          </div>
+          <Text size="sm" c="dimmed" className={privateContentClassName}>
+            {t("workflow.participant.askedBy", "{{name}} asked you to sign", {
+              name: session.ownerUsername,
+            })}
+          </Text>
           {session.message && (
-            <Alert
-              icon={<Icon name="info" size={20} />}
-              color="blue"
-              variant="light"
-            >
-              <Text size="sm" className={privateContentClassName}>
-                {session.message}
-              </Text>
-            </Alert>
+            <p className={`${styles.message} ${privateContentClassName}`}>
+              {session.message}
+            </p>
           )}
-
           {session.dueDate && (
             <Text size="sm" c="dimmed">
               {t("workflow.participant.dueDate", "Due Date: {{date}}", {
@@ -337,236 +382,324 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
               })}
             </Text>
           )}
+        </header>
 
-          <Group gap="xs" mt="sm">
+        {notification && (
+          <Alert
+            icon={
+              notification.type === "success" ? (
+                <Icon name="circle-check" size={20} />
+              ) : (
+                <Icon name="info" size={20} />
+              )
+            }
+            color={notification.type === "success" ? "green" : "red"}
+            withCloseButton
+            onClose={() => setNotification(null)}
+          >
+            {notification.message}
+          </Alert>
+        )}
+
+        {canSign && (
+          <>
+            <section className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                {t("workflow.participant.yourSignature", "Your signature")}
+              </h2>
+              {stamp ? (
+                <div
+                  className={styles.stampCard}
+                  data-testid="guest-signature-card"
+                >
+                  <span className={styles.stampPreview}>
+                    <img
+                      src={stamp.dataUrl}
+                      alt=""
+                      className={privateContentClassName}
+                    />
+                  </span>
+                  <Button
+                    variant="tertiary"
+                    size="sm"
+                    onClick={() => setCreating(true)}
+                  >
+                    {t("workflow.participant.changeSignature", "Change")}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  fullWidth
+                  leftSection={<Icon name="pen-tool" size={16} />}
+                  onClick={() => setCreating(true)}
+                  data-testid="guest-create-signature"
+                >
+                  {t(
+                    "workflow.participant.createSignature",
+                    "Draw, type or upload",
+                  )}
+                </Button>
+              )}
+              <Text size="sm" c="dimmed" aria-live="polite">
+                {!stamp
+                  ? t(
+                      "workflow.participant.signatureHint",
+                      "Create your signature, then click the document where it goes.",
+                    )
+                  : marks.length === 0
+                    ? t(
+                        "workflow.participant.placeHint",
+                        "Click the document to place it.",
+                      )
+                    : t(
+                        "workflow.participant.placedCount",
+                        "{{count}} placed. Drag to move, or use the corner to resize.",
+                        { count: marks.length },
+                      )}
+              </Text>
+            </section>
+
+            <section className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                {t("workflow.participant.howToSign", "How to sign")}
+              </h2>
+              <Select
+                label={t(
+                  "workflow.participant.certificateType",
+                  "Certificate Type",
+                )}
+                value={certType}
+                onChange={(value) => setCertType(value || "SERVER")}
+                data={[
+                  {
+                    value: "SERVER",
+                    label: t(
+                      "workflow.participant.certTypeSignatureOnly",
+                      "Signature only (no certificate)",
+                    ),
+                  },
+                  {
+                    value: "P12",
+                    label: t(
+                      "workflow.participant.certTypeP12",
+                      "P12/PKCS12 Certificate",
+                    ),
+                  },
+                  {
+                    value: "JKS",
+                    label: t(
+                      "workflow.participant.certTypeJks",
+                      "JKS Keystore",
+                    ),
+                  },
+                ]}
+                size="sm"
+                data-testid="cert-type-select"
+              />
+
+              {certType !== "SERVER" && (
+                <>
+                  <FileInput
+                    label={t(
+                      "workflow.participant.certificateFile",
+                      "Certificate File",
+                    )}
+                    placeholder={t(
+                      "workflow.participant.certificateFilePlaceholder",
+                      "Select certificate file",
+                    )}
+                    value={certFile}
+                    className={privateContentClassName}
+                    onChange={setCertFile}
+                    accept=".p12,.pfx,.jks"
+                    size="sm"
+                    data-testid="cert-file-input"
+                  />
+
+                  <TextInput
+                    label={t(
+                      "workflow.participant.certificatePassword",
+                      "Certificate Password",
+                    )}
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.currentTarget.value)}
+                    size="sm"
+                    data-testid="cert-password-input"
+                  />
+
+                  {certValidation.status === "validating" && (
+                    <Text
+                      size="sm"
+                      c="dimmed"
+                      data-testid="cert-validation-feedback"
+                    >
+                      {t(
+                        "certSign.collab.participant.certValidating",
+                        "Validating certificate...",
+                      )}
+                    </Text>
+                  )}
+                  {certValidation.status === "valid" && (
+                    <Text
+                      size="sm"
+                      c="var(--color-green-dark)"
+                      data-testid="cert-validation-feedback"
+                    >
+                      {t(
+                        "certSign.collab.participant.certValid",
+                        "✓ Certificate valid",
+                      )}
+                      {certValidation.notAfter
+                        ? t(
+                            "certSign.collab.participant.certValidUntil",
+                            " until {{date}}",
+                            {
+                              date: new Date(
+                                certValidation.notAfter,
+                              ).toLocaleDateString(),
+                            },
+                          )
+                        : ""}
+                      {certValidation.subjectName && (
+                        <PrivateContent>{` · ${certValidation.subjectName}`}</PrivateContent>
+                      )}
+                    </Text>
+                  )}
+                  {certValidation.status === "error" && (
+                    <Text
+                      size="sm"
+                      c="var(--color-red-dark)"
+                      data-testid="cert-validation-feedback"
+                    >
+                      {t(
+                        "certSign.collab.participant.certInvalid",
+                        "✗ {{error}}",
+                        {
+                          error: certValidation.message,
+                        },
+                      )}
+                    </Text>
+                  )}
+
+                  <TextInput
+                    label={t("workflow.participant.reason", "Reason")}
+                    placeholder={t(
+                      "workflow.participant.reasonPlaceholder",
+                      "e.g., Document approval",
+                    )}
+                    value={reason}
+                    className={privateContentClassName}
+                    onChange={(e) => setReason(e.currentTarget.value)}
+                    size="sm"
+                  />
+                  <TextInput
+                    label={t("workflow.participant.location", "Location")}
+                    placeholder={t(
+                      "workflow.participant.locationPlaceholder",
+                      "e.g., San Francisco, CA",
+                    )}
+                    value={location}
+                    className={privateContentClassName}
+                    onChange={(e) => setLocation(e.currentTarget.value)}
+                    size="sm"
+                  />
+                </>
+              )}
+            </section>
+          </>
+        )}
+
+        {participant.hasCompleted && (
+          <Alert icon={<Icon name="circle-check" size={20} />} color="green">
+            {participant.status === "SIGNED"
+              ? t(
+                  "workflow.participant.completedSigned",
+                  "You have signed this document.",
+                )
+              : t(
+                  "workflow.participant.completedDeclined",
+                  "You have declined this document.",
+                )}
+          </Alert>
+        )}
+
+        {participant.isExpired && (
+          <Alert icon={<Icon name="info" size={20} />} color="orange">
+            {t(
+              "workflow.participant.accessExpired",
+              "Your access to this document has expired.",
+            )}
+          </Alert>
+        )}
+
+        <footer className={styles.footer}>
+          {canSign && (
+            <Button
+              fullWidth
+              leftSection={<Icon name="circle-check" size={20} />}
+              onClick={handleSubmitSignature}
+              loading={isSubmitting}
+              disabled={isSubmitting || certValidation.status === "validating"}
+              data-testid="submit-signature-button"
+            >
+              {t("workflow.participant.submitSignature", "Submit Signature")}
+            </Button>
+          )}
+          <div className={styles.secondaryActions}>
             <Button
               size="sm"
-              leftSection={<Icon name="download" size={20} />}
+              variant="tertiary"
+              leftSection={<Icon name="download" size={16} />}
               onClick={() => downloadDocument(token)}
-              variant="secondary"
             >
               {t("workflow.participant.downloadDocument", "Download Document")}
             </Button>
-          </Group>
-        </Stack>
-      </Card>
-
-      {canSign && (
-        <Card shadow="sm" padding="md" radius="md" withBorder>
-          <Stack gap="md">
-            <Text fw={500} size="lg">
-              {t("workflow.participant.signDocument", "Sign Document")}
-            </Text>
-
-            <Select
-              label={t(
-                "workflow.participant.certificateType",
-                "Certificate Type",
-              )}
-              value={certType}
-              onChange={(value) => setCertType(value || "P12")}
-              data={[
-                {
-                  value: "P12",
-                  label: t(
-                    "workflow.participant.certTypeP12",
-                    "P12/PKCS12 Certificate",
-                  ),
-                },
-                {
-                  value: "JKS",
-                  label: t("workflow.participant.certTypeJks", "JKS Keystore"),
-                },
-                {
-                  value: "SERVER",
-                  label: t(
-                    "workflow.participant.certTypeServer",
-                    "Server Certificate (if available)",
-                  ),
-                },
-              ]}
-              size="sm"
-              data-testid="cert-type-select"
-            />
-
-            {certType !== "SERVER" && (
-              <>
-                <FileInput
-                  label={t(
-                    "workflow.participant.certificateFile",
-                    "Certificate File",
-                  )}
-                  placeholder={t(
-                    "workflow.participant.certificateFilePlaceholder",
-                    "Select certificate file",
-                  )}
-                  value={certFile}
-                  className={privateContentClassName}
-                  onChange={setCertFile}
-                  accept=".p12,.pfx,.jks"
-                  size="sm"
-                  data-testid="cert-file-input"
-                />
-
-                <TextInput
-                  label={t(
-                    "workflow.participant.certificatePassword",
-                    "Certificate Password",
-                  )}
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.currentTarget.value)}
-                  size="sm"
-                  data-testid="cert-password-input"
-                />
-
-                {/* Certificate validation feedback */}
-                {certValidation.status === "validating" && (
-                  <Text
-                    size="sm"
-                    c="dimmed"
-                    data-testid="cert-validation-feedback"
-                  >
-                    {t(
-                      "certSign.collab.participant.certValidating",
-                      "Validating certificate...",
-                    )}
-                  </Text>
-                )}
-                {certValidation.status === "valid" && (
-                  <Text
-                    size="sm"
-                    c="var(--color-green-dark)"
-                    data-testid="cert-validation-feedback"
-                  >
-                    {t(
-                      "certSign.collab.participant.certValid",
-                      "✓ Certificate valid",
-                    )}
-                    {certValidation.notAfter
-                      ? t(
-                          "certSign.collab.participant.certValidUntil",
-                          " until {{date}}",
-                          {
-                            date: new Date(
-                              certValidation.notAfter,
-                            ).toLocaleDateString(),
-                          },
-                        )
-                      : ""}
-                    {certValidation.subjectName && (
-                      <PrivateContent>
-                        {` · ${certValidation.subjectName}`}
-                      </PrivateContent>
-                    )}
-                  </Text>
-                )}
-                {certValidation.status === "error" && (
-                  <Text
-                    size="sm"
-                    c="var(--color-red-dark)"
-                    data-testid="cert-validation-feedback"
-                  >
-                    {t(
-                      "certSign.collab.participant.certInvalid",
-                      "✗ {{error}}",
-                      { error: certValidation.message },
-                    )}
-                  </Text>
-                )}
-              </>
-            )}
-
-            <TextInput
-              label={t("workflow.participant.location", "Location")}
-              placeholder={t(
-                "workflow.participant.locationPlaceholder",
-                "e.g., San Francisco, CA",
-              )}
-              value={location}
-              className={privateContentClassName}
-              onChange={(e) => setLocation(e.currentTarget.value)}
-              size="sm"
-            />
-
-            <TextInput
-              label={t("workflow.participant.reason", "Reason")}
-              placeholder={t(
-                "workflow.participant.reasonPlaceholder",
-                "e.g., Document approval",
-              )}
-              value={reason}
-              className={privateContentClassName}
-              onChange={(e) => setReason(e.currentTarget.value)}
-              size="sm"
-            />
-
-            <TextInput
-              label={t(
-                "workflow.participant.pageNumber",
-                "Page Number (optional)",
-              )}
-              type="number"
-              value={pageNumber}
-              onChange={(e) =>
-                setPageNumber(parseInt(e.currentTarget.value) || 1)
-              }
-              size="sm"
-              min={1}
-            />
-
-            <Group gap="xs">
+            {canSign && (
               <Button
-                leftSection={<Icon name="circle-check" size={20} />}
-                onClick={handleSubmitSignature}
-                loading={isSubmitting}
-                disabled={
-                  isSubmitting || certValidation.status === "validating"
-                }
-                accent="success"
-                data-testid="submit-signature-button"
-              >
-                {t("workflow.participant.submitSignature", "Submit Signature")}
-              </Button>
-
-              <Button
-                leftSection={<Icon name="circle-x" size={20} />}
-                onClick={handleDecline}
-                variant="secondary"
+                size="sm"
+                variant="tertiary"
                 accent="danger"
+                leftSection={<Icon name="circle-x" size={16} />}
+                onClick={handleDecline}
                 data-testid="decline-button"
               >
                 {t("workflow.participant.decline", "Decline")}
               </Button>
-            </Group>
-          </Stack>
-        </Card>
-      )}
+            )}
+          </div>
+        </footer>
+      </aside>
 
-      {participant.hasCompleted && (
-        <Alert icon={<Icon name="circle-check" size={20} />} color="green">
-          {participant.status === "SIGNED"
-            ? t(
-                "workflow.participant.completedSigned",
-                "You have signed this document.",
-              )
-            : t(
-                "workflow.participant.completedDeclined",
-                "You have declined this document.",
-              )}
-        </Alert>
+      {creating && (
+        <CreateSignatureModal
+          initialTab="draw"
+          onClose={() => setCreating(false)}
+          onCreate={async (created) => {
+            setStamp({
+              dataUrl: created.dataUrl,
+              aspect: await imageAspect(created.dataUrl),
+            });
+            setCreating(false);
+          }}
+          limits={NO_LIBRARY}
+          showPhoneTab={false}
+          showSaveOptions={false}
+          existingLabels={[]}
+        />
       )}
-
-      {participant.isExpired && (
-        <Alert icon={<Icon name="info" size={20} />} color="orange">
-          {t(
-            "workflow.participant.accessExpired",
-            "Your access to this document has expired.",
-          )}
-        </Alert>
-      )}
-    </Stack>
+    </div>
   );
 };
+
+function imageAspect(dataUrl: string): Promise<number> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () =>
+      resolve(image.naturalWidth / Math.max(1, image.naturalHeight));
+    image.onerror = () => resolve(3);
+    image.src = dataUrl;
+  });
+}
 
 export default ParticipantView;

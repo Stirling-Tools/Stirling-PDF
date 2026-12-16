@@ -125,6 +125,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "P12/PKCS12 Certificate");
     await uploadCertFile(page, VALID_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
@@ -156,6 +157,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "P12/PKCS12 Certificate");
     await uploadCertFile(page, VALID_P12);
     await page.getByTestId("cert-password-input").fill("wrongpass");
 
@@ -187,6 +189,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "P12/PKCS12 Certificate");
     await uploadCertFile(page, EXPIRED_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
@@ -217,6 +220,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "P12/PKCS12 Certificate");
     await uploadCertFile(page, NOT_YET_VALID_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
@@ -249,6 +253,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "P12/PKCS12 Certificate");
     await uploadCertFile(page, VALID_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
@@ -276,7 +281,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
-    await selectCertType(page, "Server Certificate (if available)");
+    await selectCertType(page, "Signature only (no certificate)");
 
     // Wait longer than debounce to confirm no call is made
     await page.waitForTimeout(1000);
