@@ -111,6 +111,9 @@ tauri: &tauri
   - frontend/src-tauri/**
   - frontend/src/editor/desktop/**
   - frontend/tsconfig.desktop.vite.json
+  - frontend/package.json
+  - frontend/package-lock.json
+  - frontend/vite.config.ts
   - .github/workflows/tauri-build.yml
   - .github/workflows/rust-lint.yml
   - Taskfile.yml
