@@ -61,6 +61,7 @@ docker: &docker
   - ".github/workflows/push-docker.yml"
   - scripts/init.sh
   - scripts/init-without-ocr.sh
+  - scripts/check-image-size.sh
   - exampleYmlFiles/**
   - *docker-base
 

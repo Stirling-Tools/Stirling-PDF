@@ -49,6 +49,9 @@ jobs:
       - name: Build base image locally
         run: docker build --platform linux/amd64 -t stirling-pdf-base:pr-test -f docker/base/Dockerfile docker/base
 
+      - name: Check base image size budget
+        run: bash scripts/check-image-size.sh base stirling-pdf-base:pr-test
+
       - name: Export base image
         run: docker save stirling-pdf-base:pr-test | gzip -1 > stirling-pdf-base-pr-test.tar.gz
 
@@ -83,10 +86,13 @@ jobs:
         include:
           - docker-rev: docker/embedded/Dockerfile
             cache-scope: stirling-pdf-latest
+            size-variant: latest
           - docker-rev: docker/embedded/Dockerfile.ultra-lite
             cache-scope: stirling-pdf-ultra-lite
+            size-variant: ultra-lite
           - docker-rev: docker/embedded/Dockerfile.fat
             cache-scope: stirling-pdf-fat
+            size-variant: fat
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -152,5 +158,14 @@ jobs:
           # image and PR entries were evicted before the next PR read them.
           cache-from: type=gha,scope=${{ matrix.cache-scope }}
           platforms: ${{ matrix.platform }}
-          provenance: true
-          sbom: true
+          # Ultra-lite is self-contained, so load it on the non-base path to
+          # size-gate it every PR. Latest/fat use the pinned published base and
+          # are size-gated only when the fresh PR base image is built above.
+          load: ${{ matrix.size-variant == 'ultra-lite' && inputs.docker-base-changed != 'true' }}
+          tags: stirling-pdf-embedded:pr-test
+          provenance: ${{ !(matrix.size-variant == 'ultra-lite' && inputs.docker-base-changed != 'true') }}
+          sbom: ${{ !(matrix.size-variant == 'ultra-lite' && inputs.docker-base-changed != 'true') }}
+
+      - name: Check image size budget
+        if: (github.event_name == 'pull_request' && inputs.docker-base-changed == 'true') || matrix.size-variant == 'ultra-lite'
+        run: bash scripts/check-image-size.sh "${{ matrix.size-variant }}" stirling-pdf-embedded:pr-test

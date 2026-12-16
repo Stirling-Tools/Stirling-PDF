@@ -105,6 +105,9 @@ jobs:
         if: always()
         run: docker build --file docker/engine/Dockerfile --tag stirling-pdf-engine:ci .
 
+      - name: Check engine image size budget
+        run: bash scripts/check-image-size.sh engine stirling-pdf-engine:ci
+
       - name: Build engine development image
         if: always()
         run: docker build --file docker/engine/Dockerfile.dev --tag stirling-pdf-engine-dev:ci .
