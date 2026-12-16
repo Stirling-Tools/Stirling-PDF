@@ -1,6 +1,7 @@
 apply plugin: 'org.springframework.boot'
 
 import org.apache.tools.ant.taskdefs.condition.Os
+import stirling.software.gradle.BootJarNestedJarDeduplicator
 
 configurations {
     developmentOnly
@@ -152,6 +153,18 @@ bootJar {
             'Implementation-Version': project.version,
             'Enable-Native-Access': 'ALL-UNNAMED'
         )
+    }
+
+    // BootJar leaves each dependency jar intact, so classes and identical resources that an
+    // earlier classpath jar already provides ride along unused. Trim them after packaging.
+    doLast {
+        def summary = BootJarNestedJarDeduplicator.dedupe(archiveFile.get().asFile)
+        if (summary.rewrittenJars > 0) {
+            logger.lifecycle(
+                    "Deduplicated nested jars: removed ${summary.removedClasses} shadowed classes " +
+                            "and ${summary.removedResources} identical resources from " +
+                            "${summary.rewrittenJars} jars, saving ${summary.removedNestedJarBytes} bytes")
+        }
     }
 }
 
