@@ -244,7 +244,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     fi; \
     \
     # Misc caches
-    rm -rf /var/cache/fontconfig/* /tmp/*
+    rm -rf /var/cache/fontconfig/* /tmp/*; \
+    \
+    # No setuid/setgid binaries remain (privilege drop uses setpriv; the only
+    # setgid entries are directories such as /var/mail and /usr/local/share/fonts).
+    find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -exec chmod ug-s {} +; \
+    test -z "$(find / -xdev -type f \( -perm -4000 -o -perm -2000 \) -print -quit)"
 
 # External tool layers, all use --link for independent layer caching and parallel pulls.
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf
