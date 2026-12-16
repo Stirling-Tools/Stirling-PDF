@@ -160,17 +160,23 @@ test.describe("PDF text editor - font capability gating", () => {
     await expect(italic).toBeDisabled();
     // Chromium drops events aimed AT a disabled button, so the tooltip only
     // survives because the pointer lands on the icon child and bubbles.
-    await italic.hover();
-
+    // Re-entered on every poll: the floating selection bar can still be
+    // settling, sliding the button out from under a single hover.
     await expect
       .poll(
-        () =>
-          page.evaluate(() =>
+        async () => {
+          await page.mouse.move(0, 0);
+          await italic.hover();
+          return page.evaluate(() =>
             [...document.querySelectorAll('[role="tooltip"]')]
               .map((n) => (n as HTMLElement).innerText)
               .join(" | "),
-          ),
-        { message: "a disabled control with no explanation just looks broken" },
+          );
+        },
+        {
+          message: "a disabled control with no explanation just looks broken",
+          timeout: 15_000,
+        },
       )
       .toContain("No italic in this font");
   });

@@ -189,7 +189,7 @@ class ChunkedReasoner:
             raise ValueError("notes_char_budget must be positive")
         self._runtime = runtime
         self._notes_char_budget = budget
-        self._extractor: Agent[None, _ExtractedNotes] = Agent(
+        self._extractor: Agent[object, _ExtractedNotes] = Agent(
             model=runtime.fast_model,
             output_type=NativeOutput(_ExtractedNotes),
             system_prompt=_EXTRACTOR_SYSTEM_PROMPT,
@@ -498,7 +498,7 @@ class ChunkedReasoner:
         answer_prompt: str,
         answer_type: type[T],
     ) -> T:
-        agent: Agent[None, T] = Agent(
+        agent: Agent[object, T] = Agent(
             model=self._runtime.smart_model,
             output_type=NativeOutput(answer_type),
             system_prompt=answer_prompt,

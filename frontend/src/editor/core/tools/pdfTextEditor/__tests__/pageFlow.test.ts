@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, test } from "vitest";
 import { allowConsole } from "@editor/tests/failOnConsole";
 import { degrees, PDFDocument } from "@cantoo/pdf-lib";

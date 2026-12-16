@@ -19,6 +19,14 @@ import {
   applyConformanceClaim,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/conformanceClaim";
 import {
+  DocumentTitleError,
+  applyDocumentTitle,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/documentTitle";
+import {
+  TabOrderError,
+  applyStructureTabOrder,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/structureTabOrder";
+import {
   defineMissingGraphicsStates,
   type ObjectOpacity,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/defineMissingGraphicsStates";
@@ -59,6 +67,13 @@ async function serializeDocument(doc: EditorDocument): Promise<Blob> {
   const annotationEdits = doc.annotationEdits();
   const documentLanguage = doc.documentLanguageEdit();
   const conformanceClaim = doc.conformanceClaimEdit();
+  const documentTitle = doc.documentTitleEdit();
+  const unsyncedTitle =
+    documentTitle === undefined ? doc.unsyncedDocumentTitle() : undefined;
+  const markedTagged = doc.markedTaggedChanged()
+    ? doc.markedTagged()
+    : undefined;
+  const structureTabOrder = doc.structureTabOrderChanged();
   // A signed document is appended to rather than rewritten, so the bytes the
   // signature covers are still there and still verify for their revision.
   const incremental = documentIsSigned(doc);
@@ -73,7 +88,9 @@ async function serializeDocument(doc: EditorDocument): Promise<Blob> {
       annotationEdits.length === 0 &&
       documentLanguage === undefined &&
       conformanceClaim === undefined &&
-      !doc.markedTaggedChanged()
+      documentTitle === undefined &&
+      markedTagged === undefined &&
+      !structureTabOrder
     ) {
       return pdfBlob(doc.openedBytes);
     }
@@ -111,9 +128,9 @@ async function serializeDocument(doc: EditorDocument): Promise<Blob> {
       throw accessibilitySaveFailed(err);
     }
   }
-  if (doc.markedTaggedChanged()) {
+  if (markedTagged !== undefined) {
     try {
-      bytes = await applyMarked(bytes, doc.markedTagged());
+      bytes = await applyMarked(bytes, markedTagged);
     } catch (err) {
       if (!(err instanceof MarkInfoError)) throw err;
       throw accessibilitySaveFailed(err);
@@ -124,6 +141,30 @@ async function serializeDocument(doc: EditorDocument): Promise<Blob> {
       bytes = await applyConformanceClaim(bytes, conformanceClaim);
     } catch (err) {
       if (!(err instanceof ConformanceClaimError)) throw err;
+      throw accessibilitySaveFailed(err);
+    }
+  }
+  if (documentTitle !== undefined) {
+    try {
+      bytes = await applyDocumentTitle(bytes, documentTitle);
+    } catch (err) {
+      if (!(err instanceof DocumentTitleError)) throw err;
+      throw accessibilitySaveFailed(err);
+    }
+  } else if (unsyncedTitle !== undefined) {
+    // Rides along with other edits only, and nobody asked for it, so a file it
+    // cannot be written to still saves without it.
+    try {
+      bytes = await applyDocumentTitle(bytes, unsyncedTitle);
+    } catch (err) {
+      if (!(err instanceof DocumentTitleError)) throw err;
+    }
+  }
+  if (structureTabOrder) {
+    try {
+      bytes = await applyStructureTabOrder(bytes);
+    } catch (err) {
+      if (!(err instanceof TabOrderError)) throw err;
       throw accessibilitySaveFailed(err);
     }
   }

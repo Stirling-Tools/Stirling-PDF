@@ -8,6 +8,8 @@ export interface EditorSession {
   download: () => void;
   /** Picks an image to insert: centred on `at` when given, else on the page in view. */
   pickImage: (at?: PagePoint) => void;
+  /** Inserts an image file centred on `at`, then selects it. */
+  insertImage: (file: File, at: PagePoint) => void;
   /** Brings a page on screen, mounted or not. */
   revealPage: (pageIndex: number) => void;
   changeDocument: (change: DocumentChange) => Promise<void>;

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useSelectionGeometry } from "@editor/tools/pdfTextEditor/hooks/useSelectionGeometry";
@@ -29,7 +30,7 @@ function selected(ids: Partial<SelectionState>): SelectionState {
     shapeIds: [],
     caret: null,
     textRange: null,
-    formFieldId: null,
+    annotationId: null,
     ...ids,
   };
 }
