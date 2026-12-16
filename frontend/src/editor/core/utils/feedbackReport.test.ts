@@ -27,9 +27,17 @@ describe("feedbackReport", () => {
     ).toBe(`${PAGE}?ref=a&appVersion=3.6.1`);
   });
 
-  it("drops unknown keys and cuts long values from a hand-written link", () => {
-    expect(
-      readFeedbackReport(`?email=a@example.com&tool=${"x".repeat(5000)}`),
-    ).toEqual({ tool: "x".repeat(100) });
+  it("keeps only known keys from a hand-written link", () => {
+    expect(readFeedbackReport("?user=ada&tool=compress")).toEqual({
+      tool: "compress",
+    });
   });
+
+  it.each(["ada@example.com", "some free text", "x".repeat(101)])(
+    "drops a value that is not an id: %.20s",
+    (value) => {
+      const query = new URLSearchParams({ tool: value, view: "viewer" });
+      expect(readFeedbackReport(`?${query}`)).toEqual({ view: "viewer" });
+    },
+  );
 });
