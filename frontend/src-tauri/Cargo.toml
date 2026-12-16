@@ -54,6 +54,12 @@ tempfile = "3.27"
 fontdb = "0.24"
 ttf-parser = "0.25"
 
+# Release embedding uses brotli quality 11 instead of Tauri's 9 (~2.4 MB smaller).
+# When bumping tauri, copy the matching tauri-codegen crate into vendor/ and
+# reapply the compression_settings quality change.
+[patch.crates-io]
+tauri-codegen = { path = "vendor/tauri-codegen" }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "0.10"
 core-services = "1.0"
