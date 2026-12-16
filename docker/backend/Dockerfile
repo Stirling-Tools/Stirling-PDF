@@ -85,8 +85,7 @@ COPY --link --chown=1000:1000 scripts/ /scripts/
 
 COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
 
-# Fonts go to system dir, root ownership is correct (world-readable)
-COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
+# Bundled fonts ship once inside app.jar (classpath:/static/fonts); no loose system copy.
 
 # Permissions and configuration
 RUN set -eux; \
