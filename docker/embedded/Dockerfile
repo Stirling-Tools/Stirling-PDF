@@ -105,49 +105,49 @@ RUN apt-get update \
     && sh /tmp/slim-onnxruntime.sh /layers/dependencies
 
 
-# Stage 3: Final runtime image on top of pre-built base
-FROM ${BASE_IMAGE}
+# Stage 3: Assemble the runtime rootfs to copy into the distroless image.
+FROM ${BASE_IMAGE} AS runtime-stage
+
+ARG VERSION_TAG
+
+WORKDIR /staging
+
+# Application layers
+COPY --from=jar-extract --chown=1000:1000 /layers/dependencies/           /staging/app/
+COPY --from=jar-extract --chown=1000:1000 /layers/spring-boot-loader/     /staging/app/
+COPY --from=jar-extract --chown=1000:1000 /layers/snapshot-dependencies/  /staging/app/
+COPY --from=jar-extract --chown=1000:1000 /layers/application/            /staging/app/
+
+COPY --from=app-build --chown=1000:1000 \
+     /app/build/libs/restart-helper.jar /staging/restart-helper.jar
+COPY --from=app-build --chown=1000:1000 /preinstalled-models/ /staging/opt/stirling/preinstalled-models/
+COPY --chown=1000:1000 docker/embedded/entrypoint.py /staging/app/entrypoint.py
+COPY docker/embedded/stage-distroless.sh /stage-distroless.sh
+
+# Fonts go to system dir, root ownership is correct (world-readable).
+COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
+
+RUN bash /stage-distroless.sh "${VERSION_TAG:-dev}"
+
+# Stage 4: Distroless runtime image.
+# java-base-debian13 supplies glibc, fontconfig/freetype and libstdc++; the
+# staging stage adds the JRE, OCR/PDF tools, Python venv, fonts and the system
+# libraries those need that the distroless base does not carry.
+FROM gcr.io/distroless/java-base-debian13:nonroot@sha256:9fee44b53353491f3e2cf4ff8197132f9232ecc41f450026d6f1556ca66434e4
 
 ARG VERSION_TAG
 
 WORKDIR /app
 
-# Application layers
-COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies/           /app/
-COPY --link --from=jar-extract --chown=1000:1000 /layers/spring-boot-loader/     /app/
-COPY --link --from=jar-extract --chown=1000:1000 /layers/snapshot-dependencies/  /app/
-COPY --link --from=jar-extract --chown=1000:1000 /layers/application/            /app/
-
-COPY --link --from=app-build --chown=1000:1000 \
-     /app/build/libs/restart-helper.jar /restart-helper.jar
-COPY --link --chown=1000:1000 scripts/ /scripts/
-
-# Baked-in detection model; FormDetectionModelManager seeds it into /configs on startup.
-COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
-
-# Fonts go to system dir, root ownership is correct (world-readable)
-COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
-
-# Permissions and configuration
-RUN set -eux; \
-    chmod +x /scripts/*; \
-    ln -s /logs /app/logs; \
-    ln -s /configs /app/configs; \
-    ln -s /customFiles /app/customFiles; \
-    ln -s /pipeline /app/pipeline; \
-    ln -s /storage /app/storage; \
-    chown -h stirlingpdfuser:stirlingpdfgroup /app/logs /app/configs /app/customFiles /app/pipeline /app/storage; \
-    chown stirlingpdfuser:stirlingpdfgroup /app; \
-    chmod 750 /tmp/stirling-pdf; \
-    chmod 750 /tmp/stirling-pdf/heap_dumps; \
-    fc-cache -f
-
-# Write version to a file so it is readable by scripts without env-var inheritance.
-# init-without-ocr.sh reads /etc/stirling_version for the AOT cache fingerprint.
-RUN echo "${VERSION_TAG:-dev}" > /etc/stirling_version
+COPY --from=runtime-stage /staging/ /
 
 # Environment variables
-ENV VERSION_TAG=$VERSION_TAG \
+ENV JAVA_HOME=/opt/java/openjdk \
+    PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TESS_BASE_PATH=/usr/share/tesseract-ocr/5/tessdata \
+    VERSION_TAG=$VERSION_TAG \
     FORMDETECTION_PREINSTALLEDMODELDIR="/opt/stirling/preinstalled-models" \
     ORT_DISABLE_TELEMETRY=1 \
     STIRLING_AOT_ENABLE="false" \
@@ -180,8 +180,10 @@ LABEL org.opencontainers.image.title="Stirling-PDF" \
 EXPOSE 8080/tcp
 STOPSIGNAL SIGTERM
 
-HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=5 \
-  CMD curl -fs --max-time 10 http://localhost:8080${SYSTEM_ROOTURIPATH:-''}/api/v1/info/status || exit 1
+USER 1000:1000
 
-ENTRYPOINT ["tini", "--", "/scripts/init.sh"]
+HEALTHCHECK --interval=30s --timeout=15s --start-period=120s --retries=5 \
+  CMD ["/opt/venv/bin/python", "-c", "import os, sys, urllib.request; port = os.environ.get('SERVER_PORT', '8080'); root = os.environ.get('SYSTEM_ROOTURIPATH', ''); url = f'http://localhost:{port}{root}/api/v1/info/status'; sys.exit(0 if urllib.request.urlopen(url, timeout=10).status == 200 else 1)"]
+
+ENTRYPOINT ["/usr/bin/tini", "--", "/opt/venv/bin/python", "/app/entrypoint.py"]
 CMD []
