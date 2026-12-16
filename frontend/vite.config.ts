@@ -442,26 +442,48 @@ function prerenderOgPlugin(options: {
   };
 }
 
+// PWA icon set copied from `public/`: index.html and the runtime manifest
+// only use `modern-logo/` icons, and Tauri takes its window icons from the
+// bundle config, so these Android/Windows/Safari tile assets are dead weight
+// in the desktop dist.
+const DESKTOP_UNUSED_PUBLIC_FILES = [
+  "android-chrome-192x192.png",
+  "android-chrome-512x512.png",
+  "favicon.png",
+  "mstile-144x144.png",
+  "mstile-150x150.png",
+  "mstile-310x150.png",
+  "mstile-310x310.png",
+  "mstile-70x70.png",
+  "safari-pinned-tab.svg",
+];
+
 /**
  * OG preview cards are ~14 MB of PNGs used only for social metadata on the
- * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
- * them. Vite copies `public/` before the bundle closes; remove the directory
- * afterwards so every desktop output (including `--outDir dist-desktop`)
- * stays clean.
+ * hosted site, and the root PWA icons have no Tauri consumer. Tauri embeds
+ * `dist/` verbatim, so desktop builds must not ship them. Vite copies
+ * `public/` before the bundle closes; remove them afterwards so every desktop
+ * output (including `--outDir dist-desktop`) stays clean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+function removeDesktopUnusedPublicFilesPlugin(): PluginOption {
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "remove-desktop-unused-public-files",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
     },
     async closeBundle() {
-      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
-        recursive: true,
-        force: true,
-      });
+      const distDir = path.resolve(__dirname, outDir);
+      await Promise.all([
+        fs.rm(path.resolve(distDir, "og_images"), {
+          recursive: true,
+          force: true,
+        }),
+        ...DESKTOP_UNUSED_PUBLIC_FILES.map((name) =>
+          fs.rm(path.resolve(distDir, name), { force: true }),
+        ),
+      ]);
     },
   };
 }
@@ -696,7 +718,7 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [removeDesktopUnusedPublicFilesPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
