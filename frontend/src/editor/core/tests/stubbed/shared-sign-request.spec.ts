@@ -252,4 +252,35 @@ test.describe("Signing a request in the signing view", () => {
     await expect(page).toHaveURL(/\/files/);
     await expect(page.getByTestId("placement-status")).toHaveCount(0);
   });
+
+  test("leaving by another route does not reuse the remembered screen", async ({
+    page,
+  }) => {
+    await mockSigning(page);
+    await page.goto("/files");
+    await page
+      .getByRole("button", { name: "Sign", exact: true })
+      .first()
+      .click();
+    await page
+      .getByRole("dialog", { name: "Sign" })
+      .getByText("agreement.pdf")
+      .first()
+      .click();
+    await expect(page.getByTestId("placement-status")).toBeVisible({
+      timeout: 20_000,
+    });
+    await page
+      .getByRole("button", { name: "Editor", exact: true })
+      .first()
+      .click();
+    await expect(page).not.toHaveURL(/\/files|\/shared-sign/);
+    await expect(page.getByTestId("placement-status")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Signing sessions" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Add Files" }).first(),
+    ).toBeVisible();
+  });
 });

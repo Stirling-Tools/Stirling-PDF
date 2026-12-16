@@ -39,6 +39,7 @@ import FileSidebar from "@editor/components/shared/FileSidebar";
 import FileManager from "@editor/components/FileManager";
 import { getDefaultWorkbenchForFileCount } from "@editor/utils/homePageNavigation";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
+import { stripBasePath } from "@editor/constants/app";
 import {
   rememberSigningOriginView,
   takeSigningOrigin,
@@ -234,6 +235,7 @@ export default function HomePage() {
   useEffect(() => {
     if (derivedFromPath.current === location.pathname) return;
     if (location.pathname.startsWith("/files")) {
+      if (navigationState.workbench === "signing") takeSigningOrigin();
       if (navigationState.workbench !== "myFiles") {
         actions.setWorkbench("myFiles");
       }
@@ -249,10 +251,13 @@ export default function HomePage() {
       // A restore is reopening a recorded view onto files still loading. Leave the
       // path unmarked so the correction runs once those files land.
       if (isApplyingRestoredView()) return;
+      // The remembered view only applies when returning to the path it came from.
       const origin =
         navigationState.workbench === "signing" ? takeSigningOrigin() : null;
+      const returning =
+        origin?.path === stripBasePath(location.pathname) ? origin : null;
       actions.setWorkbench(
-        origin?.workbench ??
+        returning?.workbench ??
           getDefaultWorkbenchForFileCount(activeFiles.length),
       );
     }
