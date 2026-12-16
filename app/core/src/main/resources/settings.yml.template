@@ -319,6 +319,7 @@ storage:
     linkExpirationDays: 3 # Number of days before share links expire
   signing:
     enabled: true # set to 'false' to disable shared signing (requires storage.enabled and security.enableLogin) [ALPHA]
+    guestSigners: true # set to 'false' to keep signing requests to people with an account on this server
   # Encryption at rest for stored files (AES-256, per-team keys). Requires a Pro or
   # Enterprise licence. Key setup, cluster requirements, the encrypt-existing migration,
   # the revocation kill switch and master-key rotation are documented in
