@@ -429,7 +429,13 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
 
-  useReviewStart({ store, startAt, sourceFileId, setActiveFileId });
+  useReviewStart({
+    store,
+    startAt,
+    sourceFileId,
+    setActiveFileId,
+    showViewer: pinWorkbench,
+  });
   useReviewLanguageBridge(store, state, sourceFileId, reviewing);
   useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
   useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);

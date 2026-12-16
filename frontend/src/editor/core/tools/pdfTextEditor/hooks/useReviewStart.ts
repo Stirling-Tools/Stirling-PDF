@@ -10,6 +10,7 @@ import { goToFix } from "@editor/tools/pdfTextEditor/util/reviewFix";
 import { SetMarkedTaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetMarkedTaggedCommand";
 import { SetStructureTabOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetStructureTabOrderCommand";
 import { tagAllPages } from "@editor/tools/pdfTextEditor/hooks/useBulkTagging";
+import { canEditReadingOrder } from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
 import { useEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
 
 interface Options {
@@ -17,18 +18,26 @@ interface Options {
   startAt: ReviewModeState["startAt"];
   sourceFileId: FileId | null;
   setActiveFileId: (fileId: FileId) => void;
+  showViewer: () => void;
 }
 
 /**
- * Opens a review where the accessibility report pointed: the file first, by
- * moving the viewer to it, then the fix it asked for (goToFix).
+ * Opens a review where `startAt` points: the viewer first, moved to the file,
+ * then the fix (goToFix) or the reading order. A reading order the file cannot
+ * have leaves the review at its start.
  */
 export function useReviewStart({
   store,
   startAt,
   sourceFileId,
   setActiveFileId,
+  showViewer,
 }: Options): void {
+  // Once per request: the user may leave the viewer while the file opens.
+  useEffect(() => {
+    if (startAt) showViewer();
+  }, [startAt, showViewer]);
+
   // Not while a file switch is still settling: the store can report a
   // document before it has its pages, which hold no runs or tags until read.
   const ready = useEditorState(
@@ -46,18 +55,23 @@ export function useReviewStart({
     const doc = store.document;
     if (!ready || !doc || !session) return;
     reviewMode.set({ startAt: null });
-    if (startAt.target === "markedTagged" || startAt.target === "tabOrder") {
+    const { target, pageIndex } = startAt;
+    if (target === null) return;
+    if (target === "readingOrder") {
+      if (canEditReadingOrder(doc))
+        reviewMode.set({ editingReadingOrder: true });
+      return;
+    }
+    if (target === "markedTagged" || target === "tabOrder") {
       // A document-wide setting with no control to go to. Like a tag, it waits
       // for Save, so a save never carries tag edits the user has not chosen to keep.
       applyDocumentSetting(store, startAt);
       return;
     }
     if (startAt.autoTag) {
-      void autoTag(store).then(() =>
-        goToFix(store, startAt.pageIndex, startAt.target),
-      );
+      void autoTag(store).then(() => goToFix(store, pageIndex, target));
     } else {
-      void goToFix(store, startAt.pageIndex, startAt.target);
+      void goToFix(store, pageIndex, target);
     }
   }, [startAt, sourceFileId, ready, session, store, setActiveFileId]);
 

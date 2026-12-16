@@ -6,6 +6,9 @@ import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage
 import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import { reviewFontEmbedding } from "@editor/tools/pdfTextEditor/store/reviewFontEmbedding";
 
+/** Where a review can open: at a fix, or on the reading order. */
+export type ReviewStartTarget = AccessibilityFixTarget | "readingOrder";
+
 export interface ReviewModeState {
   /** The editor is in accessibility review: tags on show, quick-tag card on. */
   reviewing: boolean;
@@ -15,11 +18,14 @@ export interface ReviewModeState {
   showAllTags: boolean;
   /** The panel shows the reading order in place of the report, and the pages show its numbers instead of their tags. */
   editingReadingOrder: boolean;
-  /** Where the editor should open the review, once that file is open: `target` on or after the page. */
+  /**
+   * Where the editor should open the review, in the viewer, once that file is
+   * open: `target` on or after the page, or the file alone when null.
+   */
   startAt: {
     fileId: FileId;
     pageIndex: number;
-    target: AccessibilityFixTarget;
+    target: ReviewStartTarget | null;
     /** Tag every page automatically (tagAllPages) before going to `target`. */
     autoTag?: boolean;
     /** For "markedTagged", the flag to set; true when absent. */

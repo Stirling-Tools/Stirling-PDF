@@ -25,7 +25,10 @@ import {
 import { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
 import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
-import type { ReviewModeState } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  reviewMode,
+  type ReviewModeState,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import {
   buildClassicPdf,
@@ -149,6 +152,7 @@ afterAll(() => {
 });
 
 afterEach(() => {
+  reviewMode.close();
   reviewLanguage.set({ open: null, requested: null });
   reviewDocumentTitle.set({ open: null, requested: null });
 });
@@ -249,6 +253,7 @@ describe("report settings applied in the review", () => {
         startAt,
         sourceFileId: FILE_ID,
         setActiveFileId: vi.fn(),
+        showViewer: vi.fn(),
       }),
     );
 
@@ -276,6 +281,7 @@ describe("report settings applied in the review", () => {
         startAt,
         sourceFileId: FILE_ID,
         setActiveFileId: vi.fn(),
+        showViewer: vi.fn(),
       }),
     );
 
@@ -284,6 +290,68 @@ describe("report settings applied in the review", () => {
     expect(session.save).not.toHaveBeenCalled();
     act(() => store.undo());
     expect(store.document?.tabOrderFollowsStructure()).toBe(false);
+    unmount();
+    clearEditorSession(session);
+    store.dispose();
+  });
+});
+
+describe("where a review opens", () => {
+  it("opens the file alone in the viewer for a request with no target", async () => {
+    const store = await openStore();
+    const session = fakeSession();
+    setEditorSession(session);
+    const startAt: ReviewModeState["startAt"] = {
+      fileId: FILE_ID,
+      pageIndex: 0,
+      target: null,
+    };
+    reviewMode.set({ reviewing: true, startAt });
+    const showViewer = vi.fn();
+
+    const { rerender, unmount } = renderHook(() =>
+      useReviewStart({
+        store,
+        startAt,
+        sourceFileId: FILE_ID,
+        setActiveFileId: vi.fn(),
+        showViewer,
+      }),
+    );
+    rerender();
+
+    expect(showViewer).toHaveBeenCalledTimes(1);
+    expect(reviewMode.get().startAt).toBeNull();
+    expect(reviewMode.get().editingReadingOrder).toBe(false);
+    expect(store.getState().dirty).toBe(false);
+    unmount();
+    clearEditorSession(session);
+    store.dispose();
+  });
+
+  it("opens the reading order of a file whose tags can be ordered", async () => {
+    const store = await openStore();
+    const session = fakeSession();
+    setEditorSession(session);
+    const startAt: ReviewModeState["startAt"] = {
+      fileId: FILE_ID,
+      pageIndex: 0,
+      target: "readingOrder",
+    };
+    reviewMode.set({ reviewing: true, startAt });
+
+    const { unmount } = renderHook(() =>
+      useReviewStart({
+        store,
+        startAt,
+        sourceFileId: FILE_ID,
+        setActiveFileId: vi.fn(),
+        showViewer: vi.fn(),
+      }),
+    );
+
+    expect(reviewMode.get().editingReadingOrder).toBe(true);
+    expect(reviewMode.get().startAt).toBeNull();
     unmount();
     clearEditorSession(session);
     store.dispose();

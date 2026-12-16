@@ -2,7 +2,10 @@ import { useCallback, useEffect } from "react";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
-import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  reviewMode,
+  type ReviewModeState,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 
 /**
  * Switches between editing and the review, which runs only in the accessibility tool.
@@ -12,18 +15,24 @@ export function useEditOrReview() {
   const { selectedTool } = useNavigationState();
   const { handleToolSelect, handleToolSelectForced } = useToolWorkflowActions();
 
-  const startReview = useCallback(() => {
-    if (selectedTool === "checkAccessibility") {
-      reviewMode.set({ reviewing: true, startAt: null });
-    } else if (selectedTool === "pdfTextEditor") {
-      // Set first, so the review takes over the editor in the commit the tool leaves.
-      reviewMode.set({ reviewing: true, startAt: null });
-      handleToolSelectForced("checkAccessibility");
-    } else {
-      // The accessibility tool opens the review itself once it shows a file.
-      handleToolSelect("checkAccessibility");
-    }
-  }, [selectedTool, handleToolSelect, handleToolSelectForced]);
+  /** Opens the review at `startAt`, or where the editor is when null. */
+  const startReview = useCallback(
+    (startAt: ReviewModeState["startAt"] = null) => {
+      if (selectedTool === "checkAccessibility") {
+        reviewMode.set({ reviewing: true, startAt });
+      } else if (selectedTool === "pdfTextEditor") {
+        // Set first, so the review takes over the editor in the commit the tool leaves.
+        reviewMode.set({ reviewing: true, startAt });
+        handleToolSelectForced("checkAccessibility");
+      } else {
+        // The accessibility tool opens the review itself once it shows a file,
+        // but at no start: one asked for has to be set before it opens.
+        if (startAt) reviewMode.set({ reviewing: true, startAt });
+        handleToolSelect("checkAccessibility");
+      }
+    },
+    [selectedTool, handleToolSelect, handleToolSelectForced],
+  );
 
   const startEditing = useCallback(() => {
     reviewMode.close();

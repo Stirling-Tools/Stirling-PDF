@@ -30,6 +30,7 @@ import {
   FUZZY_MIN_SCORE,
 } from "@editor/utils/fuzzySearch";
 import type { StirlingFileStub } from "@editor/types/fileContext";
+import type { FileId } from "@editor/types/file";
 import type { ToolId } from "@editor/types/toolId";
 import {
   isComingSoonTool,
@@ -47,6 +48,14 @@ import {
   type ProcessorSearchEntry,
 } from "@editor/data/processorSearchIndex";
 import { useProcessorEntityGroups } from "@editor/data/processorEntitySearch";
+import {
+  ACCESSIBILITY_SEARCH_INDEX,
+  type AccessibilitySearchEntry,
+} from "@editor/data/accessibilitySearchIndex";
+import {
+  useEditOrReview,
+  useReviewAvailable,
+} from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import {
   PORTAL_ENTITY_SCOPE_DEFS,
   PORTAL_DOCS_SCOPE_ID,
@@ -413,6 +422,31 @@ export function rankSettingsResults(
     .slice(0, limit);
 }
 
+export function rankAccessibilityResults(
+  trimmed: string,
+  t: TFunction,
+  openReview: (entry: AccessibilitySearchEntry) => void,
+  limit = GROUP_RESULT_CEILING,
+): SuperSearchResult[] {
+  if (!trimmed) return [];
+  const toolName = t("home.checkAccessibility.title", "PDF accessibility");
+  return rankByFuzzy(ACCESSIBILITY_SEARCH_INDEX, trimmed, [
+    (e) => t(e.labelKey, e.labelFallback),
+    (e) => e.labelFallback,
+    (e) => e.keywords,
+  ])
+    .slice(0, limit)
+    .map(({ item, score }) => ({
+      key: `accessibility:${item.id}`,
+      group: "tools",
+      title: t(item.labelKey, item.labelFallback),
+      subtitle: toolName,
+      iconName: item.iconName,
+      score,
+      onSelect: () => openReview(item),
+    }));
+}
+
 export function rankProcessorResults(
   trimmed: string,
   t: TFunction,
@@ -564,6 +598,27 @@ export function useSuperSearch(
     [navigate],
   );
 
+  const { startReview } = useEditOrReview();
+  const openReview = useCallback(
+    (entry: AccessibilitySearchEntry) => {
+      const fileId = viewerRef.current?.activeFileId;
+      // With no file to review, the tool asks for one.
+      if (!fileId) {
+        openTool("checkAccessibility");
+        return;
+      }
+      startReview({
+        fileId: fileId as FileId,
+        pageIndex: 0,
+        target: entry.start,
+        autoTag: entry.autoTag,
+      });
+    },
+    [openTool, startReview],
+  );
+  const accessibilityAvailable =
+    useReviewAvailable() && !!toolRegistry.checkAccessibility;
+
   // --- Assemble ----------------------------------------------------------
   const gates = useSuperSearchGates();
 
@@ -586,7 +641,14 @@ export function useSuperSearch(
           ? rankFileResults(stubs, trimmed, openFile)
           : [],
         tools: scopeEnabled("tools")
-          ? rankToolResults(toolRegistry, trimmed, openTool)
+          ? [
+              ...rankToolResults(toolRegistry, trimmed, openTool),
+              ...(accessibilityAvailable
+                ? rankAccessibilityResults(trimmed, t, openReview)
+                : []),
+            ]
+              .sort((a, b) => b.score - a.score)
+              .slice(0, GROUP_RESULT_CEILING)
           : [],
         settings: scopeEnabled("settings")
           ? rankSettingsResults(trimmed, t, gates, openSettings)
@@ -626,6 +688,8 @@ export function useSuperSearch(
     openFile,
     toolRegistry,
     openTool,
+    accessibilityAvailable,
+    openReview,
     gates,
     openSettings,
     selectProcessorEntry,
