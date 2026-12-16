@@ -4,6 +4,7 @@ import { createAppQueryClient } from "@editor/query/queryClient";
 import { ToolRegistryProvider } from "@editor/contexts/ToolRegistryProvider";
 import { PreferencesProvider } from "@editor/contexts/PreferencesContext";
 import { ThemeProvider } from "@editor/components/shared/ThemeProvider";
+import { ServerDefaultsSync } from "@editor/components/ServerDefaultsSync";
 import {
   AppConfigProvider,
   AppConfigProviderProps,
@@ -40,6 +41,7 @@ export function PlatformProviders({
             retryOptions={appConfigRetryOptions}
             {...appConfigProviderProps}
           >
+            <ServerDefaultsSync />
             <ToolRegistryProvider>{children}</ToolRegistryProvider>
           </AppConfigProvider>
         </QueryClientProvider>

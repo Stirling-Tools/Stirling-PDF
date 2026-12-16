@@ -179,10 +179,13 @@ export const useToolOperation = <TParams>(
       }).then(refreshNotificationsNow);
 
       // Skipped where nothing could use it: a custom processor's request cannot be replayed
-      // generically, and a build with no bell has nothing to read the stash.
+      // generically, an all-or-nothing batch gives each file its own parameters (one stash
+      // would replay the first file's for all), and a build with no bell has nothing to read it.
       if (
         !runtimeEndpoint ||
         config.toolType === ToolType.custom ||
+        (config.toolType === ToolType.singleFile &&
+          config.allOrNothing?.(params)) ||
         !notificationsAvailable
       ) {
         return;
@@ -405,6 +408,8 @@ export const useToolOperation = <TParams>(
             const apiCallsConfig: ApiCallsConfig<TParams> = {
               endpoint: config.endpoint,
               buildFormData: config.buildFormData,
+              paramsPerFile: config.paramsPerFile,
+              allOrNothing: config.allOrNothing,
               filePrefix: config.filePrefix,
               responseHandler: config.responseHandler,
               preserveBackendFilename: config.preserveBackendFilename,
@@ -499,11 +504,19 @@ export const useToolOperation = <TParams>(
 
             processedFiles = result.files;
             const consumedAllInputs = result.consumedAllInputs || false;
+            // filesForAPI is index-aligned with validFiles.
+            const sourceIdsOf = (inputs: File[]) =>
+              inputs
+                .map((input) => validFiles[filesForAPI.indexOf(input)]?.fileId)
+                .filter((id): id is FileId => id !== undefined);
+            unprocessedSourceIds = sourceIdsOf(result.skippedInputs ?? []);
 
             // If consumedAllInputs flag is set, mark all inputs as successful
             // (used for operations that combine N inputs into fewer outputs)
             if (consumedAllInputs) {
               successSourceIds = validFiles.map((f) => f.fileId);
+            } else if (result.succeededInputs) {
+              successSourceIds = sourceIdsOf(result.succeededInputs);
             } else {
               // Try to map outputs back to inputs by filename (before extension)
               const inputBaseNames = new Map<string, FileId>();
