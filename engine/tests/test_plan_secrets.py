@@ -21,6 +21,7 @@ from stirling.api.dependencies import (
     get_pdf_edit_agent,
     get_user_spec_agent,
 )
+from stirling.api.plan_json import dump_json_with_secrets
 from stirling.config import load_settings
 from stirling.contracts import (
     AgentDraft,
@@ -39,7 +40,7 @@ from stirling.contracts import (
 )
 from stirling.logging import Pretty
 from stirling.models import OPERATIONS, ToolEndpoint
-from stirling.models.tool_models import AddPasswordParams, RemovePasswordParams
+from stirling.models.tool_models import AddPasswordParams, CropParams, RemovePasswordParams
 from stirling.services.runtime import AppRuntime
 
 MASK = str(SecretStr("x"))
@@ -154,6 +155,16 @@ def test_next_action_response_carries_the_real_passwords(client: TestClient) -> 
 
     assert response.status_code == 200
     assert _passwords(response.json()["parameters"]) == UNLOCK_WIRE
+
+
+def test_a_number_json_cannot_hold_becomes_null() -> None:
+    crop = ToolOperationStep(tool=ToolEndpoint.CROP, parameters=CropParams(x=float("inf"), y=float("nan"), width=5.5))
+
+    encoded = dump_json_with_secrets(EditPlanResponse(summary="Crop.", steps=[crop, *STEPS]))
+
+    cropped, *rest = json.loads(encoded)["steps"]
+    assert (cropped["parameters"]["x"], cropped["parameters"]["y"], cropped["parameters"]["width"]) == (None, None, 5.5)
+    _assert_real_passwords(rest)
 
 
 def _schema_names(node: object) -> set[str]:
