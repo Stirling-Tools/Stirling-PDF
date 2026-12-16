@@ -32,6 +32,39 @@ class ConfigInitializerRestartTest {
     }
 
     @Test
+    void malformedSettingsFailureCleansUpTempCopies(@TempDir Path tmp) throws Exception {
+        Path configDir = Files.createDirectories(tmp.resolve("configs"));
+        Path settings = configDir.resolve("settings.yml");
+        Files.writeString(settings, "# existing\n".repeat(32) + "broken: [unterminated\n");
+        Path systemTmp = Path.of(System.getProperty("java.io.tmpdir"));
+        long before = countSettingsTempCopies(systemTmp);
+        try (MockedStatic<InstallationPathConfig> paths =
+                mockStatic(InstallationPathConfig.class)) {
+            paths.when(InstallationPathConfig::getSettingsPath).thenReturn(settings.toString());
+            paths.when(InstallationPathConfig::getCustomSettingsPath)
+                    .thenReturn(tmp.resolve("custom_settings.yml").toString());
+            assertThrows(
+                    RuntimeException.class, () -> new ConfigInitializer().ensureConfigExists());
+        }
+        assertEquals(
+                before,
+                countSettingsTempCopies(systemTmp),
+                "temporary settings copies must be deleted on failure");
+    }
+
+    private static long countSettingsTempCopies(Path dir) throws IOException {
+        try (var files = Files.list(dir)) {
+            return files.filter(
+                            p -> {
+                                String name = p.getFileName().toString();
+                                return name.startsWith("settings")
+                                        && (name.endsWith(".yaml") || name.endsWith(".template"));
+                            })
+                    .count();
+        }
+    }
+
+    @Test
     void storageAndSigningDefaultOnAtFirstBoot(@TempDir Path tmp) throws Exception {
         Path settings = tmp.resolve("settings.yml");
         try (MockedStatic<InstallationPathConfig> paths =

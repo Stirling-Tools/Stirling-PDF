@@ -76,44 +76,49 @@ public class ConfigInitializer {
                 throw new IOException("Resource not found: settings.yml.template");
             }
 
-            // Copy template to a temp location so we can read lines
-            Path tempTemplatePath = Files.createTempFile("settings.yml", ".template");
-            try (InputStream in = templateResource.openStream()) {
-                Files.copy(in, tempTemplatePath, StandardCopyOption.REPLACE_EXISTING);
+            Path tempTemplatePath = null;
+            Path settingTempPath = null;
+            try {
+                // Copy template to a temp location so we can read lines
+                tempTemplatePath = Files.createTempFile("settings.yml", ".template");
+                try (InputStream in = templateResource.openStream()) {
+                    Files.copy(in, tempTemplatePath, StandardCopyOption.REPLACE_EXISTING);
+                }
+
+                // Copy setting.yaml to a temp location so we can read lines
+                settingTempPath = Files.createTempFile("settings", ".yaml");
+                try (InputStream in = Files.newInputStream(destPath)) {
+                    Files.copy(in, settingTempPath, StandardCopyOption.REPLACE_EXISTING);
+                }
+
+                YamlHelper settingsTemplateFile = new YamlHelper(tempTemplatePath);
+                YamlHelper settingsFile = new YamlHelper(settingTempPath);
+
+                migrateEnterpriseEditionToPremium(settingsFile, settingsTemplateFile);
+                migrateProFeaturesKeyCasing(settingsFile, settingsTemplateFile);
+                boolean ssoAutoLoginMigrated =
+                        migrateSsoAutoLoginToSecurity(settingsFile, settingsTemplateFile);
+                boolean defaultsUpgraded =
+                        upgradeSupersededDefaults(settingsFile, settingsTemplateFile);
+                boolean setupCompletedMigrated =
+                        markExistingServerSetUp(settingsFile, settingsTemplateFile);
+
+                boolean changesMade =
+                        settingsTemplateFile.updateValuesFromYaml(
+                                        settingsFile, settingsTemplateFile)
+                                || ssoAutoLoginMigrated
+                                || defaultsUpgraded
+                                || setupCompletedMigrated;
+                if (changesMade) {
+                    settingsTemplateFile.save(destPath);
+                    log.info("Settings file updated based on template changes.");
+                } else {
+                    log.info("No changes detected; settings file left as-is.");
+                }
+            } finally {
+                deleteTempFileQuietly(tempTemplatePath);
+                deleteTempFileQuietly(settingTempPath);
             }
-
-            // Copy setting.yaml to a temp location so we can read lines
-            Path settingTempPath = Files.createTempFile("settings", ".yaml");
-            try (InputStream in = Files.newInputStream(destPath)) {
-                Files.copy(in, settingTempPath, StandardCopyOption.REPLACE_EXISTING);
-            }
-
-            YamlHelper settingsTemplateFile = new YamlHelper(tempTemplatePath);
-            YamlHelper settingsFile = new YamlHelper(settingTempPath);
-
-            migrateEnterpriseEditionToPremium(settingsFile, settingsTemplateFile);
-            migrateProFeaturesKeyCasing(settingsFile, settingsTemplateFile);
-            boolean ssoAutoLoginMigrated =
-                    migrateSsoAutoLoginToSecurity(settingsFile, settingsTemplateFile);
-            boolean defaultsUpgraded =
-                    upgradeSupersededDefaults(settingsFile, settingsTemplateFile);
-            boolean setupCompletedMigrated =
-                    markExistingServerSetUp(settingsFile, settingsTemplateFile);
-
-            boolean changesMade =
-                    settingsTemplateFile.updateValuesFromYaml(settingsFile, settingsTemplateFile)
-                            || ssoAutoLoginMigrated
-                            || defaultsUpgraded
-                            || setupCompletedMigrated;
-            if (changesMade) {
-                settingsTemplateFile.save(destPath);
-                log.info("Settings file updated based on template changes.");
-            } else {
-                log.info("No changes detected; settings file left as-is.");
-            }
-
-            Files.deleteIfExists(tempTemplatePath);
-            Files.deleteIfExists(settingTempPath);
         }
 
         // 3) Ensure custom settings file exists
@@ -121,6 +126,17 @@ public class ConfigInitializer {
         if (Files.notExists(customSettingsPath)) {
             Files.createFile(customSettingsPath);
             log.info("Created custom_settings file: {}", customSettingsPath);
+        }
+    }
+
+    private static void deleteTempFileQuietly(Path path) {
+        if (path == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            log.warn("Could not delete temporary settings copy {}", path, e);
         }
     }
 
