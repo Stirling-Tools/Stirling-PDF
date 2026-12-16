@@ -204,7 +204,7 @@ function EmbedFontsButton() {
     >
       {fonts.running
         ? t("checkAccessibility.fix.embeddingFonts", "Embedding fonts...")
-        : t("checkAccessibility.fix.embedFonts", "Embed the fonts")}
+        : t("checkAccessibility.fix.embedFonts", "Embed fonts")}
     </Button>
   );
   if (!fonts.unsaved) return button;
@@ -332,6 +332,6 @@ function fixLabel(
     case "documentTitle":
       return t("checkAccessibility.fix.documentTitle", "Fix the title");
     case "embedFonts":
-      return t("checkAccessibility.fix.embedFonts", "Embed the fonts");
+      return t("checkAccessibility.fix.embedFonts", "Embed fonts");
   }
 }
