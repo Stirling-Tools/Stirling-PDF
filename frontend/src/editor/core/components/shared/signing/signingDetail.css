@@ -336,3 +336,78 @@
 .signing-progress__list li[data-status="DECLINED"] .signing-progress__status {
   color: var(--c-danger);
 }
+.cert-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cert-steps__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cert-steps__step {
+  border-bottom: 1px solid var(--c-border);
+}
+.cert-steps__step:last-child {
+  border-bottom: 0;
+}
+.cert-steps__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 0;
+}
+.cert-steps__marker {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.cert-steps__step[data-state="current"] .cert-steps__marker {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-on-primary, #fff);
+}
+.cert-steps__step[data-state="done"] .cert-steps__marker {
+  border-color: var(--c-success, #16a34a);
+  color: var(--c-success, #16a34a);
+}
+.cert-steps__title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cert-steps__step[data-state="next"] .cert-steps__title {
+  color: var(--c-text-muted);
+}
+.cert-steps__title small {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--c-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cert-steps__body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 4px 0 14px 32px;
+}
+.cert-steps__body > .sui-btn {
+  align-self: flex-start;
+}

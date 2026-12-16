@@ -14108,6 +14108,16 @@ approve = "Approve"
 approveHint = "You're asked to approve this document. Approving adds no signature."
 needsApproval = "Your approval"
 
+[signingDetail.certSteps]
+continue = "Continue"
+edit = "Edit"
+hidden = "Not shown on the page"
+noPassword = "No password"
+open = "Open"
+password = "Password"
+passwordEntered = "Entered"
+shown = "Shown on the page"
+
 [signMenu]
 anyOrder = "Participants can sign in any order. The owner finalizes the document after reviewing the collected signatures."
 certificateHint = "Use a certificate"
