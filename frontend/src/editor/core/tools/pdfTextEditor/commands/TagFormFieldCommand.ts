@@ -8,22 +8,30 @@ import type { WidgetAnnotation } from "@editor/tools/pdfTextEditor/model/WidgetA
 import { fieldLabel } from "@editor/tools/pdfTextEditor/util/formLabel";
 
 /**
- * Give form field widget `annotation` a Form element of its own. A field with
- * no /TU is named by the widget's label (fieldLabel), where it has one and the
- * field has no other widget: one radio button's label does not name its
- * group. The page must already be read.
+ * Give form field widget `annotation` a Form element of its own, named
+ * `tooltip` when given. Otherwise a field with no /TU is named by the
+ * widget's label (fieldLabel), where it has one and the field has no other
+ * widget: one radio button's label does not name its group. The page must
+ * already be read.
  */
 export class TagFormFieldCommand implements Command {
   readonly type = "tag-form-field";
   private readonly pageIndex: number;
   private readonly annotation: number;
+  private readonly tooltip: string | undefined;
   /** Found on first apply, so a redo names the field the same. */
   private label: string | null | undefined;
-  private named = false;
+  /** The /TU this command replaced; undefined when it names nothing. */
+  private previous: string | null | undefined;
 
-  constructor(opts: { pageIndex: number; annotation: number }) {
+  constructor(opts: {
+    pageIndex: number;
+    annotation: number;
+    tooltip?: string;
+  }) {
     this.pageIndex = opts.pageIndex;
     this.annotation = opts.annotation;
+    this.tooltip = opts.tooltip;
   }
 
   apply(doc: EditorDocument): void {
@@ -42,20 +50,27 @@ export class TagFormFieldCommand implements Command {
       );
     }
     if (this.label === undefined) {
-      this.label = widget.fieldShared
-        ? null
-        : (fieldLabel(doc.page(this.pageIndex), widget)?.text ?? null);
+      this.label =
+        this.tooltip ??
+        (widget.fieldShared
+          ? null
+          : (fieldLabel(doc.page(this.pageIndex), widget)?.text ?? null));
     }
     fields.setTagged(this.annotation, true);
-    this.named =
-      this.label !== null && fields.tooltip(this.annotation) === null;
-    if (this.named) fields.setTooltip(this.annotation, this.label);
+    const current = fields.tooltip(this.annotation);
+    const names =
+      this.label !== null &&
+      (this.tooltip !== undefined ? current !== this.label : current === null);
+    this.previous = names ? current : undefined;
+    if (names) fields.setTooltip(this.annotation, this.label);
     doc.page(this.pageIndex).bumpRevision();
   }
 
   revert(doc: EditorDocument): void {
     const fields = doc.structure(this.pageIndex).formFields;
-    if (this.named) fields.setTooltip(this.annotation, null);
+    if (this.previous !== undefined) {
+      fields.setTooltip(this.annotation, this.previous);
+    }
     fields.setTagged(this.annotation, false);
     doc.page(this.pageIndex).bumpRevision();
   }

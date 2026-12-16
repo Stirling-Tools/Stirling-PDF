@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A fine PDF must never be labelled damaged because PDFium was handed bytes that are not the file.

@@ -66,7 +66,12 @@ export interface AppConfig {
   defaultToolPanelMode?: "sidebar" | "fullscreen";
   /** Server startup-view default; a stored user preference takes precedence. */
   defaultStartupView?: "tools" | "read" | "automate";
+  /**
+   * True hides unavailable tools for every user, over their own setting. The
+   * `default` name matches the ui.* key existing settings.yml files carry.
+   */
   defaultHideUnavailableTools?: boolean;
+  /** As `defaultHideUnavailableTools`, for the Convert tool's options. */
   defaultHideUnavailableConversions?: boolean;
   storageEnabled?: boolean;
   storageSharingEnabled?: boolean;

@@ -57,7 +57,7 @@ function PageThumbnail({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "var(--color-red-500)",
+          color: "var(--color-red-dark)",
           fontSize: "12px",
         }}
       >
