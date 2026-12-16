@@ -31,7 +31,6 @@ public class MfaService {
     public static final String MFA_REQUIRED_KEY = "mfaRequired";
 
     private final UserRepository userRepository;
-    private final DatabaseServiceInterface databaseService;
 
     /**
      * Determines whether MFA is enabled for the given user.
@@ -84,6 +83,7 @@ public class MfaService {
      * @throws SQLException when database persistence fails
      * @throws UnsupportedProviderException when the database provider is unsupported
      */
+    @Transactional
     public void enableMfa(User user) throws SQLException, UnsupportedProviderException {
         User managedUser = getUserWithSettings(user);
         Map<String, String> settings = ensureSettings(managedUser);
@@ -98,6 +98,7 @@ public class MfaService {
      * @throws SQLException when database persistence fails
      * @throws UnsupportedProviderException when the database provider is unsupported
      */
+    @Transactional
     public void clearPendingSecret(User user) throws SQLException, UnsupportedProviderException {
         User managedUser = getUserWithSettings(user);
         Map<String, String> settings = ensureSettings(managedUser);
@@ -114,6 +115,7 @@ public class MfaService {
      * @throws SQLException when database persistence fails
      * @throws UnsupportedProviderException when the database provider is unsupported
      */
+    @Transactional
     public void disableMfa(User user) throws SQLException, UnsupportedProviderException {
         User managedUser = getUserWithSettings(user);
         Map<String, String> settings = ensureSettings(managedUser);
@@ -144,7 +146,7 @@ public class MfaService {
             long lastUsedStep = Long.parseLong(lastUsed);
             return timeStep > lastUsedStep;
         } catch (NumberFormatException ignored) {
-            return true;
+            return false;
         }
     }
 
@@ -157,6 +159,7 @@ public class MfaService {
      * @throws SQLException when database persistence fails
      * @throws UnsupportedProviderException when the database provider is unsupported
      */
+    @Transactional
     public boolean markTotpStepUsed(User user, long timeStep)
             throws SQLException, UnsupportedProviderException {
         User managedUser = getUserWithSettings(user);
@@ -169,7 +172,8 @@ public class MfaService {
                     return false;
                 }
             } catch (NumberFormatException ignored) {
-                // treat malformed value as unused
+                // Fail closed on corrupt replay state rather than accepting a replay.
+                return false;
             }
         }
         settings.put(MFA_LAST_USED_STEP_KEY, Long.toString(timeStep));
@@ -200,6 +204,7 @@ public class MfaService {
      * @throws SQLException when database persistence fails
      * @throws UnsupportedProviderException when the database provider is unsupported
      */
+    @Transactional
     public void setMfaRequired(User user, boolean required)
             throws SQLException, UnsupportedProviderException {
         User managedUser = getUserWithSettings(user);
@@ -236,6 +241,5 @@ public class MfaService {
 
     private void persist(User user) throws SQLException, UnsupportedProviderException {
         userRepository.save(user);
-        databaseService.exportDatabase();
     }
 }

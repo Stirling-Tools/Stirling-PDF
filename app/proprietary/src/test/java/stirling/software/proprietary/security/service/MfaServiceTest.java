@@ -16,7 +16,6 @@ import stirling.software.proprietary.security.model.User;
 class MfaServiceTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private DatabaseServiceInterface databaseService;
 
     @InjectMocks private MfaService mfaService;
 
@@ -31,7 +30,7 @@ class MfaServiceTest {
         assertEquals("NEWSECRET", user.getSettings().get(MfaService.MFA_SECRET_KEY));
         assertEquals("false", user.getSettings().get(MfaService.MFA_ENABLED_KEY));
         assertNull(user.getSettings().get(MfaService.MFA_LAST_USED_STEP_KEY));
-        verify(databaseService).exportDatabase();
+        verify(userRepository, times(1)).save(user);
     }
 
     @Test
@@ -42,7 +41,7 @@ class MfaServiceTest {
         mfaService.enableMfa(user);
 
         assertEquals("true", user.getSettings().get(MfaService.MFA_ENABLED_KEY));
-        verify(databaseService).exportDatabase();
+        verify(userRepository, times(1)).save(user);
     }
 
     @Test
@@ -57,7 +56,7 @@ class MfaServiceTest {
         assertEquals("false", user.getSettings().get(MfaService.MFA_ENABLED_KEY));
         assertNull(user.getSettings().get(MfaService.MFA_SECRET_KEY));
         assertNull(user.getSettings().get(MfaService.MFA_LAST_USED_STEP_KEY));
-        verify(databaseService).exportDatabase();
+        verify(userRepository, times(1)).save(user);
     }
 
     @Test
@@ -67,7 +66,7 @@ class MfaServiceTest {
 
         assertTrue(mfaService.markTotpStepUsed(user, 100L));
         assertEquals("100", user.getSettings().get(MfaService.MFA_LAST_USED_STEP_KEY));
-        verify(databaseService).exportDatabase();
+        verify(userRepository, times(1)).save(user);
     }
 
     @Test
@@ -77,18 +76,17 @@ class MfaServiceTest {
 
         assertFalse(mfaService.markTotpStepUsed(user, 199L));
         assertFalse(mfaService.markTotpStepUsed(user, 200L));
-        verify(databaseService, never()).exportDatabase();
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
-    void markTotpStepUsedIgnoresMalformedStoredValue() throws Exception {
+    void markTotpStepUsedRejectsMalformedStoredStepFailClosed() throws Exception {
         User user = new User();
         user.getSettings().put(MfaService.MFA_LAST_USED_STEP_KEY, "not-a-number");
-        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertTrue(mfaService.markTotpStepUsed(user, 5L));
-        assertEquals("5", user.getSettings().get(MfaService.MFA_LAST_USED_STEP_KEY));
-        verify(databaseService, times(1)).exportDatabase();
+        assertFalse(mfaService.markTotpStepUsed(user, 5L));
+        assertEquals("not-a-number", user.getSettings().get(MfaService.MFA_LAST_USED_STEP_KEY));
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
@@ -99,6 +97,14 @@ class MfaServiceTest {
         assertFalse(mfaService.isTotpStepUsable(user, 50));
         assertFalse(mfaService.isTotpStepUsable(user, 40));
         assertTrue(mfaService.isTotpStepUsable(user, 51));
+    }
+
+    @Test
+    void isTotpStepUsableFailsClosedOnMalformedStoredStep() {
+        User user = new User();
+        user.getSettings().put(MfaService.MFA_LAST_USED_STEP_KEY, "not-a-number");
+
+        assertFalse(mfaService.isTotpStepUsable(user, 51));
     }
 
     @Test
@@ -116,7 +122,7 @@ class MfaServiceTest {
         mfaService.setMfaRequired(user, true);
 
         assertEquals("true", user.getSettings().get(MfaService.MFA_REQUIRED_KEY));
-        verify(databaseService).exportDatabase();
+        verify(userRepository, times(1)).save(user);
     }
 
     @Test
@@ -131,7 +137,7 @@ class MfaServiceTest {
         assertEquals("false", user.getSettings().get(MfaService.MFA_ENABLED_KEY));
         assertNull(user.getSettings().get(MfaService.MFA_SECRET_KEY));
         assertNull(user.getSettings().get(MfaService.MFA_LAST_USED_STEP_KEY));
-        verify(databaseService).exportDatabase();
+        verify(userRepository, times(1)).save(user);
     }
 
     @Test
