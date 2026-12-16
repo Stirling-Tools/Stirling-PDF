@@ -79,11 +79,14 @@ dependencies {
     def jpdfiumLicenseOnlyPlatforms = project.hasProperty('jpdfiumNativePlatforms')
             ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms') - jpdfiumPlatforms
             : []
-    jpdfiumLicenseOnlyPlatforms.each { platform ->
+    if (!jpdfiumLicenseOnlyPlatforms.isEmpty()) {
+        // Every platform's natives jar carries the same licenses/ tree for this jpdfium
+        // version, so one jar covers them all (one per macOS arch would duplicate 189 KB).
+        def platform = jpdfiumLicenseOnlyPlatforms.first()
         def nativeJar = configurations.detachedConfiguration(
                 dependencies.create("com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"))
         nativeJar.transitive = false
-        def licensesJar = tasks.register("jpdfiumLicensesJar-${platform}", Jar) {
+        def licensesJar = tasks.register("jpdfiumLicensesJar", Jar) {
             from({ zipTree(nativeJar.singleFile) }) { include 'licenses/**' }
             archiveFileName = "jpdfium-licenses-${platform}-${jpdfiumVersion}.jar"
             destinationDirectory = layout.buildDirectory.dir('jpdfium-licenses')

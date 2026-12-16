@@ -175,11 +175,17 @@ tasks:
     cmds:
       - task: jlink:verify
       - task: jlink:natives
+      - task: jlink:legal-notices
 
   jlink:natives:
     desc: "Install the JPDFium native libraries into the bundled JRE"
     cmds:
       - node scripts/stage-jpdfium-natives.mjs ../app/common/build/jpdfium-natives src-tauri/runtime/jre
+
+  jlink:legal-notices:
+    desc: "Dedupe bundled JRE legal notices"
+    cmds:
+      - node scripts/dedupe-jre-legal-notices.mjs src-tauri/runtime/jre
 
   jlink:verify:
     desc: "Fail the build if the bundled JRE is older than the app JAR requires"
