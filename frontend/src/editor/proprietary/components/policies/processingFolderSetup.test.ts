@@ -89,7 +89,6 @@ describe("folder processing edits", () => {
       "security",
       "classification",
       "routing",
-      "retention",
     ]);
   });
 

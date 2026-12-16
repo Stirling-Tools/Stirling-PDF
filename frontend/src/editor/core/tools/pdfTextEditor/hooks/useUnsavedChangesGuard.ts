@@ -17,7 +17,11 @@ export function useUnsavedChangesGuard(
   isDirty: () => boolean,
 ): void {
   const { actions } = useNavigationActions();
-  const { setHasUnsavedChanges, registerUnsavedChangesChecker } = actions;
+  const {
+    setHasUnsavedChanges,
+    registerUnsavedChangesChecker,
+    unregisterUnsavedChangesChecker,
+  } = actions;
   const { hasUnsavedChanges } = useNavigationState();
   const flagCaughtUpRef = useRef(false);
 
@@ -38,10 +42,10 @@ export function useUnsavedChangesGuard(
 
   useEffect(() => {
     // Only covers the pending flag: once it has landed, a discard clears it while the store stays dirty.
-    return registerUnsavedChangesChecker(
-      () => isDirty() && !flagCaughtUpRef.current,
-    );
-  }, [isDirty, registerUnsavedChangesChecker]);
+    const checker = () => isDirty() && !flagCaughtUpRef.current;
+    registerUnsavedChangesChecker(checker);
+    return () => unregisterUnsavedChangesChecker(checker);
+  }, [isDirty, registerUnsavedChangesChecker, unregisterUnsavedChangesChecker]);
 
   useEffect(() => {
     const owner = {};
@@ -58,7 +62,7 @@ export function useUnsavedChangesGuard(
   }, [dirty, setHasUnsavedChanges]);
 }
 
-// The navigation guard holds one unsaved-changes flag. Two editors overlap when
-// the text editor hands over to the review, and the one leaving unmounts last:
-// only the latest owner may clear it, or the review runs unguarded.
+// The navigation guard holds one flag. Two editors overlap when the text editor
+// hands over to the review, and the one leaving unmounts last: only the latest
+// registration may clear it, or the review runs unguarded.
 let flagOwner: object | null = null;

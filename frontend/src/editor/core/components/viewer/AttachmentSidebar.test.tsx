@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MantineProvider } from "@mantine/core";
@@ -76,8 +77,6 @@ const renderSidebar = () => {
     <MantineProvider>
       <AttachmentSidebar
         visible
-        thumbnailVisible={false}
-        bookmarkVisible={false}
         portfolio={{
           file: portfolioFile,
           members: [MEMBER],

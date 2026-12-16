@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { SignMenu } from "@editor/components/shared/signing/SignMenu";
@@ -337,4 +338,28 @@ it("allows editing search with Home/End and restores the trigger on Escape", () 
   fireEvent.keyDown(search, { key: "Escape" });
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("button", { name: "Sign" })).toHaveFocus();
+});
+
+it("leaves out the signing options the hide-unavailable-tools setting hides", () => {
+  render(
+    <SignMenu
+      opened
+      onClose={vi.fn()}
+      onSelect={vi.fn()}
+      onOpenSigning={vi.fn()}
+      reasons={{}}
+      hidden={["certSign", "sharedSign"]}
+      items={[]}
+    >
+      <button>Sign</button>
+    </SignMenu>,
+  );
+
+  expect(
+    screen.getByRole("button", { name: /Personal signature/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /Digital signature/ }),
+  ).toBeNull();
+  expect(screen.queryByRole("region", { name: "Signing sessions" })).toBeNull();
 });

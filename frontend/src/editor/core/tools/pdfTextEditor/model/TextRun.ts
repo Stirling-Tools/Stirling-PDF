@@ -43,6 +43,13 @@ export function cloneParagraphLineSlot(
   };
 }
 
+/** Every PDFium object the run is drawn from: the run's own array, not a copy, and it may hold a 0 pointer. */
+export function sourceObjectPtrs(run: TextRun): number[] {
+  if (run.paragraphLeafPtrs.length > 0) return run.paragraphLeafPtrs;
+  if (run.mergedFromPtrs.length > 0) return run.mergedFromPtrs;
+  return [run.pdfiumObjPtr];
+}
+
 /** One PDF text object. */
 export class TextRun {
   readonly id: string;

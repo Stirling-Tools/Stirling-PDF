@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -81,10 +82,11 @@ describe("useUnsavedChangesGuard", () => {
       await act(async () => {
         flushSync(() => setDirty(true));
         expect(navigation.hasUnsavedChanges).toBe(false);
-        const unregisterViewer = navigation.registerUnsavedChangesChecker(
-          () => false,
-        );
-        if (viewerState === "unmounted") unregisterViewer();
+        const viewerChecker = () => false;
+        navigation.registerUnsavedChangesChecker(viewerChecker);
+        if (viewerState === "unmounted") {
+          navigation.unregisterUnsavedChangesChecker(viewerChecker);
+        }
         navigation.requestNavigation(leave);
       });
       expect(leave).not.toHaveBeenCalled();

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
-import { Banner, Button, CardRail, EmptyState, Skeleton } from "@editor/ui";
+import { Banner, Button, EmptyState, Skeleton } from "@editor/ui";
 import { errorMessage } from "@processor/api/http";
 import { useSectionFlags } from "@processor/hooks/useAsync";
 import { usePipelines } from "@processor/queries/pipelines";
@@ -265,7 +265,7 @@ export function Pipelines() {
           <h2 className="portal-pipelines__section-title">
             {t("portal.pipelines.templates.title")}
           </h2>
-          <CardRail itemWidth="16rem" itemHeight="10.75rem">
+          <div className="portal-pipelines__template-grid">
             {galleryEntries.map((entry) => (
               <PipelineTemplateCard
                 key={entry.category.id}
@@ -275,7 +275,7 @@ export function Pipelines() {
                 lockedLabel={t("portal.policies.card.requiresAiEngine")}
               />
             ))}
-          </CardRail>
+          </div>
         </section>
       )}
 

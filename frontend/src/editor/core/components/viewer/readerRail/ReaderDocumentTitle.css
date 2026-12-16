@@ -1,0 +1,48 @@
+.reader-document-title-dock {
+  position: fixed;
+  top: var(--nav-gutter);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding-inline: 1rem;
+  transition: right 0.3s ease;
+  /* Only the card is solid: the pages stay scrollable and clickable around it. */
+  pointer-events: none;
+}
+
+/* The page bar's card, so the two read as a pair framing the pages. */
+.reader-document-title {
+  max-width: 100%;
+  margin: 0;
+  padding: 0.25rem 0.875rem;
+  border-radius: var(--radius-nav);
+  border: 1px solid var(--c-border-subtle);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--c-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(-0.25rem);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+/* Faded out, it lets clicks through to the page underneath. */
+.reader-document-title-dock[data-visible] .reader-document-title {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-document-title {
+    transition: none;
+  }
+}
