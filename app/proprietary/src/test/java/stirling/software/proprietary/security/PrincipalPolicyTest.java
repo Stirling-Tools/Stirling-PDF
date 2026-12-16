@@ -12,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import stirling.software.common.model.enumeration.Role;
+import stirling.software.proprietary.security.model.ApiKeyAuthenticationToken;
 
 class PrincipalPolicyTest {
 
@@ -49,6 +50,18 @@ class PrincipalPolicyTest {
     @Test
     void acceptsAuthenticatedHumanUser() {
         assertTrue(policy.isHumanUser(authenticated("peter")));
+    }
+
+    @Test
+    void rejectsApiKeyAuthentication() {
+        Authentication authentication =
+                new ApiKeyAuthenticationToken(
+                        "peter",
+                        "raw-key",
+                        List.of(new SimpleGrantedAuthority(Role.USER.getRoleId())));
+
+        assertTrue(authentication.isAuthenticated());
+        assertFalse(policy.isHumanUser(authentication));
     }
 
     @Test

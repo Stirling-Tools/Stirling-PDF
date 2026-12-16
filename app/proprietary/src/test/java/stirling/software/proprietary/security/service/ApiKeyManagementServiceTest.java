@@ -21,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.proprietary.model.api.apikey.CreateApiKeyRequest;
@@ -28,6 +29,7 @@ import stirling.software.proprietary.model.api.apikey.CreatedApiKeyDto;
 import stirling.software.proprietary.model.api.apikey.PortalApiKeysResponse;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.ApiKey;
+import stirling.software.proprietary.security.model.ApiKeyAuthenticationToken;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.ApiKeyDailyUsageRepository;
 import stirling.software.proprietary.security.repository.ApiKeyRepository;
@@ -71,6 +73,19 @@ class ApiKeyManagementServiceTest {
                 .enabled(true)
                 .createdAt(Instant.now())
                 .build();
+    }
+
+    @Test
+    @DisplayName("an API-key principal cannot manage keys")
+    void apiKeyPrincipalCannotManageKeys() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new ApiKeyAuthenticationToken("alice", "sk_raw", List.of()));
+        try {
+            assertThatThrownBy(service::listVisibleKeys)
+                    .isInstanceOf(ResponseStatusException.class);
+        } finally {
+            SecurityContextHolder.getContext().setAuthentication(null);
+        }
     }
 
     // ---- migration safety ---------------------------------------------------

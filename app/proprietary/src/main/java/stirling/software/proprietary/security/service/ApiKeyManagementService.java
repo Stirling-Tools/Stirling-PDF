@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,6 +23,7 @@ import stirling.software.proprietary.model.api.apikey.PortalApiKeyDto;
 import stirling.software.proprietary.model.api.apikey.PortalApiKeysResponse;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.ApiKey;
+import stirling.software.proprietary.security.model.ApiKeyAuthenticationToken;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.ApiKeyDailyUsageRepository;
 import stirling.software.proprietary.security.repository.ApiKeyRepository;
@@ -223,6 +225,11 @@ public class ApiKeyManagementService {
     }
 
     private User requireCaller() {
+        if (SecurityContextHolder.getContext().getAuthentication()
+                instanceof ApiKeyAuthenticationToken) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "API keys cannot manage API keys");
+        }
         String username = userService.getCurrentUsername();
         if (username == null || username.isBlank() || "anonymousUser".equalsIgnoreCase(username)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated");
