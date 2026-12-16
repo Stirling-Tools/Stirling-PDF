@@ -196,14 +196,14 @@ tasks:
       DISABLE_ADDITIONAL_FEATURES: "true"
     cmds:
       - echo "Building bootJar and extracting JPDFium natives for {{.JPDFIUM_PLATFORMS}}"
-      - cmd: cmd /c gradlew.bat bootJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}}
+      - cmd: cmd /c gradlew.bat bootJar pruneDesktopJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}}
         platforms: [windows]
-      - cmd: ./gradlew bootJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}}
+      - cmd: ./gradlew bootJar pruneDesktopJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}}
         platforms: [linux, darwin]
       # The bundle globs libs/*.jar, so an old jar left behind would ship too
       # (and could be selected as the backend). The script stages only the jar
       # this build just produced, replacing whatever the last build left there.
-      - node frontend/scripts/stage-backend-jar.mjs app/core/build/libs frontend/src-tauri/libs
+      - node frontend/scripts/stage-backend-jar.mjs app/core/build/libs-desktop frontend/src-tauri/libs
 
   jlink:runtime:
     desc: "Create custom JRE with jlink"

@@ -383,3 +383,5 @@ if (!gradle.ext.disableAdditional) {
 if (gradle.ext.enableSaas) {
     bootJar.dependsOn ':saas:jar'
 }
+
+apply from: rootProject.file('gradle/desktop-jar-prune.gradle')

@@ -1,0 +1,24 @@
+import stirling.software.gradle.DesktopJarPruner
+
+tasks.register('pruneDesktopJar') {
+    group = 'build'
+    description = 'Build desktop core bootJar with unreachable dependency classes and unused resources removed'
+    dependsOn tasks.named('bootJar')
+    def bootJarFile = tasks.named('bootJar').flatMap { it.archiveFile }
+    def outputDir = layout.buildDirectory.dir('libs-desktop')
+    inputs.file(bootJarFile)
+    outputs.dir(outputDir)
+    doLast {
+        if (!gradle.ext.disableAdditional) {
+            throw new GradleException('pruneDesktopJar requires core flavour (DISABLE_ADDITIONAL_FEATURES=true); it prunes classes used only by proprietary modules')
+        }
+        File inFile = bootJarFile.get().asFile
+        File outDir = outputDir.get().asFile
+        outDir.deleteDir()
+        outDir.mkdirs()
+        File outFile = new File(outDir, inFile.name)
+        def result = DesktopJarPruner.prune(inFile, outFile)
+        long saved = inFile.length() - outFile.length()
+        logger.lifecycle("Pruned desktop jar: ${result.prunedClassEntries} class entries, ${result.rewrittenJars} rewritten jars, ${result.droppedJars} dropped jars, ${saved} bytes saved (${inFile.length()} -> ${outFile.length()})")
+    }
+}
