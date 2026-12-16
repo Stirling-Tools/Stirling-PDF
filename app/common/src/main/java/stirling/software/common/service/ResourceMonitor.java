@@ -131,6 +131,11 @@ public class ResourceMonitor {
         scheduler.shutdownNow();
     }
 
+    static double heapUsageRatio(long heapUsed, long heapMax) {
+        long max = heapMax > 0 ? heapMax : Runtime.getRuntime().maxMemory();
+        return max <= 0 ? 0.0 : (double) heapUsed / (double) max;
+    }
+
     /** Updates the resource metrics by sampling current system state. */
     private void updateResourceMetrics() {
         try {
@@ -138,16 +143,16 @@ public class ResourceMonitor {
             double cpuUsage = osMXBean.getSystemLoadAverage() / osMXBean.getAvailableProcessors();
             if (cpuUsage < 0) cpuUsage = getAlternativeCpuLoad(); // Fallback if not available
 
-            // Get memory usage
-            long heapUsed = memoryMXBean.getHeapMemoryUsage().getUsed();
-            long nonHeapUsed = memoryMXBean.getNonHeapMemoryUsage().getUsed();
-            long totalUsed = heapUsed + nonHeapUsed;
+            // Heap pressure only: dividing heap+non-heap by Runtime.maxMemory() (heap-only)
+            // overstated usage and tripped CRITICAL on healthy heaps.
+            java.lang.management.MemoryUsage heap = memoryMXBean.getHeapMemoryUsage();
+            long heapUsed = heap.getUsed();
 
             long maxMemory = Runtime.getRuntime().maxMemory();
             long totalMemory = Runtime.getRuntime().totalMemory();
             long freeMemory = Runtime.getRuntime().freeMemory();
 
-            double memoryUsage = (double) totalUsed / maxMemory;
+            double memoryUsage = heapUsageRatio(heapUsed, heap.getMax());
 
             // Create new metrics
             ResourceMetrics metrics =

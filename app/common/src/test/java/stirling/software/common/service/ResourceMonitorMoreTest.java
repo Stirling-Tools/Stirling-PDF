@@ -119,6 +119,20 @@ class ResourceMonitorMoreTest {
         }
 
         @Test
+        @DisplayName("heap ratio near the heap max drives CRITICAL even with tiny non-heap")
+        void criticalOnHeapRatio() {
+            when(osMXBean.getSystemLoadAverage()).thenReturn(0.2);
+            when(osMXBean.getAvailableProcessors()).thenReturn(4);
+            stubMemory(950L, 1L);
+            when(heapUsage.getMax()).thenReturn(1000L);
+
+            ReflectionTestUtils.invokeMethod(resourceMonitor, "updateResourceMetrics");
+
+            assertThat(latestMetrics.get().getMemoryUsage()).isEqualTo(0.95);
+            assertThat(currentStatus.get()).isEqualTo(ResourceStatus.CRITICAL);
+        }
+
+        @Test
         @DisplayName("an exception while sampling is swallowed and status is unchanged")
         void samplingExceptionSwallowed() {
             when(osMXBean.getSystemLoadAverage()).thenReturn(0.1);
