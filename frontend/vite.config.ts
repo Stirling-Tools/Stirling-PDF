@@ -467,6 +467,28 @@ function removeDesktopOgImagesPlugin(): PluginOption {
 }
 
 /**
+ * Fontsource lists a WOFF fallback after every WOFF2 URL. Every browser this
+ * esnext bundle supports reads WOFF2, so the fallback files are dead weight and
+ * small faces get inlined as extra base64 in the CSS; keep only WOFF2.
+ */
+function woff2OnlyFontsourcePlugin(): PluginOption {
+  return {
+    name: "woff2-only-fontsource",
+    apply: "build",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/[\\/]@fontsource[\\/]/.test(id) || !id.endsWith(".css"))
+        return null;
+      const stripped = code.replace(
+        /,\s*url\(\s*\.\/files\/[^)]*\.woff\s*\)\s*format\(\s*['"]woff['"]\s*\)/g,
+        "",
+      );
+      return stripped === code ? null : { code: stripped, map: null };
+    },
+  };
+}
+
+/**
  * When the app is served under a subpath (RUN_SUBPATH → base like "/app/"), Vite
  * serves index.html at "/app/" and redirects "/" → the base, but a bare "/app"
  * (no trailing slash) 404s. This middleware redirects "/app" → "/app/" so either
@@ -623,6 +645,7 @@ export default defineConfig(async ({ mode, command }) => {
     },
     plugins: [
       embedpdfEnginesPlugin(),
+      woff2OnlyFontsourcePlugin(),
       iconSvgr(),
       react(),
       ...(runSubpath ? [subpathBareRedirectPlugin(runSubpath)] : []),
