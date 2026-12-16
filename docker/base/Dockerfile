@@ -193,19 +193,23 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     find /usr/lib/python3* \( -name '*.pyc' -o -name '*.pyi' \) \
         -delete 2>/dev/null || true; \
     \
+    # apt/dpkg tools are purged above; remove the remaining package metadata,
+    # helper scripts and doc/cache files here so they never enter the image.
     rm -rf /usr/share/bug /usr/share/lintian /usr/share/linda \
-           /var/lib/dpkg/info/*.list \
-           /var/lib/dpkg/info/*.md5sums \
-           /var/lib/dpkg/info/*.conffiles \
-           /var/lib/dpkg/info/*.postinst \
-           /var/lib/dpkg/info/*.preinst \
-           /var/lib/dpkg/info/*.prerm \
-           /var/lib/dpkg/info/*.postrm \
-           /var/lib/dpkg/info/*.triggers \
-           /var/lib/dpkg/info/*.shlibs \
-           /var/lib/dpkg/info/*.symbols \
-           /var/lib/dpkg/info/*.templates \
-           /var/log/dpkg.log /var/log/apt/* \
+           /var/lib/dpkg /var/lib/apt /var/cache/apt /var/cache/debconf \
+           /var/cache/ldconfig /var/log/apt /var/log/dpkg.log /var/log/bootstrap.log \
+           /var/lib/systemd \
+           /etc/apt /etc/dpkg /etc/debconf.conf /etc/cron.daily/dpkg \
+           /etc/logrotate.d/dpkg /etc/terminfo \
+           /etc/systemd/system/timers.target.wants/dpkg-db-backup.timer \
+           /usr/bin/debconf /usr/bin/debconf-* /usr/bin/dpkg-maintscript-helper \
+           /usr/bin/dpkg-realpath /usr/bin/pydoc3 /usr/bin/pydoc3.12 \
+           /usr/libexec/dpkg /usr/lib/*-linux-gnu/libdebconfclient.so* \
+           /usr/lib/systemd/system/dpkg-db-backup.service \
+           /usr/lib/systemd/system/dpkg-db-backup.timer \
+           /usr/share/debconf /usr/share/dpkg /usr/share/doc \
+           /usr/share/doc-base /usr/share/info.dir /usr/share/apport \
+           /usr/share/gdb /usr/share/pixmaps /usr/share/polkit-1 \
            /usr/local/share/ghostscript/*/doc \
            /usr/local/share/ghostscript/*/examples; \
     \
