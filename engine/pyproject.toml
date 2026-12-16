@@ -6,15 +6,14 @@ requires-python = ">=3.13,<3.14"
 dependencies = []
 
 [dependency-groups]
-# Runtime dependencies for the AI document engine service.
+# Runtime dependencies for the AI document engine service (tracking packages are
+# opt-in via engine-tracking and not installed in the default image).
 engine = [
     "cryptography>=50.0.2",
     "fastapi>=0.162.2",
     # Imported directly by stirling.services.runtime; the model SDKs share this client library.
     "httpx2>=2.12.0",
-    "opentelemetry-sdk>=1.45.2",
     "pgvector>=0.5.1",
-    "posthog>=7.53.0",
     "psycopg[binary,pool]>=3.3.6",
     "pydantic>=2.14.3",
     # Explicit extras: the `pydantic-ai` meta-package pulls all 20 providers (~230MB).
@@ -27,8 +26,17 @@ engine = [
     "sqlite-vec>=0.1.9",
     "uvicorn>=0.52.4",
 ]
+# Opt-in PostHog/OpenTelemetry analytics for the engine. Tracking is off by
+# default (STIRLING_POSTHOG_ENABLED=false), and the shipped images do not install
+# these; a deployment that enables tracking adds this group (otherwise the
+# lazy import in tracking.py fails fast at boot).
+engine-tracking = [
+    "opentelemetry-sdk>=1.45.2",
+    "posthog>=7.53.0",
+]
 # Type checking, testing, model generation, and formatting tools for the engine.
 engine-dev = [
+    { include-group = "engine-tracking" },
     "anyio>=4.16.0",
     "datamodel-code-generator[ruff]==0.97.0",
     "pyrefly==1.4.1",

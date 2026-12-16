@@ -376,9 +376,7 @@ engine = [
     { name = "cryptography" },
     { name = "fastapi" },
     { name = "httpx2" },
-    { name = "opentelemetry-sdk" },
     { name = "pgvector" },
-    { name = "posthog" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic" },
     { name = "pydantic-ai-slim", extra = ["anthropic", "openai"] },
@@ -391,10 +389,16 @@ engine = [
 engine-dev = [
     { name = "anyio" },
     { name = "datamodel-code-generator", extra = ["ruff"] },
+    { name = "opentelemetry-sdk" },
+    { name = "posthog" },
     { name = "pyrefly" },
     { name = "pytest" },
     { name = "referencing" },
     { name = "ruff" },
+]
+engine-tracking = [
+    { name = "opentelemetry-sdk" },
+    { name = "posthog" },
 ]
 pre-commit = [
     { name = "codespell" },
@@ -431,9 +435,7 @@ engine = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.162.2" },
     { name = "httpx2", specifier = ">=2.12.0" },
-    { name = "opentelemetry-sdk", specifier = ">=1.45.2" },
     { name = "pgvector", specifier = ">=0.5.1" },
-    { name = "posthog", specifier = ">=7.53.0" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.6" },
     { name = "pydantic", specifier = ">=2.14.3" },
     { name = "pydantic-ai-slim", extras = ["anthropic", "openai"], specifier = ">=2.77.0,<3.0.0" },
@@ -446,10 +448,16 @@ engine = [
 engine-dev = [
     { name = "anyio", specifier = ">=4.16.0" },
     { name = "datamodel-code-generator", extras = ["ruff"], specifier = "==0.97.0" },
+    { name = "opentelemetry-sdk", specifier = ">=1.45.2" },
+    { name = "posthog", specifier = ">=7.53.0" },
     { name = "pyrefly", specifier = "==1.4.1" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "referencing", specifier = ">=0.37.0" },
     { name = "ruff", specifier = "==0.15.5" },
+]
+engine-tracking = [
+    { name = "opentelemetry-sdk", specifier = ">=1.45.2" },
+    { name = "posthog", specifier = ">=7.53.0" },
 ]
 pre-commit = [
     { name = "codespell", specifier = "==2.4.3" },
