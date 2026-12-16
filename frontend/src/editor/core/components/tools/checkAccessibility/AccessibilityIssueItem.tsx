@@ -6,6 +6,8 @@ import type { AccessibilityIssue } from "@editor/types/checkAccessibility";
 import { describeIssue } from "@editor/utils/accessibilityReportContent";
 import { IssueFixButton } from "@editor/components/tools/checkAccessibility/AccessibilityFix";
 import { DeclareConformanceButton } from "@editor/components/tools/checkAccessibility/ConformanceClaimFix";
+import { useRevealableOpen } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
+import { fixTargetFor } from "@editor/utils/accessibilityFixes";
 
 const LABEL_WIDTH = "6rem";
 
@@ -15,7 +17,10 @@ interface AccessibilityIssueItemProps {
 
 export function AccessibilityIssueItem({ issue }: AccessibilityIssueItemProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRevealableOpen(
+    (reveal) =>
+      reveal.issueFix !== null && reveal.issueFix === fixTargetFor(issue),
+  );
   const [showDetails, setShowDetails] = useState(false);
   const { title, summary, explanation, details } = describeIssue(t, issue);
 

@@ -158,9 +158,9 @@ describe("useSuperSearch helpers", () => {
   });
 
   it("finds a review action by what it fixes and opens the review there", () => {
-    const openReview = vi.fn();
+    const openAccessibility = vi.fn();
 
-    const results = rankAccessibilityResults("alt text", t, openReview);
+    const results = rankAccessibilityResults("alt text", t, openAccessibility);
 
     expect(results[0]).toMatchObject({
       key: "accessibility:image",
@@ -169,20 +169,39 @@ describe("useSuperSearch helpers", () => {
       subtitle: "PDF accessibility",
     });
     void results[0]?.onSelect();
-    expect(openReview).toHaveBeenCalledWith(
-      expect.objectContaining({ start: "image" }),
-    );
+    expect(openAccessibility).toHaveBeenCalledWith({
+      kind: "review",
+      start: "image",
+    });
   });
 
   it("opens auto-tagging as a tagging of every page", () => {
-    const openReview = vi.fn();
+    const openAccessibility = vi.fn();
 
-    const [first] = rankAccessibilityResults("auto-tag", t, openReview);
+    const [first] = rankAccessibilityResults("auto-tag", t, openAccessibility);
     void first?.onSelect();
 
-    expect(openReview).toHaveBeenCalledWith(
-      expect.objectContaining({ start: "untagged", autoTag: true }),
+    expect(openAccessibility).toHaveBeenCalledWith({
+      kind: "review",
+      start: "untagged",
+      autoTag: true,
+    });
+  });
+
+  it("opens a document setting at its control in the report", () => {
+    const openAccessibility = vi.fn();
+
+    const [first] = rankAccessibilityResults(
+      "document title",
+      t,
+      openAccessibility,
     );
+    void first?.onSelect();
+
+    expect(openAccessibility).toHaveBeenCalledWith({
+      kind: "report",
+      control: "documentTitle",
+    });
   });
 
   it("prefers row-level setting hits and skips duplicate content matches", () => {

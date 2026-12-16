@@ -24,6 +24,8 @@ import {
   useReviewMode,
   useReviewing,
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { isIssueFix } from "@editor/hooks/tools/checkAccessibility/reportFocus";
+import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import {
   PAGE_SCOPED_TARGETS,
   fixTargetFor,
@@ -151,6 +153,9 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
   const documentTitle = useDocumentTitleFix();
   const cautionId = useId();
   const target = fixTargetFor(issue);
+  const revealRef = useRevealedControl<HTMLButtonElement>(
+    target && isIssueFix(target) ? target : null,
+  );
   if (!fix || !target) return null;
   if (target === "embedFonts") return <EmbedFontsButton />;
   const page = PAGE_SCOPED_TARGETS.has(target) ? issue.pages?.[0] : undefined;
@@ -170,6 +175,7 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
       aria-describedby={caution ? cautionId : undefined}
       data-testid="a11y-fix-issue"
       data-fix={target}
+      ref={revealRef}
     >
       {setting?.done ? doneLabel(t, target) : fixLabel(t, target, page)}
     </Button>

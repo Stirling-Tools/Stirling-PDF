@@ -50,8 +50,9 @@ import {
 import { useProcessorEntityGroups } from "@editor/data/processorEntitySearch";
 import {
   ACCESSIBILITY_SEARCH_INDEX,
-  type AccessibilitySearchEntry,
+  type AccessibilitySearchAction,
 } from "@editor/data/accessibilitySearchIndex";
+import { reportFocus } from "@editor/hooks/tools/checkAccessibility/reportFocus";
 import {
   useEditOrReview,
   useReviewAvailable,
@@ -425,7 +426,7 @@ export function rankSettingsResults(
 export function rankAccessibilityResults(
   trimmed: string,
   t: TFunction,
-  openReview: (entry: AccessibilitySearchEntry) => void,
+  openAccessibility: (action: AccessibilitySearchAction) => void,
   limit = GROUP_RESULT_CEILING,
 ): SuperSearchResult[] {
   if (!trimmed) return [];
@@ -443,7 +444,7 @@ export function rankAccessibilityResults(
       subtitle: toolName,
       iconName: item.iconName,
       score,
-      onSelect: () => openReview(item),
+      onSelect: () => openAccessibility(item.opens),
     }));
 }
 
@@ -599,19 +600,25 @@ export function useSuperSearch(
   );
 
   const { startReview } = useEditOrReview();
-  const openReview = useCallback(
-    (entry: AccessibilitySearchEntry) => {
-      const fileId = viewerRef.current?.activeFileId;
+  const openAccessibility = useCallback(
+    (action: AccessibilitySearchAction) => {
+      const activeFileId = viewerRef.current?.activeFileId;
       // With no file to review, the tool asks for one.
-      if (!fileId) {
+      if (!activeFileId) {
+        openTool("checkAccessibility");
+        return;
+      }
+      const fileId = activeFileId as FileId;
+      if (action.kind === "report") {
+        reportFocus.set({ fileId, control: action.control });
         openTool("checkAccessibility");
         return;
       }
       startReview({
-        fileId: fileId as FileId,
+        fileId,
         pageIndex: 0,
-        target: entry.start,
-        autoTag: entry.autoTag,
+        target: action.start,
+        autoTag: action.autoTag,
       });
     },
     [openTool, startReview],
@@ -644,7 +651,7 @@ export function useSuperSearch(
           ? [
               ...rankToolResults(toolRegistry, trimmed, openTool),
               ...(accessibilityAvailable
-                ? rankAccessibilityResults(trimmed, t, openReview)
+                ? rankAccessibilityResults(trimmed, t, openAccessibility)
                 : []),
             ]
               .sort((a, b) => b.score - a.score)
@@ -689,7 +696,7 @@ export function useSuperSearch(
     toolRegistry,
     openTool,
     accessibilityAvailable,
-    openReview,
+    openAccessibility,
     gates,
     openSettings,
     selectProcessorEntry,

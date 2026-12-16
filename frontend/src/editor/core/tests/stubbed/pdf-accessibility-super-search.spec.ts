@@ -2,9 +2,11 @@ import path from "path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
+import type { AccessibilityReport } from "@editor/types/checkAccessibility";
 
-// The review's actions are found in super search: a result opens the review on
-// the file in the viewer, at what the result names, from outside the tool.
+// The accessibility tool's actions are found in super search: a result opens
+// the review on the file in the viewer at what it names, or the report at the
+// control that sets it.
 
 const UNTAGGED = path.join(
   import.meta.dirname,
@@ -15,6 +17,40 @@ const TAGGED = path.join(
   "../test-fixtures/tagged-sample.pdf",
 );
 
+/** Fails only on tab order, whose fix the report shows under its issue. */
+const TAB_ORDER_REPORT: AccessibilityReport = {
+  profile: "PDF/UA-1",
+  tagged: true,
+  declaresConformance: false,
+  passesAutomatedChecks: false,
+  issues: [
+    {
+      specification: "PDF/UA-1",
+      clause: "7.18.3",
+      testNumber: "1",
+      message: "A page with annotations does not have /Tabs /S",
+      severity: "error",
+      occurrences: 1,
+      autoFixable: false,
+    },
+  ],
+  humanChecks: [],
+  automaticallyFixable: 0,
+  needsInput: 1,
+  figuresNeedingDescription: [],
+  summary: {
+    pages: 2,
+    hasTitle: true,
+    displaysDocTitle: true,
+    hasLanguage: true,
+    language: "en-US",
+    allFontsEmbedded: true,
+    unembeddedFonts: 0,
+    figures: 0,
+    encrypted: false,
+  },
+};
+
 interface EditorWindow {
   __editor_store?: {
     document: {
@@ -23,10 +59,14 @@ interface EditorWindow {
   };
 }
 
-async function viewFile(page: Page, file: string) {
-  // The check needs no server here: the review reads the file itself.
+/** With no report, the check fails: the review reads the file itself. */
+async function viewFile(
+  page: Page,
+  file: string,
+  report?: AccessibilityReport,
+) {
   await page.route("**/api/v1/security/accessibility-report", (route) =>
-    route.abort("connectionrefused"),
+    report ? route.fulfill({ json: report }) : route.abort("connectionrefused"),
   );
   await uploadFiles(page, file);
   await expect(page.getByTestId("viewer-review-accessibility")).toBeVisible({
@@ -69,4 +109,30 @@ test("opens the reading order from a search result", async ({ page }) => {
   await expect(page.getByTestId("pdf-editor-reading-order")).toBeVisible({
     timeout: 30_000,
   });
+});
+
+test("focuses the report's title field from a search result", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await viewFile(page, TAGGED, TAB_ORDER_REPORT);
+
+  await selectSearchResult(page, "document title", /Set the document title/);
+
+  await expect(page.getByTestId("a11y-report-title")).toBeFocused({
+    timeout: 30_000,
+  });
+});
+
+test("focuses the tab order fix under its issue from a search result", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await viewFile(page, TAGGED, TAB_ORDER_REPORT);
+
+  await selectSearchResult(page, "tab order", /Make the tab order follow/);
+
+  await expect(
+    page.locator('[data-testid="a11y-fix-issue"][data-fix="tabOrder"]'),
+  ).toBeFocused({ timeout: 30_000 });
 });

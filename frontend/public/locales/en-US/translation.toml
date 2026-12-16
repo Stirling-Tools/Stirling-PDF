@@ -14536,6 +14536,11 @@ placeholderShort = "Search"
 showLess = "Show less"
 showMore = "Show {{count}} more"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "Docs"
 files = "Files"
