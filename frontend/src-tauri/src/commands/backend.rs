@@ -365,8 +365,15 @@ fn run_stirling_pdf_jar(
     // Define all Java options with Tauri-specific paths
     let log_path_option = format!("-Dlogging.file.path={}", log_dir.display());
 
+    // Desktop memory tuning for JDK 25 on the 2 GB sidecar heap: compact headers
+    // shrink the live heap; two compiler threads and a 128m code-cache cap bound
+    // JIT footprint; string dedup trims duplicate text in long-lived heaps.
     let mut java_options = vec![
         "-Xmx2g",
+        "-XX:+UseCompactObjectHeaders",
+        "-XX:CICompilerCount=2",
+        "-XX:ReservedCodeCacheSize=128m",
+        "-XX:+UseStringDeduplication",
         "-DBROWSER_OPEN=false",
         "-DSTIRLING_PDF_TAURI_MODE=true",
         &log_path_option,
