@@ -1,6 +1,7 @@
 package stirling.software.proprietary.integration.purview.protection;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -76,8 +77,20 @@ class RightsManagementServiceTest {
                         """);
         Path pdf = Files.writeString(dir.resolve("in.pdf"), "%PDF-1.7");
 
-        byte[] result = service.applyLabel(account(), pdf, "l1");
+        byte[] result = service.applyLabel(account(), pdf, "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
 
-        assertThat(new String(result, StandardCharsets.UTF_8)).isEqualTo("protected-with-l1");
+        assertThat(new String(result, StandardCharsets.UTF_8))
+                .isEqualTo("protected-with-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+    }
+
+    @Test
+    void aLabelIdThatIsNotAGuidNeverReachesTheHelper() throws IOException {
+        RightsManagementService service = serviceRunning("echo '{\"type\":\"result\"}'");
+        Path pdf = Files.writeString(dir.resolve("in.pdf"), "%PDF-1.7");
+
+        assertThatThrownBy(() -> service.applyLabel(account(), pdf, "--output /etc/passwd"))
+                .isInstanceOf(RightsManagementException.class)
+                .extracting("code")
+                .isEqualTo(RightsManagementException.BAD_INPUT);
     }
 }

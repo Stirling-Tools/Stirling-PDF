@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 
@@ -22,6 +24,9 @@ import tools.jackson.databind.JsonNode;
 @Service
 @RequiredArgsConstructor
 public class RightsManagementService {
+
+    private static final Pattern LABEL_ID =
+            Pattern.compile("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
 
     public record Opened(byte[] pdf, ProtectionInfo protection) {}
 
@@ -75,7 +80,7 @@ public class RightsManagementService {
             throws IOException {
         requireAvailable();
         Map<String, String> args = arguments(account, pdf);
-        args.put("label-id", labelId);
+        args.put("label-id", labelGuid(labelId));
         return runWritingPdf("apply", "stirling-mip-label-", account, args).pdf();
     }
 
@@ -85,6 +90,16 @@ public class RightsManagementService {
         Map<String, String> args = arguments(account, pdf);
         args.put("grants", grants);
         return runWritingPdf("adhoc", "stirling-mip-adhoc-", account, args).pdf();
+    }
+
+    // Sensitivity label ids are GUIDs; nothing else reaches the helper's command line.
+    static String labelGuid(String labelId) {
+        if (labelId == null || !LABEL_ID.matcher(labelId).matches()) {
+            throw new RightsManagementException(
+                    RightsManagementException.BAD_INPUT,
+                    "labelId must be a sensitivity label GUID");
+        }
+        return UUID.fromString(labelId).toString();
     }
 
     private record HelperOutput(JsonNode result, byte[] pdf) {}
