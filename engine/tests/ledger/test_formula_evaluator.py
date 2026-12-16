@@ -218,3 +218,74 @@ def test_numbered_rows_are_the_rows_the_evaluator_checks(evaluator: FormulaEvalu
         'row 3: TOTAL,"1,700.00"',
     ]
     assert [(d.stated, d.expected) for d in found] == [("1700.00", "700.00")]
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        ("(2 + 3) * 4", Decimal("20")),
+        ("10 - (2 - 5)", Decimal("13")),
+        ("2 * (3 + (4 - 1))", Decimal("12")),
+        ("avg(1, 2)", None),
+        ("2 ** 3", None),
+        ("2 +", None),
+        pytest.param("+".join(["1"] * 5000), None, id="too deep to evaluate"),
+    ],
+)
+def test_safe_eval_honours_brackets_and_refuses_what_it_cannot_evaluate(
+    evaluator: FormulaEvaluator, expr: str, expected: Decimal | None
+) -> None:
+    assert evaluator._safe_eval(expr) == expected
+
+
+def test_a_negative_cell_stays_one_operand(evaluator: FormulaEvaluator) -> None:
+    table = "Item,Amount\nSales,100.00\nRefund,(30.00)\nNet,130.00\n"
+
+    assert evaluator.evaluate(0, table, "cell(3,1) = cell(1,1) - cell(2,1)", "single_cell", "Net") == []
+
+
+@pytest.mark.parametrize(
+    ("stated", "flagged"),
+    [("33.3", False), ("33", False), ("33.33", False), ("33.4", True), ("34", True), ("33.35", True)],
+)
+def test_a_figure_rounded_to_the_precision_it_is_printed_at_is_correct(
+    evaluator: FormulaEvaluator, stated: str, flagged: bool
+) -> None:
+    found = evaluator.evaluate(0, f"Part,Whole,%\n1,3,{stated}\n", "col2 = col0 / col1 * 100", "each_row", "Share")
+
+    assert bool(found) is flagged
+
+
+@pytest.mark.parametrize("total", ["300", "301"])
+def test_a_column_total_adds_only_the_rows_its_formula_names(evaluator: FormulaEvaluator, total: str) -> None:
+    table = f"Dine-in,100\nTakeaway,200\nRevenue,{total}\nRent,40\nWages,60\nCosts,100\n"
+
+    revenue = evaluator.evaluate(0, table, "col1 = sum(col1, 0-1)", "column_total", "Revenue", None, 2, 1)
+    costs = evaluator.evaluate(0, table, "cell(5,1) = sum(col1, 3-4)", "column_total", "Costs", None, 5, 1)
+
+    assert [d.expected for d in revenue] == ([] if total == "300" else ["300"])
+    assert costs == []
+
+
+@pytest.mark.parametrize(
+    ("table", "expected"),
+    [
+        ('Km,Liter,Schnitt\n2.846,"264,3","9,29"\n', []),
+        ('Km,Liter,Schnitt\n2.846,"264,3","9,92"\n', [("9.92", "9.2867")]),
+        ('Km,Litres,Average\n"2,846",264.3,9.29\n', []),
+        ("Km,Litres,Average\n2'846,264.3,9.29\n", []),
+        ("Km,Litres,Average\n2’846,264.3,9.92\n", [("9.92", "9.2867")]),
+    ],
+)
+def test_numbers_are_read_in_the_convention_the_table_uses(
+    evaluator: FormulaEvaluator, table: str, expected: list[tuple[str, str]]
+) -> None:
+    found = evaluator.evaluate(0, table, "col2 = col1 / col0 * 100", "each_row", "Litres per 100 km")
+
+    assert [(d.stated, d.expected[:6]) for d in found] == expected
+
+
+def test_dates_do_not_stop_decimal_commas_being_recognised(evaluator: FormulaEvaluator) -> None:
+    table = 'Datum,Netto,MwSt.,Brutto\n12.03.2026,"1.000,00 €","190,00 €","1.190,00 €"\n'
+
+    assert evaluator.evaluate(0, table, "col3 = col1 + col2", "each_row", "Brutto") == []

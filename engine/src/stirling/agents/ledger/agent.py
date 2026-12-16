@@ -51,7 +51,14 @@ from .prompts import (
     TABLE_FORMULA_PROMPT,
     TABLELESS_STATEMENT_VERIFIER_PROMPT,
 )
-from .validators import ArithmeticScanner, FigureTracker, FormulaEvaluator, number_rows
+from .validators import (
+    ArithmeticScanner,
+    FigureTracker,
+    FormulaEvaluator,
+    number_rows,
+    printed_unit,
+    readings,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -106,22 +113,28 @@ class StatementCheck(BaseModel):
     is_valid: bool = Field(description="True if the claim is correct within tolerance")
 
 
-_FIGURE = re.compile(r"(?>\d[\d,]*(?:\.\d+)?)(?!%)")
+_FIGURE = re.compile(r"(?>\d(?:[\d.,]|['’](?=\d{3}))*(?<=\d))(?!%)")
 
 
 def repeats_a_tally(check: StatementCheck, tallies: list[Discrepancy]) -> bool:
     """Whether one of the page's ``tallies`` already reports this failed statement's calculation.
 
     Both the stated and the expected figure must match: the same number can appear in a table
-    the statement is not about, and dropping the statement then would hide a real error.
+    the statement is not about, and dropping the statement then would hide a real error. The
+    expected figure may be rounded to the decimals the stated one is printed with.
     """
     stated, expected = _figures(check.actual_claim), _figures(check.expected_result)
-    return any(abs(Decimal(t.stated)) in stated and abs(Decimal(t.expected)) in expected for t in tallies)
+    for tally in tallies:
+        tally_stated, tally_expected = Decimal(tally.stated), abs(Decimal(tally.expected))
+        rounding = printed_unit(tally_stated) / 2
+        if abs(tally_stated) in stated and any(abs(figure - tally_expected) <= rounding for figure in expected):
+            return True
+    return False
 
 
 def _figures(text: str) -> set[Decimal]:
     """Every number in ``text`` except percentages, unsigned: a minus may be printed as brackets or as a word."""
-    return {Decimal(figure.replace(",", "")) for figure in _FIGURE.findall(text)}
+    return {value for figure in _FIGURE.findall(text) for value in readings(figure)}
 
 
 class StatementsResult(BaseModel):

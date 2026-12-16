@@ -62,6 +62,40 @@ def test_a_statement_repeats_a_tally_only_when_both_figures_match(stated: str, e
     assert not repeats_a_tally(_failed(stated, expected), [])
 
 
+@pytest.mark.parametrize(
+    ("stated", "expected", "repeats"),
+    [
+        ("zzgl. 19 % MwSt. 724,44 €", "742,44 €", True),
+        ("VAT 724.44.", "3,907.60 x 0.19 = 742.444", True),
+        ("VAT CHF 724.44", "742.45", False),
+    ],
+)
+def test_a_statement_repeats_a_tally_however_its_figures_are_written(stated: str, expected: str, repeats: bool) -> None:
+    tally = Discrepancy(
+        page=0,
+        kind=DiscrepancyKind.TALLY,
+        severity=Severity.ERROR,
+        description="VAT",
+        stated="724.44",
+        expected="742.4440",
+    )
+
+    assert repeats_a_tally(_failed(stated, expected), [tally]) is repeats
+
+
+def test_a_statement_repeats_a_tally_written_with_apostrophes() -> None:
+    tally = Discrepancy(
+        page=0,
+        kind=DiscrepancyKind.TALLY,
+        severity=Severity.ERROR,
+        description="Total",
+        stated="8376.20",
+        expected="7476.20",
+    )
+
+    assert repeats_a_tally(_failed("Total including VAT 8'376.20", "7’476.20"), [tally])
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize(("tables", "checks_printed_totals"), [(None, True), ([INVOICE_TABLE], False)])
 async def test_printed_totals_are_checked_only_on_pages_without_tables(
