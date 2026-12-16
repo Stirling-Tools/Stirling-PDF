@@ -4,7 +4,8 @@
 
 ARG TARGETPLATFORM
 
-# Stage 2: Build Ghostscript from source
+# Stage 2: Build Ghostscript from source (-Os + strip: 31 MB/16.0 MB gzip ->
+# 28 MB/14.5 MB gzip, ~6% slower rendering).
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS gs-build
 ARG TARGETPLATFORM
 ARG GS_VERSION=10.08.0
@@ -18,13 +19,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -rf ghostscript-* && \
     (test -d "ghostscript-${GS_VERSION}" || curl -fsSL --max-time 300 --retry 3 --retry-delay 5 "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/${GS_TAG}/ghostscript-${GS_VERSION}.tar.gz" | tar xz) && \
     cd "ghostscript-${GS_VERSION}" && \
-    ./configure \
+    CFLAGS="-Os" CXXFLAGS="-Os" ./configure \
       --prefix=/usr/local \
       --without-x \
       --disable-cups \
       --disable-gtk && \
     make -j"$(nproc)" && \
     make install && \
+    strip --strip-unneeded /usr/local/bin/gs && \
     cd ..
 
 
