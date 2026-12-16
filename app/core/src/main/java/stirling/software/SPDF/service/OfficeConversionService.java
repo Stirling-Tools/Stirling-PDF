@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -17,6 +18,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
@@ -34,6 +37,7 @@ import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.officeconvert.OfficeConvert;
 import stirling.software.officeconvert.PdfToPptx;
+import stirling.software.officeconvert.PdfToXlsx;
 import stirling.software.officeconvert.legacy.PdfToPpt;
 
 /** PDF to Office in process through Stirling Office Convert, under the configured timeout. */
@@ -51,6 +55,7 @@ public class OfficeConversionService {
                     Map.entry("odp", OfficeConvert.Format.ODP),
                     Map.entry("xlsx", OfficeConvert.Format.XLSX),
                     Map.entry("ods", OfficeConvert.Format.ODS),
+                    Map.entry("csv", OfficeConvert.Format.CSV),
                     Map.entry("html", OfficeConvert.Format.HTML),
                     Map.entry("md", OfficeConvert.Format.MARKDOWN),
                     Map.entry("xml", OfficeConvert.Format.XML),
@@ -82,6 +87,17 @@ public class OfficeConversionService {
         return FORMATS.containsKey(format) || "ppt".equals(format);
     }
 
+    /** {@link #settings()} with the table filter a table-extraction request asks for. */
+    public OfficeConvert.Settings settings(TableExtractionRequest.TableDetection detection) {
+        return settings()
+                .tableFilter(
+                        switch (detection) {
+                            case STRICT -> PdfToXlsx.TableFilter.STRICT;
+                            case BALANCED -> PdfToXlsx.TableFilter.BALANCED;
+                            case LENIENT -> PdfToXlsx.TableFilter.LENIENT;
+                        });
+    }
+
     public OfficeConvert.Settings settings() {
         long minutes =
                 applicationProperties
@@ -107,6 +123,50 @@ public class OfficeConversionService {
                 OfficeConvert.convert(document, out, FORMATS.get(format), settings);
             }
         }
+    }
+
+    /**
+     * Writes the 1-based {@code pages} of {@code document} to {@code target} as {@code format}. A
+     * run of consecutive pages converts in place, so page numbers in the output match the PDF; any
+     * other selection is copied to a new document first.
+     *
+     * @throws IllegalArgumentException if {@code pages} is empty
+     */
+    public void convertPages(
+            PDDocument document,
+            List<Integer> pages,
+            Path target,
+            String format,
+            OfficeConvert.Settings settings)
+            throws IOException {
+        if (pages.isEmpty()) {
+            throw new IllegalArgumentException("No pages selected to convert");
+        }
+        if (consecutive(pages)) {
+            convert(document, target, format, settings.pages(pages.getFirst(), pages.getLast()));
+            return;
+        }
+        try (PDDocument chosen = new PDDocument()) {
+            for (int page : pages) {
+                copyPage(document.getPage(page - 1), chosen);
+            }
+            convert(chosen, target, format, settings);
+        }
+    }
+
+    // importPage copies the inherited boxes and rotation but not inherited resources, so a page
+    // whose fonts sit on the page tree root would lose its text.
+    private static void copyPage(PDPage source, PDDocument target) throws IOException {
+        target.importPage(source).setResources(source.getResources());
+    }
+
+    private static boolean consecutive(List<Integer> pages) {
+        for (int i = 1; i < pages.size(); i++) {
+            if (pages.get(i) != pages.get(i - 1) + 1) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A .ppt holds one slide per page; the legacy writer creates them up front. */
@@ -207,6 +267,19 @@ public class OfficeConversionService {
                             .contains("<c ")) {
                         return true;
                     }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether a CSV holds any value. With no table found, Office Convert writes an empty file. */
+    public static boolean hasValues(Path csv) throws IOException {
+        try (InputStream in = Files.newInputStream(csv)) {
+            int b;
+            while ((b = in.read()) != -1) {
+                if (!Character.isWhitespace(b)) {
+                    return true;
                 }
             }
         }

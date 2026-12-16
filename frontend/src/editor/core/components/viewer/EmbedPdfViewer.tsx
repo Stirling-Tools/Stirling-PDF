@@ -31,10 +31,17 @@ import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { canPrintPdf, pdfEditingLocked } from "@editor/services/pdfPermissions";
 import { PdfPreviewUnlockGate } from "@editor/components/viewer/PdfPreviewUnlockGate";
 import { PdfViewerToolbar } from "@editor/components/viewer/PdfViewerToolbar";
-import { ThumbnailSidebar } from "@editor/components/viewer/ThumbnailSidebar";
+import {
+  ThumbnailSidebar,
+  THUMBNAIL_SIDEBAR_WIDTH_REM,
+} from "@editor/components/viewer/ThumbnailSidebar";
+import { usePreferences } from "@editor/contexts/PreferencesContext";
+import { defaultZoomLevel } from "@editor/components/viewer/defaultZoom";
 import { BookmarkSidebar } from "@editor/components/viewer/BookmarkSidebar";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
 import { LayerSidebar } from "@editor/components/viewer/LayerSidebar";
+import { ReaderDocumentTitle } from "@editor/components/viewer/readerRail/ReaderDocumentTitle";
+import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import {
   useNavigationGuard,
   useNavigationState,
@@ -78,13 +85,12 @@ import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { alert } from "@editor/components/toast";
 import { useDamagedFileRepair } from "@editor/contexts/DamagedFileRepairContext";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
-import "@editor/tools/pdfTextEditor/components/EditorTopBar.css";
 import {
   PAGES_PAST_INSET_ATTR,
   usePagesPastInset,
 } from "@editor/components/viewer/usePagesPastInset";
 import { shouldRefitOnResize } from "@editor/components/viewer/refitOnResize";
+import { registerFeedbackTagObstacle } from "@editor/components/feedback/feedbackTagObstacle";
 import "@editor/components/viewer/viewerPages.css";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -144,6 +150,56 @@ const findScrollableAncestor = (el: HTMLElement | null): HTMLElement | null => {
   }
   return null;
 };
+
+function viewerFileName(
+  previewFile: File | null | undefined,
+  currentFile: File | null,
+  effectiveFile: { file: File | Blob } | null,
+): string | undefined {
+  if (previewFile) return previewFile.name;
+  if (currentFile && isStirlingFile(currentFile)) return currentFile.name;
+  if (effectiveFile?.file instanceof File) return effectiveFile.file.name;
+  return undefined;
+}
+
+/** The missing-file error wins over the lock prompt. */
+function ViewerUnavailable({
+  hasFile,
+  onUnlock,
+}: {
+  hasFile: boolean;
+  onUnlock: () => void;
+}) {
+  const { t } = useTranslation();
+  if (!hasFile) {
+    return (
+      <Center style={{ flex: 1 }}>
+        <Text c="var(--color-red-dark)">
+          {t(
+            "viewer.error.noFileProvided",
+            "Error: No file provided to viewer",
+          )}
+        </Text>
+      </Center>
+    );
+  }
+  return (
+    <Center style={{ flex: 1 }}>
+      <Stack align="center" gap="md">
+        <Icon name="lock" size={48} style={{ opacity: 0.5 }} />
+        <Text fw={500}>
+          {t(
+            "encryptedPdfUnlock.viewerLocked",
+            "This PDF is password-protected",
+          )}
+        </Text>
+        <Button onClick={onUnlock}>
+          {t("encryptedPdfUnlock.viewerUnlock", "Unlock")}
+        </Button>
+      </Stack>
+    </Center>
+  );
+}
 
 const EmbedPdfViewerContent = ({
   onClose,
@@ -568,7 +624,7 @@ const EmbedPdfViewerContent = ({
   } = useNavigationGuard();
 
   const { selectedTool } = useNavigationState();
-  const isMobile = useIsMobile();
+  const { readerMode } = useToolWorkflow();
 
   useEffect(() => {
     if (selectedTool !== "redact") {
@@ -839,6 +895,30 @@ const EmbedPdfViewerContent = ({
 
   const viewerKeyCommand = useViewerKeyCommand();
 
+  // Ctrl +, - and 0 zoom the document while it has the user's attention: from
+  // opening, and after a click on the pages. A click on the bars, panels or
+  // anything else hands them back to the browser, which resizes the whole UI.
+  const keyZoomOnPagesRef = useRef(true);
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      // The comments panel and the form save bar render inside the pages
+      // area, but a click on either is a click on the bars, not the pages.
+      keyZoomOnPagesRef.current = Boolean(
+        target?.closest?.("[data-viewer-pages]") &&
+        !target.closest(".sidebar-base, .form-save-bar"),
+      );
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
+  const { preferences } = usePreferences();
+  const defaultZoomRef = useRef(
+    defaultZoomLevel(preferences.defaultViewerZoom),
+  );
+  defaultZoomRef.current = defaultZoomLevel(preferences.defaultViewerZoom);
+
   const policyFileBadges = usePolicyFileBadges();
   const policyEnforcing =
     !!activeFileId &&
@@ -892,17 +972,21 @@ const EmbedPdfViewerContent = ({
                 return;
               case "=":
               case "+":
+                if (!keyZoomOnPagesRef.current) return;
                 event.preventDefault();
                 zoomActions.zoomIn();
                 return;
               case "-":
               case "_":
+                if (!keyZoomOnPagesRef.current) return;
                 event.preventDefault();
                 zoomActions.zoomOut();
                 return;
               case "0":
+                // Back to the default zoom, as the page bar's reset is.
+                if (!keyZoomOnPagesRef.current) return;
                 event.preventDefault();
-                zoomActions.requestZoom(ZoomMode.FitWidth);
+                zoomActions.requestZoom(defaultZoomRef.current);
                 return;
             }
           }
@@ -1132,7 +1216,7 @@ const EmbedPdfViewerContent = ({
     registerUnsavedChangesChecker(checkForChanges);
 
     return () => {
-      unregisterUnsavedChangesChecker();
+      unregisterUnsavedChangesChecker(checkForChanges);
     };
   }, [
     historyApiRef,
@@ -1967,14 +2051,18 @@ const EmbedPdfViewerContent = ({
     };
   }, [hasPages, getZoomState, zoomActions]);
 
-  const sidebarWidthRem = 15;
-  const commentsSidebarWidthRem = 15;
+  // One content panel at most, against the edge, with the thumbnails strip
+  // to its left.
+  const contentPanelWidthRem =
+    isBookmarkSidebarVisible ||
+    isAttachmentSidebarVisible ||
+    isLayerSidebarVisible ||
+    isCommentsSidebarVisible
+      ? 15
+      : 0;
   const sidebarsMarginRem =
-    (isThumbnailSidebarVisible ? sidebarWidthRem : 0) +
-    (isBookmarkSidebarVisible ? sidebarWidthRem : 0) +
-    (isAttachmentSidebarVisible ? sidebarWidthRem : 0) +
-    (isLayerSidebarVisible ? sidebarWidthRem : 0) +
-    (isCommentsSidebarVisible ? commentsSidebarWidthRem : 0);
+    contentPanelWidthRem +
+    (isThumbnailSidebarVisible ? THUMBNAIL_SIDEBAR_WIDTH_REM : 0);
   const rightInsetRem = pageTool?.rightInsetRem ?? 0;
   const pagesPastInset = usePagesPastInset(
     pdfContainerRef,
@@ -2021,55 +2109,21 @@ const EmbedPdfViewerContent = ({
         </ActionIcon>
       )}
 
-      {!effectiveFile ? (
-        <Center style={{ flex: 1 }}>
-          <Text c="var(--color-red-dark)">
-            {t(
-              "viewer.error.noFileProvided",
-              "Error: No file provided to viewer",
-            )}
-          </Text>
-        </Center>
-      ) : isCurrentFileLocked ? (
-        <Center style={{ flex: 1 }}>
-          <Stack align="center" gap="md">
-            <Icon name="lock" size={48} style={{ opacity: 0.5 }} />
-            <Text fw={500}>
-              {t(
-                "encryptedPdfUnlock.viewerLocked",
-                "This PDF is password-protected",
-              )}
-            </Text>
-            <Button
-              onClick={() => {
-                if (currentFile && isStirlingFile(currentFile)) {
-                  actions.openEncryptedUnlockPrompt(currentFile.fileId);
-                }
-              }}
-            >
-              {t("encryptedPdfUnlock.viewerUnlock", "Unlock")}
-            </Button>
-          </Stack>
-        </Center>
+      {!effectiveFile || isCurrentFileLocked ? (
+        <ViewerUnavailable
+          hasFile={Boolean(effectiveFile)}
+          onUnlock={() => {
+            if (currentFile && isStirlingFile(currentFile)) {
+              actions.openEncryptedUnlockPrompt(currentFile.fileId);
+            }
+          }}
+        />
       ) : (
         <>
           {currentFile && isStirlingFile(currentFile) && (
             <PdfProtectionStatus key={currentFile.fileId} file={currentFile} />
           )}
-          {pageTool ? (
-            <pageTool.Toolbar />
-          ) : (
-            selectedTool === "pdfTextEditor" &&
-            !isMobile &&
-            !previewFile && (
-              // Holds the editor bar's place while the editor loads, so the
-              // bar shows at once and the pages do not shift when it lands.
-              <div
-                className="pdf-editor-topbar pdf-editor-topbar--pending"
-                data-testid="pdf-editor-toolbar-pending"
-              />
-            )
-          )}
+          {pageTool && <pageTool.Toolbar />}
           {/* EmbedPDF Viewer */}
           <Box
             ref={pdfContainerRef}
@@ -2105,15 +2159,7 @@ const EmbedPdfViewerContent = ({
               pdfRenderMode={pdfRenderMode}
               file={effectiveFile.file}
               url={effectiveFile.url}
-              fileName={
-                previewFile
-                  ? previewFile.name
-                  : currentFile && isStirlingFile(currentFile)
-                    ? currentFile.name
-                    : effectiveFile?.file instanceof File
-                      ? effectiveFile.file.name
-                      : undefined
-              }
+              fileName={viewerFileName(previewFile, currentFile, effectiveFile)}
               enableAnnotations={
                 shouldEnableAnnotations && !pdfEditingLocked(pdfAccess)
               }
@@ -2141,7 +2187,6 @@ const EmbedPdfViewerContent = ({
               }
               fileId={currentFileId}
               isCommentsSidebarVisible={isCommentsSidebarVisible}
-              commentsSidebarRightOffset={`${(isThumbnailSidebarVisible ? sidebarWidthRem : 0) + (isBookmarkSidebarVisible ? sidebarWidthRem : 0) + (isAttachmentSidebarVisible ? sidebarWidthRem : 0) + (isLayerSidebarVisible ? sidebarWidthRem : 0)}rem`}
               onSignatureAdded={() => {
                 // Handle signature added - for debugging, enable console logs as needed
                 // Future: Handle signature completion
@@ -2190,6 +2235,14 @@ const EmbedPdfViewerContent = ({
         </>
       )}
 
+      {readerMode && currentFile && !previewFile && (
+        <ReaderDocumentTitle
+          name={currentFile.name}
+          rightMarginRem={totalRightMargin}
+          scrollbarWidth={scrollbarWidth}
+        />
+      )}
+
       {/* Bottom Toolbar Overlay */}
       {effectiveFile && !pageTool?.BottomBar && (
         <div
@@ -2214,7 +2267,10 @@ const EmbedPdfViewerContent = ({
             background: "transparent",
           }}
         >
-          <div style={{ pointerEvents: "auto" }}>
+          <div
+            ref={registerFeedbackTagObstacle}
+            style={{ pointerEvents: "auto" }}
+          >
             <PdfViewerToolbar
               currentPage={scrollState.currentPage}
               totalPages={scrollState.totalPages}
@@ -2228,29 +2284,22 @@ const EmbedPdfViewerContent = ({
         visible={isThumbnailSidebarVisible}
         onToggle={toggleThumbnailSidebar}
         activeFileId={activeFileId}
+        rightOffsetRem={contentPanelWidthRem}
       />
       <BookmarkSidebar
         visible={isBookmarkSidebarVisible}
-        thumbnailVisible={isThumbnailSidebarVisible}
         documentCacheKey={bookmarkCacheKey}
         preloadCacheKeys={allBookmarkCacheKeys}
       />
       {!portfolioPinned && (
         <AttachmentSidebar
           visible={isAttachmentSidebarVisible}
-          thumbnailVisible={isThumbnailSidebarVisible}
-          bookmarkVisible={isBookmarkSidebarVisible}
           documentCacheKey={bookmarkCacheKey}
           preloadCacheKeys={allBookmarkCacheKeys}
         />
       )}
       <LayerSidebar
         visible={isLayerSidebarVisible}
-        rightOffset={
-          (isThumbnailSidebarVisible ? sidebarWidthRem : 0) +
-          (isBookmarkSidebarVisible ? sidebarWidthRem : 0) +
-          (isAttachmentSidebarVisible ? sidebarWidthRem : 0)
-        }
         file={effectiveFile?.file ?? null}
         documentCacheKey={bookmarkCacheKey}
         onApplyLayers={handleLayerApply}

@@ -6,6 +6,7 @@ import {
   type ColorType,
   type OutputOption,
   type FitOption,
+  type TableDetection,
 } from "@editor/constants/convertConstants";
 import {
   getEndpointName as getEndpointNameUtil,
@@ -42,10 +43,6 @@ export interface ConvertParameters extends BaseParameters {
     downloadHtml: boolean;
     includeAllRecipients: boolean;
   };
-  pdfaOptions: {
-    outputFormat: string;
-    strict?: boolean;
-  };
   pdfUaOptions: {
     profile: string;
     language: string;
@@ -63,6 +60,13 @@ export interface ConvertParameters extends BaseParameters {
   };
   pdfToCbrOptions: {
     dpi: number;
+  };
+  pdfToCsvOptions: {
+    singleFile: boolean;
+  };
+  /** Shared by PDF to CSV and PDF to Excel. */
+  tableOptions: {
+    detection: TableDetection;
   };
   cbzOptions: {
     optimizeForEbook: boolean;
@@ -112,10 +116,6 @@ export const defaultParameters: ConvertParameters = {
     downloadHtml: false,
     includeAllRecipients: false,
   },
-  pdfaOptions: {
-    outputFormat: "pdfa-2b",
-    strict: false,
-  },
   pdfUaOptions: {
     profile: "ua1",
     language: "en-US",
@@ -132,6 +132,12 @@ export const defaultParameters: ConvertParameters = {
   },
   pdfToCbrOptions: {
     dpi: 150,
+  },
+  pdfToCsvOptions: {
+    singleFile: false,
+  },
+  tableOptions: {
+    detection: "BALANCED",
   },
   cbzOptions: {
     optimizeForEbook: false,

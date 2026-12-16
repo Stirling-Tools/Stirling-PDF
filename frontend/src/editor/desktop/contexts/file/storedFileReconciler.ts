@@ -12,6 +12,7 @@ import {
   loadDiskVersion,
   refreshDiskBaselineAfterSave,
   isSelfWrite,
+  GONE_RECHECK_MS,
   notifyFileVanished,
   notifyDiskReloaded,
   notifyDiskTooLarge,
@@ -208,10 +209,6 @@ export async function reconcileBeforeOpen(
 
   return { updates };
 }
-
-// Editors and sync clients that delete the original before moving the new file
-// in leave the path empty for a moment, and a detach is not undone.
-const GONE_RECHECK_MS = 500;
 
 // The watcher and the focus re-check fire together when the user changes a
 // file elsewhere and switches back. A record already being checked is left to

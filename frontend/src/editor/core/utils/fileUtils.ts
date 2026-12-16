@@ -9,6 +9,7 @@ import type { StirlingFileStub } from "@editor/types/fileContext";
  * Consolidated file size formatting utility
  */
 export function formatFileSize(bytes: number): string {
+  if (!(bytes >= 0)) return ""; // unknown size, e.g. -1 from the PDF
   if (bytes === 0) return "0 B";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];

@@ -9,14 +9,15 @@ import type {
 } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
-import { EditorTopBar } from "@editor/tools/pdfTextEditor/components/EditorTopBar";
 import { MobileEditorTopBar } from "@editor/tools/pdfTextEditor/components/MobileEditorTopBar";
 import { MobileActionBar } from "@editor/tools/pdfTextEditor/components/MobileActionBar";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { FindBar } from "@editor/tools/pdfTextEditor/components/FindBar";
+import { SelectionBar } from "@editor/tools/pdfTextEditor/components/SelectionBar";
+import { EditorContextMenu } from "@editor/tools/pdfTextEditor/components/EditorContextMenu";
 import { MarqueeSelector } from "@editor/tools/pdfTextEditor/components/MarqueeSelector";
 import { QuickTagCard } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
-import { EditorTrailControls } from "@editor/tools/pdfTextEditor/components/EditorTrailControls";
+import { ReviewPanelActions } from "@editor/tools/pdfTextEditor/components/review/ReviewPanelActions";
 import { ReviewXray } from "@editor/tools/pdfTextEditor/components/review/ReviewXray";
 import { ReviewDocumentPanel } from "@editor/tools/pdfTextEditor/components/review/ReviewDocumentPanel";
 import { useAccessibilityProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
@@ -29,7 +30,7 @@ import {
 const CONTROLS =
   "button, input, select, textarea, a, [role='button'], [role='slider']";
 
-/** The text editor's strip and find bar, docked above the viewer while editing. */
+/** The text editor's bars over the viewer: selection bar, find bar, and the phone's top bar. */
 export function ViewerEditToolbar() {
   const { store, state } = useEditorStoreView();
   const selection = useEditorSelection(store);
@@ -62,19 +63,11 @@ export function ViewerEditToolbar() {
 
   return (
     <>
-      <TopBar
-        store={store}
-        state={bars.state}
-        selection={bars.selection}
-        mobile={isMobile}
-        editing={!reviewing}
-      />
-      {reviewing && store.document && (
-        <ReviewOverlay
+      {isMobile && !reviewing && (
+        <MobileTopBar
           store={store}
-          doc={store.document}
-          state={state}
-          selection={selection}
+          state={bars.state}
+          selection={bars.selection}
         />
       )}
       {state.findOpen && state.hasDocument && !reviewing && (
@@ -82,6 +75,29 @@ export function ViewerEditToolbar() {
           store={store}
           pages={state.pages}
           onClose={() => store.setFindOpen(false)}
+        />
+      )}
+      {/* Small screens format from their own action bar's sheets. */}
+      {!isMobile && !reviewing && (
+        <>
+          <SelectionBar
+            store={store}
+            state={bars.state}
+            selection={bars.selection}
+          />
+          <EditorContextMenu
+            store={store}
+            state={bars.state}
+            selection={bars.selection}
+          />
+        </>
+      )}
+      {reviewing && store.document && (
+        <ReviewOverlay
+          store={store}
+          doc={store.document}
+          state={state}
+          selection={selection}
         />
       )}
       <MarqueeSelector store={store} />
@@ -118,6 +134,7 @@ function ReviewOverlay({
         controller={controller}
         review={review}
       />
+      <ReviewPanelActions controller={controller} state={state} />
     </>
   );
 }
@@ -128,36 +145,17 @@ interface BarProps {
   selection: SelectionState;
 }
 
-const TopBar = memo(function TopBar({
+const MobileTopBar = memo(function MobileTopBar({
   store,
   state,
   selection,
-  mobile,
-  editing,
-}: BarProps & { mobile: boolean; editing: boolean }) {
+}: BarProps) {
   const controller = useToolbarController(store, state, selection);
-  if (mobile)
-    return (
-      <MobileEditorTopBar
-        controller={controller}
-        hasDocument={state.hasDocument}
-        dirty={state.dirty}
-      />
-    );
   return (
-    <EditorTopBar
+    <MobileEditorTopBar
       controller={controller}
       hasDocument={state.hasDocument}
       dirty={state.dirty}
-      addTextArmed={state.mode === "addText"}
-      addTableArmed={state.mode === "addTable"}
-      onToggleAddTable={() => store.toggleMode("addTable")}
-      onToggleAddText={() => store.toggleMode("addText")}
-      findOpen={state.findOpen}
-      onToggleFind={() => store.toggleFindOpen()}
-      onShowHelp={() => store.setHelpOpen(true)}
-      editing={editing}
-      trail={editing ? undefined : <EditorTrailControls state={state} />}
     />
   );
 });
