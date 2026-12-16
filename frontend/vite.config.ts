@@ -443,25 +443,44 @@ function prerenderOgPlugin(options: {
 }
 
 /**
- * OG preview cards are ~14 MB of PNGs used only for social metadata on the
- * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
- * them. Vite copies `public/` before the bundle closes; remove the directory
- * afterwards so every desktop output (including `--outDir dist-desktop`)
- * stays clean.
+ * Tauri embeds `dist/` verbatim. Hosted-site-only public assets (social preview
+ * cards and metadata, PWA/app tiles) are copied from `public/` before the
+ * bundle closes; remove them afterwards so every desktop output (including
+ * `--outDir dist-desktop`) stays lean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+const DESKTOP_PUBLIC_ASSET_EXCLUSIONS = [
+  "android-chrome-192x192.png",
+  "android-chrome-512x512.png",
+  "favicon.png",
+  "mstile-144x144.png",
+  "mstile-150x150.png",
+  "mstile-310x150.png",
+  "mstile-310x310.png",
+  "mstile-70x70.png",
+  "og-metadata.json",
+  "og-metadata.saas.json",
+  "safari-pinned-tab.svg",
+];
+
+function removeDesktopUnusedAssetsPlugin(): PluginOption {
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "remove-desktop-unused-assets",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
     },
     async closeBundle() {
-      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
+      const outDirPath = path.resolve(__dirname, outDir);
+      await fs.rm(path.join(outDirPath, "og_images"), {
         recursive: true,
         force: true,
       });
+      await Promise.all(
+        DESKTOP_PUBLIC_ASSET_EXCLUSIONS.map((file) =>
+          fs.rm(path.join(outDirPath, file), { force: true }),
+        ),
+      );
     },
   };
 }
@@ -696,7 +715,7 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [removeDesktopUnusedAssetsPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
