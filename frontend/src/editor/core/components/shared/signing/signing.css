@@ -414,8 +414,17 @@
   background: var(--c-surface);
 }
 .signing-workspace__panel > .signing-workspace__header {
-  padding: 12px 16px 0;
+  padding: 16px 24px 0 16px;
   border-bottom: 0;
+}
+/* A page heading of its own, set apart from the back arrow beside it. */
+.signing-workspace__header .signing-workspace__path {
+  gap: 10px;
+}
+.signing-workspace__header .signing-workspace__current {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 /* Fills what the path above leaves, so the actions stay at the bottom. */
 .signing-workspace__panel > .signing-detail {
