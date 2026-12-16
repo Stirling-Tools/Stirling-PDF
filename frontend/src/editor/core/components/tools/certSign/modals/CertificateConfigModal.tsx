@@ -10,6 +10,7 @@ import {
   CertificateSelector,
   CertificateType,
   UploadFormat,
+  type CertificateAvailability,
 } from "@editor/components/tools/certSign/CertificateSelector";
 import { isAxiosError } from "axios";
 import apiClient from "@editor/services/apiClient";
@@ -46,6 +47,7 @@ interface CertificateConfigModalProps {
   defaultLocation?: string;
   /** Share token for external participants. When present, the participant validation endpoint is used. */
   participantToken?: string;
+  availability?: CertificateAvailability;
 }
 
 export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
@@ -57,6 +59,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
   defaultReason = "",
   defaultLocation = "",
   participantToken,
+  availability,
 }) => {
   const { t } = useTranslation();
 
@@ -257,6 +260,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
             }
             loading={signing}
             leftSection={<Icon name="shield-check" size={18} />}
+            data-testid="certificate-sign-button"
           >
             {t("certSign.collab.signRequest.certModal.sign", "Sign Document")}
           </Button>
@@ -271,6 +275,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
         )}
 
         <CertificateSelector
+          availability={availability}
           certType={certType}
           onCertTypeChange={setCertType}
           uploadFormat={uploadFormat}
@@ -293,6 +298,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
             gap="xs"
             role="status"
             className="certificate-config__validation"
+            data-testid="cert-validation-feedback"
           >
             <Loader size="xs" />
             <Text size="sm" c="dimmed">
@@ -308,6 +314,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
             gap="xs"
             role="status"
             className="certificate-config__validation"
+            data-testid="cert-validation-feedback"
           >
             <Icon
               name="circle-check"
@@ -335,6 +342,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
             gap="xs"
             role="alert"
             className="certificate-config__validation"
+            data-testid="cert-validation-feedback"
           >
             <Icon
               name="circle-alert"

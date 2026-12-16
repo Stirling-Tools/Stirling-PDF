@@ -13,6 +13,12 @@ import "@editor/components/tools/certSign/CertificateSelector.css";
 export type CertificateType = "USER_CERT" | "SERVER" | "UPLOAD";
 export type UploadFormat = "PKCS12" | "PFX" | "PEM" | "JKS";
 
+/** The managed certificates a signer may choose; uploading one is always offered. */
+export interface CertificateAvailability {
+  personal: boolean;
+  server: boolean;
+}
+
 function CertificateChoice({
   name,
   value,
@@ -82,6 +88,8 @@ interface CertificateSelectorProps {
   password: string;
   onPasswordChange: (password: string) => void;
   disabled?: boolean;
+  /** Overrides the app configuration, for pages such as guest signing that have none. */
+  availability?: CertificateAvailability;
 }
 
 export const CertificateSelector: React.FC<CertificateSelectorProps> = ({
@@ -100,12 +108,15 @@ export const CertificateSelector: React.FC<CertificateSelectorProps> = ({
   password,
   onPasswordChange,
   disabled = false,
+  availability,
 }) => {
   const { t } = useTranslation();
   const choiceName = useId();
   const { config } = useAppConfig();
-  const personalCertificateAvailable = config?.runningProOrHigher ?? false;
-  const serverCertificateAvailable = config?.serverCertificateEnabled ?? false;
+  const personalCertificateAvailable =
+    availability?.personal ?? config?.runningProOrHigher ?? false;
+  const serverCertificateAvailable =
+    availability?.server ?? config?.serverCertificateEnabled ?? false;
   const managedCertificateAvailable =
     personalCertificateAvailable || serverCertificateAvailable;
 
@@ -308,6 +319,7 @@ export const CertificateSelector: React.FC<CertificateSelectorProps> = ({
                 value={password}
                 onChange={(e) => onPasswordChange(e.target.value)}
                 disabled={disabled}
+                data-testid="cert-password-input"
               />
             </FormField>
           )}

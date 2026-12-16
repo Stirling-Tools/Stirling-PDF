@@ -28,6 +28,7 @@ async function mockGuestApis(page: Page) {
         ownerUsername: "owner",
         message: "Please sign",
         dueDate: null,
+        createdAt: "2026-12-01T09:00:00Z",
         participants: [],
       },
     }),
@@ -65,25 +66,28 @@ test.describe("Guest signing by link", () => {
     const firstPage = page.getByTestId("guest-page-1");
     await expect(firstPage).toBeVisible({ timeout: 15000 });
 
-    // Placing needs a signature first, so submitting now asks for one.
-    await page.getByTestId("submit-signature-button").click();
-    await expect(
-      page.getByText("Place your signature on the document first."),
-    ).toBeVisible();
-
-    await page.getByTestId("guest-create-signature").click();
+    await page.getByTestId("new-signature-tile").click();
     const dialog = page.getByRole("dialog");
     await dialog.locator('label[for$="-type"]').click();
     await dialog.getByPlaceholder("Type your name").fill("Jane Guest");
     await dialog.getByRole("button", { name: "Use signature" }).click();
-    await expect(page.getByTestId("guest-signature-card")).toBeVisible();
+    // The new signature is ready to place, as in Sign.
+    await expect(page.getByTestId("placement-status")).toContainText(
+      "Click the page",
+    );
 
     const box = await firstPage.boundingBox();
     if (!box) throw new Error("page not laid out");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.getByTestId("guest-mark")).toHaveCount(1);
 
+    // The same certificate step as signing in the app.
     await page.getByTestId("submit-signature-button").click();
+    await page
+      .getByRole("dialog")
+      .getByText("Stirling Sign · Organization")
+      .click();
+    await page.getByTestId("certificate-sign-button").click();
     await expect(
       page.getByText("Signature submitted successfully!"),
     ).toBeVisible();
@@ -129,13 +133,8 @@ test.describe("Guest signing by link", () => {
     await page.goto("/workflow/sign/guest-token");
     const firstPage = page.getByTestId("guest-page-1");
     await expect(firstPage).toBeVisible({ timeout: 15000 });
-    await page.getByTestId("guest-create-signature").click();
-    const dialog = page.getByRole("dialog");
-    await dialog.locator('label[for$="-type"]').click();
-    await dialog.getByPlaceholder("Type your name").fill("Jane Guest");
-    await dialog.getByRole("button", { name: "Use signature" }).click();
-    await firstPage.click();
     await page.getByTestId("submit-signature-button").click();
+    await page.getByTestId("certificate-sign-button").click();
 
     await expect(
       page.getByText(/Choose your own certificate file instead/),

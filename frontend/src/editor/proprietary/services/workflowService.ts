@@ -42,6 +42,8 @@ export interface SignatureSubmissionRequest {
   password?: string;
   p12File?: File;
   jksFile?: File;
+  privateKeyFile?: File;
+  certFile?: File;
   showSignature?: boolean;
   pageNumber?: number;
   location?: string;
@@ -88,6 +90,9 @@ class WorkflowService {
     if (request.password) formData.append("password", request.password);
     if (request.p12File) formData.append("p12File", request.p12File);
     if (request.jksFile) formData.append("jksFile", request.jksFile);
+    if (request.privateKeyFile)
+      formData.append("privateKeyFile", request.privateKeyFile);
+    if (request.certFile) formData.append("certFile", request.certFile);
     if (request.showSignature !== undefined)
       formData.append("showSignature", request.showSignature.toString());
     if (request.pageNumber)
@@ -99,9 +104,11 @@ class WorkflowService {
     if (request.wetSignaturesData)
       formData.append("wetSignaturesData", request.wetSignaturesData);
 
+    // The certificate dialog shows the server's reason, so no toast repeats it.
     const response = await api.post(
       "/api/v1/workflow/participant/submit-signature",
       formData,
+      { suppressErrorToast: true },
     );
     return response.data;
   }
