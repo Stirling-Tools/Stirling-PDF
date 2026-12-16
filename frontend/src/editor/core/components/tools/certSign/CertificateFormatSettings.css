@@ -33,3 +33,17 @@
   font-size: 11px;
   color: var(--c-text-muted);
 }
+.cert-formats-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cert-formats__file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-text-muted);
+  overflow-wrap: anywhere;
+}
