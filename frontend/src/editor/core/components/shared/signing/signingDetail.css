@@ -6,6 +6,8 @@
   color: var(--c-text);
 }
 .signing-detail__body {
+  /* Contains visually hidden inputs, which would otherwise stretch the page behind it. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 20px;
