@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -14,6 +15,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from stirling.agents import PdfEditAgent, PdfEditParameterSelector, PdfEditPlanSelection, UserSpecAgent
+from stirling.agents.pdf_edit import REDACTED_PASSWORD
 from stirling.api import app
 from stirling.api.dependencies import (
     get_execution_planning_agent,
@@ -271,9 +273,10 @@ def _answering_in_turn(*passwords: str) -> tuple[FunctionModel, list[str]]:
 
 
 @pytest.mark.anyio
-async def test_a_copied_mask_is_sent_back_for_the_real_password(runtime: AppRuntime) -> None:
+@pytest.mark.parametrize("placeholder", [MASK, REDACTED_PASSWORD])
+async def test_a_placeholder_is_sent_back_for_the_real_password(runtime: AppRuntime, placeholder: str) -> None:
     selector = PdfEditParameterSelector(runtime)
-    model, prompts = _answering_in_turn(MASK, OPENING)
+    model, prompts = _answering_in_turn(placeholder, OPENING)
     with selector.agent.override(model=model):
         selected = await selector.select(
             PdfEditRequest(user_message="relock it"), [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS
@@ -305,6 +308,49 @@ async def test_a_password_that_really_is_the_mask_is_accepted(runtime: AppRuntim
     assert isinstance(selected, RemovePasswordParams)
     assert selected.password == SecretStr(MASK)
     assert len(prompts) == 1
+
+
+@pytest.mark.anyio
+async def test_replacing_a_password_that_is_the_mask_still_catches_a_copied_one(runtime: AppRuntime) -> None:
+    """The user's own asterisks must not excuse copying what hides an earlier step's password."""
+    selector = PdfEditParameterSelector(runtime)
+    prompts: list[str] = []
+
+    def copy_the_earlier_password(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        prompt = str(messages)
+        prompts.append(prompt)
+        [copied] = set(re.findall(r'"password":"([^"]*)"', prompt))
+        return ModelResponse(parts=[TextPart(json.dumps({"password": copied if len(prompts) == 1 else OPENING}))])
+
+    unlock = ToolOperationStep(
+        tool=ToolEndpoint.REMOVE_PASSWORD, parameters=RemovePasswordParams(password=SecretStr(MASK))
+    )
+    with selector.agent.override(model=FunctionModel(copy_the_earlier_password)):
+        selected = await selector.select(
+            PdfEditRequest(user_message=f"the password is {MASK}, change it to {OPENING}"),
+            [ToolEndpoint.REMOVE_PASSWORD, ToolEndpoint.ADD_PASSWORD],
+            1,
+            generated_steps=[unlock],
+        )
+
+    assert isinstance(selected, AddPasswordParams)
+    assert selected.password == SecretStr(OPENING)
+
+
+@pytest.mark.anyio
+async def test_eleven_asterisks_from_the_user_are_not_ten(runtime: AppRuntime) -> None:
+    selector = PdfEditParameterSelector(runtime)
+    model, _ = _answering_in_turn(MASK, f"{MASK}*")
+    with selector.agent.override(model=model):
+        selected = await selector.select(
+            PdfEditRequest(user_message=f"unlock it, the password is {MASK}*"),
+            [ToolEndpoint.REMOVE_PASSWORD],
+            0,
+            generated_steps=[],
+        )
+
+    assert isinstance(selected, RemovePasswordParams)
+    assert selected.password == SecretStr(f"{MASK}*")
 
 
 @pytest.mark.anyio

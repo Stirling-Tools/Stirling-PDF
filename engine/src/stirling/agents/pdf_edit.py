@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterable
 from typing import Literal, Protocol, overload
 
 from pydantic import Field, SecretStr
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
+from pydantic_core import to_json
 
 from stirling.agents._page_text import format_page_text, get_extracted_text_artifact, has_page_text
 from stirling.contracts import (
@@ -128,22 +130,34 @@ class PdfEditSelectionAgent:
 
 
 PASSWORD_MASK = str(SecretStr("password"))
+# Ten asterisks can be a file's real password, so prompts hide passwords behind text that can't be.
+REDACTED_PASSWORD = "<hidden password>"
 
 
 class MaskedPasswordError(Exception):
-    """The model kept giving the mask over an earlier step's password as the password itself."""
+    """The model kept giving a placeholder for a password instead of the password itself."""
 
 
-def _masked_passwords(parameters: ParamToolModel) -> list[str]:
-    return [
-        name for name, value in parameters if isinstance(value, SecretStr) and value.get_secret_value() == PASSWORD_MASK
-    ]
+def _step_for_prompt(step: ToolOperationStep) -> str:
+    shown = step.model_dump()
+    shown["parameters"] = {
+        name: REDACTED_PASSWORD if isinstance(value, SecretStr) else value
+        for name, value in shown["parameters"].items()
+    }
+    return to_json(shown, inf_nan_mode="null").decode()
 
 
 def _user_typed_mask(request: PdfEditRequest) -> bool:
-    """Ten asterisks can be a file's real password, so they count when the user is the one who gave them."""
     user_messages = [message.content for message in request.conversation_history if message.role == "user"]
-    return any(PASSWORD_MASK in text for text in [*user_messages, request.user_message])
+    exact_mask = re.compile(rf"(?<!\*){re.escape(PASSWORD_MASK)}(?!\*)")
+    return any(exact_mask.search(text) for text in [*user_messages, request.user_message])
+
+
+def _placeholder_passwords(parameters: ParamToolModel, request: PdfEditRequest) -> list[str]:
+    placeholders = {REDACTED_PASSWORD} if _user_typed_mask(request) else {REDACTED_PASSWORD, PASSWORD_MASK}
+    return [
+        name for name, value in parameters if isinstance(value, SecretStr) and value.get_secret_value() in placeholders
+    ]
 
 
 class ParameterSelector(Protocol):
@@ -178,7 +192,7 @@ class PdfEditParameterSelector:
         operation_index: int,
         generated_steps: list[ToolOperationStep],
     ) -> ParamToolModel:
-        """Raises MaskedPasswordError rather than lock a file with the mask, which nobody could open."""
+        """Raises MaskedPasswordError rather than lock a file with a password the user never gave."""
         operation_id = operation_plan[operation_index]
         parameter_model = OPERATIONS[operation_id]
         prompt = self._build_parameter_prompt(request, operation_plan, operation_index, generated_steps)
@@ -191,13 +205,13 @@ class PdfEditParameterSelector:
             )
             parameters = parameter_result.output
             logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameters))
-            masked = _masked_passwords(parameters)
-            if not masked or _user_typed_mask(request):
+            placeholders = _placeholder_passwords(parameters, request)
+            if not placeholders:
                 return parameters
-            logger.warning("[pdf-edit params %s] the model copied the mask over a password", operation_id.name)
+            logger.warning("[pdf-edit params %s] the model gave a placeholder for a password", operation_id.name)
             prompt += (
-                f"\nYour last answer gave {PASSWORD_MASK} for {', '.join(masked)}. That is how passwords are "
-                "hidden in earlier steps, not a real password. Use the password from the user's messages."
+                f"\nYour last answer gave a placeholder for {', '.join(placeholders)}, not a real password. "
+                "Use the password from the user's messages."
             )
         raise MaskedPasswordError
 
@@ -219,7 +233,7 @@ class PdfEditParameterSelector:
         operation_list = ", ".join(operation.name for operation in operation_plan)
         generated_steps_text = (
             "\n".join(
-                f"- Step {step_index + 1}: {step.model_dump_json()}" for step_index, step in enumerate(generated_steps)
+                f"- Step {step_index + 1}: {_step_for_prompt(step)}" for step_index, step in enumerate(generated_steps)
             )
             if generated_steps
             else "None"
