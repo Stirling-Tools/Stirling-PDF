@@ -128,7 +128,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     # Cleanup stage.
     \
     apt-get autoremove --purge -y || true; \
-    rm -rf /var/lib/apt/lists/*; \
+    rm -rf /var/lib/apt/lists/* /var/lib/apt/extended_states \
+           /var/cache/apt/* /var/cache/debconf/* \
+           /var/log/apt/* /var/log/dpkg.log /var/log/alternatives.log; \
     \
     # Docs / man / info / icons / themes / GUI assets (headless server)
     rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/info/* \
@@ -205,7 +207,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
            /var/lib/dpkg/info/*.shlibs \
            /var/lib/dpkg/info/*.symbols \
            /var/lib/dpkg/info/*.templates \
-           /var/log/dpkg.log /var/log/apt/* \
            /usr/local/share/ghostscript/*/doc \
            /usr/local/share/ghostscript/*/examples; \
     \
