@@ -83,10 +83,13 @@ jobs:
         include:
           - docker-rev: docker/embedded/Dockerfile
             cache-scope: stirling-pdf-latest
+            variant: latest
           - docker-rev: docker/embedded/Dockerfile.ultra-lite
             cache-scope: stirling-pdf-ultra-lite
+            variant: ultra-lite
           - docker-rev: docker/embedded/Dockerfile.fat
             cache-scope: stirling-pdf-fat
+            variant: fat
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -147,6 +150,10 @@ jobs:
           context: .
           file: ./${{ matrix.docker-rev }}
           push: false
+          # Match the local-base path's tag so the size-report step can inspect
+          # the freshly built image.
+          load: true
+          tags: stirling-pdf-embedded:pr-test
           # Read the cache the main-branch publish writes, never write it
           # back: exporting the build stage (mode=max) took ~5 minutes per
           # image and PR entries were evicted before the next PR read them.
@@ -154,3 +161,119 @@ jobs:
           platforms: ${{ matrix.platform }}
           provenance: true
           sbom: true
+
+      - name: Measure image size
+        continue-on-error: true
+        env:
+          VARIANT: ${{ matrix.variant }}
+          DOCKERFILE: ${{ matrix.docker-rev }}
+          ARCH: ${{ matrix.platform == 'linux/arm64/v8' && 'arm64' || 'amd64' }}
+        run: |
+          python3 scripts/docker-image-size-report.py \
+            --image "${VARIANT}=stirling-pdf-embedded:pr-test" \
+            --dockerfile "${DOCKERFILE}" \
+            --json-out "docker-size-${VARIANT}-${ARCH}.json" \
+            --github-step-summary
+
+      - name: Upload image size report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-image-size-${{ matrix.variant }}-${{ matrix.platform == 'linux/arm64/v8' && 'arm64' || 'amd64' }}
+          path: docker-size-${{ matrix.variant }}-${{ matrix.platform == 'linux/arm64/v8' && 'arm64' || 'amd64' }}.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  docker-size-report:
+    name: Docker image size report
+    needs: [test-build-docker-images]
+    if: >-
+      always() &&
+      github.event_name == 'pull_request' &&
+      needs.test-build-docker-images.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download image size reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: docker-image-size-*
+          path: size-reports
+          merge-multiple: true
+
+      - name: Build combined size report
+        continue-on-error: true
+        run: |
+          baseline_args=()
+          if [ -f .github/docker-image-size-baseline.json ]; then
+            baseline_args=(--baseline .github/docker-image-size-baseline.json)
+          fi
+          python3 scripts/docker-image-size-report.py \
+            --merge-dir size-reports \
+            "${baseline_args[@]}" \
+            --markdown-out docker-size-report.md \
+            --json-out docker-size-report.json \
+            --github-step-summary
+
+      - name: Upload combined size report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-image-sizes-report
+          path: |
+            docker-size-report.md
+            docker-size-report.json
+          retention-days: 7
+          if-no-files-found: warn
+
+      # Fork and Dependabot pull_request runs receive a read-only GITHUB_TOKEN,
+      # so the API cannot create or update PR comments there. The reports are
+      # still uploaded and summarized above.
+      - name: Post/Update PR comment with image sizes
+        if: github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]'
+        continue-on-error: true
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- docker-image-size-report -->';
+            const report = fs.readFileSync('docker-size-report.md', 'utf8').trim();
+            const body = `${marker}\n${report}\n`;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number = context.issue.number;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number,
+            });
+            const existing = comments.find(comment => comment.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }

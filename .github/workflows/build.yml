@@ -189,6 +189,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      pull-requests: write
     uses: ./.github/workflows/test-build-docker.yml
     secrets: inherit
     with:
