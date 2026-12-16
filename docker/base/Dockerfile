@@ -130,6 +130,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get autoremove --purge -y || true; \
     rm -rf /var/lib/apt/lists/*; \
     \
+    # Keep fc-cache (runtime font-cache rebuilds); the other fc-* tools are unused.
+    rm -f /usr/bin/fc-cat /usr/bin/fc-conflist /usr/bin/fc-list /usr/bin/fc-match \
+          /usr/bin/fc-pattern /usr/bin/fc-query /usr/bin/fc-scan /usr/bin/fc-validate; \
+    \
     # Docs / man / info / icons / themes / GUI assets (headless server)
     rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/info/* \
            /usr/share/lintian/* /usr/share/linda/* \
