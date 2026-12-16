@@ -242,6 +242,21 @@ class ZipExtractionUtilsTest {
         }
 
         @Test
+        @DisplayName("an oversized entry is rejected by the shared ZipBombGuard budget")
+        void enforcesZipBombBudget() throws IOException {
+            byte[] zip = buildZip(new String[] {"too-big.txt"}, new byte[][] {bytes("0123456789")});
+
+            assertThatThrownBy(
+                            () ->
+                                    ZipExtractionUtils.extractZip(
+                                            resource(zip),
+                                            tempFileManager,
+                                            created::add,
+                                            new ZipBombGuard.Budget(4, 1000, 10)))
+                    .isInstanceOf(ZipBombGuard.ZipBombException.class);
+        }
+
+        @Test
         @DisplayName("a truncated ZIP entry stream surfaces as an IOException")
         void corruptZip() throws IOException {
             // Build a real ZIP with compressible content, then truncate it mid-stream so the

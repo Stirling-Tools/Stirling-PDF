@@ -102,6 +102,7 @@ public class ConvertMarkdownToPdf {
             try (TempDirectory tempDir = new TempDirectory(tempFileManager)) {
                 // Extract ZIP to temp directory
                 java.nio.file.Path tempDirPath = tempDir.getPath();
+                ZipBombGuard.Budget budget = new ZipBombGuard.Budget();
                 try (java.util.zip.ZipInputStream zipIn =
                         io.github.pixee.security.ZipSecurity.createHardenedInputStream(
                                 fileInput.getInputStream())) {
@@ -116,7 +117,7 @@ public class ConvertMarkdownToPdf {
                                                 + entry.getName());
                             }
                             java.nio.file.Files.createDirectories(filePath.getParent());
-                            java.nio.file.Files.copy(zipIn, filePath);
+                            budget.copyEntry(zipIn, filePath);
                         }
                         zipIn.closeEntry();
                     }

@@ -2,8 +2,6 @@ package stirling.software.common.util;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -74,14 +72,24 @@ public class ZipExtractionUtils {
     public static List<Resource> extractZip(
             Resource zip, TempFileManager tempFileManager, Consumer<TempFile> tempFileConsumer)
             throws IOException {
+        return extractZip(zip, tempFileManager, tempFileConsumer, new ZipBombGuard.Budget());
+    }
+
+    static List<Resource> extractZip(
+            Resource zip,
+            TempFileManager tempFileManager,
+            Consumer<TempFile> tempFileConsumer,
+            ZipBombGuard.Budget budget)
+            throws IOException {
         return extractZipInternal(
-                zip, tempFileManager, Objects.requireNonNull(tempFileConsumer), 0);
+                zip, tempFileManager, Objects.requireNonNull(tempFileConsumer), budget, 0);
     }
 
     private static List<Resource> extractZipInternal(
             Resource zip,
             TempFileManager tempFileManager,
             Consumer<TempFile> tempFileConsumer,
+            ZipBombGuard.Budget budget,
             int depth)
             throws IOException {
         if (depth > MAX_UNZIP_DEPTH) {
@@ -102,13 +110,7 @@ public class ZipExtractionUtils {
                 }
                 TempFile tempFile = tempFileManager.createManagedTempFile("unzip");
                 tempFileConsumer.accept(tempFile);
-                try (OutputStream os = Files.newOutputStream(tempFile.getPath())) {
-                    byte[] buffer = new byte[4096];
-                    int count;
-                    while ((count = zis.read(buffer)) != -1) {
-                        os.write(buffer, 0, count);
-                    }
-                }
+                budget.copyEntry(zis, tempFile.getPath());
                 final String filename = entry.getName();
                 Resource fileResource =
                         new FileSystemResource(tempFile.getFile()) {
@@ -121,7 +123,11 @@ public class ZipExtractionUtils {
                     log.debug("Nested ZIP entry {} — recursing", filename);
                     extracted.addAll(
                             extractZipInternal(
-                                    fileResource, tempFileManager, tempFileConsumer, depth + 1));
+                                    fileResource,
+                                    tempFileManager,
+                                    tempFileConsumer,
+                                    budget,
+                                    depth + 1));
                 } else {
                     extracted.add(fileResource);
                 }

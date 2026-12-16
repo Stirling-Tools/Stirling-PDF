@@ -390,4 +390,25 @@ class ExtractCSVControllerMoreTest {
         assertThatThrownBy(() -> controller.pdfToCsv(request)).isInstanceOf(IOException.class);
         verify(tempFiles.getFirst()).close();
     }
+
+    @Test
+    @DisplayName("rejects CSV archives exceeding the ZipBombGuard entry count")
+    void rejectsArchiveOverEntryBudget() throws Exception {
+        java.nio.file.Path zipPath = Files.createTempFile("csv-zip-bomb-", ".zip");
+        try {
+            try (java.util.zip.ZipOutputStream out =
+                    new java.util.zip.ZipOutputStream(Files.newOutputStream(zipPath))) {
+                for (int i = 0; i <= stirling.software.common.util.ZipBombGuard.MAX_ENTRIES; i++) {
+                    out.putNextEntry(new java.util.zip.ZipEntry("table-" + i + ".csv"));
+                    out.closeEntry();
+                }
+            }
+
+            assertThatThrownBy(() -> ExtractCSVController.tablesInOrder(zipPath))
+                    .isInstanceOf(
+                            stirling.software.common.util.ZipBombGuard.ZipBombException.class);
+        } finally {
+            Files.deleteIfExists(zipPath);
+        }
+    }
 }
