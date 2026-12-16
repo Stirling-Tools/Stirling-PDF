@@ -302,6 +302,8 @@ export class TauriBackendService {
       });
 
       if (!response.ok) {
+        // Drain the body so plugin-http releases its Rust response resource and socket.
+        await response.text().catch(() => {});
         console.warn(
           `[TauriBackendService] Health check failed: ${response.status}`,
         );

@@ -8,7 +8,8 @@ export interface SelfHostedServerState {
 
 type Listener = (state: SelfHostedServerState) => void;
 
-const POLL_INTERVAL_MS = 15_000;
+const ONLINE_POLL_INTERVAL_MS = 30_000;
+const OFFLINE_POLL_INTERVAL_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 8_000;
 
 /**
@@ -21,7 +22,7 @@ const REQUEST_TIMEOUT_MS = 8_000;
  * local-backend health indicator (BackendHealthIndicator) and the self-hosted
  * server status can be tracked independently.
  */
-class SelfHostedServerMonitor {
+export class SelfHostedServerMonitor {
   private static instance: SelfHostedServerMonitor;
 
   private state: SelfHostedServerState = {
@@ -31,7 +32,11 @@ class SelfHostedServerMonitor {
   };
 
   private listeners = new Set<Listener>();
-  private intervalId: ReturnType<typeof setInterval> | null = null;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private active = false;
+  private generation = 0;
+  private inFlight: Promise<void> | null = null;
+  private inFlightUrl: string | null = null;
 
   static getInstance(): SelfHostedServerMonitor {
     if (!SelfHostedServerMonitor.instance) {
@@ -46,27 +51,24 @@ class SelfHostedServerMonitor {
    * Call stop() before calling start() again with a different URL.
    */
   start(serverUrl: string): void {
-    if (this.intervalId !== null && this.state.serverUrl === serverUrl) {
+    if (this.active && this.state.serverUrl === serverUrl) {
       // Already polling this URL
       return;
     }
 
     this.stop();
-
+    this.active = true;
     this.updateState({ serverUrl, status: "checking", isOnline: false });
-
-    void this.pollOnce(serverUrl);
-    this.intervalId = setInterval(() => {
-      void this.pollOnce(serverUrl);
-    }, POLL_INTERVAL_MS);
+    void this.runPoll(serverUrl, this.generation);
   }
 
   /** Stop polling. */
   stop(): void {
-    if (this.intervalId !== null) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
+    this.active = false;
+    this.generation++;
+    this.clearPollTimer();
+    this.inFlight = null;
+    this.inFlightUrl = null;
     this.updateState({ status: "idle", isOnline: false, serverUrl: null });
   }
 
@@ -91,27 +93,81 @@ class SelfHostedServerMonitor {
   /** Trigger an immediate health check outside of the scheduled interval. */
   async checkNow(): Promise<void> {
     if (this.state.serverUrl) {
-      await this.pollOnce(this.state.serverUrl);
+      await this.runPoll(this.state.serverUrl, this.generation);
     }
   }
 
-  private async pollOnce(serverUrl: string): Promise<void> {
+  private clearPollTimer(): void {
+    if (this.pollTimer !== null) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+
+  private scheduleNextPoll(serverUrl: string, generation: number): void {
+    if (!this.active || generation !== this.generation) {
+      return;
+    }
+    this.clearPollTimer();
+    const delayMs =
+      this.state.status === "online"
+        ? ONLINE_POLL_INTERVAL_MS
+        : OFFLINE_POLL_INTERVAL_MS;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      void this.runPoll(serverUrl, generation);
+    }, delayMs);
+  }
+
+  private runPoll(serverUrl: string, generation: number): Promise<void> {
+    if (
+      this.inFlight &&
+      this.inFlightUrl === serverUrl &&
+      generation === this.generation
+    ) {
+      return this.inFlight;
+    }
+    const poll = this.pollOnce(serverUrl, generation).finally(() => {
+      if (generation === this.generation && this.inFlightUrl === serverUrl) {
+        this.inFlight = null;
+        this.inFlightUrl = null;
+      }
+    });
+    this.inFlight = poll;
+    this.inFlightUrl = serverUrl;
+    return poll;
+  }
+
+  private async pollOnce(serverUrl: string, generation: number): Promise<void> {
     const healthUrl = `${serverUrl.replace(/\/$/, "")}/api/v1/info/status`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
       const response = await fetch(healthUrl, {
         method: "GET",
         connectTimeout: REQUEST_TIMEOUT_MS,
+        signal: controller.signal,
       });
-
       // 401/403 means the server is running but requires authentication — treat as online
-      if (response.ok || response.status === 401 || response.status === 403) {
-        this.updateState({ status: "online", isOnline: true });
-      } else {
-        this.updateState({ status: "offline", isOnline: false });
+      const online =
+        response.ok || response.status === 401 || response.status === 403;
+      // plugin-http holds the Rust response resource and its socket until the
+      // body is consumed or cancelled; an unread response leaks one per poll.
+      await response.text().catch(() => {});
+      if (generation === this.generation) {
+        this.updateState({
+          status: online ? "online" : "offline",
+          isOnline: online,
+        });
       }
     } catch {
-      this.updateState({ status: "offline", isOnline: false });
+      if (generation === this.generation) {
+        this.updateState({ status: "offline", isOnline: false });
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      this.scheduleNextPoll(serverUrl, generation);
     }
   }
 

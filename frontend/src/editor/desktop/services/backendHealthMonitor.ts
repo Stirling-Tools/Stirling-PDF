@@ -4,19 +4,21 @@ import type { BackendHealthState } from "@editor/types/backendHealth";
 
 type Listener = (state: BackendHealthState) => void;
 
-class BackendHealthMonitor {
+const HEALTHY_POLL_INTERVAL_MS = 30_000;
+/** Keep startup and recovery responsive; healthy polling dominates idle traffic. */
+const UNHEALTHY_POLL_INTERVAL_MS = 5_000;
+
+export class BackendHealthMonitor {
   private listeners = new Set<Listener>();
-  private intervalId: ReturnType<typeof setInterval> | null = null;
-  private readonly intervalMs: number;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private polling = false;
   private state: BackendHealthState = {
     status: tauriBackendService.getBackendStatus(),
     error: null,
     isOnline: tauriBackendService.getBackendStatus() === "healthy",
   };
 
-  constructor(pollingInterval = 5000) {
-    this.intervalMs = pollingInterval;
-
+  constructor() {
     // Reflect status updates from the backend service immediately
     tauriBackendService.subscribeToStatus((status) => {
       this.updateState({
@@ -54,23 +56,40 @@ class BackendHealthMonitor {
   }
 
   private ensurePolling() {
-    if (this.intervalId !== null) {
+    if (this.polling || this.pollTimer !== null) {
       return;
     }
     void this.pollOnce();
-    this.intervalId = setInterval(() => {
-      void this.pollOnce();
-    }, this.intervalMs);
   }
 
   private stopPolling() {
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
+    if (this.pollTimer !== null) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
     }
   }
 
+  private scheduleNextPoll() {
+    this.stopPolling();
+    if (this.listeners.size === 0) {
+      return;
+    }
+    const delayMs =
+      this.state.status === "healthy"
+        ? HEALTHY_POLL_INTERVAL_MS
+        : UNHEALTHY_POLL_INTERVAL_MS;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      void this.pollOnce();
+    }, delayMs);
+  }
+
   private async pollOnce(): Promise<boolean> {
+    if (this.polling) {
+      return this.state.status === "healthy";
+    }
+    this.polling = true;
+    this.stopPolling();
     try {
       const healthy = await tauriBackendService.checkBackendHealth();
       if (healthy) {
@@ -95,6 +114,9 @@ class BackendHealthMonitor {
         error: i18n.t("backendHealth.offline", "Backend Offline"),
       });
       return false;
+    } finally {
+      this.polling = false;
+      this.scheduleNextPoll();
     }
   }
 
