@@ -173,11 +173,9 @@ test.describe("Signing a request in the signing view", () => {
       .getByRole("button", { name: "Digital certificate" })
       .click();
     await expect(page.getByTestId("placed-signatures")).toBeHidden();
-    await page.getByText("Stirling Sign · Organization").click();
-    await page
-      .getByRole("button", { name: "Signing details (optional)" })
-      .click();
-    const reason = page.getByPlaceholder("Why are you signing?");
+    await expect(page.getByRole("radio", { name: "Server" })).toBeChecked();
+    await page.getByText("More options").click();
+    const reason = page.getByRole("textbox", { name: /Reason/ });
     await reason.fill("Approved");
     await reason.press("Backspace");
     await reason.press("Control+z");
@@ -228,10 +226,8 @@ test.describe("Signing a request in the signing view", () => {
       .getByRole("group", { name: "Signing steps" })
       .getByRole("button", { name: "Digital certificate" })
       .click();
-    await page.getByText("Upload a certificate").first().click();
-    const upload = page.getByRole("radio", {
-      name: "Upload a certificate",
-    });
+    await page.getByText("Upload", { exact: true }).click();
+    const upload = page.getByRole("radio", { name: "Upload" });
     await expect(upload).toBeChecked();
     const detailsBefore = state.detailFetches;
     const documentsBefore = state.documentFetches;

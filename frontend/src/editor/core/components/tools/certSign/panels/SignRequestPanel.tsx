@@ -15,7 +15,7 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import SignControlsPanel from "@editor/components/tools/certSign/panels/SignControlsPanel";
 import { Tabs } from "@editor/ui/Tabs";
-import { useCertificateConfig } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
+import { useCertSignSuite } from "@editor/components/tools/certSign/panels/useCertSignSuite";
 import type { CertificateSubmitData } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
 import type { SigningRequestData } from "@editor/hooks/signing/useSigningSessionController";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
@@ -88,8 +88,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
 
   const signControlsVisible = canSign && signatureConfig !== null;
   const [tab, setTab] = useState<SignTab>("sign");
-  const certificate = useCertificateConfig({
-    active: canSign,
+  const certificate = useCertSignSuite({
     disabled: signing || declining,
     defaultReason: signRequest.reason || "",
     defaultLocation: signRequest.location || "",

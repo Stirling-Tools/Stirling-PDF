@@ -210,3 +210,13 @@
     padding: 20px;
   }
 }
+.signing-detail__cert-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.signing-detail__cert-step h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}

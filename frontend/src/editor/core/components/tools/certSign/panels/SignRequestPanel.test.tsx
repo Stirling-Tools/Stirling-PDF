@@ -28,17 +28,14 @@ const certificate = vi.hoisted(() => ({
   canSubmit: false,
   submit: vi.fn(),
 }));
-vi.mock(
-  "@editor/components/tools/certSign/modals/CertificateConfigModal",
-  () => ({
-    useCertificateConfig: () => ({
-      fields: <div>Certificate fields</div>,
-      canSubmit: certificate.canSubmit,
-      signing: false,
-      submit: certificate.submit,
-    }),
+vi.mock("@editor/components/tools/certSign/panels/useCertSignSuite", () => ({
+  useCertSignSuite: () => ({
+    fields: <div>Certificate fields</div>,
+    canSubmit: certificate.canSubmit,
+    signing: false,
+    submit: certificate.submit,
   }),
-);
+}));
 
 beforeEach(() => vi.clearAllMocks());
 
