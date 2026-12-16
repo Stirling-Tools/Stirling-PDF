@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ReadingOrderBadges } from "@editor/tools/pdfTextEditor/components/review/ReadingOrderBadges";
