@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import apiClient from "@editor/services/apiClient";
 import { ensureBackendReady } from "@editor/services/backendReadinessGuard";
 import { assertFilesNotBlocked } from "@editor/services/policyFileGuard";
 import { useEndpointEnabled } from "@editor/hooks/useEndpointConfig";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
-import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
+import { resolveToolErrorMessage } from "@editor/utils/toolErrorHandler";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
+import { detectSaveRisks } from "@editor/tools/pdfTextEditor/util/documentRisks";
 import type {
   EditorStore,
   EditorViewState,
@@ -53,7 +54,14 @@ export function useReviewFontEmbeddingBridge({
     state.hasDocument &&
     store.document !== null;
   const unsaved = state.dirty;
-  const editable = enabled === true && !access?.encrypted;
+  const doc = store.document;
+  // The server saves the whole file again, which breaks a signature that the
+  // editor's own incremental save would keep valid.
+  const signed = useMemo(
+    () => doc !== null && detectSaveRisks(doc).signatures > 0,
+    [doc],
+  );
+  const editable = enabled === true && !access?.encrypted && !signed;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -109,7 +117,8 @@ export function useReviewFontEmbeddingBridge({
         isCurrent,
       );
     } catch (error) {
-      if (ownsDocument()) store.setError(extractErrorMessage(error));
+      const message = await resolveToolErrorMessage(error);
+      if (ownsDocument()) store.setError(message);
     } finally {
       // Once the result opens, its own load owns the loading state.
       if (ownsDocument()) store.setLoading(false);
@@ -122,7 +131,9 @@ export function useReviewFontEmbeddingBridge({
     if (!ready || !sourceFileId) return;
     const sync = () => {
       const { requested, open } = reviewFontEmbedding.get();
-      if (requested === sourceFileId) {
+      // Before the endpoint lookup answers, the file is not editable only for
+      // want of an answer: the request waits for it rather than being dropped.
+      if (requested === sourceFileId && enabled !== null) {
         reviewFontEmbedding.set({ requested: null });
         if (editable && !unsaved && !running) {
           void embed();
@@ -148,5 +159,5 @@ export function useReviewFontEmbeddingBridge({
         reviewFontEmbedding.set({ open: null });
       }
     };
-  }, [ready, sourceFileId, unsaved, editable, running, embed]);
+  }, [ready, sourceFileId, unsaved, editable, enabled, running, embed]);
 }

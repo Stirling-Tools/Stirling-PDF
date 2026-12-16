@@ -190,15 +190,22 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
 function EmbedFontsButton() {
   const { t } = useTranslation();
   const fonts = useFontEmbeddingFix();
+  const reasonId = useId();
   if (!fonts) return null;
+  // A disabled button takes no focus, so its reason would reach only a mouse:
+  // waiting on a save, the button stays focusable and ignores the click.
+  const saveFirst = fonts.unsaved && fonts.editable && !fonts.running;
   const button = (
     <Button
       size="sm"
       variant="secondary"
       leftSection={<Icon name="locate-fixed" size={14} />}
       loading={fonts.running}
-      disabled={!fonts.editable || fonts.unsaved || fonts.running}
-      onClick={fonts.apply}
+      disabled={!fonts.editable || fonts.running}
+      data-disabled={saveFirst || undefined}
+      aria-disabled={saveFirst || undefined}
+      aria-describedby={saveFirst ? reasonId : undefined}
+      onClick={saveFirst ? undefined : fonts.apply}
       data-testid="a11y-fix-issue"
       data-fix="embedFonts"
     >
@@ -207,16 +214,23 @@ function EmbedFontsButton() {
         : t("checkAccessibility.fix.embedFonts", "Embed fonts")}
     </Button>
   );
-  if (!fonts.unsaved) return button;
+  if (!saveFirst) return button;
+  const reason = t(
+    "checkAccessibility.fix.embedFontsSaveFirst",
+    "Save your changes first",
+  );
   return (
-    <Tooltip
-      label={t(
-        "checkAccessibility.fix.embedFontsSaveFirst",
-        "Save your changes first",
-      )}
-    >
-      <span>{button}</span>
-    </Tooltip>
+    <>
+      <Tooltip
+        label={reason}
+        events={{ hover: true, focus: true, touch: true }}
+      >
+        {button}
+      </Tooltip>
+      <span id={reasonId} className="sr-only">
+        {reason}
+      </span>
+    </>
   );
 }
 

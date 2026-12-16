@@ -236,11 +236,15 @@ describe("IssueFixButton for unembedded fonts", () => {
     expect(file.request).toHaveBeenCalled();
   });
 
-  it("waits while the review has unsaved edits", () => {
+  it("waits while the review has unsaved edits, saying why to keyboard users", () => {
     openInReview({ unsaved: true, running: false });
     const file = renderFontsFix();
     const button = screen.getByTestId("a11y-fix-issue");
-    expect(button).toBeDisabled();
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(
+      "checkAccessibility.fix.embedFontsSaveFirst",
+    );
     fireEvent.click(button);
     expect(file.request).not.toHaveBeenCalled();
   });

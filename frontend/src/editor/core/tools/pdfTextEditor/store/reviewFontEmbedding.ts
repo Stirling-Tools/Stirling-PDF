@@ -12,7 +12,7 @@ export interface ReviewFontEmbeddingState {
     fileId: FileId;
     /** Embedding replaces the file, so it waits until no edit is unsaved. */
     unsaved: boolean;
-    /** False when the server cannot take the file, as for an encrypted one. */
+    /** False when the endpoint is off or the file is encrypted or signed. */
     editable: boolean;
     running: boolean;
   } | null;

@@ -36,9 +36,14 @@ vi.mock("react-i18next", () => ({
 
 const FILE_ID = "file-1" as FileId;
 
-function makeDoc(): EditorDocument {
+function makeDoc({ signed = false } = {}): EditorDocument {
   return {
-    module: { FPDF_GetSecurityHandlerRevision: () => -1 },
+    module: {
+      FPDF_GetSecurityHandlerRevision: () => -1,
+      FPDF_GetSignatureCount: () => (signed ? 1 : 0),
+      FPDF_GetSignatureObject: () => 1,
+      FPDFSignatureObj_GetContents: () => 64,
+    },
     pageCount: 0,
     loadedPages: () => [],
     documentLanguage: () => null,
@@ -62,13 +67,13 @@ function readText(blob: Blob): Promise<string> {
   });
 }
 
-async function setup({ unsaved = false } = {}) {
+async function setup({ unsaved = false, signed = false } = {}) {
   const store = new EditorStore();
-  await store.setDocument(makeDoc());
+  await store.setDocument(makeDoc({ signed }));
   const onComplete = vi.fn(async (_file: File, isCurrent: () => boolean) => {
     expect(isCurrent()).toBe(true);
   });
-  renderHook(() =>
+  const { rerender } = renderHook(() =>
     useReviewFontEmbeddingBridge({
       store,
       state: { ...store.getState(), dirty: unsaved },
@@ -78,7 +83,7 @@ async function setup({ unsaved = false } = {}) {
       onComplete,
     }),
   );
-  return { store, onComplete };
+  return { store, onComplete, rerender };
 }
 
 beforeEach(() => {
@@ -121,17 +126,54 @@ describe("useReviewFontEmbeddingBridge", () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
-  it("shows the server's refusal and keeps the document", async () => {
-    mocks.post.mockRejectedValue(new Error("No installed font has them"));
+  it("shows the server's reason for a refusal and keeps the document", async () => {
+    mocks.post.mockRejectedValue(
+      Object.assign(new Error("Request failed with status code 400"), {
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: new Blob([
+            JSON.stringify({ detail: "No installed font has them" }),
+          ]),
+        },
+      }),
+    );
     reviewFontEmbedding.set({ requested: FILE_ID });
     const { store, onComplete } = await setup();
 
     await waitFor(() =>
-      expect(store.getState().error).toContain("No installed font has them"),
+      expect(store.getState().error).toBe("No installed font has them"),
     );
     expect(onComplete).not.toHaveBeenCalled();
     expect(store.getState().loading).toBe(false);
     expect(reviewFontEmbedding.get().open?.running).toBe(false);
+  });
+
+  it("never sends a signed document, whose signature a rewrite would break", async () => {
+    reviewFontEmbedding.set({ requested: FILE_ID });
+    await setup({ signed: true });
+
+    await waitFor(() =>
+      expect(reviewFontEmbedding.get().open?.editable).toBe(false),
+    );
+    expect(reviewFontEmbedding.get().requested).toBeNull();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("holds a request until the endpoint lookup answers", async () => {
+    mocks.enabled = null;
+    reviewFontEmbedding.set({ requested: FILE_ID });
+    const { onComplete, rerender } = await setup();
+
+    await waitFor(() =>
+      expect(reviewFontEmbedding.get().open?.editable).toBe(false),
+    );
+    expect(reviewFontEmbedding.get().requested).toBe(FILE_ID);
+
+    mocks.enabled = true;
+    rerender();
+    await waitFor(() => expect(onComplete).toHaveBeenCalled());
+    expect(reviewFontEmbedding.get().requested).toBeNull();
   });
 
   it("offers nothing while the endpoint is off", async () => {

@@ -70,8 +70,6 @@ import {
   reviewMode,
   useReviewMode,
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
-import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
-import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import { REVIEW_COLUMN_REM } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
 import { MobileEditorSheets } from "@editor/tools/pdfTextEditor/components/MobileEditorSheets";
 import { EditorFileInputs } from "@editor/tools/pdfTextEditor/components/EditorFileInputs";
@@ -809,9 +807,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   );
 
   const handleCancelPassword = useCallback(() => {
-    // A fix or a language waiting on the cancelled file would apply to it later.
-    reviewMode.set({ startAt: null });
-    reviewLanguage.set({ requested: null });
+    reviewMode.dropRequests();
     const file = store.pendingPasswordFile;
     if (file) cancelAutoLoad(file);
     store.clearPasswordPrompt();
@@ -972,10 +968,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         incomingFileName={pendingSwitch?.name ?? null}
         onConfirm={confirmSwitch}
         onCancel={() => {
-          // A fix, language or title waiting on the declined file would apply to it later.
-          reviewMode.set({ startAt: null });
-          reviewLanguage.set({ requested: null });
-          reviewDocumentTitle.set({ requested: null });
+          reviewMode.dropRequests();
           cancelSwitch();
         }}
       />
