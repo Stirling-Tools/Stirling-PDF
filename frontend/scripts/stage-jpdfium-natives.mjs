@@ -11,6 +11,16 @@ import { join } from "node:path";
 
 const [sourceRoot, jreDir] = process.argv.slice(2);
 const WINDOWS_MANIFEST = "jpdfium-natives.txt";
+// The JRE already provides freetype.dll and msvcp140.dll, so jpdfium's copies
+// are not staged. These dependencies of jpdfium's Windows bundle are imported
+// by no shipped DLL; staging them only ships unreferenced binaries.
+const UNUSED_WINDOWS_LIBS = new Set([
+  "brotlicommon.dll",
+  "brotlidec.dll",
+  "bz2.dll",
+  "libpng16.dll",
+  "msvcp140_atomic_wait.dll",
+]);
 
 if (!sourceRoot || !jreDir) {
   console.error("Usage: stage-jpdfium-natives.mjs <extractedDir> <jreDir>");
@@ -106,7 +116,9 @@ function stageIntoPlatformDir(platform, platformDir, libs) {
 rmSync(join(jreDir, "natives"), { recursive: true, force: true });
 for (const platform of platforms) {
   const platformDir = join(sourceRoot, platform);
-  const libs = readList(join(platformDir, "native-libs.txt"));
+  const libs = readList(join(platformDir, "native-libs.txt")).filter(
+    (lib) => !platform.startsWith("windows-") || !UNUSED_WINDOWS_LIBS.has(lib),
+  );
   const target = platform.startsWith("windows-")
     ? stageIntoJreBin(platformDir, libs)
     : stageIntoPlatformDir(platform, platformDir, libs);
