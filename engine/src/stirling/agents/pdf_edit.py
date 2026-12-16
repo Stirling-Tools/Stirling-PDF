@@ -7,7 +7,6 @@ from typing import Literal, Protocol, overload
 from pydantic import Field, SecretStr
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
-from pydantic_core import to_json
 
 from stirling.agents._page_text import format_page_text, get_extracted_text_artifact, has_page_text
 from stirling.contracts import (
@@ -128,29 +127,10 @@ class PdfEditSelectionAgent:
         return result.output
 
 
-# Pydantic's own mask, ten asterisks, could be a file's real password, so a copied one would go unnoticed.
-REDACTED_PASSWORD = "<user password>"
-
-
-class RedactedPasswordError(Exception):
-    """The model kept giving the placeholder for a password instead of the password itself."""
-
-
 def _step_for_prompt(step: ToolOperationStep) -> str:
-    shown = step.model_dump()
-    shown["parameters"] = {
-        name: REDACTED_PASSWORD if isinstance(value, SecretStr) else value
-        for name, value in shown["parameters"].items()
-    }
-    return to_json(shown, inf_nan_mode="null").decode()
-
-
-def _redacted_fields(parameters: ParamToolModel) -> list[str]:
-    return [
-        name
-        for name, value in parameters
-        if isinstance(value, SecretStr) and value.get_secret_value() == REDACTED_PASSWORD
-    ]
+    """Leaves secrets out: the model copies whatever stands in for one, and any stand-in could be a real password."""
+    secrets = {name for name, value in step.parameters if isinstance(value, SecretStr)}
+    return step.model_dump_json(exclude={"parameters": secrets})
 
 
 class ParameterSelector(Protocol):
@@ -185,28 +165,17 @@ class PdfEditParameterSelector:
         operation_index: int,
         generated_steps: list[ToolOperationStep],
     ) -> ParamToolModel:
-        """Raises RedactedPasswordError rather than lock a file with a password the user never gave."""
         operation_id = operation_plan[operation_index]
         parameter_model = OPERATIONS[operation_id]
         prompt = self._build_parameter_prompt(request, operation_plan, operation_index, generated_steps)
         logger.debug("[pdf-edit params %s] prompt:\n%s", operation_id.name, prompt)
-        for _ in range(2):
-            parameter_result = await self.agent.run(
-                prompt,
-                output_type=NativeOutput(parameter_model),
-                instructions=self._get_operation_instructions(operation_id),
-            )
-            parameters = parameter_result.output
-            logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameters))
-            redacted = _redacted_fields(parameters)
-            if not redacted:
-                return parameters
-            logger.warning("[pdf-edit params %s] the model gave the placeholder for a password", operation_id.name)
-            prompt += (
-                f"\nYour last answer gave a placeholder for {', '.join(redacted)}, not a real password. "
-                "Use the password from the user's messages."
-            )
-        raise RedactedPasswordError
+        parameter_result = await self.agent.run(
+            prompt,
+            output_type=NativeOutput(parameter_model),
+            instructions=self._get_operation_instructions(operation_id),
+        )
+        logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameter_result.output))
+        return parameter_result.output
 
     @staticmethod
     def _get_operation_instructions(operation_id: ToolEndpoint) -> str:
@@ -327,18 +296,12 @@ class PdfEditAgent:
         logger.info("[pdf-edit] plan: %s", [op.name for op in selection.operations])
         steps: list[ToolOperationStep] = []
         for operation_index, operation_id in enumerate(selection.operations):
-            try:
-                parameters = await self.parameter_selector.select(
-                    request,
-                    selection.operations,
-                    operation_index,
-                    steps,
-                )
-            except RedactedPasswordError:
-                return EditCannotDoResponse(
-                    reason="The password for this PDF couldn't be read from your message, so nothing was changed. "
-                    "Please send the request again with the password."
-                )
+            parameters = await self.parameter_selector.select(
+                request,
+                selection.operations,
+                operation_index,
+                steps,
+            )
             steps.append(
                 ToolOperationStep(
                     tool=operation_id,

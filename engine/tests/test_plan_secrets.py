@@ -14,8 +14,7 @@ from pydantic import SecretStr
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from stirling.agents import PdfEditAgent, PdfEditParameterSelector, PdfEditPlanSelection, UserSpecAgent
-from stirling.agents.pdf_edit import REDACTED_PASSWORD
+from stirling.agents import PdfEditParameterSelector, UserSpecAgent
 from stirling.api import app
 from stirling.api.dependencies import (
     get_execution_planning_agent,
@@ -33,7 +32,6 @@ from stirling.contracts import (
     AgentRevisionRequest,
     AgentRevisionResponse,
     AgentSpec,
-    EditCannotDoResponse,
     EditPlanResponse,
     ExecutionContext,
     OrchestratorRequest,
@@ -259,37 +257,27 @@ async def test_saved_agent_prompt_does_not_contain_the_passwords(runtime: AppRun
     assert not [secret for secret in SECRETS if secret in "".join(prompts)]
 
 
-def _answering_in_turn(*passwords: str) -> tuple[FunctionModel, list[str]]:
-    """A model that gives the next password each time it is asked, and the prompts it was sent."""
-    prompts: list[str] = []
-    answers = iter(passwords)
-
-    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        prompts.append(str(messages))
-        return ModelResponse(parts=[TextPart(json.dumps({"password": next(answers)}))])
-
-    return FunctionModel(answer), prompts
-
-
 @pytest.mark.anyio
-async def test_a_copied_placeholder_is_sent_back_for_the_real_password(runtime: AppRuntime) -> None:
+async def test_earlier_steps_show_nothing_in_place_of_a_password(runtime: AppRuntime) -> None:
     selector = PdfEditParameterSelector(runtime)
-    model, prompts = _answering_in_turn(REDACTED_PASSWORD, OPENING)
+    model, prompts = _answering(json.dumps({"password": OPENING}))
     with selector.agent.override(model=model):
-        selected = await selector.select(
+        await selector.select(
             PdfEditRequest(user_message="relock it"), [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS
         )
 
-    assert isinstance(selected, AddPasswordParams)
-    assert selected.password == SecretStr(OPENING)
-    assert "not a real password" not in prompts[0]
-    assert "not a real password" in prompts[1]
+    [prompt] = prompts
+    shown = re.findall(r"- Step \d+: (\{.*?\}\})", prompt)
+    assert [json.loads(step)["tool"] for step in shown] == [step.tool for step in STEPS]
+    assert [_passwords(json.loads(step)["parameters"]) for step in shown] == [{}, {}]
+    assert not [secret for secret in (*SECRETS, MASK) if secret in prompt]
 
 
 @pytest.mark.anyio
 async def test_ten_asterisks_are_an_ordinary_password(runtime: AppRuntime) -> None:
+    """The original bug left files whose real password is exactly that."""
     selector = PdfEditParameterSelector(runtime)
-    model, prompts = _answering_in_turn(MASK)
+    model, _ = _answering(json.dumps({"password": MASK}))
     with selector.agent.override(model=model):
         selected = await selector.select(
             PdfEditRequest(user_message=f"unlock it, the password is {MASK}"),
@@ -300,53 +288,6 @@ async def test_ten_asterisks_are_an_ordinary_password(runtime: AppRuntime) -> No
 
     assert isinstance(selected, RemovePasswordParams)
     assert selected.password == SecretStr(MASK)
-    assert len(prompts) == 1
-
-
-@pytest.mark.anyio
-async def test_a_placeholder_copied_over_a_replaced_password_is_caught(runtime: AppRuntime) -> None:
-    """Even when the earlier password was ten asterisks itself, which is what the original bug left behind."""
-    selector = PdfEditParameterSelector(runtime)
-    prompts: list[str] = []
-
-    def copy_the_earlier_password(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        prompt = str(messages)
-        prompts.append(prompt)
-        [copied] = set(re.findall(r'"password":"([^"]*)"', prompt))
-        return ModelResponse(parts=[TextPart(json.dumps({"password": copied if len(prompts) == 1 else OPENING}))])
-
-    unlock = ToolOperationStep(
-        tool=ToolEndpoint.REMOVE_PASSWORD, parameters=RemovePasswordParams(password=SecretStr(MASK))
-    )
-    with selector.agent.override(model=FunctionModel(copy_the_earlier_password)):
-        selected = await selector.select(
-            PdfEditRequest(user_message=f"the password is {MASK}, change it to {OPENING}"),
-            [ToolEndpoint.REMOVE_PASSWORD, ToolEndpoint.ADD_PASSWORD],
-            1,
-            generated_steps=[unlock],
-        )
-
-    assert isinstance(selected, AddPasswordParams)
-    assert selected.password == SecretStr(OPENING)
-
-
-class RelockPlanner(PdfEditAgent):
-    async def _select_plan(self, *args: object, **kwargs: object) -> PdfEditPlanSelection:
-        return PdfEditPlanSelection(rationale="r", summary="s", operations=[ToolEndpoint.ADD_PASSWORD])
-
-
-@pytest.mark.anyio
-async def test_a_placeholder_copied_twice_gives_no_plan(runtime: AppRuntime) -> None:
-    agent = RelockPlanner(runtime)
-    selector = PdfEditParameterSelector(runtime)
-    agent.parameter_selector = selector
-    model, _ = _answering_in_turn(REDACTED_PASSWORD, REDACTED_PASSWORD)
-    with selector.agent.override(model=model):
-        response = await agent.handle(
-            PdfEditRequest(user_message="relock it", enabled_endpoints=[ToolEndpoint.ADD_PASSWORD])
-        )
-
-    assert isinstance(response, EditCannotDoResponse)
 
 
 def test_every_generated_secret_is_exercised() -> None:
