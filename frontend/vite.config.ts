@@ -443,25 +443,51 @@ function prerenderOgPlugin(options: {
 }
 
 /**
- * OG preview cards are ~14 MB of PNGs used only for social metadata on the
- * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
- * them. Vite copies `public/` before the bundle closes; remove the directory
- * afterwards so every desktop output (including `--outDir dist-desktop`)
- * stays clean.
+ * Tauri embeds `dist/` verbatim, so desktop builds must not ship assets used
+ * only by the hosted site or legacy web metadata: `og_images/` (~14 MB of
+ * social preview cards), the legacy PWA/tile icons copied from `public/`
+ * (index.html and manifest.json use `modern-logo/`), raw brand files the
+ * bundle emits hashed under `assets/`, and brand files nothing references.
+ * Vite copies `public/` and `viteStaticCopy` brand files before the bundle
+ * closes; remove them afterwards so every desktop output (including
+ * `--outDir dist-desktop`) stays clean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+function removeDesktopUnusedAssetsPlugin(): PluginOption {
+  const unusedFiles = [
+    "android-chrome-192x192.png",
+    "android-chrome-512x512.png",
+    "favicon.png",
+    "mstile-144x144.png",
+    "mstile-150x150.png",
+    "mstile-310x150.png",
+    "mstile-310x310.png",
+    "mstile-70x70.png",
+    "safari-pinned-tab.svg",
+    "modern-logo/LoginLightModeHeader.svg",
+    "modern-logo/StirlingProcessorLogoBlackText.svg",
+    "modern-logo/StirlingProcessorLogoWhiteText.svg",
+    "modern-logo/Firstpage.png",
+    "modern-logo/StirlingLogoBlackText.svg",
+    "modern-logo/StirlingLogoWhiteText.svg",
+    "modern-logo/StirlingProcessorLogoNoText.svg",
+  ];
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "remove-desktop-unused-assets",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
     },
     async closeBundle() {
-      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
-        recursive: true,
-        force: true,
-      });
+      await Promise.all([
+        fs.rm(path.resolve(__dirname, outDir, "og_images"), {
+          recursive: true,
+          force: true,
+        }),
+        ...unusedFiles.map((file) =>
+          fs.rm(path.resolve(__dirname, outDir, file), { force: true }),
+        ),
+      ]);
     },
   };
 }
@@ -696,7 +722,7 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [removeDesktopUnusedAssetsPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
