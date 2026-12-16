@@ -1,0 +1,25 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--c-surface-sunken);
+  font-size: 0.8125rem;
+}
+
+.bannerTitle {
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.bannerMessage {
+  color: var(--c-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.secondary {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

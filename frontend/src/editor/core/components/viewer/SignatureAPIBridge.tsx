@@ -593,6 +593,17 @@ export const SignatureAPIBridge = forwardRef<
         annotationApi.setActiveTool(null);
       },
 
+      getPageSize: (pageIndex: number) => {
+        const state = registry?.getStore().getState().core;
+        const documentId = state?.activeDocumentId;
+        const page = documentId
+          ? state?.documents[documentId]?.document?.pages[pageIndex]
+          : undefined;
+        return page
+          ? { width: page.size.width, height: page.size.height }
+          : null;
+      },
+
       getPageAnnotations: async (pageIndex: number): Promise<unknown[]> => {
         if (!annotationApi || !annotationApi.getPageAnnotations) {
           console.warn("getPageAnnotations not available");

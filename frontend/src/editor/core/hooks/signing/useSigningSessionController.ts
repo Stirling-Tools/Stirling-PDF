@@ -21,6 +21,8 @@ import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFile
 import { useSigningSessions } from "@editor/hooks/signing/useSigningSessions";
 import { markSigningItemSeen } from "@editor/services/signingSeenStore";
 import { useAuth } from "@editor/auth/UseSession";
+import { useNavigate } from "react-router-dom";
+import { setActiveSignRequest } from "@editor/hooks/signing/activeSignRequest";
 import type { SignatureSettings } from "@editor/components/tools/certSign/SignatureSettingsInput";
 
 /** The session workflow currently shown in the workspace. */
@@ -130,6 +132,7 @@ export function useSigningSessionController(
   onOpenFiles?: () => void,
 ) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const accountId = user?.id ?? null;
   const { signRequests, mySessions, loading, refetch } = useSigningSessions({
@@ -427,6 +430,26 @@ export function useSigningSessionController(
       );
       const canSign =
         detailResponse.data.canSign === true && !detailResponse.data.finalized;
+
+      // Signing happens in the Sign tool on a workspace copy; this page only shows progress.
+      if (canSign) {
+        const [added] = await fileActions.addFiles([pdfFile], {
+          selectFiles: true,
+          skipUploadTracking: true,
+        });
+        if (version !== openVersion.current || !added) return;
+        setActiveSignRequest({
+          request: detailResponse.data,
+          fileId: added.fileId,
+        });
+        acknowledgeRequest(
+          accountId,
+          detailResponse.data,
+          ownedSessionsRef.current,
+        );
+        navigate("/sign");
+        return;
+      }
 
       // Leaving the detail view: stop any in-flight detail refresh from applying.
       openDetailSessionIdRef.current = null;

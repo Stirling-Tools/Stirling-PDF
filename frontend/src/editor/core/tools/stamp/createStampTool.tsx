@@ -1,4 +1,5 @@
 import { useEffect, useCallback, useRef, useState } from "react";
+import { useActiveSignRequest } from "@editor/hooks/signing/activeSignRequest";
 import { useTranslation } from "react-i18next";
 import { createToolFlow } from "@editor/components/tools/shared/createToolFlow";
 import SignSettings, {
@@ -86,12 +87,13 @@ export const createStampTool = (config: StampToolConfig) => {
       placedSignatures,
       setApplyingSignatures,
     } = useSignature();
-    const { consumeFiles, selectors } = useFileContext();
+    const { consumeFiles, selectors, actions: fileActions } = useFileContext();
     const {
       exportActions,
       getScrollState,
       activeFileIndex,
       setActiveFileIndex,
+      setActiveFileId,
     } = useViewer();
     const groupSigningEnabled = useGroupSigningEnabled();
     const base = useBaseTool(
@@ -101,9 +103,23 @@ export const createStampTool = (config: StampToolConfig) => {
       props,
     );
 
+    // A request opened for signing becomes the one document the tool works on.
+    const activeRequest = useActiveSignRequest();
+    const requestFileId = activeRequest?.fileId;
+    useEffect(() => {
+      if (!requestFileId) return;
+      fileActions.setSelectedFiles([requestFileId]);
+      setActiveFileId(requestFileId);
+    }, [requestFileId, fileActions, setActiveFileId]);
+
     const selectedFiles = base.selectedFiles.filter(
       (file) => !signedPdfEditsBlocked(getPdfAccess(file)),
     );
+    const signRequest =
+      activeRequest &&
+      selectedFiles.some((file) => file.fileId === activeRequest.fileId)
+        ? activeRequest
+        : null;
 
     const allowedSignatureTypes = allowedSignatureSources.filter(
       (source): source is SignParameters["signatureType"] => source !== "saved",
@@ -292,6 +308,7 @@ export const createStampTool = (config: StampToolConfig) => {
             onUndo={undo}
             onRedo={redo}
             onSave={onSave}
+            signRequest={signRequest}
           />
         );
       }
@@ -325,8 +342,9 @@ export const createStampTool = (config: StampToolConfig) => {
           content: renderSettings(),
         });
 
-        // Optional step: send the document to others to sign instead.
-        if (enableSharedSigning && groupSigningEnabled) {
+        // Optional step: send the document to others to sign instead. Not offered on a
+        // document someone else sent to be signed.
+        if (enableSharedSigning && groupSigningEnabled && !signRequest) {
           steps.push({
             title: translateTool("sharedSigningRequest", "Request signatures"),
             isCollapsed: false,

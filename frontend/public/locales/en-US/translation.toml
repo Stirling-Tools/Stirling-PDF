@@ -13847,6 +13847,10 @@ saved = "Saved"
 text = "Text"
 title = "Signature Type"
 
+[sign.request]
+from = "{{owner}} asked you to sign"
+later = "Sign later"
+
 [sign.wallet]
 apply_one = "Apply {{count}} signature"
 apply_other = "Apply {{count}} signatures"

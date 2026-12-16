@@ -11,17 +11,28 @@ import type {
 
 import { hasUnseenSigningActivity } from "@editor/services/signingSeenStore";
 import { expectConsole } from "@editor/tests/failOnConsole";
+import {
+  getActiveSignRequest,
+  setActiveSignRequest,
+} from "@editor/hooks/signing/activeSignRequest";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
   setOverlay: vi.fn(),
+  addFiles: vi.fn(),
   refetch: vi.fn(),
   alert: vi.fn(),
   accountId: "alice" as string | number,
   signRequests: [] as SignRequestSummary[],
   mySessions: [] as SessionSummary[],
 }));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
+  useNavigate: () => navigate,
+}));
+
 vi.mock("@editor/auth/UseSession", () => ({
   useAuth: () => ({ user: { id: mocks.accountId } }),
 }));
@@ -31,7 +42,7 @@ vi.mock("@editor/services/apiClient", () => ({
 vi.mock("@editor/components/toast", () => ({ alert: mocks.alert }));
 vi.mock("@editor/services/fileStorage", () => ({ fileStorage: {} }));
 vi.mock("@editor/contexts/FileContext", () => ({
-  useFileActions: () => ({ actions: {} }),
+  useFileActions: () => ({ actions: { addFiles: mocks.addFiles } }),
 }));
 vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => ({
   useViewScopedFiles: () => [],
@@ -63,6 +74,7 @@ const request: SignRequestSummary = {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  setActiveSignRequest(null);
   mocks.accountId = "alice";
   mocks.signRequests = [];
   mocks.mySessions = [];
@@ -109,7 +121,7 @@ it("acknowledges owner activity visible in their signing preview without reading
   mocks.get.mockImplementation(async (url: string) => ({
     data: url.endsWith("/document")
       ? new Blob(["pdf"])
-      : { ...request, canSign: true, participants: preview },
+      : { ...request, canSign: false, participants: preview },
   }));
   const { result, rerender } = renderHook(() =>
     useSigningSessionController(true),
@@ -172,7 +184,7 @@ it("keeps a submitted owner signature read when the list catches up after the pr
       ? new Blob(["pdf"])
       : {
           ...request,
-          canSign: !signed,
+          canSign: false,
           myStatus: signed ? "SIGNED" : "PENDING",
           participants: [
             { ...participant, status: signed ? "SIGNED" : "PENDING" },
@@ -248,7 +260,7 @@ it.each(["1", 1])(
             ? {
                 ...request,
                 myStatus: session.participants[0].status,
-                canSign: session.participants[0].status !== "SIGNED",
+                canSign: false,
               }
             : session,
     }));
@@ -265,7 +277,6 @@ it.each(["1", 1])(
       result.current.detailData!.onOpenMyRequest!();
     });
     expect(result.current.view).toBe("request");
-    expect(result.current.requestData?.canSign).toBe(true);
     expect(result.current.requestData?.onManageSession).toBeTypeOf("function");
     await act(async () => {
       await result.current.requestData!.onSign(new FormData());
@@ -330,7 +341,7 @@ it("releases pending document loads when the workspace unmounts", async () => {
   expect(mocks.setOverlay).toHaveBeenLastCalledWith(null);
 });
 
-it("acknowledges a request only after its detail and PDF have opened", async () => {
+it("opens a request the user can sign in the Sign tool, acknowledged once its PDF is in the workspace", async () => {
   mocks.get.mockImplementation((url: string) =>
     Promise.resolve({
       data: url.endsWith("/document")
@@ -338,6 +349,7 @@ it("acknowledges a request only after its detail and PDF have opened", async () 
         : { ...request, canSign: true },
     }),
   );
+  mocks.addFiles.mockResolvedValue([{ fileId: "copy" }]);
   const { result } = renderHook(() => useSigningSessionController(true));
   expect(
     hasUnseenSigningActivity("alice", { ...request, kind: "request" }),
@@ -345,8 +357,16 @@ it("acknowledges a request only after its detail and PDF have opened", async () 
   await act(async () => {
     await result.current.openSignRequest(request);
   });
-  expect(result.current.view).toBe("request");
-  expect(result.current.requestData?.onManageSession).toBeUndefined();
+  expect(mocks.addFiles).toHaveBeenCalledWith(
+    [expect.objectContaining({ name: "Test.pdf" })],
+    expect.objectContaining({ selectFiles: true }),
+  );
+  expect(getActiveSignRequest()).toEqual({
+    request: expect.objectContaining({ sessionId: "one" }),
+    fileId: "copy",
+  });
+  expect(navigate).toHaveBeenCalledWith("/sign");
+  expect(result.current.view).toBe("list");
   expect(
     hasUnseenSigningActivity("alice", { ...request, kind: "request" }),
   ).toBe(false);
@@ -539,7 +559,7 @@ it("keeps the participant in the preview after signing and refreshes submitted m
       : {
           ...request,
           myStatus: signed ? "SIGNED" : "VIEWED",
-          canSign: !signed,
+          canSign: false,
           participants: [peer],
         },
   }));
@@ -564,7 +584,7 @@ it("refreshes participant progress without replacing the document or draft, then
   mocks.get.mockImplementation(async (url: string) => ({
     data: url.endsWith("/document")
       ? new Blob([finalized ? "final" : "original"])
-      : { ...request, finalized, canSign: !finalized, participants },
+      : { ...request, finalized, canSign: false, participants },
   }));
   const { result } = renderHook(() => useSigningSessionController(true));
   await act(async () => {
@@ -595,7 +615,7 @@ it("discards a participant refresh that completes after leaving the request", as
   mocks.get.mockImplementation(async (url: string) => ({
     data: url.endsWith("/document")
       ? new Blob(["original"])
-      : { ...request, canSign: true },
+      : { ...request, canSign: false },
   }));
   const { result } = renderHook(() => useSigningSessionController(true));
   await act(async () => {
