@@ -16,6 +16,7 @@ export function DesktopUpdatePopup({
       onRemindLater={popupActions.remindLater}
       currentVersion={popupState.currentVersion}
       updateSummary={popupState.updateSummary}
+      releaseNotes={popupState.releaseNotes ?? null}
       machineInfo={{
         machineType: navigator.platform?.toLowerCase().includes("mac")
           ? "Client-mac"

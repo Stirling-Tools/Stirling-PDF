@@ -76,6 +76,7 @@ interface UpdateModalProps {
   updateSummary: UpdateSummary;
   machineInfo: MachineInfo;
   downloadSizeBytes?: number | null;
+  releaseNotes?: string | null;
   desktopInstall?: {
     state: DesktopInstallState;
     progress: DesktopInstallProgress | null;
@@ -392,8 +393,16 @@ function ExternalTextLink({ href, color, children }: ExternalTextLinkProps) {
   );
 }
 
-function WhatsNewCard({ version }: { version: string | null }) {
+function WhatsNewCard({
+  version,
+  releaseNotes,
+}: {
+  version: string | null;
+  releaseNotes?: string | null;
+}) {
   const { t } = useTranslation();
+  const notesText = releaseNotes?.trim() ?? "";
+  const showNotes = notesText !== "" && !/^https?:\/\/\S+$/.test(notesText);
   return (
     <Box
       style={{
@@ -429,6 +438,19 @@ function WhatsNewCard({ version }: { version: string | null }) {
           </ExternalTextLink>
         </Group>
       </Group>
+      {showNotes && (
+        <Text
+          size="sm"
+          mt="sm"
+          style={{
+            whiteSpace: "pre-wrap",
+            maxHeight: 180,
+            overflowY: "auto",
+          }}
+        >
+          {notesText}
+        </Text>
+      )}
     </Box>
   );
 }
@@ -1011,6 +1033,7 @@ const UpdateModal: React.FC<UpdateModalProps> = ({
   updateSummary,
   machineInfo,
   downloadSizeBytes,
+  releaseNotes,
   desktopInstall,
 }) => {
   const { t } = useTranslation();
@@ -1120,7 +1143,10 @@ const UpdateModal: React.FC<UpdateModalProps> = ({
                   see when they open the modal and the Install Now button
                   (below) is disabled as a result. */}
               <InstallBlockedAlert show={installBlocked} />
-              <WhatsNewCard version={updateSummary.latest_version} />
+              <WhatsNewCard
+                version={updateSummary.latest_version}
+                releaseNotes={releaseNotes}
+              />
               <MigrationGuides guides={updateSummary.migration_guides} />
               <Divider />
               <VersionHistory

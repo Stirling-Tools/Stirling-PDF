@@ -25,6 +25,8 @@ export interface DesktopInstall {
   progress: DesktopInstallProgress | null;
   errorMessage: string | null;
   tauriInstallReady: boolean;
+  /** Updater manifest notes for the available version, when the Tauri check found one. */
+  releaseNotes?: string | null;
   /** Result of the `can_install_updates` probe, used to show an inline warning
    *  when msiexec would need UAC elevation this user doesn't have. */
   canInstall?: DesktopInstallCanInstall | null;

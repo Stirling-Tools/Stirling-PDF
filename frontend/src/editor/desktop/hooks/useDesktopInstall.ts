@@ -21,6 +21,7 @@ export function useDesktopInstall() {
   const [progress, setProgress] = useState<DesktopInstallProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [tauriInstallReady, setTauriInstallReady] = useState(false);
+  const [releaseNotes, setReleaseNotes] = useState<string | null>(null);
   /**
    * Result of the `can_install_updates` probe. Populated when
    * [`checkTauriUpdate`] finds an update, because that's when it becomes
@@ -62,11 +63,13 @@ export function useDesktopInstall() {
    */
   const checkTauriUpdate = useCallback(async (): Promise<boolean> => {
     try {
-      const result = await invoke<{ version: string } | null>(
-        "check_for_update",
-      );
+      const result = await invoke<{
+        version: string;
+        releaseNotes?: string | null;
+      } | null>("check_for_update");
       const ready = !!result;
       setTauriInstallReady(ready);
+      setReleaseNotes(result?.releaseNotes ?? null);
       if (result) {
         const ci = await desktopUpdateService.canInstallUpdates();
         setCanInstall(ci);
@@ -76,6 +79,7 @@ export function useDesktopInstall() {
       return ready;
     } catch {
       setTauriInstallReady(false);
+      setReleaseNotes(null);
       setCanInstall(null);
       return false;
     }
@@ -124,6 +128,7 @@ export function useDesktopInstall() {
     progress,
     errorMessage,
     tauriInstallReady,
+    releaseNotes,
     canInstall,
     checkTauriUpdate,
     actions: { startInstall, restartApp },

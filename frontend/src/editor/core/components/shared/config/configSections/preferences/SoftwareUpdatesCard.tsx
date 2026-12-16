@@ -293,6 +293,7 @@ export function SoftwareUpdatesCard({
             activeSecurity: config?.activeSecurity ?? false,
             licenseType: config?.license ?? "NORMAL",
           }}
+          releaseNotes={desktopInstall?.releaseNotes ?? null}
           desktopInstall={desktopInstallProps}
         />
       )}

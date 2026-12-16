@@ -755,6 +755,7 @@ jobs:
       - name: Checkout updater verifier
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           sparse-checkout: |
             .github/scripts/verify-updater-signatures.py
             frontend/src-tauri/tauri.conf.json
@@ -884,9 +885,44 @@ jobs:
               )
               sys.exit(0)
 
+          def release_notes():
+              # Commit subjects since the previous release tag, so the update
+              # dialog can show what's new. Any git failure keeps the old
+              # link-only notes instead of blocking the release.
+              import subprocess
+              fallback = f"See https://github.com/{REPO}/releases/tag/{TAG}"
+              try:
+                  tags = subprocess.check_output(
+                      ['git', 'tag', '--list', 'v*', '--sort=-v:refname'],
+                      text=True, stderr=subprocess.DEVNULL,
+                  ).splitlines()
+                  prev = None
+                  for tag in tags:
+                      tag = tag.strip()
+                      if not tag or tag == TAG:
+                          continue
+                      if subprocess.run(
+                          ['git', 'merge-base', '--is-ancestor', tag, 'HEAD'],
+                          stderr=subprocess.DEVNULL,
+                      ).returncode == 0:
+                          prev = tag
+                          break
+                  if not prev:
+                      return fallback
+                  subjects = subprocess.check_output(
+                      ['git', 'log', '--no-merges', '--format=%s', f'{prev}..HEAD'],
+                      text=True, stderr=subprocess.DEVNULL,
+                  ).splitlines()
+                  notes = "\n".join(f"- {s}" for s in subjects[:25] if s.strip())
+                  if not notes:
+                      return fallback
+                  return notes[:1200].rsplit("\n", 1)[0] if len(notes) > 1200 else notes
+              except Exception:
+                  return fallback
+
           manifest = {
               'version': VERSION,
-              'notes': f"See https://github.com/{REPO}/releases/tag/{TAG}",
+              'notes': release_notes(),
               'pub_date': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
               'platforms': platforms,
           }
