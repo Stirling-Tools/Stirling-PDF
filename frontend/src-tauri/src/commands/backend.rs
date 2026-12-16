@@ -367,6 +367,8 @@ fn run_stirling_pdf_jar(
 
     let mut java_options = vec![
         "-Xmx2g",
+        "-XX:TieredStopAtLevel=1",
+        "-XX:CICompilerCount=1",
         "-DBROWSER_OPEN=false",
         "-DSTIRLING_PDF_TAURI_MODE=true",
         &log_path_option,
