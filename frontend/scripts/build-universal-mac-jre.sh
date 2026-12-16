@@ -10,6 +10,7 @@
 #   AARCH64_JAVA_HOME   path to an aarch64 JDK with jmods/
 #   X64_JAVA_HOME       path to an x86_64 JDK with jmods/
 #   JLINK_MODULES       comma-separated module list (matches desktop.yml)
+#   JLINK_EXCLUDE_FILES comma-separated jlink --exclude-files patterns (matches desktop.yml)
 #   OUTPUT_DIR          target directory (will be wiped); defaults to
 #                       frontend/src-tauri/runtime/jre
 
@@ -18,6 +19,7 @@ set -euo pipefail
 : "${AARCH64_JAVA_HOME:?AARCH64_JAVA_HOME must be set}"
 : "${X64_JAVA_HOME:?X64_JAVA_HOME must be set}"
 : "${JLINK_MODULES:?JLINK_MODULES must be set}"
+: "${JLINK_EXCLUDE_FILES:?JLINK_EXCLUDE_FILES must be set}"
 
 OUTPUT_DIR="${OUTPUT_DIR:-frontend/src-tauri/runtime/jre}"
 
@@ -62,6 +64,7 @@ run_jlink() {
     --compress="$compress" \
     --no-header-files \
     --no-man-pages \
+    --exclude-files "$JLINK_EXCLUDE_FILES" \
     --output "$out"
 }
 

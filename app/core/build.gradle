@@ -162,6 +162,8 @@ springBoot {
 
 // Frontend build tasks - only enabled with -PbuildWithFrontend=true
 def buildWithFrontend = project.hasProperty('buildWithFrontend') && project.property('buildWithFrontend') == 'true'
+// Desktop bundles its own frontend dist, so the backend-only jar sample copy is dead weight there.
+def desktopBundle = project.findProperty('desktopBundle')?.toString() == 'true'
 // The processor ships in every editor build by default; -PbuildWithPortal=false leaves it out.
 // An explicit -PbuildWithPortal=true also forces the editor build.
 def buildWithPortal = project.findProperty('buildWithPortal')?.toString() != 'false'
@@ -351,7 +353,7 @@ tasks.register('copyBackendOnlySamples', Copy) {
     from(new File(frontendEditorDir, 'public/samples'))
     into(new File(resourcesStaticDir, 'samples'))
     dependsOn cleanFrontendAssets
-    onlyIf { !buildWithFrontend }
+    onlyIf { !buildWithFrontend && !desktopBundle }
 }
 
 // Ensure copyFrontendAssets runs after spotless tasks
