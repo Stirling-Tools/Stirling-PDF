@@ -444,24 +444,30 @@ function prerenderOgPlugin(options: {
 
 /**
  * OG preview cards are ~14 MB of PNGs used only for social metadata on the
- * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
- * them. Vite copies `public/` before the bundle closes; remove the directory
- * afterwards so every desktop output (including `--outDir dist-desktop`)
- * stays clean.
+ * hosted site, and `mockServiceWorker.js` is the MSW worker Storybook serves
+ * from `public/` (no app code starts it). Tauri embeds `dist/` verbatim, so
+ * desktop builds must not ship either. Vite copies `public/` before the bundle
+ * closes; remove them afterwards so every desktop output (including
+ * `--outDir dist-desktop`) stays clean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+function removeDesktopUnusedPublicFilesPlugin(): PluginOption {
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "remove-desktop-unused-public-files",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
     },
     async closeBundle() {
-      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
-        recursive: true,
-        force: true,
-      });
+      await Promise.all([
+        fs.rm(path.resolve(__dirname, outDir, "og_images"), {
+          recursive: true,
+          force: true,
+        }),
+        fs.rm(path.resolve(__dirname, outDir, "mockServiceWorker.js"), {
+          force: true,
+        }),
+      ]);
     },
   };
 }
@@ -696,7 +702,7 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [removeDesktopUnusedPublicFilesPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
