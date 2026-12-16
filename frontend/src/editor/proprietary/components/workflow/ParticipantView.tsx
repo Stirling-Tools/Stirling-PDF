@@ -24,6 +24,7 @@ import {
   type GuestStamp,
 } from "@editor/components/workflow/GuestDocumentPages";
 import styles from "@editor/components/workflow/ParticipantView.module.css";
+import { resolveToolErrorMessage } from "@editor/utils/toolErrorHandler";
 
 interface ParticipantViewProps {
   token: string;
@@ -219,9 +220,7 @@ const ParticipantView: React.FC<ParticipantViewProps> = ({ token }) => {
         message: t(
           "workflow.participant.submitFailed",
           "Failed to submit signature: {{error}}",
-          {
-            error: err instanceof Error ? err.message : String(err),
-          },
+          { error: await resolveToolErrorMessage(err) },
         ),
       });
     } finally {

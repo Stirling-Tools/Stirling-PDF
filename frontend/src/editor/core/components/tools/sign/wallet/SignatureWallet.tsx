@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useSignature } from "@editor/contexts/SignatureContext";
@@ -21,7 +21,10 @@ import {
   useSignaturePlacement,
 } from "@editor/components/tools/sign/wallet/useSignaturePlacement";
 import { useWalletActions } from "@editor/components/tools/sign/wallet/useWalletActions";
-import { DRAFT_KEY } from "@editor/components/tools/sign/wallet/walletEntry";
+import {
+  DRAFT_KEY,
+  type WalletEntry,
+} from "@editor/components/tools/sign/wallet/walletEntry";
 import styles from "@editor/components/tools/sign/wallet/SignatureWallet.module.css";
 import { alert } from "@editor/components/toast";
 
@@ -68,15 +71,29 @@ export function SignatureWallet({
     onDeactivate: onDeactivateSignature,
   });
   const actions = useWalletActions(library, placement);
+  // Arming on open is not a choice, so it must not replace what was last used.
+  const { arm, placingKey } = placement;
+  const autoArmedKey = useRef<string | null>(null);
+  const armStart = useCallback(
+    (entry: WalletEntry) => {
+      autoArmedKey.current = entry.key;
+      arm(entry);
+    },
+    [arm],
+  );
   useArmStartSignature(
     !library.isLoading && !disabled,
     library.startEntry,
-    placement.arm,
+    armStart,
   );
-  const { placingKey } = placement;
   const { markUsed } = library;
   useEffect(() => {
-    if (placingKey && placingKey !== DRAFT_KEY) markUsed(placingKey);
+    if (!placingKey || placingKey === DRAFT_KEY) return;
+    if (placingKey === autoArmedKey.current) {
+      autoArmedKey.current = null;
+      return;
+    }
+    markUsed(placingKey);
   }, [placingKey, markUsed]);
 
   const showPhone = Boolean(config?.enableMobileSignature) && !isMobile;

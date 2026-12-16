@@ -107,4 +107,38 @@ test.describe("Guest signing by link", () => {
     expect(marks[0].x + marks[0].width / 2).toBeCloseTo(0.5, 1);
     expect(/name="certType"\r\n\r\nSERVER/.test(submitted ?? "")).toBe(true);
   });
+
+  test("tells the guest why the server refused to sign for them", async ({
+    page,
+  }) => {
+    await mockGuestApis(page);
+    await page.route(
+      "**/api/v1/workflow/participant/submit-signature",
+      (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: "application/problem+json",
+          body: JSON.stringify({
+            status: 400,
+            detail:
+              "This server can't sign for you. Choose your own certificate file instead.",
+          }),
+        }),
+    );
+
+    await page.goto("/workflow/sign/guest-token");
+    const firstPage = page.getByTestId("guest-page-1");
+    await expect(firstPage).toBeVisible({ timeout: 15000 });
+    await page.getByTestId("guest-create-signature").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator('label[for$="-type"]').click();
+    await dialog.getByPlaceholder("Type your name").fill("Jane Guest");
+    await dialog.getByRole("button", { name: "Use signature" }).click();
+    await firstPage.click();
+    await page.getByTestId("submit-signature-button").click();
+
+    await expect(
+      page.getByText(/Choose your own certificate file instead/),
+    ).toBeVisible();
+  });
 });

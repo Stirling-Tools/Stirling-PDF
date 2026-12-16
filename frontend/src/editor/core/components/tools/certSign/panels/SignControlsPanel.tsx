@@ -110,11 +110,15 @@ export default function SignControlsPanel({
     [t],
   );
 
-  // The one the user starts with (default, else last used) leads, as in Sign.
+  // Starts with the default, else the last used, else the newest, and lists it first.
   const savedSignatures = useMemo(() => {
-    const all = [...library.mine, ...library.shared];
-    const start = all.find((sig) => sig.id === library.startEntry?.key);
-    return start ? [start, ...all.filter((sig) => sig !== start)] : all;
+    const newestFirst = [...library.mine, ...library.shared].sort(
+      (a, b) => b.updatedAt - a.updatedAt,
+    );
+    const start = newestFirst.find((sig) => sig.id === library.startEntry?.key);
+    return start
+      ? [start, ...newestFirst.filter((sig) => sig !== start)]
+      : newestFirst;
   }, [library.mine, library.shared, library.startEntry]);
 
   const beginPlacement = useCallback(
@@ -125,19 +129,16 @@ export default function SignControlsPanel({
     [onSignatureSelected, onPlacementModeChange],
   );
 
-  const startKey = library.startEntry?.key;
   const hasAutoSelected = useRef(false);
   useEffect(() => {
     if (hasAutoSelected.current || library.isLoading) return;
     hasAutoSelected.current = true;
-    if (signatureConfig?.signatureData) return;
-    const start = savedSignatures.find((sig) => sig.id === startKey);
-    if (start)
+    const start = savedSignatures[0];
+    if (start && !signatureConfig?.signatureData)
       onSignatureSelected({ ...DEFAULT_PARAMETERS, ...placementFor(start) });
   }, [
     library.isLoading,
     savedSignatures,
-    startKey,
     signatureConfig?.signatureData,
     onSignatureSelected,
   ]);

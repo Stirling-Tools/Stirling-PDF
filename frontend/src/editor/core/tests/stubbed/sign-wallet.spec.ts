@@ -405,10 +405,7 @@ test.describe("Sign tool signature wallet", () => {
       "On this document (0)",
     );
     await expect(page.getByTestId("apply-signatures")).toBeDisabled();
-    await expect(page.getByTestId("placement-status")).toContainText(
-      "Pick a signature",
-    );
-    await page.getByTestId("signature-tile").first().click();
+    // The signature last used is ready to place again.
     await expect(page.getByTestId("placement-status")).toContainText(
       "Click the page",
     );
