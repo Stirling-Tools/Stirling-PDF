@@ -221,6 +221,8 @@ jobs:
           context: .
           file: ./docker/embedded/Dockerfile
           push: true
+          # Read-only main-branch cache; PR previews never write cache entries.
+          cache-from: type=gha,scope=stirling-pdf-latest
           tags: ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:pr-${{ needs.check-comment.outputs.pr_number }}
           build-args: |
             VERSION_TAG=alpha
@@ -233,6 +235,7 @@ jobs:
           context: .
           file: ./docker/engine/Dockerfile
           push: true
+          cache-from: type=gha,scope=stirling-engine
           tags: ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:engine-pr-${{ needs.check-comment.outputs.pr_number }}
           platforms: linux/amd64
 
