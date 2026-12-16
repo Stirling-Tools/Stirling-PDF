@@ -23,7 +23,7 @@
       "icons/macos/app.icns",
       "icons/macos/app-512.png"
     ],
-    "resources": ["libs/*.jar", "runtime/jre/**/*"],
+    "resources": ["libs/stirling-pdf-*.jar", "runtime/jre/**/*"],
     "fileAssociations": [
       {
         "ext": ["pdf"],
@@ -45,7 +45,6 @@
       }
     },
     "windows": {
-      "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
       "timestampUrl": "http://timestamp.digicert.com",
       "wix": {
@@ -67,9 +66,6 @@
         "applicationFolderPosition": { "x": 460, "y": 210 }
       },
       "minimumSystemVersion": "10.15",
-      "signingIdentity": null,
-      "entitlements": null,
-      "providerShortName": null,
       "infoPlist": "Info.plist"
     }
   },
@@ -89,7 +85,6 @@
       "endpoints": [
         "https://github.com/Stirling-Tools/Stirling-PDF/releases/latest/download/latest.json"
       ],
-      "dialog": false,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZEREM2QTgwNjdGNzdCOUQKUldTZGUvZG5nR3JjYmZ4TlZ3YVpHTVIzd2hBT2c4c000RDNIN2tLZENEblE4ZXFhU3J5V0lQanEK",
       "windows": {
         "installMode": "passive"

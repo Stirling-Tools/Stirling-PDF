@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "resources": [
+      "libs/stirling-pdf-*.jar",
+      "runtime/jre/release",
+      "runtime/jre/bin/java*",
+      "runtime/jre/conf",
+      "runtime/jre/legal",
+      "runtime/jre/lib",
+      "runtime/jre/natives"
+    ]
+  }
+}
