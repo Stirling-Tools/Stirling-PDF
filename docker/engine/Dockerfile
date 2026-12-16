@@ -11,6 +11,14 @@ COPY engine/pyproject.toml engine/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project --group engine
 
+# Shipped test suites and package docs are not imported at runtime; dist-info
+# licences stay for attribution, and pydantic_ai's test.py modules are public API.
+RUN SP=/app/engine/.venv/lib/python3.13/site-packages; \
+    rm -rf "$SP/certifi/tests" "$SP/sniffio/_tests" \
+           "$SP/pydantic_ai/.agents" "$SP/fastapi/.agents" \
+           "$SP/pydantic_core/_pydantic_core" && \
+    find "$SP" -type f \( -name '*.md' -o -name '*.rst' \) ! -path '*.dist-info/*' -delete
+
 FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS runtime
 
 # Created before the COPYs so they land owned; a later chown -R duplicates the venv layer.
