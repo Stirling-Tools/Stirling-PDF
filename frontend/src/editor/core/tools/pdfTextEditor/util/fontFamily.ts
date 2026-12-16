@@ -16,6 +16,8 @@ export function stripSubsetTag(name: string): string {
 
 /** Strip any `prefix:` qualifier that `PdfiumTextReader` adds to font ids. */
 export function familyOf(fontId: string): string {
+  // A PDF may name its font anything, colons included, so only the pdf:<ptr>: in front is ours to cut.
+  if (isDocumentFontId(fontId)) return fontId.replace(/^pdf:(?:[^:]*:)?/, "");
   const idx = fontId.lastIndexOf(":");
   return idx >= 0 ? fontId.slice(idx + 1) : fontId;
 }

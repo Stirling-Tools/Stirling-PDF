@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import {
+  deviceFontId,
+  familyOf,
   flipBold,
   flipItalic,
   nearestStandardFont,
@@ -35,6 +37,20 @@ describe("fontFamily base-14 style flips", () => {
   it("returns null for non-base-14 families", () => {
     expect(flipBold("LMRoman12", true)).toBeNull();
     expect(flipItalic("ABCDEF+CustomFont", true)).toBeNull();
+  });
+});
+
+describe("familyOf", () => {
+  it.each([
+    ["pdf:7:Garamond", "Garamond"],
+    ["pdf:7:Acme:Helvetica", "Acme:Helvetica"],
+    ["pdf:unknown-r1:Garamond", "Garamond"],
+    ["pdf:7:", ""],
+    ["pdf:7", "7"],
+    [deviceFontId("Noto Sans"), "Noto Sans"],
+    ["Helvetica", "Helvetica"],
+  ])("reads %s as %j", (fontId, family) => {
+    expect(familyOf(fontId)).toBe(family);
   });
 });
 
