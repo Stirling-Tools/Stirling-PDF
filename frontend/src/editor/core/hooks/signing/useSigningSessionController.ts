@@ -47,7 +47,8 @@ export function buildWorkflowMetadata(
 export interface SigningDetailData {
   session: SessionDetail;
   pdfFile: File | null;
-  onFinalize: () => Promise<void>;
+  /** withoutDevices closes a session still waiting for signatures from participants' devices. */
+  onFinalize: (withoutDevices?: boolean) => Promise<void>;
   onLoadSignedPdf: () => Promise<void>;
   onAddParticipants: (
     userIds: number[],
@@ -285,12 +286,47 @@ export function useSigningSessionController(
     await refetch();
   };
 
-  const handleFinalize = async (sessionId: string, documentName: string) => {
+  const handleFinalize = async (
+    sessionId: string,
+    documentName: string,
+    withoutDevices = false,
+  ) => {
     const response = await apiClient.post(
-      `/api/v1/security/cert-sign/sessions/${sessionId}/finalize`,
+      `/api/v1/security/cert-sign/sessions/${sessionId}/${
+        withoutDevices ? "finish-without-devices" : "finalize"
+      }`,
       null,
       { responseType: "blob" },
     );
+    const awaitingDevices = Number(
+      response.headers?.["x-awaiting-device-signatures"] ?? 0,
+    );
+    if (awaitingDevices > 0) {
+      alert({
+        alertType: "neutral",
+        title: t("signingDetail.awaitingDevicesTitle", "Waiting for devices"),
+        body: t(
+          "signingDetail.awaitingDevicesBody",
+          "{{count}} participants sign with a certificate on their own device. The document is final once they have.",
+          { count: awaitingDevices },
+        ),
+        expandable: false,
+        durationMs: 4000,
+      });
+      setOverlay((prev) =>
+        prev
+          ? {
+              ...prev,
+              file: new File([response.data], documentName, {
+                type: "application/pdf",
+              }),
+              signaturePreviews: [],
+            }
+          : prev,
+      );
+      await handleRefreshSession(sessionId);
+      return;
+    }
     const signedFile = createFileFromApiResponse(
       response.data,
       response.headers,
@@ -541,8 +577,12 @@ export function useSigningSessionController(
       setDetailData({
         session: detailResponse.data,
         pdfFile,
-        onFinalize: () =>
-          handleFinalize(session.sessionId, session.documentName),
+        onFinalize: (withoutDevices?: boolean) =>
+          handleFinalize(
+            session.sessionId,
+            session.documentName,
+            withoutDevices,
+          ),
         onLoadSignedPdf: () =>
           handleLoadSignedPdf(session.sessionId, session.documentName),
         onAddParticipants: (userIds: number[], defaultReason?: string) =>

@@ -21,6 +21,8 @@ export interface HardwareCertificateInfo {
   sha256?: string;
   /** A login (authentication) certificate rather than the card's document-signing one. */
   loginOnly?: boolean;
+  /** Base64 DER, so a signing request can prepare a signature for this certificate. */
+  certificate?: string;
 }
 
 export interface Pkcs11LibraryInfo {

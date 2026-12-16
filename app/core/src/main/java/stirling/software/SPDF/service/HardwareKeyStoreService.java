@@ -671,6 +671,62 @@ public class HardwareKeyStoreService {
         return requestedAlias;
     }
 
+    /**
+     * A device key opened for one signing. Closing wipes the PIN copy and logs a token out; the
+     * macOS keychain prompts for itself, so its {@code pin} is null.
+     */
+    public record HardwareKey(
+            KeyStore keyStore, Provider provider, char[] pin, Pkcs11Session session)
+            implements AutoCloseable {
+        @Override
+        public void close() {
+            if (pin != null) {
+                java.util.Arrays.fill(pin, '\0');
+            }
+            if (session != null) {
+                session.close();
+            }
+        }
+    }
+
+    /** Opens the device keystore {@code certType} names, from this device only. */
+    public HardwareKey openHardwareKey(
+            String certType,
+            String password,
+            String pkcs11LibraryPath,
+            Integer pkcs11Slot,
+            HttpServletRequest request)
+            throws Exception {
+        assertLocalDesktop(request);
+        char[] pin = password != null ? password.toCharArray() : null;
+        return switch (certType) {
+            case SOURCE_WINDOWS_STORE ->
+                    new HardwareKey(loadWindowsKeyStore(), windowsProvider(), pin, null);
+            case SOURCE_MACOS_KEYCHAIN -> {
+                if (pin != null) {
+                    java.util.Arrays.fill(pin, '\0');
+                }
+                yield new HardwareKey(loadMacKeychain(), macKeychainProvider(), null, null);
+            }
+            case SOURCE_PKCS11 -> {
+                char[] loginPin = pin != null ? pin.clone() : null;
+                try {
+                    Pkcs11Session session = openPkcs11(pkcs11LibraryPath, pkcs11Slot, loginPin);
+                    yield new HardwareKey(session.keyStore(), session.provider(), pin, session);
+                } finally {
+                    if (loginPin != null) {
+                        java.util.Arrays.fill(loginPin, '\0');
+                    }
+                }
+            }
+            default ->
+                    throw ExceptionUtils.createIllegalArgumentException(
+                            "error.invalidArgument",
+                            "Invalid argument: {0}",
+                            "certificate type: " + certType);
+        };
+    }
+
     public static boolean isHardwareSource(String certType) {
         return SOURCE_WINDOWS_STORE.equals(certType)
                 || SOURCE_MACOS_KEYCHAIN.equals(certType)
@@ -773,7 +829,16 @@ public class HardwareKeyStoreService {
                 now.before(cert.getNotBefore()),
                 onToken,
                 sha256(cert),
-                isLoginCertificate(cert));
+                isLoginCertificate(cert),
+                encoded(cert));
+    }
+
+    private static String encoded(X509Certificate cert) {
+        try {
+            return java.util.Base64.getEncoder().encodeToString(cert.getEncoded());
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Could not encode the certificate", e);
+        }
     }
 
     /** Lowercase hex SHA-256 of the certificate's encoding. */

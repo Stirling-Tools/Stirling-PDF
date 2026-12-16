@@ -302,7 +302,8 @@ public class CertSignController {
             signature.setSignDate(Calendar.getInstance()); // PDFBox requires Calendar
             try (SignatureOptions signatureOptions = new SignatureOptions()) {
                 signatureOptions.setPreferredSignatureSize(
-                        signatureReservation(instance.getCertificateChain()));
+                        signatureReservation(instance.getCertificateChain())
+                                + instance.reservationAllowance());
                 if (Boolean.TRUE.equals(showSignature)) {
                     SignatureStampPlacement placement =
                             SignatureStampPlacement.resolve(
@@ -503,8 +504,7 @@ public class CertSignController {
 
     // The server certificate can be regenerated between showing it and signing; signing as a
     // different identity than the one on screen must fail rather than go ahead.
-    private static void requireExpectedCertificate(
-            CreateSignatureBase instance, String expectedSha256) {
+    static void requireExpectedCertificate(CreateSignatureBase instance, String expectedSha256) {
         if (StringUtils.isBlank(expectedSha256)) {
             return;
         }
@@ -604,7 +604,7 @@ public class CertSignController {
         // Unencrypted keys and password-less keystores arrive with no password: use an empty one.
         String keystorePassword = password != null ? password : "";
         Provider signingProvider = null;
-        HardwareKeyStoreService.Pkcs11Session pkcs11Session = null;
+        HardwareKeyStoreService.HardwareKey hardwareKey = null;
 
         switch (certType) {
             case "PEM":
@@ -659,36 +659,18 @@ public class CertSignController {
                 keystorePassword = serverCertificateService.getServerCertificatePassword();
                 break;
             case "WINDOWS_STORE":
-                hardwareKeyStoreService.assertLocalDesktop(httpRequest);
-                ks = hardwareKeyStoreService.loadWindowsKeyStore();
-                signingProvider = hardwareKeyStoreService.windowsProvider();
-                // PIN is prompted by the Windows CSP / token middleware, not passed here.
-                keystorePassword = password;
-                break;
             case "MACOS_KEYCHAIN":
-                hardwareKeyStoreService.assertLocalDesktop(httpRequest);
-                ks = hardwareKeyStoreService.loadMacKeychain();
-                signingProvider = hardwareKeyStoreService.macKeychainProvider();
-                // macOS prompts for the card PIN or keychain access itself.
-                keystorePassword = null;
-                break;
             case "PKCS11":
-                hardwareKeyStoreService.assertLocalDesktop(httpRequest);
-                char[] pkcs11Pin = password != null ? password.toCharArray() : null;
-                try {
-                    pkcs11Session =
-                            hardwareKeyStoreService.openPkcs11(
-                                    request.getPkcs11LibraryPath(),
-                                    request.getPkcs11Slot(),
-                                    pkcs11Pin);
-                } finally {
-                    if (pkcs11Pin != null) {
-                        java.util.Arrays.fill(pkcs11Pin, '\0');
-                    }
-                }
-                ks = pkcs11Session.keyStore();
-                signingProvider = pkcs11Session.provider();
-                keystorePassword = password;
+                hardwareKey =
+                        hardwareKeyStoreService.openHardwareKey(
+                                certType,
+                                password,
+                                request.getPkcs11LibraryPath(),
+                                request.getPkcs11Slot(),
+                                httpRequest);
+                ks = hardwareKey.keyStore();
+                signingProvider = hardwareKey.provider();
+                keystorePassword = null;
                 break;
             default:
                 throw ExceptionUtils.createIllegalArgumentException(
@@ -697,7 +679,10 @@ public class CertSignController {
                         "certificate type: " + certType);
         }
 
-        char[] pin = keystorePassword != null ? keystorePassword.toCharArray() : null;
+        char[] pin =
+                hardwareKey != null
+                        ? hardwareKey.pin()
+                        : keystorePassword != null ? keystorePassword.toCharArray() : null;
         TempFile signedOut;
         try {
             String alias =
@@ -722,8 +707,8 @@ public class CertSignController {
             if (pin != null) {
                 java.util.Arrays.fill(pin, '\0');
             }
-            if (pkcs11Session != null) {
-                pkcs11Session.close();
+            if (hardwareKey != null) {
+                hardwareKey.close();
             }
         }
         // Return the signed PDF
@@ -846,6 +831,35 @@ public class CertSignController {
                         CertificateException {
             super(keystore, pin, alias);
             setSigningProvider(signingProvider);
+        }
+
+        private CreateSignature(Certificate[] chain) {
+            super(chain);
+        }
+
+        /**
+         * Draws the stamp for a certificate whose key is elsewhere: signing leaves the signature
+         * zero-filled, with room for a device to supply it later.
+         */
+        public static CreateSignature placeholder(X509Certificate certificate) {
+            return new CreateSignature(new Certificate[] {certificate}) {
+                @Override
+                public byte[] sign(InputStream content) {
+                    return new byte[0];
+                }
+
+                @Override
+                int reservationAllowance() {
+                    return PLACEHOLDER_ALLOWANCE;
+                }
+            };
+        }
+
+        // A device may embed intermediates the server never saw.
+        private static final int PLACEHOLDER_ALLOWANCE = 16384;
+
+        int reservationAllowance() {
+            return 0;
         }
 
         public void setStampStyle(StampStyle stampStyle) {
