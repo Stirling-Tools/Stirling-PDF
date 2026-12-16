@@ -10,10 +10,10 @@ You need an active Stirling Enterprise plan or trial, permission to manage the t
 
 1. Open **Settings → Workspace → Single Sign On**. Setup is available automatically while your team's Enterprise plan or trial is active.
 2. Open **Setup guide** and choose **Microsoft Entra ID** or **Other SAML**. In Entra, create a non-gallery enterprise application for Stirling and choose **Single sign-on → SAML**.
-3. Copy the **Identifier (Entity ID)** and **Reply URL (ACS)** from Stirling into the matching fields in **Basic SAML Configuration**. In **Attributes & Claims**, use a persistent Name ID and map the email address claim to `user.mail`. Check that your users have a work email. Set **Assignment required** to **Yes** and assign yourself under **Users and groups**.
+3. Copy the **Identifier (Entity ID)** and **Reply URL (ACS)** from Stirling into the matching fields in **Basic SAML Configuration**. In **Attributes & Claims**, set **NameID** to **Persistent** with a stable source such as `user.objectid`. Send the email address as a separate claim mapped to `user.mail`. For other SAML providers, also use a persistent, non-reassigned identifier. Email-shaped identifiers are blocked for new links and joins because changing an email could otherwise create a second account. Check that your users have a work email. Set **Assignment required** to **Yes** and assign yourself under **Users and groups**.
 4. Under **SAML Certificates**, download the application's **Federation Metadata XML**. This file contains Entra's issuer, sign-in URL and public signing certificate. Upload it unchanged to Stirling and select **Save SAML connection**. Files can be up to 128 KB.
 5. Check the **Issuer** and select **Test connection**. Sign in with your own work account. Stirling returns you to Settings without linking the account or changing how anyone signs in.
-6. Check the work email beside the ticks. If you used the wrong account, select **Test again** and choose the right one at your provider. If the email is missing, check the email claim in Entra before continuing.
+6. Check the work email beside the ticks. If you used the wrong account, sign out of the provider first and select **Test again**. If the email is missing, check the email claim in Entra before continuing.
 7. Tick the box confirming which provider will manage SSO for your account. Select **Enable company SSO**. This links the tested work account to your existing Stirling account. Your role, billing and data stay with that account. You can now sign in with SSO or keep using your previous sign-in method.
 8. Assign employees to the Entra application and share the **Company sign-in link** with them. SSO is optional. Employees with an existing login can still use it. Employees who joined through SSO use their work account.
 
@@ -44,7 +44,7 @@ An uploaded XML file is a snapshot. If Entra changes signing certificates before
 
 ## Join as a new employee
 
-Open your company's sign-in link and select **Continue with company SSO**. Sign in using your company's identity provider, check the identity displayed, then select **Continue to my company team** and **Continue**.
+Open your company's sign-in link and select **Continue with company SSO**. Sign in with your company's identity provider. Stirling opens the app automatically.
 
 Your Stirling account joins the mapped team as a Member while Enterprise access is active. Active Enterprise teams have no seat cap. Being an administrator in Entra does not make you a Stirling team leader. Ask an existing leader to grant the appropriate team role.
 
@@ -52,7 +52,7 @@ You can also select **Continue with company SSO** on Stirling's login page and e
 
 ## Link an existing Stirling account
 
-Sign in with your company first. When you see your work email, choose **Link an existing Stirling account**. Verify the Stirling account you already use in this team, then select **Connect my existing account**. Stirling may ask you to verify the account even if you have another tab open.
+If your work and Stirling emails differ, open the company link and choose **Link an existing Stirling account** before work sign-in. A matching email prompts verification after work sign-in. Verify your Stirling account, complete company sign-in if prompted, then select **Connect my existing account**. Stirling may ask you to verify the account even if you have another tab open.
 
 Select **Cancel linking** to discard this attempt and return to company sign-in.
 
@@ -94,6 +94,7 @@ New employees and removed members cannot join until Enterprise access is renewed
 | Account connection required | Prove your existing Stirling account so its data and role can be preserved. |
 | Wrong company or account | Use the intended company's link and the existing account that belongs to that team. If your provider keeps choosing the wrong identity, retry in a private browser window. |
 | Active Enterprise plan or trial required | Ask a leader to start or renew Enterprise access. Existing members should use company sign-in or connect their original team account. |
+| Email changed | Keep the same persistent NameID. The old email may still appear in Stirling. Contact support before changing an active NameID mapping. |
 | SAML sign-in is rejected | Ask your company administrator to check application assignment, email claims and SAML configuration. |
 | Your organization is locked out | Contact Stirling support. Do not create replacement accounts to recover ownership. |
 

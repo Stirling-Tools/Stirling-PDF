@@ -69,13 +69,12 @@ export default function CompanySso() {
     new URLSearchParams(window.location.search).get("setup") === "1",
   );
   const [busy, setBusy] = useState(true);
+  const [returning, setReturning] = useState(() =>
+    new URLSearchParams(window.location.search).has("code"),
+  );
   const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [completed, setCompleted] = useState<{
-    active: boolean;
-    teamName: string;
-  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +91,13 @@ export default function CompanySso() {
         ? null
         : appData.session;
       setSignedIn(!!appSession);
+      if (params.get("error_code") === "saml_assertion_no_email")
+        throw new Error(
+          t(
+            "companySso.missingEmail",
+            "Your identity provider did not send a work email. Ask your administrator to map the email claim and try again.",
+          ),
+        );
       if (params.has("error"))
         throw new Error(
           t(
@@ -123,9 +129,10 @@ export default function CompanySso() {
       const matches =
         attempt &&
         sessionStorage.getItem("company-sso-connection") === connection;
-      if (setup) {
+      if (setup || sessionStorage.getItem("company-sso-setup")) {
         const saml = companyData.session;
         if (
+          !setup ||
           !code ||
           params.has("proof") ||
           !matches ||
@@ -147,15 +154,23 @@ export default function CompanySso() {
         window.location.replace(withBasePath("/settings/identity"));
         return;
       }
-      setCompany(matches ? companyData.session : null);
       setOriginal(originalData.session ?? appSession);
+      if (!matches || !companyData.session) return;
+      if (connect) {
+        setCompany(companyData.session);
+      } else if (code && !params.has("proof")) {
+        await finish(companyData.session);
+      }
     };
     void restore()
       .catch((e: unknown) => {
         if (!cancelled) setError(companySsoError(e));
       })
       .finally(() => {
-        if (!cancelled) setBusy(false);
+        if (!cancelled) {
+          setBusy(false);
+          setReturning(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -213,22 +228,30 @@ export default function CompanySso() {
     );
   }
 
-  async function finish() {
-    if (!company) return;
+  async function finish(saml: Session) {
     try {
-      const result = await companySsoRequest<{
-        active: boolean;
-        teamName: string;
-      }>("complete", company.access_token, {
-        attempt: sessionStorage.getItem("company-sso-attempt"),
-        originalAccessToken: connect ? original?.access_token : undefined,
-      });
-      sessionStorage.removeItem("company-sso-attempt");
-      setCompleted(result);
+      const result = await companySsoRequest<{ active: boolean }>(
+        "complete",
+        saml.access_token,
+        {
+          attempt: sessionStorage.getItem("company-sso-attempt"),
+          originalAccessToken: connect ? original?.access_token : undefined,
+        },
+      );
+      if (!result.active)
+        throw new Error(
+          t(
+            "companySso.cancelled",
+            "Company sign-in was cancelled or failed. Start again.",
+          ),
+        );
+      await installCompanySession(saml);
+      window.location.replace(withBasePath("/"));
     } catch (e) {
       if (axios.isAxiosError<{ code?: string }>(e)) {
         switch (e.response?.data.code) {
           case "ACCOUNT_CONNECTION_REQUIRED":
+            setCompany(saml);
             setConnect(true);
             break;
           case "ATTEMPT_EXPIRED":
@@ -296,29 +319,8 @@ export default function CompanySso() {
           </Alert>
         )}
         {notice && <Alert>{notice}</Alert>}
-        {completed ? (
-          <>
-            <Title order={2} size="h4">
-              {t("companySso.connected", "Your account is connected")}
-            </Title>
-            <Text fw={600}>{completed.teamName}</Text>
-            <Button
-              fullWidth
-              fat
-              loading={busy}
-              onClick={() =>
-                void run(async () => {
-                  if (!company) return;
-                  await installCompanySession(company);
-                  window.location.assign(
-                    withBasePath(completed.active ? "/" : "/settings/identity"),
-                  );
-                })
-              }
-            >
-              {t("companySso.continue", "Continue")}
-            </Button>
-          </>
+        {returning ? (
+          <Loader role="status" />
         ) : (
           <>
             {connect && (
@@ -527,19 +529,17 @@ export default function CompanySso() {
                   fullWidth
                   fat
                   loading={busy}
-                  disabled={connect && !original}
-                  onClick={() => void run(finish)}
+                  disabled={!original}
+                  onClick={() => void run(() => finish(company))}
                 >
-                  {connect
-                    ? t(
-                        "companySso.connectAccount",
-                        "Connect my existing account",
-                      )
-                    : t("companySso.join", "Continue to my company team")}
+                  {t(
+                    "companySso.connectAccount",
+                    "Connect my existing account",
+                  )}
                 </Button>
               </>
             )}
-            {company && !connect && (
+            {connection && !connect && !busy && !error && (
               <Button
                 variant="tertiary"
                 fullWidth

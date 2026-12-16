@@ -1,12 +1,12 @@
 # Enterprise SSO UI review
 
-Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 15 December 2026. The implementation follows [SAML-01–09](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
+Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 16 December 2026. The implementation follows [SAML-01–09](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
 
 The setup flow separates testing, linking the leader and requiring company sign-in. Stirling tooltips explain each decision. Errors and membership restrictions stay visible.
 
 ## Screenshot provenance
 
-The Workspace screenshot shows the running SaaS app with a lab account and synthetic SAML settings. The other screenshots use the actual React components in an isolated review host with synthetic data. The screenshots contain no customer records, credentials or SAML assertions.
+The Workspace and editor screenshots show the running SaaS app with lab accounts. The editor opened after a real Keycloak sign-in through the Supabase preview. The other screenshots use the actual React components in an isolated review host with synthetic data. The screenshots contain no customer records, credentials or SAML assertions.
 
 - Most original screenshots use `62b7f772c90`. The main login comparison uses `78d65cd9f99`, the five-minute prompt uses `4fcdc5c97c8` and the empty picker after saving uses `e7e280ec7cf`.
 - Updated screenshots use the components included with this document. The Workspace view is 1,280 CSS pixels wide. Other desktop views are approximately 1,091 pixels wide and narrow views are 355 pixels wide. Click an image to inspect it at full size.
@@ -33,24 +33,25 @@ If Stirling still has a session that the team cannot accept, **Sign out and swit
 
 ## Existing-account connection — SAML-02
 
-After company authentication, an existing member can select **Link an existing Stirling account**. Password, social sign-in and email-code options verify the original account. **Cancel linking** discards the attempt and both temporary sign-ins.
+Members with a different Stirling email select **Link an existing Stirling account** from the company link before authenticating. A matching email prompts verification after company authentication. Password, social sign-in and email-code options verify the original account. **Cancel linking** discards the attempt and both temporary sign-ins.
 
 | Before | After |
 | --- | --- |
 | ![Original account conversion with verification below company sign-in](enterprise-sso-ui/before-account-conversion.jpg) | ![Existing-account verification after company authentication](enterprise-sso-ui/after-account-conversion.jpg) |
 
-## Confirming company membership — SAML-02, SAML-03, SAML-05
+## Entering the team — SAML-02, SAML-03, SAML-05
 
-The company identity and managed-membership restriction remain visible before admission. Completion names the destination team and provides a single continuation action.
+A successful company sign-in opens the editor directly. The app installs the session only after the server admits the member. Existing account linking still requires explicit confirmation.
 
 | Before | After |
 | --- | --- |
-| ![Original company admission confirmation](enterprise-sso-ui/before-company-confirm.jpg) | ![Company admission confirmation with consistent controls](enterprise-sso-ui/after-company-confirm.jpg) |
+| ![Company admission confirmation](enterprise-sso-ui/after-company-confirm.jpg) | ![Editor immediately after company authentication](enterprise-sso-ui/after-company-editor.jpg) |
 
 <details>
-<summary>Successful completion</summary>
+<summary>Earlier confirmation screens removed from this flow</summary>
 
-![Successful admission to Acme Design](enterprise-sso-ui/after-company-success.jpg)
+![Original membership confirmation](enterprise-sso-ui/before-company-confirm.jpg)
+![Former success step](enterprise-sso-ui/after-company-success.jpg)
 
 </details>
 
@@ -66,7 +67,7 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 | --- | --- |
 | ![The empty file picker after a successful save](enterprise-sso-ui/before-settings-start.jpg) | ![Saved issuer and Replace XML button](enterprise-sso-ui/after-settings-start.jpg) |
 
-**Test connection** returns the verified work email without linking it. **Test again** lets the leader check another account. Confirming the provider unlocks **Enable company SSO**. Selecting a replacement file disables confirmation until the file is cleared or saved and tested.
+**Test connection** returns the verified work email without linking it. Sign out of the identity provider first to check another account with **Test again**. Confirming the provider unlocks **Enable company SSO**. Selecting a replacement file disables confirmation until the file is cleared or saved and tested.
 
 | Before | After |
 | --- | --- |
@@ -105,7 +106,7 @@ The card shows the connected account count, company link and one **Require compa
 | --- | --- |
 | ![Removal instructions shown after setup](enterprise-sso-ui/before-settings-optional-owner.jpg) | ![Optional SSO with one connected account and a copyable sign-in link](enterprise-sso-ui/after-settings-optional-owner.jpg) |
 
-Only a leader using live company SSO can change enforcement. Both changes need confirmation. The switch stays in its saved position until the server accepts the change.
+Only a leader using live company SSO can change enforcement. The original settings tab refreshes when the sign-in identity changes or the tab regains focus. Both changes need confirmation. The switch stays in its saved position until the server accepts the change.
 
 | Narrow screen after setup | Leader using company SSO |
 | --- | --- |

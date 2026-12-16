@@ -26,6 +26,7 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { useTranslation } from "@editor/hooks/useTranslation";
 import { supabase } from "@editor/auth/supabase";
+import { useAuth } from "@editor/auth/UseSession";
 import { absoluteWithBasePath, withBasePath } from "@editor/constants/app";
 import {
   companySsoRequest,
@@ -51,7 +52,7 @@ function ProviderSetup() {
           ),
           t(
             "companySso.entraClaims",
-            "In Attributes & Claims, use a persistent Name ID and map the email address claim to user.mail. Check that your test account has an email address.",
+            "In Attributes & Claims, choose Persistent for NameID and use a stable identifier such as user.objectid. Map the separate email address claim to user.mail.",
           ),
           t(
             "companySso.entraAccess",
@@ -69,7 +70,7 @@ function ProviderSetup() {
           ),
           t(
             "companySso.samlClaims",
-            "Sign the assertion. Send a persistent or emailAddress NameID and include the user's work email in the email attribute.",
+            "Sign the assertion. Use a persistent NameID that stays the same when someone changes their email. Send their work email separately in the email attribute.",
           ),
           t(
             "companySso.samlFile",
@@ -199,6 +200,7 @@ function ConnectionValue({
 export default function CompanySsoSection() {
   const { t } = useTranslation();
   const { refreshTeams } = useSaaSTeam();
+  const { session } = useAuth();
   const [confirmed, setConfirmed] = useState(false);
   const [policyOpen, setPolicyOpen] = useState(false);
   const fileId = useId();
@@ -229,10 +231,20 @@ export default function CompanySsoSection() {
     });
   }, []);
   useEffect(() => {
+    setBusy(true);
+    setPolicyOpen(false);
     void reload()
       .catch(reportError)
       .finally(() => setBusy(false));
-  }, [reload, reportError]);
+  }, [reload, reportError, session?.user.id]);
+  useEffect(() => {
+    if (busy || !settings || policyOpen || metadata) return;
+    const refresh = () => {
+      void run(reload);
+    };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [busy, settings, policyOpen, metadata, reload]);
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
@@ -256,8 +268,38 @@ export default function CompanySsoSection() {
     await reload();
     await refreshTeams();
   }
+  async function saveMetadata() {
+    if (!metadata || !settings) return;
+    const metadataXml = await metadata.text();
+    const root = new DOMParser().parseFromString(
+      metadataXml,
+      "application/xml",
+    ).documentElement;
+    const entity = root.getAttribute("entityID");
+    if (root.localName !== "EntityDescriptor" || !entity)
+      throw new Error(
+        t(
+          "companySso.invalidXml",
+          "Choose the federation metadata XML from your SAML application.",
+        ),
+      );
+    if (settings.connectionId && issuer && entity !== issuer)
+      throw new Error(
+        t(
+          "companySso.wrongIssuer",
+          "This file has a different Entity ID. Choose metadata from the original identity provider.",
+        ),
+      );
+    await companySsoRequest("settings", await token(), {
+      metadataXml,
+    });
+    setSettings(null);
+    setMetadata(null);
+    await reload();
+  }
   const chooseMetadata = (file: File | null) => {
     setConfirmed(false);
+    setError(null);
     setMetadata(file);
   };
   const saved = !!settings?.connectionId && !metadata;
@@ -270,13 +312,18 @@ export default function CompanySsoSection() {
     )
       ? "Microsoft Entra ID"
       : issuer;
-  const metadataError =
-    metadata && metadata.size > 131072
-      ? t(
-          "companySso.metadataTooLarge",
-          "Choose an XML file no larger than 128 KB.",
-        )
-      : undefined;
+  let metadataError: string | undefined;
+  if (metadata?.size === 0) {
+    metadataError = t(
+      "companySso.metadataEmpty",
+      "This file is empty. Choose a SAML metadata XML file.",
+    );
+  } else if (metadata && metadata.size > 131072) {
+    metadataError = t(
+      "companySso.metadataTooLarge",
+      "Choose an XML file no larger than 128 KB.",
+    );
+  }
   const setupDisabled =
     busy || !settings?.available || !settings.eligible || metadata !== null;
   const policyLabel = t("companySso.require", "Require company SSO");
@@ -461,17 +508,7 @@ export default function CompanySsoSection() {
                           busy
                         }
                         loading={busy}
-                        onClick={() =>
-                          void run(async () => {
-                            if (!metadata) return;
-                            await companySsoRequest("settings", await token(), {
-                              metadataXml: await metadata.text(),
-                            });
-                            setSettings(null);
-                            setMetadata(null);
-                            await reload();
-                          })
-                        }
+                        onClick={() => void run(saveMetadata)}
                       >
                         {t("companySso.save", "Save SAML connection")}
                       </Button>
@@ -502,7 +539,7 @@ export default function CompanySsoSection() {
                           <ToolInfoTooltip
                             label={t(
                               "companySso.testIntro",
-                              "Sign in with your work account to test this connection. You can test a different account before you enable SSO. Testing alone won’t link your account.",
+                              "Testing won’t link your account. To test a different work account, sign out of your identity provider first, then select Test again.",
                             )}
                           />
                         </Group>

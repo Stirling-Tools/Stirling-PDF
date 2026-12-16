@@ -1,7 +1,7 @@
 import { absoluteWithBasePath } from "@editor/constants/app";
 import { companyAuth, companySsoRequest } from "@editor/services/companySso";
 
-/** Starts a single-use, tab-local SAML attempt. Only a test begun in Settings can finish automatically. */
+/** A setup test is bound to the current tab and must never replace the leader's app session. */
 export async function startCompanySignIn(
   connectionId: string,
   purpose: "login" | "connect" | "setup",

@@ -4,10 +4,12 @@ import { MantineProvider } from "@mantine/core";
 import CompanySsoSection from "@editor/components/shared/config/configSections/CompanySsoSection";
 import type { CompanySsoSettings } from "@editor/services/companySso";
 
-const { request, signInWithSSO } = vi.hoisted(() => ({
+const { request, signInWithSSO, useAuth } = vi.hoisted(() => ({
+  useAuth: vi.fn(),
   request: vi.fn(),
   signInWithSSO: vi.fn(),
 }));
+vi.mock("@editor/auth/UseSession", () => ({ useAuth }));
 vi.mock("@editor/services/companySso", () => ({
   companySsoRequest: request,
   companyAuth: { auth: { signInWithSSO } },
@@ -39,6 +41,7 @@ vi.mock("@editor/hooks/useTranslation", () => ({
 }));
 
 beforeEach(() => {
+  useAuth.mockReturnValue({ session: { user: { id: "owner" } } });
   request.mockReset();
   signInWithSSO.mockReset();
   sessionStorage.clear();
@@ -88,7 +91,7 @@ it("SAML-01 shows the saved issuer and replacement control on a fresh settings r
 
 it.each([
   "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.",
-  "Sign in with your work account to test this connection. You can test a different account before you enable SSO. Testing alone won’t link your account.",
+  "Testing won’t link your account. To test a different work account, sign out of your identity provider first, then select Test again.",
   "Enabling SSO links the work account you tested. Next time, you can sign in with SSO or keep using your current sign-in method.",
 ])("SAML-01 explains setup on keyboard focus: %s", async (help) => {
   renderSettings({ tested: false });
@@ -235,9 +238,11 @@ it("SAML-08 keeps provider instructions optional and specific to the chosen guid
   expect(screen.queryByText(/Basic SAML Configuration/)).toBeNull();
   fireEvent.click(guide);
   expect(screen.getByText(/Basic SAML Configuration/)).toBeVisible();
-  expect(screen.getByText(/user.mail/)).toBeVisible();
+  expect(screen.getByText(/user.mail/)).toHaveTextContent("Persistent");
   fireEvent.click(screen.getByLabelText("Other SAML"));
-  expect(screen.getByText(/Sign the assertion/)).toBeVisible();
+  expect(screen.getByText(/Sign the assertion/)).toHaveTextContent(
+    "persistent NameID",
+  );
   expect(screen.queryByText(/Basic SAML Configuration/)).toBeNull();
   fireEvent.click(guide);
   expect(screen.queryByText(/Sign the assertion/)).toBeNull();
@@ -334,6 +339,65 @@ it.each([true, false])(
   },
 );
 
+it.each(["focus", "identity"])(
+  "SAML-04 refreshes a disabled policy after a change in %s",
+  async (change) => {
+    const view = renderSettings({ active: true });
+    const policy = await screen.findByRole("switch");
+    expect(policy).toBeDisabled();
+    request.mockResolvedValue(
+      settings({ active: true, canChangePolicy: true }),
+    );
+    if (change === "focus") fireEvent.focus(window);
+    else {
+      useAuth.mockReturnValue({ session: { user: { id: "saml-owner" } } });
+      view.rerender(
+        <MantineProvider>
+          <CompanySsoSection />
+        </MantineProvider>,
+      );
+    }
+    await waitFor(() => expect(policy).toBeEnabled());
+    expect(request).toHaveBeenCalledTimes(2);
+  },
+);
+
+it("SAML-08 rejects an empty metadata file before saving", async () => {
+  const { container } = renderSettings({ connectionId: null, tested: false });
+  const save = await screen.findByRole("button", {
+    name: "Save SAML connection",
+  });
+  const input =
+    container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  fireEvent.change(input, {
+    target: { files: [new File([], "empty.xml", { type: "application/xml" })] },
+  });
+  expect(await screen.findByText(/file is empty/)).toBeVisible();
+  expect(save).toBeDisabled();
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["<sample/>", /Choose the federation metadata/],
+  ['<EntityDescriptor entityID="other" />', /different Entity ID/],
+])(
+  "SAML-08 explains an invalid replacement without saving %s",
+  async (xml, feedback) => {
+    const { container } = renderSettings();
+    await screen.findByRole("button", { name: "Replace XML" });
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File([xml], "metadata.xml", { type: "application/xml" });
+    file.text = async () => xml;
+    fireEvent.change(input, { target: { files: [file] } });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save SAML connection" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(feedback);
+    expect(request).toHaveBeenCalledTimes(1);
+  },
+);
+
 it("SAML-01 saves the metadata using the leader session without a second login", async () => {
   const { container } = renderSettings({
     connectionId: null,
@@ -344,7 +408,8 @@ it("SAML-01 saves the metadata using the leader session without a second login",
   });
   const input = container.querySelector('input[type="file"]');
   if (!input) throw new Error("Missing metadata file input");
-  const xml = "<EntityDescriptor />";
+  const xml =
+    '<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="urn:example:new" />';
   const file = new File([xml], "metadata.xml");
   file.text = async () => xml;
   fireEvent.change(input, { target: { files: [file] } });

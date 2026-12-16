@@ -197,6 +197,7 @@ public class CompanySsoService {
         if (store.sessionUsed(sessionId))
             throw error("SESSION_ALREADY_USED", "Start a fresh company sign-in.");
         var binding = store.binding(authId).orElse(null);
+        if (binding == null) requireStableSubject(authId, connection.providerId());
         Long originalId = attempt.originalUserId();
         if (!connection.active() && (originalId == null || originalJwt == null))
             throw error("SIGN_IN_REQUIRED", "Return to settings and test SSO as the team leader.");
@@ -302,6 +303,7 @@ public class CompanySsoService {
             throw error("TEST_REQUIRED", "Test SSO with your own account before enabling it.");
         var binding = store.userBinding(user.getId());
         if (binding.isEmpty()) {
+            requireStableSubject(test.authId(), connection.providerId());
             if (store.binding(test.authId()).isPresent())
                 throw error("ACCOUNT_MISMATCH", "This work account is already linked.");
             store.bind(test.authId(), user.getId(), connection.teamId());
@@ -311,6 +313,13 @@ public class CompanySsoService {
         }
         teamExtensions.setPersonal(user.getTeam(), false);
         store.activate(connection);
+    }
+
+    private void requireStableSubject(UUID authId, UUID providerId) {
+        if (!store.hasNonEmailSubject(authId, providerId))
+            throw error(
+                    "PERSISTENT_NAME_ID_REQUIRED",
+                    "Ask your administrator to use a persistent NameID and send your email as a separate claim.");
     }
 
     /** Both policy changes require a leader signed in through the live connection. */

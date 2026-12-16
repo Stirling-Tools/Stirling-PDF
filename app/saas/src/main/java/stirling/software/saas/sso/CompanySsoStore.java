@@ -97,6 +97,23 @@ public class CompanySsoStore {
                 .findFirst();
     }
 
+    /** Supabase stores the SAML subject in provider_id. The JWT subject is the Auth user UUID. */
+    public boolean hasNonEmailSubject(UUID authId, UUID providerId) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        """
+                        select exists (
+                            select 1 from auth.identities
+                            where user_id = ? and provider = ?
+                              and btrim(provider_id) <> ''
+                              and btrim(provider_id) !~ '^[^@[:space:]]+@[^@[:space:]]+$'
+                        )
+                        """,
+                        Boolean.class,
+                        authId,
+                        "sso:" + providerId));
+    }
+
     public Optional<Binding> binding(UUID authId) {
         return jdbc
                 .query(
@@ -269,7 +286,11 @@ public class CompanySsoStore {
 
     public List<Long> connectedUsers(long teamId) {
         return jdbc.queryForList(
-                "select user_id from stirling_pdf.company_sso_bindings where team_id=?",
+                """
+                select b.user_id from stirling_pdf.company_sso_bindings b
+                join stirling_pdf.team_memberships m using (team_id, user_id)
+                where b.team_id=?
+                """,
                 Long.class,
                 teamId);
     }

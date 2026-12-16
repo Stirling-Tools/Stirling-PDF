@@ -116,6 +116,7 @@ it("SAML-04 keeps the session available for retry when sign-out fails", async ()
 });
 
 it("SAML-03 lets a guest go back without signing out or offering account conversion", async () => {
+  window.history.replaceState(null, "", "/company-sso");
   appSession.mockResolvedValue({
     data: { session: { user: { is_anonymous: true } } },
   });
@@ -133,6 +134,11 @@ it("SAML-03 lets a guest go back without signing out or offering account convers
 });
 
 it("SAML-03 installs the admitted company session before continuing into the browser app", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/company-sso?connection=company-1&code=fresh",
+  );
   sessionStorage.setItem("company-sso-attempt", "one-time-attempt");
   sessionStorage.setItem("company-sso-connection", "company-1");
   companySession.mockResolvedValue({
@@ -149,25 +155,13 @@ it("SAML-03 installs the admitted company session before continuing into the bro
       <CompanySso />
     </MantineProvider>,
   );
-  const confirm = await screen.findByRole("button", {
-    name: "Continue to my company team",
-  });
-  expect(
-    screen.getByRole("button", { name: "Link an existing Stirling account" }),
-  ).toBeVisible();
-  expect(request).not.toHaveBeenCalled();
-  expect(setSession).not.toHaveBeenCalled();
-  fireEvent.click(confirm);
-  await screen.findByText("Your account is connected");
-  expect(screen.queryByText("Team leader verified")).toBeNull();
+  await waitFor(() => expect(hasChosenRunLocation()).toBe(true));
+  expect(request).toHaveBeenCalledOnce();
   expect(request).toHaveBeenCalledWith("complete", "company-token", {
     attempt: "one-time-attempt",
     originalAccessToken: undefined,
   });
   expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
-  expect(hasChosenRunLocation()).toBe(false);
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  await waitFor(() => expect(hasChosenRunLocation()).toBe(true));
   expect(setSession).toHaveBeenCalledWith({
     access_token: "company-token",
     user: { email: "member@example.com" },
@@ -175,6 +169,11 @@ it("SAML-03 installs the admitted company session before continuing into the bro
 });
 
 it("SAML-03 returns an expired attempt to the single company sign-in action", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/company-sso?connection=company-1&code=fresh",
+  );
   sessionStorage.setItem("company-sso-attempt", "expired");
   sessionStorage.setItem("company-sso-connection", "company-1");
   companySession.mockResolvedValue({ data: { session: { user: {} } } });
@@ -187,9 +186,6 @@ it("SAML-03 returns an expired attempt to the single company sign-in action", as
     <MantineProvider>
       <CompanySso />
     </MantineProvider>,
-  );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Continue to my company team" }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent("Attempt expired");
   expect(
@@ -290,7 +286,7 @@ it("SAML-02 preserves an existing member's proof across the SAML redirect", asyn
     screen.queryByRole("button", { name: "Continue to my company team" }),
   ).not.toBeInTheDocument();
   fireEvent.click(confirm);
-  await screen.findByText("Your account is connected");
+  await waitFor(() => expect(setSession).toHaveBeenCalledOnce());
   expect(request).toHaveBeenLastCalledWith("complete", "company-token", {
     attempt: "one-time-attempt",
     originalAccessToken: "original-token",
@@ -336,7 +332,9 @@ it("SAML-02 keeps company discovery separate from the existing account email", a
   });
 });
 
-it("never offers a stored company session without its browser ceremony", async () => {
+it("SAML-03 never auto-admits a stored session without a fresh callback", async () => {
+  sessionStorage.setItem("company-sso-attempt", "old-attempt");
+  sessionStorage.setItem("company-sso-connection", "company-1");
   companySession.mockResolvedValue({
     data: {
       session: { access_token: "stale", user: { email: "old@example.com" } },
@@ -424,6 +422,55 @@ it("SAML-01 a setup URL alone cannot convert an ordinary login attempt", async (
   expect(request).not.toHaveBeenCalled();
   expect(setSession).not.toHaveBeenCalled();
   expect(screen.queryByLabelText("Password")).toBeNull();
+});
+
+it("SAML-08 explains a missing email claim and returns the leader to settings", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/company-sso?setup=1&connection=company-1&error_code=saml_assertion_no_email",
+  );
+  render(
+    <MantineProvider>
+      <CompanySso />
+    </MantineProvider>,
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /map the email claim/,
+  );
+  expect(screen.getByText("Return to SSO settings")).toBeVisible();
+  expect(request).not.toHaveBeenCalled();
+  expect(setSession).not.toHaveBeenCalled();
+});
+
+it("SAML-02 pauses for verification when an existing email needs account linking", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/company-sso?connection=company-1&code=fresh",
+  );
+  sessionStorage.setItem("company-sso-attempt", "pending");
+  sessionStorage.setItem("company-sso-connection", "company-1");
+  companySession.mockResolvedValue({
+    data: { session: { access_token: "saml", user: {} } },
+  });
+  request.mockRejectedValueOnce({
+    isAxiosError: true,
+    message: "Verify your account",
+    response: { data: { code: "ACCOUNT_CONNECTION_REQUIRED" } },
+  });
+  render(
+    <StrictMode>
+      <MantineProvider>
+        <CompanySso />
+      </MantineProvider>
+    </StrictMode>,
+  );
+  expect(
+    await screen.findByRole("button", { name: "Connect my existing account" }),
+  ).toBeDisabled();
+  expect(request).toHaveBeenCalledOnce();
+  expect(setSession).not.toHaveBeenCalled();
 });
 
 it("shows failed callbacks without provisioning an application account", async () => {

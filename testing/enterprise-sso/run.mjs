@@ -149,6 +149,24 @@ async function main() {
       const started = await startResponse;
       assert.equal(started.status(), 200, "The company sign-in attempt was rejected.");
       const start = await started.json();
+      const timeout = c.idp === "entra" ? 300_000 : 120_000;
+      // Hold the real admission request until we have checked the unadmitted SAML session.
+      let denied;
+      if (username === "employee") {
+        await page.route("**/api/v1/company-sso/complete", async (route) => {
+          if (route.request().method() === "POST") {
+            const token = route.request().headers().authorization.slice("Bearer ".length);
+            denied = Promise.all([required(token), ownerBoundaries.denied(token)]);
+            await denied.catch(() => {});
+          }
+          await route.continue();
+        });
+      }
+      const loaded = () => page.waitForResponse(
+        (response) => response.url().endsWith("/api/v1/team/my") && response.request().method() === "GET",
+        { timeout },
+      );
+      let teamResponse = connect ? null : loaded();
       step = `SAML-08: ${username} authenticates with ${c.idp}`;
       if (c.idp === "keycloak") {
         await page.waitForURL((url) => url.origin === idpUrl);
@@ -158,7 +176,6 @@ async function main() {
       } else {
         console.log(`Complete Entra sign-in in the opened browser as the ${username} test user (including MFA).`);
       }
-      const timeout = c.idp === "entra" ? 300_000 : 120_000;
       let session;
       if (connect) {
         step = "SAML-01/02: return directly to Settings after the leader test";
@@ -170,26 +187,19 @@ async function main() {
         assert.equal(session.user.id, checkpoint.originalAuthId);
         assert.equal(await page.evaluate(() => sessionStorage.getItem("company-sso-session")), null);
         pass("SAML-01: Testing preserves the ordinary session and creates no account link");
-      } else {
-        step = `SAML-08: ${username} returns from ${c.idp} to company confirmation`;
-        await expect(page.getByText(/^Company identity:/)).toBeVisible({ timeout });
-        session = await page.evaluate(() => JSON.parse(sessionStorage.getItem("company-sso-session")));
-        assertSaml(session, start.providerId);
-        if (username === "employee") {
-          step = "SAML-04: unadmitted employee API, Storage and billing denial";
-          await required(session.access_token);
-          await ownerBoundaries.denied(session.access_token);
-        }
-        await page.getByRole("button", { name: "Continue to my company team", exact: true }).click();
-        await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).toBeVisible();
+        teamResponse = loaded();
+        await page.reload();
       }
       step = `SAML-03: ${username} enters the application with the admitted session`;
-      const teamResponse = page.waitForResponse(
-        (response) => response.url().endsWith("/api/v1/team/my") && response.request().method() === "GET",
-      );
-      if (connect) await page.reload();
-      else await page.getByRole("button", { name: "Continue", exact: true }).click();
       const loadedTeams = await teamResponse;
+      if (username === "employee") {
+        assert.ok(denied, "SAML-04: missing pre-admission check");
+        await denied;
+      }
+      if (!connect) {
+        session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
+        assertSaml(session, start.providerId);
+      }
       assert.equal(loadedTeams.status(), 200, "SAML-03: The application could not load the admitted user's teams.");
       const currentTeam = (await loadedTeams.json()).find((team) => team.current);
       assert.equal(currentTeam?.teamId, c.expectedTeamId, "SAML-03: The application opened a different team.");

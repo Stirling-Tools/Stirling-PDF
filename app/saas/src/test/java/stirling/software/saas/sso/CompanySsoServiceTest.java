@@ -98,6 +98,7 @@ class CompanySsoServiceTest {
         deal.setTrialStartedAt(LocalDateTime.ofInstant(now.minusSeconds(3600), ZoneOffset.UTC));
         deal.setTrialEndsAt(LocalDateTime.ofInstant(now.plusSeconds(3600), ZoneOffset.UTC));
         when(deals.findByTeamId(7L)).thenReturn(Optional.of(deal));
+        when(store.hasNonEmailSubject(auth, provider)).thenReturn(true);
         when(teams.lockById(7L)).thenReturn(Optional.of(team));
         when(teams.findById(7L)).thenReturn(Optional.of(team));
         when(users.findById(4L)).thenReturn(Optional.of(user));
@@ -153,6 +154,30 @@ class CompanySsoServiceTest {
                 .hasMessageContaining("active SSO connection");
         verify(admin, never()).save(any(), any());
         verify(store, never()).save(any(), anyLong(), any());
+    }
+
+    @Test
+    void emailSubjectCannotCreateASecondAccountOrConsumeASeat() {
+        when(store.hasNonEmailSubject(auth, provider)).thenReturn(false);
+        assertThatThrownBy(() -> service.complete(token, saml(provider), null))
+                .hasMessageContaining("persistent NameID");
+        verify(users, never()).saveAndFlush(any());
+        verify(seats, never()).incrementSeatsUsed(anyLong());
+        verify(store, never()).bind(any(), anyLong(), anyLong());
+    }
+
+    @Test
+    void emailSubjectCannotPassSetupOrActivateAnOlderTest() {
+        connection(false, 1);
+        attempt(4L, 1, now.plusSeconds(600));
+        when(store.hasNonEmailSubject(auth, provider)).thenReturn(false);
+        assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
+                .hasMessageContaining("persistent NameID");
+        verify(store, never()).tested(any(), any(), any());
+        testedBy(4L);
+        assertThatThrownBy(() -> service.activate(original(), connectionId, 1))
+                .hasMessageContaining("persistent NameID");
+        verify(store, never()).bind(any(), anyLong(), anyLong());
     }
 
     @Test

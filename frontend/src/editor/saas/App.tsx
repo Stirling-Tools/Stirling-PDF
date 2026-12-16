@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { isAuthRoute } from "@editor/utils/pathUtils";
 import { AppProviders } from "@editor/components/AppProviders";
 import { PlatformProviders } from "@editor/components/PlatformProviders";
@@ -114,6 +114,25 @@ function MainApp() {
 }
 
 export default function App() {
+  const location = useLocation();
+  // Supabase can return SAML errors to the project's Site URL before resolving RelayState.
+  if (location.pathname === "/") {
+    const code =
+      new URLSearchParams(location.search).get("error_code") ??
+      new URLSearchParams(location.hash.slice(1)).get("error_code");
+    if (
+      code?.startsWith("saml_") &&
+      sessionStorage.getItem("company-sso-attempt")
+    ) {
+      const params = new URLSearchParams({
+        error: "saml",
+        error_code: code,
+        connection: sessionStorage.getItem("company-sso-connection") ?? "",
+      });
+      if (sessionStorage.getItem("company-sso-setup")) params.set("setup", "1");
+      return <Navigate replace to={`/company-sso?${params}`} />;
+    }
+  }
   return (
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
