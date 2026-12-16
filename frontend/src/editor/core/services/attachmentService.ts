@@ -1,6 +1,5 @@
 import apiClient from "@editor/services/apiClient";
 import axios from "axios";
-import JSZip from "jszip";
 
 export interface AttachmentInfo {
   filename: string;
@@ -148,6 +147,7 @@ export async function extractSingleAttachment(
     }
     // Client-side JSZip fallback if running against legacy backend
     const zipBlob = await extractAttachments(fileInput);
+    const { default: JSZip } = await import("jszip");
     const zip = await JSZip.loadAsync(zipBlob);
     const cleanFilename = filename.trim();
     const fileEntries = Object.keys(zip.files).filter((k) => !zip.files[k].dir);
