@@ -131,7 +131,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -rf /var/lib/apt/lists/*; \
     \
     # Docs / man / info / icons / themes / GUI assets (headless server)
+    # Reference license texts and doc-base metadata have no runtime consumer;
+    # per-package copyright files are pruned with /usr/share/doc, while the
+    # bundled font licenses ship separately in the runtime image below.
     rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/info/* \
+           /usr/share/doc-base /usr/share/common-licenses \
+           /usr/lib/python3.12/LICENSE.txt \
            /usr/share/lintian/* /usr/share/linda/* \
            /usr/share/icons/* /usr/share/themes/* \
            /usr/share/javascript/* \
