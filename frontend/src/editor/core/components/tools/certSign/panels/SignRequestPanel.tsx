@@ -389,7 +389,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
               { key: "sign", label: t("signingDetail.tabSign", "Sign") },
               {
                 key: "certificate",
-                label: t("certSign.certTypeStep.stepTitle", "Certificate"),
+                label: t("signingDetail.tabCertificate", "Digital certificate"),
                 // Marks the tab that holds back Complete & Sign.
                 dotColor:
                   certificate.canSubmit || signing || declining

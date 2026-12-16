@@ -170,7 +170,7 @@ test.describe("Signing a request in the signing view", () => {
     await page.getByTestId("placed-signatures").getByText("Jordan").click();
     await page
       .getByRole("group", { name: "Signing steps" })
-      .getByRole("button", { name: "Certificate" })
+      .getByRole("button", { name: "Digital certificate" })
       .click();
     await expect(page.getByTestId("placed-signatures")).toBeHidden();
     await page.getByText("Stirling Sign · Organization").click();
@@ -226,7 +226,7 @@ test.describe("Signing a request in the signing view", () => {
     );
     await page
       .getByRole("group", { name: "Signing steps" })
-      .getByRole("button", { name: "Certificate" })
+      .getByRole("button", { name: "Digital certificate" })
       .click();
     await page.getByText("Upload a certificate").first().click();
     const upload = page.getByRole("radio", {

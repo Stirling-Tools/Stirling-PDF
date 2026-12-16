@@ -117,7 +117,7 @@ it("chooses the certificate in the panel and signs once it is ready", () => {
   certificate.canSubmit = false;
   const { rerender, data } = setup();
   expect(screen.getByText("Certificate fields")).not.toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Certificate" }));
+  fireEvent.click(screen.getByRole("button", { name: "Digital certificate" }));
   expect(screen.getByText("Certificate fields")).toBeVisible();
   const sign = screen.getByRole("button", { name: "Complete & Sign" });
   expect(sign).toBeDisabled();
