@@ -3,7 +3,6 @@ import { Stack, Text, Select, ColorInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { ReplaceColorParameters } from "@editor/hooks/tools/replaceColor/useReplaceColorParameters";
 import { Z_INDEX_AUTOMATE_DROPDOWN } from "@editor/styles/zIndex";
-import { useGroupEnabled } from "@editor/hooks/useGroupEnabled";
 
 interface ReplaceColorSettingsProps {
   parameters: ReplaceColorParameters;
@@ -24,8 +23,6 @@ const ReplaceColorSettings = ({
   const highContrastLabelId = useId();
   const textColorLabelId = useId();
   const backgroundColorLabelId = useId();
-  // CMYK conversion runs through Ghostscript; the other options are PDFBox only
-  const { enabled: ghostscriptEnabled } = useGroupEnabled("Ghostscript");
 
   const replaceAndInvertOptions = [
     {
@@ -43,7 +40,6 @@ const ReplaceColorSettings = ({
     {
       value: "COLOR_SPACE_CONVERSION",
       label: t("replaceColor.options.cmyk", "Convert to CMYK"),
-      disabled: ghostscriptEnabled === false,
     },
   ];
 

@@ -45,17 +45,6 @@ class EndpointConfigurationTest {
     }
 
     @Test
-    void replaceInvertStaysEnabledWithoutGhostscriptOrQpdf() {
-        EndpointConfiguration endpoints =
-                new EndpointConfiguration(new ApplicationProperties(), false, null, null);
-        for (String group : List.of("Ghostscript", "qpdf", "tesseract", "OCRmyPDF")) {
-            endpoints.disableGroup(group);
-        }
-        assertTrue(endpoints.isEndpointEnabled("replace-invert-pdf"));
-        assertFalse(endpoints.isEndpointEnabled("ocr-pdf"));
-    }
-
-    @Test
     void groupsNamingRetiredToolsLeaveTheirFeaturesEnabled() {
         ApplicationProperties properties = new ApplicationProperties();
         properties
