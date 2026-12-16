@@ -42,6 +42,7 @@ function renderView(
   const full: ReadingOrderControl | null = control && {
     pages: [OPEN_PAGE, CLOSED_PAGE],
     selectedKey: null,
+    busy: false,
     toggle: vi.fn(),
     move: vi.fn(),
     orderByLayout: vi.fn(),
@@ -84,7 +85,7 @@ describe("ReadingOrderView", () => {
     expect(control.toggle).toHaveBeenCalledWith(1);
   });
 
-  it("moves a unit with its arrows, never past either end or when it cannot move", () => {
+  it("moves a unit with its arrows, never past either end or a unit that cannot move", () => {
     const { control } = renderView();
     const [first, second, third] = rows();
     const earlier = (r: HTMLElement) =>
@@ -94,6 +95,7 @@ describe("ReadingOrderView", () => {
     expect(earlier(first)).toBeDisabled();
     expect(later(third)).toBeDisabled();
     expect(earlier(third)).toBeDisabled();
+    expect(later(second)).toBeDisabled();
     fireEvent.click(later(first));
     fireEvent.click(earlier(second));
     expect(control.move).toHaveBeenNthCalledWith(1, 0, 0, 1);
@@ -140,6 +142,25 @@ describe("ReadingOrderView", () => {
       }),
     );
     expect(control.orderAllByLayout).toHaveBeenCalled();
+  });
+
+  it("changes no order while every page is being ordered", () => {
+    renderView({ busy: true });
+    for (const testId of [
+      "pdf-editor-reading-order-earlier",
+      "pdf-editor-reading-order-later",
+      "pdf-editor-reading-order-layout",
+    ]) {
+      for (const button of screen.getAllByTestId(testId)) {
+        expect(button).toBeDisabled();
+      }
+    }
+    fireEvent.click(screen.getByTestId("pdf-editor-reading-order-menu"));
+    expect(
+      screen.getByRole("menuitem", {
+        name: "pdfTextEditor.review.readingOrder.allByLayout",
+      }),
+    ).toBeDisabled();
   });
 
   it("says so when nothing on an open page is tagged", () => {

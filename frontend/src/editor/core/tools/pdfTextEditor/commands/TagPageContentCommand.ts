@@ -475,6 +475,7 @@ function planTagging(
     page,
     located.map(({ step }) => step),
     (mcid) => structure.element(mcid) !== null,
+    (mcid) => doc.placementKey(page.index, mcid),
   );
 }
 
@@ -489,6 +490,7 @@ function readingPlan(
   page: Page,
   steps: readonly Step[],
   owned: (mcid: number) => boolean,
+  placementKey: (mcid: number) => string | null,
 ): Plan {
   const boxes = (rects: readonly PageRect[]) =>
     rects.map((rect) => displayBox(page, rect));
@@ -506,17 +508,44 @@ function readingPlan(
     textDirection(page.runs.map((run) => run.text)),
     pageRules(page),
   );
-  const follows = new Map<number, number | null>();
-  order.forEach((mcid, index) => {
-    if (elements.has(mcid)) follows.set(mcid, order[index - 1] ?? null);
-  });
   return {
     steps: [
       ...order.flatMap((mcid) => elements.get(mcid) ?? []),
       ...steps.filter((step) => step.kind !== "text" && step.kind !== "image"),
     ],
-    follows,
+    follows: predecessors(order, elements, placementKey),
   };
+}
+
+/**
+ * Each new element's predecessor in `order`. Content read after either of
+ * two cells of one table is placed after the table, so where the content
+ * before it is placed beside the same element as an earlier new element's,
+ * it follows that element: placed after the table too, it would read first.
+ */
+function predecessors(
+  order: readonly number[],
+  elements: ReadonlyMap<number, ElementStep>,
+  placementKey: (mcid: number) => string | null,
+): Map<number, number | null> {
+  const follows = new Map<number, number | null>();
+  const placedBeside = new Map<number, string>();
+  const lastBeside = new Map<string, number>();
+  order.forEach((mcid, index) => {
+    if (!elements.has(mcid)) return;
+    const previous = order[index - 1] ?? null;
+    const beside =
+      previous === null
+        ? null
+        : (placedBeside.get(previous) ?? placementKey(previous));
+    const latest = beside === null ? undefined : lastBeside.get(beside);
+    follows.set(mcid, latest ?? previous);
+    if (beside) {
+      placedBeside.set(mcid, beside);
+      lastBeside.set(beside, mcid);
+    }
+  });
+  return follows;
 }
 
 /** Where a new element's content is drawn. */

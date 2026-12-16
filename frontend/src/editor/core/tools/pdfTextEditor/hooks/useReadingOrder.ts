@@ -9,7 +9,10 @@ import {
   publishAllPages,
 } from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
-import type { ReadingUnit } from "@editor/tools/pdfTextEditor/model/readingOrder";
+import {
+  canMoveUnit,
+  type ReadingUnit,
+} from "@editor/tools/pdfTextEditor/model/readingOrder";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import type {
   EditorStore,
@@ -18,6 +21,7 @@ import type {
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { revealOnPage } from "@editor/tools/pdfTextEditor/util/dom";
+import { graphicFigures } from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 
 /** What on the page shows a unit, which selecting it selects. */
 export interface UnitTarget {
@@ -46,8 +50,11 @@ export interface ReadingOrderControl {
   pages: ReadingOrderPage[];
   /** The row holding the selection; null for none. */
   selectedKey: string | null;
+  /** True while every page is being ordered, when no order can be changed. */
+  busy: boolean;
   /** Opens or closes a page's rows, reading the page first. */
   toggle: (pageIndex: number) => void;
+  /** Does nothing where canMoveUnit refuses the move. */
   move: (pageIndex: number, from: number, to: number) => void;
   /** Reads the page first if need be. */
   orderByLayout: (pageIndex: number) => void;
@@ -116,7 +123,13 @@ export function useReadingOrder(
   const move = useCallback(
     (pageIndex: number, from: number, to: number) => {
       const order = orders.get(pageIndex);
-      if (!order || from === to) return;
+      if (
+        !order ||
+        store.getState().loading ||
+        !canMoveUnit(order.rows, from, to)
+      ) {
+        return;
+      }
       const keys = order.rows.map((row) => row.key);
       const [moved] = keys.splice(from, 1);
       keys.splice(to, 0, moved);
@@ -159,6 +172,7 @@ export function useReadingOrder(
       };
     }),
     selectedKey: selectedKey(orders, state.pages, current),
+    busy: state.loading,
     toggle,
     move,
     orderByLayout,
@@ -189,6 +203,7 @@ function sameOrder(
 }
 
 function orderPageByLayout(store: EditorStore, pageIndex: number): void {
+  if (store.getState().loading) return;
   ensurePageRead(store, pageIndex);
   const doc = store.document;
   const keys = doc?.readingOrder(pageIndex)?.map((unit) => unit.key);
@@ -313,7 +328,14 @@ function selectUnit(
   if (!target) return;
   if (target.kind === "text") store.selection.selectOne(target.id);
   else if (target.kind === "image") store.selection.selectImage(target.id);
-  else store.selection.selectMany([], false, [], [target.id]);
+  else {
+    store.selection.selectMany(
+      [],
+      false,
+      [],
+      figureShapes(store, pageIndex, target.id),
+    );
+  }
   const testId = {
     text: "pdf-editor-run",
     image: "pdf-editor-image",
@@ -328,6 +350,21 @@ function selectUnit(
       pageIndex,
     ),
   );
+}
+
+/** Every shape of the figure shape `shapeId` is part of, which the review selects as one item. */
+function figureShapes(
+  store: EditorStore,
+  pageIndex: number,
+  shapeId: string,
+): string[] {
+  const doc = store.document;
+  const page = store.getState().pages[pageIndex];
+  const figure =
+    doc && page
+      ? graphicFigures(doc, page).find((f) => f.shapeIds.includes(shapeId))
+      : undefined;
+  return figure?.shapeIds ?? [shapeId];
 }
 
 /** The page index the viewer shows. */

@@ -176,6 +176,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       // The old document goes first: if the new file fails to open, a save
       // must not write the old one over it.
       store.clearDocument();
+      // The reading order belongs to the old document. Left showing, it would
+      // hide the report from a file that fails to open or cannot be ordered.
+      reviewMode.set({ editingReadingOrder: false });
       setOpenedFileName(name);
       setSourceFile(fileId ?? null);
       pinWorkbench();

@@ -20,8 +20,8 @@ export interface UnitOrder {
   pageIndex: number;
   /**
    * Content each unit owns on the page, in the order to read the units.
-   * Content of a unit already named, or of one that cannot move, is passed
-   * over: that unit keeps its place.
+   * Content of a unit already named is passed over. A unit that cannot move
+   * keeps its place, and no other is moved past it.
    */
   mcids: readonly number[];
 }
@@ -42,26 +42,42 @@ export function orderElements(
   const failed = new Map<number, string>();
   const tree = new TreeEditor(pdf, treeRoot, nodes, bodies);
   for (const [index, order] of orders.entries()) {
-    const units = orderedUnits(nodes, parentTree, order);
-    const reason = typeof units === "string" ? units : tree.order(units);
+    const runs = orderedRuns(nodes, parentTree, order);
+    const reason =
+      typeof runs === "string"
+        ? runs
+        : runs.reduce<string | null>(
+            (failure, units) => failure ?? tree.order(units),
+            null,
+          );
     if (reason) failed.set(index, reason);
   }
   return failed;
 }
 
-function orderedUnits(
+/**
+ * The units `order` names, in runs parted by content of units that cannot
+ * move. Each run is ordered on its own: ordered together, a unit could be
+ * moved past one that keeps its place.
+ */
+function orderedRuns(
   nodes: StructureNodes,
   parentTree: ParentTreeWriter,
   { pageIndex, mcids }: UnitOrder,
-): number[] | string {
-  const units: number[] = [];
+): number[][] | string {
+  const runs: number[][] = [[]];
+  const named = new Set<number>();
   for (const mcid of mcids) {
     const owner = parentTree.owner(pageIndex, mcid);
     if (owner === null) return "no structure element owns a unit's content";
     const unit = nodes.readingUnit(owner);
-    if (unit !== null && !units.includes(unit)) units.push(unit);
+    if (unit === null) runs.push([]);
+    else if (!named.has(unit)) {
+      named.add(unit);
+      runs.at(-1)!.push(unit);
+    }
   }
-  return units;
+  return runs;
 }
 
 /** Moves elements among their parents' kids, reading each body as the save leaves it. */

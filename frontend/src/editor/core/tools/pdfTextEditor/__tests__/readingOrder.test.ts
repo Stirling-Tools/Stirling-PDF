@@ -13,6 +13,10 @@ import {
 import { SetReadingOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetReadingOrderCommand";
 import { TagPageContentCommand } from "@editor/tools/pdfTextEditor/commands/TagPageContentCommand";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import {
+  canMoveUnit,
+  type ReadingUnit,
+} from "@editor/tools/pdfTextEditor/model/readingOrder";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
@@ -104,6 +108,68 @@ function layeredPdf(): Uint8Array {
         num: 20,
         body: "<< /Nums [0 [8 0 R 10 0 R 11 0 R 15 0 R 18 0 R 19 0 R]] >>",
       },
+    ],
+    1,
+  );
+}
+
+/**
+ * Document [P (8), Sect (9) holding text itself and P (10), P (11)]: the
+ * section's own text cannot move.
+ */
+function fixedSectionPdf(): Uint8Array {
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          "/P <</MCID 0>> BDC BT /F1 12 Tf 72 700 Td (Alpha) Tj ET EMC\n" +
+            "/Sect <</MCID 1>> BDC BT /F1 12 Tf 72 680 Td (Section) Tj ET EMC\n" +
+            "/P <</MCID 2>> BDC BT /F1 12 Tf 72 660 Td (Child) Tj ET EMC\n" +
+            "/P <</MCID 3>> BDC BT /F1 12 Tf 72 640 Td (Beta) Tj ET EMC\n",
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 6,
+        body: "<< /Type /StructTreeRoot /K 7 0 R /ParentTree 12 0 R /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R 9 0 R 11 0 R] >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /P /P 7 0 R /Pg 3 0 R /K 0 >>",
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /Sect /P 7 0 R /Pg 3 0 R /K [1 10 0 R] >>",
+      },
+      {
+        num: 10,
+        body: "<< /Type /StructElem /S /P /P 9 0 R /Pg 3 0 R /K 2 >>",
+      },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /P /P 7 0 R /Pg 3 0 R /K 3 >>",
+      },
+      { num: 12, body: "<< /Nums [0 [8 0 R 9 0 R 10 0 R 11 0 R]] >>" },
     ],
     1,
   );
@@ -213,6 +279,30 @@ describe("orderElements", () => {
     await expect(
       applyStructureEdits(layeredPdf(), order([0, 9])),
     ).rejects.toThrow(/no structure element owns/);
+  });
+});
+
+describe("canMoveUnit", () => {
+  const unit = (key: string, movable = true): ReadingUnit => ({
+    key,
+    role: "P",
+    type: "P",
+    mcids: [],
+    movable,
+  });
+  const units = [unit("a"), unit("b"), unit("fixed", false), unit("c")];
+
+  test.each([
+    [0, 1, true],
+    [1, 0, true],
+    [1, 2, false],
+    [0, 3, false],
+    [3, 0, false],
+    [2, 3, false],
+    [1, 1, false],
+    [3, 4, false],
+  ])("from %i to %i: %s", (from, to, allowed) => {
+    expect(canMoveUnit(units, from, to)).toBe(allowed);
   });
 });
 
@@ -335,6 +425,28 @@ describe("EditorDocument.readingOrder", () => {
     history.undo(doc);
     expect(reading(doc)[1]).toBe("P: First");
     expect(doc.structureEdits().some((edit) => edit.order)).toBe(false);
+  });
+
+  test("keeps a unit that cannot move in its place, and every other on its side of it", async () => {
+    const doc = await open(fixedSectionPdf());
+    expect(reading(doc)).toEqual([
+      "P: Alpha",
+      "Sect: Section",
+      "P: Child",
+      "P: Beta",
+    ]);
+    expect(doc.readingOrder(0)!.map((unit) => unit.movable)).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ]);
+    const history = new HistoryStack();
+    const order = ["Sect: Section", "P: Alpha", "P: Beta", "P: Child"];
+    history.execute(new SetReadingOrderCommand(0, keysIn(doc, order)), doc);
+    const kept = ["P: Alpha", "Sect: Section", "P: Beta", "P: Child"];
+    expect(reading(doc)).toEqual(kept);
+    expect(reading(await open(await savedBytes(doc)))).toEqual(kept);
   });
 
   test("orders the elements tagging adds, as the save places them", async () => {

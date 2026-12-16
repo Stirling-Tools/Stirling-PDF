@@ -23,6 +23,7 @@ import type {
   ReadingOrderPage,
   ReadingOrderRow,
 } from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
+import { canMoveUnit } from "@editor/tools/pdfTextEditor/model/readingOrder";
 import "@editor/tools/pdfTextEditor/components/review/ReadingOrderView.css";
 
 /**
@@ -66,7 +67,9 @@ export function ReadingOrderView({
         <h3 className="reading-order__title">
           {t("pdfTextEditor.review.readingOrder.title", "Reading order")}
         </h3>
-        {control && <ViewMenu onOrderAll={control.orderAllByLayout} />}
+        {control && (
+          <ViewMenu busy={control.busy} onOrderAll={control.orderAllByLayout} />
+        )}
       </div>
       {control ? (
         <ul className="reading-order__pages">
@@ -75,6 +78,7 @@ export function ReadingOrderView({
               key={page.pageIndex}
               page={page}
               selectedKey={control.selectedKey}
+              busy={control.busy}
               onToggle={() => control.toggle(page.pageIndex)}
               onOrderByLayout={() => control.orderByLayout(page.pageIndex)}
               onMove={(from, to) => move(page, from, to)}
@@ -90,7 +94,13 @@ export function ReadingOrderView({
   );
 }
 
-function ViewMenu({ onOrderAll }: { onOrderAll: () => void }) {
+function ViewMenu({
+  busy,
+  onOrderAll,
+}: {
+  busy: boolean;
+  onOrderAll: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <Dropdown.Root>
@@ -110,6 +120,7 @@ function ViewMenu({ onOrderAll }: { onOrderAll: () => void }) {
       <Dropdown.Menu>
         <Dropdown.Item
           leading={<Icon name="columns-2" size={16} />}
+          disabled={busy}
           onSelect={onOrderAll}
         >
           {t(
@@ -125,6 +136,7 @@ function ViewMenu({ onOrderAll }: { onOrderAll: () => void }) {
 interface PageGroupProps {
   page: ReadingOrderPage;
   selectedKey: string | null;
+  busy: boolean;
   onToggle: () => void;
   onOrderByLayout: () => void;
   onMove: (from: number, to: number) => void;
@@ -134,6 +146,7 @@ interface PageGroupProps {
 function PageGroup({
   page,
   selectedKey,
+  busy,
   onToggle,
   onOrderByLayout,
   onMove,
@@ -180,7 +193,7 @@ function PageGroup({
             className="reading-order__layout"
             variant="quiet"
             size="sm"
-            disabled={!page.canOrderByLayout}
+            disabled={busy || !page.canOrderByLayout}
             onClick={onOrderByLayout}
             aria-label={layoutLabel}
             data-testid="pdf-editor-reading-order-layout"
@@ -194,6 +207,7 @@ function PageGroup({
           <PageRows
             rows={page.rows}
             selectedKey={selectedKey}
+            busy={busy}
             onMove={onMove}
             onSelect={onSelect}
           />
@@ -206,11 +220,13 @@ function PageGroup({
 function PageRows({
   rows,
   selectedKey,
+  busy,
   onMove,
   onSelect,
 }: {
   rows: readonly ReadingOrderRow[] | null;
   selectedKey: string | null;
+  busy: boolean;
   onMove: (from: number, to: number) => void;
   onSelect: (row: ReadingOrderRow) => void;
 }) {
@@ -235,6 +251,8 @@ function PageRows({
       </Text>
     );
   }
+  const canMove = (from: number, to: number) =>
+    !busy && canMoveUnit(rows, from, to);
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragged(null);
     if (over) onMove(Number(active.id), Number(over.id));
@@ -252,7 +270,8 @@ function PageRows({
             key={row.key}
             row={row}
             index={index}
-            count={rows.length}
+            canMove={(to) => canMove(index, to)}
+            canLand={dragged !== null && canMove(dragged, index)}
             selected={row.key === selectedKey}
             dragged={dragged}
             onMove={onMove}
@@ -267,7 +286,8 @@ function PageRows({
 function Row({
   row,
   index,
-  count,
+  canMove,
+  canLand,
   selected,
   dragged,
   onMove,
@@ -275,7 +295,10 @@ function Row({
 }: {
   row: ReadingOrderRow;
   index: number;
-  count: number;
+  /** Whether the row can move to `to` (see canMoveUnit). */
+  canMove: (to: number) => boolean;
+  /** Whether the row being dragged can be dropped on this one. */
+  canLand: boolean;
   selected: boolean;
   dragged: number | null;
   onMove: (from: number, to: number) => void;
@@ -283,11 +306,16 @@ function Row({
 }) {
   const { t } = useTranslation();
   const id = String(index);
-  const { setNodeRef: setDropRef, isOver } = useDroppable({ id });
+  const { setNodeRef: setDropRef, isOver } = useDroppable({
+    id,
+    disabled: !canLand,
+  });
+  // A move to anywhere passes a neighbour.
+  const movable = canMove(index - 1) || canMove(index + 1);
   // Only the pointer listeners: the arrows are the keyboard's way to move a row.
   const { setNodeRef: setHandleRef, listeners } = useDraggable({
     id,
-    disabled: !row.movable,
+    disabled: !movable,
   });
   const lands = isOver ? landing(dragged, index) : undefined;
   const label = unitLabel(t, row);
@@ -303,7 +331,7 @@ function Row({
       <span
         ref={setHandleRef}
         className="reading-order__handle"
-        data-movable={row.movable || undefined}
+        data-movable={movable || undefined}
         aria-hidden
         {...listeners}
       >
@@ -325,7 +353,7 @@ function Row({
         className="reading-order__move"
         variant="quiet"
         size="sm"
-        disabled={!row.movable || index === 0}
+        disabled={!canMove(index - 1)}
         onClick={() => onMove(index, index - 1)}
         aria-label={t("pdfTextEditor.review.readingOrder.earlier", {
           defaultValue: "Read {{label}} earlier",
@@ -339,7 +367,7 @@ function Row({
         className="reading-order__move"
         variant="quiet"
         size="sm"
-        disabled={!row.movable || index === count - 1}
+        disabled={!canMove(index + 1)}
         onClick={() => onMove(index, index + 1)}
         aria-label={t("pdfTextEditor.review.readingOrder.later", {
           defaultValue: "Read {{label}} later",

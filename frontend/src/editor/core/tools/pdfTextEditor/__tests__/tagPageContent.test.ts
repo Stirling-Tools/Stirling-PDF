@@ -131,6 +131,66 @@ function partlyTaggedPdf(): Uint8Array {
   );
 }
 
+/** A tagged two-row table, with untagged text drawn after it between its rows and below it. */
+function tableWithTextAroundPdf(): Uint8Array {
+  const cell = (mcid: number, y: number, text: string) =>
+    `/TD <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${text}) Tj ET EMC\n`;
+  const text = (y: number, text: string) =>
+    `BT /F1 12 Tf 72 ${y} Td (${text}) Tj ET\n`;
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R /MarkInfo << /Marked true >> >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          cell(0, 700, "Row one") +
+            cell(1, 600, "Row two") +
+            text(650, "Between the rows.") +
+            text(550, "Below the table."),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [11 0 R 13 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R] >>",
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [10 0 R 12 0 R] >>",
+      },
+      { num: 10, body: "<< /Type /StructElem /S /TR /P 9 0 R /K [11 0 R] >>" },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /TD /P 10 0 R /Pg 3 0 R /K 0 >>",
+      },
+      { num: 12, body: "<< /Type /StructElem /S /TR /P 9 0 R /K [13 0 R] >>" },
+      {
+        num: 13,
+        body: "<< /Type /StructElem /S /TD /P 12 0 R /Pg 3 0 R /K 1 >>",
+      },
+    ],
+    1,
+  );
+}
+
 const opened: EditorDocument[] = [];
 
 async function open(bytes: Uint8Array): Promise<EditorDocument> {
@@ -235,6 +295,19 @@ describe("TagPageContentCommand", () => {
       "P: Left column opens here. Left column goes on.",
       "P: Right column opens here. Right column goes on.",
       "Figure:",
+    ]);
+  });
+
+  test("keeps new elements in layout order when each reads after a cell of one table", async () => {
+    const doc = await open(tableWithTextAroundPdf());
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    const reading = await savedReading(await savedBytes(doc));
+    expect(reading.slice(-2)).toEqual([
+      "P: Between the rows.",
+      "P: Below the table.",
     ]);
   });
 

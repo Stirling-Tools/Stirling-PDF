@@ -56,6 +56,11 @@ export interface FileBlock extends StructureRole {
    * part of. Null when it cannot move.
    */
   unit: string | null;
+  /**
+   * The key of the element new content read after it is placed beside (see
+   * StructureNodes.placementSibling).
+   */
+  placement: string;
 }
 
 /** An element's /Lang, and its nearest ancestor's. */
@@ -290,6 +295,7 @@ function readBlocks(
             type: parent.type,
           },
           unit: unit === null ? null : String(unit),
+          placement: String(nodes.placementSibling(num)),
         });
       }
       visit(kidBody);

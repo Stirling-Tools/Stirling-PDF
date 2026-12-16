@@ -226,6 +226,8 @@ export class EditorDocument {
   private readonly fileBlockAlts: ReadonlyMap<string, string | null>;
   /** See carried: set only while structureEdits runs, so deletions and undo show on the next call. */
   private carriedCache: Map<number, ReadonlySet<number>> | null = null;
+  /** See FileBlock.placement, by block key. */
+  private readonly fileBlockPlacements: ReadonlyMap<string, string>;
   /** The element each of the file's blocks is a kid of, by block key; null at the top of the tree. */
   private readonly fileBlockParents: ReadonlyMap<
     string,
@@ -310,6 +312,9 @@ export class EditorDocument {
     );
     this.fileBlockParents = new Map(
       fileStructure?.blocks.map(({ key, parent }) => [key, parent]),
+    );
+    this.fileBlockPlacements = new Map(
+      fileStructure?.blocks.map(({ key, placement }) => [key, placement]),
     );
     this.fileReadingOrder =
       fileStructure && new FileReadingOrder(fileStructure);
@@ -1378,7 +1383,8 @@ export class EditorDocument {
   /**
    * The keys of the page's units (readingOrder) in the order their content
    * reads on the page, in the direction most of its text is written in
-   * (layoutOrder). Null as for readingOrder.
+   * (layoutOrder), as far as the save can write it (inSessionOrder). Null
+   * as for readingOrder.
    */
   layoutReadingOrder(pageIndex: number): string[] | null {
     const units = this.readingOrder(pageIndex);
@@ -1388,7 +1394,7 @@ export class EditorDocument {
     for (const { mcid, bounds } of taggedContentInReadingOrder(page)) {
       boxes.set(mcid, [...(boxes.get(mcid) ?? []), displayBox(page, bounds)]);
     }
-    return layoutOrder(
+    const layout = layoutOrder(
       units.map(({ key, mcids }) => ({
         key,
         boxes: mcids.flatMap((mcid) => boxes.get(mcid) ?? []),
@@ -1396,6 +1402,22 @@ export class EditorDocument {
       textDirection(page.runs.map((run) => run.text)),
       pageRules(page),
     );
+    return inSessionOrder(units, layout).map((unit) => unit.key);
+  }
+
+  /**
+   * What the save places new content read after `mcid` beside
+   * (FileBlock.placement): content read after either of two cells of one
+   * table lands after the table. Null for content no element holds.
+   */
+  placementKey(pageIndex: number, mcid: number): string | null {
+    const structure = this.structure(pageIndex);
+    const block = structure.block(mcid);
+    if (!block) return null;
+    if (structure.addedBlockMcid(block.key) !== null) {
+      return this.documentBlockId(pageIndex, block.key);
+    }
+    return this.fileBlockPlacements.get(block.key) ?? block.key;
   }
 
   /** The order the session set for the page, for setReadingOrder to put back; null for none. */

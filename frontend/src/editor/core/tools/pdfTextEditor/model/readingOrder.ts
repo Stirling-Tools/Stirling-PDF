@@ -55,9 +55,11 @@ export class FileReadingOrder {
 }
 
 /**
- * `units` read in the order `keys` gives them. A unit `keys` leaves out,
- * such as one tagged since the order was set, keeps its place after the
- * unit it followed in `units`.
+ * `units` read in the order `keys` gives them, as far as the save can write
+ * it: a unit that cannot move keeps its place, and the others stay on the
+ * side of it they were on, since the save moves them only among themselves.
+ * A unit `keys` leaves out, such as one tagged since the order was set,
+ * keeps its place after the unit it followed in `units`.
  */
 export function inSessionOrder(
   units: readonly ReadingUnit[],
@@ -78,5 +80,35 @@ export function inSessionOrder(
     ordered.splice(at, 0, unit);
     placed.add(unit.key);
   }
-  return ordered;
+  const between = fixedSpans(units);
+  return ordered.sort((a, b) => between.get(a.key)! - between.get(b.key)!);
+}
+
+/**
+ * Whether moving unit `from` of `units` to `to`, as ReadingOrderControl.move
+ * does, keeps it on the same side of every unit that cannot move.
+ */
+export function canMoveUnit(
+  units: readonly ReadingUnit[],
+  from: number,
+  to: number,
+): boolean {
+  if (from === to || !units[from]?.movable || !units[to]) return false;
+  const passed =
+    from < to ? units.slice(from + 1, to + 1) : units.slice(to, from);
+  return passed.every((unit) => unit.movable);
+}
+
+/**
+ * By unit key, where it falls among the units of `units` that cannot move:
+ * 2n after the nth of them, 2n - 1 for the nth itself.
+ */
+function fixedSpans(units: readonly ReadingUnit[]): Map<string, number> {
+  const spans = new Map<string, number>();
+  let fixed = 0;
+  for (const unit of units) {
+    if (!unit.movable) fixed++;
+    spans.set(unit.key, unit.movable ? fixed * 2 : fixed * 2 - 1);
+  }
+  return spans;
 }
