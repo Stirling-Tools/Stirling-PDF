@@ -56,6 +56,33 @@ class BundledFontsExtractorTest {
     }
 
     @Test
+    void secondExtractionSkipsCopyWhenStampMatches(@TempDir Path tempDir) throws IOException {
+        Path jarPath = tempDir.resolve("fonts.jar");
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(jarPath))) {
+            jar.putNextEntry(new JarEntry("static/fonts/NotoSansSC-Regular.ttf"));
+            jar.write("fake-ttf-bytes".getBytes());
+            jar.closeEntry();
+        }
+        Path target = tempDir.resolve("extracted");
+        URLClassLoader loader = new URLClassLoader(new URL[] {jarPath.toUri().toURL()}, null);
+        try (loader) {
+            assertThat(BundledFontsExtractor.extractBundledFonts(target, loader)).isEqualTo(1);
+
+            Path extractedFile = target.resolve("NotoSansSC-Regular.ttf");
+            var past = java.time.Instant.parse("2001-01-01T00:00:00Z");
+            Files.setLastModifiedTime(extractedFile, java.nio.file.attribute.FileTime.from(past));
+
+            assertThat(BundledFontsExtractor.extractBundledFonts(target, loader)).isEqualTo(1);
+            assertThat(Files.getLastModifiedTime(extractedFile).toInstant()).isEqualTo(past);
+
+            // A missing .gz sibling invalidates the stamp fast path.
+            Files.delete(target.resolve("NotoSansSC-Regular.ttf.gz"));
+            assertThat(BundledFontsExtractor.extractBundledFonts(target, loader)).isEqualTo(1);
+            assertThat(target.resolve("NotoSansSC-Regular.ttf.gz")).exists();
+        }
+    }
+
+    @Test
     void extractsNothingWhenFontsRootIsAbsent(@TempDir Path tempDir) {
         Path target = tempDir.resolve("extracted");
         int extracted =

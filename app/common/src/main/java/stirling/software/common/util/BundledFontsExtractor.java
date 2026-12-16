@@ -6,12 +6,16 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.JarURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Enumeration;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -131,6 +135,11 @@ public final class BundledFontsExtractor {
 
     static int extractBundledFonts(Path targetDir, ClassLoader classLoader, Path systemFontDir) {
         List<String> fontNames = fontEntryNames(classLoader);
+        String stamp = bundledFontsStamp(classLoader, fontNames);
+        if (stamp != null && isAlreadyExtracted(targetDir, fontNames, stamp)) {
+            log.info("Bundled fonts already extracted in {}; skipping copy", targetDir);
+            return fontNames.size();
+        }
         int extracted = 0;
         for (String entryName : fontNames) {
             String fileName = Path.of(entryName).getFileName().toString();
@@ -146,6 +155,14 @@ public final class BundledFontsExtractor {
                 extracted++;
             } catch (IOException e) {
                 log.warn("Could not extract bundled font {}: {}", entryName, e.getMessage());
+            }
+        }
+        if (stamp != null && extracted == fontNames.size() && extracted > 0) {
+            try {
+                Files.writeString(
+                        targetDir.resolve(".bundled-fonts-stamp"), stamp, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                log.warn("Could not write bundled fonts stamp: {}", e.getMessage());
             }
         }
         if (extracted == 0 && systemFontDir != null && Files.isDirectory(systemFontDir)) {
@@ -183,6 +200,61 @@ public final class BundledFontsExtractor {
             }
         }
         return extracted;
+    }
+
+    private static boolean isAlreadyExtracted(
+            Path targetDir, List<String> fontNames, String stamp) {
+        try {
+            Path stampFile = targetDir.resolve(".bundled-fonts-stamp");
+            if (!Files.isRegularFile(stampFile)
+                    || !stamp.equals(Files.readString(stampFile).trim())) {
+                return false;
+            }
+            for (String entryName : fontNames) {
+                String fileName = Path.of(entryName).getFileName().toString();
+                Path extracted = targetDir.resolve(fileName);
+                if (!Files.isRegularFile(extracted)
+                        || !Files.isRegularFile(targetDir.resolve(fileName + ".gz"))) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static String bundledFontsStamp(ClassLoader classLoader, List<String> fontNames) {
+        if (fontNames.isEmpty()) {
+            return null;
+        }
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            List<String> sorted = fontNames.stream().sorted().toList();
+            for (String entryName : sorted) {
+                String line = entryName + ":" + entrySize(classLoader, entryName) + "\n";
+                digest.update(line.getBytes(StandardCharsets.UTF_8));
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException e) {
+            return null;
+        }
+    }
+
+    private static long entrySize(ClassLoader classLoader, String entryName) {
+        try {
+            URL url = classLoader.getResource(entryName);
+            if (url == null) {
+                return -1;
+            }
+            if ("jar".equals(url.getProtocol())) {
+                JarEntry entry = ((JarURLConnection) url.openConnection()).getJarEntry();
+                return entry != null ? entry.getSize() : -1;
+            }
+            return Files.size(Path.of(url.toURI()));
+        } catch (IOException | java.net.URISyntaxException e) {
+            return -1;
+        }
     }
 
     // The /fonts/** handler is filesystem-first on this directory when extraction is enabled,
