@@ -134,7 +134,6 @@ export const RULES: LabelRule[] = [
       /scripts\/download-security-jar.sh/,
       /scripts\/init.sh/,
       /scripts\/init-without-ocr.sh/,
-      /scripts\/installFonts.sh/,
       /test.sh/,
       /test2.sh/,
       /^docker\//,

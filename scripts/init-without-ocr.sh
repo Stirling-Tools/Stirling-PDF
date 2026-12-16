@@ -649,16 +649,32 @@ fi
 
 # ---------- UID/GID remap ----------
 # Remap user/group IDs to match container runtime settings.
+# The slim base prunes usermod/groupmod, so fall back to editing passwd/group.
+remap_uid() {
+  if command_exists usermod; then
+    usermod -o -u "$1" stirlingpdfuser || true
+  else
+    sed -i -E "s/^stirlingpdfuser:([^:]*):[0-9]+:/stirlingpdfuser:\1:$1:/" /etc/passwd || true
+  fi
+}
+remap_gid() {
+  if command_exists groupmod; then
+    groupmod -o -g "$1" stirlingpdfgroup || true
+  else
+    sed -i -E "s/^stirlingpdfgroup:([^:]*):[0-9]+:/stirlingpdfgroup:\1:$1:/" /etc/group || true
+    sed -i -E "s/^stirlingpdfuser:([^:]*:[0-9]+):[0-9]+:/stirlingpdfuser:\1:$1:/" /etc/passwd || true
+  fi
+}
 if [ "$(id -u)" -eq 0 ]; then
   if id -u stirlingpdfuser >/dev/null 2>&1; then
     if [ -n "${PUID:-}" ] && [ "$PUID" != "$(id -u stirlingpdfuser)" ]; then
-      usermod -o -u "$PUID" stirlingpdfuser || true
+      remap_uid "$PUID"
       chown stirlingpdfuser:stirlingpdfgroup "${XDG_RUNTIME_DIR}" 2>/dev/null || true
     fi
   fi
   if getent group stirlingpdfgroup >/dev/null 2>&1; then
     if [ -n "${PGID:-}" ] && [ "$PGID" != "$(getent group stirlingpdfgroup | cut -d: -f3)" ]; then
-      groupmod -o -g "$PGID" stirlingpdfgroup || true
+      remap_gid "$PGID"
     fi
   fi
 fi

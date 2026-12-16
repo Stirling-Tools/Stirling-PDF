@@ -132,7 +132,10 @@ COPY --link --from=jar-extract --chown=1000:1000 /layers/application/           
 
 COPY --link --from=app-build --chown=1000:1000 \
      /app/build/libs/restart-helper.jar /restart-helper.jar
-COPY --link --chown=1000:1000 scripts/ /scripts/
+COPY --link --chown=1000:1000 \
+     scripts/init.sh scripts/init-without-ocr.sh scripts/stirling-diagnostics.sh \
+     scripts/aot-diagnostics.sh \
+     /scripts/
 
 # init-without-ocr.sh starts the engine when this directory exists, so other images are unaffected.
 COPY --link --from=engine-build --chown=1000:1000 /opt/stirling-engine/python /opt/stirling-engine/python
