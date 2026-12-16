@@ -243,8 +243,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       rm -rf /tmp/gconv-keep; \
     fi; \
     \
-    # Misc caches
-    rm -rf /var/cache/fontconfig/* /tmp/*
+    # Misc caches, logs, temp files and root shell dotfiles left by apt/build steps.
+    rm -rf /var/cache/fontconfig/* /var/cache/apt/* /tmp/* /var/tmp/* /var/log/* \
+           /root/.[!.]* /root/..?*
 
 # External tool layers, all use --link for independent layer caching and parallel pulls.
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf

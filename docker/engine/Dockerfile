@@ -17,7 +17,8 @@ FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de
 RUN set -eux; \
     apt-get update; \
     apt-get upgrade -y --no-install-recommends; \
-    rm -rf /var/lib/apt/lists/*; \
+    rm -rf /var/lib/apt/lists/* /var/lib/apt/extended_states /var/log/* /var/tmp/* /tmp/* /var/cache/apt/* \
+           /root/.[!.]* /root/..?*; \
     groupadd --system --gid 1000 stirling; \
     useradd --system --uid 1000 --gid 1000 --home /app/engine stirling; \
     mkdir -p /app/engine/data; \

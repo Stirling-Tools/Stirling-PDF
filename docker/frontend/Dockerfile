@@ -37,6 +37,8 @@ COPY docker/frontend/nginx.conf /etc/nginx/nginx.conf
 COPY docker/frontend/entrypoint.sh /entrypoint.sh
 
 RUN chmod +x /entrypoint.sh
+RUN rm -rf /var/log/apk.log /var/log/apk.log.* /var/cache/apk/* \
+           /tmp/* /var/tmp/* /root/.[!.]* /root/..?* 2>/dev/null || true
 
 EXPOSE 80
 
