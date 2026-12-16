@@ -1,0 +1,71 @@
+# Stirling-PDF engine - distroless variant (experimental)
+#
+# Final stage is gcr.io/distroless/python3-debian13 (Python 3.13 + stdlib,
+# glibc 2.41). The staging stage assembles the runtime filesystem from a slim
+# engine image: the uv-built venv (interpreter symlinks repointed to the
+# distroless /usr/bin/python3.13, pyvenv.cfg home rewritten), src/, .env,
+# CA bundle, and the ldd closure of the venv's native extensions (excluding
+# libc/libm/libdl/libpthread, which debian13 provides, and libs already inside
+# the venv such as psycopg_binary.libs, which ship with the .venv copy).
+#
+# Trade-offs vs docker/engine/Dockerfile: no shell (STIRLING_ENGINE_PORT /
+# STIRLING_ENGINE_WORKERS env customization does not apply - uvicorn runs
+# with fixed --port 5001 --workers 4), no healthcheck binary, no apt.
+# Sqlite-only variant: the psycopg/pgvector stack and the PostHog/OTEL-SDK
+# packages are pruned in staging (the lazy seams fail fast with a clear error
+# if STIRLING_DOCUMENTS_BACKEND=pgvector or PostHog tracking is enabled).
+# Baseline engine image measures 76.7 MB compressed; this variant targets
+# ~55 MB. Pin the distroless digest before adopting for releases.
+#
+# Build (needs a slim engine image first):
+#   docker build -f docker/engine/Dockerfile.distroless \
+#     --build-arg ENGINE_IMAGE=stirling-slim/engine:baseline .
+# syntax=docker/dockerfile:1
+
+ARG ENGINE_IMAGE=stirling-slim/engine:baseline
+
+FROM ${ENGINE_IMAGE} AS staging
+USER root
+RUN set -eu; \
+    MULTIARCH=$(dpkg --print-architecture | sed 's/amd64/x86_64/')-linux-gnu; \
+    mkdir -p /staging/app/engine/data "/staging/usr/lib/$MULTIARCH" /staging/etc/ssl/certs; \
+    cp -a /app/engine/.venv /app/engine/src /app/engine/.env /staging/app/engine/; \
+    SP=/staging/app/engine/.venv/lib/python3.13/site-packages; \
+    rm -rf "$SP/psycopg" "$SP/psycopg_binary" "$SP/psycopg_binary.libs" "$SP/psycopg_pool" "$SP/pgvector" \
+           "$SP"/psycopg-*.dist-info "$SP"/psycopg_binary-*.dist-info "$SP"/psycopg_pool-*.dist-info "$SP"/pgvector-*.dist-info \
+           "$SP/posthog" "$SP"/posthog-*.dist-info \
+           "$SP/opentelemetry/sdk" "$SP"/opentelemetry_sdk-*.dist-info; \
+    cp -a /etc/ssl/certs/ca-certificates.crt /staging/etc/ssl/certs/ 2>/dev/null || true; \
+    ln -sf /usr/bin/python3.13 /staging/app/engine/.venv/bin/python; \
+    sed -i 's|^home = .*|home = /usr/bin|' /staging/app/engine/.venv/pyvenv.cfg; \
+    find /staging/app/engine/.venv -name '*.so' -type f -exec ldd {} + 2>/dev/null \
+      | grep '=> /' | awk '{print $3}' | sort -u \
+      | while read lib; do \
+          case "$lib" in \
+            */libc.so.*|*/libm.so.*|*/libdl*|*/libpthread*) ;; \
+            *) real=$(readlink -f "$lib"); \
+               case "$real" in \
+                 /app/engine/.venv/*) ;; \
+                 *) bn=$(basename "$real"); \
+                    cp -a "$real" "/staging/usr/lib/$MULTIARCH/" 2>/dev/null || true; \
+                    [ "$(basename "$lib")" != "$bn" ] && ln -sf "$bn" "/staging/usr/lib/$MULTIARCH/$(basename "$lib")" || true;; \
+               esac;; \
+          esac; \
+        done || true; \
+    chown -R 65532:65532 /staging/app; \
+    du -sh /staging
+
+FROM gcr.io/distroless/python3-debian13:latest@sha256:d8a7b1a5a8bacc87574b8e37fafaa834f87acfca20ee2cbeddda6f4c8fa4764d
+
+COPY --from=staging /staging/ /
+
+WORKDIR /app/engine/src
+USER nonroot
+
+ENV PATH="/app/engine/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    STIRLING_ENGINE_REQUIRE_AUTH=true
+
+EXPOSE 5001
+
+ENTRYPOINT ["/app/engine/.venv/bin/uvicorn", "stirling.api.app:app", "--host", "0.0.0.0", "--port", "5001", "--workers", "4"]
