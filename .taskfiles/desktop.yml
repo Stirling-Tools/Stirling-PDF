@@ -266,6 +266,9 @@ tasks:
       # `ForEach-Object { .IsReadOnly = }`, which fails on every file.
       - cmd: powershell -NoProfile -Command 'Get-ChildItem -Recurse -File runtime/jre | ForEach-Object { $_.IsReadOnly = $false }'
         platforms: [windows]
+      # jlink copies Windows import libraries that only a C/C++ linker consumes; the app launches java.exe directly.
+      - cmd: powershell -NoProfile -Command 'Remove-Item -Force runtime/jre/lib/*.lib -ErrorAction SilentlyContinue'
+        platforms: [windows]
     status:
       - test -f runtime/jre/release
 
