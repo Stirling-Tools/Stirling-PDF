@@ -1,4 +1,4 @@
-import { BASE_PATH } from "@editor/constants/app";
+import { getFontBaseUrl } from "@editor/services/fontBaseUrl";
 import {
   loadServerFontBytes,
   serverFaceFor,
@@ -94,7 +94,6 @@ const SCRIPT_FACES: readonly ScriptFace[] = [
 ];
 
 const BASE_FAMILY = "Noto Sans";
-const BUNDLED_REGULAR = `${BASE_PATH}/fonts/NotoSans-Regular.ttf`;
 
 // Marks and joiners belong to the letter before them, whatever face covers them alone.
 const STAYS_WITH_LETTER = /\p{M}|\u200C|\u200D|[\uFE00-\uFE0F]/u;
@@ -424,7 +423,9 @@ export function scriptFacesFor(language: string, text: string): ScriptFace[] {
 
 async function fetchBundledRegular(): Promise<Uint8Array | null> {
   try {
-    const response = await fetch(BUNDLED_REGULAR);
+    // Resolve per call: on desktop the backend port is discovered after
+    // startup and the bundle ships no copy of this face.
+    const response = await fetch(`${getFontBaseUrl()}/NotoSans-Regular.ttf`);
     return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
   } catch {
     return null;

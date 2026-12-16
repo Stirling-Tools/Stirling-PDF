@@ -443,25 +443,30 @@ function prerenderOgPlugin(options: {
 }
 
 /**
- * OG preview cards are ~14 MB of PNGs used only for social metadata on the
- * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
- * them. Vite copies `public/` before the bundle closes; remove the directory
- * afterwards so every desktop output (including `--outDir dist-desktop`)
- * stays clean.
+ * Tauri embeds `dist/` verbatim. Drop the ~14 MB of OG preview PNGs (social
+ * metadata for the hosted site) and the fallback TTFs: the bundled backend JAR
+ * serves the full `/fonts/**` set from its classpath, so shipping any of them
+ * in the app bundle duplicates the same bytes. Vite copies `public/` before the
+ * bundle closes; remove both directories afterwards so every desktop output
+ * (including `--outDir dist-desktop`) stays clean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+function desktopBundleTrimPlugin(): PluginOption {
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "desktop-bundle-trim",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
     },
     async closeBundle() {
-      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
-        recursive: true,
-        force: true,
-      });
+      await Promise.all(
+        ["og_images", "fonts"].map((dir) =>
+          fs.rm(path.resolve(__dirname, outDir, dir), {
+            recursive: true,
+            force: true,
+          }),
+        ),
+      );
     },
   };
 }
@@ -684,19 +689,21 @@ export default defineConfig(async ({ mode, command }) => {
             src: "src/editor/core/assets/brand/modern-logo/*",
             dest: "modern-logo",
           },
-          // The web compression pass writes the .br/.gz siblings the backend
-          // JAR serves from classpath:/static/fonts/. Desktop keeps the whole
-          // set in its bundle: PDFium loads these with a blocking request from
-          // every new viewer worker, and fetching them from the bundled
-          // backend held text back for seconds on each opened file.
-          {
-            src: "../app/core/src/main/resources/static/fonts/*.ttf",
-            dest: "fonts",
-          },
+          // Web builds copy the app fonts into dist so static hosts have them;
+          // desktop serves the full classpath set from its backend and ships
+          // none in the app bundle (trimmed in desktopBundleTrimPlugin).
+          ...(effectiveMode === "desktop"
+            ? []
+            : [
+                {
+                  src: "../app/core/src/main/resources/static/fonts/*.ttf",
+                  dest: "fonts",
+                },
+              ]),
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [desktopBundleTrimPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",

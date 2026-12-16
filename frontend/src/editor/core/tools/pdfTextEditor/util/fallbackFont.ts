@@ -8,12 +8,9 @@ import {
   visibleCodePoints,
 } from "@editor/tools/pdfTextEditor/util/deviceFontEmbed";
 import { writeUtf16 } from "@editor/services/pdfiumService";
-import { BASE_PATH } from "@editor/constants/app";
+import { getFontBaseUrl } from "@editor/services/fontBaseUrl";
 
 /** Client-side Unicode fallback font. */
-// BASE_PATH-prefixed: a bare "/fonts/..." 404s on subpath deployments
-// (context-path / RUN_SUBPATH installs), permanently disabling the fallback.
-const FALLBACK_FONT_URL = `${BASE_PATH}/fonts/NotoSans-Regular.ttf`;
 const FALLBACK_FONT_ID = "__unicode_fallback";
 // FPDF_FONT_TRUETYPE; the trailing `true` makes it a composite (CID) font so
 // FPDFText_SetText can address Unicode code points beyond 255.
@@ -48,7 +45,9 @@ export function preloadFallbackFontBytes(): Promise<Uint8Array | null> {
   if (bytesPromise) return bytesPromise;
   bytesPromise = (async () => {
     try {
-      const res = await fetch(FALLBACK_FONT_URL);
+      // Resolve per call: on desktop the backend port is discovered after
+      // startup and the bundle ships no copy of this face.
+      const res = await fetch(`${getFontBaseUrl()}/NotoSans-Regular.ttf`);
       if (!res.ok) {
         // Don't cache the failure: a transient 404/503 would otherwise
         // disable the Unicode fallback for the whole session.
