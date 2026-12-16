@@ -61,7 +61,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     python3 -m venv /opt/venv --system-site-packages && \
     /opt/venv/bin/pip install --no-cache-dir --prefer-binary --only-binary=:all: \
-      pdf2image ocrmypdf \
+      ocrmypdf \
       cryptography "pillow>=13.0.0" "Brotli>=1.2.1"
 
 # Use distribution XML libraries so their package updates also cover lxml.
@@ -99,14 +99,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       ca-certificates tzdata tini bash fontconfig curl \
       # ffmpeg disabled due to raised CVEs
       # ffmpeg \
-      poppler-utils \
       unpaper pngquant \
       # Fonts: full coverage for standard + fat variants
       fonts-dejavu \
       fonts-liberation2 \
       fonts-crosextra-caladea fonts-crosextra-carlito \
       fonts-noto-core fonts-noto-mono fonts-noto-extra \
-      fonts-noto-cjk poppler-data \
+      fonts-noto-cjk \
       fonts-freefont-ttf fonts-terminus \
       # Python runtime
       python3 python3-packaging \
@@ -256,7 +255,7 @@ COPY --link --from=python-venv-build /opt/venv /opt/venv
 # Removing a package can silently drop a shared library another tool links; fail the build instead.
 RUN ldconfig /usr/local/lib && \
     for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/bin/tesseract /usr/bin/unpaper \
-               /usr/bin/pngquant /usr/bin/pdftoppm; do \
+               /usr/bin/pngquant; do \
       if ldd "$bin" | grep 'not found'; then echo "missing library for $bin" >&2; exit 1; fi; \
     done && \
     PYTHONDONTWRITEBYTECODE=1 \

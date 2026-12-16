@@ -716,7 +716,13 @@ done
 # ---------- Java ----------
 # Start Stirling PDF Java application.
 log "Starting Stirling PDF"
+# Run Java without LD_LIBRARY_PATH: the export above puts the distro lib dir
+# ahead of DT_RUNPATH, so distro libraries shadow newer ones bundled with the
+# app's natives (libvips' bundled libtiff needs LIBTIFF_4.6.1 symbols the
+# distro libtiff lacks, which silently breaks WebP encoding). System tools
+# keep the export; the JVM's own libs are found via the default search path.
 JAVA_CMD=(
+  env -u LD_LIBRARY_PATH
   java
   -Dfile.encoding=UTF-8
   -Djava.io.tmpdir=/tmp/stirling-pdf

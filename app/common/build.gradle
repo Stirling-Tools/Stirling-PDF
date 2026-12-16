@@ -70,11 +70,19 @@ dependencies {
     runtimeOnly 'org.eclipse.angus:angus-mail:2.0.5'
 
     api "com.stirling:jpdfium:${jpdfiumVersion}"
+    // libvips-backed ImageCodec for JPDFium: WebP write (and HEIC/AVIF/JXL/JP2
+    // read/write) via ServiceLoader. Natives are glibc Linux only (glibc >= 2.39);
+    // other platforms fall back to ImageIO formats, so WebP conversion reports
+    // canWrite=false there instead of failing to resolve.
+    api "com.stirling:jpdfium-vips:${jpdfiumVersion}"
 
     def jpdfiumPlatforms = resolveJpdfiumPlatforms('jpdfiumPlatforms')
     logger.lifecycle("JPDFium native platforms: ${jpdfiumPlatforms ? jpdfiumPlatforms.join(', ') : 'none'}")
     jpdfiumPlatforms.each { platform ->
         runtimeOnly "com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"
+        if (platform == 'linux-x64' || platform == 'linux-arm64') {
+            runtimeOnly "com.stirling:jpdfium-natives-vips-${platform}:${jpdfiumVersion}"
+        }
     }
     def jpdfiumLicenseOnlyPlatforms = project.hasProperty('jpdfiumNativePlatforms')
             ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms') - jpdfiumPlatforms

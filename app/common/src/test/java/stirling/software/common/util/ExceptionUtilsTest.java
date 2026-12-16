@@ -160,13 +160,6 @@ class ExceptionUtilsTest {
             IOException ex = ExceptionUtils.createOcrToolsUnavailableException();
             assertTrue(ex.getMessage().contains("OCR tools"));
         }
-
-        @Test
-        void testCreatePythonRequiredForWebpException() {
-            IOException ex = ExceptionUtils.createPythonRequiredForWebpException();
-            assertTrue(ex.getMessage().contains("Python"));
-            assertTrue(ex.getMessage().contains("WebP conversion"));
-        }
     }
 
     @Nested
