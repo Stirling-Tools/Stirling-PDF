@@ -242,6 +242,9 @@ subprojects {
 
     configurations.configureEach {
         exclude group: 'org.springframework.boot', module: 'spring-boot-starter-tomcat'
+        // Actuator pulls Jakarta JMS/Mail observation instrumentations; nothing in the
+        // app or Boot's autoconfigure references io.micrometer.jakarta9.
+        exclude group: 'io.micrometer', module: 'micrometer-jakarta9'
         // Exclude vulnerable BouncyCastle version used in tableau
         exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15on'
         exclude group: 'org.bouncycastle', module: 'bcutil-jdk15on'

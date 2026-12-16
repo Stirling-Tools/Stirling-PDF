@@ -1,5 +1,10 @@
 apply plugin: 'org.springframework.boot'
 
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import org.apache.tools.ant.taskdefs.condition.Os
 
 configurations {
@@ -158,6 +163,146 @@ bootJar {
 // Configure main class for Spring Boot
 springBoot {
     mainClass = 'stirling.software.SPDF.SPDFApplication'
+}
+
+// Desktop/core ships SimpleMeterRegistry (no Prometheus registry jar) and MetricsConfig denies
+// every meter except http.requests and stirling.mcp.*, so Boot's JVM/system/logback/ssl/startup/
+// task binders and every other exporter auto-configuration cannot publish anything. Strip their
+// classes and auto-configuration entries from the nested jars; SimpleMeterRegistry,
+// CompositeMeterRegistry, MeterBinder (Boot wires it directly) and Prometheus stay. Core-only:
+// proprietary's spring-boot-cache/jdbc and Reactor reference the binder classes directly.
+if (gradle.ext.disableAdditional) {
+    bootJar {
+        doLast {
+            def jarFile = archiveFile.get().asFile
+            def exportRegistries = [
+                'appoptics', 'atlas', 'datadog', 'dynatrace', 'elastic', 'ganglia', 'graphite',
+                'humio', 'influx', 'jmx', 'kairos', 'newrelic', 'otlp', 'stackdriver', 'statsd'
+            ]
+            def autoconfigurePath = 'org/springframework/boot/micrometer/metrics/autoconfigure/'
+            def metricsPath = 'org/springframework/boot/micrometer/metrics/'
+            def droppedSbmmClassPrefixes = exportRegistries.collect { autoconfigurePath + 'export/' + it + '/' } + [
+                autoconfigurePath + 'jvm/',
+                autoconfigurePath + 'system/',
+                autoconfigurePath + 'logging/',
+                autoconfigurePath + 'ssl/',
+                autoconfigurePath + 'startup/',
+                autoconfigurePath + 'task/',
+                metricsPath + 'startup/',
+                metricsPath + 'system/'
+            ]
+            def droppedSbmmNamePrefixes = exportRegistries.collect {
+                'org.springframework.boot.micrometer.metrics.autoconfigure.export.' + it + '.'
+            } + [
+                'org.springframework.boot.micrometer.metrics.autoconfigure.jvm.',
+                'org.springframework.boot.micrometer.metrics.autoconfigure.system.',
+                'org.springframework.boot.micrometer.metrics.autoconfigure.logging.',
+                'org.springframework.boot.micrometer.metrics.autoconfigure.ssl.',
+                'org.springframework.boot.micrometer.metrics.autoconfigure.startup.',
+                'org.springframework.boot.micrometer.metrics.autoconfigure.task.',
+                'org.springframework.boot.micrometer.metrics.startup.',
+                'org.springframework.boot.micrometer.metrics.system.'
+            ]
+            def dropCoreClass = { String name ->
+                if (!name.endsWith('.class')) {
+                    return false
+                }
+                def binderPath = 'io/micrometer/core/instrument/binder/'
+                // Keep direct children (MeterBinder, BaseUnits); binders live in subpackages.
+                (name.startsWith(binderPath) && name.indexOf('/', binderPath.length()) >= 0) ||
+                    name.startsWith('io/micrometer/core/instrument/logging/') ||
+                    name.startsWith('io/micrometer/core/instrument/dropwizard/')
+            }
+            def dropSbmmClass = { String name ->
+                name.endsWith('.class') && droppedSbmmClassPrefixes.any { name.startsWith(it) }
+            }
+            def readAll = { InputStream input ->
+                def out = new ByteArrayOutputStream()
+                byte[] buffer = new byte[8192]
+                int read
+                while ((read = input.read(buffer)) != -1) {
+                    out.write(buffer, 0, read)
+                }
+                out.toByteArray()
+            }
+            def filterLines = { byte[] bytes, Closure<Boolean> shouldDrop ->
+                String filtered = new String(bytes, 'UTF-8').readLines().findAll { !shouldDrop(it) }.join('\n')
+                (filtered ? filtered + '\n' : '').getBytes('UTF-8')
+            }
+            def rewriteNestedJar = { byte[] jarBytes, Closure<Boolean> shouldDrop, List<String> droppedNames ->
+                def out = new ByteArrayOutputStream()
+                def zis = new ZipInputStream(new ByteArrayInputStream(jarBytes))
+                def zos = new ZipOutputStream(out)
+                ZipEntry entry
+                while ((entry = zis.nextEntry) != null) {
+                    if (!entry.isDirectory()) {
+                        String name = entry.name
+                        if (!shouldDrop(name)) {
+                            byte[] bytes = readAll(zis)
+                            if (droppedNames != null) {
+                                if (name == 'META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports') {
+                                    bytes = filterLines(bytes, { String line ->
+                                        String cls = line.trim()
+                                        droppedNames.any { cls.startsWith(it) }
+                                    })
+                                } else if (name == 'META-INF/spring-autoconfigure-metadata.properties') {
+                                    bytes = filterLines(bytes, { String line ->
+                                        String key = line.split('=', 2)[0]
+                                        int dollar = key.indexOf('$')
+                                        String top = dollar >= 0 ? key.substring(0, dollar) : key
+                                        droppedNames.any { top.startsWith(it) || key.startsWith(it) }
+                                    })
+                                }
+                            }
+                            def copy = new ZipEntry(name)
+                            copy.time = entry.time
+                            zos.putNextEntry(copy)
+                            zos.write(bytes)
+                            zos.closeEntry()
+                        }
+                    }
+                }
+                zos.close()
+                zis.close()
+                out.toByteArray()
+            }
+            def tmpFile = new File(jarFile.parentFile, jarFile.name + '.trim.tmp')
+            def zin = new ZipFile(jarFile)
+            def zos = new ZipOutputStream(new FileOutputStream(tmpFile))
+            try {
+                def entries = zin.entries()
+                while (entries.hasMoreElements()) {
+                    def entry = entries.nextElement()
+                    byte[] bytes = entry.isDirectory() ? new byte[0] : readAll(zin.getInputStream(entry))
+                    if (entry.name.startsWith('BOOT-INF/lib/micrometer-core-') && entry.name.endsWith('.jar')) {
+                        bytes = rewriteNestedJar(bytes, dropCoreClass, null)
+                    } else if (entry.name.startsWith('BOOT-INF/lib/spring-boot-micrometer-metrics-') && entry.name.endsWith('.jar')) {
+                        bytes = rewriteNestedJar(bytes, dropSbmmClass, droppedSbmmNamePrefixes)
+                    }
+                    def copy = new ZipEntry(entry.name)
+                    copy.time = entry.time
+                    if (entry.method == ZipEntry.STORED) {
+                        copy.method = ZipEntry.STORED
+                        copy.size = bytes.length
+                        copy.compressedSize = bytes.length
+                        def crc = new CRC32()
+                        crc.update(bytes)
+                        copy.crc = crc.value
+                    }
+                    zos.putNextEntry(copy)
+                    if (!entry.isDirectory()) {
+                        zos.write(bytes)
+                    }
+                    zos.closeEntry()
+                }
+            } finally {
+                zos.close()
+                zin.close()
+            }
+            java.nio.file.Files.move(
+                tmpFile.toPath(), jarFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
 }
 
 // Frontend build tasks - only enabled with -PbuildWithFrontend=true
