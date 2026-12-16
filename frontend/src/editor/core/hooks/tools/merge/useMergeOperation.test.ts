@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useMergeOperation } from "@editor/hooks/tools/merge/useMergeOperation";

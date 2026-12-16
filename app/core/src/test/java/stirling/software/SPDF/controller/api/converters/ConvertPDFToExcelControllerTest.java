@@ -26,7 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
-import stirling.software.SPDF.model.api.PDFWithPageNums;
+import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -69,7 +69,7 @@ class ConvertPDFToExcelControllerTest {
                 new MockMultipartFile(
                         "fileInput", "data.pdf", "application/pdf", "pdf-content".getBytes());
 
-        PDFWithPageNums request = new PDFWithPageNums();
+        TableExtractionRequest request = new TableExtractionRequest();
         request.setFileInput(pdfFile);
         request.setPageNumbers("all");
 
@@ -111,14 +111,14 @@ class ConvertPDFToExcelControllerTest {
 
     @Test
     void requestModelSetsPageNumbers() {
-        PDFWithPageNums request = new PDFWithPageNums();
+        TableExtractionRequest request = new TableExtractionRequest();
         request.setPageNumbers("1,2,3");
         assertEquals("1,2,3", request.getPageNumbers());
     }
 
     @Test
     void requestModelDefaultPageNumbers() {
-        PDFWithPageNums request = new PDFWithPageNums();
+        TableExtractionRequest request = new TableExtractionRequest();
         request.setPageNumbers("all");
         assertEquals("all", request.getPageNumbers());
     }
