@@ -66,7 +66,7 @@ RUN apt-get update \
     && sh /tmp/slim-onnxruntime.sh /layers/dependencies
 
 
-FROM ubuntu:noble@sha256:008173c23f95b170204355c12626cb5a965d779a7e1283b09e9cffbb1bf33ca3 AS mip-build
+FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS mip-build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl g++ \
        libcurl4t64 libglib2.0-0t64 libgmime-3.0-0t64 libgsf-1-114 libsecret-1-0 libxml2 \
