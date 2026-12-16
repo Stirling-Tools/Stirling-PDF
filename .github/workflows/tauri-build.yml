@@ -534,6 +534,22 @@ jobs:
             gpg --batch --yes --delete-keys "$RELEASE_GPG_FINGERPRINT" || true
           fi
 
+      - name: Convert DMG to ULMO (macOS only)
+        if: matrix.platform == 'macos-15'
+        run: |
+          set -euo pipefail
+          DMG_FILE=$(find ./frontend/src-tauri/target -name "*.dmg" | head -1)
+          if [ -z "$DMG_FILE" ]; then echo "No DMG found to convert"; exit 1; fi
+          # UDZO (zlib) leaves ~6% on the table vs ULMO (LZMA) measured on the
+          # shipped DMG; convert strips signatures, so re-sign afterwards.
+          # Runs before any notarization so a later notarize/staple sees the
+          # final bytes.
+          hdiutil convert "$DMG_FILE" -format ULMO -o "${DMG_FILE}.ulmo" -ov
+          mv "${DMG_FILE}.ulmo" "$DMG_FILE"
+          if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+            codesign --force --sign "$APPLE_SIGNING_IDENTITY" "$DMG_FILE"
+          fi
+
       - name: Verify notarization (macOS only)
         if: env.SIGN_BUNDLE == 'true' && matrix.platform == 'macos-15'
         run: |

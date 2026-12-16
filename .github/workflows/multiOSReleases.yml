@@ -676,6 +676,20 @@ jobs:
             Write-Host "smctl log directory not found at $logDir"
           }
 
+      - name: Convert DMG to ULMO (macOS only)
+        if: matrix.platform == 'macos-15'
+        run: |
+          set -euo pipefail
+          DMG_FILE=$(find ./frontend/src-tauri/target -name "*.dmg" | head -1)
+          if [ -z "$DMG_FILE" ]; then echo "No DMG found to convert"; exit 1; fi
+          # UDZO (zlib) leaves ~6% on the table vs ULMO (LZMA) measured on the
+          # shipped DMG; convert strips signatures, so re-sign afterwards.
+          hdiutil convert "$DMG_FILE" -format ULMO -o "${DMG_FILE}.ulmo" -ov
+          mv "${DMG_FILE}.ulmo" "$DMG_FILE"
+          if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+            codesign --force --sign "$APPLE_SIGNING_IDENTITY" "$DMG_FILE"
+          fi
+
       # Rename + Upload: use always() so artifacts are still collected when verify
       # fails - we need them to manually inspect what actually came out of the build.
       - name: Rename artifacts
