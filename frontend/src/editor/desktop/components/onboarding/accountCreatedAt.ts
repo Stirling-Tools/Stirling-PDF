@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@editor/auth/UseSession";
 import { getAccessToken } from "@editor/auth/session";
-import { supabase } from "@editor/auth/supabase";
 import { useSaaSMode } from "@editor/hooks/useSaaSMode";
 import type { AccountCreatedAt } from "@editor-cloud/components/onboarding/accountCreatedAt";
 
@@ -28,9 +27,16 @@ export function useAccountCreatedAt(): AccountCreatedAt {
     setState({ loading: true, createdAt: null });
     void (async () => {
       const token = await getAccessToken();
-      const { data } = token
-        ? await supabase.auth.getUser(token)
-        : { data: { user: null } };
+      if (cancelled) return;
+      if (!token) {
+        setState({ loading: false, createdAt: null });
+        return;
+      }
+      // Only cloud-linked accounts need the Supabase SDK; keep it off the
+      // editor startup path for self-hosted and local sessions.
+      const { supabase } = await import("@editor/auth/supabase");
+      if (cancelled) return;
+      const { data } = await supabase.auth.getUser(token);
       if (cancelled) return;
       const createdAt = data.user?.created_at
         ? new Date(data.user.created_at)
