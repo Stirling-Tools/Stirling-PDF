@@ -1,6 +1,6 @@
 name: Build Tauri Applications
 
-# Multi-OS Tauri desktop bundle build matrix (Windows / macOS universal /
+# Multi-OS Tauri desktop bundle build matrix (Windows / macOS per-arch /
 # Linux). Called from build.yml on PRs that touch desktop sources (gated
 # via the `tauri` filter in .github/config/.files.yaml). Also runnable
 # on demand via workflow_dispatch with a per-platform selector.
@@ -86,16 +86,17 @@ jobs:
           WINDOWS='{"platform":"windows-latest","args":"--target x86_64-pc-windows-msvc","name":"windows-x86_64","jpdfium_platforms":"windows-x64"}'
           # ARM64 uses NSIS because Tauri's WiX MSI bundler does not support it.
           WINDOWS_ARM64='{"platform":"windows-11-arm","args":"--target aarch64-pc-windows-msvc --bundles nsis","name":"windows-arm64","jpdfium_platforms":"windows-arm64"}'
-          MACOS='{"platform":"macos-15","args":"--target universal-apple-darwin","name":"macos-universal","jpdfium_platforms":"darwin-arm64,darwin-x64"}'
+          MACOS_ARM64='{"platform":"macos-15","args":"--target aarch64-apple-darwin","name":"macos-arm64","jpdfium_platforms":"darwin-arm64"}'
+          MACOS_X64='{"platform":"macos-15","args":"--target x86_64-apple-darwin","name":"macos-x86_64","jpdfium_platforms":"darwin-x64"}'
           LINUX='{"platform":"ubuntu-22.04","args":"","name":"linux-x86_64","jpdfium_platforms":"linux-x64"}'
 
           case "$PLATFORM" in
             windows)       ENTRIES=("$WINDOWS" "$WINDOWS_ARM64") ;;
             windows-arm64) ENTRIES=("$WINDOWS_ARM64") ;;
-            macos)         ENTRIES=("$MACOS") ;;
+            macos)         ENTRIES=("$MACOS_ARM64" "$MACOS_X64") ;;
             linux)         ENTRIES=("$LINUX") ;;
-            windows-macos) ENTRIES=("$WINDOWS" "$MACOS") ;;
-            *)             ENTRIES=("$WINDOWS" "$WINDOWS_ARM64" "$MACOS" "$LINUX") ;;
+            windows-macos) ENTRIES=("$WINDOWS" "$MACOS_ARM64" "$MACOS_X64") ;;
+            *)             ENTRIES=("$WINDOWS" "$WINDOWS_ARM64" "$MACOS_ARM64" "$MACOS_X64" "$LINUX") ;;
           esac
 
           # Drop macOS entries when Apple certificate secret is unavailable
@@ -202,15 +203,15 @@ jobs:
           restore-keys: |
             gradle-tauri-build-v1-${{ runner.os }}-${{ runner.arch }}-jdk-25-
 
-      - name: Set up x86_64 JDK 25 (macOS universal JRE)
-        if: matrix.platform == 'macos-15'
+      - name: Set up x86_64 JDK 25 (macOS x86_64 JRE)
+        if: matrix.name == 'macos-x86_64'
         uses: ./.github/actions/java
         with:
           java-version: "25"
           architecture: "x64"
 
       - name: Capture x86_64 JAVA_HOME
-        if: matrix.platform == 'macos-15'
+        if: matrix.name == 'macos-x86_64'
         run: echo "X64_JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
 
       - name: Set up JDK 25
@@ -218,6 +219,13 @@ jobs:
         uses: ./.github/actions/java
         with:
           java-version: "25"
+
+      # The x86_64 job builds its JRE with the x64 JDK (under Rosetta on the
+      # arm64 runner); JAVA_HOME must point at it when desktop:prepare runs
+      # jlink, or the bundle would ship an arm64 JRE in an x86_64 app.
+      - name: Use x86_64 JDK 25 for the macOS x86_64 build
+        if: matrix.name == 'macos-x86_64'
+        run: echo "JAVA_HOME=$X64_JAVA_HOME" >> "$GITHUB_ENV"
 
       # Windows ARM64 runners have no preinstalled JDK 25; Microsoft provides an ARM64 build.
       - name: Set up JDK 25 (Windows ARM64)
@@ -232,13 +240,6 @@ jobs:
         uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
           version: 3.54.0
-
-      - name: Build universal macOS JRE
-        if: matrix.platform == 'macos-15'
-        env:
-          AARCH64_JAVA_HOME: ${{ env.JAVA_HOME }}
-          JPDFIUM_PLATFORMS: ${{ matrix.jpdfium_platforms }}
-        run: task desktop:jlink:universal-mac
 
       - name: Prepare desktop build
         env:
@@ -867,7 +868,8 @@ jobs:
             const artifactMap = {
               'Stirling-PDF-windows-x86_64': { icon: '🪟', platform: 'Windows x64', files: '.exe, .msi' },
               'Stirling-PDF-windows-arm64': { icon: '🪟', platform: 'Windows ARM64', files: '-setup.exe (NSIS)' },
-              'Stirling-PDF-macos-universal': { icon: '🍎', platform: 'macOS Universal', files: '.dmg' },
+              'Stirling-PDF-macos-arm64': { icon: '🍎', platform: 'macOS Apple Silicon', files: '.dmg' },
+              'Stirling-PDF-macos-x86_64': { icon: '🍎', platform: 'macOS Intel', files: '.dmg' },
               'Stirling-PDF-linux-x86_64': { icon: '🐧', platform: 'Linux x64', files: '.deb, .rpm, .AppImage' }
             };
 

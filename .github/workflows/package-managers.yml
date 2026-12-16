@@ -62,12 +62,14 @@ jobs:
             sha256sum "$file" | awk '{print $1}'
           }
 
-          DMG_SHA=$(download_sha256 "${BASE}/Stirling-PDF-macos-universal.dmg")
+          DMG_ARM64_SHA=$(download_sha256 "${BASE}/Stirling-PDF-macos-arm64.dmg")
+          DMG_X64_SHA=$(download_sha256 "${BASE}/Stirling-PDF-macos-x86_64.dmg")
           MSI_SHA=$(download_sha256 "${BASE}/Stirling-PDF-windows-x86_64.msi")
           DEB_SHA=$(download_sha256 "${BASE}/Stirling-PDF-linux-x86_64.deb")
           JAR_SHA=$(download_sha256 "${BASE}/Stirling-PDF-with-login.jar")
 
-          echo "dmg_sha256=$DMG_SHA" >> "$GITHUB_OUTPUT"
+          echo "dmg_arm64_sha256=$DMG_ARM64_SHA" >> "$GITHUB_OUTPUT"
+          echo "dmg_x64_sha256=$DMG_X64_SHA" >> "$GITHUB_OUTPUT"
           echo "msi_sha256=$MSI_SHA" >> "$GITHUB_OUTPUT"
           echo "deb_sha256=$DEB_SHA" >> "$GITHUB_OUTPUT"
           echo "jar_sha256=$JAR_SHA" >> "$GITHUB_OUTPUT"
@@ -91,21 +93,35 @@ jobs:
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: tap
 
-      # Stirling-PDF now ships a single universal DMG, so the Cask should
-      # have one sha256 line rather than separate on_arm/on_intel blocks.
-      # We rewrite every `sha256 "..."` in the Cask to the same value so
-      # the workflow keeps working through the Cask migration: pre-migration
-      # both arch blocks get the universal SHA (still correct, since both
-      # would resolve to the same DMG), post-migration the lone sha256 line
-      # is updated.
+      # Per-arch DMGs: the Cask carries on_arm/on_intel blocks, each with its
+      # own sha256 and download URL. Rewrite each block with its arch's SHA
+      # and DMG filename; a still-universal Cask fails loudly instead of
+      # silently pointing at a DMG that no longer exists.
       - name: Update Homebrew cask (Casks/stirling-pdf.rb)
         env:
           VERSION: ${{ needs.get-release-info.outputs.version }}
-          DMG_SHA: ${{ needs.get-release-info.outputs.dmg_sha256 }}
+          DMG_ARM64_SHA: ${{ needs.get-release-info.outputs.dmg_arm64_sha256 }}
+          DMG_X64_SHA: ${{ needs.get-release-info.outputs.dmg_x64_sha256 }}
         run: |
           CASK="tap/Casks/stirling-pdf.rb"
           sed -i "s/version \"[^\"]*\"/version \"${VERSION}\"/" "$CASK"
-          sed -i "s/sha256 \"[^\"]*\"/sha256 \"${DMG_SHA}\"/g" "$CASK"
+          python3 - "$CASK" <<'PYEOF'
+          import os, re, sys
+          path = sys.argv[1]
+          text = open(path).read()
+          def rewrite_block(text, block, sha, dmg):
+              pattern = re.compile(r"(on_" + block + r" do\n)(.*?)(\n  end)", re.S)
+              def repl(match):
+                  body = re.sub(r'sha256 "[^"]*"', f'sha256 "{sha}"', match.group(2))
+                  body = re.sub(r'Stirling-PDF-macos-[\w-]+\.dmg', dmg, body)
+                  return match.group(1) + body + match.group(3)
+              return pattern.subn(repl, text, count=1)
+          text, arm = rewrite_block(text, "arm", os.environ["DMG_ARM64_SHA"], "Stirling-PDF-macos-arm64.dmg")
+          text, intel = rewrite_block(text, "intel", os.environ["DMG_X64_SHA"], "Stirling-PDF-macos-x86_64.dmg")
+          if not arm or not intel:
+              sys.exit("Cask has no on_arm/on_intel blocks; migrate the tap cask to per-arch DMGs first")
+          open(path, "w").write(text)
+          PYEOF
 
       - name: Update Homebrew formula (Formula/stirling-pdf-server.rb)
         env:
