@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Group, Menu, Modal, Text } from "@mantine/core";
+import { Group, Menu, Text } from "@mantine/core";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Button } from "@editor/ui/Button";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
@@ -12,12 +12,10 @@ import {
   DEFAULT_PARAMETERS,
   type SignParameters,
 } from "@editor/hooks/tools/sign/useSignParameters";
-import {
-  useSavedSignatures,
-  type SavedSignature,
-} from "@editor/hooks/tools/sign/useSavedSignatures";
-import { SignatureCreationStep } from "@editor/components/tools/certSign/steps/SignatureCreationStep";
-import { type SignatureType } from "@editor/components/shared/wetSignature/SignatureTypeSelector";
+import type { SavedSignature } from "@editor/types/signature";
+import { useSignatureLibrary } from "@editor/components/tools/sign/wallet/useSignatureLibrary";
+import { CreateSignatureModal } from "@editor/components/tools/sign/createSignature/CreateSignatureModal";
+import type { CreatedSignature } from "@editor/components/tools/sign/createSignature/types";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface SignControlsPanelProps {
@@ -33,12 +31,26 @@ interface SignControlsPanelProps {
   onRedo?: () => void;
 }
 
-// wetSignature creation type ↔ stored/placement signature type.
-const STORED_TYPE: Record<SignatureType, SavedSignature["type"]> = {
-  draw: "canvas",
-  upload: "image",
-  type: "text",
-};
+function placementFor(
+  signature: SavedSignature | CreatedSignature,
+): Partial<SignParameters> {
+  const text =
+    "signerName" in signature
+      ? signature
+      : "text" in signature
+        ? signature.text
+        : undefined;
+  return signature.type === "text" && text
+    ? {
+        signatureType: "text",
+        signatureData: signature.dataUrl,
+        signerName: text.signerName,
+        fontFamily: text.fontFamily,
+        fontSize: text.fontSize,
+        textColor: text.textColor,
+      }
+    : { signatureType: signature.type, signatureData: signature.dataUrl };
+}
 
 /** Places optional visible marks in the shared viewer; certificate submission belongs to the request panel. */
 export default function SignControlsPanel({
@@ -54,26 +66,8 @@ export default function SignControlsPanel({
   onRedo,
 }: SignControlsPanelProps) {
   const { t } = useTranslation();
-  const {
-    savedSignatures,
-    addSignature,
-    removeSignature,
-    isAtCapacity,
-    byTypeCounts,
-  } = useSavedSignatures();
-
-  // Create-signature modal state (reuses the shared wet-signature creation flow).
+  const library = useSignatureLibrary();
   const [createOpen, setCreateOpen] = useState(false);
-  const [createType, setCreateType] = useState<SignatureType>("draw");
-  const [createSignature, setCreateSignature] = useState<string | null>(null);
-  const [textValue, setTextValue] = useState("");
-  const [fontFamily, setFontFamily] = useState(
-    DEFAULT_PARAMETERS.fontFamily ?? "Helvetica",
-  );
-  const [fontSize, setFontSize] = useState(DEFAULT_PARAMETERS.fontSize ?? 16);
-  const [textColor, setTextColor] = useState(
-    DEFAULT_PARAMETERS.textColor ?? "#000000",
-  );
 
   const renderSavedSignaturePreview = useCallback(
     (sig: SavedSignature) => {
@@ -116,142 +110,48 @@ export default function SignControlsPanel({
     [t],
   );
 
-  const sortedSavedSignatures = useMemo(() => {
-    if (!savedSignatures.length) return [];
-    return [...savedSignatures].sort(
-      (a, b) => (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt),
-    );
-  }, [savedSignatures]);
+  // The one the user starts with (default, else last used) leads, as in Sign.
+  const savedSignatures = useMemo(() => {
+    const all = [...library.mine, ...library.shared];
+    const start = all.find((sig) => sig.id === library.startEntry?.key);
+    return start ? [start, ...all.filter((sig) => sig !== start)] : all;
+  }, [library.mine, library.shared, library.startEntry]);
 
   const beginPlacement = useCallback(
-    (config: SignParameters) => {
+    (config: Partial<SignParameters>) => {
       onSignatureSelected({ ...DEFAULT_PARAMETERS, ...config });
       onPlacementModeChange(true);
     },
     [onSignatureSelected, onPlacementModeChange],
   );
 
-  // Auto-select the most recent saved signature on first open.
+  const startKey = library.startEntry?.key;
   const hasAutoSelected = useRef(false);
   useEffect(() => {
-    if (hasAutoSelected.current) return;
-    if (!sortedSavedSignatures.length) return;
-    if (signatureConfig?.signatureData) return;
-
+    if (hasAutoSelected.current || library.isLoading) return;
     hasAutoSelected.current = true;
-    const lastSig = sortedSavedSignatures[0];
-    if (lastSig.type === "text") {
-      onSignatureSelected({
-        ...DEFAULT_PARAMETERS,
-        signatureType: "text",
-        signerName: lastSig.signerName,
-        fontFamily: lastSig.fontFamily,
-        fontSize: lastSig.fontSize,
-        textColor: lastSig.textColor,
-        signatureData: lastSig.dataUrl,
-      });
-    } else {
-      onSignatureSelected({
-        ...DEFAULT_PARAMETERS,
-        signatureType: lastSig.type,
-        signatureData: lastSig.dataUrl,
-      });
-    }
+    if (signatureConfig?.signatureData) return;
+    const start = savedSignatures.find((sig) => sig.id === startKey);
+    if (start)
+      onSignatureSelected({ ...DEFAULT_PARAMETERS, ...placementFor(start) });
   }, [
-    sortedSavedSignatures,
+    library.isLoading,
+    savedSignatures,
+    startKey,
     signatureConfig?.signatureData,
     onSignatureSelected,
   ]);
 
+  const { markUsed } = library;
   const applySavedSignature = useCallback(
     (sig: SavedSignature) => {
-      if (sig.type === "text") {
-        beginPlacement({
-          signatureType: "text",
-          signerName: sig.signerName,
-          fontFamily: sig.fontFamily,
-          fontSize: sig.fontSize,
-          textColor: sig.textColor,
-          signatureData: sig.dataUrl,
-        });
-        return;
-      }
-      beginPlacement({ signatureType: sig.type, signatureData: sig.dataUrl });
+      markUsed(sig.id);
+      beginPlacement(placementFor(sig));
     },
-    [beginPlacement],
+    [beginPlacement, markUsed],
   );
 
-  const openCreateModal = useCallback(() => {
-    setCreateType("draw");
-    setCreateSignature(null);
-    setTextValue("");
-    setCreateOpen(true);
-  }, []);
-
-  // Save the freshly created signature to the library, then begin placing it.
-  const handleUseCreated = useCallback(async () => {
-    if (!createSignature) return;
-    const storedType = STORED_TYPE[createType];
-    const isText = storedType === "text";
-
-    if (!isAtCapacity) {
-      const index = (byTypeCounts?.[storedType] ?? 0) + 1;
-      const baseLabel = isText
-        ? t(
-            "certSign.collab.signRequest.saved.defaultTextLabel",
-            "Typed signature",
-          )
-        : storedType === "image"
-          ? t(
-              "certSign.collab.signRequest.saved.defaultImageLabel",
-              "Uploaded signature",
-            )
-          : t(
-              "certSign.collab.signRequest.saved.defaultCanvasLabel",
-              "Drawing signature",
-            );
-      await addSignature(
-        isText
-          ? {
-              type: "text",
-              dataUrl: createSignature,
-              signerName: textValue,
-              fontFamily,
-              fontSize,
-              textColor,
-            }
-          : { type: storedType, dataUrl: createSignature },
-        `${baseLabel} ${index}`,
-        "localStorage",
-      );
-    }
-
-    beginPlacement(
-      isText
-        ? {
-            signatureType: "text",
-            signatureData: createSignature,
-            signerName: textValue,
-            fontFamily,
-            fontSize,
-            textColor,
-          }
-        : { signatureType: storedType, signatureData: createSignature },
-    );
-    setCreateOpen(false);
-  }, [
-    createSignature,
-    createType,
-    isAtCapacity,
-    byTypeCounts,
-    t,
-    addSignature,
-    beginPlacement,
-    textValue,
-    fontFamily,
-    fontSize,
-    textColor,
-  ]);
+  const openCreateModal = useCallback(() => setCreateOpen(true), []);
 
   useEffect(() => {
     if (!signatureConfig || createOpen) return;
@@ -361,7 +261,7 @@ export default function SignControlsPanel({
           </Tooltip>
         </Group>
       </div>
-      {!sortedSavedSignatures.length && !signatureConfig.signatureData ? (
+      {!savedSignatures.length && !signatureConfig.signatureData ? (
         <Button
           variant="secondary"
           className="signing-controls__picker"
@@ -393,8 +293,8 @@ export default function SignControlsPanel({
             </Button>
           </Menu.Target>
           <Menu.Dropdown>
-            {sortedSavedSignatures.length ? (
-              sortedSavedSignatures.map((sig) => (
+            {savedSignatures.length ? (
+              savedSignatures.map((sig) => (
                 <Menu.Item
                   key={sig.id}
                   onClick={() => applySavedSignature(sig)}
@@ -408,7 +308,7 @@ export default function SignControlsPanel({
                       variant="tertiary"
                       onClick={(e) => {
                         e.stopPropagation();
-                        removeSignature(sig.id);
+                        void library.remove(sig);
                       }}
                       aria-label={t(
                         "certSign.collab.signRequest.saved.delete",
@@ -432,7 +332,6 @@ export default function SignControlsPanel({
             <Menu.Item
               leftSection={<Icon name="plus" size={"1rem"} />}
               onClick={openCreateModal}
-              disabled={isAtCapacity}
             >
               {t(
                 "certSign.collab.signRequest.createNewSignature",
@@ -526,36 +425,27 @@ export default function SignControlsPanel({
           </p>
         </>
       )}
-      <Modal
-        opened={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title={t(
-          "certSign.collab.signRequest.createNewSignature",
-          "Create New Signature",
-        )}
-        size="md"
-        withinPortal
-      >
-        <SignatureCreationStep
-          signatureType={createType}
-          onSignatureTypeChange={setCreateType}
-          signature={createSignature}
-          onSignatureChange={setCreateSignature}
-          signatureText={textValue}
-          fontFamily={fontFamily}
-          fontSize={fontSize}
-          textColor={textColor}
-          onSignatureTextChange={setTextValue}
-          onFontFamilyChange={setFontFamily}
-          onFontSizeChange={setFontSize}
-          onTextColorChange={setTextColor}
-          onNext={handleUseCreated}
-          nextLabel={t(
-            "certSign.collab.signRequest.useSignature",
-            "Use signature",
-          )}
+      {createOpen && (
+        <CreateSignatureModal
+          initialTab="draw"
+          onClose={() => setCreateOpen(false)}
+          onCreate={async (created, choice) => {
+            const entry = choice ? await library.save(created, choice) : null;
+            if (entry) markUsed(entry.key);
+            beginPlacement(placementFor(created));
+            setCreateOpen(false);
+          }}
+          limits={{
+            canSave: !library.isFull,
+            maxLimit: library.maxLimit,
+            canShare: library.canShare,
+            browserStorage: library.browserStorage,
+            remainingSlots: library.maxLimit - library.count,
+          }}
+          showPhoneTab={false}
+          existingLabels={library.labels}
         />
-      </Modal>
+      )}
     </section>
   );
 }

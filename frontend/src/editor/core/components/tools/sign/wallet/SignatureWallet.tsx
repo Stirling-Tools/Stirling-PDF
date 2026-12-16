@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useSignature } from "@editor/contexts/SignatureContext";
@@ -17,10 +17,11 @@ import { SignatureLibraryView } from "@editor/components/tools/sign/wallet/Signa
 import { SignatureWalletIntro } from "@editor/components/tools/sign/wallet/SignatureWalletIntro";
 import { useSignatureLibrary } from "@editor/components/tools/sign/wallet/useSignatureLibrary";
 import {
-  useArmDefaultSignature,
+  useArmStartSignature,
   useSignaturePlacement,
 } from "@editor/components/tools/sign/wallet/useSignaturePlacement";
 import { useWalletActions } from "@editor/components/tools/sign/wallet/useWalletActions";
+import { DRAFT_KEY } from "@editor/components/tools/sign/wallet/walletEntry";
 import styles from "@editor/components/tools/sign/wallet/SignatureWallet.module.css";
 import { alert } from "@editor/components/toast";
 
@@ -67,11 +68,16 @@ export function SignatureWallet({
     onDeactivate: onDeactivateSignature,
   });
   const actions = useWalletActions(library, placement);
-  useArmDefaultSignature(
+  useArmStartSignature(
     !library.isLoading && !disabled,
-    library.defaultEntry,
+    library.startEntry,
     placement.arm,
   );
+  const { placingKey } = placement;
+  const { markUsed } = library;
+  useEffect(() => {
+    if (placingKey && placingKey !== DRAFT_KEY) markUsed(placingKey);
+  }, [placingKey, markUsed]);
 
   const showPhone = Boolean(config?.enableMobileSignature) && !isMobile;
   const closeDialog = () => setDialog(null);

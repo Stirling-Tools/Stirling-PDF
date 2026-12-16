@@ -64,6 +64,11 @@ export function SignatureLibraryView({
         label={signature.label}
         dataUrl={signature.dataUrl}
         isDefault={isDefault}
+        badge={
+          !isDefault && library.lastUsedId === signature.id
+            ? t("sign.wallet.lastUsed", "Last used")
+            : undefined
+        }
         selected={placement.placingKey === signature.id}
         disabled={disabled}
         actions={actions}

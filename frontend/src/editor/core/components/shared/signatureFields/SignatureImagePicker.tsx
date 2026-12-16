@@ -23,6 +23,7 @@ export interface SignatureImageChoice {
   id: string;
   label: string;
   dataUrl: string;
+  badge?: string;
 }
 
 interface SignatureImagePickerProps {
@@ -35,6 +36,8 @@ interface SignatureImagePickerProps {
    * once it decodes, and only if the returned check still holds then.
    */
   onPickStart?: () => () => boolean;
+  /** Called once a saved signature's file is ready and chosen. */
+  onPickedSaved?: (id: string) => void;
   onAdd: () => void;
   disabled?: boolean;
   addLabel?: string;
@@ -116,6 +119,7 @@ export function SignatureImagePicker({
   value,
   onChange,
   onPickStart,
+  onPickedSaved,
   onAdd,
   disabled = false,
   addLabel,
@@ -161,7 +165,9 @@ export function SignatureImagePicker({
     setFailed(false);
     fileFor(choice)
       .then((file) => {
-        if (stillCurrent()) onChange(file);
+        if (!stillCurrent()) return;
+        onChange(file);
+        onPickedSaved?.(choice.id);
       })
       .catch(() => {
         if (stillCurrent()) setFailed(true);
@@ -228,6 +234,7 @@ export function SignatureImagePicker({
             key={choice.id}
             label={choice.label}
             dataUrl={choice.dataUrl}
+            badge={choice.badge}
             selected={selectionShown && selectedId === choice.id}
             disabled={disabled}
             actions={[]}
