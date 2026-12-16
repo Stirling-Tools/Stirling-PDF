@@ -16,6 +16,7 @@ import { createQuickKey, isStirlingFile } from "@editor/types/fileContext";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { PdfAttachmentObject } from "@embedpdf/models";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { SidebarBase } from "@editor/components/viewer/SidebarBase";
 import { detectNonPdfFileType, isPdfFile } from "@editor/utils/fileUtils";
 import { readPortfolioMemberBytes } from "@editor/utils/portfolioMembers";
@@ -122,6 +123,20 @@ const canPreviewMember = (attachment: PdfAttachmentObject): boolean => {
   };
   return isPdfFile(probe) || detectNonPdfFileType(probe) !== "unknown";
 };
+
+function attachmentRowTitle(
+  t: TFunction,
+  attachment: PdfAttachmentObject,
+  isPortfolio: boolean,
+): string {
+  if (!isPortfolio) {
+    return attachment.name || t("viewer.attachments.untitled", "Untitled");
+  }
+  if (canPreviewMember(attachment)) {
+    return t("viewer.portfolio.preview", "Preview");
+  }
+  return t("viewer.attachments.download", "Download attachment");
+}
 
 interface AttachmentCacheEntry {
   status: "idle" | "loading" | "success" | "error";
@@ -584,7 +599,7 @@ export const AttachmentSidebar = ({
   }, [portfolio?.members, activeEntry.attachments, searchTerm]);
 
   const formatFileSize = (bytes?: number) => {
-    if (bytes === undefined) return "";
+    if (bytes === undefined || bytes < 0) return "";
     if (bytes === 0) return "0 B";
     const k = 1024;
     const sizes = ["B", "KB", "MB", "GB"];
@@ -635,14 +650,7 @@ export const AttachmentSidebar = ({
               role="button"
               tabIndex={0}
               aria-current={isCurrent ? "true" : undefined}
-              title={
-                isPortfolio
-                  ? canPreviewMember(attachment)
-                    ? t("viewer.portfolio.preview", "Preview")
-                    : t("viewer.attachments.download", "Download attachment")
-                  : attachment.name ||
-                    t("viewer.attachments.untitled", "Untitled")
-              }
+              title={attachmentRowTitle(t, attachment, isPortfolio)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
@@ -668,43 +676,47 @@ export const AttachmentSidebar = ({
                 </Text>
               )}
             </div>
-            {contentLocked ? null : isOpening ? (
-              <Loader size="xs" />
-            ) : (
-              <>
-                {isPortfolio && canPreviewMember(attachment) && (
+            {!contentLocked &&
+              (isOpening ? (
+                <Loader size="xs" />
+              ) : (
+                <>
+                  {isPortfolio && canPreviewMember(attachment) && (
+                    <ActionIcon
+                      variant="tertiary"
+                      size="sm"
+                      className="attachment-item__download-icon"
+                      aria-label={t(
+                        "viewer.portfolio.import",
+                        "Import into Stirling",
+                      )}
+                      title={t(
+                        "viewer.portfolio.import",
+                        "Import into Stirling",
+                      )}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void importMember(attachment);
+                      }}
+                    >
+                      <Icon name="import" size={"1.2rem"} />
+                    </ActionIcon>
+                  )}
                   <ActionIcon
                     variant="tertiary"
                     size="sm"
                     className="attachment-item__download-icon"
                     aria-label={t(
-                      "viewer.portfolio.import",
-                      "Import into Stirling",
+                      "viewer.attachments.download",
+                      "Download attachment",
                     )}
-                    title={t("viewer.portfolio.import", "Import into Stirling")}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void importMember(attachment);
-                    }}
+                    title={t("viewer.attachments.download", "Download")}
+                    onClick={(event) => handleDownload(attachment, event)}
                   >
-                    <Icon name="import" size={"1.2rem"} />
+                    <Icon name="download" size={"1.2rem"} />
                   </ActionIcon>
-                )}
-                <ActionIcon
-                  variant="tertiary"
-                  size="sm"
-                  className="attachment-item__download-icon"
-                  aria-label={t(
-                    "viewer.attachments.download",
-                    "Download attachment",
-                  )}
-                  title={t("viewer.attachments.download", "Download")}
-                  onClick={(event) => handleDownload(attachment, event)}
-                >
-                  <Icon name="download" size={"1.2rem"} />
-                </ActionIcon>
-              </>
-            )}
+                </>
+              ))}
           </div>
         </div>
       );

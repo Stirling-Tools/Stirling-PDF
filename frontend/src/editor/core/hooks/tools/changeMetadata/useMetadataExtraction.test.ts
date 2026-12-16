@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMetadataExtraction } from "@editor/hooks/tools/changeMetadata/useMetadataExtraction";
@@ -7,6 +8,7 @@ import {
   isMicrosoftProtectedPdf,
 } from "@editor/services/rightsManagedPdf";
 import { createStirlingFile } from "@editor/types/fileContext";
+import { allowConsole } from "@editor/tests/failOnConsole";
 import {
   openInViewer,
   pdfFile,
@@ -181,5 +183,51 @@ describe("useMetadataExtraction", () => {
     await waitFor(() =>
       expect(updateParameter).toHaveBeenCalledWith("title", "Second"),
     );
+  });
+
+  it("reads the next file after a file it could not read", async () => {
+    allowConsole.warn(/Failed to extract metadata/);
+    const broken = createStirlingFile(pdfFile("%PDF-1.7 unreadable"));
+    const second = createStirlingFile(pdfFile(SECOND));
+    scope.files = [broken];
+    pdfjs.getDocument.mockImplementation(
+      servePdfs({ text: SECOND, info: { Title: "Second", Author: "Bob" } }),
+    );
+
+    const updateParameter = extract();
+    await act(async () => {});
+
+    scope.files = [second];
+    updateParameter.rerender();
+
+    await waitFor(() =>
+      expect(updateParameter).toHaveBeenCalledWith("title", "Second"),
+    );
+  });
+
+  // The parameters hook hands back a new updater every render, so re-renders mid-read must not restart it.
+  it("pre-fills once while re-rendering with a new updater during the read", async () => {
+    const file = createStirlingFile(pdfFile(REPORT));
+    scope.files = [file];
+    pdfjs.getDocument.mockImplementation(
+      servePdfs({ text: REPORT, info: reportInfo }),
+    );
+    const updateParameter = vi.fn();
+    const { rerender } = renderHook(() =>
+      useMetadataExtraction({
+        updateParameter: (...args) => updateParameter(...args),
+      }),
+    );
+    rerender();
+    rerender();
+
+    await waitFor(() =>
+      expect(updateParameter).toHaveBeenCalledWith("title", "Quarterly report"),
+    );
+    await act(async () => {});
+    const titleCalls = updateParameter.mock.calls.filter(
+      ([key]) => key === "title",
+    );
+    expect(titleCalls).toEqual([["title", "Quarterly report"]]);
   });
 });

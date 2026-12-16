@@ -19,7 +19,15 @@ import { AccessibilityResults } from "@editor/components/tools/checkAccessibilit
 import type { FileId } from "@editor/types/file";
 import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
-import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  reviewMode,
+  useReviewMode,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { reviewActionsSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
+import {
+  ToolPanelFooter,
+  ToolPanelFooterTarget,
+} from "@editor/components/tools/ToolPanelFooter";
 
 const PROFILE_OPTIONS: { value: AccessibilityProfile; label: string }[] = [
   { value: "ua1", label: "PDF/UA-1" },
@@ -36,9 +44,10 @@ const PdfAccessibility = (props: BaseToolProps) => {
     props,
   );
   const operation = base.operation as CheckAccessibilityOperationHook;
-  const hasReports = operation.results.length > 0;
   const [selectedFileId, setSelectedFileId] = useState<FileId | null>(null);
+  const [reportFooter, setReportFooter] = useState<HTMLElement | null>(null);
   const hasFiles = base.selectedFiles.length > 0;
+  const { reviewing, editingReadingOrder } = useReviewMode();
   useCheckWhenIdle(
     hasFiles,
     base.endpointEnabled,
@@ -49,18 +58,23 @@ const PdfAccessibility = (props: BaseToolProps) => {
 
   return (
     <Stack gap="sm" p="sm" data-testid="check-accessibility">
-      <Select
-        aria-label={t("checkAccessibility.steps.standard", "Standard")}
-        options={PROFILE_OPTIONS}
-        value={base.params.parameters.profile}
-        onChange={(value) =>
-          value &&
-          base.params.updateParameter("profile", value as AccessibilityProfile)
-        }
-        allowDeselect={false}
-        disabled={operation.isLoading}
-        data-testid="check-accessibility-standard"
-      />
+      {!(reviewing && editingReadingOrder) && (
+        <Select
+          aria-label={t("checkAccessibility.steps.standard", "Standard")}
+          options={PROFILE_OPTIONS}
+          value={base.params.parameters.profile}
+          onChange={(value) =>
+            value &&
+            base.params.updateParameter(
+              "profile",
+              value as AccessibilityProfile,
+            )
+          }
+          allowDeselect={false}
+          disabled={operation.isLoading}
+          data-testid="check-accessibility-standard"
+        />
+      )}
       {!hasFiles && (
         <Text size="sm" c="dimmed">
           {t("checkAccessibility.noFiles", "Select a PDF to check it.")}
@@ -75,13 +89,27 @@ const PdfAccessibility = (props: BaseToolProps) => {
           {t("checkAccessibility.retry", "Check again")}
         </Button>
       )}
-      {(hasReports || operation.isLoading) && (
-        <AccessibilityResults
-          operation={operation}
-          selectedFileId={selectedFileId}
-          onSelectFile={setSelectedFileId}
-        />
+      {/* Mounted while there are files, not only while there is a report: a
+          save clears the report a render before its re-check starts, and
+          unmounting there would lose the manual checklist. */}
+      {hasFiles && (
+        <ToolPanelFooterTarget value={reportFooter}>
+          <AccessibilityResults
+            operation={operation}
+            selectedFileId={selectedFileId}
+            onSelectFile={setSelectedFileId}
+          />
+        </ToolPanelFooterTarget>
       )}
+      {/* One footer, the review's Save under the report's actions. Owned here
+          because the report's footer unmounts while a save is re-checked. */}
+      <ToolPanelFooter>
+        <div ref={setReportFooter} className="a11y-panel-footer__report" />
+        <div
+          ref={reviewActionsSlot.attach}
+          className="a11y-actions a11y-panel-footer__review"
+        />
+      </ToolPanelFooter>
     </Stack>
   );
 };

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { createContext } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {

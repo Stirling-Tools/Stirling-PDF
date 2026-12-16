@@ -6,6 +6,17 @@ import {
 } from "@editor/components/viewer/protection/ProtectionIndicator";
 import { openExternal } from "@editor/platform/openExternal";
 
+function protectionTitle(
+  protection: RightsManagedProtection,
+  customLabel: string,
+): string {
+  const { label } = protection;
+  if (label?.parentName) return `${label.parentName} \\ ${label.name}`;
+  if (label) return label.name;
+  if (protection.custom || !protection.templateName) return customLabel;
+  return protection.templateName;
+}
+
 export function RightsManagedPdfBanner({
   protection,
   fileName,
@@ -15,13 +26,10 @@ export function RightsManagedPdfBanner({
 }) {
   const { t } = useTranslation();
   const { permissions, label } = protection;
-  const title = label
-    ? label.parentName
-      ? `${label.parentName} \\ ${label.name}`
-      : label.name
-    : protection.custom || !protection.templateName
-      ? t("rightsManagedPdf.customPermissions", "Custom permissions")
-      : protection.templateName;
+  const title = protectionTitle(
+    protection,
+    t("rightsManagedPdf.customPermissions", "Custom permissions"),
+  );
   const rights = [
     { name: t("protection.right.view", "View"), allowed: permissions.view },
     {
@@ -46,11 +54,10 @@ export function RightsManagedPdfBanner({
     },
   ];
   const restricted = rights.some((right) => !right.allowed);
-  const summary = !restricted
-    ? t("protection.fullAccess", "Full access")
-    : !permissions.edit && !permissions.print && !permissions.copy
-      ? t("protection.viewOnly", "View only")
-      : t("protection.limitedAccess", "Limited access");
+  const viewOnly = !permissions.edit && !permissions.print && !permissions.copy;
+  let summary = t("protection.limitedAccess", "Limited access");
+  if (!restricted) summary = t("protection.fullAccess", "Full access");
+  else if (viewOnly) summary = t("protection.viewOnly", "View only");
   const facts = [
     {
       label: t("protection.expiresLabel", "Access expires"),

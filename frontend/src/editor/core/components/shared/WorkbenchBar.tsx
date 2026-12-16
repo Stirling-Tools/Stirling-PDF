@@ -64,6 +64,7 @@ import { NotificationBell } from "@editor/components/notifications/NotificationB
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
 import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
+import { useIsFullscreenExpanded } from "@editor/components/tools/FullscreenToolPanel";
 
 const SECTION_ORDER: WorkbenchBarSection[] = ["top", "middle", "bottom"];
 
@@ -101,8 +102,7 @@ export default function WorkbenchBar({
   }, [returnRoute, navigate]);
   const { buttons, actions, allButtonsDisabled, viewFileActions } =
     useWorkbenchBar();
-  const { toolPanelMode, leftPanelView, customWorkbenchViews } =
-    useToolWorkflow();
+  const { customWorkbenchViews } = useToolWorkflow();
   const isCustomView = !isBaseWorkbench(currentView);
 
   // Which view's label is expanded, held back until the new view has mounted
@@ -150,8 +150,7 @@ export default function WorkbenchBar({
     },
     [labelSizeObserver],
   );
-  const disableForFullscreen =
-    toolPanelMode === "fullscreen" && leftPanelView === "toolPicker";
+  const disableForFullscreen = useIsFullscreenExpanded();
   const terminology = useFileActionTerminology();
   const icons = useFileActionIcons();
   const { sharingEnabled } = useSharingEnabled();

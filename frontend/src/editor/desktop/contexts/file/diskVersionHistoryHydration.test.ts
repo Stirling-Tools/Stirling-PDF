@@ -33,6 +33,10 @@ vi.mock("@editor/utils/thumbnailUtils", () => ({
 
 const alert = vi.hoisted(() => vi.fn());
 vi.mock("@editor/components/toast", () => ({ alert }));
+// The Purview registry reaches the desktop API client, whose i18n setup needs a DOM.
+vi.mock("@editor/services/apiClient", () => ({
+  default: { post: vi.fn(), get: vi.fn() },
+}));
 
 const PATH = "C:/docs/report.pdf";
 const V1_BYTES = "%PDF-v1";

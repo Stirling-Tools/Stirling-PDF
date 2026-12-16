@@ -148,6 +148,68 @@ export function RightsManagedPdfPanel({
   const unavailable = status !== null && !status.available;
   const needsAccount = status?.available && signedIn.length === 0;
 
+  let description = t(
+    "rightsManagedPdf.description",
+    "This PDF is encrypted by a sensitivity label. Open it with the Microsoft account it was shared with.",
+  );
+  if (unavailable && connectedServer) {
+    description = t(
+      "rightsManagedPdf.unavailable",
+      "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app.",
+    );
+  } else if (unavailable) {
+    description = t(
+      "rightsManagedPdf.needsServer",
+      "Sign in to your organisation's Stirling server to open Microsoft Purview protected PDFs.",
+    );
+  }
+
+  const renderActions = () => {
+    if (status === null || (busy && !error)) return null;
+    if (error?.owner) {
+      const owner = error.owner;
+      return (
+        <Group gap="sm" justify="center">
+          <Button onClick={() => void openExternal(`mailto:${owner}`)}>
+            {t("protection.emailOwner", "Email the owner")}
+          </Button>
+          <Button variant="secondary" onClick={() => void open(accountId)}>
+            {t("rightsManagedPdf.tryAgain", "Try again")}
+          </Button>
+        </Group>
+      );
+    }
+    if (error?.reconnect && signedIn.length > 0) {
+      return (
+        <Group gap="sm" justify="center">
+          <Button onClick={() => void connectThenOpen()} loading={busy}>
+            {t("rightsManagedPdf.signInAgain", "Sign in again")}
+          </Button>
+          <Button variant="secondary" onClick={() => void open(accountId)}>
+            {t("rightsManagedPdf.tryAgain", "Try again")}
+          </Button>
+        </Group>
+      );
+    }
+    if (needsAccount || error?.reconnect) {
+      return (
+        <Button onClick={() => void connectThenOpen()} loading={busy}>
+          {t("rightsManagedPdf.connect", "Sign in with Microsoft")}
+        </Button>
+      );
+    }
+    if (unavailable) return null;
+    return (
+      <Button
+        onClick={() => void open(accountId)}
+        loading={busy}
+        disabled={signedIn.length > 1 && accountId === undefined}
+      >
+        {t("rightsManagedPdf.open", "Open with Microsoft")}
+      </Button>
+    );
+  };
+
   return (
     <Center style={{ flex: 1, padding: "var(--space-6, 1.5rem)" }}>
       <Stack
@@ -161,20 +223,7 @@ export function RightsManagedPdfPanel({
           {t("rightsManagedPdf.title", "Protected by Microsoft Purview")}
         </Title>
         <Text ta="center" c="dimmed">
-          {unavailable
-            ? connectedServer
-              ? t(
-                  "rightsManagedPdf.unavailable",
-                  "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app.",
-                )
-              : t(
-                  "rightsManagedPdf.needsServer",
-                  "Sign in to your organisation's Stirling server to open Microsoft Purview protected PDFs.",
-                )
-            : t(
-                "rightsManagedPdf.description",
-                "This PDF is encrypted by a sensitivity label. Open it with the Microsoft account it was shared with.",
-              )}
+          {description}
         </Text>
         {busy && !error && (
           <Group gap="xs" data-testid="rights-managed-pdf-opening">
@@ -217,39 +266,7 @@ export function RightsManagedPdfPanel({
             maw={320}
           />
         )}
-        {status === null || (busy && !error) ? null : error?.owner ? (
-          <Group gap="sm" justify="center">
-            <Button onClick={() => void openExternal(`mailto:${error.owner}`)}>
-              {t("protection.emailOwner", "Email the owner")}
-            </Button>
-            <Button variant="secondary" onClick={() => void open(accountId)}>
-              {t("rightsManagedPdf.tryAgain", "Try again")}
-            </Button>
-          </Group>
-        ) : error?.reconnect && signedIn.length > 0 ? (
-          <Group gap="sm" justify="center">
-            <Button onClick={() => void connectThenOpen()} loading={busy}>
-              {t("rightsManagedPdf.signInAgain", "Sign in again")}
-            </Button>
-            <Button variant="secondary" onClick={() => void open(accountId)}>
-              {t("rightsManagedPdf.tryAgain", "Try again")}
-            </Button>
-          </Group>
-        ) : needsAccount || error?.reconnect ? (
-          <Button onClick={() => void connectThenOpen()} loading={busy}>
-            {t("rightsManagedPdf.connect", "Sign in with Microsoft")}
-          </Button>
-        ) : (
-          !unavailable && (
-            <Button
-              onClick={() => void open(accountId)}
-              loading={busy}
-              disabled={signedIn.length > 1 && accountId === undefined}
-            >
-              {t("rightsManagedPdf.open", "Open with Microsoft")}
-            </Button>
-          )
-        )}
+        {renderActions()}
         {onClose && (
           <Button variant="secondary" onClick={onClose}>
             {t("close", "Close")}

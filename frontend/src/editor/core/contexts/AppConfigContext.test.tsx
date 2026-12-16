@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { waitFor, renderHook, act, render } from "@testing-library/react";
 import {
@@ -21,6 +22,7 @@ vi.mock("@editor/services/apiClient");
 describe("AppConfigContext", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(apiClient.get).mockReset();
     // Mock window.location.pathname
     Object.defineProperty(window, "location", {
       value: { pathname: "/" },

@@ -40,6 +40,8 @@ import { defaultZoomLevel } from "@editor/components/viewer/defaultZoom";
 import { BookmarkSidebar } from "@editor/components/viewer/BookmarkSidebar";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
 import { LayerSidebar } from "@editor/components/viewer/LayerSidebar";
+import { ReaderDocumentTitle } from "@editor/components/viewer/readerRail/ReaderDocumentTitle";
+import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import {
   useNavigationGuard,
   useNavigationState,
@@ -89,13 +91,12 @@ import {
 import { RightsManagedPdfPanel } from "@editor/components/viewer/RightsManagedPdfPanel";
 import { RightsManagedPdfBanner } from "@editor/components/viewer/RightsManagedPdfBanner";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
-import "@editor/tools/pdfTextEditor/components/EditorTopBar.css";
 import {
   PAGES_PAST_INSET_ATTR,
   usePagesPastInset,
 } from "@editor/components/viewer/usePagesPastInset";
 import { shouldRefitOnResize } from "@editor/components/viewer/refitOnResize";
+import { registerFeedbackTagObstacle } from "@editor/components/feedback/feedbackTagObstacle";
 import "@editor/components/viewer/viewerPages.css";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -155,6 +156,68 @@ const findScrollableAncestor = (el: HTMLElement | null): HTMLElement | null => {
   }
   return null;
 };
+
+function viewerFileName(
+  previewFile: File | null | undefined,
+  currentFile: File | null,
+  effectiveFile: { file: File | Blob } | null,
+): string | undefined {
+  if (previewFile) return previewFile.name;
+  if (currentFile && isStirlingFile(currentFile)) return currentFile.name;
+  if (effectiveFile?.file instanceof File) return effectiveFile.file.name;
+  return undefined;
+}
+
+/** The missing-file error wins over the Purview panel, which wins over the lock prompt. */
+function ViewerUnavailable({
+  hasFile,
+  rightsLockedFile,
+  onCloseRightsLocked,
+  onUnlock,
+}: {
+  hasFile: boolean;
+  rightsLockedFile: File | null;
+  onCloseRightsLocked?: () => void;
+  onUnlock: () => void;
+}) {
+  const { t } = useTranslation();
+  if (!hasFile) {
+    return (
+      <Center style={{ flex: 1 }}>
+        <Text c="var(--color-red-dark)">
+          {t(
+            "viewer.error.noFileProvided",
+            "Error: No file provided to viewer",
+          )}
+        </Text>
+      </Center>
+    );
+  }
+  if (rightsLockedFile) {
+    return (
+      <RightsManagedPdfPanel
+        file={rightsLockedFile}
+        onClose={onCloseRightsLocked}
+      />
+    );
+  }
+  return (
+    <Center style={{ flex: 1 }}>
+      <Stack align="center" gap="md">
+        <Icon name="lock" size={48} style={{ opacity: 0.5 }} />
+        <Text fw={500}>
+          {t(
+            "encryptedPdfUnlock.viewerLocked",
+            "This PDF is password-protected",
+          )}
+        </Text>
+        <Button onClick={onUnlock}>
+          {t("encryptedPdfUnlock.viewerUnlock", "Unlock")}
+        </Button>
+      </Stack>
+    </Center>
+  );
+}
 
 const EmbedPdfViewerContent = ({
   onClose,
@@ -579,7 +642,7 @@ const EmbedPdfViewerContent = ({
   } = useNavigationGuard();
 
   const { selectedTool } = useNavigationState();
-  const isMobile = useIsMobile();
+  const { readerMode } = useToolWorkflow();
 
   useEffect(() => {
     if (selectedTool !== "redact") {
@@ -737,6 +800,8 @@ const EmbedPdfViewerContent = ({
   const fileWithUrl = useFileWithUrl(currentFile, currentFileId);
   const viewedFile = previewFile ?? currentFile;
   const rightsManaged = useRightsManagedPdf(viewedFile);
+  const rightsLockedFile =
+    rightsManaged.status === "locked" ? viewedFile : null;
   const rightsManagedOpened =
     rightsManaged.status === "opened" ? rightsManaged.opened : null;
   const rightsManagedExport = useRightsManagedExport(rightsManagedOpened);
@@ -1192,7 +1257,7 @@ const EmbedPdfViewerContent = ({
     registerUnsavedChangesChecker(checkForChanges);
 
     return () => {
-      unregisterUnsavedChangesChecker();
+      unregisterUnsavedChangesChecker(checkForChanges);
     };
   }, [
     historyApiRef,
@@ -2078,41 +2143,17 @@ const EmbedPdfViewerContent = ({
         </ActionIcon>
       )}
 
-      {!effectiveFile ? (
-        <Center style={{ flex: 1 }}>
-          <Text c="var(--color-red-dark)">
-            {t(
-              "viewer.error.noFileProvided",
-              "Error: No file provided to viewer",
-            )}
-          </Text>
-        </Center>
-      ) : rightsManaged.status === "locked" && viewedFile ? (
-        <RightsManagedPdfPanel
-          file={viewedFile}
-          onClose={previewFile ? onClose : undefined}
+      {!effectiveFile || rightsLockedFile || isCurrentFileLocked ? (
+        <ViewerUnavailable
+          hasFile={Boolean(effectiveFile)}
+          rightsLockedFile={rightsLockedFile}
+          onCloseRightsLocked={previewFile ? onClose : undefined}
+          onUnlock={() => {
+            if (currentFile && isStirlingFile(currentFile)) {
+              actions.openEncryptedUnlockPrompt(currentFile.fileId);
+            }
+          }}
         />
-      ) : isCurrentFileLocked ? (
-        <Center style={{ flex: 1 }}>
-          <Stack align="center" gap="md">
-            <Icon name="lock" size={48} style={{ opacity: 0.5 }} />
-            <Text fw={500}>
-              {t(
-                "encryptedPdfUnlock.viewerLocked",
-                "This PDF is password-protected",
-              )}
-            </Text>
-            <Button
-              onClick={() => {
-                if (currentFile && isStirlingFile(currentFile)) {
-                  actions.openEncryptedUnlockPrompt(currentFile.fileId);
-                }
-              }}
-            >
-              {t("encryptedPdfUnlock.viewerUnlock", "Unlock")}
-            </Button>
-          </Stack>
-        </Center>
       ) : (
         <>
           {currentFile && isStirlingFile(currentFile) && (
@@ -2124,20 +2165,7 @@ const EmbedPdfViewerContent = ({
               fileName={rightsManagedOpened.original.name}
             />
           )}
-          {pageTool ? (
-            <pageTool.Toolbar />
-          ) : (
-            selectedTool === "pdfTextEditor" &&
-            !isMobile &&
-            !previewFile && (
-              // Holds the editor bar's place while the editor loads, so the
-              // bar shows at once and the pages do not shift when it lands.
-              <div
-                className="pdf-editor-topbar pdf-editor-topbar--pending"
-                data-testid="pdf-editor-toolbar-pending"
-              />
-            )
-          )}
+          {pageTool && <pageTool.Toolbar />}
           {/* EmbedPDF Viewer */}
           <Box
             ref={pdfContainerRef}
@@ -2175,15 +2203,7 @@ const EmbedPdfViewerContent = ({
               url={effectiveFile.url}
               exportOriginal={rightsManagedOpened?.original}
               exportProtect={rightsManagedExport?.protectBytes}
-              fileName={
-                previewFile
-                  ? previewFile.name
-                  : currentFile && isStirlingFile(currentFile)
-                    ? currentFile.name
-                    : effectiveFile?.file instanceof File
-                      ? effectiveFile.file.name
-                      : undefined
-              }
+              fileName={viewerFileName(previewFile, currentFile, effectiveFile)}
               enableAnnotations={
                 shouldEnableAnnotations && !pdfEditingLocked(pdfAccess)
               }
@@ -2259,6 +2279,14 @@ const EmbedPdfViewerContent = ({
         </>
       )}
 
+      {readerMode && currentFile && !previewFile && (
+        <ReaderDocumentTitle
+          name={currentFile.name}
+          rightMarginRem={totalRightMargin}
+          scrollbarWidth={scrollbarWidth}
+        />
+      )}
+
       {/* Bottom Toolbar Overlay */}
       {effectiveFile &&
         rightsManaged.status !== "locked" &&
@@ -2285,7 +2313,10 @@ const EmbedPdfViewerContent = ({
               background: "transparent",
             }}
           >
-            <div style={{ pointerEvents: "auto" }}>
+            <div
+              ref={registerFeedbackTagObstacle}
+              style={{ pointerEvents: "auto" }}
+            >
               <PdfViewerToolbar
                 currentPage={scrollState.currentPage}
                 totalPages={scrollState.totalPages}

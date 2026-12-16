@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CloudOrigin } from "@editor/types/file";

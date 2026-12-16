@@ -30,8 +30,11 @@ import {
   COLOR_TYPES,
   OUTPUT_OPTIONS,
   FIT_OPTIONS,
+  TABLE_DETECTION_LEVELS,
+  type TableDetection,
 } from "@editor/constants/convertConstants";
 import { useToolCloudStatus } from "@editor/hooks/useToolCloudStatus";
+import { alert } from "@editor/components/toast";
 import { detectFileExtension } from "@editor/utils/fileUtils";
 
 /** Only the image and SVG endpoints can combine several uploads in one request. */
@@ -79,11 +82,12 @@ export const buildConvertFormData = (
     imageOptions,
     htmlOptions,
     emailOptions,
-    pdfaOptions,
     pdfUaOptions,
     pdfxOptions,
     cbrOptions,
     pdfToCbrOptions,
+    pdfToCsvOptions,
+    tableOptions,
     cbzOptions,
     cbzOutputOptions,
     ebookOptions,
@@ -139,9 +143,6 @@ export const buildConvertFormData = (
       "includeAllRecipients",
       emailOptions.includeAllRecipients.toString(),
     );
-  } else if (fromExtension === "pdf" && toExtension === "pdfa") {
-    formData.append("outputFormat", pdfaOptions.outputFormat);
-    formData.append("strict", String(!!pdfaOptions.strict));
   } else if (fromExtension === "pdf" && toExtension === "pdfua") {
     formData.append("profile", pdfUaOptions.profile);
     formData.append("language", pdfUaOptions.language);
@@ -159,8 +160,11 @@ export const buildConvertFormData = (
     formData.append("outputFormat", pdfxOptions?.outputFormat || "pdfx");
   } else if (fromExtension === "pdf" && toExtension === "csv") {
     formData.append("pageNumbers", "all");
+    formData.append("singleFile", String(pdfToCsvOptions.singleFile));
+    formData.append("tableDetection", tableOptions.detection);
   } else if (fromExtension === "pdf" && toExtension === "xlsx") {
     formData.append("pageNumbers", "all");
+    formData.append("tableDetection", tableOptions.detection);
   } else if (fromExtension === "cbr" && toExtension === "pdf") {
     formData.append("optimizeForEbook", cbrOptions.optimizeForEbook.toString());
   } else if (fromExtension === "pdf" && toExtension === "cbr") {
@@ -215,8 +219,8 @@ export const createFileFromResponse = (
 ): File => {
   const [originalName] = splitFileName(originalFileName);
 
-  // Map pdfa, pdfx and pdfua to pdf since they all result in PDF files
-  if (["pdfa", "pdfx", "pdfua"].includes(targetExtension)) {
+  // PDF/X and PDF/UA are PDF files
+  if (["pdfx", "pdfua"].includes(targetExtension)) {
     targetExtension = "pdf";
   }
 
@@ -250,9 +254,14 @@ const rethrowWithServerReason = async (error: unknown): Promise<never> => {
   throw error;
 };
 
+// 204 is how an endpoint says the file held nothing to convert, such as a PDF with no tables.
+const isEmptyResponse = (response: { status: number; data: Blob }) =>
+  response.status === 204 || response.data.size === 0;
+
 /**
  * Keeps successful files after partial batch failures. If every file fails, rethrows the first
- * error with the server's reason while preserving its HTTP metadata.
+ * error with the server's reason while preserving its HTTP metadata. A file the endpoint finds
+ * nothing to convert in comes back in skippedInputs, with no output and no error.
  */
 export const convertProcessor = async (
   rawParameters: ConvertParameters,
@@ -261,12 +270,12 @@ export const convertProcessor = async (
 ): Promise<CustomProcessorResult> => {
   const parameters = withoutCrossFileAltText(rawParameters, selectedFiles);
   const processedFiles: File[] = [];
+  const succeededInputs: File[] = [];
+  const skippedInputs: File[] = [];
   let firstFailure: unknown;
 
-  // Map PDF/X to use PDF/A endpoint
-  const actualToExtension =
-    parameters.toExtension === "pdfx" ? "pdfa" : parameters.toExtension;
-  let endpoint = getEndpointUrl(parameters.fromExtension, actualToExtension);
+  const { toExtension } = parameters;
+  let endpoint = getEndpointUrl(parameters.fromExtension, toExtension);
 
   if (!endpoint) {
     throw new Error("Unsupported conversion format");
@@ -275,37 +284,30 @@ export const convertProcessor = async (
   let requestConfig = {
     ...requestOptions,
     responseType: "blob" as const,
-    endpointName: getEndpointName(parameters.fromExtension, actualToExtension),
+    endpointName: getEndpointName(parameters.fromExtension, toExtension),
   };
 
-  // Convert-specific routing logic: decide batch vs individual processing
-  // For PDF/X, we want to treat it similar to PDF/A (separate processing)
-  const isSeparateProcessing = shouldProcessFilesSeparately(selectedFiles, {
-    ...parameters,
-    toExtension: actualToExtension, // Use the mapped extension for decision logic
-  });
+  const isSeparateProcessing = shouldProcessFilesSeparately(
+    selectedFiles,
+    parameters,
+  );
 
   if (isSeparateProcessing || parameters.fromExtension === "any") {
     // Individual processing for complex cases (PDF→image, smart detection, etc.)
     for (const file of selectedFiles) {
       try {
         const fileParameters = parametersForFile(parameters, file);
-        if (
-          fileParameters.fromExtension === "pdf" &&
-          actualToExtension === "pdf"
-        ) {
+        if (fileParameters.fromExtension === "pdf" && toExtension === "pdf") {
           processedFiles.push(file);
+          succeededInputs.push(file);
           continue;
         }
-        endpoint = getEndpointUrl(
-          fileParameters.fromExtension,
-          actualToExtension,
-        );
+        endpoint = getEndpointUrl(fileParameters.fromExtension, toExtension);
         requestConfig = {
           ...requestConfig,
           endpointName: getEndpointName(
             fileParameters.fromExtension,
-            actualToExtension,
+            toExtension,
           ),
         };
         const formData = buildConvertFormData(parameters, [file]);
@@ -313,14 +315,20 @@ export const convertProcessor = async (
           .post(endpoint, formData, requestConfig)
           .catch(rethrowWithServerReason);
 
+        if (isEmptyResponse(response)) {
+          skippedInputs.push(file);
+          continue;
+        }
+
         const convertedFile = createFileFromResponse(
           response.data,
           response.headers,
           file.name,
-          actualToExtension === "pdfa" ? "pdfx" : parameters.toExtension,
+          toExtension,
         );
 
         processedFiles.push(convertedFile);
+        succeededInputs.push(file);
       } catch (error) {
         firstFailure ??= error;
         console.warn(`Failed to convert file ${file.name}:`, error);
@@ -336,6 +344,10 @@ export const convertProcessor = async (
       .post(endpoint, formData, requestConfig)
       .catch(rethrowWithServerReason);
 
+    if (isEmptyResponse(response)) {
+      return { files: [], succeededInputs: [], skippedInputs: selectedFiles };
+    }
+
     const baseFilename =
       selectedFiles.length === 1 ? selectedFiles[0].name : "converted_files";
 
@@ -343,19 +355,19 @@ export const convertProcessor = async (
       response.data,
       response.headers,
       baseFilename,
-      actualToExtension === "pdfa" ? "pdfx" : parameters.toExtension,
+      toExtension,
     );
     processedFiles.push(convertedFile);
+    succeededInputs.push(...selectedFiles);
   }
 
   // When batch processing multiple files into one output (e.g., 3 images → 1 PDF),
   // mark all inputs as consumed even though there's only 1 output file
   const isCombiningMultiple = !isSeparateProcessing && selectedFiles.length > 1;
 
-  return {
-    files: processedFiles,
-    consumedAllInputs: isCombiningMultiple,
-  };
+  return isCombiningMultiple
+    ? { files: processedFiles, consumedAllInputs: true }
+    : { files: processedFiles, succeededInputs, skippedInputs };
 };
 
 // Every backend endpoint the Convert tool may resolve to. Declaring the full set lets a stored
@@ -375,8 +387,7 @@ export const convertEndpointFor = (
   toExtension: string,
 ): ToolEndpoint | undefined => {
   if (!fromExtension || !toExtension) return undefined;
-  const actualTo = toExtension === "pdfx" ? "pdfa" : toExtension;
-  const url = getEndpointUrl(fromExtension, actualTo);
+  const url = getEndpointUrl(fromExtension, toExtension);
   return url && isToolEndpoint(url) ? url : undefined;
 };
 
@@ -420,7 +431,6 @@ type ConvertStepBody<E extends ToolEndpoint> = Partial<
 type ConvertOptionReaders = {
   [E in ToolEndpoint]?: (
     body: ConvertStepBody<E>,
-    toExtension: string,
   ) => Partial<ConvertParameters>;
 };
 
@@ -434,6 +444,13 @@ const asEnum = <T extends string>(
   allowed: readonly T[],
   fallback: T,
 ): T => (allowed.includes(value as T) ? (value as T) : fallback);
+
+const asTableDetection = (value: string | undefined): TableDetection =>
+  asEnum(
+    value,
+    TABLE_DETECTION_LEVELS,
+    defaultParameters.tableOptions.detection,
+  );
 
 const COLOR_TYPE_VALUES = [
   COLOR_TYPES.COLOR,
@@ -453,9 +470,9 @@ const FIT_OPTION_VALUES = [
 /**
  * How each convert endpoint's stored options map back into the tool's parameter groups, keyed by the
  * endpoint the step targets. Only endpoints carrying configurable options appear; the rest are fully
- * described by their from/to pair. `/api/v1/convert/pdf/pdfa` backs both PDF/A and PDF/X, so its
- * reader takes the target extension to tell them apart. Groups a reader omits fall back to defaults
- * via the merge in deserializeToolStep.
+ * described by their from/to pair. Convert only reaches `/api/v1/convert/pdf/pdfa` for PDF/X; its
+ * PDF/A profiles belong to the Prepare for Archive tool. Groups a reader omits fall back to defaults via the
+ * merge in deserializeToolStep.
  */
 const CONVERT_OPTION_READERS: ConvertOptionReaders = {
   "/api/v1/convert/pdf/img": (body) => ({
@@ -512,21 +529,12 @@ const CONVERT_OPTION_READERS: ConvertOptionReaders = {
       includeAllRecipients: asFlag(body.includeAllRecipients),
     },
   }),
-  "/api/v1/convert/pdf/pdfa": (body, toExtension) =>
-    toExtension === "pdfx"
-      ? {
-          pdfxOptions: {
-            outputFormat:
-              body.outputFormat ?? defaultParameters.pdfxOptions.outputFormat,
-          },
-        }
-      : {
-          pdfaOptions: {
-            outputFormat:
-              body.outputFormat ?? defaultParameters.pdfaOptions.outputFormat,
-            strict: asFlag(body.strict),
-          },
-        },
+  "/api/v1/convert/pdf/pdfa": (body) => ({
+    pdfxOptions: {
+      outputFormat:
+        body.outputFormat ?? defaultParameters.pdfxOptions.outputFormat,
+    },
+  }),
   "/api/v1/convert/pdf/ua": (body) => ({
     pdfUaOptions: {
       profile: body.profile ?? defaultParameters.pdfUaOptions.profile,
@@ -546,6 +554,13 @@ const CONVERT_OPTION_READERS: ConvertOptionReaders = {
     pdfToCbrOptions: {
       dpi: asInt(body.dpi, defaultParameters.pdfToCbrOptions.dpi),
     },
+  }),
+  "/api/v1/convert/pdf/csv": (body) => ({
+    pdfToCsvOptions: { singleFile: asFlag(body.singleFile) },
+    tableOptions: { detection: asTableDetection(body.tableDetection) },
+  }),
+  "/api/v1/convert/pdf/xlsx": (body) => ({
+    tableOptions: { detection: asTableDetection(body.tableDetection) },
   }),
   "/api/v1/convert/cbz/pdf": (body) => ({
     cbzOptions: { optimizeForEbook: asFlag(body.optimizeForEbook) },
@@ -600,7 +615,7 @@ export const convertFromApiParams = (
   return {
     fromExtension,
     toExtension,
-    ...(readOptions ? readOptions(body, toExtension) : {}),
+    ...(readOptions ? readOptions(body) : {}),
   };
 };
 
@@ -626,10 +641,7 @@ export const useConvertOperation = (parameters?: ConvertParameters) => {
     if (!parameters?.fromExtension || !parameters?.toExtension)
       return undefined;
 
-    // Map PDF/X to use PDF/A endpoint (same as in convertProcessor)
-    const actualToExtension =
-      parameters.toExtension === "pdfx" ? "pdfa" : parameters.toExtension;
-    return getEndpointName(parameters.fromExtension, actualToExtension);
+    return getEndpointName(parameters.fromExtension, parameters.toExtension);
   }, [parameters?.fromExtension, parameters?.toExtension]);
 
   // Check if current conversion will use cloud
@@ -640,9 +652,37 @@ export const useConvertOperation = (parameters?: ConvertParameters) => {
       parameters: ConvertParameters,
       selectedFiles: File[],
     ): Promise<CustomProcessorResult> => {
-      return convertProcessor(parameters, selectedFiles);
+      const result = await convertProcessor(parameters, selectedFiles);
+      const skipped = result.skippedInputs ?? [];
+      if (skipped.length > 0) {
+        const files = skipped.map((file) => file.name).join(", ");
+        alert({
+          alertType: "warning",
+          privateTitle: true,
+          title:
+            parameters.toExtension === "csv"
+              ? t("convert.noTablesFound", "No tables found in {{files}}", {
+                  files,
+                })
+              : t(
+                  "convert.nothingToConvert",
+                  "Nothing to convert in {{files}}",
+                  {
+                    files,
+                  },
+                ),
+          body:
+            parameters.toExtension === "csv"
+              ? t(
+                  "convert.noTablesFoundHint",
+                  "Try Lenient table detection, or run OCR first if the pages are scanned.",
+                )
+              : undefined,
+        });
+      }
+      return result;
     },
-    [],
+    [t],
   );
 
   const operation = useToolOperation<ConvertParameters>({

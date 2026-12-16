@@ -23,6 +23,26 @@ import {
   type ProtectionSummary,
 } from "@editor/components/viewer/protection/ProtectionIndicator";
 import { signedPdfEditsBlocked } from "@editor/services/pdfAccessService";
+import type { TFunction } from "i18next";
+
+function accessSummary(
+  t: TFunction,
+  unlocked: boolean,
+  restrictedCount: number,
+  rightsCount: number,
+): string {
+  if (unlocked) {
+    return t(
+      "encryptedPdfUnlock.permissionsUnlocked",
+      "Permissions unlocked for this session",
+    );
+  }
+  if (restrictedCount === 0) return t("protection.fullAccess", "Full access");
+  if (restrictedCount === rightsCount) {
+    return t("protection.viewOnly", "View only");
+  }
+  return t("protection.limitedAccess", "Limited access");
+}
 
 function SignedPdfLockedStatus() {
   const { t } = useTranslation();
@@ -160,16 +180,7 @@ export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
     icon: unlocked ? "lock-open" : "lock",
     iconColor: unlocked ? "var(--c-success)" : "var(--c-text-muted)",
     title: t("encryptedPdfUnlock.protectedPdf", "Protected PDF"),
-    summary: unlocked
-      ? t(
-          "encryptedPdfUnlock.permissionsUnlocked",
-          "Permissions unlocked for this session",
-        )
-      : restrictedCount === 0
-        ? t("protection.fullAccess", "Full access")
-        : restrictedCount === rights.length
-          ? t("protection.viewOnly", "View only")
-          : t("protection.limitedAccess", "Limited access"),
+    summary: accessSummary(t, unlocked, restrictedCount, rights.length),
     source: t("protection.sourcePassword", "PDF password"),
     rights,
     facts: [

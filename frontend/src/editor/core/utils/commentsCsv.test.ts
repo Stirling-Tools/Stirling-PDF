@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,7 +9,7 @@ import {
   type CommentsCsvHeaders,
 } from "@editor/utils/commentsCsv";
 
-const BOM = "﻿";
+const BOM = "\uFEFF";
 
 const HEADERS: CommentsCsvHeaders = {
   page: "Page",
