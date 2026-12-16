@@ -29,8 +29,8 @@ public class TauriProcessMonitor {
 
     private static final Logger logger = LoggerFactory.getLogger(TauriProcessMonitor.class);
 
-    // A stat every 250 ms keeps app close responsive at negligible cost.
-    private static final long SENTINEL_POLL_MILLIS = 250;
+    // 1 s wakeup keeps app close responsive without four stat wakeups a second.
+    private static final long SENTINEL_POLL_MILLIS = 1000;
     private static final long PARENT_POLL_SECONDS = 5;
     private static final LinkOption[] NO_LINKS = new LinkOption[0];
 
