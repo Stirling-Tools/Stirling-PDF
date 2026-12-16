@@ -83,8 +83,13 @@ if (enableSaas && disableAdditional) {
         "(SaaS builds on top of :proprietary and cannot stand alone).")
 }
 
+boolean desktopBundle =
+        asBool(lookupEnvOrProperty('STIRLING_DESKTOP_BUNDLE')) ||
+        asBool(lookupEnvOrProperty('DESKTOP_BUNDLE'))
+
 gradle.ext.disableAdditional = disableAdditional
 gradle.ext.enableSaas = enableSaas
+gradle.ext.desktopBundle = desktopBundle
 
 include 'stirling-pdf', 'common', 'proprietary'
 

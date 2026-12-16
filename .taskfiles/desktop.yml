@@ -194,6 +194,7 @@ tasks:
     dir: ..
     env:
       DISABLE_ADDITIONAL_FEATURES: "true"
+      STIRLING_DESKTOP_BUNDLE: "true"
     cmds:
       - echo "Building bootJar and extracting JPDFium natives for {{.JPDFIUM_PLATFORMS}}"
       - cmd: cmd /c gradlew.bat bootJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}}

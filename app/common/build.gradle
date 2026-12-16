@@ -58,7 +58,14 @@ dependencies {
     api 'com.github.junrar:junrar:8.0.0' // RAR archive support for CBR files
     api 'jakarta.servlet:jakarta.servlet-api:6.1.0'
     api 'org.snakeyaml:snakeyaml-engine:3.1.1'
-    api "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0"
+    if (gradle.ext.desktopBundle) {
+        // Request models still carry @Schema annotations, but the desktop build
+        // does not publish or serve an OpenAPI document.
+        api 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.53'
+        api 'org.springframework.boot:spring-boot-starter-validation'
+    } else {
+        api "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0"
+    }
     // Simple Java Mail for EML/MSG parsing (replaces direct Angus Mail usage)
     api 'org.simplejavamail:simple-java-mail:9.3.10'
     // MSG file support; exclude commons-math3 (only HSSF/formula needs it, MSG parsing doesn't)
@@ -150,4 +157,8 @@ tasks.register('stageJpdfiumNatives') {
             xzLoader.close()
         }
     }
+}
+
+if (gradle.ext.desktopBundle) {
+    sourceSets.main.java.exclude '**/config/swagger/ToolIOOperationCustomizer.java'
 }
