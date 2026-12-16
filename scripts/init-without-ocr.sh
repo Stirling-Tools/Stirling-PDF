@@ -641,12 +641,6 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 chmod 700 "${XDG_RUNTIME_DIR}" 2>/dev/null || true
 
-# ---------- Optional ----------
-# Download security JAR in non-fat builds.
-if [[ "${FAT_DOCKER:-true}" != "true" && -x /scripts/download-security-jar.sh ]]; then
-  /scripts/download-security-jar.sh || true
-fi
-
 # ---------- UID/GID remap ----------
 # Remap user/group IDs to match container runtime settings.
 if [ "$(id -u)" -eq 0 ]; then
