@@ -81,6 +81,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.InitBinder;
@@ -89,7 +90,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import io.micrometer.common.util.StringUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -315,10 +315,10 @@ public class CertSignController {
         PDAnnotationWidget widget = field.getWidgets().getFirst();
         PDPage page = pageOf(doc, widget);
         String description = "Digital signature by " + signerName;
-        if (StringUtils.isBlank(field.getAlternateFieldName())) {
+        if (!StringUtils.hasText(field.getAlternateFieldName())) {
             field.setAlternateFieldName(description);
         }
-        if (StringUtils.isBlank(widget.getContents())) {
+        if (!StringUtils.hasText(widget.getContents())) {
             widget.setContents(description);
         }
         page.getCOSObject().setName(COSName.getPDFName("Tabs"), "S");
@@ -468,7 +468,7 @@ public class CertSignController {
     // different identity than the one on screen must fail rather than go ahead.
     private static void requireExpectedCertificate(
             CreateSignatureBase instance, String expectedSha256) {
-        if (StringUtils.isBlank(expectedSha256)) {
+        if (!StringUtils.hasText(expectedSha256)) {
             return;
         }
         X509Certificate signer = (X509Certificate) instance.getCertificateChain()[0];
@@ -537,7 +537,7 @@ public class CertSignController {
                         request.getX(), request.getY(), request.getWidth(), request.getHeight());
         String fieldName = request.getFieldName();
         if (!Boolean.TRUE.equals(showSignature)
-                && (box != null || StringUtils.isNotBlank(fieldName))) {
+                && (box != null || StringUtils.hasText(fieldName))) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.invalidArgument",
                     "Invalid argument: {0}",
@@ -545,7 +545,7 @@ public class CertSignController {
                             + " signature, so they need showSignature=true");
         }
 
-        if (StringUtils.isBlank(certType)) {
+        if (!StringUtils.hasText(certType)) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.optionsNotSpecified",
                     "{0} options are not specified",
@@ -962,7 +962,7 @@ public class CertSignController {
                                             doc, stampStyle.image(), "signature")
                                     : null;
                     String name =
-                            StringUtils.isNotBlank(signature.getName())
+                            StringUtils.hasText(signature.getName())
                                     ? signature.getName().strip()
                                     : signerName();
                     StampLayout layout =
@@ -1034,9 +1034,9 @@ public class CertSignController {
 
         private static List<String> textLines(String value) {
             List<String> lines = new ArrayList<>();
-            if (StringUtils.isNotBlank(value)) {
+            if (StringUtils.hasText(value)) {
                 for (String line : value.split("\\R")) {
-                    if (StringUtils.isNotBlank(line)) {
+                    if (StringUtils.hasText(line)) {
                         lines.add(printable(line.strip()));
                     }
                 }

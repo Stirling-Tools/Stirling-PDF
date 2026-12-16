@@ -11,8 +11,7 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
-
-import io.micrometer.common.util.StringUtils;
+import org.springframework.util.StringUtils;
 
 import stirling.software.common.util.ExceptionUtils;
 
@@ -65,7 +64,7 @@ public record SignatureStampPlacement(
      */
     public static SignatureStampPlacement resolve(
             PDDocument doc, Integer pageIndex, Box box, String fieldName) {
-        if (StringUtils.isNotBlank(fieldName)) {
+        if (StringUtils.hasText(fieldName)) {
             if (box != null) {
                 throw invalid(
                         "fieldName - a signature field already has its own box, so leave x, y,"

@@ -83,8 +83,20 @@ if (enableSaas && disableAdditional) {
         "(SaaS builds on top of :proprietary and cannot stand alone).")
 }
 
+// Desktop bundles a local, single-user backend: actuator and metrics are dead
+// weight there. Set by desktop:jlink:jar alongside DISABLE_ADDITIONAL_FEATURES.
+boolean desktopBundle =
+        asBool(lookupEnvOrProperty('STIRLING_DESKTOP_BUNDLE')) ||
+        asBool(lookupEnvOrProperty('DESKTOP_BUNDLE'))
+
+if (desktopBundle && (!disableAdditional || enableSaas)) {
+    throw new GradleException(
+        "STIRLING_DESKTOP_BUNDLE=true requires DISABLE_ADDITIONAL_FEATURES=true and ENABLE_SAAS=false.")
+}
+
 gradle.ext.disableAdditional = disableAdditional
 gradle.ext.enableSaas = enableSaas
+gradle.ext.desktopBundle = desktopBundle
 
 include 'stirling-pdf', 'common', 'proprietary'
 

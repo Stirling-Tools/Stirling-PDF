@@ -13,6 +13,10 @@ bootRun {
 }
 dependencies {
     implementation project(':common')
+    if (gradle.ext.desktopBundle) {
+        // Excluded from the desktop runtime; proprietary sources still compile against it.
+        compileOnly 'org.springframework.boot:spring-boot-starter-actuator'
+    }
     implementation 'org.apache.httpcomponents.client5:httpclient5'
     implementation "com.stirling:stirling-office-convert:$officeConvertVersion"
     implementation "com.stirling:stirling-office-convert-lineart:$officeConvertVersion"
