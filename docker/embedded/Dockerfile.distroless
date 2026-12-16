@@ -1,0 +1,103 @@
+# Stirling-PDF - Distroless variant (experimental)
+#
+# Final stage is gcr.io/distroless/java-base-debian13:nonroot (glibc 2.41,
+# fontconfig/freetype/stdc++ included for AWT). The staging stage assembles
+# the runtime filesystem from a slim full image: jlinked JRE, venv, native
+# tools (gs/qpdf/unpaper/tesseract/pngquant/python3) and their ldd closure
+# (excluding libc/libstdc++/libm/libpthread/libdl/libgcc_s/libfontconfig/
+# libfreetype/ld-linux, which debian13 provides at compatible-or-newer
+# versions), plus the JPDFium/vips/ONNX native libraries shipped inside the
+# app jars. Measured vs the slim2 full image: 589 MB -> 525 MB compressed,
+# boots and passes OCR/compress/merge/repair smokes. Trade-offs: no shell,
+# no tini/init.sh (entrypoint runs java directly; PUID/PGID remapping and
+# init-script memory sizing do not apply), no curl healthcheck.
+#
+# Build (needs a slim full image first, e.g. build/docker-slim-max slim17):
+#   docker build -f docker/embedded/Dockerfile.distroless \
+#     --build-arg APP_IMAGE=stirling-slim/app:slim17 .
+# syntax=docker/dockerfile:1
+
+ARG APP_IMAGE=stirling-slim/app:slim17
+
+FROM ${APP_IMAGE} AS src
+# Staged libs keep their source paths (/usr/local/lib stays /usr/local/lib) and the
+# source image's ld.so.cache is copied over: distroless has no ldconfig run and its
+# prebuilt cache cannot see staged libs (140-byte-cache failure mode).
+# jexec is only a binfmt/JAR launcher and libjsig an opt-in LD_PRELOAD signal library; the entrypoint runs bin/java directly.
+RUN set -eu; \
+    MULTIARCH=$(dpkg --print-architecture | sed -e 's/amd64/x86_64/' -e 's/arm64/aarch64/')-linux-gnu; \
+    mkdir -p "/staging/usr/lib/$MULTIARCH" /staging/opt /staging/usr/bin /staging/usr/local/bin \
+      /staging/usr/share /staging/etc /staging/var/cache/fontconfig \
+      /staging/configs /staging/logs /staging/customFiles /staging/pipeline/watchedFolders \
+      /staging/pipeline/finishedFolders /staging/storage /staging/tmp/stirling-pdf/heap_dumps; \
+    cp -a /app /scripts /staging/; \
+    cp -a /opt/java /opt/venv /staging/opt/; \
+    rm -f /staging/opt/java/openjdk/lib/server/libjsig.so \
+          /staging/opt/java/openjdk/lib/jexec; \
+    cp -a /usr/local/bin/gs /usr/local/bin/unpaper /staging/usr/local/bin/; \
+    cp -a /usr/local/share /staging/usr/local/ 2>/dev/null || true; \
+    cp -a /usr/bin/qpdf /usr/bin/tesseract /usr/bin/python3.12 /usr/bin/fc-cache /staging/usr/bin/ 2>/dev/null || true; \
+    cp -a /usr/share/fonts /usr/share/tesseract-ocr /usr/share/fontconfig /staging/usr/share/; \
+    cp -a /usr/lib/python3.12 /staging/usr/lib/; \
+    mkdir -p /staging/usr/lib/python3 && cp -a /usr/lib/python3/dist-packages /staging/usr/lib/python3/ 2>/dev/null || true; \
+    cp -a /etc/fonts /staging/etc/; \
+    cp -a /usr/share/zoneinfo /staging/usr/share/ 2>/dev/null || true; \
+    cp -a /var/cache/fontconfig/. /staging/var/cache/fontconfig/ 2>/dev/null || true; \
+    mkdir -p /tmp/natives && \
+    for j in /staging/app/lib/jpdfium-natives-*.jar /staging/app/lib/jpdfium-natives-vips-*.jar /staging/app/lib/onnxruntime-*.jar; do \
+      /usr/bin/python3.12 -m zipfile -e "$j" /tmp/natives 2>/dev/null || true; \
+    done; \
+    /usr/bin/python3.12 -c "import glob,lzma,pathlib; [pathlib.Path(p[:-3]).write_bytes(lzma.decompress(pathlib.Path(p).read_bytes())) for p in glob.glob('/tmp/natives/**/*.so.xz', recursive=True)]"; \
+    for b in /usr/local/bin/gs /usr/local/bin/unpaper /usr/bin/qpdf /usr/bin/tesseract /usr/bin/python3.12 /usr/bin/fc-cache $(find /tmp/natives -name '*.so*' -type f); do \
+      ldd "$b" 2>/dev/null | grep '=> /' | awk '{print $3}'; \
+    done | sort -u | while read lib; do \
+      case "$lib" in \
+        */libc.so.*|*/libstdc++.so.*|*/libm.so.*|*/libpthread*|*/libdl*|*/libgcc_s*|*/libfontconfig*|*/libfreetype*|*/ld-linux*) ;; \
+        *) real=$(readlink -f "$lib"); bn=$(basename "$real"); \
+           case "$real" in /usr/local/lib/*) dest=/staging/usr/local/lib ;; *) dest="/staging/usr/lib/$MULTIARCH" ;; esac; \
+           mkdir -p "$dest"; cp -a "$real" "$dest/" 2>/dev/null || true; \
+           [ "$(basename "$lib")" != "$bn" ] && ln -sf "$bn" "$dest/$(basename "$lib")" || true;; \
+      esac; \
+    done || true; \
+    find /opt/venv -name '*.so' -exec ldd {} + 2>/dev/null | grep '=> /' | awk '{print $3}' | sort -u | while read lib; do \
+      case "$lib" in \
+        */libc.so.*|*/libstdc++.so.*|*/libm.so.*|*/libpthread*|*/libdl*|*/libgcc_s*|*/libfontconfig*|*/libfreetype*|*/ld-linux*) ;; \
+        *) real=$(readlink -f "$lib"); bn=$(basename "$real"); \
+           case "$real" in /usr/local/lib/*) dest=/staging/usr/local/lib ;; *) dest="/staging/usr/lib/$MULTIARCH" ;; esac; \
+           mkdir -p "$dest"; cp -a "$real" "$dest/" 2>/dev/null || true; \
+           [ "$(basename "$lib")" != "$bn" ] && ln -sf "$bn" "$dest/$(basename "$lib")" || true;; \
+      esac; \
+    done || true; \
+    ln -sf /opt/venv/bin/ocrmypdf /staging/usr/local/bin/ocrmypdf; \
+    cp -a /etc/ld.so.conf /etc/ld.so.conf.d /etc/ld.so.cache /staging/etc/ 2>/dev/null || true; \
+    ln -sf python3.12 /staging/usr/bin/python3; \
+    ln -sf python3.12 /staging/usr/bin/python; \
+    chown -R 65532:65532 /staging/configs /staging/logs /staging/customFiles /staging/pipeline /staging/storage /staging/tmp/stirling-pdf && \
+    chmod 1777 /staging/tmp && \
+    ln -sf libleptonica.so.5.4.0 /staging/usr/local/lib/libleptonica.so; \
+    test -e "/staging/usr/lib/$MULTIARCH/libgomp.so.1" && test -e /staging/usr/local/lib/libqpdf.so.30 && test -e /staging/usr/local/lib/libleptonica.so.5.4.0 && \
+    du -sh "/staging/usr/lib/$MULTIARCH" /staging
+
+FROM gcr.io/distroless/java-base-debian13:nonroot
+COPY --from=src /staging/ /
+ENV JAVA_HOME=/opt/java/openjdk \
+    PATH=/opt/java/openjdk/bin:/usr/local/bin:/usr/bin \
+    HOME=/configs \
+    TMPDIR=/tmp/stirling-pdf \
+    TEMP=/tmp/stirling-pdf \
+    TMP=/tmp/stirling-pdf \
+    SAL_TMP=/tmp/stirling-pdf/libre \
+    STIRLING_TEMPFILES_DIRECTORY=/tmp/stirling-pdf \
+    DBUS_SESSION_BUS_ADDRESS=/dev/null \
+    TESS_BASE_PATH=/usr/share/tesseract-ocr/5/tessdata \
+    TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata \
+    PYTHONPYCACHEPREFIX=/tmp/stirling-pdf/pycache \
+    FORMDETECTION_PREINSTALLEDMODELDIR="/opt/stirling/preinstalled-models" \
+    STIRLING_EXTRACT_SYSTEM_FONTS="true" \
+    STIRLING_PRECOMPRESS_STATIC="true" \
+    ORT_DISABLE_TELEMETRY=1 \
+    JAVA_TOOL_OPTIONS="-XX:+ExitOnOutOfMemoryError -XX:+UseG1GC -XX:ReservedCodeCacheSize=96m -XX:CICompilerCount=2 -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxMetaspaceSize=768m -XX:MaxRAMPercentage=70 -XX:InitialRAMPercentage=2 -Dspring.threads.virtual.enabled=true -Djdk.httpclient.allowRestrictedHeaders=host -Djava.awt.headless=true --enable-native-access=ALL-UNNAMED"
+WORKDIR /app
+USER nonroot
+EXPOSE 8080
+ENTRYPOINT ["/opt/java/openjdk/bin/java", "-Dfile.encoding=UTF-8", "-Djava.io.tmpdir=/tmp/stirling-pdf", "-cp", "/app/app.jar:/app/lib/*", "stirling.software.SPDF.SPDFApplication"]
