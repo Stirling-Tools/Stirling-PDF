@@ -656,3 +656,43 @@ export function fileListPdf(): Uint8Array {
     [9, 12, 13, 15, 16, 21, 22, 23, plumsBody, 20],
   );
 }
+
+/** Bits of a font descriptor's /Flags (ISO 32000-1, table 123). */
+export const SERIF = 1 << 1;
+export const NONSYMBOLIC = 1 << 5;
+
+/**
+ * A one-line page drawn in `baseFont`, which the PDF names but does not embed.
+ * Given `flags`, the font has a descriptor declaring them.
+ */
+export function namedFontPdf(baseFont: string, flags?: number): Uint8Array {
+  const descriptor = flags === undefined ? "" : "/FontDescriptor 6 0 R ";
+  return buildClassicPdf(
+    [
+      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody("", "BT /F1 12 Tf 72 700 Td (Body text) Tj ET\n"),
+      },
+      {
+        num: 5,
+        body: `<< /Type /Font /Subtype /TrueType /BaseFont /${baseFont} ${descriptor}>>`,
+      },
+      {
+        num: 6,
+        body:
+          `<< /Type /FontDescriptor /FontName /${baseFont} /Flags ${flags ?? 0} ` +
+          "/FontBBox [-200 -250 1200 950] /ItalicAngle 0 /Ascent 900 " +
+          "/Descent -250 /CapHeight 700 /StemV 80 >>",
+      },
+    ],
+    1,
+  );
+}

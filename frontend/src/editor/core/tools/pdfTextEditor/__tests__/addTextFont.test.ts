@@ -28,7 +28,12 @@ import {
   editorStores,
   servePdfiumWasm,
 } from "@editor/tools/pdfTextEditor/__tests__/editorStores";
-import { embeddedFontPdf } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
+import {
+  embeddedFontPdf,
+  namedFontPdf,
+  NONSYMBOLIC,
+  SERIF,
+} from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 import { FONT_DIR } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
 
 servePdfiumWasm();
@@ -119,6 +124,23 @@ test.each(["signed-sample.pdf", "cropbox-control.pdf"])(
     addTextAt(store, 200, 60);
 
     expect(newBox(store)?.fontId).toBe("base14:Helvetica");
+    expect(redraws).toEqual([]);
+    expect(warned).toEqual([]);
+  },
+);
+
+test.each([
+  ["Baskerville", SERIF | NONSYMBOLIC, "Times-Roman"],
+  ["Avenir-Roman", NONSYMBOLIC, "Helvetica"],
+])(
+  "Add text beside %s, not embedded and declared with flags %i, starts in %s",
+  async (baseFont, flags, standard) => {
+    const store = await storeWith(namedFontPdf(baseFont, flags));
+    const { warned, redraws } = sessionFor(store);
+
+    addTextAt(store, 200, 60);
+
+    expect(newBox(store)?.fontId).toBe(`base14:${standard}`);
     expect(redraws).toEqual([]);
     expect(warned).toEqual([]);
   },
