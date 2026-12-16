@@ -116,9 +116,9 @@ it("releases its own viewer on unmount without clearing a replacement owner prev
 it("chooses the certificate in the panel and signs once it is ready", () => {
   certificate.canSubmit = false;
   const { rerender, data } = setup();
-  expect(screen.getByRole("region", { name: "Certificate" })).toHaveTextContent(
-    "Certificate fields",
-  );
+  expect(screen.getByText("Certificate fields")).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Certificate" }));
+  expect(screen.getByText("Certificate fields")).toBeVisible();
   const sign = screen.getByRole("button", { name: "Complete & Sign" });
   expect(sign).toBeDisabled();
 

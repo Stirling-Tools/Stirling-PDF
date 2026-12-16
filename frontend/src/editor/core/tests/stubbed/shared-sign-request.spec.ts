@@ -166,17 +166,25 @@ test.describe("Signing a request in the signing view", () => {
       "On this document (1)",
     );
 
-    const certificate = page.getByRole("region", { name: "Certificate" });
-    await certificate.getByText("Stirling Sign · Organization").click();
-    // Typing in the panel's fields leaves the placed marks alone.
-    await certificate
+    // Typing in the certificate fields leaves a selected mark alone.
+    await page.getByTestId("placed-signatures").getByText("Jordan").click();
+    await page
+      .getByRole("group", { name: "Signing steps" })
+      .getByRole("button", { name: "Certificate" })
+      .click();
+    await expect(page.getByTestId("placed-signatures")).toBeHidden();
+    await page.getByText("Stirling Sign · Organization").click();
+    await page
       .getByRole("button", { name: "Signing details (optional)" })
       .click();
-    await page.getByTestId("placed-signatures").getByText("Jordan").click();
-    const reason = certificate.getByPlaceholder("Why are you signing?");
+    const reason = page.getByPlaceholder("Why are you signing?");
     await reason.fill("Approved");
     await reason.press("Backspace");
     await reason.press("Control+z");
+    await page
+      .getByRole("group", { name: "Signing steps" })
+      .getByRole("button", { name: "Sign", exact: true })
+      .click();
     await expect(page.getByTestId("placed-signatures")).toContainText(
       "On this document (1)",
     );
@@ -216,9 +224,12 @@ test.describe("Signing a request in the signing view", () => {
     await expect(page.getByTestId("placed-signatures")).toContainText(
       "On this document (1)",
     );
-    const certificate = page.getByRole("region", { name: "Certificate" });
-    await certificate.getByText("Upload a certificate").first().click();
-    const upload = certificate.getByRole("radio", {
+    await page
+      .getByRole("group", { name: "Signing steps" })
+      .getByRole("button", { name: "Certificate" })
+      .click();
+    await page.getByText("Upload a certificate").first().click();
+    const upload = page.getByRole("radio", {
       name: "Upload a certificate",
     });
     await expect(upload).toBeChecked();

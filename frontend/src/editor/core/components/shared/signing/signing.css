@@ -429,7 +429,8 @@
   flex-shrink: 0;
 }
 /* Lays the picker and the list out in the body itself, so the list can shrink. */
-.signing-workspace__panel .signing-detail__body > .sign-controls {
+.signing-workspace__panel .signing-detail__tabpanel:not([hidden]),
+.signing-workspace__panel .signing-detail__tabpanel > .sign-controls {
   display: contents;
 }
 /* Shrinks to its heading and up to two rows. */

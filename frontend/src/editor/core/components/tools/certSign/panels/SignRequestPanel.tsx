@@ -14,6 +14,7 @@ import { useFileActions } from "@editor/contexts/file/fileHooks";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import SignControlsPanel from "@editor/components/tools/certSign/panels/SignControlsPanel";
+import { Tabs } from "@editor/ui/Tabs";
 import { useCertificateConfig } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
 import type { CertificateSubmitData } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
 import type { SigningRequestData } from "@editor/hooks/signing/useSigningSessionController";
@@ -25,6 +26,8 @@ interface SignRequestPanelProps {
 }
 
 /** Controls for a sign request: drives viewer placement via the overlay context and reads placed signatures via the overlay API ref. */
+type SignTab = "sign" | "certificate";
+
 const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   const { t } = useTranslation();
   const {
@@ -84,6 +87,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   };
 
   const signControlsVisible = canSign && signatureConfig !== null;
+  const [tab, setTab] = useState<SignTab>("sign");
   const certificate = useCertificateConfig({
     active: canSign,
     disabled: signing || declining,
@@ -379,38 +383,59 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             finalized={Boolean(signRequest.finalized)}
           />
         )}
-        {signControlsVisible && (
-          <SignControlsPanel
-            placementMode={placementMode}
-            onPlacementModeChange={setPlacementMode}
-            onSignatureSelected={setSignatureConfig}
-            signatureConfig={signatureConfig}
-            previews={previews}
-            onShowPreview={(preview) => {
-              scrollActions.scrollToPage(preview.pageIndex + 1);
-              overlayApiRef.current?.select(preview.id);
-            }}
-            onRemovePreview={(preview) =>
-              overlayApiRef.current?.remove(preview.id)
-            }
-            onDeleteSelected={handleDeleteSelected}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            onUndo={() => overlayApiRef.current?.undo()}
-            onRedo={() => overlayApiRef.current?.redo()}
-            disabled={signing || declining}
+        {canSign && (
+          <Tabs<SignTab>
+            items={[
+              { key: "sign", label: t("signingDetail.tabSign", "Sign") },
+              {
+                key: "certificate",
+                label: t("certSign.certTypeStep.stepTitle", "Certificate"),
+                // Marks the tab that holds back Complete & Sign.
+                dotColor:
+                  certificate.canSubmit || signing || declining
+                    ? undefined
+                    : "var(--c-warning)",
+              },
+            ]}
+            activeKey={tab}
+            onChange={setTab}
+            variant="underline"
+            ariaLabel={t("signingDetail.signingSteps", "Signing steps")}
           />
         )}
+        {/* Both stay mounted, so the signature in hand and the chosen
+            certificate survive switching. */}
+        {signControlsVisible && (
+          <div className="signing-detail__tabpanel" hidden={tab !== "sign"}>
+            <SignControlsPanel
+              placementMode={placementMode}
+              onPlacementModeChange={setPlacementMode}
+              onSignatureSelected={setSignatureConfig}
+              signatureConfig={signatureConfig}
+              previews={previews}
+              onShowPreview={(preview) => {
+                scrollActions.scrollToPage(preview.pageIndex + 1);
+                overlayApiRef.current?.select(preview.id);
+              }}
+              onRemovePreview={(preview) =>
+                overlayApiRef.current?.remove(preview.id)
+              }
+              onDeleteSelected={handleDeleteSelected}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={() => overlayApiRef.current?.undo()}
+              onRedo={() => overlayApiRef.current?.redo()}
+              disabled={signing || declining}
+            />
+          </div>
+        )}
         {canSign && (
-          <section
-            className="signing-detail__section"
-            aria-labelledby="sign-request-certificate"
+          <div
+            className="signing-detail__tabpanel"
+            hidden={tab !== "certificate"}
           >
-            <h3 id="sign-request-certificate">
-              {t("certSign.certTypeStep.stepTitle", "Certificate")}
-            </h3>
             {certificate.fields}
-          </section>
+          </div>
         )}
       </div>
       <footer className="signing-detail__footer">
