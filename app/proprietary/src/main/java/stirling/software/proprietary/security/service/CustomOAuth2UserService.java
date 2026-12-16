@@ -30,10 +30,6 @@ import stirling.software.proprietary.security.model.User;
 @Slf4j
 public class CustomOAuth2UserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
-    // Refusal codes double as the errorOAuth value shown on the login page
-    private static final String INVALID_USERNAME = "invalidUsername";
-    private static final String LOCAL_ACCOUNT = "userAlreadyExistsWeb";
-
     private final OidcUserService delegate = new OidcUserService();
 
     private final UserService userService;
@@ -125,7 +121,7 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                 log.warn(
                         "OAuth2 claim '{}' is empty or not a string, cannot use it as a username",
                         usernameAttributeKey);
-                throw new IllegalArgumentException(INVALID_USERNAME);
+                throw new OAuth2AuthenticationException(new OAuth2Error("invalidUsername"));
             }
 
             log.debug(
@@ -147,7 +143,8 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                 // Local-password accounts must never sign in through SSO
                 if (userService.hasPassword(internalUsername)
                         && !userService.isSsoAuthenticationTypeByUsername(internalUsername)) {
-                    throw new IllegalArgumentException(LOCAL_ACCOUNT);
+                    throw new OAuth2AuthenticationException(
+                            new OAuth2Error("userAlreadyExistsWeb"));
                 }
             }
 
@@ -180,8 +177,6 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
             }
             // Spring's own user builder throws this when the configured claim is absent.
             if (usernameAttributeKey != null
-                    && !INVALID_USERNAME.equals(e.getMessage())
-                    && !LOCAL_ACCOUNT.equals(e.getMessage())
                     && (userRequest.getIdToken() == null
                             || userRequest.getIdToken().getClaim(usernameAttributeKey) == null)) {
                 throw missingUsernameClaim(usernameAttributeKey);

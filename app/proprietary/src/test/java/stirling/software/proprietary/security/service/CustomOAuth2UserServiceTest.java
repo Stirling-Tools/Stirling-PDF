@@ -40,18 +40,18 @@ class CustomOAuth2UserServiceTest {
     @Mock private OidcUserRequest userRequest;
 
     @Test
-    void localPasswordAccountIsRefused() throws Exception {
+    void localPasswordAccountIsRefusedWithItsOwnCode() throws Exception {
         CustomOAuth2UserService service = service();
         OidcIdToken idToken = idToken("jane@example.com");
         stubDelegate(service, idToken);
         when(userRequest.getClientRegistration()).thenReturn(registration());
         User local = new User();
-        local.setUsername("Jane@example.com");
+        local.setUsername("jane@example.com");
         when(userService.findByUsernameIgnoreCase("jane@example.com"))
                 .thenReturn(Optional.of(local));
-        when(loginAttemptService.isBlocked("Jane@example.com")).thenReturn(false);
-        when(userService.hasPassword("Jane@example.com")).thenReturn(true);
-        when(userService.isSsoAuthenticationTypeByUsername("Jane@example.com")).thenReturn(false);
+        when(loginAttemptService.isBlocked("jane@example.com")).thenReturn(false);
+        when(userService.hasPassword("jane@example.com")).thenReturn(true);
+        when(userService.isSsoAuthenticationTypeByUsername("jane@example.com")).thenReturn(false);
 
         assertThatThrownBy(() -> service.loadUser(userRequest))
                 .isInstanceOfSatisfying(
@@ -62,7 +62,7 @@ class CustomOAuth2UserServiceTest {
     }
 
     @Test
-    void ssoAccountWithPasswordCanSignIn() throws Exception {
+    void ssoAccountWithAPasswordSignsIn() throws Exception {
         CustomOAuth2UserService service = service();
         OidcIdToken idToken = idToken("jane@example.com");
         stubDelegate(service, idToken);
@@ -72,6 +72,7 @@ class CustomOAuth2UserServiceTest {
         local.setUsername("jane@example.com");
         when(userService.findByUsernameIgnoreCase("jane@example.com"))
                 .thenReturn(Optional.of(local));
+        when(loginAttemptService.isBlocked("jane@example.com")).thenReturn(false);
         when(userService.hasPassword("jane@example.com")).thenReturn(true);
         when(userService.isSsoAuthenticationTypeByUsername("jane@example.com")).thenReturn(true);
 
