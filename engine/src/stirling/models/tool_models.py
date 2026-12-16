@@ -742,6 +742,10 @@ class MergePdfsParams(ApiModel):
         False,
         description="Flag indicating whether to generate a table of contents for the merged PDF. If true, a table of contents will be created using the input filenames as chapter names.",
     )
+    generate_toc: bool | None = Field(
+        None,
+        description="Deprecated. Use generateBookmarks instead. Still accepted so that existing requests keep generating bookmarks.",
+    )
     generate_toc_page: bool = Field(
         False,
         description="Flag indicating whether to generate a table of contents page for the merged PDF. If true, the table of contents page will be generated as the first page of the document.",

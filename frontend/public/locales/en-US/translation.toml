@@ -6622,8 +6622,8 @@ title = "Bookmarks"
 label = "Add a contents page listing each file"
 
 [merge.generateTableOfContentsPage.tooltip]
-title = "Contents Page"
 description = "Inserts a page at the start of the merged PDF that lists every file and the page it starts on."
+title = "Contents Page"
 
 [merge.removeDigitalSignature]
 label = "Remove digital signature in the merged file?"

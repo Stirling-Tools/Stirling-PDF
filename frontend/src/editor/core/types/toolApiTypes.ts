@@ -725,6 +725,10 @@ export interface MergePdfsRequest {
    */
   generateBookmarks?: boolean;
   /**
+   * Deprecated. Use generateBookmarks instead. Still accepted so that existing requests keep generating bookmarks.
+   */
+  generateToc?: boolean;
+  /**
    * Flag indicating whether to generate a table of contents page for the merged PDF. If true, the table of contents page will be generated as the first page of the document.
    */
   generateTocPage?: boolean;
