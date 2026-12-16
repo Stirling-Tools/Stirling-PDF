@@ -718,6 +718,17 @@ tasks:
     cmds:
       - node scripts/generate-og-metadata.mjs --check
 
+  bundle:check:
+    desc: "Fail if the web initial-load bundle exceeds its budgets (scripts/budgets.json)"
+    cmds:
+      - node scripts/check-bundle-size.mjs --target web
+
+  bundle:check:desktop:
+    desc: "Build desktop and fail if its initial-load bundle exceeds its budgets (scripts/budgets.json)"
+    cmds:
+      - task: build:desktop:e2e
+      - node scripts/check-bundle-size.mjs --target desktop --dist dist-desktop
+
   check:all:
     desc: "Full CI quality gate"
     cmds:
@@ -728,6 +739,8 @@ tasks:
       - task: lint
       - task: format:check
       - task: build
+      - task: bundle:check
+      - task: bundle:check:desktop
       - task: test
       - task: storybook:build
 

@@ -776,7 +776,10 @@ export default defineConfig(async ({ mode, command }) => {
             // Only the lazily opened viewer needs the engine and the plugins;
             // the startup graph needs just the pdfium glue and the shared
             // enums, so they get their own chunks.
-            if (pkg === "@embedpdf/engines") return "vendor-embedpdf";
+            // Own chunk: useLocalPdfiumEngine dynamically imports the engine, but
+            // filing it into vendor-embedpdf nullified that split -- the 714 KB
+            // worker-string module landed in the viewer chunk parse instead.
+            if (pkg === "@embedpdf/engines") return "vendor-embedpdf-engines";
             if (pkg === "@embedpdf/pdfium") return "vendor-pdfium";
             if (
               pkg === "@embedpdf/core" ||
@@ -813,6 +816,11 @@ export default defineConfig(async ({ mode, command }) => {
               return "vendor-posthog";
             if (pkg === "@cantoo/pdf-lib" || pkg === "pdf-lib")
               return "vendor-pdflib";
+            // use-sync-external-store is shared by recharts (lazy) and the entry
+            // graph (fileHooks). Unmatched, Rollup filed it into vendor-charts,
+            // which made the entry statically import the whole charts chunk --
+            // pin it to vendor-ui so recharts stays lazy-only.
+            if (pkg === "use-sync-external-store") return "vendor-ui";
             if (
               pkg === "recharts" ||
               pkg === "d3" ||
