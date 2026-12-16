@@ -35,4 +35,12 @@ describe("useOpenFeedback (core)", () => {
       `https://example.com/f?appVersion=${APP_VERSION}&serverVersion=3.5.0`,
     );
   });
+
+  it("opens a feedback page given as a path on this server", async () => {
+    const { useOpenFeedback } = await loadWithUrl("/support?ref=app");
+    renderHook(() => useOpenFeedback()).result.current?.();
+    expect(openExternal).toHaveBeenCalledWith(
+      `${window.location.origin}/support?ref=app&appVersion=${APP_VERSION}&serverVersion=3.5.0`,
+    );
+  });
 });

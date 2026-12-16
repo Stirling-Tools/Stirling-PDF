@@ -12,5 +12,8 @@ const FEEDBACK_URL = import.meta.env.VITE_FEEDBACK_URL;
 export function useOpenFeedback(): (() => void) | null {
   const report = useFeedbackReport();
   if (!FEEDBACK_URL) return null;
-  return () => void openExternal(addFeedbackReport(FEEDBACK_URL, report));
+  return () => {
+    const page = new URL(FEEDBACK_URL, window.location.href).href;
+    void openExternal(addFeedbackReport(page, report));
+  };
 }
