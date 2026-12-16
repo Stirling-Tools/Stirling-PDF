@@ -1,10 +1,11 @@
 use crate::state::connection_state::{AppConnectionState, ConnectionMode};
 use crate::utils::{add_log, app_data_dir};
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use tauri_plugin_shell::ShellExt;
 
 /// Removes shutdown markers left by previous sessions. The current path cannot
@@ -34,6 +35,54 @@ static BACKEND_PORT: Mutex<Option<u16>> = Mutex::new(None);
 // Set by the event loop when the backend exits, so cleanup can wait for it.
 static BACKEND_EXITED: AtomicBool = AtomicBool::new(true);
 static BACKEND_SHUTDOWN_FILE: Mutex<Option<PathBuf>> = Mutex::new(None);
+static BACKEND_STOP_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ExitKind {
+    Expected,
+    CrashCode(i32),
+    Signaled(i32),
+    Error,
+}
+
+fn classify_exit(code: Option<i32>, signal: Option<i32>, stop_requested: bool) -> ExitKind {
+    if stop_requested || code == Some(0) {
+        ExitKind::Expected
+    } else if let Some(signal) = signal {
+        ExitKind::Signaled(signal)
+    } else if let Some(code) = code {
+        ExitKind::CrashCode(code)
+    } else {
+        ExitKind::Error
+    }
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BackendExitInfo {
+    kind: String,
+    code: Option<i32>,
+    signal: Option<i32>,
+}
+
+/// Clears port/handshake/process state first, then flips EXITED last, so no
+/// reader can observe "exited" alongside a stale port or a restartable process.
+fn mark_exited(kind: &ExitKind, code: Option<i32>, signal: Option<i32>) -> BackendExitInfo {
+    *BACKEND_PORT.lock().unwrap() = None;
+    let _ = BACKEND_PROCESS.lock().unwrap().take();
+    BACKEND_EXITED.store(true, Ordering::Release);
+    let kind = match kind {
+        ExitKind::Expected => "expected",
+        ExitKind::CrashCode(_) => "crash",
+        ExitKind::Signaled(_) => "signaled",
+        ExitKind::Error => "error",
+    };
+    BackendExitInfo {
+        kind: kind.to_string(),
+        code,
+        signal,
+    }
+}
 
 // Helper function to reset starting flag
 fn reset_starting_flag() {
@@ -482,6 +531,7 @@ fn run_stirling_pdf_jar(
     })?;
 
     BACKEND_EXITED.store(false, Ordering::Release);
+    BACKEND_STOP_REQUESTED.store(false, Ordering::Release);
     {
         let mut process_guard = BACKEND_PROCESS.lock().unwrap();
         *process_guard = Some(child);
@@ -490,7 +540,7 @@ fn run_stirling_pdf_jar(
     add_log("✅ Backend started with bundled JRE, monitoring output...".to_string());
 
     // Start monitoring output
-    monitor_backend_output(rx);
+    monitor_backend_output(rx, app.clone());
 
     Ok(())
 }
@@ -498,6 +548,7 @@ fn run_stirling_pdf_jar(
 // Monitor backend output in a separate task
 fn monitor_backend_output(
     mut rx: tauri::async_runtime::Receiver<tauri_plugin_shell::process::CommandEvent>,
+    app: tauri::AppHandle,
 ) {
     tokio::spawn(async move {
         let mut _startup_detected = false;
@@ -559,27 +610,21 @@ fn monitor_backend_output(
                 }
                 tauri_plugin_shell::process::CommandEvent::Error(error) => {
                     add_log(format!("❌ Backend process error: {}", error));
+                    let info = mark_exited(&ExitKind::Error, None, None);
+                    let _ = app.emit("backend-exited", info);
                 }
                 tauri_plugin_shell::process::CommandEvent::Terminated(payload) => {
+                    let kind = classify_exit(
+                        payload.code,
+                        payload.signal,
+                        BACKEND_STOP_REQUESTED.load(Ordering::Acquire),
+                    );
                     add_log(format!(
-                        "💀 Backend terminated with code: {:?}",
-                        payload.code
+                        "💀 Backend terminated: kind={kind:?} code={:?} signal={:?}",
+                        payload.code, payload.signal
                     ));
-                    if let Some(code) = payload.code {
-                        match code {
-                            0 => println!("✅ Process terminated normally"),
-                            1 => println!("❌ Process terminated with generic error"),
-                            2 => println!("❌ Process terminated due to misuse"),
-                            126 => println!("❌ Command invoked cannot execute"),
-                            127 => println!("❌ Command not found"),
-                            128 => println!("❌ Invalid exit argument"),
-                            130 => println!("❌ Process terminated by Ctrl+C"),
-                            _ => println!("❌ Process terminated with code: {}", code),
-                        }
-                    }
-                    BACKEND_EXITED.store(true, Ordering::Release);
-                    let mut process_guard = BACKEND_PROCESS.lock().unwrap();
-                    *process_guard = None;
+                    let info = mark_exited(&kind, payload.code, payload.signal);
+                    let _ = app.emit("backend-exited", info);
                 }
                 _ => {
                     println!("🔍 Unknown command event: {:?}", event);
@@ -588,10 +633,10 @@ fn monitor_backend_output(
         }
 
         if error_count > 0 {
-            println!(
+            add_log(format!(
                 "⚠️ Backend process ended with {} errors detected",
                 error_count
-            );
+            ));
         }
     });
 }
@@ -678,15 +723,18 @@ pub fn get_backend_port() -> Option<u16> {
     *port_guard
 }
 
-// Stop the backend on app exit: request a graceful Spring shutdown, then force.
-pub fn cleanup_backend() {
+/// Stops the backend child: sentinel first, grace wait, then a verified kill
+/// with a post-kill wait. Returns whether the child is confirmed exited.
+/// A hung JVM (sentinel ignored) is therefore killable — previously no code
+/// path could stop or restart it.
+fn stop_child(grace: Duration) -> bool {
+    BACKEND_STOP_REQUESTED.store(true, Ordering::Release);
     let child = BACKEND_PROCESS.lock().unwrap().take();
-    let Some(child) = child else { return };
+    let Some(child) = child else {
+        return BACKEND_EXITED.load(Ordering::Acquire);
+    };
     let pid = child.pid();
-    add_log(format!(
-        "App shutting down, stopping backend (PID: {})",
-        pid
-    ));
+    add_log(format!("Stopping backend (PID: {})", pid));
 
     if let Some(path) = BACKEND_SHUTDOWN_FILE.lock().unwrap().clone() {
         if let Err(e) = std::fs::write(&path, b"stop") {
@@ -694,25 +742,63 @@ pub fn cleanup_backend() {
         }
     }
 
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + grace;
     while !BACKEND_EXITED.load(Ordering::Acquire) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(50));
     }
 
     if BACKEND_EXITED.load(Ordering::Acquire) {
         add_log(format!("Backend (PID: {}) stopped gracefully", pid));
-    } else {
-        add_log(format!(
-            "Backend (PID: {}) did not stop in time, killing",
-            pid
-        ));
-        let _ = child.kill();
+        return true;
     }
+
+    add_log(format!(
+        "Backend (PID: {}) did not stop in time, killing",
+        pid
+    ));
+    match child.kill() {
+        Ok(()) => {}
+        Err(e) => add_log(format!("Kill of backend (PID: {}) failed: {}", pid, e)),
+    }
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !BACKEND_EXITED.load(Ordering::Acquire) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    BACKEND_EXITED.load(Ordering::Acquire)
+}
+
+// Stop the backend on app exit: request a graceful shutdown, then force.
+pub fn cleanup_backend() {
+    let _ = stop_child(Duration::from_secs(10));
+}
+
+/// Restart the backend: stop the current child (killing it if hung) and start
+/// a fresh one. The TS restart policy stays the owner of attempt counts; this
+/// command only supplies the kill that start alone could not perform.
+#[tauri::command]
+pub async fn restart_backend(
+    app: tauri::AppHandle,
+    connection_state: tauri::State<'_, AppConnectionState>,
+) -> Result<String, String> {
+    add_log("Restarting backend...".to_string());
+    let _ = stop_child(Duration::from_secs(5));
+    // A killed-but-not-yet-reaped child must not block the fresh start.
+    *BACKEND_PROCESS.lock().unwrap() = None;
+    start_backend(app, connection_state).await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{find_stirling_jar, version_key};
+    use super::{classify_exit, find_stirling_jar, version_key, ExitKind};
+
+    #[test]
+    fn classify_exit_labels_expected_crash_and_signal() {
+        assert_eq!(classify_exit(Some(0), None, false), ExitKind::Expected);
+        assert_eq!(classify_exit(Some(1), None, true), ExitKind::Expected);
+        assert_eq!(classify_exit(Some(1), None, false), ExitKind::CrashCode(1));
+        assert_eq!(classify_exit(None, Some(9), false), ExitKind::Signaled(9));
+        assert_eq!(classify_exit(None, None, false), ExitKind::Error);
+    }
 
     #[test]
     fn version_key_orders_numerically_not_lexically() {

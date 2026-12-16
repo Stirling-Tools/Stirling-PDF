@@ -19,10 +19,10 @@ use commands::{
     get_user_info, is_default_pdf_handler, is_first_launch, login, open_files_in_new_window,
     open_in_new_window, pop_opened_files, pop_window_file_ids, print_pdf_file_native,
     proxy_local_pdf_request, release_window_watches, remember_theme_mode, reset_setup_completion,
-    restart_app, save_auth_token, save_refresh_token, save_user_info, set_as_default_pdf_handler,
-    set_connection_mode, set_remove_missing_recent_files, set_update_mode, start_backend,
-    start_oauth_login, target_window_label, unwatch_disk_paths, watch_disk_paths,
-    MAIN_WINDOW_LABEL,
+    restart_app, restart_backend, save_auth_token, save_refresh_token, save_user_info,
+    set_as_default_pdf_handler, set_connection_mode, set_remove_missing_recent_files,
+    set_update_mode, start_backend, start_oauth_login, target_window_label, unwatch_disk_paths,
+    watch_disk_paths, MAIN_WINDOW_LABEL,
 };
 use state::connection_state::AppConnectionState;
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -235,6 +235,7 @@ pub fn run() {
     })
     .invoke_handler(tauri::generate_handler![
       start_backend,
+      restart_backend,
       get_backend_port,
       get_opened_files,
       commands::file_drop::resolve_dropped_file_paths,

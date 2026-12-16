@@ -148,6 +148,14 @@ export class TauriBackendService {
     this.hasBeenHealthy = false;
     this.setStatus("starting");
     try {
+      // Kill the current child first (it may be hung, in which case a plain
+      // start is a no-op in Rust); startBackend below then performs its usual
+      // port discovery, or simply reports the freshly started backend.
+      try {
+        await invoke("restart_backend");
+      } catch {
+        // Older shell without the command: fall through to the plain start.
+      }
       await this.startBackend();
       // startBackend resolves once the port is known, not once Spring is up -
       // only declare success after a real health check passes.

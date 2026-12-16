@@ -17,7 +17,7 @@ pub use auth::{
     clear_auth_token, clear_refresh_token, clear_user_info, get_auth_token, get_refresh_token,
     get_user_info, login, save_auth_token, save_refresh_token, save_user_info, start_oauth_login,
 };
-pub use backend::{cleanup_backend, get_backend_port, start_backend};
+pub use backend::{cleanup_backend, get_backend_port, restart_backend, start_backend};
 pub use connection::{
     get_connection_config, get_remove_missing_recent_files, get_update_mode, is_first_launch,
     reset_setup_completion, set_connection_mode, set_remove_missing_recent_files, set_update_mode,
