@@ -240,6 +240,9 @@ tasks:
             --no-header-files \
             --no-man-pages \
             --output runtime/jre
+          # Only bin/java is launched by the desktop backend; never ship or
+          # sign the unused keytool, jrunscript and rmiregistry launchers.
+          rm -f runtime/jre/bin/keytool runtime/jre/bin/jrunscript runtime/jre/bin/rmiregistry
         platforms: [linux, darwin]
       # jlink emits its files mode 444 (read-only). Tauri's build-script
       # resource copier preserves source permissions when staging

@@ -68,6 +68,10 @@ run_jlink() {
 echo "Building aarch64 JRE from $AARCH64_JAVA_HOME"
 run_jlink "$AARCH64_JAVA_HOME" "$ARM_JRE"
 
+# Only bin/java is launched by the desktop backend; drop the unused launcher
+# executables before lipo so they add neither bytes nor signatures.
+rm -f "$ARM_JRE/bin/keytool" "$ARM_JRE/bin/jrunscript" "$ARM_JRE/bin/rmiregistry"
+
 echo "Building x86_64 JRE from $X64_JAVA_HOME (runs under Rosetta on Apple Silicon)"
 run_jlink "$X64_JAVA_HOME" "$X64_JRE"
 
