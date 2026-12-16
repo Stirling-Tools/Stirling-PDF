@@ -216,9 +216,11 @@ public class CompressController {
                                 imageQualityForLevel(optimizeLevel))
                         : null;
 
+        boolean qpdfCompressionApplied = false;
         if (!optimize(work.getPath(), images, grayscale) && isQpdfEnabled()) {
             try {
-                applyQpdfCompression(request, optimizeLevel, work.getPath());
+                qpdfCompressionApplied =
+                        applyQpdfCompression(request, optimizeLevel, work.getPath());
             } catch (IOException e) {
                 log.warn("QPDF compression failed: {}", e.getMessage());
             }
@@ -226,6 +228,7 @@ public class CompressController {
         if ((Boolean.TRUE.equals(request.getLinearize())
                         || Boolean.TRUE.equals(request.getNormalize()))
                 && isQpdfEnabled()
+                && !qpdfCompressionApplied
                 && !isSigned(work.getPath())) {
             applyQpdfFinishing(request, work.getPath());
         }
@@ -350,7 +353,10 @@ public class CompressController {
         return lineArtFile.getPath();
     }
 
-    private void applyQpdfCompression(
+    /**
+     * Returns true when qpdf's output was accepted; it already carries normalize/linearize flags.
+     */
+    private boolean applyQpdfCompression(
             OptimizePdfRequest request, int optimizeLevel, Path currentFile) throws IOException {
 
         long preQpdfSize = Files.size(currentFile);
@@ -430,7 +436,7 @@ public class CompressController {
                     log.info(
                             "QPDF output ({}) is not smaller than its input, keeping the input",
                             GeneralUtils.formatBytes(postQpdfSize));
-                    return;
+                    return false;
                 }
                 Files.copy(qpdfOutputPath, currentFile, StandardCopyOption.REPLACE_EXISTING);
 
@@ -439,6 +445,7 @@ public class CompressController {
                         "Post-QPDF file size: {} (reduced by {}%)",
                         GeneralUtils.formatBytes(postQpdfSize),
                         String.format(Locale.ROOT, "%.1f", qpdfReduction));
+                return true;
 
             } catch (IOException e) {
                 if (returnCode != null && returnCode.getRc() != 3) {
@@ -446,6 +453,7 @@ public class CompressController {
                 }
                 // If QPDF fails, keep using the current file
                 log.warn("QPDF compression failed, continuing with current file", e);
+                return false;
             } catch (InterruptedException e) {
                 throw ExceptionUtils.createProcessingInterruptedException("QPDF", e);
             }

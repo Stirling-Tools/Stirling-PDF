@@ -438,7 +438,7 @@ class CompressControllerMoreTest {
             ResponseEntity<Resource> response = controller.optimizePdf(request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(captured).isNotEmpty();
+            assertThat(captured).hasSize(1);
             assertThat(captured.get(0)).contains("--linearize");
             assertThat(captured.get(0)).contains("--normalize-content=y");
             assertThat(captured.get(0)).contains("--object-streams=generate");
