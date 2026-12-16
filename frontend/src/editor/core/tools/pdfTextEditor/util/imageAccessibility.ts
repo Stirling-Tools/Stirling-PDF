@@ -13,7 +13,12 @@ import {
 /** What can be said and done about one image's accessibility. */
 export type ImageAccessibility =
   | { kind: "decorative"; canUndecorate: boolean }
-  | { kind: "blocked"; blocker: DescriptionBlocker; documentTagged: boolean }
+  | {
+      kind: "blocked";
+      /** "mixed" only for a graphic: see GraphicAccessibility. */
+      blocker: DescriptionBlocker | "mixed";
+      documentTagged: boolean;
+    }
   | {
       kind: "describable";
       description: string | null;
@@ -119,14 +124,14 @@ function sharesMarkList(
   return shared.keys.has(key);
 }
 
-/** The image's MCID when an element owns it; undefined when none does, which leaves it untagged. */
+/** The image's or shape's MCID when an element owns it; undefined when none does, which leaves it untagged. */
 export function ownedMcid(
   doc: EditorDocument,
-  image: ImageObjectSnapshot,
+  object: { pageIndex: number; mcid?: number },
 ): number | undefined {
-  if (image.mcid === undefined) return undefined;
-  return doc.structure(image.pageIndex).owns(image.mcid)
-    ? image.mcid
+  if (object.mcid === undefined) return undefined;
+  return doc.structure(object.pageIndex).owns(object.mcid)
+    ? object.mcid
     : undefined;
 }
 

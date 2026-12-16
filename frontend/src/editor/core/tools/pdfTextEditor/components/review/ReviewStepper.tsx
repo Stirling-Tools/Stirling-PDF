@@ -54,10 +54,7 @@ export function ReviewStepper({ review }: { review: ReviewProgress }) {
         {done ? (
           <>
             <Icon name="circle-check" size={16} />
-            {t(
-              "pdfTextEditor.review.allDone",
-              "All text and images are tagged",
-            )}
+            {t("pdfTextEditor.review.allDone", "Everything is tagged")}
           </>
         ) : (
           untaggedPosition(t, review)

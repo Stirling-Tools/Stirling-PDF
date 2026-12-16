@@ -42,7 +42,7 @@ public class DeviceSigningService {
 
     public static final String CERT_TYPE = "DEVICE";
     static final String PENDING_KEY = "deviceSigners";
-    private static final String PREPARED_KEY = "devicePrepared";
+    static final String PREPARED_KEY = "devicePrepared";
     private static final Set<String> DEVICE_SOURCES =
             Set.of("WINDOWS_STORE", "MACOS_KEYCHAIN", "PKCS11");
 
