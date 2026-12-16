@@ -266,16 +266,19 @@ public class DatabaseService implements DatabaseServiceInterface {
 
     /** Imports a database backup from the specified path. */
     public boolean importDatabaseFromUI(Path tempTemplatePath) throws IOException {
-        executeDatabaseScript(tempTemplatePath);
-        LocalDateTime dateNow = LocalDateTime.now();
-        DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
-        Path insertOutputFilePath =
-                this.getBackupFilePath(
-                        BACKUP_PREFIX + "user_" + dateNow.format(myFormatObj) + SQL_SUFFIX);
-        Files.copy(tempTemplatePath, insertOutputFilePath);
-        Files.deleteIfExists(tempTemplatePath);
-        events.publishEvent(new stirling.software.proprietary.service.DatabaseRestored());
-        return true;
+        try {
+            executeDatabaseScript(tempTemplatePath);
+            LocalDateTime dateNow = LocalDateTime.now();
+            DateTimeFormatter myFormatObj = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
+            Path insertOutputFilePath =
+                    this.getBackupFilePath(
+                            BACKUP_PREFIX + "user_" + dateNow.format(myFormatObj) + SQL_SUFFIX);
+            Files.copy(tempTemplatePath, insertOutputFilePath);
+            events.publishEvent(new stirling.software.proprietary.service.DatabaseRestored());
+            return true;
+        } finally {
+            Files.deleteIfExists(tempTemplatePath);
+        }
     }
 
     @Override

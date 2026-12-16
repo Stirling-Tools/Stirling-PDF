@@ -56,8 +56,10 @@ public class DatabaseController {
         }
         log.info("Received file: {}", file.getOriginalFilename());
         Path tempTemplatePath = Files.createTempFile("backup_", ".sql");
-        try (InputStream in = file.getInputStream()) {
-            Files.copy(in, tempTemplatePath, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, tempTemplatePath, StandardCopyOption.REPLACE_EXISTING);
+            }
             boolean importSuccess = databaseService.importDatabaseFromUI(tempTemplatePath);
             if (importSuccess) {
                 return ResponseEntity.ok(
@@ -84,6 +86,12 @@ public class DatabaseController {
                                     "failedImportFile",
                                     "message",
                                     "Failed to import database: " + e.getMessage()));
+        } finally {
+            try {
+                Files.deleteIfExists(tempTemplatePath);
+            } catch (IOException e) {
+                log.warn("Could not delete temporary database import file {}", tempTemplatePath, e);
+            }
         }
     }
 
