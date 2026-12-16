@@ -43,7 +43,8 @@ USER stirling
 
 EXPOSE 5001
 
+# Raw socket probe: urllib imports ssl/email (~13 MB RSS per run); socket only needs stdlib.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD ["python", "-c", "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('STIRLING_ENGINE_PORT','5001'), timeout=4).status==200 else 1)"]
+  CMD ["python", "-c", "import os,socket,sys; s=socket.create_connection(('127.0.0.1',int(os.environ.get('STIRLING_ENGINE_PORT','5001'))),timeout=4); s.sendall(b'GET /health HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n'); sys.exit(0 if s.makefile('rb').readline().split(b' ',2)[1:2]==[b'200'] else 1)"]
 
 CMD ["sh", "-c", "exec uvicorn stirling.api.app:app --host 0.0.0.0 --port ${STIRLING_ENGINE_PORT:-5001} --workers ${STIRLING_ENGINE_WORKERS:-4}"]
