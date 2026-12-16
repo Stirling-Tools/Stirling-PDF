@@ -60,7 +60,7 @@ class MailConfigTest {
                 () -> assertEquals("true", props.getProperty("mail.smtp.starttls.enable")),
                 () -> assertEquals(null, props.getProperty("mail.smtp.starttls.required")),
                 () -> assertEquals(null, props.getProperty("mail.smtp.ssl.enable")),
-                () -> assertEquals("*", props.getProperty("mail.smtp.ssl.trust")));
+                () -> assertEquals(null, props.getProperty("mail.smtp.ssl.trust")));
     }
 
     @Test

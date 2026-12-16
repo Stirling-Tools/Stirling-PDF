@@ -94,13 +94,11 @@ public class MailConfig {
             props.put("mail.smtp.ssl.enable", mailProperties.getSslEnable().toString());
         }
 
-        // Trust the configured host to allow STARTTLS with self-signed certificates
+        // No trust-all default: use the JVM truststore unless the operator explicitly lists a
+        // self-signed host in mail.sslTrust (JavaMail otherwise accepts "*" for every host).
         String sslTrust = mailProperties.getSslTrust();
-        if (sslTrust == null || sslTrust.trim().isEmpty()) {
-            sslTrust = "*";
-        }
         if (sslTrust != null && !sslTrust.trim().isEmpty()) {
-            props.put("mail.smtp.ssl.trust", sslTrust);
+            props.put("mail.smtp.ssl.trust", sslTrust.trim());
         }
         if (mailProperties.getSslCheckServerIdentity() != null) {
             props.put(
