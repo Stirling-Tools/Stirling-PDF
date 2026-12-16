@@ -31,11 +31,10 @@ frontend/playwright-report/
 .npm/
 .yarn/
 
-# Tauri/desktop builds
+# Tauri/desktop builds (desktop shell source is never used by container builds)
 src-tauri/target/
 src-tauri/dist/
-frontend/src-tauri/target/
-frontend/src-tauri/dist/
+frontend/src-tauri/
 
 # IDE and editor
 .idea/
@@ -71,6 +70,19 @@ Dockerfile*
 **/jacoco/
 test_*.pdf
 
+# Test sources and fixtures (container builds run Gradle with -x test and Vite
+# never bundles test files, so none of this is compiled or shipped)
+**/src/test/
+frontend/src/**/__tests__/
+frontend/src/**/*.test.ts
+frontend/src/**/*.test.tsx
+frontend/src/**/*.spec.ts
+frontend/src/**/*.spec.tsx
+frontend/src/editor/core/tests/
+frontend/src/processor/proprietary/test/
+engine/tests/
+buildSrc/src/test/
+
 # Testing and documentation (not needed in build)
 testing/
 docs/
@@ -81,6 +93,9 @@ README*
 
 # Separate projects not consumed by the Java/frontend build
 commonforms-onnx/
+
+# Base-image context: built with `docker/base` as its context, never the repo root
+docker/base/
 
 # Runtime mount points used by docker-compose volumes, not build input
 stirling/
