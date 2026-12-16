@@ -289,6 +289,23 @@ jobs:
           JPDFIUM_PLATFORMS: ${{ matrix.jpdfium_platforms }}
         run: task desktop:jlink:universal-mac
 
+      # Published for the lite/delta follow-ups: deterministic per-target pack
+      # of the staged jar+JRE with a SHA-256 manifest. Not consumed by the
+      # app yet.
+      - name: Build backend pack
+        env:
+          PACK_VERSION: ${{ needs.determine-matrix.outputs.version }}
+        run: |
+          PY=$(command -v python3 || command -v python)
+          JAR=$(find frontend/src-tauri/libs -name 'stirling-pdf-*.jar' | head -1)
+          "$PY" scripts/build-backend-pack.py \
+            --jre frontend/src-tauri/runtime/jre \
+            --jar "$JAR" \
+            --target "${{ matrix.name }}" \
+            --version "$PACK_VERSION" \
+            --out "backend-pack/Stirling-PDF-backend-${{ matrix.name }}.tar.zst" \
+            --manifest "backend-pack/Stirling-PDF-backend-${{ matrix.name }}.manifest.json"
+
       - name: Prepare desktop build
         env:
           MAVEN_USER: ${{ secrets.MAVEN_USER }}
@@ -719,6 +736,12 @@ jobs:
             find . -name "*.AppImage" -exec cp {} "$DIST/Stirling-PDF-${{ matrix.name }}.AppImage" \;
             find . -name "*.AppImage.sig" -exec cp {} "$DIST/Stirling-PDF-${{ matrix.name }}.AppImage.sig" \;
           fi
+
+      - name: Stage backend pack artifacts
+        run: |
+          mkdir -p ./dist
+          cp "backend-pack/Stirling-PDF-backend-${{ matrix.name }}.tar.zst" ./dist/
+          cp "backend-pack/Stirling-PDF-backend-${{ matrix.name }}.manifest.json" ./dist/
 
       - name: Upload build artifacts
         if: always() && steps.digicert-setup.conclusion != 'failure'
