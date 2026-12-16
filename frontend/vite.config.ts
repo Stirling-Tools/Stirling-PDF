@@ -467,6 +467,34 @@ function removeDesktopOgImagesPlugin(): PluginOption {
 }
 
 /**
+ * `public/mockServiceWorker.js` exists for Storybook's `msw-storybook-addon`
+ * (served from `staticDirs`). The app matches demo fixtures in-process via
+ * msw `getResponse` and never registers a worker, so the copied file (plus the
+ * .gz/.br siblings the compression pass adds) is dead weight in dist.
+ */
+function removeMockServiceWorkerPlugin(): PluginOption {
+  let outDir = "dist";
+  return {
+    name: "remove-mock-service-worker",
+    apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async writeBundle() {
+      await Promise.all(
+        [
+          "mockServiceWorker.js",
+          "mockServiceWorker.js.gz",
+          "mockServiceWorker.js.br",
+        ].map((name) =>
+          fs.rm(path.resolve(__dirname, outDir, name), { force: true }),
+        ),
+      );
+    },
+  };
+}
+
+/**
  * When the app is served under a subpath (RUN_SUBPATH → base like "/app/"), Vite
  * serves index.html at "/app/" and redirects "/" → the base, but a bare "/app"
  * (no trailing slash) 404s. This middleware redirects "/app" → "/app/" so either
@@ -698,6 +726,7 @@ export default defineConfig(async ({ mode, command }) => {
       ...(effectiveMode === "desktop"
         ? [removeDesktopOgImagesPlugin()]
         : [compressStaticCopyPlugin()]),
+      removeMockServiceWorkerPlugin(),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
         precompress: effectiveMode !== "desktop",

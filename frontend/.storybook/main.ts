@@ -121,7 +121,11 @@ const config: StorybookConfig = {
     // its plugins, but a Storybook build is not an app build. Drop the app's
     // build-only plugins that emit deploy artifacts against a dist/ that a
     // Storybook build never produces (prerender-og would otherwise throw ENOENT).
-    const APP_BUILD_ONLY = new Set(["prerender-og", "compress-static-copy"]);
+    const APP_BUILD_ONLY = new Set([
+      "prerender-og",
+      "compress-static-copy",
+      "remove-mock-service-worker",
+    ]);
     config.plugins = config.plugins.filter((p) => {
       const name =
         p && typeof p === "object" && "name" in p
