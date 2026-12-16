@@ -39,7 +39,7 @@ RUN mkdir -p /preinstalled-models \
          echo "No form-detection model pre-bundled (FORM_DETECTION_MODEL_URL unset)"; \
        fi
 
-# JDK 25+: --add-exports is no longer accepted via JAVA_TOOL_OPTIONS; use JDK_JAVA_OPTIONS instead
+# --add-exports must survive init-without-ocr.sh rebuilding JAVA_TOOL_OPTIONS, so use JDK_JAVA_OPTIONS
 ENV JDK_JAVA_OPTIONS="--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED \
   --add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED \
   --add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED \

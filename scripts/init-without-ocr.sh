@@ -606,7 +606,7 @@ JAVA_BASE_OPTS=$(echo "$JAVA_BASE_OPTS" | tr -s ' ')
 
 # ---------- JAVA_OPTS ----------
 # Configure Java runtime options.
-export JAVA_TOOL_OPTIONS="${JAVA_BASE_OPTS:-} ${JAVA_CUSTOM_OPTS:-}"
+export JAVA_TOOL_OPTIONS="${JAVA_BASE_OPTS:-} ${JAVA_CUSTOM_OPTS:-} ${JAVA_TOOL_OPTIONS:-}"
 # Prepend headless flag only if not already present
 case "${JAVA_TOOL_OPTIONS}" in
   *java.awt.headless*) ;;
