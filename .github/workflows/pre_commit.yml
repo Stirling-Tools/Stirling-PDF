@@ -42,6 +42,23 @@ jobs:
           # and fails this gate before the checks even start.
           version: 3.54.0
 
+      # The staged-only gitleaks hook is a no-op on a clean checkout; scanning the
+      # PR/merge-group commit range here covers what the hook cannot see in CI.
+      - name: Install pinned gitleaks
+        run: task pre-commit:gitleaks
+
+      - name: Scan PR commits for secrets
+        if: ${{ github.event.pull_request.base.sha != '' }}
+        run: >-
+          .task/bin/gitleaks git --redact --verbose
+          --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.sha }}"
+
+      - name: Scan merge-group commits for secrets
+        if: ${{ github.event.merge_group.base_sha != '' }}
+        run: >-
+          .task/bin/gitleaks git --redact --verbose
+          --log-opts="${{ github.event.merge_group.base_sha }}..${{ github.sha }}"
+
       - name: Run pre-commit checks
         run: task pre-commit
 

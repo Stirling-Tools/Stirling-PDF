@@ -128,7 +128,8 @@ tasks:
     deps: [gitleaks-bin]
     # Scan staged changes only, matching the old hook: the git-mode fingerprints
     # in .gitleaksignore (file:rule:line) still apply, and with nothing staged
-    # this is a no-op. Secrets are never auto-fixed, so FIX has no effect.
+    # this is a no-op. CI covers the range in pre_commit.yml. Secrets are never
+    # auto-fixed, so FIX has no effect.
     cmds:
       - "{{.GITLEAKS_BIN}} git --pre-commit --redact --staged --verbose"
 
