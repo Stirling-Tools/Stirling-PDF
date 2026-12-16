@@ -91,6 +91,11 @@ const DISK_LINK_FIELDS = [
 export function persistedSourceFields(
   updates: Partial<StirlingFileStub>,
 ): Partial<StirlingFileStub> | null {
+  // Only a pickup from disk sets this, and persistDiskUpdate commits a pickup's fields
+  // together with its bytes. Written from here too, the new baseline could outlive a
+  // failed byte write, and every later open would trust the old copy.
+  if (updates.diskReloadedAt !== undefined) return null;
+
   const persisted: Partial<StirlingFileStub> = {};
   let found = false;
   for (const field of DISK_LINK_FIELDS) {

@@ -11,6 +11,8 @@ const sidebar = vi.hoisted(() => ({
   revision: 0,
   rows: [] as FileItemProps[],
   uploadTarget: null as StirlingFileStub[] | null,
+  reportLost: (_fileId: string) => {},
+  reportRecovered: (_fileId: string) => {},
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => ({
@@ -138,7 +140,14 @@ vi.mock("@editor/services/bulkAddProgress", () => ({
 }));
 vi.mock("@editor/services/fileStorage", () => ({
   fileStorage: {},
-  onRecordUnreadable: () => () => {},
+  onRecordUnreadable: (listener: (fileId: string) => void) => {
+    sidebar.reportLost = listener;
+    return () => {};
+  },
+  onRecordRecovered: (listener: (fileId: string) => void) => {
+    sidebar.reportRecovered = listener;
+    return () => {};
+  },
 }));
 
 function stub(
@@ -200,5 +209,21 @@ describe("FileSidebar", () => {
     expect(sidebar.uploadTarget?.map((file) => file.name)).toEqual([
       "renamed.pdf",
     ]);
+  });
+
+  it("stops marking a file unavailable once its bytes are replaced", async () => {
+    sidebar.library = [{ ...sidebar.library[0], dataUnavailable: true }];
+    render(view());
+    await waitFor(() =>
+      expect(sidebar.rows.at(-1)?.dataUnavailable).toBe(true),
+    );
+    act(() => sidebar.reportLost("a"));
+
+    sidebar.library = [stub("a", "first.pdf", "data:image/png;base64,AAAA")];
+    act(() => sidebar.reportRecovered("a"));
+
+    await waitFor(() =>
+      expect(sidebar.rows.at(-1)?.dataUnavailable).toBe(false),
+    );
   });
 });

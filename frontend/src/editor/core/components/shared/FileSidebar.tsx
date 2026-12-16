@@ -68,7 +68,11 @@ import {
   deleteServerFile,
   type DeleteScope,
 } from "@editor/services/serverStorageDelete";
-import { fileStorage, onRecordUnreadable } from "@editor/services/fileStorage";
+import {
+  fileStorage,
+  onRecordRecovered,
+  onRecordUnreadable,
+} from "@editor/services/fileStorage";
 import { renameStoredFile } from "@editor/services/renameStoredFile";
 import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import { useOpenInNewWindow } from "@editor/extensions/openInNewWindow";
@@ -708,6 +712,19 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
 
     const indexedDBRevision = useIndexedDBRevision();
     useCoalescedCallback(refreshStubs, indexedDBRevision);
+    useEffect(
+      () =>
+        onRecordRecovered((fileId) => {
+          setLostFileIds((prev) => {
+            const next = new Set(prev);
+            next.delete(fileId);
+            return next;
+          });
+          // A stub listed while the bytes were lost carries its own dataUnavailable.
+          void refreshStubs();
+        }),
+      [refreshStubs],
+    );
 
     // The hook cancels timers but cannot cancel a started run, so unmount has to
     // invalidate it here or a late scan would publish into a gone tree.

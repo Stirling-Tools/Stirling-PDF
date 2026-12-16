@@ -188,6 +188,17 @@ export function onRecordUnreadable(
   return () => unreadableListeners.delete(listener);
 }
 
+/** Notified when a record reported through {@link onRecordUnreadable} has had its bytes
+ *  replaced and can be opened again. */
+const recoveredListeners = new Set<(fileId: FileId) => void>();
+
+export function onRecordRecovered(
+  listener: (fileId: FileId) => void,
+): () => void {
+  recoveredListeners.add(listener);
+  return () => recoveredListeners.delete(listener);
+}
+
 /** The probe read itself can hang in WebKit, so anything that awaits it needs a
  *  deadline. Distinct from a failure: nothing was proven either way. */
 const PROBE_UNANSWERED = { unanswered: true } as const;
@@ -273,8 +284,8 @@ class FileStorageService {
   /** Ids already reported as unreadable, so one dead record is surfaced once
    *  rather than on every read of it. Session-scoped on purpose. */
   private readonly unreadableRecords = new Set<FileId>();
-  /** Ids whose blob bytes this session has already audited (either way), so
-   *  repeat opens don't probe again. */
+  /** Ids whose blob bytes this session has audited (either way) or is auditing, so
+   *  repeat opens don't probe again. Dropping an id disowns its pending audit. */
   private readonly auditedRecords = new Set<FileId>();
 
   /**
@@ -517,6 +528,7 @@ class FileStorageService {
         return;
       }
       this.noteBlobUnreadable(failure);
+      if (!this.auditedRecords.has(metadata.id)) return;
       this.reportUnreadableRecord(metadata, failure);
     });
   }
@@ -1408,6 +1420,9 @@ class FileStorageService {
     file: File,
     updates: Partial<StoredFileMetadata>,
   ): Promise<boolean> {
+    // An audit of the old bytes can fail long after this commits, and would report the
+    // new ones lost. If the write fails instead, the next open audits the old bytes again.
+    this.auditedRecords.delete(fileId);
     try {
       const replaced = await this.updateMetadata(
         fileId,
@@ -1417,7 +1432,9 @@ class FileStorageService {
         await file.arrayBuffer(),
       );
       // A verdict on the old bytes must not block reads of the new ones.
-      if (replaced) this.unreadableRecords.delete(fileId);
+      if (replaced && this.unreadableRecords.delete(fileId)) {
+        for (const listener of recoveredListeners) listener(fileId);
+      }
       return replaced;
     } catch (error) {
       console.error("Failed to replace file contents:", error);

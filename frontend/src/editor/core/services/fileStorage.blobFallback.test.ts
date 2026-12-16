@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test, afterEach, beforeEach, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { expectConsole } from "@editor/tests/failOnConsole";
@@ -831,6 +832,9 @@ describe("replaceFileContents", () => {
     expectConsole.warn(/could not read its bytes back/);
     expectConsole.error(/cannot be read/);
     const { fileStorage, store } = await freshFileStorage();
+    const { onRecordRecovered } = await import("@editor/services/fileStorage");
+    const recovered = vi.fn();
+    onRecordRecovered(recovered);
     instrumentAdd({ rejectBlobs: false });
     const id = await store("linked.pdf");
     loseBackingStoreOnRead(1);
@@ -841,6 +845,67 @@ describe("replaceFileContents", () => {
 
     await fileStorage.replaceFileContents(id, edited(), updates);
 
+    expect(recovered).toHaveBeenCalledExactlyOnceWith(id);
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+  });
+
+  test("does not announce a recovery when the bytes cannot be written", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    expectConsole.error(/Failed to replace file contents/);
+    const { fileStorage, store } = await freshFileStorage();
+    const { onRecordRecovered } = await import("@editor/services/fileStorage");
+    const recovered = vi.fn();
+    onRecordRecovered(recovered);
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("linked.pdf");
+    loseBackingStoreOnRead(1);
+    await fileStorage.getStirlingFile(id);
+    await vi.waitFor(async () =>
+      expect(await fileStorage.getStirlingFile(id)).toBeNull(),
+    );
+    const unreadable = Object.assign(edited(), {
+      arrayBuffer: async () => {
+        throw new DOMException("gone", "NotReadableError");
+      },
+    });
+
+    await expect(
+      fileStorage.replaceFileContents(id, unreadable, updates),
+    ).resolves.toBe(false);
+
+    expect(recovered).not.toHaveBeenCalled();
+    expect(await fileStorage.getStirlingFile(id)).toBeNull();
+  });
+
+  test("is not reported lost by an audit of the old blob that fails late", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    const { fileStorage, store } = await freshFileStorage();
+    const { onRecordUnreadable } = await import("@editor/services/fileStorage");
+    const lost = vi.fn();
+    onRecordUnreadable(lost);
+    const id = await store("linked.pdf");
+
+    let failAudit = () => {};
+    const audit = new Promise<ArrayBuffer>((_resolve, reject) => {
+      failAudit = () => reject(new DOMException("gone", "NotFoundError"));
+    });
+    const auditRead = vi.fn(() => audit);
+    substituteHealthyBlobOnRead(1, () => {
+      const blob = new Blob(["%PDF-1.7 stale"]);
+      return Object.assign(blob, {
+        slice: () => Object.assign(new Blob(["%"]), { arrayBuffer: auditRead }),
+      });
+    });
+    await fileStorage.getStirlingFile(id);
+    expect(auditRead).toHaveBeenCalled();
+
+    await fileStorage.replaceFileContents(id, edited(), updates);
+    failAudit();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(lost).not.toHaveBeenCalled();
     const stored = await fileStorage.getStirlingFile(id);
     expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
   });
