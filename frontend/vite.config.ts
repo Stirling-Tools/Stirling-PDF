@@ -300,9 +300,11 @@ function compressStaticCopyPlugin(): PluginOption {
 // The SPA sets these client-side for real browsers, but link-unfurling crawlers
 // (Slack, Facebook, X, LinkedIn, iMessage, ...) do not run JavaScript. Prerendering
 // flat per-route files (e.g. dist/compress.html) means every static host - Cloudflare
-// Pages, Docker's bundled static dir, desktop - serves correct previews with NO
+// Pages, Docker's bundled static dir - serves correct previews with NO
 // server-side rendering. Cloudflare Pages serves `compress.html` at `/compress`
 // automatically (clean URLs), and the Spring backend serves the same file.
+// Desktop builds skip this plugin: Tauri embeds dist and only loads index.html,
+// so per-route pages and OG tags are never requested.
 //
 // Absolute URLs (best for Facebook/X) are used when the deploy origin is known:
 // VITE_OG_BASE_URL (custom domain) or CF_PAGES_URL (set automatically by Cloudflare
@@ -312,10 +314,9 @@ function compressStaticCopyPlugin(): PluginOption {
 // Logic lives in scripts/og-prerender.mjs so it can be unit-tested without a full build.
 function prerenderOgPlugin(options: {
   isSaas: boolean;
-  precompress: boolean;
   canonicalOrigin: string;
 }): PluginOption {
-  const { isSaas, precompress, canonicalOrigin } = options;
+  const { isSaas, canonicalOrigin } = options;
   // SaaS (stirling.com) prerenders the marketing cards from a dedicated
   // manifest; every other flavour uses the tool-registry manifest.
   const manifestFile = isSaas
@@ -432,12 +433,9 @@ function prerenderOgPlugin(options: {
       };
       await walkHtml(distDir);
       // The HTML, sitemap and robots.txt written above skip the other plugin's
-      // walk, so they are compressed here (desktop is embedded and compressed by
-      // Tauri). The siblings only serve static hosts: Jetty gzips the Spring
-      // responses in memory, so it never reads them.
-      if (precompress) {
-        await compressFiles(lateFiles, distDir);
-      }
+      // walk, so they are compressed here. The siblings only serve static hosts:
+      // Jetty gzips the Spring responses in memory, so it never reads them.
+      await compressFiles(lateFiles, distDir);
     },
   };
 }
@@ -697,12 +695,13 @@ export default defineConfig(async ({ mode, command }) => {
       }),
       ...(effectiveMode === "desktop"
         ? [removeDesktopOgImagesPlugin()]
-        : [compressStaticCopyPlugin()]),
-      prerenderOgPlugin({
-        isSaas: effectiveMode === "saas",
-        precompress: effectiveMode !== "desktop",
-        canonicalOrigin: env.VITE_OG_BASE_URL || "",
-      }),
+        : [
+            compressStaticCopyPlugin(),
+            prerenderOgPlugin({
+              isSaas: effectiveMode === "saas",
+              canonicalOrigin: env.VITE_OG_BASE_URL || "",
+            }),
+          ]),
     ],
     // Worker bundles are a separate Rollup pass and do NOT inherit `plugins`,
     // so without this `@editor/*` resolves in the app and fails in a worker.
