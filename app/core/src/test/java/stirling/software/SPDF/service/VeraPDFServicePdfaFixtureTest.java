@@ -8,12 +8,22 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDMetadata;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.verapdf.gf.foundry.VeraGreenfieldFoundryProvider;
 import org.verapdf.pdfa.Foundries;
 import org.verapdf.pdfa.PDFAParser;
@@ -46,6 +56,47 @@ class VeraPDFServicePdfaFixtureTest {
         assertVeraPdfVerdict(VALID_1B, PDFAFlavour.PDFA_1_B, true);
         assertVeraPdfVerdict(VALID_2B, PDFAFlavour.PDFA_2_B, true);
         assertVeraPdfVerdict(DECLARED_BUT_INVALID_1B, PDFAFlavour.PDFA_1_B, false);
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void theParsersWorkingFileIsOwnerOnly() throws Exception {
+        ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+        try (PDDocument document = new PDDocument()) {
+            document.addPage(new PDPage());
+            // The parser keeps documents under 10 KB in memory.
+            document.getDocumentCatalog()
+                    .setMetadata(
+                            new PDMetadata(
+                                    document, new ByteArrayInputStream(new byte[64 * 1024])));
+            document.save(pdf, CompressParameters.NO_COMPRESSION);
+        }
+        Set<Path> before = parserFiles();
+
+        try (PDFAParser parser =
+                Foundries.defaultInstance()
+                        .createParser(
+                                new ByteArrayInputStream(pdf.toByteArray()),
+                                PDFAFlavour.PDFA_2_B)) {
+            Set<Path> created = parserFiles();
+            created.removeAll(before);
+            assertFalse(created.isEmpty(), "The parser no longer writes a working file");
+            for (Path file : created) {
+                assertEquals(
+                        "rw-------",
+                        PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+            }
+        }
+    }
+
+    private static Set<Path> parserFiles() throws IOException {
+        Set<Path> files = new HashSet<>();
+        try (DirectoryStream<Path> found =
+                Files.newDirectoryStream(
+                        Path.of(System.getProperty("java.io.tmpdir")), "tmp_pdf_file*")) {
+            found.forEach(files::add);
+        }
+        return files;
     }
 
     @Test

@@ -23,6 +23,9 @@ declares several (see [Preferred license](#preferred-license)).
 - `../app/allowed-licenses.json` defines which detected or supplied licenses are accepted by
   `checkLicense`, and the category each one is reported under.
 
+`LibraryTempFiles.groovy` is unrelated to licenses: it adjusts how the veraPDF parser jar creates its
+temp files when the runtime classpath is assembled.
+
 ## How it works
 
 The root `build.gradle` passes `app/license-overrides.json` to
