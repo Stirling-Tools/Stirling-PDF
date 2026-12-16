@@ -830,7 +830,8 @@ public class AiWorkflowService {
                 default -> log.warn("Ignoring unknown engine stream event: {}", event);
             }
         } catch (JacksonException e) {
-            log.warn("Failed to parse engine stream line: {}", line, e);
+            // Never the line itself: a plan carries the passwords its steps need.
+            log.warn("Failed to parse engine stream line ({} chars)", line.length(), e);
         }
     }
 
