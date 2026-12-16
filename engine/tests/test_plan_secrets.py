@@ -31,6 +31,7 @@ from stirling.contracts import (
     AgentRevisionRequest,
     AgentRevisionResponse,
     AgentSpec,
+    ConversationMessage,
     EditCannotDoResponse,
     EditPlanResponse,
     ExecutionContext,
@@ -282,6 +283,43 @@ async def test_a_copied_mask_is_sent_back_for_the_real_password(runtime: AppRunt
     assert selected.password == SecretStr(OPENING)
     assert "not a real password" not in prompts[0]
     assert "not a real password" in prompts[1]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "request_",
+    [
+        PdfEditRequest(user_message=f"unlock it, the password is {MASK}"),
+        PdfEditRequest(
+            user_message="yes, unlock it",
+            conversation_history=[ConversationMessage(role="user", content=f"the password is {MASK}")],
+        ),
+    ],
+)
+async def test_a_password_that_really_is_the_mask_is_accepted(runtime: AppRuntime, request_: PdfEditRequest) -> None:
+    selector = PdfEditParameterSelector(runtime)
+    model, prompts = _answering_in_turn(MASK)
+    with selector.agent.override(model=model):
+        selected = await selector.select(request_, [ToolEndpoint.REMOVE_PASSWORD], 0, generated_steps=[])
+
+    assert isinstance(selected, RemovePasswordParams)
+    assert selected.password == SecretStr(MASK)
+    assert len(prompts) == 1
+
+
+@pytest.mark.anyio
+async def test_a_mask_in_the_assistants_own_reply_is_not_the_users_password(runtime: AppRuntime) -> None:
+    selector = PdfEditParameterSelector(runtime)
+    model, _ = _answering_in_turn(MASK, OPENING)
+    request = PdfEditRequest(
+        user_message="relock it",
+        conversation_history=[ConversationMessage(role="assistant", content=f"Locked with {MASK}")],
+    )
+    with selector.agent.override(model=model):
+        selected = await selector.select(request, [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS)
+
+    assert isinstance(selected, AddPasswordParams)
+    assert selected.password == SecretStr(OPENING)
 
 
 class RelockPlanner(PdfEditAgent):

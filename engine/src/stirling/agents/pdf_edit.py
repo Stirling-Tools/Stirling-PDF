@@ -140,6 +140,12 @@ def _masked_passwords(parameters: ParamToolModel) -> list[str]:
     ]
 
 
+def _user_typed_mask(request: PdfEditRequest) -> bool:
+    """Ten asterisks can be a file's real password, so they count when the user is the one who gave them."""
+    user_messages = [message.content for message in request.conversation_history if message.role == "user"]
+    return any(PASSWORD_MASK in text for text in [*user_messages, request.user_message])
+
+
 class ParameterSelector(Protocol):
     async def select(
         self,
@@ -176,8 +182,8 @@ class PdfEditParameterSelector:
         operation_id = operation_plan[operation_index]
         parameter_model = OPERATIONS[operation_id]
         prompt = self._build_parameter_prompt(request, operation_plan, operation_index, generated_steps)
+        logger.debug("[pdf-edit params %s] prompt:\n%s", operation_id.name, prompt)
         for _ in range(2):
-            logger.debug("[pdf-edit params %s] prompt:\n%s", operation_id.name, prompt)
             parameter_result = await self.agent.run(
                 prompt,
                 output_type=NativeOutput(parameter_model),
@@ -186,9 +192,9 @@ class PdfEditParameterSelector:
             parameters = parameter_result.output
             logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameters))
             masked = _masked_passwords(parameters)
-            if not masked:
+            if not masked or _user_typed_mask(request):
                 return parameters
-            logger.warning("[pdf-edit params %s] masked password given for %s", operation_id.name, masked)
+            logger.warning("[pdf-edit params %s] the model copied the mask over a password", operation_id.name)
             prompt += (
                 f"\nYour last answer gave {PASSWORD_MASK} for {', '.join(masked)}. That is how passwords are "
                 "hidden in earlier steps, not a real password. Use the password from the user's messages."
