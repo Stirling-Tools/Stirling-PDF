@@ -129,12 +129,13 @@ def main():
     # Keygen fills the {{...}} values and signs this text as the key
     key_data = json.dumps(
         {
-            "plan": plan,
             "email": "{{email}}",
             "policy": "{{policy}}",
             "id": "{{id}}",
             "created": "{{created}}",
             "expiry": "{{expiry}}",
+            # Last, so no templated value can shadow it as a duplicate key
+            "plan": plan,
         },
         separators=(",", ":"),
     )

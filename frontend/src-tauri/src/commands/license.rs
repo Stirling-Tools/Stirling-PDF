@@ -154,7 +154,12 @@ pub fn verify_license_key(
         .get("license")
         .filter(|value| value.is_object())
         .unwrap_or(&json);
-    let expiry = match license.get("expiry").and_then(|v| v.as_str()) {
+    // Keygen renders {{expiry}} as "" for a licence that never expires
+    let expiry = match license
+        .get("expiry")
+        .and_then(|v| v.as_str())
+        .filter(|raw| !raw.is_empty())
+    {
         Some(raw) => {
             let parsed = DateTime::parse_from_rfc3339(raw)
                 .map_err(|e| format!("Invalid licence expiry: {e}"))?;
@@ -191,15 +196,47 @@ fn check(key: Option<&str>, app_version: &str) -> DesktopLicense {
     }
 }
 
-/// Verifies the provisioned key; the frontend caches the result for the session.
-#[tauri::command]
-pub async fn get_desktop_license(app_handle: AppHandle) -> Result<DesktopLicense, String> {
+/// Reason to refuse an update to `target`; only a key valid on `current` limits updates.
+fn update_blocked(
+    key: Option<&str>,
+    public_key_hex: &str,
+    now: DateTime<Utc>,
+    current: &str,
+    target: &str,
+) -> Option<String> {
+    let key = key.map(str::trim).filter(|k| !k.is_empty())?;
+    let license = verify_license_key(key, public_key_hex, now, current).ok()?;
+    plan_allows_version(&license.plan, target).err()
+}
+
+fn provisioned_key(app_handle: &AppHandle) -> Result<Option<String>, String> {
     let store = app_handle
         .store(STORE_FILE)
         .map_err(|e| format!("Failed to access store: {e}"))?;
-    let key = store.get(LICENSE_KEY_KEY);
+    Ok(store
+        .get(LICENSE_KEY_KEY)
+        .and_then(|v| v.as_str().map(str::to_string)))
+}
+
+/// Keeps a licensed install on versions its key covers, so an update never locks its tools.
+pub fn license_blocks_update(app_handle: &AppHandle, target: &str) -> Option<String> {
+    let key = provisioned_key(app_handle).ok().flatten();
+    let current = app_handle.package_info().version.to_string();
+    update_blocked(
+        key.as_deref(),
+        KEYGEN_PUBLIC_KEY,
+        Utc::now(),
+        &current,
+        target,
+    )
+}
+
+/// Verifies the provisioned key; the frontend caches the result for the session.
+#[tauri::command]
+pub async fn get_desktop_license(app_handle: AppHandle) -> Result<DesktopLicense, String> {
+    let key = provisioned_key(&app_handle)?;
     let app_version = app_handle.package_info().version.to_string();
-    Ok(check(key.as_ref().and_then(|v| v.as_str()), &app_version))
+    Ok(check(key.as_deref(), &app_version))
 }
 
 #[cfg(test)]
@@ -337,6 +374,13 @@ mod tests {
     }
 
     #[test]
+    fn empty_expiry_never_expires() {
+        let key = plan_key(PLAN, "");
+        let license = verify(&key, "2030-01-01T00:00:00Z", "3.5.0").unwrap();
+        assert_eq!(license.expiry, None);
+    }
+
+    #[test]
     fn rejects_expired_key() {
         let key = plan_key(PLAN, "2026-01-01T00:00:00Z");
         let err = verify(&key, "2026-06-01T00:00:00Z", "3.5.0").unwrap_err();
@@ -375,6 +419,34 @@ mod tests {
         for bad in ["", "abc", "key/onlypayload", "key/!!!.!!!"] {
             assert!(verify(bad, "2027-01-01T00:00:00Z", "3.5.0").is_err());
         }
+    }
+
+    fn blocked(key: Option<&str>, current: &str, target: &str) -> Option<String> {
+        update_blocked(
+            key,
+            &public_hex(),
+            at("2026-06-01T00:00:00Z"),
+            current,
+            target,
+        )
+    }
+
+    #[test]
+    fn updates_stay_inside_the_licensed_range() {
+        let key = plan_key(PLAN, "2027-01-01T00:00:00Z");
+        assert_eq!(blocked(Some(&key), "3.5.0", "3.8.4"), None);
+        assert!(blocked(Some(&key), "3.8.4", "3.9.0").is_some());
+        assert!(blocked(Some(&key), "3.8.4", "4.0.0").is_some());
+    }
+
+    #[test]
+    fn unlicensed_installs_update_freely() {
+        let expired = plan_key(PLAN, "2026-01-01T00:00:00Z");
+        let out_of_range = plan_key("desktop-3.0", "2027-01-01T00:00:00Z");
+        assert_eq!(blocked(None, "3.5.0", "4.0.0"), None);
+        assert_eq!(blocked(Some(" "), "3.5.0", "4.0.0"), None);
+        assert_eq!(blocked(Some(&expired), "3.5.0", "4.0.0"), None);
+        assert_eq!(blocked(Some(&out_of_range), "3.5.0", "4.0.0"), None);
     }
 
     #[test]
