@@ -14,6 +14,12 @@ vars:
   # - jdk.localedata: number, date and month formats beyond English, and Thai line breaking
   JLINK_MODULES: "java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.transaction.xa,java.xml,java.xml.crypto,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.unsupported,jdk.dynalink,jdk.charsets,jdk.localedata"
 
+  # Base language tags of frontend/public/locales, including bo for Tibetan.
+  # Restricting jdk.localedata with --include-locales drops ~7 MB of CLDR data
+  # for locales the app never selects. Keep in sync with supportedLanguages in
+  # frontend/src/editor/core/i18n/languages.ts.
+  JLINK_LOCALES: "ar,az,bg,bo,ca,cs,da,de,el,en,es,eu,fa,fr,ga,gl,hi,hr,hu,id,it,ja,ko,ml,nl,no,pl,pt,ro,ru,sk,sl,sr,sv,th,tr,uk,vi,zh"
+
   # Minimum Java major the bundled JRE must be. Keep in sync with build.gradle
   # `modernJavaVersion` - the app JAR is compiled for this, so an older runtime
   # fails at launch with UnsupportedClassVersionError. Enforced by jlink:verify.
@@ -224,6 +230,7 @@ tasks:
           JLINK_COMPRESS="$("$JLINK" --help 2>&1 | grep -q 'zip-\[0-9\]' && echo zip-6 || echo 2)"
           "$JLINK" \
             --add-modules {{.JLINK_MODULES}},jdk.crypto.mscapi \
+            --include-locales "{{.JLINK_LOCALES}}" \
             --strip-debug \
             --compress="$JLINK_COMPRESS" \
             --no-header-files \
@@ -235,6 +242,7 @@ tasks:
           JLINK_COMPRESS="$("$JLINK" --help 2>&1 | grep -q 'zip-\[0-9\]' && echo zip-6 || echo 2)"
           "$JLINK" \
             --add-modules {{.JLINK_MODULES}} \
+            --include-locales "{{.JLINK_LOCALES}}" \
             --strip-debug \
             --compress="$JLINK_COMPRESS" \
             --no-header-files \
@@ -286,6 +294,7 @@ tasks:
     platforms: [darwin]
     env:
       JLINK_MODULES: "{{.JLINK_MODULES}}"
+      JLINK_LOCALES: "{{.JLINK_LOCALES}}"
       OUTPUT_DIR: src-tauri/runtime/jre
     cmds:
       - scripts/build-universal-mac-jre.sh
