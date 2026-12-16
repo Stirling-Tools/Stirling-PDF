@@ -416,6 +416,7 @@ public class CropController {
             List<String> command =
                     List.of(
                             "gs",
+                            "-dSAFER",
                             "-sDEVICE=pdfwrite",
                             "-dUseCropBox",
                             "-o",

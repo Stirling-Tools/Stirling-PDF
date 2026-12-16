@@ -356,6 +356,13 @@ public class ProcessExecutor {
             if (arg.indexOf('\0') >= 0 || arg.indexOf('\n') >= 0 || arg.indexOf('\r') >= 0) {
                 throw new IllegalArgumentException("Command contains invalid characters");
             }
+            if (arg.equals("-dNOSAFER")
+                    || arg.startsWith("-dNOSAFER=")
+                    || arg.equals("-dDELAYSAFER")
+                    || arg.startsWith("-dDELAYSAFER=")) {
+                throw new IllegalArgumentException(
+                        "Ghostscript SAFER must not be disabled: " + arg);
+            }
         }
 
         // Validate executable (first argument)

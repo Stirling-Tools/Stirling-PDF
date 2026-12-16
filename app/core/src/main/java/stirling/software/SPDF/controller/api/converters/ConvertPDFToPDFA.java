@@ -190,7 +190,8 @@ public class ConvertPDFToPDFA {
 
         List<String> command = new ArrayList<>(25);
         command.add("gs");
-        command.add("--permit-file-read=" + workingDir.toAbsolutePath());
+        command.add("-dSAFER");
+        command.add("--permit-file-read=" + workingDir.toAbsolutePath() + "/*");
         command.add("--permit-file-read=" + colorProfiles.rgb().toAbsolutePath());
         command.add("--permit-file-read=" + colorProfiles.gray().toAbsolutePath());
         command.add("--permit-file-read=" + inputPdf.toAbsolutePath());

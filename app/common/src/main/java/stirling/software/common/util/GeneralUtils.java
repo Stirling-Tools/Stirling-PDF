@@ -1297,6 +1297,7 @@ public class GeneralUtils {
 
             List<String> command = new ArrayList<>();
             command.add("gs");
+            command.add("-dSAFER");
             command.add("-sDEVICE=pdfwrite");
             command.add("-dPDFSETTINGS=/ebook");
             command.add("-dFastWebView=true");

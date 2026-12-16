@@ -45,6 +45,7 @@ public class ColorSpaceConversionStrategy extends ReplaceAndInvertColorStrategy 
 
             List<String> command = new ArrayList<>();
             command.add("gs");
+            command.add("-dSAFER");
             command.add("-sDEVICE=pdfwrite");
             command.add("-dCompatibilityLevel=1.5");
             command.add("-dPDFSETTINGS=/prepress");

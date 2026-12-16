@@ -362,6 +362,7 @@ public class OCRController {
                 List<String> gsCommand =
                         Arrays.asList(
                                 "gs",
+                                "-dSAFER",
                                 "-sDEVICE=pdfwrite",
                                 "-dFILTERIMAGE",
                                 "-o",
