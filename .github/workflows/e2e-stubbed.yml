@@ -58,7 +58,7 @@ jobs:
           - { browser: chromium, project: stubbed-desktop, group: disk-link, shard: 1/1, suite: desktop }
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - name: Checkout repository
@@ -69,7 +69,7 @@ jobs:
           # Blobs load lazily; full-history fetch otherwise pulls every branch's files.
           filter: blob:none
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
