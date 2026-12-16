@@ -18,6 +18,20 @@ RUN set -eux; \
     apt-get update; \
     apt-get upgrade -y --no-install-recommends; \
     rm -rf /var/lib/apt/lists/*; \
+    # The runtime installs nothing: drop apt/dpkg/tar/gzip and their metadata \
+    # with the package-manager tree so only the venv and interpreter remain. \
+    rm -rf /usr/lib/apt /usr/lib/dpkg /usr/libexec/dpkg /usr/share/dpkg \
+           /usr/share/bash-completion/completions/apt /usr/share/bug/apt \
+           /usr/share/lintian/profiles/dpkg /etc/apt /etc/dpkg \
+           /var/lib/apt /var/lib/dpkg /var/log/apt /var/cache/apt; \
+    rm -f /usr/bin/apt /usr/bin/apt-cache /usr/bin/apt-cdrom /usr/bin/apt-config \
+          /usr/bin/apt-get /usr/bin/apt-key /usr/bin/apt-mark \
+          /usr/bin/dpkg /usr/bin/dpkg-deb /usr/bin/dpkg-divert \
+          /usr/bin/dpkg-maintscript-helper /usr/bin/dpkg-query \
+          /usr/bin/dpkg-realpath /usr/bin/dpkg-split /usr/bin/dpkg-statoverride \
+          /usr/bin/dpkg-trigger /usr/bin/tar /usr/bin/gzip \
+          /usr/lib/*-linux-gnu/libapt-pkg.so* /usr/lib/*-linux-gnu/libapt-private.so* \
+          /var/log/dpkg.log; \
     groupadd --system --gid 1000 stirling; \
     useradd --system --uid 1000 --gid 1000 --home /app/engine stirling; \
     mkdir -p /app/engine/data; \

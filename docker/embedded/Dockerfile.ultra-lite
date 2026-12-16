@@ -115,9 +115,13 @@ RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipelin
     tini \
     bash \
     curl \
-    procps \
     util-linux && \
-    rm -rf /var/lib/apt/lists/* && \
+    rm -rf /var/lib/apt/lists/* \
+           /usr/bin/ps /usr/bin/top /usr/bin/free /usr/bin/pgrep /usr/bin/pkill \
+           /usr/bin/vmstat /usr/bin/w /usr/bin/uptime /usr/bin/watch /usr/bin/slabtop \
+           /usr/bin/pmap /usr/bin/pwdx /usr/bin/skill /usr/bin/snice /usr/bin/tload \
+           /etc/init.d/procps /etc/rcS.d/S01procps \
+           /usr/lib/*-linux-gnu/libprocps* /usr/lib/*-linux-gnu/libproc2* && \
     # User permissions
     userdel -r ubuntu 2>/dev/null || true && \
     groupdel ubuntu 2>/dev/null || true && \

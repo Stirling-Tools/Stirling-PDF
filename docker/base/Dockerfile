@@ -243,6 +243,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       rm -rf /tmp/gconv-keep; \
     fi; \
     \
+    # Drop dead procps utilities and their libraries (nothing at runtime invokes them).
+    rm -f /usr/bin/ps /usr/bin/top /usr/bin/free /usr/bin/pgrep /usr/bin/pkill \
+          /usr/bin/vmstat /usr/bin/w /usr/bin/uptime /usr/bin/watch /usr/bin/slabtop \
+          /usr/bin/pmap /usr/bin/pwdx /usr/bin/skill /usr/bin/snice /usr/bin/tload \
+          /etc/init.d/procps /etc/rcS.d/S01procps \
+          /usr/lib/*-linux-gnu/libprocps* /usr/lib/*-linux-gnu/libproc2*; \
+    \
     # Misc caches
     rm -rf /var/cache/fontconfig/* /tmp/*
 
