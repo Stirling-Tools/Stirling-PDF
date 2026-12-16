@@ -13,6 +13,9 @@ vi.mock("react-i18next", () => ({
 vi.mock("@editor/components/tools/sign/wallet/useSignatureLibrary", () => ({
   useSignatureLibrary: () => ({
     isLoading: false,
+    isEmpty: true,
+    draft: null,
+    labelForImage: () => null,
     mine: [],
     shared: [],
     startEntry: null,
@@ -26,6 +29,10 @@ vi.mock("@editor/components/tools/sign/wallet/useSignatureLibrary", () => ({
     save: vi.fn(),
     remove: vi.fn(),
   }),
+}));
+
+vi.mock("@editor/components/tools/sign/wallet/useWalletActions", () => ({
+  useWalletActions: () => ({}),
 }));
 
 it("exposes undo and redo controls and keyboard shortcuts without intercepting form editing", () => {

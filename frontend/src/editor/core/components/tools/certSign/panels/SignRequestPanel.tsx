@@ -11,6 +11,7 @@ import type {
 } from "@editor/components/viewer/viewerTypes";
 import { useSigningOverlay } from "@editor/contexts/SigningOverlayContext";
 import { useFileActions } from "@editor/contexts/file/fileHooks";
+import { useViewer } from "@editor/contexts/ViewerContext";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import SignControlsPanel from "@editor/components/tools/certSign/panels/SignControlsPanel";
 import { CertificateConfigModal } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
@@ -36,6 +37,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     canSign,
   } = data;
   const { actions: fileActions } = useFileActions();
+  const { scrollActions } = useViewer();
   const { setOverlay } = useSigningOverlay();
 
   // Imperative handle to the viewer's signature overlay layer.
@@ -52,9 +54,8 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
         }
       : null,
   );
-  const [previewCount, setPreviewCount] = useState(0);
+  const [previews, setPreviews] = useState<SignaturePreview[]>([]);
   const [placementMode, setPlacementMode] = useState(false);
-  const [hasSelectedAnnotation, setHasSelectedAnnotation] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [certificateModalOpen, setCertificateModalOpen] = useState(false);
@@ -89,8 +90,11 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     if (!canSign) overlayApiRef.current?.clearPreviews();
   }, [canSign]);
 
-  const handlePreviewsChange = useCallback((previews: SignaturePreview[]) => {
-    setPreviewCount(previews.length);
+  // Undo and redo availability only changes along with the previews.
+  const handlePreviewsChange = useCallback((next: SignaturePreview[]) => {
+    setPreviews(next);
+    setCanUndo(Boolean(overlayApiRef.current?.canUndo()));
+    setCanRedo(Boolean(overlayApiRef.current?.canRedo()));
   }, []);
 
   // Drive the shared viewer: show the document and (when the user can sign)
@@ -127,24 +131,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
         current?.signatureOverlayApiRef === overlayApiRef ? null : current,
       );
   }, [setOverlay]);
-
-  // The viewer owns placement state; the panel reads its current selection and history.
-  useEffect(() => {
-    if (!signControlsVisible) {
-      setHasSelectedAnnotation(false);
-      setCanUndo(false);
-      setCanRedo(false);
-      return;
-    }
-    const check = () => {
-      setHasSelectedAnnotation(Boolean(overlayApiRef.current?.hasSelected?.()));
-      setCanUndo(Boolean(overlayApiRef.current?.canUndo()));
-      setCanRedo(Boolean(overlayApiRef.current?.canRedo()));
-    };
-    check();
-    const id = setInterval(check, 350);
-    return () => clearInterval(id);
-  }, [signControlsVisible]);
 
   const handleOpenCertificateModal = () => {
     setCertificateModalOpen(true);
@@ -399,7 +385,14 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             onPlacementModeChange={setPlacementMode}
             onSignatureSelected={setSignatureConfig}
             signatureConfig={signatureConfig}
-            hasSelectedAnnotation={hasSelectedAnnotation}
+            previews={previews}
+            onShowPreview={(preview) => {
+              scrollActions.scrollToPage(preview.pageIndex + 1);
+              overlayApiRef.current?.select(preview.id);
+            }}
+            onRemovePreview={(preview) =>
+              overlayApiRef.current?.remove(preview.id)
+            }
             onDeleteSelected={handleDeleteSelected}
             canUndo={canUndo}
             canRedo={canRedo}
@@ -418,69 +411,81 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             {t("signingDetail.manageSession", "Manage signing session")}
           </Button>
         )}
-        {!signRequest.finalized && (
-          <Button
-            variant="secondary"
-            onClick={refreshPreview}
-            loading={refreshing}
-            disabled={signing || declining}
-          >
-            {t("signingDetail.refreshPreview", "Refresh preview")}
-          </Button>
-        )}
-        {canSign && (
+        {canSign ? (
           <>
-            <h3>{t("signingDetail.readyToSign", "Ready to sign?")}</h3>
-            <p className="signing-detail__hint">
-              {t(
-                "signingDetail.certificateNext",
-                "Choose your certificate in the next step.",
-              )}
-            </p>
             <Button
               leftSection={<Icon name="check" size={18} />}
-              onClick={handleOpenCertificateModal}
+              onClick={() => {
+                setPlacementMode(false);
+                handleOpenCertificateModal();
+              }}
               disabled={declining || signing}
               fullWidth
+              data-testid="complete-and-sign"
             >
               {t(
                 "certSign.collab.signRequest.completeAndSign",
                 "Complete & Sign",
               )}
             </Button>
+            <div className="signing-detail__secondary">
+              <Button
+                variant="tertiary"
+                size="sm"
+                overflow="hidden"
+                leftSection={<Icon name="arrow-left" size={16} />}
+                onClick={onBack}
+                disabled={declining || signing}
+              >
+                {t("sign.request.later", "Sign later")}
+              </Button>
+              <Button
+                variant="tertiary"
+                size="sm"
+                overflow="hidden"
+                accent="danger"
+                leftSection={<Icon name="circle-x" size={16} />}
+                onClick={handleDecline}
+                loading={declining}
+                disabled={signing}
+              >
+                {t("sign.request.decline", "Decline")}
+              </Button>
+            </div>
           </>
-        )}
-        <div className="signing-detail__secondary">
-          <Button
-            variant="tertiary"
-            leftSection={<Icon name="folder-open" size={16} />}
-            onClick={handleAddToActiveFiles}
-            size="sm"
-            disabled={declining || signing}
-          >
-            {t("certSign.collab.signRequest.addToFiles", "Add to Active Files")}
-          </Button>
-          {canSign && (
+        ) : (
+          <div className="signing-detail__secondary">
+            {!signRequest.finalized && (
+              <Button
+                variant="tertiary"
+                size="sm"
+                leftSection={<Icon name="refresh-cw" size={16} />}
+                onClick={refreshPreview}
+                loading={refreshing}
+              >
+                {t("signingDetail.refreshPreview", "Refresh preview")}
+              </Button>
+            )}
             <Button
               variant="tertiary"
-              accent="danger"
-              leftSection={<Icon name="circle-x" size={16} />}
-              onClick={handleDecline}
-              loading={declining}
+              leftSection={<Icon name="folder-open" size={16} />}
+              onClick={handleAddToActiveFiles}
               size="sm"
-              disabled={signing}
             >
-              {t("certSign.collab.signRequest.decline", "Decline Request")}
+              {t(
+                "certSign.collab.signRequest.addToFiles",
+                "Add to Active Files",
+              )}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </footer>
       {canSign && (
         <CertificateConfigModal
           opened={certificateModalOpen}
           onClose={() => setCertificateModalOpen(false)}
           onSign={handleSign}
-          signatureCount={previewCount}
+          signatureCount={previews.length}
           disabled={signing}
           defaultReason={signRequest.reason || ""}
           defaultLocation={signRequest.location || ""}

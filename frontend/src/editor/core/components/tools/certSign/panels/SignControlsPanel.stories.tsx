@@ -20,29 +20,42 @@ const textSignatureConfig: SignParameters = {
   signatureData: "Alice Anderson",
 };
 
+const PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
 export const Default: Story = {
   args: {
     placementMode: false,
     onPlacementModeChange: () => {},
     onSignatureSelected: () => {},
     signatureConfig: textSignatureConfig,
-    hasSelectedAnnotation: true,
-    onDeleteSelected: () => {},
+    previews: [
+      {
+        id: "a",
+        pageIndex: 0,
+        x: 0.4,
+        y: 0.7,
+        width: 0.2,
+        height: 0.05,
+        signatureData: PNG,
+        signatureType: "image",
+      },
+    ],
+    canUndo: true,
   },
 };
 
-export const PlacingNoSelection: Story = {
+export const Placing: Story = {
   args: {
     ...Default.args,
     placementMode: true,
-    hasSelectedAnnotation: false,
   },
 };
 
-export const NoSignatureChosen: Story = {
+export const NothingPlaced: Story = {
   args: {
     ...Default.args,
-    signatureConfig: { signatureType: "canvas" },
-    hasSelectedAnnotation: false,
+    previews: [],
+    canUndo: false,
   },
 };

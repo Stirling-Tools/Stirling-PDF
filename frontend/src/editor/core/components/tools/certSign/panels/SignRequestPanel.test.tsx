@@ -14,6 +14,9 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t }) }));
 vi.mock("@editor/contexts/SigningOverlayContext", () => ({
   useSigningOverlay: () => ({ setOverlay }),
 }));
+vi.mock("@editor/contexts/ViewerContext", () => ({
+  useViewer: () => ({ scrollActions: { scrollToPage: vi.fn() } }),
+}));
 vi.mock("@editor/contexts/file/fileHooks", () => ({
   useFileActions: () => ({ actions: { addFiles } }),
 }));

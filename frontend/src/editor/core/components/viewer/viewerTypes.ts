@@ -22,6 +22,8 @@ export interface SignatureOverlayAPI {
   getSignaturePreviews: () => SignaturePreview[];
   clearPreviews: () => void;
   deleteSelected: () => void;
+  select: (id: string) => void;
+  remove: (id: string) => void;
   hasSelected: () => boolean;
   undo: () => void;
   redo: () => void;
@@ -65,8 +67,6 @@ export interface SignatureAPI {
   updateDrawSettings: (color: string, size: number) => void;
   deactivateTools: () => void;
   getPageAnnotations: (pageIndex: number) => Promise<unknown[]>;
-  /** Size of a page of the open document in PDF points, or null before it loads. */
-  getPageSize?: (pageIndex: number) => { width: number; height: number } | null;
   selectAnnotation: (annotationId: string, pageIndex: number) => void;
   moveAnnotation?: (
     pageIndex: number,

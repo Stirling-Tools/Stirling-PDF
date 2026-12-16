@@ -1165,6 +1165,14 @@ export function LocalEmbedPDF({
         setSelectedSignatureId(null);
         handleSignaturePreviewsChange(next);
       },
+      select: (id) => setSelectedSignatureId(id),
+      remove: (id) => {
+        if (signaturePreviewsReadOnly) return;
+        if (selectedSignatureId === id) setSelectedSignatureId(null);
+        handleSignaturePreviewsChange(
+          localSignaturePreviews.filter((p) => p.id !== id),
+        );
+      },
       hasSelected: () =>
         localSignaturePreviews.some(
           (preview) => preview.id === selectedSignatureId,

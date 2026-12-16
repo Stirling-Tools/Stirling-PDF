@@ -9,12 +9,6 @@ import type { SavedSignature } from "@editor/types/signature";
 import { CreateSignatureModal } from "@editor/components/tools/sign/createSignature/CreateSignatureModal";
 import type { CreateTab } from "@editor/components/tools/sign/createSignature/types";
 import { ApplySignaturesButton } from "@editor/components/tools/sign/wallet/ApplySignaturesButton";
-import {
-  SignRequestActions,
-  SignRequestBanner,
-} from "@editor/components/tools/sign/wallet/SignRequestExtras";
-import type { ActiveSignRequest } from "@editor/hooks/signing/activeSignRequest";
-import { readWetMarks } from "@editor/utils/signRequestSubmission";
 import { DeleteSignatureModal } from "@editor/components/tools/sign/wallet/DeleteSignatureModal";
 import { PlacedSignaturesList } from "@editor/components/tools/sign/wallet/PlacedSignaturesList";
 import { RenameSignatureModal } from "@editor/components/tools/sign/wallet/RenameSignatureModal";
@@ -51,8 +45,6 @@ interface SignatureWalletProps {
   onUndo?: () => void;
   onRedo?: () => void;
   onSave?: () => void;
-  /** A request being signed on this document: it is finished by submitting rather than applying. */
-  signRequest?: ActiveSignRequest | null;
 }
 
 export function SignatureWallet({
@@ -64,13 +56,11 @@ export function SignatureWallet({
   onUndo,
   onRedo,
   onSave,
-  signRequest = null,
 }: SignatureWalletProps) {
   const { t } = useTranslation();
   const { config } = useAppConfig();
   const isMobile = useIsMobile();
-  const { placedSignatures, historyApiRef, signatureApiRef, getImageData } =
-    useSignature();
+  const { placedSignatures, historyApiRef } = useSignature();
   const history = useHistoryAvailability(historyApiRef);
   const library = useSignatureLibrary();
   const [dialog, setDialog] = useState<WalletDialog>(null);
@@ -171,7 +161,6 @@ export function SignatureWallet({
 
   return (
     <div className={styles.wallet} data-testid="signature-wallet">
-      {signRequest && <SignRequestBanner active={signRequest} />}
       {renderLibrary()}
       {library.isEmpty &&
         (placedSignatures.length > 0 || history.canUndo || history.canRedo) && (
@@ -186,22 +175,7 @@ export function SignatureWallet({
             disabled={disabled}
           />
         )}
-      {signRequest && (
-        <SignRequestActions
-          active={signRequest}
-          count={placedSignatures.length}
-          disabled={disabled}
-          readMarks={() =>
-            readWetMarks(
-              signatureApiRef.current,
-              placedSignatures,
-              getImageData,
-            )
-          }
-          onBeforeSubmit={placement.stop}
-        />
-      )}
-      {onSave && !signRequest && (
+      {onSave && (
         <ApplySignaturesButton
           count={placedSignatures.length}
           disabled={disabled}

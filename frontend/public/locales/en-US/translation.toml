@@ -3033,9 +3033,7 @@ clearSignature = "Clear Signature"
 closed = "This session is finalized. You can view the final document, but no further signatures or declines are accepted."
 completeAndSign = "Complete & Sign"
 createNewSignature = "Create New Signature"
-decline = "Decline Request"
 declineButton = "Decline"
-deleteSelected = "Delete selected signature"
 drawSignature = "Draw your signature below"
 fileTooLarge = "File size must be less than 5MB"
 fontBrushScript = "Brush Script MT (cursive)"
@@ -13849,7 +13847,6 @@ title = "Signature Type"
 
 [sign.request]
 decline = "Decline"
-from = "{{owner}} asked you to sign"
 later = "Sign later"
 
 [sign.wallet]
@@ -14078,7 +14075,6 @@ signedCount = "{{signed}} / {{total}} signed"
 signMyRequest = "Sign this document"
 viewOnly = "You can still review the document here."
 visibleSignature = "Visible signature"
-visibleSignatureHelp = "About visible signatures"
 
 [signMenu]
 anyOrder = "Participants can sign in any order. The owner finalizes the document after reviewing the collected signatures."
@@ -14092,7 +14088,6 @@ noActive = "No active sessions"
 noCompleted = "No completed sessions"
 noMatches = "No matching sessions"
 noUnread = "You're all caught up"
-optionalMarks = "Visible marks are optional. Complete & Sign also works with a certificate alone."
 ownerProgress = "Your request · {{signed}} / {{total}} signed"
 personalHint = "Draw, type or upload"
 personalTitle = "Personal signature"

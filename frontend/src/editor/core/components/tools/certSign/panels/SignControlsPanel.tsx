@@ -1,163 +1,134 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Group } from "@mantine/core";
-import { ActionIcon } from "@editor/ui/ActionIcon";
-import { Button } from "@editor/ui/Button";
-import { Tooltip } from "@editor/ui/Tooltip";
-import { StatusBadge } from "@editor/ui/StatusBadge";
-import "@editor/components/shared/signing/signingDetail.css";
 import { useTranslation } from "react-i18next";
-import { Icon } from "@editor/ui/Icon";
 import {
   DEFAULT_PARAMETERS,
   type SignParameters,
 } from "@editor/hooks/tools/sign/useSignParameters";
 import type { SavedSignature } from "@editor/types/signature";
+import type { SignaturePreview } from "@editor/components/viewer/viewerTypes";
 import { useSignatureLibrary } from "@editor/components/tools/sign/wallet/useSignatureLibrary";
+import type { SignaturePlacement } from "@editor/components/tools/sign/wallet/useSignaturePlacement";
+import { useWalletActions } from "@editor/components/tools/sign/wallet/useWalletActions";
+import { SignatureLibraryView } from "@editor/components/tools/sign/wallet/SignatureLibraryView";
+import { SignatureWalletIntro } from "@editor/components/tools/sign/wallet/SignatureWalletIntro";
+import { PlacedSignaturesList } from "@editor/components/tools/sign/wallet/PlacedSignaturesList";
+import { RenameSignatureModal } from "@editor/components/tools/sign/wallet/RenameSignatureModal";
+import { DeleteSignatureModal } from "@editor/components/tools/sign/wallet/DeleteSignatureModal";
 import { CreateSignatureModal } from "@editor/components/tools/sign/createSignature/CreateSignatureModal";
-import type { CreatedSignature } from "@editor/components/tools/sign/createSignature/types";
-import { defaultSignatureName } from "@editor/components/tools/sign/createSignature/createTabs";
-import { PlacementStatus } from "@editor/components/tools/sign/wallet/PlacementStatus";
-import { DRAFT_KEY } from "@editor/components/tools/sign/wallet/walletEntry";
+import type { CreateTab } from "@editor/components/tools/sign/createSignature/types";
 import {
-  SignatureChoices,
-  type SignatureChoice,
-} from "@editor/components/shared/signing/SignatureChoices";
+  DRAFT_KEY,
+  type WalletEntry,
+} from "@editor/components/tools/sign/wallet/walletEntry";
+import styles from "@editor/components/tools/sign/wallet/SignatureWallet.module.css";
+
+type Dialog =
+  | { kind: "create"; tab: CreateTab }
+  | { kind: "rename"; signature: SavedSignature }
+  | { kind: "delete"; signature: SavedSignature }
+  | null;
 
 interface SignControlsPanelProps {
   placementMode: boolean;
   onPlacementModeChange: (active: boolean) => void;
   onSignatureSelected: (config: SignParameters) => void;
   signatureConfig: SignParameters | null;
-  hasSelectedAnnotation?: boolean;
+  /** The marks placed so far, in placement order. */
+  previews?: SignaturePreview[];
+  onShowPreview?: (preview: SignaturePreview) => void;
+  onRemovePreview?: (preview: SignaturePreview) => void;
   onDeleteSelected?: () => void;
   canUndo?: boolean;
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  disabled?: boolean;
 }
 
-function placementFor(
-  signature: SavedSignature | CreatedSignature,
-): Partial<SignParameters> {
-  const text =
-    "signerName" in signature
-      ? signature
-      : "text" in signature
-        ? signature.text
-        : undefined;
-  return signature.type === "text" && text
-    ? {
-        signatureType: "text",
-        signatureData: signature.dataUrl,
-        signerName: text.signerName,
-        fontFamily: text.fontFamily,
-        fontSize: text.fontSize,
-        textColor: text.textColor,
-      }
-    : { signatureType: signature.type, signatureData: signature.dataUrl };
-}
-
-/** Places optional visible marks in the shared viewer; certificate submission belongs to the request panel. */
+/**
+ * Sign's signature picker and placed list, placing on the shared viewer's preview layer, so a
+ * request is signed the same way without opening the document for editing.
+ */
 export default function SignControlsPanel({
   placementMode,
   onPlacementModeChange,
   onSignatureSelected,
   signatureConfig,
-  hasSelectedAnnotation = false,
+  previews = [],
+  onShowPreview,
+  onRemovePreview,
   onDeleteSelected,
   canUndo = false,
   canRedo = false,
   onUndo,
   onRedo,
+  disabled = false,
 }: SignControlsPanelProps) {
   const { t } = useTranslation();
   const library = useSignatureLibrary();
-  const [createOpen, setCreateOpen] = useState(false);
+  const [dialog, setDialog] = useState<Dialog>(null);
   const [armedKey, setArmedKey] = useState<string | null>(null);
-  // A signature made here without saving it, usable until the panel closes.
-  const [draft, setDraft] = useState<{
-    label: string;
-    created: CreatedSignature;
-  } | null>(null);
-
-  // Starts with the default, else the last used, else the newest, and lists it first.
-  const savedSignatures = useMemo(() => {
-    const newestFirst = [...library.mine, ...library.shared].sort(
-      (a, b) => b.updatedAt - a.updatedAt,
-    );
-    const start = newestFirst.find((sig) => sig.id === library.startEntry?.key);
-    return start
-      ? [start, ...newestFirst.filter((sig) => sig !== start)]
-      : newestFirst;
-  }, [library.mine, library.shared, library.startEntry]);
-
-  const choices = useMemo<SignatureChoice[]>(() => {
-    const saved = savedSignatures.map((sig) => ({
-      key: sig.id,
-      label: sig.label,
-      dataUrl: sig.dataUrl,
-      isDefault: sig.id === library.defaultId,
-      badge:
-        sig.id === library.lastUsedId && sig.id !== library.defaultId
-          ? t("sign.wallet.lastUsed", "Last used")
-          : undefined,
-    }));
-    return draft
-      ? [
-          {
-            key: DRAFT_KEY,
-            label: draft.label,
-            dataUrl: draft.created.dataUrl,
-            badge: t("sign.wallet.unsaved", "Unsaved"),
-          },
-          ...saved,
-        ]
-      : saved;
-  }, [savedSignatures, draft, library.defaultId, library.lastUsedId, t]);
 
   const arm = useCallback(
-    (key: string, config: Partial<SignParameters>) => {
-      setArmedKey(key);
-      onSignatureSelected({ ...DEFAULT_PARAMETERS, ...config });
+    (entry: WalletEntry) => {
+      setArmedKey(entry.key);
+      // Text signatures are placed as their rendered image, as in Sign.
+      onSignatureSelected({
+        ...DEFAULT_PARAMETERS,
+        signatureType: entry.type === "canvas" ? "canvas" : "image",
+        signatureData: entry.dataUrl,
+      });
       onPlacementModeChange(true);
     },
     [onSignatureSelected, onPlacementModeChange],
   );
+  const stop = useCallback(() => {
+    setArmedKey(null);
+    onPlacementModeChange(false);
+  }, [onPlacementModeChange]);
+  const placingKey = placementMode ? armedKey : null;
+  const placement = useMemo<SignaturePlacement>(
+    () => ({
+      placingKey,
+      arm,
+      stop,
+      toggle: (entry) => (placingKey === entry.key ? stop() : arm(entry)),
+      rekey: setArmedKey,
+    }),
+    [placingKey, arm, stop],
+  );
+  const actions = useWalletActions(library, placement);
 
   // Ready to place the starting signature on open, as Sign is; this is not a choice, so it
   // does not count as a use.
-  const hasArmedStart = useRef(false);
+  const armedStart = useRef(false);
+  const autoArmedKey = useRef<string | null>(null);
   useEffect(() => {
-    if (hasArmedStart.current || library.isLoading) return;
-    hasArmedStart.current = true;
-    const start = savedSignatures[0];
-    if (start && !signatureConfig?.signatureData)
-      arm(start.id, placementFor(start));
-  }, [library.isLoading, savedSignatures, signatureConfig?.signatureData, arm]);
-
+    if (armedStart.current || library.isLoading || disabled) return;
+    armedStart.current = true;
+    if (library.startEntry && !signatureConfig?.signatureData) {
+      autoArmedKey.current = library.startEntry.key;
+      arm(library.startEntry);
+    }
+  }, [
+    library.isLoading,
+    library.startEntry,
+    signatureConfig?.signatureData,
+    disabled,
+    arm,
+  ]);
   const { markUsed } = library;
-  const pick = (choice: SignatureChoice) => {
-    if (placementMode && armedKey === choice.key) {
-      onPlacementModeChange(false);
+  useEffect(() => {
+    if (!placingKey || placingKey === DRAFT_KEY) return;
+    if (placingKey === autoArmedKey.current) {
+      autoArmedKey.current = null;
       return;
     }
-    if (choice.key === DRAFT_KEY && draft) {
-      arm(DRAFT_KEY, placementFor(draft.created));
-      return;
-    }
-    const sig = savedSignatures.find((s) => s.id === choice.key);
-    if (!sig) return;
-    markUsed(sig.id);
-    arm(sig.id, placementFor(sig));
-  };
-
-  const placingKey = placementMode ? armedKey : null;
-  const placingLabel =
-    choices.find((choice) => choice.key === placingKey)?.label ?? null;
+    markUsed(placingKey);
+  }, [placingKey, markUsed]);
 
   useEffect(() => {
-    if (!signatureConfig || createOpen) return;
-
+    if (dialog) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isTypingTarget =
@@ -165,7 +136,8 @@ export default function SignControlsPanel({
         target?.tagName === "TEXTAREA" ||
         target?.tagName === "CANVAS" ||
         (target as { isContentEditable?: boolean })?.isContentEditable;
-      if (isTypingTarget || target?.closest('[role="dialog"]')) return;
+      if (isTypingTarget || target?.closest('[role="dialog"], [role="menu"]'))
+        return;
 
       if ((event.ctrlKey || event.metaKey) && !event.altKey) {
         const key = event.key.toLowerCase();
@@ -177,116 +149,84 @@ export default function SignControlsPanel({
           return;
         }
       }
-
       if (event.key === "Escape") {
-        onPlacementModeChange(false);
+        stop();
         return;
       }
-      if (event.key === "Backspace") {
+      if (event.key === "Backspace" || event.key === "Delete") {
         event.preventDefault();
         onDeleteSelected?.();
       }
     };
-
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [
-    onPlacementModeChange,
-    onDeleteSelected,
-    onUndo,
-    onRedo,
-    signatureConfig,
-    createOpen,
-  ]);
+  }, [dialog, stop, onDeleteSelected, onUndo, onRedo]);
+
+  const closeDialog = () => setDialog(null);
+  const placed = previews.map((preview) => ({
+    id: preview.id,
+    pageIndex: preview.pageIndex,
+    imageSrc: preview.signatureData,
+  }));
+  const previewFor = (id: string) => previews.find((p) => p.id === id);
+  const showIntro = !library.isLoading && library.isEmpty && !library.draft;
 
   return (
-    <section className="signing-detail__section">
-      <div className="signing-detail__heading">
-        <h3>{t("signingDetail.visibleSignature", "Visible signature")}</h3>
-        <Group gap={4}>
-          <StatusBadge tone="neutral" showDot={false} size="sm">
-            {t("signingDetail.optional", "Optional")}
-          </StatusBadge>
-          <Tooltip
-            content={t(
-              "signMenu.optionalMarks",
-              "Visible marks are optional. Complete & Sign also works with a certificate alone.",
-            )}
-          >
-            <ActionIcon
-              variant="tertiary"
-              size="sm"
-              aria-label={t(
-                "signingDetail.visibleSignatureHelp",
-                "About visible signatures",
-              )}
-            >
-              <Icon name="info" size={16} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </div>
-      <SignatureChoices
-        choices={choices}
-        placingKey={placingKey}
-        onPick={pick}
-        onNew={() => setCreateOpen(true)}
-      />
-      <PlacementStatus
-        placing={placingLabel}
-        onStop={() => onPlacementModeChange(false)}
-      />
-      <Group gap="xs" grow>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!canUndo}
-          onClick={onUndo}
-          leftSection={<Icon name="undo-2" size={16} />}
-        >
-          {t("pageEditor.toolbar.undo", "Undo")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!canRedo}
-          onClick={onRedo}
-          leftSection={<Icon name="redo-2" size={16} />}
-        >
-          {t("pageEditor.toolbar.redo", "Redo")}
-        </Button>
-      </Group>
-      {hasSelectedAnnotation && (
-        <Button
-          variant="tertiary"
-          accent="danger"
-          leftSection={<Icon name="trash" size={"1.1rem"} />}
-          onClick={onDeleteSelected}
-          fullWidth
-        >
-          {t(
-            "certSign.collab.signRequest.deleteSelected",
-            "Delete selected signature",
-          )}
-        </Button>
+    <div className={styles.wallet} data-testid="signature-wallet">
+      {library.isLoading ? (
+        <p className={styles.loading}>
+          {t("sign.wallet.loading", "Loading your signatures...")}
+        </p>
+      ) : showIntro ? (
+        <SignatureWalletIntro
+          showPhone={false}
+          browserStorage={library.browserStorage}
+          disabled={disabled}
+          onCreate={(tab) => setDialog({ kind: "create", tab })}
+        />
+      ) : (
+        <SignatureLibraryView
+          library={library}
+          placement={placement}
+          disabled={disabled}
+          onNew={() => setDialog({ kind: "create", tab: "draw" })}
+          onRename={(signature) => setDialog({ kind: "rename", signature })}
+          onDelete={(signature) => setDialog({ kind: "delete", signature })}
+          onShare={(signature) => void actions.share(signature)}
+          onSaveDraft={() => void actions.saveDraft()}
+          onDiscardDraft={actions.discardDraft}
+        />
       )}
-      {createOpen && (
+      {(!showIntro || placed.length > 0 || canUndo || canRedo) && (
+        <PlacedSignaturesList
+          placed={placed}
+          nameFor={(entry) =>
+            library.labelForImage(entry.imageSrc) ??
+            t("sign.wallet.placed.fallbackName", "Signature")
+          }
+          history={{ canUndo, canRedo }}
+          onUndo={onUndo}
+          onRedo={onRedo}
+          onShow={(entry) => {
+            const preview = previewFor(entry.id);
+            if (!preview) return;
+            stop();
+            onShowPreview?.(preview);
+          }}
+          onRemove={(entry) => {
+            const preview = previewFor(entry.id);
+            if (preview) onRemovePreview?.(preview);
+          }}
+          disabled={disabled}
+        />
+      )}
+      {dialog?.kind === "create" && (
         <CreateSignatureModal
-          initialTab="draw"
-          onClose={() => setCreateOpen(false)}
+          initialTab={dialog.tab}
+          onClose={closeDialog}
           onCreate={async (created, choice) => {
-            const entry = choice ? await library.save(created, choice) : null;
-            if (entry) {
-              markUsed(entry.key);
-              arm(entry.key, placementFor(created));
-            } else {
-              setDraft({
-                label: defaultSignatureName(t, created.source),
-                created,
-              });
-              arm(DRAFT_KEY, placementFor(created));
-            }
-            setCreateOpen(false);
+            await actions.create(created, choice);
+            closeDialog();
           }}
           limits={{
             canSave: !library.isFull,
@@ -299,6 +239,20 @@ export default function SignControlsPanel({
           existingLabels={library.labels}
         />
       )}
-    </section>
+      {dialog?.kind === "rename" && (
+        <RenameSignatureModal
+          currentName={dialog.signature.label}
+          onClose={closeDialog}
+          onRename={(name) => library.rename(dialog.signature, name)}
+        />
+      )}
+      {dialog?.kind === "delete" && (
+        <DeleteSignatureModal
+          name={dialog.signature.label}
+          onClose={closeDialog}
+          onConfirm={() => actions.remove(dialog.signature)}
+        />
+      )}
+    </div>
   );
 }
