@@ -126,6 +126,14 @@ allprojects {
 
     configurations.configureEach {
         exclude group: "org.springframework.boot", module: "spring-boot-starter-tomcat"
+        // Empty placeholder artifacts.
+        exclude group: "com.google.guava", module: "listenablefuture"
+        exclude group: "org.apache.xmlgraphics", module: "batik-shared-resources"
+        // Nothing references these classes: Jetty's ASM commons/tree and
+        // Micrometer's optional JMS/mail observation instrumentation.
+        exclude group: "org.ow2.asm", module: "asm-commons"
+        exclude group: "org.ow2.asm", module: "asm-tree"
+        exclude group: "io.micrometer", module: "micrometer-jakarta9"
     }
 }
 
