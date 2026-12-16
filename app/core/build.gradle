@@ -9,6 +9,19 @@ configurations {
     }
 }
 
+// The desktop sidecar has no operations surface: nothing in the bundle or its scripts calls
+// /actuator, so the actuator runtime jars are dead weight in the desktop bootJar. The metrics
+// auto-configuration still comes through spring-boot-starter-actuator -> starter-micrometer-metrics,
+// which core's MeterRegistry users need; only the endpoint/health runtime is dropped.
+// Server builds keep all of it for /actuator/health and /actuator/prometheus.
+if (project.findProperty('desktopBuild')?.toString() == 'true' && gradle.ext.disableAdditional) {
+    configurations.runtimeClasspath {
+        exclude group: 'org.springframework.boot', module: 'spring-boot-actuator'
+        exclude group: 'org.springframework.boot', module: 'spring-boot-actuator-autoconfigure'
+        exclude group: 'org.springframework.boot', module: 'spring-boot-health'
+    }
+}
+
 dependencies {
     if (!gradle.ext.disableAdditional) {
         implementation project(':proprietary')

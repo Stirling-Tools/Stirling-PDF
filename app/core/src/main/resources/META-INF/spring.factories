@@ -1,0 +1,2 @@
+org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
+stirling.software.SPDF.config.DesktopAutoConfigurationImportFilter
