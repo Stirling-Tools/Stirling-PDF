@@ -17,6 +17,11 @@ import {
   type CheckedFileTitle,
 } from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
 import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
+import {
+  FontEmbeddingContext,
+  type CheckedFileFonts,
+} from "@editor/hooks/tools/checkAccessibility/useFontEmbeddingFix";
+import { reviewFontEmbedding } from "@editor/tools/pdfTextEditor/store/reviewFontEmbedding";
 import type { AccessibilityIssue } from "@editor/types/checkAccessibility";
 import type { FileId } from "@editor/types/file";
 
@@ -36,12 +41,14 @@ const NOT_MARKED = issue("6.2", "1");
 const UNTAGGED = issue("7.1", "3");
 const TAB_ORDER = issue("7.18.3", "1");
 const TITLE_NOT_DISPLAYED = issue("7.1", "10");
+const FONT_NOT_EMBEDDED = issue("7.21.4.1", "1");
 const CHECKED = "checked" as FileId;
 
 afterEach(() => {
   cleanup();
   reviewTabOrder.set(null);
   reviewDocumentTitle.set({ open: null, requested: null });
+  reviewFontEmbedding.set({ open: null, requested: null });
 });
 
 function renderFix(target: AccessibilityIssue, untaggedLeft: boolean) {
@@ -192,6 +199,68 @@ describe("IssueFixButton for the title", () => {
 
   it("offers nothing for a file with no title at all", () => {
     renderTitleFix(null);
+    expect(screen.queryByTestId("a11y-fix-issue")).toBeNull();
+  });
+});
+
+describe("IssueFixButton for unembedded fonts", () => {
+  function renderFontsFix(): CheckedFileFonts {
+    const file: CheckedFileFonts = {
+      fileId: CHECKED,
+      editable: true,
+      request: vi.fn(),
+    };
+    render(
+      <MantineProvider env="test">
+        <AccessibilityFixContext.Provider value={vi.fn()}>
+          <FontEmbeddingContext.Provider value={file}>
+            <IssueFixButton issue={FONT_NOT_EMBEDDED} />
+          </FontEmbeddingContext.Provider>
+        </AccessibilityFixContext.Provider>
+      </MantineProvider>,
+    );
+    return file;
+  }
+
+  function openInReview(open: { unsaved: boolean; running: boolean }) {
+    reviewFontEmbedding.set({
+      open: { fileId: CHECKED, editable: true, ...open },
+    });
+  }
+
+  it("asks the review to embed the fonts", () => {
+    const file = renderFontsFix();
+    const button = screen.getByTestId("a11y-fix-issue");
+    expect(button).toHaveTextContent("checkAccessibility.fix.embedFonts");
+    fireEvent.click(button);
+    expect(file.request).toHaveBeenCalled();
+  });
+
+  it("waits while the review has unsaved edits", () => {
+    openInReview({ unsaved: true, running: false });
+    const file = renderFontsFix();
+    const button = screen.getByTestId("a11y-fix-issue");
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(file.request).not.toHaveBeenCalled();
+  });
+
+  it("shows the embedding while it runs", () => {
+    openInReview({ unsaved: false, running: true });
+    renderFontsFix();
+    const button = screen.getByTestId("a11y-fix-issue");
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent("checkAccessibility.fix.embeddingFonts");
+  });
+
+  it("offers nothing where the report cannot have fonts embedded", () => {
+    render(
+      <MantineProvider env="test">
+        <AccessibilityFixContext.Provider value={vi.fn()}>
+          <IssueFixButton issue={FONT_NOT_EMBEDDED} />
+        </AccessibilityFixContext.Provider>
+      </MantineProvider>,
+    );
     expect(screen.queryByTestId("a11y-fix-issue")).toBeNull();
   });
 });

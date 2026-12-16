@@ -18,6 +18,7 @@ import {
   useDocumentTitleFix,
   type DocumentTitleFix,
 } from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import { useFontEmbeddingFix } from "@editor/hooks/tools/checkAccessibility/useFontEmbeddingFix";
 import {
   reviewMode,
   useReviewMode,
@@ -151,6 +152,7 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
   const cautionId = useId();
   const target = fixTargetFor(issue);
   if (!fix || !target) return null;
+  if (target === "embedFonts") return <EmbedFontsButton />;
   const page = PAGE_SCOPED_TARGETS.has(target) ? issue.pages?.[0] : undefined;
   const setting = settingFix(target, markedTagged, tabOrder, documentTitle);
   // A file with no title at all is fixed by typing one into the title field.
@@ -178,6 +180,43 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
       {button}
       <MarkedTaggedCaution id={cautionId} testId="a11y-fix-caution" />
     </div>
+  );
+}
+
+/**
+ * Embeds the fonts through the review. It replaces the file, so it waits until
+ * the review has nothing unsaved; the report's re-check then clears the issue.
+ */
+function EmbedFontsButton() {
+  const { t } = useTranslation();
+  const fonts = useFontEmbeddingFix();
+  if (!fonts) return null;
+  const button = (
+    <Button
+      size="sm"
+      variant="secondary"
+      leftSection={<Icon name="locate-fixed" size={14} />}
+      loading={fonts.running}
+      disabled={!fonts.editable || fonts.unsaved || fonts.running}
+      onClick={fonts.apply}
+      data-testid="a11y-fix-issue"
+      data-fix="embedFonts"
+    >
+      {fonts.running
+        ? t("checkAccessibility.fix.embeddingFonts", "Embedding fonts...")
+        : t("checkAccessibility.fix.embedFonts", "Embed the fonts")}
+    </Button>
+  );
+  if (!fonts.unsaved) return button;
+  return (
+    <Tooltip
+      label={t(
+        "checkAccessibility.fix.embedFontsSaveFirst",
+        "Save your changes first",
+      )}
+    >
+      <span>{button}</span>
+    </Tooltip>
   );
 }
 
@@ -292,5 +331,7 @@ function fixLabel(
       );
     case "documentTitle":
       return t("checkAccessibility.fix.documentTitle", "Fix the title");
+    case "embedFonts":
+      return t("checkAccessibility.fix.embedFonts", "Embed the fonts");
   }
 }

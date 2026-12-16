@@ -78,7 +78,8 @@ async function select(
       // Applied directly by useReviewStart: there is no control to go to.
       return null;
     case "documentTitle":
-      // Applied by the title bridge from the report's request.
+    case "embedFonts":
+      // Applied by their bridges from the report's request.
       return null;
   }
 }
