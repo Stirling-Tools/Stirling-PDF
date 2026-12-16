@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SignMenu } from "@editor/components/shared/signing/SignMenu";
 import { useSignMenuEmpty } from "@editor/components/shared/signing/useSignMenuEmpty";
 import { requestSigningIntent } from "@editor/utils/pendingSigningIntent";
+import { rememberSigningOrigin } from "@editor/utils/signingOrigin";
 import { useLocation, useNavigate } from "react-router-dom";
 import { QuickNavRailContainer } from "@editor/components/shared/quickNav/QuickNavRailContainer";
 import type { QuickNavEntry } from "@editor/components/shared/quickNav/QuickNavRailBase";
@@ -199,6 +200,7 @@ export function QuickNavRailHost() {
         onOpenSigning={(intent) =>
           guarded(() => {
             requestSigningIntent(intent);
+            if (path !== "/shared-sign") rememberSigningOrigin(path);
             navigate("/shared-sign");
           })
         }

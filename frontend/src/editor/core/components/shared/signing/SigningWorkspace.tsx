@@ -1,11 +1,20 @@
 import { useNavigate } from "react-router-dom";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Alert, Center, Loader } from "@mantine/core";
+import {
+  Alert,
+  Center,
+  Group,
+  Loader,
+  Modal,
+  Stack,
+  Text,
+} from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
-import { ActionIcon } from "@editor/ui/ActionIcon";
+import { ToolPanelHeader } from "@editor/components/shared/ToolPanelHeader";
+import { getSigningOrigin } from "@editor/utils/signingOrigin";
 import { SigningSessionsTable } from "@editor/components/shared/signing/SigningSessionsTable";
 import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
 import { useAuth } from "@editor/auth/UseSession";
@@ -84,6 +93,7 @@ export default function SigningWorkspace() {
   const [dueDate, setDueDate] = useState("");
   const [listRevision, setListRevision] = useState(0);
   const [opening, setOpening] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pendingIntent = usePendingSigningIntent();
   const sessions = useMemo(
@@ -147,27 +157,17 @@ export default function SigningWorkspace() {
       : t("signingDetail.sessionTitle", "Signing session");
 
   // Inside the page, as the library's folders are: the app's own bar stays above.
+  // Closing returns to wherever signing was opened from; anything not yet
+  // submitted here is lost, so it asks first.
   const path = currentLocation && (
-    <header className="signing-workspace__header">
-      <div className="signing-workspace__path">
-        <ActionIcon
-          variant="tertiary"
-          size="sm"
-          aria-label={t("signWorkspace.back", "Back to signing sessions")}
-          disabled={controller.creating || uploading || opening}
-          onClick={() =>
-            requestNavigation(() => {
-              controller.backToList();
-              setShowCreate(false);
-              setError(null);
-            })
-          }
-        >
-          <Icon name="arrow-left" size={16} />
-        </ActionIcon>
-        <h1 className="signing-workspace__current">{sectionTitle}</h1>
-      </div>
-    </header>
+    <ToolPanelHeader
+      icon={<Icon name="pen-tool" size={16} />}
+      title={sectionTitle}
+      onClose={() => {
+        if (!controller.creating && !uploading && !opening) setLeaving(true);
+      }}
+      closeLabel={t("signWorkspace.leave", "Leave signing")}
+    />
   );
 
   return (
@@ -296,6 +296,35 @@ export default function SigningWorkspace() {
           />
         </div>
       )}
+      <Modal
+        opened={leaving}
+        onClose={() => setLeaving(false)}
+        title={t("signWorkspace.leaveTitle", "Leave signing session?")}
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            {t(
+              "signWorkspace.leaveBody",
+              "Signatures you've placed but not submitted will be lost.",
+            )}
+          </Text>
+          <Group justify="flex-end" gap="sm">
+            <Button variant="secondary" onClick={() => setLeaving(false)}>
+              {t("cancel", "Cancel")}
+            </Button>
+            <Button
+              accent="danger"
+              onClick={() => {
+                setLeaving(false);
+                navigate(getSigningOrigin()?.path ?? EDITOR_BASENAME);
+              }}
+            >
+              {t("signWorkspace.leaveConfirm", "Leave")}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </section>
   );
 }

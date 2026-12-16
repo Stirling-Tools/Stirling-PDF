@@ -142,6 +142,18 @@ test.describe("Signing a request in the signing view", () => {
     await expect(
       page.getByRole("button", { name: "Edit Text", exact: true }),
     ).toHaveCount(0);
+
+    // Closing leaves signing for home, after a warning.
+    await page.getByRole("button", { name: "Leave signing" }).click();
+    const leave = page.getByRole("dialog", { name: "Leave signing session?" });
+    await leave.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByTestId("placed-signatures")).toBeVisible();
+    await page.getByRole("button", { name: "Leave signing" }).click();
+    await leave.getByRole("button", { name: "Leave", exact: true }).click();
+    await expect(page.getByTestId("placed-signatures")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Signing sessions" }),
+    ).toHaveCount(0);
   });
 
   test("submits the placed marks with the certificate and then shows the request as signed", async ({
@@ -208,5 +220,36 @@ test.describe("Signing a request in the signing view", () => {
       "On this document (1)",
     );
     await expect(page.getByTestId("placement-status")).toContainText("Jordan");
+  });
+
+  test("closing asks first, then returns to the screen signing was opened from", async ({
+    page,
+  }) => {
+    await mockSigning(page);
+    await page.goto("/files");
+    await expect(page).toHaveURL(/\/files/);
+    await page
+      .getByRole("button", { name: "Sign", exact: true })
+      .first()
+      .click();
+    await page
+      .getByRole("dialog", { name: "Sign" })
+      .getByText("agreement.pdf")
+      .first()
+      .click();
+    await expect(page.getByTestId("placement-status")).toContainText("Jordan", {
+      timeout: 20_000,
+    });
+
+    await page.getByRole("button", { name: "Leave signing" }).click();
+    const leave = page.getByRole("dialog", { name: "Leave signing session?" });
+    await leave.getByRole("button", { name: "Cancel" }).click();
+    await expect(leave).toHaveCount(0);
+    await expect(page.getByTestId("placement-status")).toBeVisible();
+
+    await page.getByRole("button", { name: "Leave signing" }).click();
+    await leave.getByRole("button", { name: "Leave", exact: true }).click();
+    await expect(page).toHaveURL(/\/files/);
+    await expect(page.getByTestId("placement-status")).toHaveCount(0);
   });
 });

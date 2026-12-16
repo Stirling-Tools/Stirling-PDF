@@ -14148,7 +14148,6 @@ unexpectedError = "Unexpected error: {{message}}"
 unknownError = "Unknown error"
 
 [signWorkspace]
-back = "Back to signing sessions"
 changeDocument = "Change PDF"
 chooseDocument = "Choose an open PDF"
 chooseFromLibrary = "Choose from library"
@@ -14177,6 +14176,10 @@ inviteLoadError = "Could not load invitation options. Close this dialog and try 
 invitePerson = "Add teammate: {{name}}"
 inviteTeammate = "Add a teammate"
 inviteUnavailable = "Adding teammates is not available for your account or server configuration."
+leave = "Leave signing"
+leaveBody = "Signatures you've placed but not submitted will be lost."
+leaveConfirm = "Leave"
+leaveTitle = "Leave signing session?"
 navigation = "Signing navigation"
 needsYou = "Needs your signature"
 nextMonth = "Next month"
