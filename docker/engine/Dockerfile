@@ -8,8 +8,13 @@ ENV UV_PYTHON_DOWNLOADS=never
 
 WORKDIR /app/engine
 COPY engine/pyproject.toml engine/uv.lock ./
+COPY docker/engine/prune_openai_sdk.py /tmp/prune_openai_sdk.py
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project --group engine
+    set -eux; \
+    uv sync --frozen --no-dev --no-install-project --group engine; \
+    SP=/app/engine/.venv/lib/python3.13/site-packages; \
+    /app/engine/.venv/bin/python /tmp/prune_openai_sdk.py "$SP"; \
+    rm -rf "$SP/posthog/ai" "$SP/posthog/mcp" "$SP/posthog/integrations"
 
 FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3 AS runtime
 
