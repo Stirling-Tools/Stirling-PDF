@@ -2,6 +2,9 @@ package stirling.software.common.config;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,10 +45,22 @@ public class TempFileConfiguration {
                     applicationProperties.getSystem().getTempFileManagement();
             String customTempDirectory = tempFiles.getBaseTmpDir();
 
-            // Create the temp directory if it doesn't exist
+            // Create the temp directory if it doesn't exist. PDFs are staged here, so the
+            // directory must be owner-only where the filesystem supports POSIX modes;
+            // the default umask can leave it world-traversable.
             Path tempDir = Path.of(customTempDirectory);
             if (!Files.exists(tempDir)) {
-                Files.createDirectories(tempDir);
+                try {
+                    Files.createDirectories(
+                            tempDir,
+                            PosixFilePermissions.asFileAttribute(
+                                    Set.of(
+                                            PosixFilePermission.OWNER_READ,
+                                            PosixFilePermission.OWNER_WRITE,
+                                            PosixFilePermission.OWNER_EXECUTE)));
+                } catch (UnsupportedOperationException e) {
+                    Files.createDirectories(tempDir);
+                }
                 log.debug("Created temporary directory: {}", tempDir);
             }
 
