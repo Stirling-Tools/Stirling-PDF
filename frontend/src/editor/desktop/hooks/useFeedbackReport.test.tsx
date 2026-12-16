@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { APP_VERSION } from "@editor/constants/appVersion";
 import {
   NavigationStateContext,
   type NavigationContextStateValue,
@@ -48,7 +47,7 @@ describe("useFeedbackReport (desktop)", () => {
 
   it("reports the open tool and view", () => {
     expect(reportAt("/compress", navigation)).toEqual({
-      appVersion: APP_VERSION,
+      appVersion: __APP_VERSION__,
       serverVersion: "3.5.0",
       tool: "compress",
       view: "pageEditor",

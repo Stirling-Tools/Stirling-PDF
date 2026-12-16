@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { APP_VERSION } from "@editor/constants/appVersion";
 
 const { openExternal } = vi.hoisted(() => ({ openExternal: vi.fn() }));
 
@@ -32,7 +31,7 @@ describe("useOpenFeedback (core)", () => {
     const { useOpenFeedback } = await loadWithUrl("https://example.com/f");
     renderHook(() => useOpenFeedback()).result.current?.();
     expect(openExternal).toHaveBeenCalledWith(
-      `https://example.com/f?appVersion=${APP_VERSION}&serverVersion=3.5.0`,
+      `https://example.com/f?appVersion=${__APP_VERSION__}&serverVersion=3.5.0`,
     );
   });
 
@@ -40,7 +39,7 @@ describe("useOpenFeedback (core)", () => {
     const { useOpenFeedback } = await loadWithUrl("/support?ref=app");
     renderHook(() => useOpenFeedback()).result.current?.();
     expect(openExternal).toHaveBeenCalledWith(
-      `${window.location.origin}/support?ref=app&appVersion=${APP_VERSION}&serverVersion=3.5.0`,
+      `${window.location.origin}/support?ref=app&appVersion=${__APP_VERSION__}&serverVersion=3.5.0`,
     );
   });
 });

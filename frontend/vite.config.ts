@@ -11,6 +11,8 @@ import type { Connect, PluginOption, Rollup } from "vite";
 import type { PreRenderedAsset } from "rollup";
 import tsconfigPaths from "vite-tsconfig-paths";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
+import { appVersionDefine } from "./scripts/appVersion.mts";
+// oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { iconSvgr } from "./scripts/icons/svgrOptions.mts";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { embedpdfEnginesPlugin } from "./scripts/embedpdfEnginesPatch.mts";
@@ -619,6 +621,7 @@ export default defineConfig(async ({ mode, command }) => {
       dedupe: ["react", "react-dom"],
     },
     define: {
+      ...appVersionDefine,
       __DEV_WORKTREE_LABEL__: JSON.stringify(devWorktreeLabel),
     },
     plugins: [

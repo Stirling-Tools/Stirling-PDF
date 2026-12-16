@@ -1,6 +1,5 @@
 import { useContext } from "react";
 import { useLocation } from "react-router-dom";
-import { APP_VERSION } from "@editor/constants/appVersion";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { NavigationStateContext } from "@editor/contexts/NavigationContext";
 import { useSaasAppConfig } from "@editor/hooks/useSaasAppConfig";
@@ -22,7 +21,7 @@ export function useFeedbackReport(): FeedbackReport {
   const { pathname } = useLocation();
 
   const versions = {
-    appVersion: APP_VERSION,
+    appVersion: __APP_VERSION__,
     serverVersion: (isSaaSMode ? cloudConfig : config)?.appVersion,
   };
   if (isPortalPath(pathname)) {

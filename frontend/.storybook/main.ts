@@ -3,6 +3,8 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import type { Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
+import { appVersionDefine } from "../scripts/appVersion.mts";
+// oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { iconSvgr } from "../scripts/icons/svgrOptions.mts";
 // By path, not @editor/*: this file runs in node, before the aliases exist.
 // oxlint-disable-next-line no-restricted-imports -- config runs before aliases exist
@@ -163,6 +165,7 @@ const config: StorybookConfig = {
     // real portal/editor build (those load env from their own roots).
     config.define = {
       ...(config.define ?? {}),
+      ...appVersionDefine,
       // Read by preview.tsx for the flavour's own runtime setup (desktop's IPC mock).
       "import.meta.env.STORYBOOK_FLAVOR": JSON.stringify(flavor),
       "import.meta.env.VITE_SAAS_API_URL": JSON.stringify("http://saas.mock"),
