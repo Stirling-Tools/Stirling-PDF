@@ -64,7 +64,7 @@ foreach ($file in $binaries) {
   Copy-Item -LiteralPath $file.FullName -Destination $temp -Force
   Clear-DanglingCertificateTable $temp
   Write-Host "Signing $($file.FullName)"
-  & smctl sign --keypair-alias $alias --input $temp --verbose
+  & smctl sign --keypair-alias $alias --digalg SHA256 --timestamp=true --input $temp --verbose
   if ($LASTEXITCODE -ne 0) { throw "smctl sign exited $LASTEXITCODE for $($file.FullName)" }
   if (-not (Test-Signed $temp)) { throw "smctl reported success but $($file.FullName) is not signed" }
   Copy-Item -LiteralPath $temp -Destination $file.FullName -Force

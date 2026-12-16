@@ -440,7 +440,7 @@ jobs:
               "windows": {
                 "signCommand": {
                   "cmd": "smctl",
-                  "args": ["sign", "--keypair-alias", "${KEYPAIR_ALIAS}", "--input", "%1", "--verbose"]
+                  "args": ["sign", "--keypair-alias", "${KEYPAIR_ALIAS}", "--digalg", "SHA256", "--timestamp=true", "--input", "%1", "--verbose"]
                 }
               }
             }

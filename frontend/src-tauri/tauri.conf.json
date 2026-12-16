@@ -48,6 +48,7 @@
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
       "timestampUrl": "http://timestamp.digicert.com",
+      "tsp": true,
       "wix": {
         "upgradeCode": "3305fba9-7e5e-5c09-bc71-eca0a65f4fee",
         "bannerPath": "windows/wix/banner.bmp",
