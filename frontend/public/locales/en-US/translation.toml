@@ -2968,8 +2968,13 @@ text = "Choose the format that matches your certificate file:"
 title = "Which option should I use?"
 
 [certSign.certTypeStep]
+desktop = "Desktop app"
+desktopOnly = "Available in the desktop app"
 formatLabel = "Format"
+macKeychain = "macOS Keychain"
+securityKey = "USB security key"
 stepTitle = "Certificate"
+windowsStore = "Windows certificate store"
 
 [certSign.collab.addParticipants]
 add_one = "Add {{count}} Participant"

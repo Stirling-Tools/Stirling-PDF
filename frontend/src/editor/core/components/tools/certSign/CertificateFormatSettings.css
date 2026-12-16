@@ -1,0 +1,35 @@
+.cert-formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cert-formats__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--c-text);
+  text-align: center;
+  cursor: pointer;
+}
+.cert-formats__option:hover:not(:disabled) {
+  border-color: var(--c-border-strong);
+}
+.cert-formats__option[aria-pressed="true"] {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 1px var(--c-primary);
+}
+.cert-formats__option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.cert-formats__note {
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
