@@ -137,13 +137,14 @@ export interface NavigationContextActionsValue {
 }
 
 // Create contexts
-const NavigationStateContext = createContext<
+/**
+ * Both contexts are exported like {@link FileActionsContext}: a component mounting in both shells
+ * must ask whether they exist, and {@link useNavigationState} and {@link useNavigationActions}
+ * throw when they do not.
+ */
+export const NavigationStateContext = createContext<
   NavigationContextStateValue | undefined
 >(undefined);
-/**
- * Exported like {@link FileActionsContext}: a component mounting in both shells must ask whether
- * these exist, and {@link useNavigationActions} throws when they do not.
- */
 export const NavigationActionsContext = createContext<
   NavigationContextActionsValue | undefined
 >(undefined);

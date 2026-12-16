@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 
 const state = vi.hoisted(() => ({
   mode: "local" as "local" | "saas" | "selfhosted",
@@ -75,11 +76,14 @@ const { useAccountMenuState } =
   await import("@editor/components/shared/quickNav/useAccountMenuState");
 
 async function render() {
-  const { result } = renderHook(() => ({
-    nav: useSettingsNav(() => {}),
-    shortcuts: useAccountMenuShortcuts(),
-    menu: useAccountMenuState(),
-  }));
+  const { result } = renderHook(
+    () => ({
+      nav: useSettingsNav(() => {}),
+      shortcuts: useAccountMenuShortcuts(),
+      menu: useAccountMenuState(),
+    }),
+    { wrapper: MemoryRouter },
+  );
   await waitFor(() => expect(result.current.nav.pending).toBe(false));
   await waitFor(() =>
     expect(

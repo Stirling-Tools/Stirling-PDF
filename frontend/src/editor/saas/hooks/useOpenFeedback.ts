@@ -4,6 +4,7 @@ import {
   getUserbackInstance,
   subscribeUserbackInstance,
 } from "@editor/components/feedback/userbackInstance";
+import { useFeedbackReport } from "@editor/hooks/useFeedbackReport";
 
 const USERBACK_TOKEN = import.meta.env.VITE_USERBACK_TOKEN;
 
@@ -17,6 +18,11 @@ export function useOpenFeedback(): (() => void) | null {
     getUserbackInstance,
   );
   const openFeedbackPage = useOpenFeedbackPage();
+  const report = useFeedbackReport();
   if (!USERBACK_TOKEN) return null;
-  return userback ? () => userback.open() : openFeedbackPage;
+  if (!userback) return openFeedbackPage;
+  return () => {
+    userback.setData(report);
+    userback.open();
+  };
 }

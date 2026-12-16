@@ -1,10 +1,8 @@
+import { useFeedbackReport } from "@editor/hooks/useFeedbackReport";
 import { openExternal } from "@editor/platform/openExternal";
+import { addFeedbackReport } from "@editor/utils/feedbackReport";
 
 const FEEDBACK_URL = import.meta.env.VITE_FEEDBACK_URL;
-
-function openFeedbackPage(): void {
-  void openExternal(FEEDBACK_URL);
-}
 
 /**
  * How this build takes someone to give feedback, or null when it has nowhere to
@@ -12,5 +10,7 @@ function openFeedbackPage(): void {
  * Callers want `useFeedback`, which also honours the server's switch.
  */
 export function useOpenFeedback(): (() => void) | null {
-  return FEEDBACK_URL ? openFeedbackPage : null;
+  const report = useFeedbackReport();
+  if (!FEEDBACK_URL) return null;
+  return () => void openExternal(addFeedbackReport(FEEDBACK_URL, report));
 }
