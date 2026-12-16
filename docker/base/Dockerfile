@@ -253,23 +253,25 @@ COPY --link --from=gs-build        /usr/local/share/ghostscript     /usr/local/s
 # Python venv pre-built (no pip install at runtime, no build tools needed)
 COPY --link --from=python-venv-build /opt/venv /opt/venv
 
-# Removing a package can silently drop a shared library another tool links; fail the build instead.
-RUN ldconfig /usr/local/lib && \
-    for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/bin/tesseract /usr/bin/unpaper \
-               /usr/bin/pngquant /usr/bin/pdftoppm; do \
-      if ldd "$bin" | grep 'not found'; then echo "missing library for $bin" >&2; exit 1; fi; \
-    done && \
-    PYTHONDONTWRITEBYTECODE=1 \
-      /opt/venv/bin/python -c "import cffi; print('cffi OK:', cffi.__version__)" && \
-    PYTHONDONTWRITEBYTECODE=1 \
-      /opt/venv/bin/python -c "import ocrmypdf; print('ocrmypdf OK')" && \
-    find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-
-# Non-root user
 ARG PUID=1000
 ARG PGID=1000
 
+# Runtime checks, non-root user, application directories and tool symlinks share
+# one layer so the setup adds only a single filesystem delta.
 RUN set -eux; \
+    # Removing a package can silently drop a shared library another tool links; fail the build instead.
+    ldconfig /usr/local/lib; \
+    for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/bin/tesseract /usr/bin/unpaper \
+               /usr/bin/pngquant /usr/bin/pdftoppm; do \
+      if ldd "$bin" | grep 'not found'; then echo "missing library for $bin" >&2; exit 1; fi; \
+    done; \
+    PYTHONDONTWRITEBYTECODE=1 \
+      /opt/venv/bin/python -c "import cffi; print('cffi OK:', cffi.__version__)"; \
+    PYTHONDONTWRITEBYTECODE=1 \
+      /opt/venv/bin/python -c "import ocrmypdf; print('ocrmypdf OK')"; \
+    find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true; \
+    \
+    # Non-root user
     if ! getent group stirlingpdfgroup >/dev/null 2>&1; then \
       groupadd -g "${PGID}" stirlingpdfgroup 2>/dev/null \
         || groupadd stirlingpdfgroup; \
@@ -279,10 +281,9 @@ RUN set -eux; \
         -d /home/stirlingpdfuser -s /bin/bash stirlingpdfuser 2>/dev/null \
         || useradd -m -g stirlingpdfgroup \
           -d /home/stirlingpdfuser -s /bin/bash stirlingpdfuser; \
-    fi
-
-# Application directories
-RUN set -eux; \
+    fi; \
+    \
+    # Application directories
     mkdir -p /configs /configs/cache /configs/heap_dumps /logs /customFiles \
              /pipeline/watchedFolders /pipeline/finishedFolders \
              /storage \
@@ -291,10 +292,9 @@ RUN set -eux; \
       /home/stirlingpdfuser /configs /logs /customFiles /pipeline /storage \
       /tmp/stirling-pdf; \
     chmod 750 /tmp/stirling-pdf; \
-    chmod 750 /tmp/stirling-pdf/heap_dumps
-
-# Tool symlinks
-RUN set -eux; \
+    chmod 750 /tmp/stirling-pdf/heap_dumps; \
+    \
+    # Tool symlinks
     ln -sf /opt/venv/bin/ocrmypdf   /usr/local/bin/ocrmypdf; \
     fc-cache -f
 

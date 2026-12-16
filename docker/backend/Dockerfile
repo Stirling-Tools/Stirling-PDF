@@ -88,7 +88,8 @@ COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirli
 # Fonts go to system dir, root ownership is correct (world-readable)
 COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
 
-# Permissions and configuration
+# Permissions, configuration, and version file for scripts
+# (init-without-ocr.sh reads /etc/stirling_version).
 RUN set -eux; \
     chmod +x /scripts/*; \
     ln -s /logs /app/logs; \
@@ -100,10 +101,8 @@ RUN set -eux; \
     chown stirlingpdfuser:stirlingpdfgroup /app; \
     chmod 750 /tmp/stirling-pdf; \
     chmod 750 /tmp/stirling-pdf/heap_dumps; \
-    fc-cache -f
-
-# Version file for scripts (init-without-ocr.sh reads /etc/stirling_version).
-RUN echo "${VERSION_TAG:-dev}" > /etc/stirling_version
+    fc-cache -f; \
+    echo "${VERSION_TAG:-dev}" > /etc/stirling_version
 
 # Environment variables
 ENV VERSION_TAG=$VERSION_TAG \
