@@ -1,0 +1,34 @@
+services:
+  stirling-pdf:
+    container_name: Stirling-PDF-Slim
+    build:
+      context: ../../../
+      dockerfile: docker/embedded/Dockerfile.slim
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 10 /scripts/healthcheck.sh"]
+      interval: 5s
+      timeout: 10s
+      retries: 16
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../../../stirling/latest/data:/usr/share/tessdata:rw
+      - ../../../stirling/latest/config:/configs:rw
+      - ../../../stirling/latest/logs:/logs:rw
+    environment:
+      # JAVA_BASE_OPTS: ""               # Full JVM flag override (default comes from the image _JVM_OPTS)
+      # JAVA_CUSTOM_OPTS: ""              # Additional JVM flags appended to the active options
+      SECURITY_ENABLELOGIN: "false"
+      SYSTEM_DEFAULTLOCALE: en-US
+      UI_APPNAME: Stirling-PDF-Slim
+      UI_HOMEDESCRIPTION: Slim OSS build of Stirling-PDF
+      UI_APPNAMENAVBAR: Stirling-PDF-Slim
+      SYSTEM_MAXFILESIZE: "100"
+      METRICS_ENABLED: "true"
+      SYSTEM_GOOGLEVISIBILITY: "true"
+      SHOW_SURVEY: "true"

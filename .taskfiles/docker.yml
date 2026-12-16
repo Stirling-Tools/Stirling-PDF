@@ -21,6 +21,11 @@ tasks:
     cmds:
       - docker build -t stirling-pdf-ultra-lite -f {{.EMBEDDED_DIR}}/Dockerfile.ultra-lite .
 
+  build:slim:
+    desc: "Build slim Docker image"
+    cmds:
+      - docker build -t stirling-pdf-slim -f {{.EMBEDDED_DIR}}/Dockerfile.slim .
+
   build:backend:
     desc: "Build backend-only Docker image (no embedded frontend)"
     cmds:
@@ -55,6 +60,11 @@ tasks:
     desc: "Start ultra-lite docker compose stack"
     cmds:
       - docker compose -f {{.COMPOSE_DIR}}/docker-compose.ultra-lite.yml up -d
+
+  up:slim:
+    desc: "Start slim docker compose stack"
+    cmds:
+      - docker compose -f {{.EMBEDDED_DIR}}/compose/docker-compose-latest-slim.yml up -d
 
   down:
     desc: "Stop all running docker compose stacks"
