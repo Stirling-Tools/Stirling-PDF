@@ -280,7 +280,8 @@ public class ExtractImagesController {
         walk.enterNode();
         switch (value) {
             case COSObject reference -> {
-                if (!walk.expanded.add(reference.getObjectNumber())) {
+                if (!walk.expanded.add(
+                        reference.getKey() == null ? 0L : reference.getKey().getNumber())) {
                     digest.update((byte) 'c');
                     return;
                 }

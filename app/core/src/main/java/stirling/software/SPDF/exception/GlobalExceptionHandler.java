@@ -360,7 +360,7 @@ public class GlobalExceptionHandler {
      *
      * @param ex the ComplianceNotMetException
      * @param request the HTTP servlet request
-     * @return ProblemDetail with HTTP 422 UNPROCESSABLE_ENTITY: the request was understood and the
+     * @return ProblemDetail with HTTP 422 UNPROCESSABLE_CONTENT: the request was understood and the
      *     service worked, the document simply does not meet the standard
      */
     @ExceptionHandler(ComplianceNotMetException.class)
@@ -372,7 +372,11 @@ public class GlobalExceptionHandler {
                 getLocalizedMessage(
                         "error.complianceNotMet.title", ErrorTitles.COMPLIANCE_NOT_MET_DEFAULT);
         return createProblemDetailResponse(
-                ex, HttpStatus.UNPROCESSABLE_ENTITY, ErrorTypes.COMPLIANCE_NOT_MET, title, request);
+                ex,
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                ErrorTypes.COMPLIANCE_NOT_MET,
+                title,
+                request);
     }
 
     /**
@@ -380,7 +384,7 @@ public class GlobalExceptionHandler {
      *
      * @param ex the PdfUnrepairableException
      * @param request the HTTP servlet request
-     * @return ProblemDetail with HTTP 422 UNPROCESSABLE_ENTITY: the request was understood and the
+     * @return ProblemDetail with HTTP 422 UNPROCESSABLE_CONTENT: the request was understood and the
      *     tools ran, the document is simply beyond repair
      */
     @ExceptionHandler(PdfUnrepairableException.class)
@@ -394,7 +398,7 @@ public class GlobalExceptionHandler {
                 getLocalizedMessage(
                         "error.pdfUnrepairable.title", ErrorTitles.PDF_UNREPAIRABLE_DEFAULT);
         return createProblemDetailResponse(
-                ex, HttpStatus.UNPROCESSABLE_ENTITY, ErrorTypes.PDF_UNREPAIRABLE, title, request);
+                ex, HttpStatus.UNPROCESSABLE_CONTENT, ErrorTypes.PDF_UNREPAIRABLE, title, request);
     }
 
     /**

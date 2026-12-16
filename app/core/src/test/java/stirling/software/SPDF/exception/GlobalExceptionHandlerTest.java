@@ -301,14 +301,14 @@ class GlobalExceptionHandlerTest {
         PdfUnrepairableException cause = new PdfUnrepairableException("beyond repair", "E076");
         RuntimeException ex = new RuntimeException("wrapped", cause);
         ResponseEntity<ProblemDetail> resp = handler.handleRuntimeException(ex, request);
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, resp.getStatusCode());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, resp.getStatusCode());
     }
 
     @Test
     void handlePdfUnrepairable_returns_422() {
         PdfUnrepairableException ex = new PdfUnrepairableException("beyond repair", "E076");
         ResponseEntity<ProblemDetail> resp = handler.handlePdfUnrepairable(ex, request);
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, resp.getStatusCode());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, resp.getStatusCode());
         assertNotNull(resp.getBody());
     }
 

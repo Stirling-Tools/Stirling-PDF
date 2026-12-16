@@ -108,8 +108,8 @@ public final class S3Clients {
             clientBuilder.credentialsProvider(provider);
             presignerBuilder.credentialsProvider(provider);
         } else {
-            clientBuilder.credentialsProvider(DefaultCredentialsProvider.create());
-            presignerBuilder.credentialsProvider(DefaultCredentialsProvider.create());
+            clientBuilder.credentialsProvider(DefaultCredentialsProvider.builder().build());
+            presignerBuilder.credentialsProvider(DefaultCredentialsProvider.builder().build());
         }
 
         log.debug(
