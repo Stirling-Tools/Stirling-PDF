@@ -174,7 +174,24 @@ tasks:
     # a stale, too-old JRE slips through.
     cmds:
       - task: jlink:verify
+      - task: jlink:trim
       - task: jlink:natives
+
+  jlink:trim:
+    desc: "Remove non-runtime files from the bundled JRE"
+    dir: src-tauri
+    cmds:
+      # OpenJDK notice files and jrunscript/rmiregistry/keytool are never
+      # read by the app; legal/jpdfium is restaged by jlink:natives. Dropping
+      # legal/ removes OpenJDK notices from the installer, so ship them
+      # elsewhere if compliance requires.
+      - cmd: |
+          rm -rf runtime/jre/legal
+          rm -f runtime/jre/bin/jrunscript runtime/jre/bin/rmiregistry runtime/jre/bin/keytool
+        platforms: [linux, darwin]
+      # jvm.lib is a link-time import library the JRE never loads at runtime.
+      - cmd: powershell -NoProfile -Command 'Remove-Item runtime/jre/legal -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item runtime/jre/lib/jvm.lib,runtime/jre/bin/jrunscript.exe,runtime/jre/bin/rmiregistry.exe,runtime/jre/bin/keytool.exe,runtime/jre/bin/kinit.exe,runtime/jre/bin/klist.exe,runtime/jre/bin/ktab.exe,runtime/jre/bin/javaw.exe -Force -ErrorAction SilentlyContinue'
+        platforms: [windows]
 
   jlink:natives:
     desc: "Install the JPDFium native libraries into the bundled JRE"
