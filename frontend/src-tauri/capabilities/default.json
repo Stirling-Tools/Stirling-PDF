@@ -8,9 +8,7 @@
     "core:window:allow-destroy",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
-    "core:window:allow-internal-toggle-maximize",
     "core:window:allow-close",
-    "core:window:allow-is-maximized",
     "core:window:allow-start-dragging",
     "http:default",
     {
@@ -38,9 +36,6 @@
         { "url": "https://127.0.0.1:*" }
       ]
     },
-    "http:allow-fetch-cancel",
-    "http:allow-fetch-read-body",
-    "http:allow-fetch-send",
     {
       "identifier": "fs:allow-read-file",
       "allow": [{ "path": "**" }]
@@ -78,21 +73,10 @@
       "allow": [{ "path": "**" }]
     },
     "dialog:default",
-    "dialog:allow-message",
-    "dialog:allow-open",
-    "dialog:allow-save",
-    "opener:default",
+    "opener:allow-reveal-item-in-dir",
     "shell:allow-open",
     "notification:allow-notify",
     "notification:allow-request-permission",
-    "notification:allow-is-permission-granted",
-    "window-state:allow-filename",
-    "window-state:allow-restore-state",
-    "window-state:allow-save-window-state",
-    "updater:default",
-    "updater:allow-check",
-    "updater:allow-download",
-    "updater:allow-download-and-install",
-    "updater:allow-install"
+    "notification:allow-is-permission-granted"
   ]
 }
