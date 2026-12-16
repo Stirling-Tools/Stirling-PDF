@@ -12491,7 +12491,13 @@ applyWarning = "⚠️ Permanent application, cannot be undone and the data unde
 colorLabel = "Redaction Color"
 controlsTitle = "Manual Redaction Controls"
 instructions = "Select text or draw areas on the PDF to mark content for redaction."
+save = "Save"
 title = "Redaction Tools"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "Automatic"
@@ -12536,11 +12542,11 @@ text = "Only match complete words, not partial matches. 'John' won't match 'John
 title = "Whole Word Search"
 
 [redact.tooltip.manual.apply]
-bullet1 = "Mark as many areas as needed before applying"
+bullet1 = "Mark as many areas as needed before saving"
 bullet2 = "All pending redactions are applied at once"
-bullet3 = "Redactions cannot be undone after applying"
-text = "After marking content, click 'Apply' to permanently redact all marked areas. The pending count shows how many redactions are ready to be applied."
-title = "Apply Redactions"
+bullet3 = "Redactions cannot be undone after saving. The unredacted file stays in the version history"
+text = "After marking content, click 'Save' to permanently redact all marked areas. You'll be asked to confirm first."
+title = "Save Redactions"
 
 [redact.tooltip.manual.header]
 title = "Manual Redaction Controls"
@@ -15345,7 +15351,6 @@ searchPlaceholder = "Search files"
 title = "Portfolio"
 
 [viewer.redaction]
-applyAll = "Apply Redactions"
 removeMark = "Remove this mark"
 
 [viewer.search]
@@ -15538,7 +15543,7 @@ partial = "Restored {{restored}} of {{total}} files. The rest are no longer stor
 [workbenchBar]
 activeFiles = "Active Files"
 annotate = "Annotate"
-applyRedactionsFirst = "Apply redactions first"
+applyRedactionsFirst = "Save redactions first"
 attachments = "Attachments"
 bookmarks = "Bookmarks"
 closeAll = "Close All Files"
