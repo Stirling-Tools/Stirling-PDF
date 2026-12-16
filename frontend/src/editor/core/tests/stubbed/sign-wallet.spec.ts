@@ -521,6 +521,7 @@ test.describe("Sign tool signature wallet", () => {
     if (!box) throw new Error("PDF page has no bounding box");
     await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.75);
     await expect(page.getByTestId("apply-signatures")).toBeEnabled();
+    await picker(page).click();
     await page
       .getByRole("button", { name: "Options for My signature" })
       .click();
@@ -568,6 +569,8 @@ test.describe("Sign tool signature wallet", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(status).toContainText("Company seal");
+
+    await picker(page).click();
 
     await page
       .getByRole("button", { name: "Options for Company seal" })

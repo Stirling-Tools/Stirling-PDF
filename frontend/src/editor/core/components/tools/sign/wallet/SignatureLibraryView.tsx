@@ -57,7 +57,6 @@ export function SignatureLibraryView({
     library.startEntry ??
     draft ??
     (saved[0] ? toWalletEntry(saved[0]) : null);
-  const currentSaved = saved.find((signature) => signature.id === current?.key);
 
   const tagFor = (key: string): string | null => {
     if (key === DRAFT_KEY) return t("sign.wallet.unsaved", "Unsaved");
@@ -67,34 +66,38 @@ export function SignatureLibraryView({
     return null;
   };
 
-  const optionsFor = (): SignatureTileAction[] => {
-    if (current?.key === DRAFT_KEY) {
+  const actionsFor = (entry: WalletEntry): SignatureTileAction[] => {
+    if (entry.key === DRAFT_KEY) {
       return draftSignatureActions({
         t,
-        isPlacing: placement.placingKey === DRAFT_KEY,
+        isPlacing: false,
         canSave: !library.isFull,
-        onPlace: () => placement.arm(current),
+        onPlace: () => placement.arm(entry),
         onStop: placement.stop,
         onSave: onSaveDraft,
         onDiscard: onDiscardDraft,
-      });
+      }).filter((action) => action.id !== "place");
     }
-    if (!currentSaved) return [];
-    const entry = toWalletEntry(currentSaved);
-    return savedSignatureActions(currentSaved, {
+    const signature = saved.find((candidate) => candidate.id === entry.key);
+    if (!signature) return [];
+    // Picking the row places it, so the list only offers the other actions.
+    return savedSignatureActions(signature, {
       t,
-      isPlacing: placement.placingKey === currentSaved.id,
-      isDefault: library.defaultId === currentSaved.id,
+      isPlacing: false,
+      isDefault: library.defaultId === signature.id,
       isAdmin: library.isAdmin,
       canShare: library.canShare,
       onPlace: () => placement.arm(entry),
       onStop: placement.stop,
-      onRename: () => onRename(currentSaved),
-      onToggleDefault: () => library.toggleDefault(currentSaved),
-      onShare: () => onShare(currentSaved),
-      onDelete: () => onDelete(currentSaved),
-    }).filter((action) => action.id !== "place" && action.id !== "stop");
+      onRename: () => onRename(signature),
+      onToggleDefault: () => library.toggleDefault(signature),
+      onShare: () => onShare(signature),
+      onDelete: () => onDelete(signature),
+    }).filter((action) => action.id !== "place");
   };
+
+  // The row whose options are open beneath it.
+  const [optionsKey, setOptionsKey] = useState<string | null>(null);
 
   const thumb = (dataUrl: string) => (
     <img
@@ -104,25 +107,64 @@ export function SignatureLibraryView({
     />
   );
 
-  const row = (entry: WalletEntry, isDefault: boolean) => (
-    <Dropdown.Item
-      key={entry.key}
-      active={entry.key === current?.key}
-      onSelect={() => placement.arm(entry)}
-      leading={thumb(entry.dataUrl)}
-      trailing={
-        isDefault ? (
-          <Icon
-            name="star"
-            size={12}
-            aria-label={t("sign.wallet.default", "Default")}
-          />
-        ) : undefined
-      }
-    >
-      {entry.label}
-    </Dropdown.Item>
-  );
+  const row = (entry: WalletEntry, isDefault: boolean) => {
+    const actions = actionsFor(entry);
+    const open = optionsKey === entry.key;
+    return (
+      <Fragment key={entry.key}>
+        <div className={styles.row}>
+          <Dropdown.Item
+            className={styles.rowMain}
+            active={entry.key === current?.key}
+            onSelect={() => placement.arm(entry)}
+            leading={thumb(entry.dataUrl)}
+            trailing={
+              isDefault ? (
+                <Icon
+                  name="star"
+                  size={12}
+                  aria-label={t("sign.wallet.default", "Default")}
+                />
+              ) : undefined
+            }
+          >
+            {entry.label}
+          </Dropdown.Item>
+          {actions.length > 0 && (
+            <button
+              type="button"
+              className={styles.rowOptions}
+              aria-expanded={open}
+              aria-label={t(
+                "sign.wallet.menu.options",
+                "Options for {{name}}",
+                {
+                  name: entry.label,
+                },
+              )}
+              onClick={() => setOptionsKey(open ? null : entry.key)}
+            >
+              <Icon name="ellipsis-vertical" size={14} />
+            </button>
+          )}
+        </div>
+        {open && (
+          <div className={styles.rowActions}>
+            {actions.map((action) => (
+              <Dropdown.Item
+                key={action.id}
+                onSelect={action.onSelect}
+                className={action.danger ? styles.danger : undefined}
+                leading={<Icon name={action.icon} size={15} />}
+              >
+                {action.label}
+              </Dropdown.Item>
+            ))}
+          </div>
+        )}
+      </Fragment>
+    );
+  };
 
   const sections = [
     {
@@ -137,7 +179,6 @@ export function SignatureLibraryView({
     },
   ].filter((section) => section.entries.length > 0);
 
-  const options = optionsFor();
   const tag = current ? tagFor(current.key) : null;
   const shared = Boolean(
     current && library.shared.some((signature) => signature.id === current.key),
@@ -146,7 +187,11 @@ export function SignatureLibraryView({
   return (
     <>
       <div className={styles.card} data-testid="signature-picker">
-        <Dropdown.Root>
+        <Dropdown.Root
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setOptionsKey(null);
+          }}
+        >
           <Dropdown.Trigger>
             <button
               type="button"
@@ -222,40 +267,6 @@ export function SignatureLibraryView({
         >
           <Icon name="plus" size={16} />
         </button>
-        {options.length > 0 && (
-          <Dropdown.Root align="end">
-            <Dropdown.Trigger>
-              <button
-                type="button"
-                className={styles.iconButton}
-                disabled={disabled}
-                aria-label={t(
-                  "sign.wallet.menu.options",
-                  "Options for {{name}}",
-                  {
-                    name: current?.label ?? "",
-                  },
-                )}
-              >
-                <Icon name="ellipsis-vertical" size={16} />
-              </button>
-            </Dropdown.Trigger>
-            <Dropdown.Menu width="13rem" autoFocus>
-              {options.map((action, index) => (
-                <Fragment key={action.id}>
-                  {action.danger && index > 0 && <Dropdown.Divider />}
-                  <Dropdown.Item
-                    onSelect={action.onSelect}
-                    className={action.danger ? styles.danger : undefined}
-                    leading={<Icon name={action.icon} size={15} />}
-                  >
-                    {action.label}
-                  </Dropdown.Item>
-                </Fragment>
-              ))}
-            </Dropdown.Menu>
-          </Dropdown.Root>
-        )}
       </div>
       <PlacementStatus
         placing={library.entryFor(placement.placingKey)?.label ?? null}
