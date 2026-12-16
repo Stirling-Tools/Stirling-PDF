@@ -750,6 +750,20 @@ export default defineConfig(async ({ mode, command }) => {
       reportCompressedSize: false,
       // Minifies better than esbuild for this esnext target.
       cssMinify: "lightningcss" as const,
+      // Terser shrinks the desktop bundle more than esbuild; web builds keep
+      // the faster esbuild minifier.
+      minify: effectiveMode === "desktop" ? "terser" : "esbuild",
+      terserOptions: {
+        compress: {
+          passes: 2,
+          // Keep console.warn/error for field diagnostics; drop verbose logs.
+          pure_funcs: ["console.debug", "console.info", "console.log"],
+          drop_debugger: true,
+        },
+        format: {
+          comments: false,
+        },
+      },
       rollupOptions: {
         input: {
           index: path.resolve(__dirname, "index.html"),
