@@ -474,7 +474,6 @@ public class EndpointConfiguration {
 
         // CLI
         addEndpointToGroup("CLI", "compress-pdf");
-        addEndpointToGroup("CLI", "repair");
         addEndpointToGroup("CLI", "ocr-pdf");
 
         // python
@@ -553,6 +552,10 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "html-to-pdf");
         addEndpointToGroup("Java", "handleData");
         addEndpointToGroup("Java", "form-detection");
+        // Renders with PDFBox only; it never called Ghostscript.
+        addEndpointToGroup("Java", "scanner-effect");
+        // Office Convert and JPDFium repair in-process; Ghostscript is only a last resort.
+        addEndpointToGroup("Java", "repair");
         addEndpointToGroup("rar", "pdf-to-cbr");
 
         // Javascript
@@ -562,14 +565,11 @@ public class EndpointConfiguration {
         addEndpointToGroup("Javascript", "adjust-contrast");
 
         /* qpdf */
-        addEndpointToGroup("qpdf", "repair");
         addEndpointToGroup("qpdf", "compress-pdf");
 
         /* Ghostscript */
-        addEndpointToGroup("Ghostscript", "repair");
         addEndpointToGroup("Ghostscript", "crop");
         addEndpointToGroup("Ghostscript", "replace-invert-pdf");
-        addEndpointToGroup("Ghostscript", "scanner-effect");
 
         /* tesseract */
         addEndpointToGroup("tesseract", "ocr-pdf");
@@ -579,8 +579,6 @@ public class EndpointConfiguration {
         addEndpointToGroup("OCRmyPDF", "ocr-pdf");
 
         // Multi-tool endpoints - endpoints that can be handled by multiple tools
-        addEndpointAlternative("repair", "qpdf");
-        addEndpointAlternative("repair", "Ghostscript");
         addEndpointAlternative("compress-pdf", "qpdf");
         addEndpointAlternative("compress-pdf", "Java");
         addEndpointAlternative("crop", "Ghostscript");

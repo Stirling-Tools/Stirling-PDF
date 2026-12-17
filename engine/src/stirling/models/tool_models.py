@@ -1368,7 +1368,7 @@ class RenameAttachmentParams(ApiModel):
 
 class RepairParams(ApiModel):
     """
-    This endpoint repairs a given PDF file by running Ghostscript (primary), qpdf (fallback), or PDFBox (if no external tools available). The PDF is first saved to a temporary location, repaired, read back, and then returned as a response. Input:PDF Output:PDF Type:SISO
+    This endpoint repairs a given PDF file in-process with Office Convert, falling back to JPDFium (qpdf-based), then PDFBox, and Ghostscript only when it is installed. No external tool is required. Input:PDF Output:PDF Type:SISO
     """
 
 
