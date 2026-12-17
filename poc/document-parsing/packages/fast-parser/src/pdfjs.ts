@@ -43,10 +43,31 @@ export function configurePdfJs(opts: { workerSrc?: string; workerPort?: unknown 
   if (modulePromise) void modulePromise.then(applyWorker);
 }
 
+let nodeDataDir: string | null | undefined;
+
+// Node has no fetch base for pdf.js data; without CMaps, CJK text in CID fonts comes out empty.
+async function nodeDataUrls(): Promise<{ cMapUrl?: string; cMapPacked?: boolean }> {
+  if (detectRuntime() !== 'node') return {};
+  if (nodeDataDir === undefined) {
+    try {
+      const spec = 'node:module';
+      const { createRequire } = (await import(/* @vite-ignore */ spec)) as { createRequire: (u: string) => { resolve: (id: string) => string } };
+      const pkg = createRequire(import.meta.url).resolve('pdfjs-dist/package.json');
+      nodeDataDir = pkg.replace(/\\/g, '/').replace(/package\.json$/, '');
+    } catch {
+      nodeDataDir = null;
+    }
+  }
+  return nodeDataDir
+    ? { cMapUrl: `${nodeDataDir}cmaps/`, cMapPacked: true }
+    : {};
+}
+
 export async function openPdf(data: Uint8Array): Promise<OpenPdf> {
   const pdfjs = await loadPdfJs();
   // pdf.js may detach the buffer it is given, so hand it a copy.
   const task = pdfjs.getDocument({
+    ...(await nodeDataUrls()),
     data: data.slice(),
     verbosity: pdfjs.VerbosityLevel.ERRORS,
     disableFontFace: true,

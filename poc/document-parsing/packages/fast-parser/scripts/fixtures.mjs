@@ -134,6 +134,20 @@ export async function twoColumn() {
   return doc.save();
 }
 
+export async function threeColumn() {
+  const doc = await PDFDocument.create();
+  const { regular, bold } = await fonts(doc);
+  const page = doc.addPage(LETTER);
+  page.drawText('Three Column News Page', { x: 50, y: 740, size: 20, font: bold });
+  // Narrow prose columns that line up row by row, like a newspaper; they must not become a table.
+  for (const [ci, x] of [50, 196, 342].entries()) {
+    let y = 700;
+    for (let k = 0; k < 3 && y > 120; k++) y = paragraph(page, prose(20 + ci * 3 + k, 5), { x, y, width: 120, font: regular });
+  }
+  doc.setTitle('Three Column News Page');
+  return doc.save();
+}
+
 export async function ruledTable() {
   const doc = await PDFDocument.create();
   const { regular, bold } = await fonts(doc);
@@ -352,7 +366,7 @@ export async function geometry() {
   return doc.save();
 }
 
-export const FIXTURES = { twoColumn, ruledTable, borderlessTable, headingsList, labelValue, form, hiddenText, imageOnly, geometry };
+export const FIXTURES = { twoColumn, threeColumn, ruledTable, borderlessTable, headingsList, labelValue, form, hiddenText, imageOnly, geometry };
 
 export async function buildFixtures() {
   const out = {};

@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 engine/models/
+
+# bench: build output and local-only test data
+bench/rust/target/
+bench/columns/truth.local.json

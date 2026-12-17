@@ -6,6 +6,32 @@ import { groupRows, makeLine } from './words.js';
 /** Finds vertical whitespace bands that separate text on both sides across many rows. */
 export function findGutters(words: Word[], bodySize: number, pageHeight: number): Gutter[] {
   const rows = groupRows(words.filter((w) => w.upright));
+  const whole = guttersIn(rows, bodySize, pageHeight);
+  if (whole.length) return whole;
+  // A full-width title above an image can block every gutter; retry per block between big gaps.
+  // Each block's gutters reach to the next block, so rows left out (such as the footer band) still split.
+  const blocks = blocksOf(rows, bodySize);
+  return blocks.flatMap((block, i) =>
+    guttersIn(block, bodySize, pageHeight).map((g) => ({
+      ...g,
+      y0: i ? blocks[i - 1][blocks[i - 1].length - 1][0].baseline : -Infinity,
+      y1: i < blocks.length - 1 ? blocks[i + 1][0][0].baseline - 1 : Infinity,
+    })),
+  );
+}
+
+function blocksOf(rows: Word[][], bodySize: number): Word[][][] {
+  const blocks: Word[][][] = [];
+  for (const row of rows) {
+    const last = blocks[blocks.length - 1];
+    const prev = last?.[last.length - 1];
+    if (prev && row[0].baseline - prev[0].baseline <= 4 * bodySize) last.push(row);
+    else blocks.push([row]);
+  }
+  return blocks;
+}
+
+function guttersIn(rows: Word[][], bodySize: number, pageHeight: number): Gutter[] {
   if (rows.length < 6) return [];
   const minX = Math.floor(Math.min(...rows.flat().map((w) => w.rect.x0)));
   const maxX = Math.ceil(Math.max(...rows.flat().map((w) => w.rect.x1)));
@@ -64,7 +90,8 @@ export function buildLines(words: Word[], gutters: Gutter[]): Line[] {
   const lines: Line[] = [];
   for (const row of groupRows(upright)) {
     let pieces: Word[][] = [row];
-    for (const g of gutters) {
+    const y = row[0].baseline;
+    for (const g of gutters.filter((g) => g.y0 === undefined || (y >= g.y0 && y <= g.y1!))) {
       pieces = pieces.flatMap((p) => {
         const crosses = p.some((w) => w.rect.x0 < g.x1 - 1 && w.rect.x1 > g.x0 + 1);
         if (crosses) return [p];

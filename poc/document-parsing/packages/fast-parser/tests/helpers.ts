@@ -1,7 +1,7 @@
 import { buildFixtures } from '../scripts/fixtures.mjs';
 import { parsePdf, type Block, type StirlingDocument } from '../src/index.js';
 
-export type FixtureName = 'twoColumn' | 'ruledTable' | 'borderlessTable' | 'headingsList' | 'labelValue' | 'form' | 'hiddenText' | 'imageOnly' | 'geometry';
+export type FixtureName = 'twoColumn' | 'threeColumn' | 'ruledTable' | 'borderlessTable' | 'headingsList' | 'labelValue' | 'form' | 'hiddenText' | 'imageOnly' | 'geometry';
 
 let cache: Promise<Record<FixtureName, Uint8Array>> | null = null;
 

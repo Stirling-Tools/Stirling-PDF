@@ -1,0 +1,62 @@
+{
+ "java-advanced": {
+  "pdfium": 0.981,
+  "pdfium_min": 0.951,
+  "pdfjs": 0.897,
+  "pdfjs_min": 0.151
+ },
+ "java-basic": {
+  "pdfium": 0.975,
+  "pdfium_min": 0.954,
+  "pdfjs": 0.892,
+  "pdfjs_min": 0.151
+ },
+ "java-text": {
+  "pdfium": 0.99,
+  "pdfium_min": 0.968,
+  "pdfjs": 0.905,
+  "pdfjs_min": 0.151
+ },
+ "node-fast": {
+  "pdfium": 0.907,
+  "pdfium_min": 0.15,
+  "pdfjs": 0.981,
+  "pdfjs_min": 0.791
+ },
+ "node-text": {
+  "pdfium": 0.909,
+  "pdfium_min": 0.15,
+  "pdfjs": 1.0,
+  "pdfjs_min": 1.0
+ },
+ "rust-extract": {
+  "pdfium": 0.879,
+  "pdfium_min": 0.0,
+  "pdfjs": 0.814,
+  "pdfjs_min": 0.0
+ },
+ "rust-inspector": {
+  "pdfium": 0.731,
+  "pdfium_min": 0.0,
+  "pdfjs": 0.765,
+  "pdfjs_min": 0.0
+ },
+ "rust-oxide": {
+  "pdfium": 0.804,
+  "pdfium_min": 0.072,
+  "pdfjs": 0.772,
+  "pdfjs_min": 0.081
+ },
+ "rust-pdfium-locked": {
+  "pdfium": 1.0,
+  "pdfium_min": 1.0,
+  "pdfjs": 0.909,
+  "pdfjs_min": 0.15
+ },
+ "rust-pdfium-multi": {
+  "pdfium": 1.0,
+  "pdfium_min": 1.0,
+  "pdfjs": 0.909,
+  "pdfjs_min": 0.15
+ }
+}

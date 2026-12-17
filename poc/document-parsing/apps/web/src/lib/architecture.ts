@@ -159,11 +159,11 @@ export const RUNTIMES = [
 ];
 
 export const DECISION_1 = {
-  title: "Decision 1, reopened: where the parser and the ONNX stages live",
+  title: "Decision 1, reopened and partly measured: where the parser and the ONNX stages live",
   decided: "15-16 Dec: TypeScript in Node workers (desktop ships no Node), Rust later.",
-  review: "Make the existing Java converter engine number one (emit spec JSON with types, boxes and cells; review estimate 3 to 4 weeks, unverified). Run ONNX stages in Java on the form-detection stack. Desktop already bundles a JRE, so it gets the model tier offline. TypeScript becomes a second engine when the editor needs it.",
-  recommendation: "Review's route for server and desktop; TypeScript for the browser and the editor; the corpus decides between the two rule engines.",
-  condition: "Check JPDFium concurrency and crash isolation in the JVM first (isolation means a second JVM: more idle memory than a Node worker).",
+  review: "Make the existing Java converter engine number one and run ONNX stages in Java, if JPDFium concurrency holds. Measured: its global lock keeps the advanced converter at 171 pages/s warm on 1 thread and 182 on 16.",
+  recommendation: "Settled: PDFium as an instance pool with page-level jobs, ONNX stages in-process, TypeScript for the browser and editor. Open: (a) a JPDFium pool running the existing converter, no port, or (b) a Rust core with the pool and a port of its rules. Next test: prototype (a) and compare with the Rust pool.",
+  measured: "One renamed PDFium copy per worker: 4,034 pages/s on 16 threads at 201 MB, against 645 for one locked copy, byte-identical on Windows and Linux. No lock: crashes, or silently wrong text on Linux. TS fast parser: 92 pages/s per thread, about 60% of it pdf.js operator lists. Details in bench/RESULTS.md.",
   either: "Either way, ONNX stages leave Python, so the non-AI path never needs the AI engine.",
 };
 
@@ -204,7 +204,7 @@ export const TICKETS: Record<string, Ticket> = {
 
 export const PROJECTS = [
   { id: "A", name: "Spec, corpus, evals", scope: "Spec v1 with the review's fixes; a real corpus (hundreds of multi-page documents, scans included); eval runner buyers can run; Pi, CPU and GPU runs.", estimate: "4 weeks", tickets: [] },
-  { id: "B", name: "Parser", scope: "Engine one emits the spec (decision 1); page check; merge and reading-order rules; OCR, table and form-field stages; /parse and chunks with block ids.", estimate: "8 to 10 weeks TS-first; less if Java-first holds", tickets: ["ENG-1162", "ENG-1163", "ENG-1164"] },
+  { id: "B", name: "Parser", scope: "Engine one emits the spec (decision 1); page check; merge and reading-order rules; OCR, table and form-field stages; /parse and chunks with block ids.", estimate: "8 to 10 weeks TS-first; the Rust-core route is not estimated yet", tickets: ["ENG-1162", "ENG-1163", "ENG-1164"] },
   { id: "C", name: "Extractor", scope: "/extract on the spec, citations to blocks and cells, Review feed, jump to evidence.", estimate: "5 weeks", tickets: ["ENG-1161", "ENG-1165"] },
   { id: "D", name: "PDF-native wins", scope: "Typed facts; hidden-text warnings in RAG output; parser output feeds PdfUaTagger for auto-tagging.", estimate: "Alongside B", tickets: [] },
 ];

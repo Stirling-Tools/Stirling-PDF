@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { pageCheck, validate, type StirlingDocument } from '../src/index.js';
 import { fixtures, ofType, parseFixture, type FixtureName } from './helpers.js';
 
-const NAMES: FixtureName[] = ['twoColumn', 'ruledTable', 'borderlessTable', 'headingsList', 'labelValue', 'form', 'hiddenText', 'imageOnly', 'geometry'];
+const NAMES: FixtureName[] = ['twoColumn', 'threeColumn', 'ruledTable', 'borderlessTable', 'headingsList', 'labelValue', 'form', 'hiddenText', 'imageOnly', 'geometry'];
 const docs = {} as Record<FixtureName, StirlingDocument>;
 
 beforeAll(async () => {
@@ -79,6 +79,16 @@ describe('tables', () => {
     expect(ofType(docs.ruledTable, 'caption')[0].text).toMatch(/^Table 1/);
     const paragraphs = ofType(docs.ruledTable, 'paragraph').map((b) => b.text).join(' ');
     expect(paragraphs).not.toContain('North');
+  });
+
+  it('keeps three side-by-side prose columns as paragraphs in column order', () => {
+    const doc = docs.threeColumn;
+    expect(ofType(doc, 'table')).toHaveLength(0);
+    const paras = ofType(doc, 'paragraph');
+    const firstOf = (x: number) => paras.findIndex((b) => Math.abs(b.box!.left - x / 612) < 0.02);
+    expect(firstOf(50)).toBeGreaterThanOrEqual(0);
+    expect(firstOf(50)).toBeLessThan(firstOf(196));
+    expect(firstOf(196)).toBeLessThan(firstOf(342));
   });
 
   it('builds a borderless table from aligned columns with lower confidence', () => {

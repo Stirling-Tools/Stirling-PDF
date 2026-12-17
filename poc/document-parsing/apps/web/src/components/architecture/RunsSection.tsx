@@ -19,7 +19,7 @@ function DecisionCard() {
           <span className="decision-tag">Recommendation</span>
           <p>{d.recommendation}</p>
           <p className="decision-condition">
-            <strong>Condition:</strong> {d.condition}
+            <strong>Measured:</strong> {d.measured}
           </p>
         </div>
       </div>

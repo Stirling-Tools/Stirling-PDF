@@ -1,0 +1,17 @@
+[package]
+name = "docbench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+libloading = "0.8"
+pdf_oxide = "0.3.78"
+pdf-inspector = "1.27.2"
+pdf-extract = "0.12.1"
+serde_json = "1"
+
+[profile.release]
+debug = false
+lto = "thin"
+codegen-units = 4

@@ -1,0 +1,1268 @@
+[
+ {
+  "pdf": "C2_paper.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 102,
+  "pages": 1,
+  "ms_per_page": 102,
+  "blocks": 39,
+  "types": [
+   "caption",
+   "heading",
+   "list_item",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 9pt",
+   "39 blocks over 1 pages"
+  ]
+ },
+ {
+  "pdf": "C2_paper.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 426,
+  "pages": 1,
+  "ms_per_page": 426,
+  "blocks": 20,
+  "types": [
+   "caption",
+   "code",
+   "figure",
+   "heading",
+   "list_item",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C2_paper.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 861,
+  "pages": 1,
+  "ms_per_page": 861,
+  "blocks": 20,
+  "types": [
+   "caption",
+   "code",
+   "figure",
+   "heading",
+   "list_item",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C2_paper.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 386,
+  "pages": 1,
+  "ms_per_page": 386,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": [
+   "no table regions found by the layout model"
+  ]
+ },
+ {
+  "pdf": "C2_paper.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 3827,
+  "pages": 1,
+  "ms_per_page": 3827,
+  "blocks": 142,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C2_paper.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 1117,
+  "pages": 1,
+  "ms_per_page": 1117,
+  "blocks": 2,
+  "types": [
+   "form_field"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C2_paper.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 154,
+  "pages": 1,
+  "ms_per_page": 154,
+  "blocks": 39,
+  "types": [
+   "caption",
+   "heading",
+   "list_item",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_magazine_page.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 97,
+  "pages": 1,
+  "ms_per_page": 97,
+  "blocks": 22,
+  "types": [
+   "figure",
+   "heading",
+   "page_number",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 9.5pt",
+   "22 blocks over 1 pages"
+  ]
+ },
+ {
+  "pdf": "C3_magazine_page.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 349,
+  "pages": 1,
+  "ms_per_page": 349,
+  "blocks": 21,
+  "types": [
+   "figure",
+   "heading",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_magazine_page.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 787,
+  "pages": 1,
+  "ms_per_page": 787,
+  "blocks": 21,
+  "types": [
+   "figure",
+   "heading",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_magazine_page.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 417,
+  "pages": 1,
+  "ms_per_page": 417,
+  "blocks": 2,
+  "types": [
+   "table"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_magazine_page.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 2932,
+  "pages": 1,
+  "ms_per_page": 2932,
+  "blocks": 183,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_magazine_page.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 1055,
+  "pages": 1,
+  "ms_per_page": 1055,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_magazine_page.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 199,
+  "pages": 1,
+  "ms_per_page": 199,
+  "blocks": 22,
+  "types": [
+   "figure",
+   "heading",
+   "page_number",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "page 1: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "C3_web_article.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 161,
+  "pages": 1,
+  "ms_per_page": 161,
+  "blocks": 7,
+  "types": [
+   "figure",
+   "heading",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 32pt",
+   "7 blocks over 1 pages"
+  ]
+ },
+ {
+  "pdf": "C3_web_article.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 481,
+  "pages": 1,
+  "ms_per_page": 481,
+  "blocks": 12,
+  "types": [
+   "figure",
+   "heading",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_web_article.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 921,
+  "pages": 1,
+  "ms_per_page": 921,
+  "blocks": 12,
+  "types": [
+   "figure",
+   "heading",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": [
+   "2 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "C3_web_article.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 426,
+  "pages": 1,
+  "ms_per_page": 426,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": [
+   "no table regions found by the layout model"
+  ]
+ },
+ {
+  "pdf": "C3_web_article.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 1486,
+  "pages": 1,
+  "ms_per_page": 1486,
+  "blocks": 94,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_web_article.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 1017,
+  "pages": 1,
+  "ms_per_page": 1017,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "C3_web_article.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 292,
+  "pages": 1,
+  "ms_per_page": 292,
+  "blocks": 7,
+  "types": [
+   "figure",
+   "heading",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "page 1: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "form_irs_f1040.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 175,
+  "pages": 2,
+  "ms_per_page": 88,
+  "blocks": 320,
+  "types": [
+   "checkbox",
+   "form_field",
+   "heading",
+   "list_item",
+   "other",
+   "page_number",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 8pt",
+   "320 blocks over 2 pages"
+  ]
+ },
+ {
+  "pdf": "form_irs_f1040.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 723,
+  "pages": 2,
+  "ms_per_page": 362,
+  "blocks": 15,
+  "types": [
+   "figure",
+   "form_field",
+   "heading",
+   "page_footer",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_f1040.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 1618,
+  "pages": 2,
+  "ms_per_page": 809,
+  "blocks": 15,
+  "types": [
+   "figure",
+   "form_field",
+   "heading",
+   "page_footer",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": [
+   "13 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "form_irs_f1040.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 763,
+  "pages": 2,
+  "ms_per_page": 381,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": [
+   "no table regions found by the layout model"
+  ]
+ },
+ {
+  "pdf": "form_irs_f1040.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 6713,
+  "pages": 2,
+  "ms_per_page": 3356,
+  "blocks": 463,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_f1040.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 1943,
+  "pages": 2,
+  "ms_per_page": 972,
+  "blocks": 234,
+  "types": [
+   "checkbox",
+   "form_field"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_f1040.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 993,
+  "pages": 2,
+  "ms_per_page": 496,
+  "blocks": 171,
+  "types": [
+   "checkbox",
+   "form_field",
+   "heading",
+   "list_item",
+   "other",
+   "page_number",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "page 1: table text outside every SLANet cell (text omitted)",
+   "page 2: table text outside every SLANet cell (text omitted)",
+   "page 2: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "form_irs_w4.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 173,
+  "pages": 5,
+  "ms_per_page": 35,
+  "blocks": 284,
+  "types": [
+   "checkbox",
+   "form_field",
+   "heading",
+   "key_value",
+   "list_item",
+   "page_header",
+   "page_number",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 9pt",
+   "284 blocks over 5 pages",
+   "1 hidden text warning(s)"
+  ]
+ },
+ {
+  "pdf": "form_irs_w4.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 1762,
+  "pages": 5,
+  "ms_per_page": 352,
+  "blocks": 94,
+  "types": [
+   "figure",
+   "form_field",
+   "heading",
+   "list_item",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_w4.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 4051,
+  "pages": 5,
+  "ms_per_page": 810,
+  "blocks": 94,
+  "types": [
+   "figure",
+   "form_field",
+   "heading",
+   "list_item",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "32 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "form_irs_w4.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 1988,
+  "pages": 5,
+  "ms_per_page": 398,
+  "blocks": 3,
+  "types": [
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "page 5: table text outside every SLANet cell (text omitted)",
+   "page 5: table text outside every SLANet cell (text omitted)",
+   "page 5: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "form_irs_w4.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 17825,
+  "pages": 5,
+  "ms_per_page": 3565,
+  "blocks": 1086,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_w4.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 4388,
+  "pages": 5,
+  "ms_per_page": 878,
+  "blocks": 49,
+  "types": [
+   "checkbox",
+   "form_field"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_w4.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 1706,
+  "pages": 5,
+  "ms_per_page": 341,
+  "blocks": 192,
+  "types": [
+   "checkbox",
+   "figure",
+   "form_field",
+   "heading",
+   "key_value",
+   "list_item",
+   "page_header",
+   "page_number",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "page 1: table text outside every SLANet cell (text omitted)",
+   "page 4: table text outside every SLANet cell (text omitted)",
+   "page 4: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "form_irs_w9.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 176,
+  "pages": 6,
+  "ms_per_page": 29,
+  "blocks": 432,
+  "types": [
+   "checkbox",
+   "form_field",
+   "heading",
+   "key_value",
+   "list_item",
+   "other",
+   "page_header",
+   "page_number",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 8pt",
+   "432 blocks over 6 pages"
+  ]
+ },
+ {
+  "pdf": "form_irs_w9.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 2321,
+  "pages": 6,
+  "ms_per_page": 387,
+  "blocks": 233,
+  "types": [
+   "checkbox",
+   "footnote",
+   "form_field",
+   "heading",
+   "list_item",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_w9.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 4986,
+  "pages": 6,
+  "ms_per_page": 831,
+  "blocks": 233,
+  "types": [
+   "checkbox",
+   "footnote",
+   "form_field",
+   "heading",
+   "list_item",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "30 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "form_irs_w9.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 2261,
+  "pages": 6,
+  "ms_per_page": 377,
+  "blocks": 4,
+  "types": [
+   "table"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_w9.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 19609,
+  "pages": 6,
+  "ms_per_page": 3268,
+  "blocks": 722,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_w9.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 5075,
+  "pages": 6,
+  "ms_per_page": 846,
+  "blocks": 50,
+  "types": [
+   "checkbox",
+   "form_field"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "form_irs_w9.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 1351,
+  "pages": 6,
+  "ms_per_page": 225,
+  "blocks": 373,
+  "types": [
+   "form_field",
+   "heading",
+   "key_value",
+   "list_item",
+   "other",
+   "page_header",
+   "page_number",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "page 3: table text outside every SLANet cell (text omitted)",
+   "page 5: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "paper_tracemonkey.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 372,
+  "pages": 14,
+  "ms_per_page": 27,
+  "blocks": 423,
+  "types": [
+   "caption",
+   "footnote",
+   "heading",
+   "list_item",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 9pt",
+   "423 blocks over 14 pages"
+  ]
+ },
+ {
+  "pdf": "paper_tracemonkey.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 5065,
+  "pages": 14,
+  "ms_per_page": 362,
+  "blocks": 283,
+  "types": [
+   "caption",
+   "code",
+   "figure",
+   "footnote",
+   "heading",
+   "list_item",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "paper_tracemonkey.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 11358,
+  "pages": 14,
+  "ms_per_page": 811,
+  "blocks": 283,
+  "types": [
+   "caption",
+   "code",
+   "figure",
+   "footnote",
+   "heading",
+   "list_item",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "3 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "paper_tracemonkey.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 5124,
+  "pages": 14,
+  "ms_per_page": 366,
+  "blocks": 2,
+  "types": [
+   "table"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "paper_tracemonkey.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 45425,
+  "pages": 14,
+  "ms_per_page": 3245,
+  "blocks": 1820,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "paper_tracemonkey.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 11901,
+  "pages": 14,
+  "ms_per_page": 850,
+  "blocks": 13,
+  "types": [
+   "form_field"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "paper_tracemonkey.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 5547,
+  "pages": 14,
+  "ms_per_page": 396,
+  "blocks": 337,
+  "types": [
+   "caption",
+   "code",
+   "figure",
+   "footnote",
+   "heading",
+   "list_item",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "report_tamreview.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 234,
+  "pages": 23,
+  "ms_per_page": 10,
+  "blocks": 493,
+  "types": [
+   "figure",
+   "heading",
+   "key_value",
+   "page_footer",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 11pt",
+   "493 blocks over 23 pages",
+   "1 hidden text warning(s)"
+  ]
+ },
+ {
+  "pdf": "report_tamreview.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 7779,
+  "pages": 23,
+  "ms_per_page": 338,
+  "blocks": 313,
+  "types": [
+   "caption",
+   "figure",
+   "footnote",
+   "formula",
+   "heading",
+   "key_value",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "report_tamreview.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 18482,
+  "pages": 23,
+  "ms_per_page": 804,
+  "blocks": 313,
+  "types": [
+   "caption",
+   "figure",
+   "footnote",
+   "formula",
+   "heading",
+   "key_value",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "36 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "report_tamreview.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 7953,
+  "pages": 23,
+  "ms_per_page": 346,
+  "blocks": 9,
+  "types": [
+   "table"
+  ],
+  "valid": null,
+  "notes": [
+   "page 6: table text outside every SLANet cell (text omitted)",
+   "page 7: table text outside every SLANet cell (text omitted)",
+   "page 7: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "report_tamreview.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 41231,
+  "pages": 23,
+  "ms_per_page": 1793,
+  "blocks": 1180,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "report_tamreview.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 19183,
+  "pages": 23,
+  "ms_per_page": 834,
+  "blocks": 29,
+  "types": [
+   "form_field"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "report_tamreview.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 11741,
+  "pages": 23,
+  "ms_per_page": 510,
+  "blocks": 315,
+  "types": [
+   "caption",
+   "figure",
+   "footnote",
+   "form_field",
+   "formula",
+   "heading",
+   "key_value",
+   "page_footer",
+   "page_header",
+   "paragraph",
+   "table",
+   "title"
+  ],
+  "valid": null,
+  "notes": [
+   "page 6: table text outside every SLANet cell (text omitted)",
+   "page 7: table text outside every SLANet cell (text omitted)",
+   "page 7: table text outside every SLANet cell (text omitted)"
+  ]
+ },
+ {
+  "pdf": "scan_rasterised_text.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 169,
+  "pages": 1,
+  "ms_per_page": 169,
+  "blocks": 1,
+  "types": [
+   "figure"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 10pt",
+   "1 blocks over 1 pages"
+  ]
+ },
+ {
+  "pdf": "scan_rasterised_text.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 771,
+  "pages": 1,
+  "ms_per_page": 771,
+  "blocks": 7,
+  "types": [
+   "figure",
+   "heading",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "scan_rasterised_text.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 1501,
+  "pages": 1,
+  "ms_per_page": 1501,
+  "blocks": 7,
+  "types": [
+   "figure",
+   "heading",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": [
+   "3 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "scan_rasterised_text.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 898,
+  "pages": 1,
+  "ms_per_page": 898,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": [
+   "no table regions found by the layout model"
+  ]
+ },
+ {
+  "pdf": "scan_rasterised_text.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 3104,
+  "pages": 1,
+  "ms_per_page": 3104,
+  "blocks": 37,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "scan_rasterised_text.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 866,
+  "pages": 1,
+  "ms_per_page": 866,
+  "blocks": 1,
+  "types": [
+   "form_field"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "scan_rasterised_text.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 3272,
+  "pages": 1,
+  "ms_per_page": 3272,
+  "blocks": 6,
+  "types": [
+   "figure",
+   "heading",
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "scan_screenshot_list.pdf",
+  "mode": "fast",
+  "status": 200,
+  "ms": 34,
+  "pages": 1,
+  "ms_per_page": 34,
+  "blocks": 1,
+  "types": [
+   "figure"
+  ],
+  "valid": null,
+  "notes": [
+   "body font 10pt",
+   "1 blocks over 1 pages"
+  ]
+ },
+ {
+  "pdf": "scan_screenshot_list.pdf",
+  "mode": "layout",
+  "status": 200,
+  "ms": 336,
+  "pages": 1,
+  "ms_per_page": 336,
+  "blocks": 35,
+  "types": [
+   "figure",
+   "list_item"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "scan_screenshot_list.pdf",
+  "mode": "order",
+  "status": 200,
+  "ms": 768,
+  "pages": 1,
+  "ms_per_page": 768,
+  "blocks": 35,
+  "types": [
+   "figure",
+   "list_item"
+  ],
+  "valid": null,
+  "notes": [
+   "15 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ]
+ },
+ {
+  "pdf": "scan_screenshot_list.pdf",
+  "mode": "tables",
+  "status": 200,
+  "ms": 338,
+  "pages": 1,
+  "ms_per_page": 338,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": [
+   "no table regions found by the layout model"
+  ]
+ },
+ {
+  "pdf": "scan_screenshot_list.pdf",
+  "mode": "ocr",
+  "status": 200,
+  "ms": 947,
+  "pages": 1,
+  "ms_per_page": 947,
+  "blocks": 20,
+  "types": [
+   "paragraph"
+  ],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "scan_screenshot_list.pdf",
+  "mode": "forms",
+  "status": 200,
+  "ms": 897,
+  "pages": 1,
+  "ms_per_page": 897,
+  "blocks": 0,
+  "types": [],
+  "valid": null,
+  "notes": []
+ },
+ {
+  "pdf": "scan_screenshot_list.pdf",
+  "mode": "auto",
+  "status": 200,
+  "ms": 1271,
+  "pages": 1,
+  "ms_per_page": 1271,
+  "blocks": 35,
+  "types": [
+   "figure",
+   "list_item"
+  ],
+  "valid": null,
+  "notes": []
+ }
+]

@@ -35,4 +35,7 @@ export interface TableGeom {
 export interface Gutter {
   x0: number;
   x1: number;
+  /** Set when the gutter holds only within one vertical block of the page. */
+  y0?: number;
+  y1?: number;
 }

@@ -1,0 +1,240 @@
+{
+ "api-auto": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  }
+ },
+ "api-fast": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  }
+ },
+ "api-layout": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  }
+ },
+ "api-order": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  }
+ },
+ "java-advanced": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  }
+ },
+ "java-basic": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 0.667,
+   "order": 0.375,
+   "contiguous": 0.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 0.786,
+   "order": 0.667,
+   "contiguous": 0.5
+  }
+ },
+ "java-text": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 0.667,
+   "contiguous": 1.0
+  }
+ },
+ "node-fast": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  }
+ },
+ "node-text": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 0.667,
+   "contiguous": 1.0
+  }
+ },
+ "rust-extract": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 0.667,
+   "contiguous": 1.0
+  }
+ },
+ "rust-inspector-md": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 0.0,
+   "order": 0.0,
+   "contiguous": 0.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  }
+ },
+ "rust-oxide": {
+  "C2_paper.pdf": {
+   "found": 0.692,
+   "order": 0.5,
+   "contiguous": 0.25
+  },
+  "C3_web_article.pdf": {
+   "found": 0.111,
+   "order": 0.0,
+   "contiguous": 0.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 0.643,
+   "order": 0.25,
+   "contiguous": 0.25
+  }
+ },
+ "rust-oxide-md": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 0.667,
+   "order": 0.375,
+   "contiguous": 0.25
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 0.75
+  }
+ },
+ "rust-pdfium-locked": {
+  "C2_paper.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_web_article.pdf": {
+   "found": 1.0,
+   "order": 1.0,
+   "contiguous": 1.0
+  },
+  "C3_magazine_page.pdf": {
+   "found": 1.0,
+   "order": 0.667,
+   "contiguous": 1.0
+  }
+ }
+}

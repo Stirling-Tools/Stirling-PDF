@@ -1,0 +1,6459 @@
+[
+ {
+  "config": "rust pdfium 1 copy, locked | 1t x 1p",
+  "label": "rust pdfium 1 copy, locked",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   5.82,
+   5.797,
+   5.854
+  ],
+  "pages": 3721,
+  "pages_per_s": 639.4,
+  "cpu_s": 5.77,
+  "cores_busy": 0.99,
+  "peak_rss_mb": 108.4,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 617031,
+    "file": "L07.pdf",
+    "ms": 664.8615,
+    "pages": 180
+   },
+   {
+    "chars": 698987,
+    "file": "L02.pdf",
+    "ms": 654.652,
+    "pages": 326
+   },
+   {
+    "chars": 103447,
+    "file": "L08.pdf",
+    "ms": 92.3676,
+    "pages": 179
+   },
+   {
+    "chars": 359633,
+    "file": "L12.pdf",
+    "ms": 812.4485,
+    "pages": 116
+   },
+   {
+    "chars": 70579,
+    "file": "L11.pdf",
+    "ms": 1018.8680999999999,
+    "pages": 121
+   },
+   {
+    "chars": 626320,
+    "file": "L03.pdf",
+    "ms": 322.7885,
+    "pages": 225
+   },
+   {
+    "chars": 828181,
+    "file": "L04.pdf",
+    "ms": 399.4853,
+    "pages": 209
+   },
+   {
+    "chars": 827892,
+    "file": "L05.pdf",
+    "ms": 401.78770000000003,
+    "pages": 208
+   },
+   {
+    "chars": 195779,
+    "file": "L09.pdf",
+    "ms": 142.1837,
+    "pages": 161
+   },
+   {
+    "chars": 75643,
+    "file": "L21.pdf",
+    "ms": 123.16380000000001,
+    "pages": 40
+   },
+   {
+    "chars": 38056,
+    "file": "L15.pdf",
+    "ms": 34.2009,
+    "pages": 52
+   },
+   {
+    "chars": 97356,
+    "file": "L14.pdf",
+    "ms": 49.6238,
+    "pages": 63
+   },
+   {
+    "chars": 40461,
+    "file": "L16.pdf",
+    "ms": 33.3042,
+    "pages": 52
+   },
+   {
+    "chars": 40428,
+    "file": "L17.pdf",
+    "ms": 33.499300000000005,
+    "pages": 52
+   },
+   {
+    "chars": 73620,
+    "file": "L13.pdf",
+    "ms": 133.2593,
+    "pages": 66
+   },
+   {
+    "chars": 854956,
+    "file": "L01.pdf",
+    "ms": 229.81650000000002,
+    "pages": 598
+   },
+   {
+    "chars": 428872,
+    "file": "L06.pdf",
+    "ms": 204.2277,
+    "pages": 202
+   },
+   {
+    "chars": 856131,
+    "file": "L00.pdf",
+    "ms": 234.4589,
+    "pages": 599
+   },
+   {
+    "chars": 195372,
+    "file": "L10.pdf",
+    "ms": 100.5917,
+    "pages": 126
+   },
+   {
+    "chars": 41507,
+    "file": "L18.pdf",
+    "ms": 25.4472,
+    "pages": 52
+   },
+   {
+    "chars": 41575,
+    "file": "L19.pdf",
+    "ms": 25.8325,
+    "pages": 52
+   },
+   {
+    "chars": 95846,
+    "file": "L20.pdf",
+    "ms": 27.1742,
+    "pages": 42
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium 1 copy, locked | 16t x 1p",
+  "label": "rust pdfium 1 copy, locked",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   5.82,
+   5.729,
+   5.767
+  ],
+  "pages": 3721,
+  "pages_per_s": 645.2,
+  "cpu_s": 5.73,
+  "cores_busy": 0.99,
+  "peak_rss_mb": 108.6,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 617031,
+    "file": "L07.pdf",
+    "ms": 626.2421,
+    "pages": 180
+   },
+   {
+    "chars": 103447,
+    "file": "L08.pdf",
+    "ms": 724.3724,
+    "pages": 179
+   },
+   {
+    "chars": 359633,
+    "file": "L12.pdf",
+    "ms": 1575.0027,
+    "pages": 116
+   },
+   {
+    "chars": 698987,
+    "file": "L02.pdf",
+    "ms": 2213.9575,
+    "pages": 326
+   },
+   {
+    "chars": 73620,
+    "file": "L13.pdf",
+    "ms": 2344.0504,
+    "pages": 66
+   },
+   {
+    "chars": 827892,
+    "file": "L05.pdf",
+    "ms": 2746.6506,
+    "pages": 208
+   },
+   {
+    "chars": 41575,
+    "file": "L19.pdf",
+    "ms": 429.5193,
+    "pages": 52
+   },
+   {
+    "chars": 195372,
+    "file": "L10.pdf",
+    "ms": 1306.5955000000001,
+    "pages": 126
+   },
+   {
+    "chars": 856131,
+    "file": "L00.pdf",
+    "ms": 2387.2325,
+    "pages": 599
+   },
+   {
+    "chars": 828181,
+    "file": "L04.pdf",
+    "ms": 3510.8756,
+    "pages": 209
+   },
+   {
+    "chars": 40428,
+    "file": "L17.pdf",
+    "ms": 3543.9058,
+    "pages": 52
+   },
+   {
+    "chars": 97356,
+    "file": "L14.pdf",
+    "ms": 3592.6805000000004,
+    "pages": 63
+   },
+   {
+    "chars": 70579,
+    "file": "L11.pdf",
+    "ms": 4608.989799999999,
+    "pages": 121
+   },
+   {
+    "chars": 40461,
+    "file": "L16.pdf",
+    "ms": 4641.971500000001,
+    "pages": 52
+   },
+   {
+    "chars": 195779,
+    "file": "L09.pdf",
+    "ms": 4782.8647,
+    "pages": 161
+   },
+   {
+    "chars": 38056,
+    "file": "L15.pdf",
+    "ms": 4815.8251,
+    "pages": 52
+   },
+   {
+    "chars": 75643,
+    "file": "L21.pdf",
+    "ms": 4938.0891,
+    "pages": 40
+   },
+   {
+    "chars": 854956,
+    "file": "L01.pdf",
+    "ms": 5163.0858,
+    "pages": 598
+   },
+   {
+    "chars": 41507,
+    "file": "L18.pdf",
+    "ms": 2975.238,
+    "pages": 52
+   },
+   {
+    "chars": 95846,
+    "file": "L20.pdf",
+    "ms": 2470.2055,
+    "pages": 42
+   },
+   {
+    "chars": 626320,
+    "file": "L03.pdf",
+    "ms": 5534.5327,
+    "pages": 225
+   },
+   {
+    "chars": 428872,
+    "file": "L06.pdf",
+    "ms": 5107.6097,
+    "pages": 202
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies | 4t x 1p",
+  "label": "rust pdfium N copies",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 4,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   1.526,
+   1.524,
+   1.516
+  ],
+  "pages": 3721,
+  "pages_per_s": 2442.3,
+  "cpu_s": 5.89,
+  "cores_busy": 3.87,
+  "peak_rss_mb": 196.1,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 103447,
+    "file": "L08.pdf",
+    "ms": 98.3156,
+    "pages": 179
+   },
+   {
+    "chars": 617031,
+    "file": "L07.pdf",
+    "ms": 646.1409,
+    "pages": 180
+   },
+   {
+    "chars": 698987,
+    "file": "L02.pdf",
+    "ms": 662.3316,
+    "pages": 326
+   },
+   {
+    "chars": 359633,
+    "file": "L12.pdf",
+    "ms": 842.3998,
+    "pages": 116
+   },
+   {
+    "chars": 626320,
+    "file": "L03.pdf",
+    "ms": 332.9715,
+    "pages": 225
+   },
+   {
+    "chars": 828181,
+    "file": "L04.pdf",
+    "ms": 413.8628,
+    "pages": 209
+   },
+   {
+    "chars": 195779,
+    "file": "L09.pdf",
+    "ms": 148.7483,
+    "pages": 161
+   },
+   {
+    "chars": 38056,
+    "file": "L15.pdf",
+    "ms": 33.425999999999995,
+    "pages": 52
+   },
+   {
+    "chars": 70579,
+    "file": "L11.pdf",
+    "ms": 1082.8644000000002,
+    "pages": 121
+   },
+   {
+    "chars": 75643,
+    "file": "L21.pdf",
+    "ms": 129.268,
+    "pages": 40
+   },
+   {
+    "chars": 97356,
+    "file": "L14.pdf",
+    "ms": 49.903000000000006,
+    "pages": 63
+   },
+   {
+    "chars": 40461,
+    "file": "L16.pdf",
+    "ms": 34.0563,
+    "pages": 52
+   },
+   {
+    "chars": 40428,
+    "file": "L17.pdf",
+    "ms": 32.8578,
+    "pages": 52
+   },
+   {
+    "chars": 827892,
+    "file": "L05.pdf",
+    "ms": 410.404,
+    "pages": 208
+   },
+   {
+    "chars": 73620,
+    "file": "L13.pdf",
+    "ms": 135.3304,
+    "pages": 66
+   },
+   {
+    "chars": 854956,
+    "file": "L01.pdf",
+    "ms": 213.2542,
+    "pages": 598
+   },
+   {
+    "chars": 428872,
+    "file": "L06.pdf",
+    "ms": 205.2916,
+    "pages": 202
+   },
+   {
+    "chars": 195372,
+    "file": "L10.pdf",
+    "ms": 102.4349,
+    "pages": 126
+   },
+   {
+    "chars": 41507,
+    "file": "L18.pdf",
+    "ms": 30.0857,
+    "pages": 52
+   },
+   {
+    "chars": 41575,
+    "file": "L19.pdf",
+    "ms": 27.6253,
+    "pages": 52
+   },
+   {
+    "chars": 95846,
+    "file": "L20.pdf",
+    "ms": 26.3458,
+    "pages": 42
+   },
+   {
+    "chars": 856131,
+    "file": "L00.pdf",
+    "ms": 224.4661,
+    "pages": 599
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies | 8t x 1p",
+  "label": "rust pdfium N copies",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 8,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   1.225,
+   1.201,
+   1.238
+  ],
+  "pages": 3721,
+  "pages_per_s": 3038.8,
+  "cpu_s": 7.11,
+  "cores_busy": 5.81,
+  "peak_rss_mb": 243.5,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 103447,
+    "file": "L08.pdf",
+    "ms": 121.61139999999999,
+    "pages": 179
+   },
+   {
+    "chars": 195779,
+    "file": "L09.pdf",
+    "ms": 173.9832,
+    "pages": 161
+   },
+   {
+    "chars": 626320,
+    "file": "L03.pdf",
+    "ms": 419.9218,
+    "pages": 225
+   },
+   {
+    "chars": 75643,
+    "file": "L21.pdf",
+    "ms": 148.13750000000002,
+    "pages": 40
+   },
+   {
+    "chars": 38056,
+    "file": "L15.pdf",
+    "ms": 47.698499999999996,
+    "pages": 52
+   },
+   {
+    "chars": 97356,
+    "file": "L14.pdf",
+    "ms": 53.8627,
+    "pages": 63
+   },
+   {
+    "chars": 828181,
+    "file": "L04.pdf",
+    "ms": 506.97939999999994,
+    "pages": 209
+   },
+   {
+    "chars": 40461,
+    "file": "L16.pdf",
+    "ms": 44.519999999999996,
+    "pages": 52
+   },
+   {
+    "chars": 827892,
+    "file": "L05.pdf",
+    "ms": 523.027,
+    "pages": 208
+   },
+   {
+    "chars": 40428,
+    "file": "L17.pdf",
+    "ms": 43.3615,
+    "pages": 52
+   },
+   {
+    "chars": 73620,
+    "file": "L13.pdf",
+    "ms": 179.757,
+    "pages": 66
+   },
+   {
+    "chars": 617031,
+    "file": "L07.pdf",
+    "ms": 745.3421999999999,
+    "pages": 180
+   },
+   {
+    "chars": 41507,
+    "file": "L18.pdf",
+    "ms": 29.9401,
+    "pages": 52
+   },
+   {
+    "chars": 698987,
+    "file": "L02.pdf",
+    "ms": 792.0871000000001,
+    "pages": 326
+   },
+   {
+    "chars": 428872,
+    "file": "L06.pdf",
+    "ms": 284.3236,
+    "pages": 202
+   },
+   {
+    "chars": 41575,
+    "file": "L19.pdf",
+    "ms": 35.1456,
+    "pages": 52
+   },
+   {
+    "chars": 195372,
+    "file": "L10.pdf",
+    "ms": 130.30610000000001,
+    "pages": 126
+   },
+   {
+    "chars": 95846,
+    "file": "L20.pdf",
+    "ms": 32.5716,
+    "pages": 42
+   },
+   {
+    "chars": 854956,
+    "file": "L01.pdf",
+    "ms": 314.88,
+    "pages": 598
+   },
+   {
+    "chars": 856131,
+    "file": "L00.pdf",
+    "ms": 304.11339999999996,
+    "pages": 599
+   },
+   {
+    "chars": 359633,
+    "file": "L12.pdf",
+    "ms": 976.7147,
+    "pages": 116
+   },
+   {
+    "chars": 70579,
+    "file": "L11.pdf",
+    "ms": 1176.8045,
+    "pages": 121
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies | 16t x 1p",
+  "label": "rust pdfium N copies",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   1.254,
+   1.323,
+   1.252
+  ],
+  "pages": 3721,
+  "pages_per_s": 2967.1,
+  "cpu_s": 8.03,
+  "cores_busy": 6.4,
+  "peak_rss_mb": 224.4,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 40461,
+    "file": "L16.pdf",
+    "ms": 62.4756,
+    "pages": 52
+   },
+   {
+    "chars": 40428,
+    "file": "L17.pdf",
+    "ms": 66.929,
+    "pages": 52
+   },
+   {
+    "chars": 38056,
+    "file": "L15.pdf",
+    "ms": 70.71979999999999,
+    "pages": 52
+   },
+   {
+    "chars": 97356,
+    "file": "L14.pdf",
+    "ms": 93.104,
+    "pages": 63
+   },
+   {
+    "chars": 41507,
+    "file": "L18.pdf",
+    "ms": 44.3516,
+    "pages": 52
+   },
+   {
+    "chars": 103447,
+    "file": "L08.pdf",
+    "ms": 169.1814,
+    "pages": 179
+   },
+   {
+    "chars": 41575,
+    "file": "L19.pdf",
+    "ms": 46.032900000000005,
+    "pages": 52
+   },
+   {
+    "chars": 95846,
+    "file": "L20.pdf",
+    "ms": 47.1229,
+    "pages": 42
+   },
+   {
+    "chars": 75643,
+    "file": "L21.pdf",
+    "ms": 239.1645,
+    "pages": 40
+   },
+   {
+    "chars": 195779,
+    "file": "L09.pdf",
+    "ms": 252.53969999999998,
+    "pages": 161
+   },
+   {
+    "chars": 73620,
+    "file": "L13.pdf",
+    "ms": 262.9856,
+    "pages": 66
+   },
+   {
+    "chars": 195372,
+    "file": "L10.pdf",
+    "ms": 200.5102,
+    "pages": 126
+   },
+   {
+    "chars": 854956,
+    "file": "L01.pdf",
+    "ms": 388.49879999999996,
+    "pages": 598
+   },
+   {
+    "chars": 428872,
+    "file": "L06.pdf",
+    "ms": 347.6067,
+    "pages": 202
+   },
+   {
+    "chars": 856131,
+    "file": "L00.pdf",
+    "ms": 349.2334,
+    "pages": 599
+   },
+   {
+    "chars": 626320,
+    "file": "L03.pdf",
+    "ms": 493.4447,
+    "pages": 225
+   },
+   {
+    "chars": 828181,
+    "file": "L04.pdf",
+    "ms": 583.0355999999999,
+    "pages": 209
+   },
+   {
+    "chars": 827892,
+    "file": "L05.pdf",
+    "ms": 622.1734,
+    "pages": 208
+   },
+   {
+    "chars": 617031,
+    "file": "L07.pdf",
+    "ms": 797.9687,
+    "pages": 180
+   },
+   {
+    "chars": 698987,
+    "file": "L02.pdf",
+    "ms": 863.1113,
+    "pages": 326
+   },
+   {
+    "chars": 359633,
+    "file": "L12.pdf",
+    "ms": 1027.4975,
+    "pages": 116
+   },
+   {
+    "chars": 70579,
+    "file": "L11.pdf",
+    "ms": 1199.7434,
+    "pages": 121
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium process pool | 1t x 16p",
+  "label": "rust pdfium process pool",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 1,
+  "procs": 16,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   1.294,
+   1.258,
+   1.271
+  ],
+  "pages": 3721,
+  "pages_per_s": 2928.2,
+  "cpu_s": 7.69,
+  "cores_busy": 6.05,
+  "peak_rss_mb": 278.2,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 617031,
+    "file": "L07.pdf",
+    "ms": 839.8911,
+    "pages": 180
+   },
+   {
+    "chars": 698987,
+    "file": "L02.pdf",
+    "ms": 837.6858000000001,
+    "pages": 326
+   },
+   {
+    "chars": 103447,
+    "file": "L08.pdf",
+    "ms": 171.5453,
+    "pages": 179
+   },
+   {
+    "chars": 359633,
+    "file": "L12.pdf",
+    "ms": 1029.7061999999999,
+    "pages": 116
+   },
+   {
+    "chars": 70579,
+    "file": "L11.pdf",
+    "ms": 1216.6703,
+    "pages": 121
+   },
+   {
+    "chars": 626320,
+    "file": "L03.pdf",
+    "ms": 524.3922,
+    "pages": 225
+   },
+   {
+    "chars": 828181,
+    "file": "L04.pdf",
+    "ms": 570.0763,
+    "pages": 209
+   },
+   {
+    "chars": 827892,
+    "file": "L05.pdf",
+    "ms": 561.6145,
+    "pages": 208
+   },
+   {
+    "chars": 195779,
+    "file": "L09.pdf",
+    "ms": 255.6587,
+    "pages": 161
+   },
+   {
+    "chars": 75643,
+    "file": "L21.pdf",
+    "ms": 237.2217,
+    "pages": 40
+   },
+   {
+    "chars": 38056,
+    "file": "L15.pdf",
+    "ms": 64.08550000000001,
+    "pages": 52
+   },
+   {
+    "chars": 95846,
+    "file": "L20.pdf",
+    "ms": 53.0531,
+    "pages": 42
+   },
+   {
+    "chars": 97356,
+    "file": "L14.pdf",
+    "ms": 106.6787,
+    "pages": 63
+   },
+   {
+    "chars": 41575,
+    "file": "L19.pdf",
+    "ms": 48.076,
+    "pages": 52
+   },
+   {
+    "chars": 40461,
+    "file": "L16.pdf",
+    "ms": 72.12140000000001,
+    "pages": 52
+   },
+   {
+    "chars": 41507,
+    "file": "L18.pdf",
+    "ms": 44.311,
+    "pages": 52
+   },
+   {
+    "chars": 40428,
+    "file": "L17.pdf",
+    "ms": 87.15249999999999,
+    "pages": 52
+   },
+   {
+    "chars": 195372,
+    "file": "L10.pdf",
+    "ms": 161.12570000000002,
+    "pages": 126
+   },
+   {
+    "chars": 73620,
+    "file": "L13.pdf",
+    "ms": 245.48420000000002,
+    "pages": 66
+   },
+   {
+    "chars": 856131,
+    "file": "L00.pdf",
+    "ms": 287.90389999999996,
+    "pages": 599
+   },
+   {
+    "chars": 854956,
+    "file": "L01.pdf",
+    "ms": 384.8508,
+    "pages": 598
+   },
+   {
+    "chars": 428872,
+    "file": "L06.pdf",
+    "ms": 247.5162,
+    "pages": 202
+   }
+  ]
+ },
+ {
+  "config": "rust pdf_oxide | 1t x 1p",
+  "label": "rust pdf_oxide",
+  "kind": "rust",
+  "mode": "oxide",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   2.672,
+   2.592,
+   2.568
+  ],
+  "pages": 3721,
+  "pages_per_s": 1435.3,
+  "cpu_s": 2.55,
+  "cores_busy": 0.98,
+  "peak_rss_mb": 130.3,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 592562,
+    "file": "L07.pdf",
+    "ms": 378.74609999999996,
+    "pages": 180
+   },
+   {
+    "chars": 675185,
+    "file": "L02.pdf",
+    "ms": 286.56870000000004,
+    "pages": 326
+   },
+   {
+    "chars": 99276,
+    "file": "L08.pdf",
+    "ms": 52.3817,
+    "pages": 179
+   },
+   {
+    "chars": 352177,
+    "file": "L12.pdf",
+    "ms": 350.2943,
+    "pages": 116
+   },
+   {
+    "chars": 61916,
+    "file": "L11.pdf",
+    "ms": 37.0888,
+    "pages": 121
+   },
+   {
+    "chars": 606365,
+    "file": "L03.pdf",
+    "ms": 208.8648,
+    "pages": 225
+   },
+   {
+    "chars": 762616,
+    "file": "L04.pdf",
+    "ms": 236.01340000000002,
+    "pages": 209
+   },
+   {
+    "chars": 762287,
+    "file": "L05.pdf",
+    "ms": 227.4758,
+    "pages": 208
+   },
+   {
+    "chars": 192691,
+    "file": "L09.pdf",
+    "ms": 86.8001,
+    "pages": 161
+   },
+   {
+    "chars": 101626,
+    "file": "L21.pdf",
+    "ms": 68.72399999999999,
+    "pages": 40
+   },
+   {
+    "chars": 36268,
+    "file": "L15.pdf",
+    "ms": 19.4591,
+    "pages": 52
+   },
+   {
+    "chars": 91765,
+    "file": "L14.pdf",
+    "ms": 26.3837,
+    "pages": 63
+   },
+   {
+    "chars": 38448,
+    "file": "L16.pdf",
+    "ms": 15.712299999999999,
+    "pages": 52
+   },
+   {
+    "chars": 38457,
+    "file": "L17.pdf",
+    "ms": 15.949600000000002,
+    "pages": 52
+   },
+   {
+    "chars": 69170,
+    "file": "L13.pdf",
+    "ms": 44.1186,
+    "pages": 66
+   },
+   {
+    "chars": 833874,
+    "file": "L01.pdf",
+    "ms": 132.60240000000002,
+    "pages": 598
+   },
+   {
+    "chars": 405453,
+    "file": "L06.pdf",
+    "ms": 125.41640000000001,
+    "pages": 202
+   },
+   {
+    "chars": 835003,
+    "file": "L00.pdf",
+    "ms": 136.7235,
+    "pages": 599
+   },
+   {
+    "chars": 186244,
+    "file": "L10.pdf",
+    "ms": 48.860800000000005,
+    "pages": 126
+   },
+   {
+    "chars": 39585,
+    "file": "L18.pdf",
+    "ms": 21.204400000000003,
+    "pages": 52
+   },
+   {
+    "chars": 39585,
+    "file": "L19.pdf",
+    "ms": 20.5696,
+    "pages": 52
+   },
+   {
+    "chars": 93773,
+    "file": "L20.pdf",
+    "ms": 16.2565,
+    "pages": 42
+   }
+  ]
+ },
+ {
+  "config": "rust pdf_oxide | 16t x 1p",
+  "label": "rust pdf_oxide",
+  "kind": "rust",
+  "mode": "oxide",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   0.563,
+   0.639,
+   0.636
+  ],
+  "pages": 3721,
+  "pages_per_s": 5852.8,
+  "cpu_s": 4.27,
+  "cores_busy": 6.71,
+  "peak_rss_mb": 368.7,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 38457,
+    "file": "L17.pdf",
+    "ms": 45.296099999999996,
+    "pages": 52
+   },
+   {
+    "chars": 38448,
+    "file": "L16.pdf",
+    "ms": 46.9564,
+    "pages": 52
+   },
+   {
+    "chars": 36268,
+    "file": "L15.pdf",
+    "ms": 53.203399999999995,
+    "pages": 52
+   },
+   {
+    "chars": 91765,
+    "file": "L14.pdf",
+    "ms": 70.6458,
+    "pages": 63
+   },
+   {
+    "chars": 61916,
+    "file": "L11.pdf",
+    "ms": 86.33879999999999,
+    "pages": 121
+   },
+   {
+    "chars": 69170,
+    "file": "L13.pdf",
+    "ms": 97.1947,
+    "pages": 66
+   },
+   {
+    "chars": 99276,
+    "file": "L08.pdf",
+    "ms": 110.1038,
+    "pages": 179
+   },
+   {
+    "chars": 39585,
+    "file": "L18.pdf",
+    "ms": 42.6888,
+    "pages": 52
+   },
+   {
+    "chars": 39585,
+    "file": "L19.pdf",
+    "ms": 41.292,
+    "pages": 52
+   },
+   {
+    "chars": 93773,
+    "file": "L20.pdf",
+    "ms": 43.390699999999995,
+    "pages": 42
+   },
+   {
+    "chars": 101626,
+    "file": "L21.pdf",
+    "ms": 152.50349999999997,
+    "pages": 40
+   },
+   {
+    "chars": 186244,
+    "file": "L10.pdf",
+    "ms": 101.7158,
+    "pages": 126
+   },
+   {
+    "chars": 192691,
+    "file": "L09.pdf",
+    "ms": 181.1933,
+    "pages": 161
+   },
+   {
+    "chars": 833874,
+    "file": "L01.pdf",
+    "ms": 278.7322,
+    "pages": 598
+   },
+   {
+    "chars": 405453,
+    "file": "L06.pdf",
+    "ms": 253.7355,
+    "pages": 202
+   },
+   {
+    "chars": 835003,
+    "file": "L00.pdf",
+    "ms": 270.3817,
+    "pages": 599
+   },
+   {
+    "chars": 606365,
+    "file": "L03.pdf",
+    "ms": 352.00579999999997,
+    "pages": 225
+   },
+   {
+    "chars": 762287,
+    "file": "L05.pdf",
+    "ms": 405.0647,
+    "pages": 208
+   },
+   {
+    "chars": 762616,
+    "file": "L04.pdf",
+    "ms": 410.8193,
+    "pages": 209
+   },
+   {
+    "chars": 675185,
+    "file": "L02.pdf",
+    "ms": 464.269,
+    "pages": 326
+   },
+   {
+    "chars": 352177,
+    "file": "L12.pdf",
+    "ms": 546.963,
+    "pages": 116
+   },
+   {
+    "chars": 592562,
+    "file": "L07.pdf",
+    "ms": 597.0471,
+    "pages": 180
+   }
+  ]
+ },
+ {
+  "config": "rust pdf-inspector | 1t x 1p",
+  "label": "rust pdf-inspector",
+  "kind": "rust",
+  "mode": "inspector",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   9.114,
+   9.063,
+   9.162
+  ],
+  "pages": 3719,
+  "pages_per_s": 408.1,
+  "cpu_s": 9.92,
+  "cores_busy": 1.09,
+  "peak_rss_mb": 104.7,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 613541,
+    "file": "L07.pdf",
+    "ms": 430.9328,
+    "pages": 180
+   },
+   {
+    "chars": 698423,
+    "file": "L02.pdf",
+    "ms": 681.4456,
+    "pages": 326
+   },
+   {
+    "chars": 16061,
+    "file": "L08.pdf",
+    "ms": 2214.4474,
+    "pages": 179
+   },
+   {
+    "chars": 341914,
+    "file": "L12.pdf",
+    "ms": 845.4553,
+    "pages": 116
+   },
+   {
+    "chars": 52643,
+    "file": "L11.pdf",
+    "ms": 119.12,
+    "pages": 121
+   },
+   {
+    "chars": 626942,
+    "file": "L03.pdf",
+    "ms": 437.9719,
+    "pages": 225
+   },
+   {
+    "chars": 821687,
+    "file": "L04.pdf",
+    "ms": 577.9782,
+    "pages": 209
+   },
+   {
+    "chars": 821395,
+    "file": "L05.pdf",
+    "ms": 599.5328,
+    "pages": 208
+   },
+   {
+    "chars": 200163,
+    "file": "L09.pdf",
+    "ms": 285.9416,
+    "pages": 161
+   },
+   {
+    "chars": 90041,
+    "file": "L21.pdf",
+    "ms": 166.571,
+    "pages": 40
+   },
+   {
+    "chars": 676,
+    "file": "L15.pdf",
+    "ms": 650.6003999999999,
+    "pages": 52
+   },
+   {
+    "chars": 96378,
+    "file": "L14.pdf",
+    "ms": 45.445699999999995,
+    "pages": 63
+   },
+   {
+    "chars": 676,
+    "file": "L16.pdf",
+    "ms": 665.9103,
+    "pages": 52
+   },
+   {
+    "chars": 676,
+    "file": "L17.pdf",
+    "ms": 658.5134,
+    "pages": 52
+   },
+   {
+    "chars": 73460,
+    "file": "L13.pdf",
+    "ms": 145.8698,
+    "pages": 66
+   },
+   {
+    "chars": 844415,
+    "file": "L01.pdf",
+    "ms": 82.7709,
+    "pages": 598
+   },
+   {
+    "chars": 430504,
+    "file": "L06.pdf",
+    "ms": 218.66479999999999,
+    "pages": 202
+   },
+   {
+    "chars": 845567,
+    "file": "L00.pdf",
+    "ms": 88.1079,
+    "pages": 599
+   },
+   {
+    "chars": 14062,
+    "file": "L10.pdf",
+    "ms": 71.05709999999999,
+    "pages": 126
+   },
+   {
+    "chars": 39394,
+    "file": "L18.pdf",
+    "ms": 30.574,
+    "pages": 51
+   },
+   {
+    "chars": 39394,
+    "file": "L19.pdf",
+    "ms": 31.645300000000002,
+    "pages": 51
+   },
+   {
+    "chars": 93727,
+    "file": "L20.pdf",
+    "ms": 12.213099999999999,
+    "pages": 42
+   }
+  ]
+ },
+ {
+  "config": "rust pdf-inspector | 16t x 1p",
+  "label": "rust pdf-inspector",
+  "kind": "rust",
+  "mode": "inspector",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   2.819,
+   2.74,
+   2.673
+  ],
+  "pages": 3719,
+  "pages_per_s": 1357.1,
+  "cpu_s": 14.97,
+  "cores_busy": 5.46,
+  "peak_rss_mb": 419.0,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 96378,
+    "file": "L14.pdf",
+    "ms": 189.6065,
+    "pages": 63
+   },
+   {
+    "chars": 844415,
+    "file": "L01.pdf",
+    "ms": 282.0687,
+    "pages": 598
+   },
+   {
+    "chars": 52643,
+    "file": "L11.pdf",
+    "ms": 287.5374,
+    "pages": 121
+   },
+   {
+    "chars": 73460,
+    "file": "L13.pdf",
+    "ms": 392.17220000000003,
+    "pages": 66
+   },
+   {
+    "chars": 90041,
+    "file": "L21.pdf",
+    "ms": 408.9053,
+    "pages": 40
+   },
+   {
+    "chars": 14062,
+    "file": "L10.pdf",
+    "ms": 130.3595,
+    "pages": 126
+   },
+   {
+    "chars": 93727,
+    "file": "L20.pdf",
+    "ms": 24.790699999999998,
+    "pages": 42
+   },
+   {
+    "chars": 39394,
+    "file": "L18.pdf",
+    "ms": 63.7085,
+    "pages": 51
+   },
+   {
+    "chars": 845567,
+    "file": "L00.pdf",
+    "ms": 178.72279999999998,
+    "pages": 599
+   },
+   {
+    "chars": 39394,
+    "file": "L19.pdf",
+    "ms": 52.3441,
+    "pages": 51
+   },
+   {
+    "chars": 430504,
+    "file": "L06.pdf",
+    "ms": 387.94620000000003,
+    "pages": 202
+   },
+   {
+    "chars": 200163,
+    "file": "L09.pdf",
+    "ms": 604.3945,
+    "pages": 161
+   },
+   {
+    "chars": 613541,
+    "file": "L07.pdf",
+    "ms": 739.3443,
+    "pages": 180
+   },
+   {
+    "chars": 626942,
+    "file": "L03.pdf",
+    "ms": 817.3196,
+    "pages": 225
+   },
+   {
+    "chars": 821687,
+    "file": "L04.pdf",
+    "ms": 1023.7791000000001,
+    "pages": 209
+   },
+   {
+    "chars": 821395,
+    "file": "L05.pdf",
+    "ms": 1066.1268,
+    "pages": 208
+   },
+   {
+    "chars": 698423,
+    "file": "L02.pdf",
+    "ms": 1151.7385,
+    "pages": 326
+   },
+   {
+    "chars": 676,
+    "file": "L17.pdf",
+    "ms": 1287.1697,
+    "pages": 52
+   },
+   {
+    "chars": 676,
+    "file": "L15.pdf",
+    "ms": 1321.374,
+    "pages": 52
+   },
+   {
+    "chars": 676,
+    "file": "L16.pdf",
+    "ms": 1334.7602000000002,
+    "pages": 52
+   },
+   {
+    "chars": 341914,
+    "file": "L12.pdf",
+    "ms": 1384.8745,
+    "pages": 116
+   },
+   {
+    "chars": 16061,
+    "file": "L08.pdf",
+    "ms": 2698.456,
+    "pages": 179
+   }
+  ]
+ },
+ {
+  "config": "rust pdf-extract | 16t x 1p",
+  "label": "rust pdf-extract",
+  "kind": "rust",
+  "mode": "extract",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   4.886,
+   4.844,
+   4.808
+  ],
+  "pages": 3513,
+  "pages_per_s": 725.2,
+  "cpu_s": 25.53,
+  "cores_busy": 5.27,
+  "peak_rss_mb": 363.6,
+  "errors": [
+   "L05.pdf"
+  ],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 96831,
+    "file": "L14.pdf",
+    "ms": 191.3483,
+    "pages": 63
+   },
+   {
+    "chars": 15228,
+    "file": "L11.pdf",
+    "ms": 262.66450000000003,
+    "pages": 121
+   },
+   {
+    "chars": 90148,
+    "file": "L21.pdf",
+    "ms": 299.7995,
+    "pages": 40
+   },
+   {
+    "chars": 73039,
+    "file": "L13.pdf",
+    "ms": 355.9133,
+    "pages": 66
+   },
+   {
+    "chars": 40894,
+    "file": "L18.pdf",
+    "ms": 66.7764,
+    "pages": 52
+   },
+   {
+    "error": "panic",
+    "file": "L05.pdf",
+    "ms": 443.7
+   },
+   {
+    "chars": 200317,
+    "file": "L09.pdf",
+    "ms": 482.21320000000003,
+    "pages": 161
+   },
+   {
+    "chars": 40894,
+    "file": "L19.pdf",
+    "ms": 75.5988,
+    "pages": 52
+   },
+   {
+    "chars": 95938,
+    "file": "L20.pdf",
+    "ms": 56.8938,
+    "pages": 42
+   },
+   {
+    "chars": 195839,
+    "file": "L10.pdf",
+    "ms": 217.3271,
+    "pages": 126
+   },
+   {
+    "chars": 856151,
+    "file": "L01.pdf",
+    "ms": 520.5852,
+    "pages": 598
+   },
+   {
+    "chars": 857328,
+    "file": "L00.pdf",
+    "ms": 472.356,
+    "pages": 599
+   },
+   {
+    "chars": 632379,
+    "file": "L03.pdf",
+    "ms": 1117.6707,
+    "pages": 225
+   },
+   {
+    "chars": 370377,
+    "file": "L12.pdf",
+    "ms": 1225.0312000000001,
+    "pages": 116
+   },
+   {
+    "chars": 424534,
+    "file": "L06.pdf",
+    "ms": 1662.2698,
+    "pages": 202
+   },
+   {
+    "chars": 41796,
+    "file": "L17.pdf",
+    "ms": 1983.3355999999999,
+    "pages": 52
+   },
+   {
+    "chars": 41862,
+    "file": "L16.pdf",
+    "ms": 1999.4539,
+    "pages": 52
+   },
+   {
+    "chars": 39595,
+    "file": "L15.pdf",
+    "ms": 2097.2167,
+    "pages": 52
+   },
+   {
+    "chars": 615368,
+    "file": "L07.pdf",
+    "ms": 2270.6749,
+    "pages": 180
+   },
+   {
+    "chars": 717090,
+    "file": "L02.pdf",
+    "ms": 2946.5405,
+    "pages": 326
+   },
+   {
+    "chars": 107786,
+    "file": "L08.pdf",
+    "ms": 4144.9073,
+    "pages": 179
+   },
+   {
+    "chars": 817495,
+    "file": "L04.pdf",
+    "ms": 4811.7429999999995,
+    "pages": 209
+   }
+  ]
+ },
+ {
+  "config": "java jpdfium text | 1t x 1p",
+  "label": "java jpdfium text",
+  "kind": "java",
+  "mode": "text",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   9.394,
+   9.338,
+   9.143
+  ],
+  "pages": 3721,
+  "pages_per_s": 398.5,
+  "cpu_s": 10.45,
+  "cores_busy": 1.12,
+  "peak_rss_mb": 731.7,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L07.pdf",
+    "ms": 2306.7,
+    "pages": 180,
+    "chars": 607048
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 673.1,
+    "pages": 326,
+    "chars": 693001
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 119.0,
+    "pages": 179,
+    "chars": 101197
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 944.9,
+    "pages": 116,
+    "chars": 357458
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 1061.2,
+    "pages": 121,
+    "chars": 64397
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 436.3,
+    "pages": 225,
+    "chars": 616693
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 515.7,
+    "pages": 209,
+    "chars": 832372
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 512.7,
+    "pages": 208,
+    "chars": 832087
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 164.6,
+    "pages": 161,
+    "chars": 191756
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 176.5,
+    "pages": 40,
+    "chars": 82898
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 43.2,
+    "pages": 52,
+    "chars": 37614
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 71.8,
+    "pages": 63,
+    "chars": 96429
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 42.4,
+    "pages": 52,
+    "chars": 39382
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 42.6,
+    "pages": 52,
+    "chars": 39378
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 159.2,
+    "pages": 66,
+    "chars": 72830
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 361.5,
+    "pages": 598,
+    "chars": 844415
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 265.6,
+    "pages": 202,
+    "chars": 425764
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 371.8,
+    "pages": 599,
+    "chars": 845567
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 128.9,
+    "pages": 126,
+    "chars": 185676
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 33.2,
+    "pages": 52,
+    "chars": 40719
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 34.2,
+    "pages": 52,
+    "chars": 40721
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 43.9,
+    "pages": 42,
+    "chars": 94731
+   }
+  ]
+ },
+ {
+  "config": "java jpdfium text | 16t x 1p",
+  "label": "java jpdfium text",
+  "kind": "java",
+  "mode": "text",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   9.342,
+   9.125,
+   9.171
+  ],
+  "pages": 3721,
+  "pages_per_s": 405.7,
+  "cpu_s": 11.08,
+  "cores_busy": 1.21,
+  "peak_rss_mb": 1057.6,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L21.pdf",
+    "ms": 3191.6,
+    "pages": 40,
+    "chars": 82898
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 3604.4,
+    "pages": 52,
+    "chars": 39382
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 3649.7,
+    "pages": 52,
+    "chars": 37614
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 3745.5,
+    "pages": 52,
+    "chars": 39378
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 4145.0,
+    "pages": 63,
+    "chars": 96429
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 4281.8,
+    "pages": 66,
+    "chars": 72830
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 5696.8,
+    "pages": 121,
+    "chars": 64397
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 1954.3,
+    "pages": 52,
+    "chars": 40719
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 1756.9,
+    "pages": 42,
+    "chars": 94731
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 6118.6,
+    "pages": 116,
+    "chars": 357458
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 2026.0,
+    "pages": 52,
+    "chars": 40721
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 6879.8,
+    "pages": 161,
+    "chars": 191756
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 6973.7,
+    "pages": 179,
+    "chars": 101197
+   },
+   {
+    "file": "L07.pdf",
+    "ms": 7108.8,
+    "pages": 180,
+    "chars": 607048
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 3491.2,
+    "pages": 126,
+    "chars": 185676
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 7573.1,
+    "pages": 208,
+    "chars": 832087
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 7680.6,
+    "pages": 209,
+    "chars": 832372
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 7740.4,
+    "pages": 225,
+    "chars": 616693
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 4575.0,
+    "pages": 202,
+    "chars": 425764
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 8098.7,
+    "pages": 326,
+    "chars": 693001
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 8402.5,
+    "pages": 598,
+    "chars": 844415
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 4778.1,
+    "pages": 599,
+    "chars": 845567
+   }
+  ]
+ },
+ {
+  "config": "java jpdfium text, JVM pool | 1t x 16p",
+  "label": "java jpdfium text, JVM pool",
+  "kind": "java",
+  "mode": "text",
+  "threads": 1,
+  "procs": 16,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   8.293,
+   8.274,
+   8.422
+  ],
+  "pages": 3721,
+  "pages_per_s": 448.7,
+  "cpu_s": 88.45,
+  "cores_busy": 10.67,
+  "peak_rss_mb": 5872.9,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L07.pdf",
+    "ms": 5540.9,
+    "pages": 180,
+    "chars": 607048
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 5307.3,
+    "pages": 326,
+    "chars": 693001
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 5112.9,
+    "pages": 179,
+    "chars": 101197
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 5850.2,
+    "pages": 116,
+    "chars": 357458
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 6073.0,
+    "pages": 121,
+    "chars": 64397
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 5478.7,
+    "pages": 225,
+    "chars": 616693
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 5557.3,
+    "pages": 209,
+    "chars": 832372
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 5724.7,
+    "pages": 208,
+    "chars": 832087
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 4833.9,
+    "pages": 161,
+    "chars": 191756
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 3868.3,
+    "pages": 40,
+    "chars": 82898
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 4685.5,
+    "pages": 52,
+    "chars": 37614
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 224.6,
+    "pages": 42,
+    "chars": 94731
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 4606.1,
+    "pages": 63,
+    "chars": 96429
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 239.0,
+    "pages": 52,
+    "chars": 40721
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 3992.3,
+    "pages": 52,
+    "chars": 39382
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 96.9,
+    "pages": 52,
+    "chars": 40719
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 4924.5,
+    "pages": 52,
+    "chars": 39378
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 281.1,
+    "pages": 126,
+    "chars": 185676
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 5303.8,
+    "pages": 66,
+    "chars": 72830
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 702.4,
+    "pages": 599,
+    "chars": 845567
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 5566.1,
+    "pages": 598,
+    "chars": 844415
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 360.5,
+    "pages": 202,
+    "chars": 425764
+   }
+  ]
+ },
+ {
+  "config": "java basic converter | 16t x 1p",
+  "label": "java basic converter",
+  "kind": "java",
+  "mode": "basic",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   18.101,
+   18.089,
+   18.313
+  ],
+  "pages": 3721,
+  "pages_per_s": 205.6,
+  "cpu_s": 28.72,
+  "cores_busy": 1.59,
+  "peak_rss_mb": 1533.6,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L15.pdf",
+    "ms": 9869.6,
+    "pages": 52,
+    "chars": 41890
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 9870.2,
+    "pages": 52,
+    "chars": 44697
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 10087.3,
+    "pages": 52,
+    "chars": 44652
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 11904.5,
+    "pages": 63,
+    "chars": 132634
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 13607.6,
+    "pages": 116,
+    "chars": 368474
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 3549.9,
+    "pages": 126,
+    "chars": 226662
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 1808.9,
+    "pages": 52,
+    "chars": 41720
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 14271.2,
+    "pages": 179,
+    "chars": 116338
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 785.1,
+    "pages": 42,
+    "chars": 96004
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 869.2,
+    "pages": 52,
+    "chars": 41695
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 15275.7,
+    "pages": 121,
+    "chars": 76751
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 15464.0,
+    "pages": 161,
+    "chars": 209332
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 5886.1,
+    "pages": 202,
+    "chars": 464687
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 16363.7,
+    "pages": 598,
+    "chars": 855369
+   },
+   {
+    "file": "L07.pdf",
+    "ms": 16568.6,
+    "pages": 180,
+    "chars": 662360
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 7037.3,
+    "pages": 599,
+    "chars": 856553
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 16919.8,
+    "pages": 225,
+    "chars": 772134
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 16986.4,
+    "pages": 66,
+    "chars": 75131
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 17024.2,
+    "pages": 209,
+    "chars": 906938
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 17203.5,
+    "pages": 208,
+    "chars": 906634
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 17242.2,
+    "pages": 40,
+    "chars": 86758
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 17336.3,
+    "pages": 326,
+    "chars": 711797
+   }
+  ]
+ },
+ {
+  "config": "java advanced converter | 1t x 1p",
+  "label": "java advanced converter",
+  "kind": "java",
+  "mode": "advanced",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   24.742,
+   24.825,
+   24.73
+  ],
+  "pages": 3721,
+  "pages_per_s": 150.4,
+  "cpu_s": 34.03,
+  "cores_busy": 1.38,
+  "peak_rss_mb": 992.8,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L07.pdf",
+    "ms": 4391.2,
+    "pages": 180,
+    "chars": 691117
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 2480.5,
+    "pages": 326,
+    "chars": 733449
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 1209.9,
+    "pages": 179,
+    "chars": 115592
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 3607.5,
+    "pages": 116,
+    "chars": 371256
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 2829.4,
+    "pages": 121,
+    "chars": 130557
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 1250.6,
+    "pages": 225,
+    "chars": 783610
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 1281.1,
+    "pages": 209,
+    "chars": 908782
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 1292.0,
+    "pages": 208,
+    "chars": 908478
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 518.8,
+    "pages": 161,
+    "chars": 275301
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 1104.7,
+    "pages": 40,
+    "chars": 86592
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 391.3,
+    "pages": 52,
+    "chars": 41560
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 238.9,
+    "pages": 63,
+    "chars": 126464
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 302.0,
+    "pages": 52,
+    "chars": 44346
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 304.1,
+    "pages": 52,
+    "chars": 44349
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 434.3,
+    "pages": 66,
+    "chars": 91137
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 601.0,
+    "pages": 598,
+    "chars": 855369
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 548.8,
+    "pages": 202,
+    "chars": 443556
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 628.4,
+    "pages": 599,
+    "chars": 856553
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 283.0,
+    "pages": 126,
+    "chars": 212122
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 70.1,
+    "pages": 52,
+    "chars": 40642
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 68.7,
+    "pages": 52,
+    "chars": 40666
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 69.9,
+    "pages": 42,
+    "chars": 95908
+   }
+  ]
+ },
+ {
+  "config": "java advanced converter | 16t x 1p",
+  "label": "java advanced converter",
+  "kind": "java",
+  "mode": "advanced",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   23.534,
+   23.418,
+   23.618
+  ],
+  "pages": 3721,
+  "pages_per_s": 158.1,
+  "cpu_s": 40.0,
+  "cores_busy": 1.7,
+  "peak_rss_mb": 2381.7,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L17.pdf",
+    "ms": 10203.5,
+    "pages": 52,
+    "chars": 44349
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 10252.4,
+    "pages": 52,
+    "chars": 44346
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 10316.5,
+    "pages": 52,
+    "chars": 41560
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 13987.6,
+    "pages": 116,
+    "chars": 371256
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 3749.5,
+    "pages": 126,
+    "chars": 212122
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 14334.3,
+    "pages": 63,
+    "chars": 126464
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 288.6,
+    "pages": 42,
+    "chars": 95908
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 14685.0,
+    "pages": 179,
+    "chars": 115592
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 1379.3,
+    "pages": 52,
+    "chars": 40666
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 1453.9,
+    "pages": 52,
+    "chars": 40642
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 5258.8,
+    "pages": 202,
+    "chars": 443556
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 15569.0,
+    "pages": 598,
+    "chars": 855369
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 5542.5,
+    "pages": 599,
+    "chars": 856553
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 18921.3,
+    "pages": 121,
+    "chars": 130557
+   },
+   {
+    "file": "L07.pdf",
+    "ms": 20576.6,
+    "pages": 180,
+    "chars": 691117
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 20685.6,
+    "pages": 161,
+    "chars": 275301
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 21587.6,
+    "pages": 225,
+    "chars": 783610
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 22044.8,
+    "pages": 326,
+    "chars": 733449
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 22395.3,
+    "pages": 209,
+    "chars": 908782
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 22400.3,
+    "pages": 208,
+    "chars": 908478
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 22748.1,
+    "pages": 40,
+    "chars": 86592
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 22768.0,
+    "pages": 66,
+    "chars": 91137
+   }
+  ]
+ },
+ {
+  "config": "java advanced, JVM pool | 1t x 16p",
+  "label": "java advanced, JVM pool",
+  "kind": "java",
+  "mode": "advanced",
+  "threads": 1,
+  "procs": 16,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   15.592,
+   16.163,
+   16.768
+  ],
+  "pages": 3721,
+  "pages_per_s": 230.2,
+  "cpu_s": 179.67,
+  "cores_busy": 11.12,
+  "peak_rss_mb": 7263.8,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L07.pdf",
+    "ms": 12788.9,
+    "pages": 180,
+    "chars": 691117
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 12600.1,
+    "pages": 326,
+    "chars": 733449
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 10487.2,
+    "pages": 179,
+    "chars": 115592
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 13950.0,
+    "pages": 116,
+    "chars": 371256
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 12446.5,
+    "pages": 121,
+    "chars": 130557
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 10753.9,
+    "pages": 225,
+    "chars": 783610
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 9857.7,
+    "pages": 209,
+    "chars": 908782
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 10307.9,
+    "pages": 208,
+    "chars": 908478
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 8681.8,
+    "pages": 161,
+    "chars": 275301
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 9715.8,
+    "pages": 40,
+    "chars": 86592
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 8279.9,
+    "pages": 52,
+    "chars": 41560
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 462.8,
+    "pages": 42,
+    "chars": 95908
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 7911.6,
+    "pages": 63,
+    "chars": 126464
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 577.4,
+    "pages": 52,
+    "chars": 40666
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 8644.1,
+    "pages": 52,
+    "chars": 44346
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 874.1,
+    "pages": 52,
+    "chars": 40642
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 5578.6,
+    "pages": 52,
+    "chars": 44349
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 1960.0,
+    "pages": 126,
+    "chars": 212122
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 5038.5,
+    "pages": 66,
+    "chars": 91137
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 2883.2,
+    "pages": 599,
+    "chars": 856553
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 9834.7,
+    "pages": 598,
+    "chars": 855369
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 1445.8,
+    "pages": 202,
+    "chars": 443556
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies, 16-page jobs | 16t x 1p",
+  "label": "rust pdfium N copies, 16-page jobs",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   1.285,
+   0.922,
+   0.893
+  ],
+  "pages": 3721,
+  "pages_per_s": 4034.3,
+  "cpu_s": 11.88,
+  "cores_busy": 12.87,
+  "peak_rss_mb": 201.3,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 10834,
+    "file": "L07.pdf#176",
+    "ms": 31.182000000000002,
+    "pages": 4
+   },
+   {
+    "chars": 25151,
+    "file": "L02.pdf#0",
+    "ms": 49.0985,
+    "pages": 16
+   },
+   {
+    "chars": 22028,
+    "file": "L07.pdf#0",
+    "ms": 59.4784,
+    "pages": 16
+   },
+   {
+    "chars": 43373,
+    "file": "L02.pdf#16",
+    "ms": 60.5935,
+    "pages": 16
+   },
+   {
+    "chars": 36305,
+    "file": "L02.pdf#32",
+    "ms": 65.7076,
+    "pages": 16
+   },
+   {
+    "chars": 37596,
+    "file": "L02.pdf#48",
+    "ms": 71.9265,
+    "pages": 16
+   },
+   {
+    "chars": 30831,
+    "file": "L02.pdf#64",
+    "ms": 70.19300000000001,
+    "pages": 16
+   },
+   {
+    "chars": 46627,
+    "file": "L07.pdf#64",
+    "ms": 108.1632,
+    "pages": 16
+   },
+   {
+    "chars": 63609,
+    "file": "L07.pdf#128",
+    "ms": 114.9828,
+    "pages": 16
+   },
+   {
+    "chars": 48775,
+    "file": "L07.pdf#144",
+    "ms": 117.2054,
+    "pages": 16
+   },
+   {
+    "chars": 53622,
+    "file": "L07.pdf#160",
+    "ms": 117.5342,
+    "pages": 16
+   },
+   {
+    "chars": 53651,
+    "file": "L07.pdf#48",
+    "ms": 118.3735,
+    "pages": 16
+   },
+   {
+    "chars": 55687,
+    "file": "L07.pdf#80",
+    "ms": 119.7609,
+    "pages": 16
+   },
+   {
+    "chars": 33522,
+    "file": "L02.pdf#80",
+    "ms": 72.1615,
+    "pages": 16
+   },
+   {
+    "chars": 72155,
+    "file": "L07.pdf#32",
+    "ms": 134.0717,
+    "pages": 16
+   },
+   {
+    "chars": 31218,
+    "file": "L02.pdf#128",
+    "ms": 70.1511,
+    "pages": 16
+   },
+   {
+    "chars": 61408,
+    "file": "L07.pdf#16",
+    "ms": 138.911,
+    "pages": 16
+   },
+   {
+    "chars": 33383,
+    "file": "L02.pdf#96",
+    "ms": 83.43440000000001,
+    "pages": 16
+   },
+   {
+    "chars": 31792,
+    "file": "L02.pdf#112",
+    "ms": 84.4576,
+    "pages": 16
+   },
+   {
+    "chars": 63318,
+    "file": "L07.pdf#96",
+    "ms": 154.58079999999998,
+    "pages": 16
+   },
+   {
+    "chars": 40481,
+    "file": "L02.pdf#144",
+    "ms": 81.89,
+    "pages": 16
+   },
+   {
+    "chars": 13988,
+    "file": "L08.pdf#0",
+    "ms": 23.9871,
+    "pages": 16
+   },
+   {
+    "chars": 12192,
+    "file": "L08.pdf#16",
+    "ms": 26.5821,
+    "pages": 16
+   },
+   {
+    "chars": 7190,
+    "file": "L08.pdf#48",
+    "ms": 20.8898,
+    "pages": 16
+   },
+   {
+    "chars": 65317,
+    "file": "L07.pdf#112",
+    "ms": 176.9595,
+    "pages": 16
+   },
+   {
+    "chars": 13452,
+    "file": "L08.pdf#32",
+    "ms": 30.1457,
+    "pages": 16
+   },
+   {
+    "chars": 3145,
+    "file": "L08.pdf#112",
+    "ms": 11.6418,
+    "pages": 16
+   },
+   {
+    "chars": 33566,
+    "file": "L02.pdf#176",
+    "ms": 81.1103,
+    "pages": 16
+   },
+   {
+    "chars": 9824,
+    "file": "L02.pdf#320",
+    "ms": 53.008199999999995,
+    "pages": 6
+   },
+   {
+    "chars": 12518,
+    "file": "L08.pdf#64",
+    "ms": 27.9344,
+    "pages": 16
+   },
+   {
+    "chars": 36547,
+    "file": "L02.pdf#160",
+    "ms": 92.9721,
+    "pages": 16
+   },
+   {
+    "chars": 31661,
+    "file": "L02.pdf#208",
+    "ms": 81.512,
+    "pages": 16
+   },
+   {
+    "chars": 3519,
+    "file": "L08.pdf#128",
+    "ms": 14.9383,
+    "pages": 16
+   },
+   {
+    "chars": 36577,
+    "file": "L02.pdf#224",
+    "ms": 84.5287,
+    "pages": 16
+   },
+   {
+    "chars": 15042,
+    "file": "L08.pdf#80",
+    "ms": 31.2419,
+    "pages": 16
+   },
+   {
+    "chars": 12244,
+    "file": "L08.pdf#96",
+    "ms": 28.113300000000002,
+    "pages": 16
+   },
+   {
+    "chars": 2939,
+    "file": "L08.pdf#176",
+    "ms": 13.434,
+    "pages": 3
+   },
+   {
+    "chars": 3312,
+    "file": "L08.pdf#144",
+    "ms": 16.7913,
+    "pages": 16
+   },
+   {
+    "chars": 3906,
+    "file": "L08.pdf#160",
+    "ms": 20.0976,
+    "pages": 16
+   },
+   {
+    "chars": 35737,
+    "file": "L02.pdf#272",
+    "ms": 89.98639999999999,
+    "pages": 16
+   },
+   {
+    "chars": 30867,
+    "file": "L02.pdf#192",
+    "ms": 96.8146,
+    "pages": 16
+   },
+   {
+    "chars": 35006,
+    "file": "L02.pdf#240",
+    "ms": 95.2879,
+    "pages": 16
+   },
+   {
+    "chars": 35054,
+    "file": "L02.pdf#256",
+    "ms": 96.2525,
+    "pages": 16
+   },
+   {
+    "chars": 31393,
+    "file": "L02.pdf#288",
+    "ms": 94.85730000000001,
+    "pages": 16
+   },
+   {
+    "chars": 39103,
+    "file": "L02.pdf#304",
+    "ms": 99.7604,
+    "pages": 16
+   },
+   {
+    "chars": 9440,
+    "file": "L12.pdf#112",
+    "ms": 42.7089,
+    "pages": 4
+   },
+   {
+    "chars": 21323,
+    "file": "L03.pdf#0",
+    "ms": 46.5384,
+    "pages": 16
+   },
+   {
+    "chars": 15646,
+    "file": "L03.pdf#16",
+    "ms": 39.381899999999995,
+    "pages": 16
+   },
+   {
+    "chars": 8902,
+    "file": "L11.pdf#16",
+    "ms": 162.58239999999998,
+    "pages": 16
+   },
+   {
+    "chars": 50414,
+    "file": "L03.pdf#32",
+    "ms": 45.3744,
+    "pages": 16
+   },
+   {
+    "chars": 48396,
+    "file": "L12.pdf#96",
+    "ms": 180.2319,
+    "pages": 16
+   },
+   {
+    "chars": 6885,
+    "file": "L11.pdf#80",
+    "ms": 175.33429999999998,
+    "pages": 16
+   },
+   {
+    "chars": 42809,
+    "file": "L12.pdf#0",
+    "ms": 203.94129999999998,
+    "pages": 16
+   },
+   {
+    "chars": 44064,
+    "file": "L12.pdf#48",
+    "ms": 206.1784,
+    "pages": 16
+   },
+   {
+    "chars": 45096,
+    "file": "L03.pdf#48",
+    "ms": 53.673899999999996,
+    "pages": 16
+   },
+   {
+    "chars": 52080,
+    "file": "L12.pdf#80",
+    "ms": 229.3268,
+    "pages": 16
+   },
+   {
+    "chars": 52387,
+    "file": "L03.pdf#64",
+    "ms": 54.036300000000004,
+    "pages": 16
+   },
+   {
+    "chars": 6938,
+    "file": "L11.pdf#64",
+    "ms": 223.48989999999998,
+    "pages": 16
+   },
+   {
+    "chars": 54407,
+    "file": "L12.pdf#16",
+    "ms": 246.2186,
+    "pages": 16
+   },
+   {
+    "chars": 50534,
+    "file": "L03.pdf#80",
+    "ms": 62.3373,
+    "pages": 16
+   },
+   {
+    "chars": 52223,
+    "file": "L12.pdf#32",
+    "ms": 251.0874,
+    "pages": 16
+   },
+   {
+    "chars": 52892,
+    "file": "L03.pdf#112",
+    "ms": 56.7401,
+    "pages": 16
+   },
+   {
+    "chars": 6573,
+    "file": "L11.pdf#112",
+    "ms": 224.31709999999998,
+    "pages": 9
+   },
+   {
+    "chars": 56214,
+    "file": "L12.pdf#64",
+    "ms": 262.6427,
+    "pages": 16
+   },
+   {
+    "chars": 56887,
+    "file": "L03.pdf#96",
+    "ms": 73.7793,
+    "pages": 16
+   },
+   {
+    "chars": 49457,
+    "file": "L03.pdf#128",
+    "ms": 62.59720000000001,
+    "pages": 16
+   },
+   {
+    "chars": 932,
+    "file": "L03.pdf#224",
+    "ms": 31.531299999999998,
+    "pages": 1
+   },
+   {
+    "chars": 8693,
+    "file": "L11.pdf#32",
+    "ms": 267.3397,
+    "pages": 16
+   },
+   {
+    "chars": 9871,
+    "file": "L11.pdf#0",
+    "ms": 280.42,
+    "pages": 16
+   },
+   {
+    "chars": 50553,
+    "file": "L03.pdf#144",
+    "ms": 68.2649,
+    "pages": 16
+   },
+   {
+    "chars": 8694,
+    "file": "L11.pdf#48",
+    "ms": 285.36850000000004,
+    "pages": 16
+   },
+   {
+    "chars": 34632,
+    "file": "L03.pdf#208",
+    "ms": 67.5747,
+    "pages": 16
+   },
+   {
+    "chars": 60878,
+    "file": "L04.pdf#0",
+    "ms": 58.3987,
+    "pages": 16
+   },
+   {
+    "chars": 51477,
+    "file": "L03.pdf#160",
+    "ms": 80.9985,
+    "pages": 16
+   },
+   {
+    "chars": 44252,
+    "file": "L03.pdf#192",
+    "ms": 77.4035,
+    "pages": 16
+   },
+   {
+    "chars": 49838,
+    "file": "L03.pdf#176",
+    "ms": 83.7073,
+    "pages": 16
+   },
+   {
+    "chars": 347,
+    "file": "L04.pdf#208",
+    "ms": 9.2143,
+    "pages": 1
+   },
+   {
+    "chars": 74718,
+    "file": "L04.pdf#16",
+    "ms": 71.9419,
+    "pages": 16
+   },
+   {
+    "chars": 14023,
+    "file": "L11.pdf#96",
+    "ms": 306.3006,
+    "pages": 16
+   },
+   {
+    "chars": 65513,
+    "file": "L04.pdf#48",
+    "ms": 70.3352,
+    "pages": 16
+   },
+   {
+    "chars": 65763,
+    "file": "L04.pdf#32",
+    "ms": 77.25750000000001,
+    "pages": 16
+   },
+   {
+    "chars": 61034,
+    "file": "L04.pdf#64",
+    "ms": 76.4867,
+    "pages": 16
+   },
+   {
+    "chars": 59923,
+    "file": "L04.pdf#112",
+    "ms": 70.4546,
+    "pages": 16
+   },
+   {
+    "chars": 65800,
+    "file": "L04.pdf#80",
+    "ms": 83.4495,
+    "pages": 16
+   },
+   {
+    "chars": 57994,
+    "file": "L04.pdf#96",
+    "ms": 84.417,
+    "pages": 16
+   },
+   {
+    "chars": 58435,
+    "file": "L04.pdf#128",
+    "ms": 80.7715,
+    "pages": 16
+   },
+   {
+    "chars": 66007,
+    "file": "L05.pdf#0",
+    "ms": 60.8432,
+    "pages": 16
+   },
+   {
+    "chars": 65756,
+    "file": "L04.pdf#144",
+    "ms": 81.7845,
+    "pages": 16
+   },
+   {
+    "chars": 67497,
+    "file": "L04.pdf#160",
+    "ms": 80.09280000000001,
+    "pages": 16
+   },
+   {
+    "chars": 56374,
+    "file": "L04.pdf#192",
+    "ms": 68.87830000000001,
+    "pages": 16
+   },
+   {
+    "chars": 68149,
+    "file": "L04.pdf#176",
+    "ms": 72.2975,
+    "pages": 16
+   },
+   {
+    "chars": 65524,
+    "file": "L05.pdf#48",
+    "ms": 67.66560000000001,
+    "pages": 16
+   },
+   {
+    "chars": 73853,
+    "file": "L05.pdf#16",
+    "ms": 80.91130000000001,
+    "pages": 16
+   },
+   {
+    "chars": 13160,
+    "file": "L09.pdf#16",
+    "ms": 20.96,
+    "pages": 16
+   },
+   {
+    "chars": 65419,
+    "file": "L05.pdf#32",
+    "ms": 78.317,
+    "pages": 16
+   },
+   {
+    "chars": 17512,
+    "file": "L09.pdf#32",
+    "ms": 29.2001,
+    "pages": 16
+   },
+   {
+    "chars": 59191,
+    "file": "L05.pdf#112",
+    "ms": 70.3266,
+    "pages": 16
+   },
+   {
+    "chars": 60473,
+    "file": "L05.pdf#96",
+    "ms": 75.349,
+    "pages": 16
+   },
+   {
+    "chars": 18626,
+    "file": "L09.pdf#48",
+    "ms": 33.480000000000004,
+    "pages": 16
+   },
+   {
+    "chars": 27701,
+    "file": "L09.pdf#0",
+    "ms": 41.785000000000004,
+    "pages": 16
+   },
+   {
+    "chars": 670,
+    "file": "L09.pdf#160",
+    "ms": 10.1104,
+    "pages": 1
+   },
+   {
+    "chars": 19847,
+    "file": "L09.pdf#80",
+    "ms": 31.7495,
+    "pages": 16
+   },
+   {
+    "chars": 60953,
+    "file": "L05.pdf#64",
+    "ms": 95.0685,
+    "pages": 16
+   },
+   {
+    "chars": 59262,
+    "file": "L05.pdf#128",
+    "ms": 82.3473,
+    "pages": 16
+   },
+   {
+    "chars": 63757,
+    "file": "L05.pdf#80",
+    "ms": 98.44590000000001,
+    "pages": 16
+   },
+   {
+    "chars": 20690,
+    "file": "L09.pdf#64",
+    "ms": 40.2926,
+    "pages": 16
+   },
+   {
+    "chars": 20121,
+    "file": "L09.pdf#96",
+    "ms": 39.1032,
+    "pages": 16
+   },
+   {
+    "chars": 66992,
+    "file": "L05.pdf#160",
+    "ms": 78.378,
+    "pages": 16
+   },
+   {
+    "chars": 65737,
+    "file": "L05.pdf#144",
+    "ms": 88.6262,
+    "pages": 16
+   },
+   {
+    "chars": 18631,
+    "file": "L09.pdf#112",
+    "ms": 43.193299999999994,
+    "pages": 16
+   },
+   {
+    "chars": 52520,
+    "file": "L05.pdf#192",
+    "ms": 70.7266,
+    "pages": 16
+   },
+   {
+    "chars": 1214,
+    "file": "L15.pdf#48",
+    "ms": 15.1676,
+    "pages": 4
+   },
+   {
+    "chars": 68204,
+    "file": "L05.pdf#176",
+    "ms": 83.756,
+    "pages": 16
+   },
+   {
+    "chars": 21183,
+    "file": "L09.pdf#128",
+    "ms": 44.8328,
+    "pages": 16
+   },
+   {
+    "chars": 17638,
+    "file": "L09.pdf#144",
+    "ms": 45.9324,
+    "pages": 16
+   },
+   {
+    "chars": 1366,
+    "file": "L16.pdf#48",
+    "ms": 10.138,
+    "pages": 4
+   },
+   {
+    "chars": 25771,
+    "file": "L14.pdf#0",
+    "ms": 27.5263,
+    "pages": 16
+   },
+   {
+    "chars": 10682,
+    "file": "L15.pdf#0",
+    "ms": 35.196600000000004,
+    "pages": 16
+   },
+   {
+    "chars": 13004,
+    "file": "L15.pdf#32",
+    "ms": 33.7873,
+    "pages": 16
+   },
+   {
+    "chars": 13156,
+    "file": "L15.pdf#16",
+    "ms": 35.4423,
+    "pages": 16
+   },
+   {
+    "chars": 18769,
+    "file": "L14.pdf#48",
+    "ms": 28.0411,
+    "pages": 15
+   },
+   {
+    "chars": 11284,
+    "file": "L16.pdf#0",
+    "ms": 24.1619,
+    "pages": 16
+   },
+   {
+    "chars": 1312,
+    "file": "L17.pdf#48",
+    "ms": 7.3881,
+    "pages": 4
+   },
+   {
+    "chars": 11287,
+    "file": "L17.pdf#0",
+    "ms": 21.3489,
+    "pages": 16
+   },
+   {
+    "chars": 23504,
+    "file": "L14.pdf#32",
+    "ms": 33.069500000000005,
+    "pages": 16
+   },
+   {
+    "chars": 29312,
+    "file": "L14.pdf#16",
+    "ms": 37.455299999999994,
+    "pages": 16
+   },
+   {
+    "chars": 15222,
+    "file": "L21.pdf#32",
+    "ms": 51.8613,
+    "pages": 8
+   },
+   {
+    "chars": 14120,
+    "file": "L16.pdf#16",
+    "ms": 29.080000000000002,
+    "pages": 16
+   },
+   {
+    "chars": 13691,
+    "file": "L16.pdf#32",
+    "ms": 26.8743,
+    "pages": 16
+   },
+   {
+    "chars": 14103,
+    "file": "L17.pdf#16",
+    "ms": 23.483,
+    "pages": 16
+   },
+   {
+    "chars": 23232,
+    "file": "L01.pdf#16",
+    "ms": 11.9331,
+    "pages": 16
+   },
+   {
+    "chars": 1829,
+    "file": "L13.pdf#64",
+    "ms": 16.9256,
+    "pages": 2
+   },
+   {
+    "chars": 13726,
+    "file": "L17.pdf#32",
+    "ms": 26.1583,
+    "pages": 16
+   },
+   {
+    "chars": 22977,
+    "file": "L01.pdf#48",
+    "ms": 12.6967,
+    "pages": 16
+   },
+   {
+    "chars": 22962,
+    "file": "L01.pdf#80",
+    "ms": 12.3912,
+    "pages": 16
+   },
+   {
+    "chars": 22604,
+    "file": "L01.pdf#64",
+    "ms": 12.687199999999999,
+    "pages": 16
+   },
+   {
+    "chars": 23333,
+    "file": "L01.pdf#32",
+    "ms": 14.6462,
+    "pages": 16
+   },
+   {
+    "chars": 22507,
+    "file": "L01.pdf#0",
+    "ms": 19.544700000000002,
+    "pages": 16
+   },
+   {
+    "chars": 22648,
+    "file": "L01.pdf#96",
+    "ms": 14.870899999999999,
+    "pages": 16
+   },
+   {
+    "chars": 23049,
+    "file": "L01.pdf#112",
+    "ms": 13.627,
+    "pages": 16
+   },
+   {
+    "chars": 22809,
+    "file": "L01.pdf#128",
+    "ms": 13.068200000000001,
+    "pages": 16
+   },
+   {
+    "chars": 22539,
+    "file": "L01.pdf#144",
+    "ms": 15.5368,
+    "pages": 16
+   },
+   {
+    "chars": 22751,
+    "file": "L01.pdf#160",
+    "ms": 14.6198,
+    "pages": 16
+   },
+   {
+    "chars": 22902,
+    "file": "L01.pdf#208",
+    "ms": 14.0245,
+    "pages": 16
+   },
+   {
+    "chars": 23320,
+    "file": "L01.pdf#192",
+    "ms": 14.3524,
+    "pages": 16
+   },
+   {
+    "chars": 23486,
+    "file": "L01.pdf#176",
+    "ms": 14.8615,
+    "pages": 16
+   },
+   {
+    "chars": 23114,
+    "file": "L01.pdf#224",
+    "ms": 14.786499999999998,
+    "pages": 16
+   },
+   {
+    "chars": 22661,
+    "file": "L01.pdf#240",
+    "ms": 14.8962,
+    "pages": 16
+   },
+   {
+    "chars": 23842,
+    "file": "L01.pdf#256",
+    "ms": 19.915499999999998,
+    "pages": 16
+   },
+   {
+    "chars": 23179,
+    "file": "L01.pdf#272",
+    "ms": 16.518,
+    "pages": 16
+   },
+   {
+    "chars": 22395,
+    "file": "L01.pdf#288",
+    "ms": 15.643399999999998,
+    "pages": 16
+   },
+   {
+    "chars": 22648,
+    "file": "L01.pdf#304",
+    "ms": 17.0966,
+    "pages": 16
+   },
+   {
+    "chars": 23140,
+    "file": "L01.pdf#320",
+    "ms": 18.343600000000002,
+    "pages": 16
+   },
+   {
+    "chars": 22811,
+    "file": "L01.pdf#368",
+    "ms": 17.7799,
+    "pages": 16
+   },
+   {
+    "chars": 22655,
+    "file": "L01.pdf#352",
+    "ms": 18.3273,
+    "pages": 16
+   },
+   {
+    "chars": 22929,
+    "file": "L01.pdf#384",
+    "ms": 17.4941,
+    "pages": 16
+   },
+   {
+    "chars": 22638,
+    "file": "L01.pdf#336",
+    "ms": 19.482300000000002,
+    "pages": 16
+   },
+   {
+    "chars": 22950,
+    "file": "L01.pdf#400",
+    "ms": 17.8898,
+    "pages": 16
+   },
+   {
+    "chars": 26145,
+    "file": "L21.pdf#0",
+    "ms": 108.9875,
+    "pages": 16
+   },
+   {
+    "chars": 22885,
+    "file": "L01.pdf#432",
+    "ms": 18.036099999999998,
+    "pages": 16
+   },
+   {
+    "chars": 22688,
+    "file": "L01.pdf#448",
+    "ms": 17.3905,
+    "pages": 16
+   },
+   {
+    "chars": 22790,
+    "file": "L01.pdf#416",
+    "ms": 21.8538,
+    "pages": 16
+   },
+   {
+    "chars": 22716,
+    "file": "L01.pdf#480",
+    "ms": 18.5723,
+    "pages": 16
+   },
+   {
+    "chars": 22526,
+    "file": "L01.pdf#512",
+    "ms": 18.0394,
+    "pages": 16
+   },
+   {
+    "chars": 23222,
+    "file": "L01.pdf#496",
+    "ms": 18.3899,
+    "pages": 16
+   },
+   {
+    "chars": 22868,
+    "file": "L01.pdf#528",
+    "ms": 20.277900000000002,
+    "pages": 16
+   },
+   {
+    "chars": 34276,
+    "file": "L21.pdf#16",
+    "ms": 123.8355,
+    "pages": 16
+   },
+   {
+    "chars": 22625,
+    "file": "L01.pdf#560",
+    "ms": 19.119500000000002,
+    "pages": 16
+   },
+   {
+    "chars": 15008,
+    "file": "L13.pdf#0",
+    "ms": 76.8874,
+    "pages": 16
+   },
+   {
+    "chars": 23021,
+    "file": "L01.pdf#464",
+    "ms": 23.2971,
+    "pages": 16
+   },
+   {
+    "chars": 23094,
+    "file": "L01.pdf#544",
+    "ms": 22.757800000000003,
+    "pages": 16
+   },
+   {
+    "chars": 16851,
+    "file": "L13.pdf#32",
+    "ms": 79.8171,
+    "pages": 16
+   },
+   {
+    "chars": 7924,
+    "file": "L01.pdf#592",
+    "ms": 16.8735,
+    "pages": 6
+   },
+   {
+    "chars": 22516,
+    "file": "L01.pdf#576",
+    "ms": 24.141,
+    "pages": 16
+   },
+   {
+    "chars": 18098,
+    "file": "L13.pdf#16",
+    "ms": 92.2647,
+    "pages": 16
+   },
+   {
+    "chars": 22623,
+    "file": "L00.pdf#0",
+    "ms": 11.6853,
+    "pages": 16
+   },
+   {
+    "chars": 33442,
+    "file": "L06.pdf#0",
+    "ms": 28.7863,
+    "pages": 16
+   },
+   {
+    "chars": 21834,
+    "file": "L13.pdf#48",
+    "ms": 95.4144,
+    "pages": 16
+   },
+   {
+    "chars": 31079,
+    "file": "L06.pdf#16",
+    "ms": 32.8148,
+    "pages": 16
+   },
+   {
+    "chars": 31565,
+    "file": "L06.pdf#64",
+    "ms": 28.749299999999998,
+    "pages": 16
+   },
+   {
+    "chars": 31029,
+    "file": "L06.pdf#32",
+    "ms": 29.7975,
+    "pages": 16
+   },
+   {
+    "chars": 33498,
+    "file": "L06.pdf#48",
+    "ms": 29.7154,
+    "pages": 16
+   },
+   {
+    "chars": 31707,
+    "file": "L06.pdf#80",
+    "ms": 29.5436,
+    "pages": 16
+   },
+   {
+    "chars": 23384,
+    "file": "L00.pdf#16",
+    "ms": 14.1579,
+    "pages": 16
+   },
+   {
+    "chars": 26116,
+    "file": "L06.pdf#96",
+    "ms": 31.981099999999998,
+    "pages": 16
+   },
+   {
+    "chars": 17344,
+    "file": "L06.pdf#112",
+    "ms": 34.594699999999996,
+    "pages": 16
+   },
+   {
+    "chars": 23069,
+    "file": "L00.pdf#48",
+    "ms": 17.2576,
+    "pages": 16
+   },
+   {
+    "chars": 22550,
+    "file": "L00.pdf#64",
+    "ms": 15.9357,
+    "pages": 16
+   },
+   {
+    "chars": 23199,
+    "file": "L00.pdf#32",
+    "ms": 20.915,
+    "pages": 16
+   },
+   {
+    "chars": 22902,
+    "file": "L00.pdf#80",
+    "ms": 14.8761,
+    "pages": 16
+   },
+   {
+    "chars": 16249,
+    "file": "L06.pdf#128",
+    "ms": 40.9374,
+    "pages": 16
+   },
+   {
+    "chars": 32721,
+    "file": "L06.pdf#144",
+    "ms": 41.9767,
+    "pages": 16
+   },
+   {
+    "chars": 22618,
+    "file": "L00.pdf#96",
+    "ms": 16.3413,
+    "pages": 16
+   },
+   {
+    "chars": 37991,
+    "file": "L06.pdf#176",
+    "ms": 38.2526,
+    "pages": 16
+   },
+   {
+    "chars": 23239,
+    "file": "L00.pdf#112",
+    "ms": 17.4936,
+    "pages": 16
+   },
+   {
+    "chars": 22510,
+    "file": "L00.pdf#160",
+    "ms": 14.8299,
+    "pages": 16
+   },
+   {
+    "chars": 22675,
+    "file": "L00.pdf#144",
+    "ms": 17.5486,
+    "pages": 16
+   },
+   {
+    "chars": 22798,
+    "file": "L00.pdf#128",
+    "ms": 19.794,
+    "pages": 16
+   },
+   {
+    "chars": 23500,
+    "file": "L00.pdf#176",
+    "ms": 17.351,
+    "pages": 16
+   },
+   {
+    "chars": 23033,
+    "file": "L00.pdf#208",
+    "ms": 14.5467,
+    "pages": 16
+   },
+   {
+    "chars": 19942,
+    "file": "L06.pdf#160",
+    "ms": 47.7437,
+    "pages": 16
+   },
+   {
+    "chars": 23121,
+    "file": "L00.pdf#192",
+    "ms": 17.2058,
+    "pages": 16
+   },
+   {
+    "chars": 22638,
+    "file": "L00.pdf#240",
+    "ms": 16.1601,
+    "pages": 16
+   },
+   {
+    "chars": 23266,
+    "file": "L00.pdf#224",
+    "ms": 18.6268,
+    "pages": 16
+   },
+   {
+    "chars": 22397,
+    "file": "L00.pdf#288",
+    "ms": 15.5064,
+    "pages": 16
+   },
+   {
+    "chars": 23347,
+    "file": "L00.pdf#272",
+    "ms": 16.8898,
+    "pages": 16
+   },
+   {
+    "chars": 23675,
+    "file": "L00.pdf#256",
+    "ms": 19.573900000000002,
+    "pages": 16
+   },
+   {
+    "chars": 22416,
+    "file": "L00.pdf#304",
+    "ms": 17.5821,
+    "pages": 16
+   },
+   {
+    "chars": 23210,
+    "file": "L00.pdf#320",
+    "ms": 18.55,
+    "pages": 16
+   },
+   {
+    "chars": 22543,
+    "file": "L00.pdf#336",
+    "ms": 17.314300000000003,
+    "pages": 16
+   },
+   {
+    "chars": 22956,
+    "file": "L00.pdf#384",
+    "ms": 16.3021,
+    "pages": 16
+   },
+   {
+    "chars": 22680,
+    "file": "L00.pdf#368",
+    "ms": 16.9095,
+    "pages": 16
+   },
+   {
+    "chars": 22641,
+    "file": "L00.pdf#352",
+    "ms": 18.8995,
+    "pages": 16
+   },
+   {
+    "chars": 23202,
+    "file": "L00.pdf#400",
+    "ms": 15.8144,
+    "pages": 16
+   },
+   {
+    "chars": 22980,
+    "file": "L00.pdf#432",
+    "ms": 16.5725,
+    "pages": 16
+   },
+   {
+    "chars": 22676,
+    "file": "L00.pdf#416",
+    "ms": 20.0416,
+    "pages": 16
+   },
+   {
+    "chars": 22649,
+    "file": "L00.pdf#448",
+    "ms": 18.950100000000003,
+    "pages": 16
+   },
+   {
+    "chars": 86189,
+    "file": "L06.pdf#192",
+    "ms": 66.8953,
+    "pages": 10
+   },
+   {
+    "chars": 22935,
+    "file": "L00.pdf#464",
+    "ms": 17.7424,
+    "pages": 16
+   },
+   {
+    "chars": 9441,
+    "file": "L00.pdf#592",
+    "ms": 11.850299999999999,
+    "pages": 7
+   },
+   {
+    "chars": 22687,
+    "file": "L00.pdf#480",
+    "ms": 17.9627,
+    "pages": 16
+   },
+   {
+    "chars": 23049,
+    "file": "L00.pdf#496",
+    "ms": 18.216099999999997,
+    "pages": 16
+   },
+   {
+    "chars": 22514,
+    "file": "L00.pdf#512",
+    "ms": 18.8522,
+    "pages": 16
+   },
+   {
+    "chars": 23063,
+    "file": "L00.pdf#528",
+    "ms": 19.8279,
+    "pages": 16
+   },
+   {
+    "chars": 23032,
+    "file": "L00.pdf#544",
+    "ms": 18.5076,
+    "pages": 16
+   },
+   {
+    "chars": 22213,
+    "file": "L00.pdf#576",
+    "ms": 17.944100000000002,
+    "pages": 16
+   },
+   {
+    "chars": 22700,
+    "file": "L00.pdf#560",
+    "ms": 19.8387,
+    "pages": 16
+   },
+   {
+    "chars": 1092,
+    "file": "L18.pdf#48",
+    "ms": 8.0657,
+    "pages": 4
+   },
+   {
+    "chars": 1087,
+    "file": "L19.pdf#48",
+    "ms": 8.057699999999999,
+    "pages": 4
+   },
+   {
+    "chars": 14214,
+    "file": "L18.pdf#16",
+    "ms": 15.8151,
+    "pages": 16
+   },
+   {
+    "chars": 11787,
+    "file": "L18.pdf#0",
+    "ms": 16.663600000000002,
+    "pages": 16
+   },
+   {
+    "chars": 14257,
+    "file": "L19.pdf#16",
+    "ms": 15.498899999999999,
+    "pages": 16
+   },
+   {
+    "chars": 24246,
+    "file": "L10.pdf#0",
+    "ms": 30.8732,
+    "pages": 16
+   },
+   {
+    "chars": 14414,
+    "file": "L18.pdf#32",
+    "ms": 19.8779,
+    "pages": 16
+   },
+   {
+    "chars": 23495,
+    "file": "L10.pdf#48",
+    "ms": 30.099899999999998,
+    "pages": 16
+   },
+   {
+    "chars": 11804,
+    "file": "L19.pdf#0",
+    "ms": 20.7958,
+    "pages": 16
+   },
+   {
+    "chars": 14427,
+    "file": "L19.pdf#32",
+    "ms": 19.5873,
+    "pages": 16
+   },
+   {
+    "chars": 25225,
+    "file": "L10.pdf#16",
+    "ms": 37.180400000000006,
+    "pages": 16
+   },
+   {
+    "chars": 25199,
+    "file": "L10.pdf#32",
+    "ms": 36.7566,
+    "pages": 16
+   },
+   {
+    "chars": 21350,
+    "file": "L10.pdf#112",
+    "ms": 30.3228,
+    "pages": 14
+   },
+   {
+    "chars": 21822,
+    "file": "L20.pdf#32",
+    "ms": 13.102300000000001,
+    "pages": 10
+   },
+   {
+    "chars": 25864,
+    "file": "L10.pdf#64",
+    "ms": 35.7581,
+    "pages": 16
+   },
+   {
+    "chars": 37041,
+    "file": "L20.pdf#0",
+    "ms": 22.483900000000002,
+    "pages": 16
+   },
+   {
+    "chars": 36983,
+    "file": "L20.pdf#16",
+    "ms": 18.3768,
+    "pages": 16
+   },
+   {
+    "chars": 24723,
+    "file": "L10.pdf#80",
+    "ms": 37.364399999999996,
+    "pages": 16
+   },
+   {
+    "chars": 25270,
+    "file": "L10.pdf#96",
+    "ms": 38.951,
+    "pages": 16
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium 1 copy, locked, 16-page jobs | 16t x 1p",
+  "label": "rust pdfium 1 copy, locked, 16-page jobs",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   6.86,
+   6.883,
+   6.878
+  ],
+  "pages": 3721,
+  "pages_per_s": 541.0,
+  "cpu_s": 6.81,
+  "cores_busy": 0.99,
+  "peak_rss_mb": 40.0,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 22028,
+    "file": "L07.pdf#0",
+    "ms": 32.6955,
+    "pages": 16
+   },
+   {
+    "chars": 53651,
+    "file": "L07.pdf#48",
+    "ms": 91.9126,
+    "pages": 16
+   },
+   {
+    "chars": 63318,
+    "file": "L07.pdf#96",
+    "ms": 163.6531,
+    "pages": 16
+   },
+   {
+    "chars": 48775,
+    "file": "L07.pdf#144",
+    "ms": 218.11620000000002,
+    "pages": 16
+   },
+   {
+    "chars": 31792,
+    "file": "L02.pdf#112",
+    "ms": 41.3354,
+    "pages": 16
+   },
+   {
+    "chars": 37596,
+    "file": "L02.pdf#48",
+    "ms": 299.762,
+    "pages": 16
+   },
+   {
+    "chars": 30831,
+    "file": "L02.pdf#64",
+    "ms": 307.4405,
+    "pages": 16
+   },
+   {
+    "chars": 33522,
+    "file": "L02.pdf#80",
+    "ms": 285.4882,
+    "pages": 16
+   },
+   {
+    "chars": 33383,
+    "file": "L02.pdf#96",
+    "ms": 257.18649999999997,
+    "pages": 16
+   },
+   {
+    "chars": 25151,
+    "file": "L02.pdf#0",
+    "ms": 449.8909,
+    "pages": 16
+   },
+   {
+    "chars": 31218,
+    "file": "L02.pdf#128",
+    "ms": 232.80180000000001,
+    "pages": 16
+   },
+   {
+    "chars": 40481,
+    "file": "L02.pdf#144",
+    "ms": 235.1404,
+    "pages": 16
+   },
+   {
+    "chars": 36547,
+    "file": "L02.pdf#160",
+    "ms": 241.91119999999998,
+    "pages": 16
+   },
+   {
+    "chars": 33566,
+    "file": "L02.pdf#176",
+    "ms": 247.1942,
+    "pages": 16
+   },
+   {
+    "chars": 30867,
+    "file": "L02.pdf#192",
+    "ms": 249.3571,
+    "pages": 16
+   },
+   {
+    "chars": 31661,
+    "file": "L02.pdf#208",
+    "ms": 263.21090000000004,
+    "pages": 16
+   },
+   {
+    "chars": 36577,
+    "file": "L02.pdf#224",
+    "ms": 264.9069,
+    "pages": 16
+   },
+   {
+    "chars": 35006,
+    "file": "L02.pdf#240",
+    "ms": 269.4397,
+    "pages": 16
+   },
+   {
+    "chars": 10834,
+    "file": "L07.pdf#176",
+    "ms": 834.2424000000001,
+    "pages": 4
+   },
+   {
+    "chars": 72155,
+    "file": "L07.pdf#32",
+    "ms": 903.2198999999999,
+    "pages": 16
+   },
+   {
+    "chars": 55687,
+    "file": "L07.pdf#80",
+    "ms": 959.5403,
+    "pages": 16
+   },
+   {
+    "chars": 63609,
+    "file": "L07.pdf#128",
+    "ms": 1019.2391,
+    "pages": 16
+   },
+   {
+    "chars": 35054,
+    "file": "L02.pdf#256",
+    "ms": 469.1039,
+    "pages": 16
+   },
+   {
+    "chars": 35737,
+    "file": "L02.pdf#272",
+    "ms": 473.5479,
+    "pages": 16
+   },
+   {
+    "chars": 31393,
+    "file": "L02.pdf#288",
+    "ms": 476.16380000000004,
+    "pages": 16
+   },
+   {
+    "chars": 39103,
+    "file": "L02.pdf#304",
+    "ms": 483.1132,
+    "pages": 16
+   },
+   {
+    "chars": 9824,
+    "file": "L02.pdf#320",
+    "ms": 464.2462,
+    "pages": 6
+   },
+   {
+    "chars": 36305,
+    "file": "L02.pdf#32",
+    "ms": 1256.8568,
+    "pages": 16
+   },
+   {
+    "chars": 12192,
+    "file": "L08.pdf#16",
+    "ms": 434.9674,
+    "pages": 16
+   },
+   {
+    "chars": 13452,
+    "file": "L08.pdf#32",
+    "ms": 379.5789,
+    "pages": 16
+   },
+   {
+    "chars": 42809,
+    "file": "L12.pdf#0",
+    "ms": 101.0588,
+    "pages": 16
+   },
+   {
+    "chars": 12518,
+    "file": "L08.pdf#64",
+    "ms": 377.0693,
+    "pages": 16
+   },
+   {
+    "chars": 52223,
+    "file": "L12.pdf#32",
+    "ms": 123.9643,
+    "pages": 16
+   },
+   {
+    "chars": 3906,
+    "file": "L08.pdf#160",
+    "ms": 271.8992,
+    "pages": 16
+   },
+   {
+    "chars": 2939,
+    "file": "L08.pdf#176",
+    "ms": 265.47090000000003,
+    "pages": 3
+   },
+   {
+    "chars": 53622,
+    "file": "L07.pdf#160",
+    "ms": 1587.5382,
+    "pages": 16
+   },
+   {
+    "chars": 43373,
+    "file": "L02.pdf#16",
+    "ms": 1621.876,
+    "pages": 16
+   },
+   {
+    "chars": 61408,
+    "file": "L07.pdf#16",
+    "ms": 1684.1587,
+    "pages": 16
+   },
+   {
+    "chars": 46627,
+    "file": "L07.pdf#64",
+    "ms": 1742.616,
+    "pages": 16
+   },
+   {
+    "chars": 65317,
+    "file": "L07.pdf#112",
+    "ms": 1815.4366,
+    "pages": 16
+   },
+   {
+    "chars": 8693,
+    "file": "L11.pdf#32",
+    "ms": 144.0975,
+    "pages": 16
+   },
+   {
+    "chars": 48396,
+    "file": "L12.pdf#96",
+    "ms": 478.6308,
+    "pages": 16
+   },
+   {
+    "chars": 9440,
+    "file": "L12.pdf#112",
+    "ms": 467.1477,
+    "pages": 4
+   },
+   {
+    "chars": 6885,
+    "file": "L11.pdf#80",
+    "ms": 96.5563,
+    "pages": 16
+   },
+   {
+    "chars": 52080,
+    "file": "L12.pdf#80",
+    "ms": 768.5075999999999,
+    "pages": 16
+   },
+   {
+    "chars": 8694,
+    "file": "L11.pdf#48",
+    "ms": 503.8647,
+    "pages": 16
+   },
+   {
+    "chars": 6938,
+    "file": "L11.pdf#64",
+    "ms": 509.70939999999996,
+    "pages": 16
+   },
+   {
+    "chars": 9871,
+    "file": "L11.pdf#0",
+    "ms": 1032.8318000000002,
+    "pages": 16
+   },
+   {
+    "chars": 8902,
+    "file": "L11.pdf#16",
+    "ms": 1062.1592,
+    "pages": 16
+   },
+   {
+    "chars": 14023,
+    "file": "L11.pdf#96",
+    "ms": 792.1003,
+    "pages": 16
+   },
+   {
+    "chars": 6573,
+    "file": "L11.pdf#112",
+    "ms": 803.8041000000001,
+    "pages": 9
+   },
+   {
+    "chars": 13988,
+    "file": "L08.pdf#0",
+    "ms": 2316.1348,
+    "pages": 16
+   },
+   {
+    "chars": 15042,
+    "file": "L08.pdf#80",
+    "ms": 2084.3705,
+    "pages": 16
+   },
+   {
+    "chars": 12244,
+    "file": "L08.pdf#96",
+    "ms": 2049.3472,
+    "pages": 16
+   },
+   {
+    "chars": 3145,
+    "file": "L08.pdf#112",
+    "ms": 2007.193,
+    "pages": 16
+   },
+   {
+    "chars": 50553,
+    "file": "L03.pdf#144",
+    "ms": 31.7202,
+    "pages": 16
+   },
+   {
+    "chars": 50534,
+    "file": "L03.pdf#80",
+    "ms": 105.5551,
+    "pages": 16
+   },
+   {
+    "chars": 56887,
+    "file": "L03.pdf#96",
+    "ms": 124.4948,
+    "pages": 16
+   },
+   {
+    "chars": 52892,
+    "file": "L03.pdf#112",
+    "ms": 140.391,
+    "pages": 16
+   },
+   {
+    "chars": 49457,
+    "file": "L03.pdf#128",
+    "ms": 158.6234,
+    "pages": 16
+   },
+   {
+    "chars": 3519,
+    "file": "L08.pdf#128",
+    "ms": 2116.1954,
+    "pages": 16
+   },
+   {
+    "chars": 51477,
+    "file": "L03.pdf#160",
+    "ms": 163.76080000000002,
+    "pages": 16
+   },
+   {
+    "chars": 49838,
+    "file": "L03.pdf#176",
+    "ms": 174.9649,
+    "pages": 16
+   },
+   {
+    "chars": 44252,
+    "file": "L03.pdf#192",
+    "ms": 185.3135,
+    "pages": 16
+   },
+   {
+    "chars": 34632,
+    "file": "L03.pdf#208",
+    "ms": 190.7287,
+    "pages": 16
+   },
+   {
+    "chars": 932,
+    "file": "L03.pdf#224",
+    "ms": 175.1569,
+    "pages": 1
+   },
+   {
+    "chars": 60878,
+    "file": "L04.pdf#0",
+    "ms": 199.2189,
+    "pages": 16
+   },
+   {
+    "chars": 74718,
+    "file": "L04.pdf#16",
+    "ms": 201.3602,
+    "pages": 16
+   },
+   {
+    "chars": 65763,
+    "file": "L04.pdf#32",
+    "ms": 203.03799999999998,
+    "pages": 16
+   },
+   {
+    "chars": 65513,
+    "file": "L04.pdf#48",
+    "ms": 200.5391,
+    "pages": 16
+   },
+   {
+    "chars": 61034,
+    "file": "L04.pdf#64",
+    "ms": 208.1715,
+    "pages": 16
+   },
+   {
+    "chars": 65800,
+    "file": "L04.pdf#80",
+    "ms": 239.1396,
+    "pages": 16
+   },
+   {
+    "chars": 57994,
+    "file": "L04.pdf#96",
+    "ms": 252.36599999999999,
+    "pages": 16
+   },
+   {
+    "chars": 59923,
+    "file": "L04.pdf#112",
+    "ms": 253.14219999999997,
+    "pages": 16
+   },
+   {
+    "chars": 58435,
+    "file": "L04.pdf#128",
+    "ms": 253.8664,
+    "pages": 16
+   },
+   {
+    "chars": 66007,
+    "file": "L05.pdf#0",
+    "ms": 33.511199999999995,
+    "pages": 16
+   },
+   {
+    "chars": 67497,
+    "file": "L04.pdf#160",
+    "ms": 239.87339999999998,
+    "pages": 16
+   },
+   {
+    "chars": 68149,
+    "file": "L04.pdf#176",
+    "ms": 232.5059,
+    "pages": 16
+   },
+   {
+    "chars": 56374,
+    "file": "L04.pdf#192",
+    "ms": 227.46169999999998,
+    "pages": 16
+   },
+   {
+    "chars": 347,
+    "file": "L04.pdf#208",
+    "ms": 193.448,
+    "pages": 1
+   },
+   {
+    "chars": 63757,
+    "file": "L05.pdf#80",
+    "ms": 46.7695,
+    "pages": 16
+   },
+   {
+    "chars": 73853,
+    "file": "L05.pdf#16",
+    "ms": 203.8955,
+    "pages": 16
+   },
+   {
+    "chars": 65419,
+    "file": "L05.pdf#32",
+    "ms": 207.1185,
+    "pages": 16
+   },
+   {
+    "chars": 65524,
+    "file": "L05.pdf#48",
+    "ms": 207.0303,
+    "pages": 16
+   },
+   {
+    "chars": 60953,
+    "file": "L05.pdf#64",
+    "ms": 210.758,
+    "pages": 16
+   },
+   {
+    "chars": 65756,
+    "file": "L04.pdf#144",
+    "ms": 610.5158,
+    "pages": 16
+   },
+   {
+    "chars": 60473,
+    "file": "L05.pdf#96",
+    "ms": 240.1931,
+    "pages": 16
+   },
+   {
+    "chars": 59191,
+    "file": "L05.pdf#112",
+    "ms": 241.28459999999998,
+    "pages": 16
+   },
+   {
+    "chars": 27701,
+    "file": "L09.pdf#0",
+    "ms": 19.642400000000002,
+    "pages": 16
+   },
+   {
+    "chars": 65737,
+    "file": "L05.pdf#144",
+    "ms": 223.09789999999998,
+    "pages": 16
+   },
+   {
+    "chars": 66992,
+    "file": "L05.pdf#160",
+    "ms": 217.6954,
+    "pages": 16
+   },
+   {
+    "chars": 68204,
+    "file": "L05.pdf#176",
+    "ms": 217.357,
+    "pages": 16
+   },
+   {
+    "chars": 52520,
+    "file": "L05.pdf#192",
+    "ms": 209.9339,
+    "pages": 16
+   },
+   {
+    "chars": 59262,
+    "file": "L05.pdf#128",
+    "ms": 413.7692,
+    "pages": 16
+   },
+   {
+    "chars": 13160,
+    "file": "L09.pdf#16",
+    "ms": 204.2131,
+    "pages": 16
+   },
+   {
+    "chars": 18631,
+    "file": "L09.pdf#112",
+    "ms": 16.4564,
+    "pages": 16
+   },
+   {
+    "chars": 18626,
+    "file": "L09.pdf#48",
+    "ms": 160.7732,
+    "pages": 16
+   },
+   {
+    "chars": 20690,
+    "file": "L09.pdf#64",
+    "ms": 140.2704,
+    "pages": 16
+   },
+   {
+    "chars": 19847,
+    "file": "L09.pdf#80",
+    "ms": 122.7903,
+    "pages": 16
+   },
+   {
+    "chars": 20121,
+    "file": "L09.pdf#96",
+    "ms": 98.7736,
+    "pages": 16
+   },
+   {
+    "chars": 17512,
+    "file": "L09.pdf#32",
+    "ms": 266.283,
+    "pages": 16
+   },
+   {
+    "chars": 21183,
+    "file": "L09.pdf#128",
+    "ms": 104.93610000000001,
+    "pages": 16
+   },
+   {
+    "chars": 17638,
+    "file": "L09.pdf#144",
+    "ms": 107.6134,
+    "pages": 16
+   },
+   {
+    "chars": 670,
+    "file": "L09.pdf#160",
+    "ms": 93.6185,
+    "pages": 1
+   },
+   {
+    "chars": 13004,
+    "file": "L15.pdf#32",
+    "ms": 11.643,
+    "pages": 16
+   },
+   {
+    "chars": 34276,
+    "file": "L21.pdf#16",
+    "ms": 126.3431,
+    "pages": 16
+   },
+   {
+    "chars": 15222,
+    "file": "L21.pdf#32",
+    "ms": 135.552,
+    "pages": 8
+   },
+   {
+    "chars": 15646,
+    "file": "L03.pdf#16",
+    "ms": 2232.7029,
+    "pages": 16
+   },
+   {
+    "chars": 50414,
+    "file": "L03.pdf#32",
+    "ms": 2120.7690000000002,
+    "pages": 16
+   },
+   {
+    "chars": 45096,
+    "file": "L03.pdf#48",
+    "ms": 2068.1895,
+    "pages": 16
+   },
+   {
+    "chars": 52387,
+    "file": "L03.pdf#64",
+    "ms": 1922.4080999999999,
+    "pages": 16
+   },
+   {
+    "chars": 21323,
+    "file": "L03.pdf#0",
+    "ms": 2459.5566,
+    "pages": 16
+   },
+   {
+    "chars": 29312,
+    "file": "L14.pdf#16",
+    "ms": 153.6139,
+    "pages": 16
+   },
+   {
+    "chars": 23504,
+    "file": "L14.pdf#32",
+    "ms": 143.4341,
+    "pages": 16
+   },
+   {
+    "chars": 18769,
+    "file": "L14.pdf#48",
+    "ms": 127.05640000000001,
+    "pages": 15
+   },
+   {
+    "chars": 10682,
+    "file": "L15.pdf#0",
+    "ms": 306.6843,
+    "pages": 16
+   },
+   {
+    "chars": 13156,
+    "file": "L15.pdf#16",
+    "ms": 299.3528,
+    "pages": 16
+   },
+   {
+    "chars": 26145,
+    "file": "L21.pdf#0",
+    "ms": 414.59950000000003,
+    "pages": 16
+   },
+   {
+    "chars": 1214,
+    "file": "L15.pdf#48",
+    "ms": 330.2508,
+    "pages": 4
+   },
+   {
+    "chars": 14103,
+    "file": "L17.pdf#16",
+    "ms": 82.24140000000001,
+    "pages": 16
+   },
+   {
+    "chars": 13726,
+    "file": "L17.pdf#32",
+    "ms": 83.6575,
+    "pages": 16
+   },
+   {
+    "chars": 1312,
+    "file": "L17.pdf#48",
+    "ms": 74.7166,
+    "pages": 4
+   },
+   {
+    "chars": 25771,
+    "file": "L14.pdf#0",
+    "ms": 315.435,
+    "pages": 16
+   },
+   {
+    "chars": 18098,
+    "file": "L13.pdf#16",
+    "ms": 80.792,
+    "pages": 16
+   },
+   {
+    "chars": 16851,
+    "file": "L13.pdf#32",
+    "ms": 107.4937,
+    "pages": 16
+   },
+   {
+    "chars": 21834,
+    "file": "L13.pdf#48",
+    "ms": 145.22060000000002,
+    "pages": 16
+   },
+   {
+    "chars": 15008,
+    "file": "L13.pdf#0",
+    "ms": 212.958,
+    "pages": 16
+   },
+   {
+    "chars": 1829,
+    "file": "L13.pdf#64",
+    "ms": 190.52079999999998,
+    "pages": 2
+   },
+   {
+    "chars": 22962,
+    "file": "L01.pdf#80",
+    "ms": 7.871700000000001,
+    "pages": 16
+   },
+   {
+    "chars": 14120,
+    "file": "L16.pdf#16",
+    "ms": 373.1853,
+    "pages": 16
+   },
+   {
+    "chars": 13691,
+    "file": "L16.pdf#32",
+    "ms": 362.5643,
+    "pages": 16
+   },
+   {
+    "chars": 1366,
+    "file": "L16.pdf#48",
+    "ms": 349.6693,
+    "pages": 4
+   },
+   {
+    "chars": 11284,
+    "file": "L16.pdf#0",
+    "ms": 426.48789999999997,
+    "pages": 16
+   },
+   {
+    "chars": 22648,
+    "file": "L01.pdf#96",
+    "ms": 46.1473,
+    "pages": 16
+   },
+   {
+    "chars": 23049,
+    "file": "L01.pdf#112",
+    "ms": 41.6037,
+    "pages": 16
+   },
+   {
+    "chars": 22809,
+    "file": "L01.pdf#128",
+    "ms": 37.5507,
+    "pages": 16
+   },
+   {
+    "chars": 11287,
+    "file": "L17.pdf#0",
+    "ms": 381.0036,
+    "pages": 16
+   },
+   {
+    "chars": 23114,
+    "file": "L01.pdf#224",
+    "ms": 8.7735,
+    "pages": 16
+   },
+   {
+    "chars": 22751,
+    "file": "L01.pdf#160",
+    "ms": 51.2506,
+    "pages": 16
+   },
+   {
+    "chars": 23486,
+    "file": "L01.pdf#176",
+    "ms": 51.9024,
+    "pages": 16
+   },
+   {
+    "chars": 23320,
+    "file": "L01.pdf#192",
+    "ms": 52.5425,
+    "pages": 16
+   },
+   {
+    "chars": 22902,
+    "file": "L01.pdf#208",
+    "ms": 53.082499999999996,
+    "pages": 16
+   },
+   {
+    "chars": 22539,
+    "file": "L01.pdf#144",
+    "ms": 95.38380000000001,
+    "pages": 16
+   },
+   {
+    "chars": 23140,
+    "file": "L01.pdf#320",
+    "ms": 9.4417,
+    "pages": 16
+   },
+   {
+    "chars": 23842,
+    "file": "L01.pdf#256",
+    "ms": 52.3379,
+    "pages": 16
+   },
+   {
+    "chars": 23179,
+    "file": "L01.pdf#272",
+    "ms": 52.96,
+    "pages": 16
+   },
+   {
+    "chars": 22395,
+    "file": "L01.pdf#288",
+    "ms": 53.4266,
+    "pages": 16
+   },
+   {
+    "chars": 22648,
+    "file": "L01.pdf#304",
+    "ms": 54.121,
+    "pages": 16
+   },
+   {
+    "chars": 22661,
+    "file": "L01.pdf#240",
+    "ms": 96.56389999999999,
+    "pages": 16
+   },
+   {
+    "chars": 22638,
+    "file": "L01.pdf#336",
+    "ms": 54.635799999999996,
+    "pages": 16
+   },
+   {
+    "chars": 22655,
+    "file": "L01.pdf#352",
+    "ms": 55.239000000000004,
+    "pages": 16
+   },
+   {
+    "chars": 22811,
+    "file": "L01.pdf#368",
+    "ms": 55.915800000000004,
+    "pages": 16
+   },
+   {
+    "chars": 22929,
+    "file": "L01.pdf#384",
+    "ms": 56.8795,
+    "pages": 16
+   },
+   {
+    "chars": 22950,
+    "file": "L01.pdf#400",
+    "ms": 57.501799999999996,
+    "pages": 16
+   },
+   {
+    "chars": 22790,
+    "file": "L01.pdf#416",
+    "ms": 58.9408,
+    "pages": 16
+   },
+   {
+    "chars": 22885,
+    "file": "L01.pdf#432",
+    "ms": 59.8812,
+    "pages": 16
+   },
+   {
+    "chars": 22688,
+    "file": "L01.pdf#448",
+    "ms": 60.5872,
+    "pages": 16
+   },
+   {
+    "chars": 23021,
+    "file": "L01.pdf#464",
+    "ms": 61.433,
+    "pages": 16
+   },
+   {
+    "chars": 22716,
+    "file": "L01.pdf#480",
+    "ms": 62.1128,
+    "pages": 16
+   },
+   {
+    "chars": 23222,
+    "file": "L01.pdf#496",
+    "ms": 63.0492,
+    "pages": 16
+   },
+   {
+    "chars": 22526,
+    "file": "L01.pdf#512",
+    "ms": 63.7446,
+    "pages": 16
+   },
+   {
+    "chars": 22868,
+    "file": "L01.pdf#528",
+    "ms": 64.25150000000001,
+    "pages": 16
+   },
+   {
+    "chars": 23094,
+    "file": "L01.pdf#544",
+    "ms": 64.7903,
+    "pages": 16
+   },
+   {
+    "chars": 22625,
+    "file": "L01.pdf#560",
+    "ms": 65.5092,
+    "pages": 16
+   },
+   {
+    "chars": 22516,
+    "file": "L01.pdf#576",
+    "ms": 66.1498,
+    "pages": 16
+   },
+   {
+    "chars": 7924,
+    "file": "L01.pdf#592",
+    "ms": 62.65560000000001,
+    "pages": 6
+   },
+   {
+    "chars": 23232,
+    "file": "L01.pdf#16",
+    "ms": 505.14669999999995,
+    "pages": 16
+   },
+   {
+    "chars": 23333,
+    "file": "L01.pdf#32",
+    "ms": 473.9536,
+    "pages": 16
+   },
+   {
+    "chars": 22977,
+    "file": "L01.pdf#48",
+    "ms": 431.4788,
+    "pages": 16
+   },
+   {
+    "chars": 22604,
+    "file": "L01.pdf#64",
+    "ms": 399.0148,
+    "pages": 16
+   },
+   {
+    "chars": 22507,
+    "file": "L01.pdf#0",
+    "ms": 574.2809,
+    "pages": 16
+   },
+   {
+    "chars": 31707,
+    "file": "L06.pdf#80",
+    "ms": 53.2454,
+    "pages": 16
+   },
+   {
+    "chars": 26116,
+    "file": "L06.pdf#96",
+    "ms": 63.4258,
+    "pages": 16
+   },
+   {
+    "chars": 17344,
+    "file": "L06.pdf#112",
+    "ms": 76.12530000000001,
+    "pages": 16
+   },
+   {
+    "chars": 16249,
+    "file": "L06.pdf#128",
+    "ms": 88.27590000000001,
+    "pages": 16
+   },
+   {
+    "chars": 32721,
+    "file": "L06.pdf#144",
+    "ms": 98.57730000000001,
+    "pages": 16
+   },
+   {
+    "chars": 19942,
+    "file": "L06.pdf#160",
+    "ms": 114.69940000000001,
+    "pages": 16
+   },
+   {
+    "chars": 37991,
+    "file": "L06.pdf#176",
+    "ms": 116.97349999999999,
+    "pages": 16
+   },
+   {
+    "chars": 86189,
+    "file": "L06.pdf#192",
+    "ms": 131.7592,
+    "pages": 10
+   },
+   {
+    "chars": 23069,
+    "file": "L00.pdf#48",
+    "ms": 58.6772,
+    "pages": 16
+   },
+   {
+    "chars": 22550,
+    "file": "L00.pdf#64",
+    "ms": 47.3571,
+    "pages": 16
+   },
+   {
+    "chars": 23239,
+    "file": "L00.pdf#112",
+    "ms": 8.077300000000001,
+    "pages": 16
+   },
+   {
+    "chars": 23384,
+    "file": "L00.pdf#16",
+    "ms": 122.3105,
+    "pages": 16
+   },
+   {
+    "chars": 23199,
+    "file": "L00.pdf#32",
+    "ms": 112.151,
+    "pages": 16
+   },
+   {
+    "chars": 22902,
+    "file": "L00.pdf#80",
+    "ms": 45.5929,
+    "pages": 16
+   },
+   {
+    "chars": 22618,
+    "file": "L00.pdf#96",
+    "ms": 45.724199999999996,
+    "pages": 16
+   },
+   {
+    "chars": 22623,
+    "file": "L00.pdf#0",
+    "ms": 171.9848,
+    "pages": 16
+   },
+   {
+    "chars": 22798,
+    "file": "L00.pdf#128",
+    "ms": 45.185700000000004,
+    "pages": 16
+   },
+   {
+    "chars": 23266,
+    "file": "L00.pdf#224",
+    "ms": 8.5599,
+    "pages": 16
+   },
+   {
+    "chars": 22510,
+    "file": "L00.pdf#160",
+    "ms": 46.8806,
+    "pages": 16
+   },
+   {
+    "chars": 23500,
+    "file": "L00.pdf#176",
+    "ms": 47.3898,
+    "pages": 16
+   },
+   {
+    "chars": 23121,
+    "file": "L00.pdf#192",
+    "ms": 48.044200000000004,
+    "pages": 16
+   },
+   {
+    "chars": 23033,
+    "file": "L00.pdf#208",
+    "ms": 49.2407,
+    "pages": 16
+   },
+   {
+    "chars": 22675,
+    "file": "L00.pdf#144",
+    "ms": 87.26939999999999,
+    "pages": 16
+   },
+   {
+    "chars": 22638,
+    "file": "L00.pdf#240",
+    "ms": 49.1164,
+    "pages": 16
+   },
+   {
+    "chars": 23675,
+    "file": "L00.pdf#256",
+    "ms": 50.0226,
+    "pages": 16
+   },
+   {
+    "chars": 23347,
+    "file": "L00.pdf#272",
+    "ms": 50.5908,
+    "pages": 16
+   },
+   {
+    "chars": 22680,
+    "file": "L00.pdf#368",
+    "ms": 9.026,
+    "pages": 16
+   },
+   {
+    "chars": 22416,
+    "file": "L00.pdf#304",
+    "ms": 51.834199999999996,
+    "pages": 16
+   },
+   {
+    "chars": 23202,
+    "file": "L00.pdf#400",
+    "ms": 9.2874,
+    "pages": 16
+   },
+   {
+    "chars": 22676,
+    "file": "L00.pdf#416",
+    "ms": 9.2844,
+    "pages": 16
+   },
+   {
+    "chars": 22641,
+    "file": "L00.pdf#352",
+    "ms": 54.1956,
+    "pages": 16
+   },
+   {
+    "chars": 22397,
+    "file": "L00.pdf#288",
+    "ms": 96.24199999999999,
+    "pages": 16
+   },
+   {
+    "chars": 22956,
+    "file": "L00.pdf#384",
+    "ms": 54.226000000000006,
+    "pages": 16
+   },
+   {
+    "chars": 23210,
+    "file": "L00.pdf#320",
+    "ms": 98.1376,
+    "pages": 16
+   },
+   {
+    "chars": 22543,
+    "file": "L00.pdf#336",
+    "ms": 98.8249,
+    "pages": 16
+   },
+   {
+    "chars": 22980,
+    "file": "L00.pdf#432",
+    "ms": 54.1819,
+    "pages": 16
+   },
+   {
+    "chars": 22649,
+    "file": "L00.pdf#448",
+    "ms": 54.7233,
+    "pages": 16
+   },
+   {
+    "chars": 22935,
+    "file": "L00.pdf#464",
+    "ms": 55.7194,
+    "pages": 16
+   },
+   {
+    "chars": 22687,
+    "file": "L00.pdf#480",
+    "ms": 56.2584,
+    "pages": 16
+   },
+   {
+    "chars": 23049,
+    "file": "L00.pdf#496",
+    "ms": 57.4923,
+    "pages": 16
+   },
+   {
+    "chars": 22514,
+    "file": "L00.pdf#512",
+    "ms": 58.338,
+    "pages": 16
+   },
+   {
+    "chars": 23063,
+    "file": "L00.pdf#528",
+    "ms": 59.0054,
+    "pages": 16
+   },
+   {
+    "chars": 23032,
+    "file": "L00.pdf#544",
+    "ms": 60.3871,
+    "pages": 16
+   },
+   {
+    "chars": 22700,
+    "file": "L00.pdf#560",
+    "ms": 61.2136,
+    "pages": 16
+   },
+   {
+    "chars": 22213,
+    "file": "L00.pdf#576",
+    "ms": 62.3357,
+    "pages": 16
+   },
+   {
+    "chars": 9441,
+    "file": "L00.pdf#592",
+    "ms": 59.23,
+    "pages": 7
+   },
+   {
+    "chars": 25199,
+    "file": "L10.pdf#32",
+    "ms": 47.6832,
+    "pages": 16
+   },
+   {
+    "chars": 23495,
+    "file": "L10.pdf#48",
+    "ms": 53.7406,
+    "pages": 16
+   },
+   {
+    "chars": 25864,
+    "file": "L10.pdf#64",
+    "ms": 59.9481,
+    "pages": 16
+   },
+   {
+    "chars": 24246,
+    "file": "L10.pdf#0",
+    "ms": 117.9096,
+    "pages": 16
+   },
+   {
+    "chars": 25225,
+    "file": "L10.pdf#16",
+    "ms": 124.14659999999999,
+    "pages": 16
+   },
+   {
+    "chars": 24723,
+    "file": "L10.pdf#80",
+    "ms": 102.22710000000001,
+    "pages": 16
+   },
+   {
+    "chars": 25270,
+    "file": "L10.pdf#96",
+    "ms": 100.6986,
+    "pages": 16
+   },
+   {
+    "chars": 21350,
+    "file": "L10.pdf#112",
+    "ms": 98.1753,
+    "pages": 14
+   },
+   {
+    "chars": 33442,
+    "file": "L06.pdf#0",
+    "ms": 736.9917,
+    "pages": 16
+   },
+   {
+    "chars": 31079,
+    "file": "L06.pdf#16",
+    "ms": 744.7933,
+    "pages": 16
+   },
+   {
+    "chars": 31029,
+    "file": "L06.pdf#32",
+    "ms": 749.7466000000001,
+    "pages": 16
+   },
+   {
+    "chars": 33498,
+    "file": "L06.pdf#48",
+    "ms": 755.6775,
+    "pages": 16
+   },
+   {
+    "chars": 31565,
+    "file": "L06.pdf#64",
+    "ms": 760.2082999999999,
+    "pages": 16
+   },
+   {
+    "chars": 14257,
+    "file": "L19.pdf#16",
+    "ms": 92.7162,
+    "pages": 16
+   },
+   {
+    "chars": 14427,
+    "file": "L19.pdf#32",
+    "ms": 87.3729,
+    "pages": 16
+   },
+   {
+    "chars": 44064,
+    "file": "L12.pdf#48",
+    "ms": 4970.3571,
+    "pages": 16
+   },
+   {
+    "chars": 36983,
+    "file": "L20.pdf#16",
+    "ms": 151.7433,
+    "pages": 16
+   },
+   {
+    "chars": 3312,
+    "file": "L08.pdf#144",
+    "ms": 5287.4113,
+    "pages": 16
+   },
+   {
+    "chars": 7190,
+    "file": "L08.pdf#48",
+    "ms": 5558.6924,
+    "pages": 16
+   },
+   {
+    "chars": 37041,
+    "file": "L20.pdf#0",
+    "ms": 196.45250000000001,
+    "pages": 16
+   },
+   {
+    "chars": 14414,
+    "file": "L18.pdf#32",
+    "ms": 306.8342,
+    "pages": 16
+   },
+   {
+    "chars": 1092,
+    "file": "L18.pdf#48",
+    "ms": 293.7787,
+    "pages": 4
+   },
+   {
+    "chars": 1087,
+    "file": "L19.pdf#48",
+    "ms": 231.8892,
+    "pages": 4
+   },
+   {
+    "chars": 14214,
+    "file": "L18.pdf#16",
+    "ms": 340.7616,
+    "pages": 16
+   },
+   {
+    "chars": 21822,
+    "file": "L20.pdf#32",
+    "ms": 198.58,
+    "pages": 10
+   },
+   {
+    "chars": 11804,
+    "file": "L19.pdf#0",
+    "ms": 306.6325,
+    "pages": 16
+   },
+   {
+    "chars": 56214,
+    "file": "L12.pdf#64",
+    "ms": 5164.3989,
+    "pages": 16
+   },
+   {
+    "chars": 11787,
+    "file": "L18.pdf#0",
+    "ms": 501.60740000000004,
+    "pages": 16
+   },
+   {
+    "chars": 54407,
+    "file": "L12.pdf#16",
+    "ms": 5438.9423,
+    "pages": 16
+   }
+  ]
+ },
+ {
+  "config": "node pdf.js text | 1t x 1p",
+  "label": "node pdf.js text",
+  "kind": "node",
+  "mode": "text",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   11.595,
+   11.486,
+   11.483
+  ],
+  "pages": 3721,
+  "pages_per_s": 324.0,
+  "cpu_s": 15.02,
+  "cores_busy": 1.31,
+  "peak_rss_mb": 232.1,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L07.pdf",
+    "ms": 1292.153,
+    "pages": 180,
+    "chars": 613102
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 1137.3792999999998,
+    "pages": 326,
+    "chars": 699854
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 395.3175000000001,
+    "pages": 179,
+    "chars": 100419
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 1366.7961,
+    "pages": 116,
+    "chars": 363115
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 212.54969999999958,
+    "pages": 121,
+    "chars": 69007
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 733.2847000000002,
+    "pages": 225,
+    "chars": 627252
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 1306.0660000000007,
+    "pages": 209,
+    "chars": 913141
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 1260.9115000000002,
+    "pages": 208,
+    "chars": 912857
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 439.9861000000001,
+    "pages": 161,
+    "chars": 200424
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 230.46299999999974,
+    "pages": 40,
+    "chars": 92123
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 116.58499999999913,
+    "pages": 52,
+    "chars": 35009
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 121.509399999999,
+    "pages": 63,
+    "chars": 99795
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 107.57359999999971,
+    "pages": 52,
+    "chars": 40595
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 114.16619999999966,
+    "pages": 52,
+    "chars": 40554
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 264.40810000000056,
+    "pages": 66,
+    "chars": 77323
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 534.9065999999984,
+    "pages": 598,
+    "chars": 849343
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 590.8230999999996,
+    "pages": 202,
+    "chars": 445888
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 613.5683000000008,
+    "pages": 599,
+    "chars": 850863
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 174.02559999999903,
+    "pages": 126,
+    "chars": 17372
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 87.65849999999955,
+    "pages": 52,
+    "chars": 38936
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 92.8775999999998,
+    "pages": 52,
+    "chars": 38936
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 65.49200000000019,
+    "pages": 42,
+    "chars": 94231
+   }
+  ]
+ },
+ {
+  "config": "node pdf.js text | 16t x 1p",
+  "label": "node pdf.js text",
+  "kind": "node",
+  "mode": "text",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   3.245,
+   3.316,
+   3.247
+  ],
+  "pages": 3721,
+  "pages_per_s": 1146.0,
+  "cpu_s": 37.41,
+  "cores_busy": 11.52,
+  "peak_rss_mb": 1447.5,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L14.pdf",
+    "ms": 702.0486999999999,
+    "pages": 63,
+    "chars": 99795
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 853.738,
+    "pages": 52,
+    "chars": 40554
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 873.095,
+    "pages": 52,
+    "chars": 35009
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 947.5629,
+    "pages": 52,
+    "chars": 40595
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 1051.2456,
+    "pages": 121,
+    "chars": 69007
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 1310.6997000000001,
+    "pages": 40,
+    "chars": 92123
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 1346.126,
+    "pages": 598,
+    "chars": 849343
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 542.1596999999999,
+    "pages": 126,
+    "chars": 17372
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 513.5110999999999,
+    "pages": 52,
+    "chars": 38936
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 238.2092,
+    "pages": 42,
+    "chars": 94231
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 1622.921,
+    "pages": 66,
+    "chars": 77323
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 700.8205,
+    "pages": 52,
+    "chars": 38936
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 1752.2039,
+    "pages": 161,
+    "chars": 200424
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 1827.4573,
+    "pages": 179,
+    "chars": 100419
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 1586.4161,
+    "pages": 202,
+    "chars": 445888
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 1444.2174999999997,
+    "pages": 599,
+    "chars": 850863
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 2320.3673000000003,
+    "pages": 225,
+    "chars": 627252
+   },
+   {
+    "file": "L07.pdf",
+    "ms": 2717.7486999999996,
+    "pages": 180,
+    "chars": 613102
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 2866.7726,
+    "pages": 326,
+    "chars": 699854
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 2907.9319,
+    "pages": 116,
+    "chars": 363115
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 2919.8869,
+    "pages": 208,
+    "chars": 912857
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 2964.7893,
+    "pages": 209,
+    "chars": 913141
+   }
+  ]
+ },
+ {
+  "config": "node fast parser | 1t x 1p",
+  "label": "node fast parser",
+  "kind": "node",
+  "mode": "fast",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   40.499,
+   40.055,
+   40.288
+  ],
+  "pages": 3721,
+  "pages_per_s": 92.4,
+  "cpu_s": 52.03,
+  "cores_busy": 1.29,
+  "peak_rss_mb": 581.7,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L07.pdf",
+    "ms": 6522.8252999999995,
+    "pages": 180,
+    "chars": 606116
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 5400.473800000001,
+    "pages": 326,
+    "chars": 686618
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 3919.6865,
+    "pages": 179,
+    "chars": 98514
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 3920.0888000000014,
+    "pages": 116,
+    "chars": 358806
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 775.8784000000014,
+    "pages": 121,
+    "chars": 74921
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 2248.3534,
+    "pages": 225,
+    "chars": 621539
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 3235.7814999999973,
+    "pages": 209,
+    "chars": 829906
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 3174.505400000002,
+    "pages": 208,
+    "chars": 829626
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 1205.8979,
+    "pages": 161,
+    "chars": 194567
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 915.2780999999995,
+    "pages": 40,
+    "chars": 74519
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 1124.0898000000016,
+    "pages": 52,
+    "chars": 34299
+   },
+   {
+    "file": "L14.pdf",
+    "ms": 498.3944999999985,
+    "pages": 63,
+    "chars": 96441
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 825.9262999999992,
+    "pages": 52,
+    "chars": 39356
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 854.9306999999972,
+    "pages": 52,
+    "chars": 39366
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 815.7795000000042,
+    "pages": 66,
+    "chars": 72694
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 955.2921999999962,
+    "pages": 598,
+    "chars": 844414
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 1497.3192999999956,
+    "pages": 202,
+    "chars": 421633
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 1103.0894000000044,
+    "pages": 599,
+    "chars": 845566
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 445.01290000000154,
+    "pages": 126,
+    "chars": 20467
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 178.1895000000004,
+    "pages": 52,
+    "chars": 38849
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 170.83690000000206,
+    "pages": 52,
+    "chars": 38888
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 112.15990000000602,
+    "pages": 42,
+    "chars": 93724
+   }
+  ]
+ },
+ {
+  "config": "node fast parser | 16t x 1p",
+  "label": "node fast parser",
+  "kind": "node",
+  "mode": "fast",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "large",
+  "files_n": 22,
+  "repeats": 3,
+  "wall_s": [
+   11.786,
+   11.815,
+   11.732
+  ],
+  "pages": 3721,
+  "pages_per_s": 315.7,
+  "cpu_s": 113.16,
+  "cores_busy": 9.6,
+  "peak_rss_mb": 2243.1,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "L14.pdf",
+    "ms": 2395.8642,
+    "pages": 63,
+    "chars": 96441
+   },
+   {
+    "file": "L11.pdf",
+    "ms": 2526.8087,
+    "pages": 121,
+    "chars": 74921
+   },
+   {
+    "file": "L01.pdf",
+    "ms": 3030.7529999999997,
+    "pages": 598,
+    "chars": 844414
+   },
+   {
+    "file": "L15.pdf",
+    "ms": 2894.0811999999996,
+    "pages": 52,
+    "chars": 34299
+   },
+   {
+    "file": "L17.pdf",
+    "ms": 3261.2160000000003,
+    "pages": 52,
+    "chars": 39366
+   },
+   {
+    "file": "L16.pdf",
+    "ms": 3426.4013000000004,
+    "pages": 52,
+    "chars": 39356
+   },
+   {
+    "file": "L13.pdf",
+    "ms": 3577.5872000000004,
+    "pages": 66,
+    "chars": 72694
+   },
+   {
+    "file": "L20.pdf",
+    "ms": 550.4385000000002,
+    "pages": 42,
+    "chars": 93724
+   },
+   {
+    "file": "L18.pdf",
+    "ms": 1026.4080000000004,
+    "pages": 52,
+    "chars": 38849
+   },
+   {
+    "file": "L19.pdf",
+    "ms": 747.1570000000002,
+    "pages": 52,
+    "chars": 38888
+   },
+   {
+    "file": "L21.pdf",
+    "ms": 4302.3156,
+    "pages": 40,
+    "chars": 74519
+   },
+   {
+    "file": "L10.pdf",
+    "ms": 1640.2504,
+    "pages": 126,
+    "chars": 20467
+   },
+   {
+    "file": "L00.pdf",
+    "ms": 2473.0839,
+    "pages": 599,
+    "chars": 845566
+   },
+   {
+    "file": "L09.pdf",
+    "ms": 5209.265799999999,
+    "pages": 161,
+    "chars": 194567
+   },
+   {
+    "file": "L06.pdf",
+    "ms": 3572.0968000000003,
+    "pages": 202,
+    "chars": 421633
+   },
+   {
+    "file": "L03.pdf",
+    "ms": 6456.983899999999,
+    "pages": 225,
+    "chars": 621539
+   },
+   {
+    "file": "L04.pdf",
+    "ms": 7759.1655,
+    "pages": 209,
+    "chars": 829906
+   },
+   {
+    "file": "L05.pdf",
+    "ms": 7960.588599999999,
+    "pages": 208,
+    "chars": 829626
+   },
+   {
+    "file": "L08.pdf",
+    "ms": 8255.1341,
+    "pages": 179,
+    "chars": 98514
+   },
+   {
+    "file": "L12.pdf",
+    "ms": 8538.383800000001,
+    "pages": 116,
+    "chars": 358806
+   },
+   {
+    "file": "L02.pdf",
+    "ms": 10126.321899999999,
+    "pages": 326,
+    "chars": 686618
+   },
+   {
+    "file": "L07.pdf",
+    "ms": 10889.4594,
+    "pages": 180,
+    "chars": 606116
+   }
+  ]
+ }
+]

@@ -103,16 +103,25 @@ encrypted and damaged files.
 | TypeScript (browser, Node) | Editor on PDFium WASM; this POC's fast parser on pdf.js | Browser parsing, the editor's read model |
 | Python engine | AI engine, DocParse routes | Vision models and the Extractor (LLM) |
 
-**Decision 1, reopened by the review: where the parser and the ONNX stages live.**
-- Decided on 15-16 Dec: TypeScript in Node workers (desktop ships no Node), Rust later.
-- Review: make the existing Java converter engine number one (emit spec JSON with types, boxes and
-  cells; review estimate 3 to 4 weeks, unverified), and run ONNX stages in Java on the form-detection
-  stack. Desktop already bundles a JRE, so desktop gets the model tier offline. TypeScript becomes a
-  second engine when the editor needs it.
-- **Recommendation:** take the review's route for the server and desktop, keep TypeScript for the
-  browser and the editor, and let the corpus decide between the two rule engines. Condition: check
-  JPDFium concurrency and crash isolation in the JVM first (isolation means a second JVM, which costs
-  more idle memory than a Node worker).
+**Decision 1, reopened, partly measured: where the parser and the ONNX stages live.** Numbers are in `bench/RESULTS.md`.
+- **History:**
+  - 15-16 Dec: we decided on TypeScript in Node workers, Rust later.
+  - The review then proposed the Java converter on JPDFium as engine one, on condition of JPDFium concurrency.
+- **Measured on 22 real PDFs (3,721 pages):**
+  - **JPDFium today:** its one global lock holds the advanced converter at 171 pages/s warm on 1 thread and 182 on 16.
+  - **PDFium copies in one process:** one renamed copy of the library per worker gives 4,034 pages/s on 16 threads at 201 MB, against 645 for one locked copy (char extraction). Output was byte-identical on Windows and Linux. This works from any host language.
+  - **Without a lock:** it crashes, or on Linux corrupts text silently.
+  - **The TS fast parser:** 92 pages/s per thread. About 60% of that is pdf.js building operator lists and about 12% our layout code.
+  - **Columns:** the Java advanced converter, the ONNX layout models and the fast parser (after a fix to its table detector) read 2- and 3-column pages correctly.
+- **Settled:**
+  - Run PDFium as an instance pool with page-level jobs.
+  - Keep TypeScript for the browser and the editor.
+  - Run ONNX stages in-process.
+- **Open, and the next test:**
+  - **(a)** A JPDFium instance pool with the existing advanced converter emitting the spec. No port; the warm run puts its time under the lock, so the pool should scale it.
+  - **(b)** A Rust core with the pool, a port of the rules, and bindings for Java, Node and Python.
+  - **To decide:** prototype (a), run the advanced converter on it, and compare pages/s and memory with the Rust pool.
+- **Not measured yet:** either host's full parse on a pool, macOS, and memory with ONNX sessions per worker.
 - Either way: ONNX stages leave Python, so the non-AI path never needs the AI engine.
 
 ## 7. Hardware profiles (Pi to GPU)
@@ -144,7 +153,7 @@ one catalogue generalised from `FormDetectionModelManager`. No Pi, ARM or GPU me
 | Project | Scope | Estimate |
 |---|---|---|
 | A. Spec, corpus, evals | Spec v1 with the review's fixes; a real corpus (hundreds of multi-page documents, scans included); eval runner buyers can run; Pi, CPU and GPU runs | 4 weeks |
-| B. Parser | Engine one emits the spec (decision 1); page check; merge and reading-order rules; OCR, table and form-field stages; `/parse` and chunks with block ids | 8 to 10 weeks TS-first; less if Java-first holds |
+| B. Parser | Engine one emits the spec (decision 1); page check; merge and reading-order rules; OCR, table and form-field stages; `/parse` and chunks with block ids | 8 to 10 weeks TS-first; the Rust-core route is not estimated yet |
 | C. Extractor | `/extract` on the spec, citations to blocks and cells, Review feed, jump to evidence | 5 weeks |
 | D. PDF-native wins | Typed facts; hidden-text warnings in RAG output; parser output feeds `PdfUaTagger` for auto-tagging | Alongside B |
 

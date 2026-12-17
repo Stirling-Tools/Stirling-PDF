@@ -1,0 +1,28 @@
+{
+  "C2_paper.pdf": {
+    "about": "Academic paper page (TraceMonkey, PLDI 2009, from the pdf.js test corpus): 2 columns, a figure and code across the right column, a sentence that runs from the bottom of column 1 to column 2.",
+    "order": [
+      [
+        "Hence, recording and compiling a trace speculates",
+        "Every compiled trace contains all the guards",
+        "Nested loops can be difficult to optimize for tracing VMs",
+        "We solve the nested loop problem by recording nested trace trees",
+        "These techniques allow a VM to dynamically translate a program",
+        "We implemented these techniques for an existing JavaScript interpreter",
+        "This paper makes the following contributions",
+        "The remainder of this paper is organized as follows",
+        "In Section 7 we evaluate our dynamic compiler based on",
+        "a set of industry benchmarks. The paper ends with conclusions",
+        "This section provides an overview of our system by describing",
+        "TraceMonkey always begins executing a program in the bytecode interpreter",
+        "Here is the sequence of events broken down by outer loop iteration"
+      ]
+    ],
+    "contiguous": [
+      "Every compiled trace contains all the guards (checks) required to validate the speculation",
+      "But this requires tracing a copy of the outer loop for every side exit and type combination in the inner loop",
+      "This section provides an overview of our system by describing how TraceMonkey executes an example program",
+      "When the interpreter crosses a loop edge, TraceMonkey invokes the trace monitor"
+    ]
+  }
+}

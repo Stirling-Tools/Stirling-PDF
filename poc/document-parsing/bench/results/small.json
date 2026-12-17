@@ -1,0 +1,10063 @@
+[
+ {
+  "config": "rust pdfium 1 copy, locked | 1t x 1p",
+  "label": "rust pdfium 1 copy, locked",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.454
+  ],
+  "pages": 131,
+  "pages_per_s": 288.4,
+  "cpu_s": 0.28,
+  "cores_busy": 0.62,
+  "peak_rss_mb": 24.5,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 10.610899999999999,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 86.3809,
+    "pages": 2
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf",
+    "ms": 18.3157,
+    "pages": 11
+   },
+   {
+    "chars": 0,
+    "file": "S030.pdf",
+    "ms": 6.099,
+    "pages": 0
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf",
+    "ms": 61.047,
+    "pages": 14
+   },
+   {
+    "chars": 63755,
+    "file": "S041.pdf",
+    "ms": 37.497099999999996,
+    "pages": 23
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf",
+    "ms": 10.8568,
+    "pages": 6
+   },
+   {
+    "chars": 30,
+    "file": "S038.pdf",
+    "ms": 3.3995,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 2.8893,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf",
+    "ms": 3.9408999999999996,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf",
+    "ms": 4.7115,
+    "pages": 1
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf",
+    "ms": 10.3809,
+    "pages": 2
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf",
+    "ms": 17.7977,
+    "pages": 5
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf",
+    "ms": 6.8199000000000005,
+    "pages": 2
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf",
+    "ms": 15.988700000000001,
+    "pages": 6
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf",
+    "ms": 7.318899999999999,
+    "pages": 2
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf",
+    "ms": 5.9718,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 1.357,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 1.1107999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 1.2862,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 1.2671,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf",
+    "ms": 1.1641,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 1.1138000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf",
+    "ms": 1.0595999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf",
+    "ms": 1.1995,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 1.0222,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 1.0511,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 1.0882,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 1.5069000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 1.1814,
+    "pages": 1
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf",
+    "ms": 1.6427,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 1.2406,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 0.9025,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 0.8112,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf",
+    "ms": 1.1879,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf",
+    "ms": 1.1401000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf",
+    "ms": 1.0594000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 0.6919,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf",
+    "ms": 0.9906999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf",
+    "ms": 1.4580000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf",
+    "ms": 6.3015,
+    "pages": 2
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf",
+    "ms": 1.1879,
+    "pages": 1
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf",
+    "ms": 1.1135,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf",
+    "ms": 0.6999000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.684,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.5664999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf",
+    "ms": 1.313,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 1.5308,
+    "pages": 1
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf",
+    "ms": 18.9433,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf",
+    "ms": 1.9023,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf",
+    "ms": 6.3511,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 0.5363,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 1.0514999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf",
+    "ms": 0.34919999999999995,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 0.7784,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 0.7703,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.4836,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 0.6618999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 0.31760000000000005,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf",
+    "ms": 0.8561000000000001,
+    "pages": 3
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf",
+    "ms": 0.33240000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 1.0196,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 0.7028,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 0.9571999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 0.9436,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.5773,
+    "pages": 1
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium 1 copy, locked | 16t x 1p",
+  "label": "rust pdfium 1 copy, locked",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.391
+  ],
+  "pages": 131,
+  "pages_per_s": 334.7,
+  "cpu_s": 0.34,
+  "cores_busy": 0.88,
+  "peak_rss_mb": 31.9,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 9.1519,
+    "pages": 1
+   },
+   {
+    "chars": 0,
+    "file": "S030.pdf",
+    "ms": 9.794,
+    "pages": 0
+   },
+   {
+    "chars": 63755,
+    "file": "S041.pdf",
+    "ms": 45.3702,
+    "pages": 23
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf",
+    "ms": 60.249700000000004,
+    "pages": 6
+   },
+   {
+    "chars": 30,
+    "file": "S038.pdf",
+    "ms": 62.895999999999994,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf",
+    "ms": 66.0162,
+    "pages": 1
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf",
+    "ms": 72.6158,
+    "pages": 2
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf",
+    "ms": 69.0218,
+    "pages": 1
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf",
+    "ms": 86.2963,
+    "pages": 6
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf",
+    "ms": 20.785800000000002,
+    "pages": 1
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf",
+    "ms": 101.4259,
+    "pages": 11
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf",
+    "ms": 15.728599999999998,
+    "pages": 1
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf",
+    "ms": 157.3854,
+    "pages": 14
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 85.23559999999999,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 240.6383,
+    "pages": 2
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 178.263,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 196.69559999999998,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 155.71689999999998,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 86.7354,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 86.7833,
+    "pages": 1
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf",
+    "ms": 255.32680000000002,
+    "pages": 2
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 14.8223,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 14.761399999999998,
+    "pages": 1
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf",
+    "ms": 179.6746,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf",
+    "ms": 14.5729,
+    "pages": 1
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf",
+    "ms": 20.0759,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 160.0906,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 252.9382,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf",
+    "ms": 5.9052,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf",
+    "ms": 266.5577,
+    "pages": 1
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf",
+    "ms": 283.5402,
+    "pages": 5
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf",
+    "ms": 22.859299999999998,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf",
+    "ms": 22.3023,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf",
+    "ms": 28.1123,
+    "pages": 1
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf",
+    "ms": 35.560500000000005,
+    "pages": 2
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 193.3647,
+    "pages": 1
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf",
+    "ms": 13.1182,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 13.0816,
+    "pages": 1
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf",
+    "ms": 30.0016,
+    "pages": 1
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf",
+    "ms": 321.9332,
+    "pages": 2
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf",
+    "ms": 32.822900000000004,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 32.728899999999996,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 65.5758,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf",
+    "ms": 31.236900000000002,
+    "pages": 1
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf",
+    "ms": 69.9557,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 88.2532,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 334.173,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf",
+    "ms": 89.8921,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf",
+    "ms": 49.7212,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf",
+    "ms": 7.4123,
+    "pages": 3
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 277.6083,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 42.0861,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 72.8906,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 24.6713,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 84.3542,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 13.015600000000001,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 13.1326,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 7.4334,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 21.7019,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 13.3892,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf",
+    "ms": 90.43560000000001,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 9.0699,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 10.7584,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 18.2553,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf",
+    "ms": 16.7787,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 14.266300000000001,
+    "pages": 1
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies | 4t x 1p",
+  "label": "rust pdfium N copies",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 4,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.162
+  ],
+  "pages": 131,
+  "pages_per_s": 808.0,
+  "cpu_s": 0.33,
+  "cores_busy": 2.02,
+  "peak_rss_mb": 44.4,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 0,
+    "file": "S030.pdf",
+    "ms": 1.0293999999999999,
+    "pages": 0
+   },
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 9.99,
+    "pages": 1
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf",
+    "ms": 18.868699999999997,
+    "pages": 11
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf",
+    "ms": 9.3308,
+    "pages": 6
+   },
+   {
+    "chars": 30,
+    "file": "S038.pdf",
+    "ms": 3.5769,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 2.6256,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf",
+    "ms": 3.0634,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf",
+    "ms": 3.5051,
+    "pages": 1
+   },
+   {
+    "chars": 63755,
+    "file": "S041.pdf",
+    "ms": 37.2104,
+    "pages": 23
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf",
+    "ms": 13.2677,
+    "pages": 2
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf",
+    "ms": 61.1399,
+    "pages": 14
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf",
+    "ms": 7.3049,
+    "pages": 2
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf",
+    "ms": 19.455099999999998,
+    "pages": 5
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf",
+    "ms": 6.944500000000001,
+    "pages": 2
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf",
+    "ms": 5.7289,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 1.0698,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 0.7406999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 0.9183,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 0.7402,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf",
+    "ms": 0.7594000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 0.8849,
+    "pages": 1
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf",
+    "ms": 14.6676,
+    "pages": 6
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf",
+    "ms": 1.1694,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf",
+    "ms": 1.3365,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 0.964,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 0.9663999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 1.0051,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 1.2285,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 1.6294,
+    "pages": 1
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf",
+    "ms": 1.5105,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 0.8769,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 0.7096,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 0.9353,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf",
+    "ms": 1.4061,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf",
+    "ms": 1.018,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf",
+    "ms": 2.0835,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 0.7681,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf",
+    "ms": 1.2207999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 87.7979,
+    "pages": 2
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf",
+    "ms": 1.5353999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf",
+    "ms": 0.6824,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf",
+    "ms": 4.1525,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.4878,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.8219,
+    "pages": 1
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf",
+    "ms": 2.7076000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf",
+    "ms": 1.1802,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 1.4356,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf",
+    "ms": 4.1519,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 0.4434,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 7.4064,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf",
+    "ms": 12.4535,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf",
+    "ms": 0.2836,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 1.0816000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf",
+    "ms": 21.1145,
+    "pages": 2
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.5604,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 0.2341,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 4.4291,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 3.5453,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf",
+    "ms": 2.8434,
+    "pages": 3
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf",
+    "ms": 0.236,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 0.9723,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 0.7279,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 0.8432,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 0.929,
+    "pages": 1
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf",
+    "ms": 22.719199999999997,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.8868,
+    "pages": 1
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies | 8t x 1p",
+  "label": "rust pdfium N copies",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 8,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.155
+  ],
+  "pages": 131,
+  "pages_per_s": 843.6,
+  "cpu_s": 0.5,
+  "cores_busy": 3.22,
+  "peak_rss_mb": 77.4,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 0,
+    "file": "S030.pdf",
+    "ms": 1.5743,
+    "pages": 0
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 2.8093,
+    "pages": 1
+   },
+   {
+    "chars": 30,
+    "file": "S038.pdf",
+    "ms": 4.5585,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf",
+    "ms": 3.5135,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf",
+    "ms": 4.9747,
+    "pages": 1
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf",
+    "ms": 11.4751,
+    "pages": 6
+   },
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 12.5604,
+    "pages": 1
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf",
+    "ms": 20.986500000000003,
+    "pages": 11
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf",
+    "ms": 10.4484,
+    "pages": 2
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf",
+    "ms": 14.070300000000001,
+    "pages": 2
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 1.2658,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 1.2352,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 1.4659,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 1.0685,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf",
+    "ms": 1.0901999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf",
+    "ms": 10.805800000000001,
+    "pages": 2
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf",
+    "ms": 9.6769,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 1.4797,
+    "pages": 1
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf",
+    "ms": 20.3829,
+    "pages": 6
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf",
+    "ms": 1.4115,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf",
+    "ms": 1.3584,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 1.3276,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 1.1861000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 0.9119,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 1.6441999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 2.0665,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 1.36,
+    "pages": 1
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf",
+    "ms": 26.3954,
+    "pages": 5
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 0.7349,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 1.1381,
+    "pages": 1
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf",
+    "ms": 3.054,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf",
+    "ms": 1.4041,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf",
+    "ms": 1.5645,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 0.6313,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf",
+    "ms": 1.0116,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf",
+    "ms": 0.9905,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf",
+    "ms": 0.7171000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.6880000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf",
+    "ms": 2.6568,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 1.0224,
+    "pages": 1
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf",
+    "ms": 3.9978000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf",
+    "ms": 1.4633,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf",
+    "ms": 5.2195,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf",
+    "ms": 1.6519,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 0.6082000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 14.412700000000001,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf",
+    "ms": 13.6984,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 11.2708,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf",
+    "ms": 0.3629,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.6854,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 1.1705999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 0.6556,
+    "pages": 1
+   },
+   {
+    "chars": 63755,
+    "file": "S041.pdf",
+    "ms": 61.9699,
+    "pages": 23
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf",
+    "ms": 0.2301,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 2.1875,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 4.8888,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 6.8296,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf",
+    "ms": 5.6889,
+    "pages": 3
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 2.0645,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 1.7663,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 1.9627,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.7723,
+    "pages": 1
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf",
+    "ms": 25.0752,
+    "pages": 1
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf",
+    "ms": 30.502100000000002,
+    "pages": 2
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf",
+    "ms": 79.97160000000001,
+    "pages": 14
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 105.22370000000001,
+    "pages": 2
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies | 16t x 1p",
+  "label": "rust pdfium N copies",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.172
+  ],
+  "pages": 131,
+  "pages_per_s": 763.4,
+  "cpu_s": 0.62,
+  "cores_busy": 3.64,
+  "peak_rss_mb": 94.2,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 0,
+    "file": "S030.pdf",
+    "ms": 2.1999,
+    "pages": 0
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 4.2324,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 1.9345,
+    "pages": 1
+   },
+   {
+    "chars": 30,
+    "file": "S038.pdf",
+    "ms": 6.6828,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf",
+    "ms": 7.863,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf",
+    "ms": 8.1503,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 3.2774,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 4.7875,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 3.9402999999999997,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 2.0669999999999997,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf",
+    "ms": 3.5692,
+    "pages": 1
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf",
+    "ms": 1.3478999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf",
+    "ms": 14.0153,
+    "pages": 2
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 1.6273,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 2.1266000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf",
+    "ms": 15.4041,
+    "pages": 2
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf",
+    "ms": 2.7134,
+    "pages": 1
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf",
+    "ms": 14.7686,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 2.4658,
+    "pages": 1
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf",
+    "ms": 17.5009,
+    "pages": 6
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 2.0663,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 18.263499999999997,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 3.0817,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 0.9441999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 1.8301999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 1.4884,
+    "pages": 1
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf",
+    "ms": 3.6387,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf",
+    "ms": 1.4426,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 0.7184999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf",
+    "ms": 2.1706,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf",
+    "ms": 1.1728999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf",
+    "ms": 1.9166999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf",
+    "ms": 0.6859000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.7583,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.516,
+    "pages": 1
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf",
+    "ms": 22.316599999999998,
+    "pages": 2
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf",
+    "ms": 1.3406,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 0.9561,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf",
+    "ms": 0.38079999999999997,
+    "pages": 1
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf",
+    "ms": 26.7805,
+    "pages": 6
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf",
+    "ms": 29.0027,
+    "pages": 11
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.524,
+    "pages": 1
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf",
+    "ms": 8.4414,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 0.23479999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf",
+    "ms": 1.7564,
+    "pages": 3
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf",
+    "ms": 0.3293,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf",
+    "ms": 13.2155,
+    "pages": 1
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf",
+    "ms": 12.018799999999999,
+    "pages": 1
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf",
+    "ms": 34.8487,
+    "pages": 5
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf",
+    "ms": 17.9638,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 18.7913,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 6.4717,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 8.8465,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf",
+    "ms": 22.389200000000002,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 12.246699999999999,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 20.8742,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 19.5023,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 17.717,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 6.5483,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 14.5384,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 25.205499999999997,
+    "pages": 1
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf",
+    "ms": 34.781,
+    "pages": 2
+   },
+   {
+    "chars": 63755,
+    "file": "S041.pdf",
+    "ms": 56.065799999999996,
+    "pages": 23
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf",
+    "ms": 33.1325,
+    "pages": 1
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf",
+    "ms": 73.0144,
+    "pages": 14
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 113.076,
+    "pages": 2
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium process pool | 1t x 16p",
+  "label": "rust pdfium process pool",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 1,
+  "procs": 16,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.185
+  ],
+  "pages": 131,
+  "pages_per_s": 706.9,
+  "cpu_s": 0.38,
+  "cores_busy": 2.02,
+  "peak_rss_mb": 73.1,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 12.262699999999999,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 125.89529999999999,
+    "pages": 2
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf",
+    "ms": 22.135599999999997,
+    "pages": 11
+   },
+   {
+    "chars": 0,
+    "file": "S030.pdf",
+    "ms": 1.1945000000000001,
+    "pages": 0
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf",
+    "ms": 80.34389999999999,
+    "pages": 14
+   },
+   {
+    "chars": 63755,
+    "file": "S041.pdf",
+    "ms": 52.1263,
+    "pages": 23
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf",
+    "ms": 12.1622,
+    "pages": 6
+   },
+   {
+    "chars": 30,
+    "file": "S038.pdf",
+    "ms": 4.2092,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 3.1267,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf",
+    "ms": 1.1448,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.8462,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 3.1298,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf",
+    "ms": 1.2381,
+    "pages": 3
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 1.1620000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf",
+    "ms": 5.2418,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 1.8388,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf",
+    "ms": 1.4989000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf",
+    "ms": 2.8329,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf",
+    "ms": 1.1820000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 0.8134,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 0.7744,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf",
+    "ms": 4.5774,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 1.2737,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 0.8141,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf",
+    "ms": 0.7208,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf",
+    "ms": 9.7988,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 0.9964999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.7549,
+    "pages": 1
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf",
+    "ms": 16.3035,
+    "pages": 2
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 0.9171,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 1.0296,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 0.8664999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf",
+    "ms": 0.3614,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 0.2925,
+    "pages": 1
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf",
+    "ms": 24.0797,
+    "pages": 5
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 1.0942,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf",
+    "ms": 1.0246000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 0.8714000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf",
+    "ms": 20.4206,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf",
+    "ms": 0.2337,
+    "pages": 1
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf",
+    "ms": 10.2346,
+    "pages": 2
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 0.9977,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf",
+    "ms": 1.0476,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 1.0751000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf",
+    "ms": 1.1741,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf",
+    "ms": 3.4015,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.4637,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.3584,
+    "pages": 1
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf",
+    "ms": 19.0016,
+    "pages": 6
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 1.335,
+    "pages": 1
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf",
+    "ms": 1.2141000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf",
+    "ms": 1.735,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 0.6040000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf",
+    "ms": 5.835100000000001,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 1.9211,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 0.8502,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 1.026,
+    "pages": 1
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf",
+    "ms": 8.02,
+    "pages": 2
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf",
+    "ms": 7.1663,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 0.9768000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 0.8076,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf",
+    "ms": 1.1485,
+    "pages": 1
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf",
+    "ms": 8.8979,
+    "pages": 2
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf",
+    "ms": 1.1483,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 0.4727,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 1.0722,
+    "pages": 1
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium N copies, 16-page jobs | 16t x 1p",
+  "label": "rust pdfium N copies, 16-page jobs",
+  "kind": "rust",
+  "mode": "pdfium-multi",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.171
+  ],
+  "pages": 131,
+  "pages_per_s": 764.0,
+  "cpu_s": 0.47,
+  "cores_busy": 2.73,
+  "peak_rss_mb": 57.2,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 13,
+    "file": "S061.pdf#0",
+    "ms": 4.9528,
+    "pages": 1
+   },
+   {
+    "chars": 30,
+    "file": "S038.pdf#0",
+    "ms": 5.7167,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf#0",
+    "ms": 1.5948,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf#0",
+    "ms": 7.0522,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf#0",
+    "ms": 1.3411,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf#0",
+    "ms": 1.5237,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf#0",
+    "ms": 8.8085,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf#0",
+    "ms": 1.1222,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf#0",
+    "ms": 1.1619,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf#0",
+    "ms": 1.1065,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf#0",
+    "ms": 0.9184,
+    "pages": 1
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf#0",
+    "ms": 1.3082,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf#0",
+    "ms": 1.2489000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf#0",
+    "ms": 0.8855,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf#0",
+    "ms": 1.1269,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf#0",
+    "ms": 1.2742,
+    "pages": 1
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf#0",
+    "ms": 12.669,
+    "pages": 2
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf#0",
+    "ms": 12.4872,
+    "pages": 2
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf#0",
+    "ms": 2.2271,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf#0",
+    "ms": 0.782,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf#0",
+    "ms": 0.8307,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf#0",
+    "ms": 1.1199000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf#0",
+    "ms": 2.5008,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf#0",
+    "ms": 0.6454,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf#0",
+    "ms": 1.4997,
+    "pages": 1
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf#0",
+    "ms": 15.6136,
+    "pages": 6
+   },
+   {
+    "chars": 5,
+    "file": "S037.pdf#0",
+    "ms": 16.552799999999998,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf#0",
+    "ms": 2.0458,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf#0",
+    "ms": 2.2342,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf#0",
+    "ms": 1.605,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf#0",
+    "ms": 0.5437000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf#0",
+    "ms": 0.8038000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf#0",
+    "ms": 0.7345,
+    "pages": 1
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf#0",
+    "ms": 12.0024,
+    "pages": 1
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf#0",
+    "ms": 1.2766,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf#0",
+    "ms": 4.0911,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf#0",
+    "ms": 0.7248,
+    "pages": 1
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf#0",
+    "ms": 21.7095,
+    "pages": 2
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf#0",
+    "ms": 0.6149,
+    "pages": 1
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf#0",
+    "ms": 7.583699999999999,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf#0",
+    "ms": 6.6724000000000006,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf#0",
+    "ms": 0.5318999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 17696,
+    "file": "S041.pdf#16",
+    "ms": 25.2921,
+    "pages": 7
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf#0",
+    "ms": 25.6406,
+    "pages": 11
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf#0",
+    "ms": 24.6077,
+    "pages": 6
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf#0",
+    "ms": 0.2173,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf#0",
+    "ms": 0.2634,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf#0",
+    "ms": 2.2612,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf#0",
+    "ms": 13.229700000000001,
+    "pages": 1
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf#0",
+    "ms": 12.5756,
+    "pages": 1
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf#0",
+    "ms": 29.4595,
+    "pages": 5
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf#0",
+    "ms": 4.9094999999999995,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf#0",
+    "ms": 14.5384,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf#0",
+    "ms": 4.6855,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf#0",
+    "ms": 10.0838,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf#0",
+    "ms": 14.2182,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf#0",
+    "ms": 13.293700000000001,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf#0",
+    "ms": 15.868500000000001,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf#0",
+    "ms": 12.3758,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf#0",
+    "ms": 12.7336,
+    "pages": 3
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf#0",
+    "ms": 9.399700000000001,
+    "pages": 1
+   },
+   {
+    "chars": 46059,
+    "file": "S041.pdf#0",
+    "ms": 42.3307,
+    "pages": 16
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf#0",
+    "ms": 31.0542,
+    "pages": 2
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf#0",
+    "ms": 30.3101,
+    "pages": 1
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf#0",
+    "ms": 68.1687,
+    "pages": 14
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf#0",
+    "ms": 97.3248,
+    "pages": 2
+   }
+  ]
+ },
+ {
+  "config": "rust pdfium 1 copy, locked, 16-page jobs | 16t x 1p",
+  "label": "rust pdfium 1 copy, locked, 16-page jobs",
+  "kind": "rust",
+  "mode": "pdfium-locked",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.398
+  ],
+  "pages": 131,
+  "pages_per_s": 329.2,
+  "cpu_s": 0.34,
+  "cores_busy": 0.86,
+  "peak_rss_mb": 31.1,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 30,
+    "file": "S038.pdf#0",
+    "ms": 2.8261,
+    "pages": 1
+   },
+   {
+    "chars": 46059,
+    "file": "S041.pdf#0",
+    "ms": 28.9802,
+    "pages": 16
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf#0",
+    "ms": 1.0675999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf#0",
+    "ms": 0.8851,
+    "pages": 1
+   },
+   {
+    "chars": 7311,
+    "file": "S006.pdf#0",
+    "ms": 37.889399999999995,
+    "pages": 2
+   },
+   {
+    "chars": 84011,
+    "file": "S013.pdf#0",
+    "ms": 91.1996,
+    "pages": 14
+   },
+   {
+    "chars": 2194,
+    "file": "S043.pdf#0",
+    "ms": 93.7851,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S037.pdf#0",
+    "ms": 105.0047,
+    "pages": 1
+   },
+   {
+    "chars": 111,
+    "file": "S019.pdf#0",
+    "ms": 0.8187,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S016.pdf#0",
+    "ms": 0.9783999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf#0",
+    "ms": 0.7979,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf#0",
+    "ms": 0.82,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf#0",
+    "ms": 0.762,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf#0",
+    "ms": 1.1341999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf#0",
+    "ms": 1.0058999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 38797,
+    "file": "S010.pdf#0",
+    "ms": 125.65490000000001,
+    "pages": 6
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf#0",
+    "ms": 203.4008,
+    "pages": 2
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf#0",
+    "ms": 0.7958000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf#0",
+    "ms": 0.5831999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S029.pdf#0",
+    "ms": 0.9762,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf#0",
+    "ms": 0.9051,
+    "pages": 1
+   },
+   {
+    "chars": 209,
+    "file": "S017.pdf#0",
+    "ms": 0.7981,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf#0",
+    "ms": 0.46599999999999997,
+    "pages": 1
+   },
+   {
+    "chars": 555,
+    "file": "S056.pdf#0",
+    "ms": 0.6392,
+    "pages": 1
+   },
+   {
+    "chars": 393,
+    "file": "S000.pdf#0",
+    "ms": 1.3548,
+    "pages": 1
+   },
+   {
+    "chars": 3765,
+    "file": "S047.pdf#0",
+    "ms": 5.8177,
+    "pages": 2
+   },
+   {
+    "chars": 2773,
+    "file": "S012.pdf#0",
+    "ms": 218.92929999999998,
+    "pages": 1
+   },
+   {
+    "chars": 26393,
+    "file": "S008.pdf#0",
+    "ms": 235.82059999999998,
+    "pages": 5
+   },
+   {
+    "chars": 17696,
+    "file": "S041.pdf#16",
+    "ms": 248.3371,
+    "pages": 7
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf#0",
+    "ms": 218.4136,
+    "pages": 1
+   },
+   {
+    "chars": 23078,
+    "file": "S009.pdf#0",
+    "ms": 262.9853,
+    "pages": 11
+   },
+   {
+    "chars": 941,
+    "file": "S001.pdf#0",
+    "ms": 153.46450000000002,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf#0",
+    "ms": 1.2821,
+    "pages": 1
+   },
+   {
+    "chars": 729,
+    "file": "S046.pdf#0",
+    "ms": 16.9454,
+    "pages": 1
+   },
+   {
+    "chars": 169,
+    "file": "S039.pdf#0",
+    "ms": 0.903,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S040.pdf#0",
+    "ms": 6.0752999999999995,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf#0",
+    "ms": 0.4325,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf#0",
+    "ms": 0.9357,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S045.pdf#0",
+    "ms": 0.3033,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf#0",
+    "ms": 0.6748000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf#0",
+    "ms": 0.6908,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf#0",
+    "ms": 0.3635,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf#0",
+    "ms": 0.5857,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf#0",
+    "ms": 0.2139,
+    "pages": 1
+   },
+   {
+    "chars": 387,
+    "file": "S011.pdf#0",
+    "ms": 0.732,
+    "pages": 3
+   },
+   {
+    "chars": 1,
+    "file": "S035.pdf#0",
+    "ms": 0.2087,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf#0",
+    "ms": 0.9104,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf#0",
+    "ms": 0.5524,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf#0",
+    "ms": 0.9084,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf#0",
+    "ms": 0.8386,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf#0",
+    "ms": 0.6071,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf#0",
+    "ms": 49.924099999999996,
+    "pages": 1
+   },
+   {
+    "chars": 66,
+    "file": "S022.pdf#0",
+    "ms": 63.653299999999994,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf#0",
+    "ms": 174.7157,
+    "pages": 1
+   },
+   {
+    "chars": 2773,
+    "file": "S014.pdf#0",
+    "ms": 303.70180000000005,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf#0",
+    "ms": 56.120000000000005,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf#0",
+    "ms": 267.1064,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf#0",
+    "ms": 209.49439999999998,
+    "pages": 1
+   },
+   {
+    "chars": 10518,
+    "file": "S005.pdf#0",
+    "ms": 315.9075,
+    "pages": 2
+   },
+   {
+    "chars": 38,
+    "file": "S028.pdf#0",
+    "ms": 226.0668,
+    "pages": 1
+   },
+   {
+    "chars": 49,
+    "file": "S002.pdf#0",
+    "ms": 102.5234,
+    "pages": 1
+   },
+   {
+    "chars": 8526,
+    "file": "S007.pdf#0",
+    "ms": 324.43100000000004,
+    "pages": 2
+   },
+   {
+    "chars": 44,
+    "file": "S065.pdf#0",
+    "ms": 63.1642,
+    "pages": 1
+   },
+   {
+    "chars": 137,
+    "file": "S015.pdf#0",
+    "ms": 107.9525,
+    "pages": 1
+   },
+   {
+    "chars": 11463,
+    "file": "S004.pdf#0",
+    "ms": 335.27909999999997,
+    "pages": 6
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf#0",
+    "ms": 337.5534,
+    "pages": 1
+   }
+  ]
+ },
+ {
+  "config": "rust pdf_oxide | 1t x 1p",
+  "label": "rust pdf_oxide",
+  "kind": "rust",
+  "mode": "oxide",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.525
+  ],
+  "pages": 155,
+  "pages_per_s": 295.1,
+  "cpu_s": 0.48,
+  "cores_busy": 0.92,
+  "peak_rss_mb": 79.8,
+  "errors": [
+   "S035.pdf"
+  ],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 20.9329,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S063.pdf",
+    "ms": 107.53179999999999,
+    "pages": 2
+   },
+   {
+    "chars": 22140,
+    "file": "S009.pdf",
+    "ms": 15.4458,
+    "pages": 11
+   },
+   {
+    "chars": 50795,
+    "file": "S030.pdf",
+    "ms": 177.8418,
+    "pages": 25
+   },
+   {
+    "chars": 80977,
+    "file": "S013.pdf",
+    "ms": 31.963900000000002,
+    "pages": 14
+   },
+   {
+    "chars": 19163,
+    "file": "S041.pdf",
+    "ms": 16.9889,
+    "pages": 23
+   },
+   {
+    "chars": 10785,
+    "file": "S004.pdf",
+    "ms": 6.5401,
+    "pages": 6
+   },
+   {
+    "chars": 20,
+    "file": "S038.pdf",
+    "ms": 2.3238,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 3.8406,
+    "pages": 1
+   },
+   {
+    "chars": 2629,
+    "file": "S012.pdf",
+    "ms": 3.7834000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 2629,
+    "file": "S014.pdf",
+    "ms": 3.328,
+    "pages": 1
+   },
+   {
+    "chars": 9389,
+    "file": "S005.pdf",
+    "ms": 6.1164000000000005,
+    "pages": 2
+   },
+   {
+    "chars": 24515,
+    "file": "S008.pdf",
+    "ms": 10.531799999999999,
+    "pages": 5
+   },
+   {
+    "chars": 7040,
+    "file": "S006.pdf",
+    "ms": 4.1232,
+    "pages": 2
+   },
+   {
+    "chars": 37458,
+    "file": "S010.pdf",
+    "ms": 10.9336,
+    "pages": 6
+   },
+   {
+    "chars": 8231,
+    "file": "S007.pdf",
+    "ms": 4.2144,
+    "pages": 2
+   },
+   {
+    "chars": 1978,
+    "file": "S043.pdf",
+    "ms": 4.0787,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 2.4627,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 1.175,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S020.pdf",
+    "ms": 0.8814,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 1.0648,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S028.pdf",
+    "ms": 1.1879,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 1.1123,
+    "pages": 1
+   },
+   {
+    "chars": 103,
+    "file": "S019.pdf",
+    "ms": 0.5776,
+    "pages": 1
+   },
+   {
+    "chars": 41,
+    "file": "S016.pdf",
+    "ms": 0.9646,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S026.pdf",
+    "ms": 0.9057,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S021.pdf",
+    "ms": 0.9942,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S025.pdf",
+    "ms": 1.0753,
+    "pages": 1
+   },
+   {
+    "chars": 61,
+    "file": "S064.pdf",
+    "ms": 0.747,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 0.4914,
+    "pages": 1
+   },
+   {
+    "chars": 885,
+    "file": "S001.pdf",
+    "ms": 1.2524000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 0.924,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 0.6275999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 0.5640000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S029.pdf",
+    "ms": 0.8652,
+    "pages": 1
+   },
+   {
+    "chars": 126,
+    "file": "S042.pdf",
+    "ms": 0.9380000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 196,
+    "file": "S017.pdf",
+    "ms": 0.47600000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 0.5366000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 537,
+    "file": "S056.pdf",
+    "ms": 0.3876,
+    "pages": 1
+   },
+   {
+    "chars": 351,
+    "file": "S000.pdf",
+    "ms": 0.3141,
+    "pages": 1
+   },
+   {
+    "chars": 2849,
+    "file": "S047.pdf",
+    "ms": 1.343,
+    "pages": 2
+   },
+   {
+    "chars": 47,
+    "file": "S002.pdf",
+    "ms": 0.5556,
+    "pages": 1
+   },
+   {
+    "chars": 127,
+    "file": "S015.pdf",
+    "ms": 0.2517,
+    "pages": 1
+   },
+   {
+    "chars": 64,
+    "file": "S022.pdf",
+    "ms": 0.4101,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.3856,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.29460000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 42,
+    "file": "S065.pdf",
+    "ms": 3.3338,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 0.2473,
+    "pages": 1
+   },
+   {
+    "chars": 1036,
+    "file": "S046.pdf",
+    "ms": 0.6713,
+    "pages": 1
+   },
+   {
+    "chars": 163,
+    "file": "S039.pdf",
+    "ms": 0.2857,
+    "pages": 1
+   },
+   {
+    "chars": 35,
+    "file": "S040.pdf",
+    "ms": 0.2631,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 0.2384,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 0.1929,
+    "pages": 1
+   },
+   {
+    "chars": 67,
+    "file": "S045.pdf",
+    "ms": 0.2209,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 0.194,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 0.2602,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.256,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 0.1784,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 0.14579999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 375,
+    "file": "S011.pdf",
+    "ms": 0.25720000000000004,
+    "pages": 3
+   },
+   {
+    "error": "PDF is encrypted and requires a password. Call authenticate(password) before extracting content.",
+    "file": "S035.pdf",
+    "ms": 0.1427
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 0.19699999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 0.1546,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 0.162,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 0.148,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.1678,
+    "pages": 1
+   }
+  ]
+ },
+ {
+  "config": "rust pdf_oxide | 16t x 1p",
+  "label": "rust pdf_oxide",
+  "kind": "rust",
+  "mode": "oxide",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.25
+  ],
+  "pages": 155,
+  "pages_per_s": 619.9,
+  "cpu_s": 0.61,
+  "cores_busy": 2.44,
+  "peak_rss_mb": 99.1,
+  "errors": [
+   "S035.pdf"
+  ],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 20,
+    "file": "S038.pdf",
+    "ms": 5.7646,
+    "pages": 1
+   },
+   {
+    "chars": 2629,
+    "file": "S012.pdf",
+    "ms": 8.664200000000001,
+    "pages": 1
+   },
+   {
+    "chars": 2629,
+    "file": "S014.pdf",
+    "ms": 9.1329,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 9.9345,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S020.pdf",
+    "ms": 1.4312,
+    "pages": 1
+   },
+   {
+    "chars": 26,
+    "file": "S018.pdf",
+    "ms": 2.1953,
+    "pages": 1
+   },
+   {
+    "chars": 8231,
+    "file": "S007.pdf",
+    "ms": 13.3978,
+    "pages": 2
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 4.5478000000000005,
+    "pages": 1
+   },
+   {
+    "chars": 7040,
+    "file": "S006.pdf",
+    "ms": 13.8381,
+    "pages": 2
+   },
+   {
+    "chars": 39,
+    "file": "S028.pdf",
+    "ms": 2.3742,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S023.pdf",
+    "ms": 2.8886,
+    "pages": 1
+   },
+   {
+    "chars": 103,
+    "file": "S019.pdf",
+    "ms": 1.5862,
+    "pages": 1
+   },
+   {
+    "chars": 38,
+    "file": "S027.pdf",
+    "ms": 1.9818000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 9389,
+    "file": "S005.pdf",
+    "ms": 16.2014,
+    "pages": 2
+   },
+   {
+    "chars": 10785,
+    "file": "S004.pdf",
+    "ms": 16.9074,
+    "pages": 6
+   },
+   {
+    "chars": 1978,
+    "file": "S043.pdf",
+    "ms": 11.3911,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 0.8612,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S021.pdf",
+    "ms": 2.3964,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S026.pdf",
+    "ms": 2.7064,
+    "pages": 1
+   },
+   {
+    "chars": 41,
+    "file": "S016.pdf",
+    "ms": 3.2139,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S025.pdf",
+    "ms": 2.9421,
+    "pages": 1
+   },
+   {
+    "chars": 61,
+    "file": "S064.pdf",
+    "ms": 2.9077,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 1.1469,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 0.988,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 2.5898000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 77,
+    "file": "S029.pdf",
+    "ms": 2.027,
+    "pages": 1
+   },
+   {
+    "chars": 351,
+    "file": "S000.pdf",
+    "ms": 0.5335,
+    "pages": 1
+   },
+   {
+    "chars": 2,
+    "file": "S051.pdf",
+    "ms": 0.9272,
+    "pages": 1
+   },
+   {
+    "chars": 196,
+    "file": "S017.pdf",
+    "ms": 1.3938,
+    "pages": 1
+   },
+   {
+    "chars": 537,
+    "file": "S056.pdf",
+    "ms": 1.1309,
+    "pages": 1
+   },
+   {
+    "chars": 885,
+    "file": "S001.pdf",
+    "ms": 3.7707,
+    "pages": 1
+   },
+   {
+    "chars": 126,
+    "file": "S042.pdf",
+    "ms": 2.6709,
+    "pages": 1
+   },
+   {
+    "chars": 47,
+    "file": "S002.pdf",
+    "ms": 0.6423000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 64,
+    "file": "S022.pdf",
+    "ms": 0.6087,
+    "pages": 1
+   },
+   {
+    "chars": 127,
+    "file": "S015.pdf",
+    "ms": 0.6707,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.6374,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.5218999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 0.35100000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 2849,
+    "file": "S047.pdf",
+    "ms": 2.4381,
+    "pages": 2
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 0.2948,
+    "pages": 1
+   },
+   {
+    "chars": 22140,
+    "file": "S009.pdf",
+    "ms": 25.8804,
+    "pages": 11
+   },
+   {
+    "chars": 3,
+    "file": "S032.pdf",
+    "ms": 0.3147,
+    "pages": 1
+   },
+   {
+    "chars": 3,
+    "file": "S031.pdf",
+    "ms": 0.9102,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 1.9475,
+    "pages": 1
+   },
+   {
+    "chars": 67,
+    "file": "S045.pdf",
+    "ms": 1.4637,
+    "pages": 1
+   },
+   {
+    "chars": 35,
+    "file": "S040.pdf",
+    "ms": 2.0232,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S003.pdf",
+    "ms": 0.2734,
+    "pages": 1
+   },
+   {
+    "chars": 1,
+    "file": "S034.pdf",
+    "ms": 0.2508,
+    "pages": 1
+   },
+   {
+    "error": "PDF is encrypted and requires a password. Call authenticate(password) before extracting content.",
+    "file": "S035.pdf",
+    "ms": 0.3266
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.5216,
+    "pages": 1
+   },
+   {
+    "chars": 163,
+    "file": "S039.pdf",
+    "ms": 2.5241000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 1036,
+    "file": "S046.pdf",
+    "ms": 3.1691000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 24515,
+    "file": "S008.pdf",
+    "ms": 27.8156,
+    "pages": 5
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 0.5411,
+    "pages": 1
+   },
+   {
+    "chars": 37458,
+    "file": "S010.pdf",
+    "ms": 28.090400000000002,
+    "pages": 6
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 0.7075,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 0.4893,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 0.7712,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.5686000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 375,
+    "file": "S011.pdf",
+    "ms": 0.9719000000000001,
+    "pages": 3
+   },
+   {
+    "chars": 42,
+    "file": "S065.pdf",
+    "ms": 6.424,
+    "pages": 1
+   },
+   {
+    "chars": 19163,
+    "file": "S041.pdf",
+    "ms": 36.4283,
+    "pages": 23
+   },
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 39.3125,
+    "pages": 1
+   },
+   {
+    "chars": 80977,
+    "file": "S013.pdf",
+    "ms": 53.4969,
+    "pages": 14
+   },
+   {
+    "chars": 12,
+    "file": "S063.pdf",
+    "ms": 117.8592,
+    "pages": 2
+   },
+   {
+    "chars": 50795,
+    "file": "S030.pdf",
+    "ms": 209.557,
+    "pages": 25
+   }
+  ]
+ },
+ {
+  "config": "rust pdf-inspector | 1t x 1p",
+  "label": "rust pdf-inspector",
+  "kind": "rust",
+  "mode": "inspector",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.923
+  ],
+  "pages": 151,
+  "pages_per_s": 163.7,
+  "cpu_s": 1.17,
+  "cores_busy": 1.27,
+  "peak_rss_mb": 79.6,
+  "errors": [
+   "S031.pdf",
+   "S032.pdf",
+   "S035.pdf"
+  ],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 18.717299999999998,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 22.331899999999997,
+    "pages": 2
+   },
+   {
+    "chars": 23585,
+    "file": "S009.pdf",
+    "ms": 18.9012,
+    "pages": 11
+   },
+   {
+    "chars": 54639,
+    "file": "S030.pdf",
+    "ms": 598.6541,
+    "pages": 25
+   },
+   {
+    "chars": 84242,
+    "file": "S013.pdf",
+    "ms": 48.922399999999996,
+    "pages": 14
+   },
+   {
+    "chars": 15184,
+    "file": "S041.pdf",
+    "ms": 23.9623,
+    "pages": 23
+   },
+   {
+    "chars": 11445,
+    "file": "S004.pdf",
+    "ms": 8.595699999999999,
+    "pages": 6
+   },
+   {
+    "chars": 147,
+    "file": "S038.pdf",
+    "ms": 1.4506000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 2.4502,
+    "pages": 1
+   },
+   {
+    "chars": 2948,
+    "file": "S012.pdf",
+    "ms": 4.6373999999999995,
+    "pages": 1
+   },
+   {
+    "chars": 2948,
+    "file": "S014.pdf",
+    "ms": 4.335,
+    "pages": 1
+   },
+   {
+    "chars": 10528,
+    "file": "S005.pdf",
+    "ms": 18.1115,
+    "pages": 2
+   },
+   {
+    "chars": 26145,
+    "file": "S008.pdf",
+    "ms": 22.5285,
+    "pages": 5
+   },
+   {
+    "chars": 7288,
+    "file": "S006.pdf",
+    "ms": 9.518199999999998,
+    "pages": 2
+   },
+   {
+    "chars": 38277,
+    "file": "S010.pdf",
+    "ms": 8.3011,
+    "pages": 6
+   },
+   {
+    "chars": 8615,
+    "file": "S007.pdf",
+    "ms": 5.8693,
+    "pages": 2
+   },
+   {
+    "chars": 2076,
+    "file": "S043.pdf",
+    "ms": 5.2118,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 1.3962,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S018.pdf",
+    "ms": 1.2431,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 0.8381000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S023.pdf",
+    "ms": 0.8692,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S028.pdf",
+    "ms": 0.8179,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S027.pdf",
+    "ms": 0.8834,
+    "pages": 1
+   },
+   {
+    "chars": 281,
+    "file": "S019.pdf",
+    "ms": 0.8018,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S016.pdf",
+    "ms": 0.8968999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 0.8202,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 0.8231999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 0.7827,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 0.7181000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 0.3935,
+    "pages": 1
+   },
+   {
+    "chars": 949,
+    "file": "S001.pdf",
+    "ms": 1.8166,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 1.1609,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 0.8801,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 1.2042000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 84,
+    "file": "S029.pdf",
+    "ms": 1.0403,
+    "pages": 1
+   },
+   {
+    "chars": 155,
+    "file": "S042.pdf",
+    "ms": 1.3304,
+    "pages": 1
+   },
+   {
+    "chars": 253,
+    "file": "S017.pdf",
+    "ms": 1.0459,
+    "pages": 1
+   },
+   {
+    "chars": 0,
+    "file": "S051.pdf",
+    "ms": 0.7062,
+    "pages": 0
+   },
+   {
+    "chars": 83,
+    "file": "S056.pdf",
+    "ms": 0.5478,
+    "pages": 1
+   },
+   {
+    "chars": 441,
+    "file": "S000.pdf",
+    "ms": 0.7337,
+    "pages": 1
+   },
+   {
+    "chars": 3734,
+    "file": "S047.pdf",
+    "ms": 3.8508,
+    "pages": 2
+   },
+   {
+    "chars": 70,
+    "file": "S002.pdf",
+    "ms": 0.49739999999999995,
+    "pages": 1
+   },
+   {
+    "chars": 165,
+    "file": "S015.pdf",
+    "ms": 0.5483,
+    "pages": 1
+   },
+   {
+    "chars": 65,
+    "file": "S022.pdf",
+    "ms": 0.5802999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.5276000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.47869999999999996,
+    "pages": 1
+   },
+   {
+    "chars": 43,
+    "file": "S065.pdf",
+    "ms": 1.0062,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 0.4091,
+    "pages": 1
+   },
+   {
+    "chars": 1318,
+    "file": "S046.pdf",
+    "ms": 1.2268,
+    "pages": 1
+   },
+   {
+    "chars": 166,
+    "file": "S039.pdf",
+    "ms": 0.4262,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S040.pdf",
+    "ms": 0.432,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 0.3584,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 0.3364,
+    "pages": 1
+   },
+   {
+    "chars": 72,
+    "file": "S045.pdf",
+    "ms": 0.29760000000000003,
+    "pages": 1
+   },
+   {
+    "error": "PDF parsing error: document has no readable pages",
+    "file": "S031.pdf",
+    "ms": 0.24760000000000001
+   },
+   {
+    "error": "PDF parsing error: document has no readable pages",
+    "file": "S032.pdf",
+    "ms": 0.26689999999999997
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.3268,
+    "pages": 1
+   },
+   {
+    "chars": 25,
+    "file": "S003.pdf",
+    "ms": 0.3389,
+    "pages": 1
+   },
+   {
+    "chars": 0,
+    "file": "S034.pdf",
+    "ms": 0.30019999999999997,
+    "pages": 0
+   },
+   {
+    "chars": 381,
+    "file": "S011.pdf",
+    "ms": 0.4375,
+    "pages": 3
+   },
+   {
+    "error": "PDF parsing error: document has no readable pages",
+    "file": "S035.pdf",
+    "ms": 0.2145
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 0.32830000000000004,
+    "pages": 1
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 0.318,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 0.3133,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 0.32899999999999996,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.3004,
+    "pages": 1
+   }
+  ]
+ },
+ {
+  "config": "rust pdf-inspector | 16t x 1p",
+  "label": "rust pdf-inspector",
+  "kind": "rust",
+  "mode": "inspector",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.737
+  ],
+  "pages": 151,
+  "pages_per_s": 205.0,
+  "cpu_s": 1.3,
+  "cores_busy": 1.76,
+  "peak_rss_mb": 119.4,
+  "errors": [
+   "S031.pdf",
+   "S032.pdf",
+   "S035.pdf"
+  ],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "chars": 147,
+    "file": "S038.pdf",
+    "ms": 23.5032,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 25.5981,
+    "pages": 1
+   },
+   {
+    "chars": 2948,
+    "file": "S014.pdf",
+    "ms": 27.1363,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S059.pdf",
+    "ms": 2.4901,
+    "pages": 1
+   },
+   {
+    "chars": 2948,
+    "file": "S012.pdf",
+    "ms": 28.6052,
+    "pages": 1
+   },
+   {
+    "chars": 24,
+    "file": "S018.pdf",
+    "ms": 1.8336,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S023.pdf",
+    "ms": 1.6157000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S028.pdf",
+    "ms": 1.3014999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 8615,
+    "file": "S007.pdf",
+    "ms": 30.7177,
+    "pages": 2
+   },
+   {
+    "chars": 2076,
+    "file": "S043.pdf",
+    "ms": 7.4067,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S020.pdf",
+    "ms": 3.4974,
+    "pages": 1
+   },
+   {
+    "chars": 281,
+    "file": "S019.pdf",
+    "ms": 2.1795,
+    "pages": 1
+   },
+   {
+    "chars": 9,
+    "file": "S021.pdf",
+    "ms": 1.469,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S027.pdf",
+    "ms": 2.9518999999999997,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S026.pdf",
+    "ms": 1.9842000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S016.pdf",
+    "ms": 2.3448,
+    "pages": 1
+   },
+   {
+    "chars": 11445,
+    "file": "S004.pdf",
+    "ms": 35.1893,
+    "pages": 6
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 0.742,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 1.2251,
+    "pages": 1
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 1.5428,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S064.pdf",
+    "ms": 3.1978000000000004,
+    "pages": 1
+   },
+   {
+    "chars": 38277,
+    "file": "S010.pdf",
+    "ms": 37.9954,
+    "pages": 6
+   },
+   {
+    "chars": 5,
+    "file": "S025.pdf",
+    "ms": 4.0558,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 1.9828,
+    "pages": 1
+   },
+   {
+    "chars": 949,
+    "file": "S001.pdf",
+    "ms": 3.6064000000000003,
+    "pages": 1
+   },
+   {
+    "chars": 155,
+    "file": "S042.pdf",
+    "ms": 1.7815999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 83,
+    "file": "S056.pdf",
+    "ms": 1.4636,
+    "pages": 1
+   },
+   {
+    "chars": 0,
+    "file": "S051.pdf",
+    "ms": 2.0162999999999998,
+    "pages": 0
+   },
+   {
+    "chars": 7288,
+    "file": "S006.pdf",
+    "ms": 40.8662,
+    "pages": 2
+   },
+   {
+    "chars": 84,
+    "file": "S029.pdf",
+    "ms": 3.4962999999999997,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S002.pdf",
+    "ms": 1.3121999999999998,
+    "pages": 1
+   },
+   {
+    "chars": 165,
+    "file": "S015.pdf",
+    "ms": 0.8399,
+    "pages": 1
+   },
+   {
+    "chars": 65,
+    "file": "S022.pdf",
+    "ms": 0.8068,
+    "pages": 1
+   },
+   {
+    "chars": 5,
+    "file": "S037.pdf",
+    "ms": 42.314299999999996,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S036.pdf",
+    "ms": 0.7385,
+    "pages": 1
+   },
+   {
+    "chars": 15,
+    "file": "S049.pdf",
+    "ms": 0.7058,
+    "pages": 1
+   },
+   {
+    "chars": 40,
+    "file": "S024.pdf",
+    "ms": 0.9904000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 441,
+    "file": "S000.pdf",
+    "ms": 3.5228,
+    "pages": 1
+   },
+   {
+    "chars": 253,
+    "file": "S017.pdf",
+    "ms": 4.3587,
+    "pages": 1
+   },
+   {
+    "chars": 166,
+    "file": "S039.pdf",
+    "ms": 0.5228,
+    "pages": 1
+   },
+   {
+    "chars": 43,
+    "file": "S065.pdf",
+    "ms": 1.8403,
+    "pages": 1
+   },
+   {
+    "error": "PDF parsing error: document has no readable pages",
+    "file": "S031.pdf",
+    "ms": 1.5816000000000001
+   },
+   {
+    "error": "PDF parsing error: document has no readable pages",
+    "file": "S032.pdf",
+    "ms": 1.2154
+   },
+   {
+    "chars": 72,
+    "file": "S045.pdf",
+    "ms": 1.2665,
+    "pages": 1
+   },
+   {
+    "chars": 37,
+    "file": "S040.pdf",
+    "ms": 1.3656,
+    "pages": 1
+   },
+   {
+    "error": "PDF parsing error: document has no readable pages",
+    "file": "S035.pdf",
+    "ms": 0.40640000000000004
+   },
+   {
+    "chars": 5,
+    "file": "S044.pdf",
+    "ms": 1.5088,
+    "pages": 1
+   },
+   {
+    "chars": 0,
+    "file": "S034.pdf",
+    "ms": 0.5339999999999999,
+    "pages": 0
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 1.6260999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 25,
+    "file": "S003.pdf",
+    "ms": 0.5789000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 381,
+    "file": "S011.pdf",
+    "ms": 0.6204000000000001,
+    "pages": 3
+   },
+   {
+    "chars": 10,
+    "file": "S048.pdf",
+    "ms": 0.6967,
+    "pages": 1
+   },
+   {
+    "chars": 12,
+    "file": "S050.pdf",
+    "ms": 0.7514000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 39,
+    "file": "S058.pdf",
+    "ms": 2.0335,
+    "pages": 1
+   },
+   {
+    "chars": 1318,
+    "file": "S046.pdf",
+    "ms": 2.5059,
+    "pages": 1
+   },
+   {
+    "chars": 70,
+    "file": "S062.pdf",
+    "ms": 0.6687000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 46,
+    "file": "S057.pdf",
+    "ms": 1.4632,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S033.pdf",
+    "ms": 1.3759,
+    "pages": 1
+   },
+   {
+    "chars": 23585,
+    "file": "S009.pdf",
+    "ms": 49.4017,
+    "pages": 11
+   },
+   {
+    "chars": 3734,
+    "file": "S047.pdf",
+    "ms": 10.7002,
+    "pages": 2
+   },
+   {
+    "chars": 10528,
+    "file": "S005.pdf",
+    "ms": 50.6044,
+    "pages": 2
+   },
+   {
+    "chars": 14,
+    "file": "S063.pdf",
+    "ms": 62.3799,
+    "pages": 2
+   },
+   {
+    "chars": 26145,
+    "file": "S008.pdf",
+    "ms": 62.567899999999995,
+    "pages": 5
+   },
+   {
+    "chars": 15184,
+    "file": "S041.pdf",
+    "ms": 66.8682,
+    "pages": 23
+   },
+   {
+    "chars": 84242,
+    "file": "S013.pdf",
+    "ms": 92.93419999999999,
+    "pages": 14
+   },
+   {
+    "chars": 54639,
+    "file": "S030.pdf",
+    "ms": 695.2380999999999,
+    "pages": 25
+   }
+  ]
+ },
+ {
+  "config": "rust pdf-extract | 16t x 1p",
+  "label": "rust pdf-extract",
+  "kind": "rust",
+  "mode": "extract",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   0.148
+  ],
+  "pages": 116,
+  "pages_per_s": 782.2,
+  "cpu_s": 0.58,
+  "cores_busy": 3.9,
+  "peak_rss_mb": 81.7,
+  "errors": [
+   "S030.pdf",
+   "S002.pdf",
+   "S024.pdf",
+   "S058.pdf",
+   "S031.pdf",
+   "S032.pdf",
+   "S003.pdf",
+   "S011.pdf",
+   "S035.pdf",
+   "S050.pdf",
+   "S048.pdf",
+   "S057.pdf",
+   "S033.pdf",
+   "S062.pdf"
+  ],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "error": "PDF error: missing feature of lopdf: decompression algorithms; please open an issue at https://github.com/J-F-Liu/lopdf/ to let the developers know of your usecase",
+    "file": "S030.pdf",
+    "ms": 1.4247999999999998
+   },
+   {
+    "chars": 93,
+    "file": "S043.pdf",
+    "ms": 5.2235,
+    "pages": 1
+   },
+   {
+    "chars": 33,
+    "file": "S038.pdf",
+    "ms": 6.8803,
+    "pages": 1
+   },
+   {
+    "chars": 13,
+    "file": "S061.pdf",
+    "ms": 7.2864,
+    "pages": 1
+   },
+   {
+    "chars": 33,
+    "file": "S018.pdf",
+    "ms": 1.7564,
+    "pages": 1
+   },
+   {
+    "chars": 17,
+    "file": "S059.pdf",
+    "ms": 3.7933,
+    "pages": 1
+   },
+   {
+    "chars": 17,
+    "file": "S020.pdf",
+    "ms": 1.4046,
+    "pages": 1
+   },
+   {
+    "chars": 41,
+    "file": "S023.pdf",
+    "ms": 1.534,
+    "pages": 1
+   },
+   {
+    "chars": 42,
+    "file": "S028.pdf",
+    "ms": 1.278,
+    "pages": 1
+   },
+   {
+    "chars": 2800,
+    "file": "S012.pdf",
+    "ms": 12.2472,
+    "pages": 1
+   },
+   {
+    "chars": 41,
+    "file": "S027.pdf",
+    "ms": 0.9650000000000001,
+    "pages": 1
+   },
+   {
+    "chars": 2800,
+    "file": "S014.pdf",
+    "ms": 13.595899999999999,
+    "pages": 1
+   },
+   {
+    "chars": 54,
+    "file": "S016.pdf",
+    "ms": 1.028,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S026.pdf",
+    "ms": 0.9786,
+    "pages": 1
+   },
+   {
+    "chars": 112,
+    "file": "S019.pdf",
+    "ms": 1.7677,
+    "pages": 1
+   },
+   {
+    "chars": 8600,
+    "file": "S007.pdf",
+    "ms": 14.650500000000001,
+    "pages": 2
+   },
+   {
+    "chars": 11,
+    "file": "S021.pdf",
+    "ms": 1.1261999999999999,
+    "pages": 1
+   },
+   {
+    "chars": 7,
+    "file": "S025.pdf",
+    "ms": 1.0346000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 87,
+    "file": "S064.pdf",
+    "ms": 1.0986,
+    "pages": 1
+   },
+   {
+    "chars": 14,
+    "file": "S060.pdf",
+    "ms": 1.7556,
+    "pages": 1
+   },
+   {
+    "chars": 7486,
+    "file": "S006.pdf",
+    "ms": 18.820300000000003,
+    "pages": 2
+   },
+   {
+    "chars": 19,
+    "file": "S055.pdf",
+    "ms": 0.6624,
+    "pages": 1
+   },
+   {
+    "chars": 32,
+    "file": "S054.pdf",
+    "ms": 4.6372,
+    "pages": 1
+   },
+   {
+    "chars": 947,
+    "file": "S001.pdf",
+    "ms": 4.5033,
+    "pages": 1
+   },
+   {
+    "chars": 8,
+    "file": "S053.pdf",
+    "ms": 4.8593,
+    "pages": 1
+   },
+   {
+    "chars": 181,
+    "file": "S042.pdf",
+    "ms": 2.2853,
+    "pages": 1
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S002.pdf",
+    "ms": 0.18139999999999998
+   },
+   {
+    "chars": 1,
+    "file": "S051.pdf",
+    "ms": 2.5637,
+    "pages": 1
+   },
+   {
+    "chars": 610,
+    "file": "S056.pdf",
+    "ms": 1.5809000000000002,
+    "pages": 1
+   },
+   {
+    "chars": 134,
+    "file": "S015.pdf",
+    "ms": 0.6307,
+    "pages": 1
+   },
+   {
+    "chars": 11335,
+    "file": "S004.pdf",
+    "ms": 23.130100000000002,
+    "pages": 6
+   },
+   {
+    "chars": 82,
+    "file": "S029.pdf",
+    "ms": 4.6167,
+    "pages": 1
+   },
+   {
+    "chars": 210,
+    "file": "S017.pdf",
+    "ms": 3.8095,
+    "pages": 1
+   },
+   {
+    "chars": 38309,
+    "file": "S010.pdf",
+    "ms": 23.1118,
+    "pages": 6
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S024.pdf",
+    "ms": 0.3878
+   },
+   {
+    "chars": 392,
+    "file": "S000.pdf",
+    "ms": 3.5646,
+    "pages": 1
+   },
+   {
+    "chars": 36,
+    "file": "S040.pdf",
+    "ms": 0.5162,
+    "pages": 1
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S058.pdf",
+    "ms": 0.1751
+   },
+   {
+    "chars": 2,
+    "file": "S036.pdf",
+    "ms": 2.0344,
+    "pages": 1
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S031.pdf",
+    "ms": 0.1885
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S032.pdf",
+    "ms": 0.156
+   },
+   {
+    "chars": 67,
+    "file": "S022.pdf",
+    "ms": 2.7296,
+    "pages": 1
+   },
+   {
+    "chars": 170,
+    "file": "S039.pdf",
+    "ms": 0.9507,
+    "pages": 1
+   },
+   {
+    "chars": 16,
+    "file": "S049.pdf",
+    "ms": 2.3429,
+    "pages": 1
+   },
+   {
+    "chars": 6,
+    "file": "S044.pdf",
+    "ms": 0.5199999999999999,
+    "pages": 1
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S003.pdf",
+    "ms": 0.38470000000000004
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S011.pdf",
+    "ms": 0.41350000000000003
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S035.pdf",
+    "ms": 0.3135
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S050.pdf",
+    "ms": 0.19210000000000002
+   },
+   {
+    "chars": 45,
+    "file": "S065.pdf",
+    "ms": 1.9096,
+    "pages": 1
+   },
+   {
+    "chars": 1084,
+    "file": "S046.pdf",
+    "ms": 1.5253,
+    "pages": 1
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S048.pdf",
+    "ms": 0.2703
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S057.pdf",
+    "ms": 0.2707
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S033.pdf",
+    "ms": 0.2296
+   },
+   {
+    "error": "PDF error: couldn't parse input: invalid file trailer",
+    "file": "S062.pdf",
+    "ms": 0.1972
+   },
+   {
+    "chars": 0,
+    "file": "S045.pdf",
+    "ms": 0.2089,
+    "pages": 1
+   },
+   {
+    "chars": 0,
+    "file": "S034.pdf",
+    "ms": 0.33,
+    "pages": 1
+   },
+   {
+    "chars": 4,
+    "file": "S052.pdf",
+    "ms": 0.9466,
+    "pages": 1
+   },
+   {
+    "chars": 3230,
+    "file": "S047.pdf",
+    "ms": 8.0777,
+    "pages": 2
+   },
+   {
+    "chars": 10613,
+    "file": "S005.pdf",
+    "ms": 30.1504,
+    "pages": 2
+   },
+   {
+    "chars": 26449,
+    "file": "S008.pdf",
+    "ms": 40.3996,
+    "pages": 5
+   },
+   {
+    "chars": 64253,
+    "file": "S041.pdf",
+    "ms": 68.0402,
+    "pages": 23
+   },
+   {
+    "chars": 22957,
+    "file": "S009.pdf",
+    "ms": 76.0874,
+    "pages": 11
+   },
+   {
+    "chars": 17,
+    "file": "S063.pdf",
+    "ms": 83.5856,
+    "pages": 2
+   },
+   {
+    "chars": 6,
+    "file": "S037.pdf",
+    "ms": 95.2186,
+    "pages": 1
+   },
+   {
+    "chars": 82904,
+    "file": "S013.pdf",
+    "ms": 108.00500000000001,
+    "pages": 14
+   }
+  ]
+ },
+ {
+  "config": "node pdf.js text | 1t x 1p",
+  "label": "node pdf.js text",
+  "kind": "node",
+  "mode": "text",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   2.272
+  ],
+  "pages": 156,
+  "pages_per_s": 68.7,
+  "cpu_s": 3.75,
+  "cores_busy": 1.65,
+  "peak_rss_mb": 187.0,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S037.pdf",
+    "ms": 140.38979999999998,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 249.5095,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 77.43179999999995,
+    "pages": 11,
+    "chars": 23412
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 454.3997999999999,
+    "pages": 25,
+    "chars": 57654
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 164.3706000000002,
+    "pages": 14,
+    "chars": 84597
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 107.91830000000004,
+    "pages": 23,
+    "chars": 65247
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 32.13489999999979,
+    "pages": 6,
+    "chars": 11504
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 7.1422999999999774,
+    "pages": 1,
+    "chars": 34
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 64.91969999999992,
+    "pages": 1,
+    "chars": 13
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 12.25590000000011,
+    "pages": 1,
+    "chars": 2841
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 11.002899999999954,
+    "pages": 1,
+    "chars": 2841
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 26.041099999999915,
+    "pages": 2,
+    "chars": 12170
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 41.19810000000007,
+    "pages": 5,
+    "chars": 28466
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 18.373800000000074,
+    "pages": 2,
+    "chars": 7533
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 35.75410000000011,
+    "pages": 6,
+    "chars": 38422
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 17.933300000000145,
+    "pages": 2,
+    "chars": 8774
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 15.304300000000012,
+    "pages": 1,
+    "chars": 2338
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 9.315800000000081,
+    "pages": 1,
+    "chars": 16
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 3.299600000000055,
+    "pages": 1,
+    "chars": 26
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 3.016900000000078,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 3.076599999999871,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 3.2497000000000753,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 3.6456000000000586,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 3.2374999999999545,
+    "pages": 1,
+    "chars": 111
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 2.9397999999998774,
+    "pages": 1,
+    "chars": 40
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 2.7676000000001295,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 3.080500000000029,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 2.6528999999998177,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 5.1521000000000186,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 4.579099999999926,
+    "pages": 1,
+    "chars": 32
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 5.27599999999984,
+    "pages": 1,
+    "chars": 974
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 50.69010000000003,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 8.97219999999993,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 2.0611999999998716,
+    "pages": 1,
+    "chars": 19
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 6.27800000000002,
+    "pages": 1,
+    "chars": 103
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 4.189099999999826,
+    "pages": 1,
+    "chars": 180
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 2.9782000000000153,
+    "pages": 1,
+    "chars": 215
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 2.1129000000000815,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 2.8662999999996828,
+    "pages": 1,
+    "chars": 235
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 3.028900000000249,
+    "pages": 1,
+    "chars": 398
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 14.90729999999985,
+    "pages": 2,
+    "chars": 4295
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 2.5117999999997664,
+    "pages": 1,
+    "chars": 52
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 1.4423999999999069,
+    "pages": 1,
+    "chars": 131
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 1.78650000000016,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 3.261700000000019,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 1.6625000000003638,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 69.75370000000021,
+    "pages": 1,
+    "chars": 44
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 1.5228000000001884,
+    "pages": 1,
+    "chars": 40
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 1.8009999999999309,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 1.7665000000001783,
+    "pages": 1,
+    "chars": 161
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 2.5880999999999403,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 1.4659999999998945,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 1.689300000000003,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 1.344000000000051,
+    "pages": 1,
+    "chars": 86
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 3.646600000000035,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 2.351799999999912,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 1.4317000000000917,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 1.094499999999698,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 0.8848000000002685,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 2.0035000000002583,
+    "pages": 3,
+    "chars": 381
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 1.3255999999996675,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 1.5358000000001084,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 1.2340999999996711,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 1.3324999999999818,
+    "pages": 1,
+    "chars": 46
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 1.1930999999999585,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 1.3236000000001695,
+    "pages": 1,
+    "chars": 70
+   }
+  ]
+ },
+ {
+  "config": "node pdf.js text | 16t x 1p",
+  "label": "node pdf.js text",
+  "kind": "node",
+  "mode": "text",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   1.283
+  ],
+  "pages": 156,
+  "pages_per_s": 121.6,
+  "cpu_s": 10.89,
+  "cores_busy": 8.49,
+  "peak_rss_mb": 825.1,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S038.pdf",
+    "ms": 198.6091,
+    "pages": 1,
+    "chars": 34
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 248.89999999999998,
+    "pages": 1,
+    "chars": 2841
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 250.64529999999996,
+    "pages": 1,
+    "chars": 2841
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 12.166800000000023,
+    "pages": 1,
+    "chars": 26
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 9.564399999999921,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 87.69779999999997,
+    "pages": 1,
+    "chars": 2338
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 10.947400000000016,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 46.49079999999998,
+    "pages": 1,
+    "chars": 16
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 306.52240000000006,
+    "pages": 6,
+    "chars": 11504
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 304.2332,
+    "pages": 2,
+    "chars": 7533
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 9.798599999999965,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 21.06510000000003,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 8.792599999999993,
+    "pages": 1,
+    "chars": 40
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 13.550100000000043,
+    "pages": 1,
+    "chars": 111
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 13.17719999999997,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 8.76260000000002,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 10.317900000000009,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 11.20799999999997,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 342.3275,
+    "pages": 5,
+    "chars": 28466
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 6.428700000000049,
+    "pages": 1,
+    "chars": 19
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 22.692300000000046,
+    "pages": 1,
+    "chars": 974
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 352.0752,
+    "pages": 2,
+    "chars": 8774
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 31.581300000000056,
+    "pages": 1,
+    "chars": 32
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 17.477100000000064,
+    "pages": 1,
+    "chars": 180
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 28.025300000000016,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 13.725700000000074,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 376.586,
+    "pages": 6,
+    "chars": 38422
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 31.008299999999963,
+    "pages": 1,
+    "chars": 103
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 6.819899999999961,
+    "pages": 1,
+    "chars": 52
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 10.81740000000002,
+    "pages": 1,
+    "chars": 235
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 31.225000000000023,
+    "pages": 1,
+    "chars": 215
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 11.072100000000091,
+    "pages": 1,
+    "chars": 398
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 7.2806000000000495,
+    "pages": 1,
+    "chars": 131
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 9.12360000000001,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 11.91319999999996,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 4.885400000000004,
+    "pages": 1,
+    "chars": 40
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 5.865600000000086,
+    "pages": 1,
+    "chars": 161
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 5.809999999999945,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 6.971300000000042,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 48.09780000000001,
+    "pages": 2,
+    "chars": 4295
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 5.774999999999977,
+    "pages": 1,
+    "chars": 86
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 9.008299999999963,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 9.750200000000063,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 429.10849999999994,
+    "pages": 2,
+    "chars": 12170
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 19.125499999999988,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 3.091199999999958,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 5.390999999999963,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 6.095800000000054,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 443.0829,
+    "pages": 1,
+    "chars": 13
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 8.550499999999943,
+    "pages": 3,
+    "chars": 381
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 8.902500000000032,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 9.16579999999999,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 3.3215999999999894,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 4.078300000000013,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 4.60450000000003,
+    "pages": 1,
+    "chars": 70
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 5.868100000000027,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 7.847399999999993,
+    "pages": 1,
+    "chars": 46
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 13.917799999999943,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 149.11599999999999,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 502.8522,
+    "pages": 11,
+    "chars": 23412
+   },
+   {
+    "file": "S037.pdf",
+    "ms": 603.933,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 625.9088999999999,
+    "pages": 23,
+    "chars": 65247
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 235.85090000000002,
+    "pages": 1,
+    "chars": 44
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 654.3535999999999,
+    "pages": 14,
+    "chars": 84597
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 717.5313000000001,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 975.8933999999999,
+    "pages": 25,
+    "chars": 57654
+   }
+  ]
+ },
+ {
+  "config": "node fast parser | 1t x 1p",
+  "label": "node fast parser",
+  "kind": "node",
+  "mode": "fast",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   5.345
+  ],
+  "pages": 156,
+  "pages_per_s": 29.2,
+  "cpu_s": 9.52,
+  "cores_busy": 1.78,
+  "peak_rss_mb": 360.1,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S037.pdf",
+    "ms": 172.46229999999997,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 483.01090000000005,
+    "pages": 2,
+    "chars": 13
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 260.37519999999995,
+    "pages": 11,
+    "chars": 41215
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 2270.9835,
+    "pages": 25,
+    "chars": 152934
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 392.7189000000003,
+    "pages": 14,
+    "chars": 83083
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 213.81479999999965,
+    "pages": 23,
+    "chars": 60655
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 104.8197999999993,
+    "pages": 6,
+    "chars": 17962
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 18.56330000000071,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 70.34439999999995,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 35.082800000000134,
+    "pages": 1,
+    "chars": 3775
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 28.573599999999715,
+    "pages": 1,
+    "chars": 3775
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 92.63879999999972,
+    "pages": 2,
+    "chars": 20057
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 137.2440999999999,
+    "pages": 5,
+    "chars": 28019
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 59.47489999999925,
+    "pages": 2,
+    "chars": 15285
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 75.98509999999987,
+    "pages": 6,
+    "chars": 38789
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 40.43509999999969,
+    "pages": 2,
+    "chars": 11218
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 41.603000000000065,
+    "pages": 1,
+    "chars": 2155
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 10.834800000000541,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 8.063199999999597,
+    "pages": 1,
+    "chars": 23
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 4.214399999999841,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 5.072799999999916,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 4.402799999999843,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 4.456400000000031,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 5.345800000000054,
+    "pages": 1,
+    "chars": 371
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 4.850699999999961,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 3.97190000000046,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 5.473399999999856,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 4.274199999999837,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 7.617900000000191,
+    "pages": 1,
+    "chars": 35
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 6.825800000000527,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 13.45849999999973,
+    "pages": 1,
+    "chars": 927
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 51.75669999999991,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 10.724099999999453,
+    "pages": 1,
+    "chars": 13
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 2.670900000000074,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 7.711200000000645,
+    "pages": 1,
+    "chars": 81
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 8.636099999999715,
+    "pages": 1,
+    "chars": 217
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 6.8158000000003085,
+    "pages": 1,
+    "chars": 498
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 2.6863000000003012,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 4.613499999999476,
+    "pages": 1,
+    "chars": 231
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 10.229599999999664,
+    "pages": 1,
+    "chars": 539
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 45.08179999999993,
+    "pages": 2,
+    "chars": 3693
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 5.063199999999597,
+    "pages": 1,
+    "chars": 134
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 5.257999999999811,
+    "pages": 1,
+    "chars": 130
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 3.492699999999786,
+    "pages": 1,
+    "chars": 64
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 4.154199999999946,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 2.4884000000001834,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 117.42619999999988,
+    "pages": 1,
+    "chars": 42
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 3.03020000000015,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 3.592399999999543,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 3.509100000000217,
+    "pages": 1,
+    "chars": 157
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 2.11370000000079,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 2.233299999999872,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 1.8827000000001135,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 1.9216999999998734,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 2.0978000000004613,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 2.441200000000208,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 1.9866000000001804,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 1.9794999999994616,
+    "pages": 1,
+    "chars": 56
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 2.52599999999984,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 3.1715000000003783,
+    "pages": 3,
+    "chars": 380
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 1.4699000000000524,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 2.097200000000157,
+    "pages": 1,
+    "chars": 11
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 1.9106000000001586,
+    "pages": 1,
+    "chars": 19
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 1.6365000000005239,
+    "pages": 1,
+    "chars": 45
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 1.8513000000002648,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 1.852100000000064,
+    "pages": 1,
+    "chars": 69
+   }
+  ]
+ },
+ {
+  "config": "node fast parser | 16t x 1p",
+  "label": "node fast parser",
+  "kind": "node",
+  "mode": "fast",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   4.225
+  ],
+  "pages": 156,
+  "pages_per_s": 36.9,
+  "cpu_s": 24.16,
+  "cores_busy": 5.72,
+  "peak_rss_mb": 1095.2,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S038.pdf",
+    "ms": 245.93079999999998,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 227.09299999999996,
+    "pages": 1,
+    "chars": 2155
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 395.73789999999997,
+    "pages": 1,
+    "chars": 3775
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 51.20569999999998,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 522.9831,
+    "pages": 2,
+    "chars": 11218
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 54.52449999999999,
+    "pages": 1,
+    "chars": 23
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 49.82320000000004,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 33.69810000000007,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 41.096900000000005,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 447.28100000000006,
+    "pages": 1,
+    "chars": 3775
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 15.806100000000015,
+    "pages": 1,
+    "chars": 371
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 537.6524000000001,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 16.594299999999976,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 527.4234999999999,
+    "pages": 2,
+    "chars": 15285
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 42.11040000000003,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 21.927400000000034,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 50.52290000000016,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 35.99759999999992,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 32.78710000000001,
+    "pages": 1,
+    "chars": 35
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 19.455299999999852,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 41.84259999999995,
+    "pages": 1,
+    "chars": 81
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 45.0634,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 51.01139999999987,
+    "pages": 1,
+    "chars": 13
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 13.95979999999986,
+    "pages": 1,
+    "chars": 231
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 27.96239999999989,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 28.591699999999946,
+    "pages": 1,
+    "chars": 498
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 93.13150000000019,
+    "pages": 1,
+    "chars": 927
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 66.85590000000002,
+    "pages": 1,
+    "chars": 217
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 695.8125999999999,
+    "pages": 6,
+    "chars": 38789
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 16.086300000000165,
+    "pages": 1,
+    "chars": 134
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 6.0914000000000215,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 17.055000000000064,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 44.00220000000013,
+    "pages": 1,
+    "chars": 539
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 33.05379999999991,
+    "pages": 1,
+    "chars": 130
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 21.788800000000037,
+    "pages": 1,
+    "chars": 64
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 9.920500000000175,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 16.292199999999866,
+    "pages": 1,
+    "chars": 157
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 10.063200000000052,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 147.76409999999987,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 5.8016999999999825,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 5.066700000000083,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 21.59680000000003,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 5.336000000000013,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 7.807599999999866,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 6.328099999999949,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 5.404199999999946,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 5.296000000000049,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 8.056900000000041,
+    "pages": 3,
+    "chars": 380
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 5.0595999999998185,
+    "pages": 1,
+    "chars": 11
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 4.930100000000039,
+    "pages": 1,
+    "chars": 19
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 4.470100000000002,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 5.765100000000075,
+    "pages": 1,
+    "chars": 45
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 13.550300000000107,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 13.315700000000106,
+    "pages": 1,
+    "chars": 56
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 6.103700000000117,
+    "pages": 1,
+    "chars": 69
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 969.401,
+    "pages": 5,
+    "chars": 28019
+   },
+   {
+    "file": "S037.pdf",
+    "ms": 722.6127,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 153.44680000000017,
+    "pages": 2,
+    "chars": 3693
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 973.8874999999999,
+    "pages": 2,
+    "chars": 20057
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 921.8756999999999,
+    "pages": 6,
+    "chars": 17962
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 1013.5072,
+    "pages": 11,
+    "chars": 41215
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 1007.7172999999999,
+    "pages": 23,
+    "chars": 60655
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 427.16560000000004,
+    "pages": 1,
+    "chars": 42
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 1281.3745000000001,
+    "pages": 14,
+    "chars": 83083
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 1255.3977999999997,
+    "pages": 2,
+    "chars": 13
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 3204.2235,
+    "pages": 25,
+    "chars": 152934
+   }
+  ]
+ },
+ {
+  "config": "java jpdfium text | 1t x 1p",
+  "label": "java jpdfium text",
+  "kind": "java",
+  "mode": "text",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   2.843
+  ],
+  "pages": 131,
+  "pages_per_s": 46.1,
+  "cpu_s": 3.78,
+  "cores_busy": 1.33,
+  "peak_rss_mb": 478.8,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S037.pdf",
+    "ms": 1561.8,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 72.9,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 95.1,
+    "pages": 11,
+    "chars": 22439
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 1.6,
+    "pages": 0,
+    "chars": 0
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 87.7,
+    "pages": 14,
+    "chars": 83107
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 48.8,
+    "pages": 23,
+    "chars": 58765
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 11.9,
+    "pages": 6,
+    "chars": 11033
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 3.3,
+    "pages": 1,
+    "chars": 34
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 2.8,
+    "pages": 1,
+    "chars": 13
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 4.9,
+    "pages": 1,
+    "chars": 2723
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 4.8,
+    "pages": 1,
+    "chars": 2723
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 12.7,
+    "pages": 2,
+    "chars": 10199
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 22.9,
+    "pages": 5,
+    "chars": 25777
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 9.2,
+    "pages": 2,
+    "chars": 6994
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 23.5,
+    "pages": 6,
+    "chars": 37871
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 8.8,
+    "pages": 2,
+    "chars": 8305
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 7.4,
+    "pages": 1,
+    "chars": 2588
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 1.9,
+    "pages": 1,
+    "chars": 16
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 24
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 1.8,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 107
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 1.9,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 33
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 2.4,
+    "pages": 1,
+    "chars": 920
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 19
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 88
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 155
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 204
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 641
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 376
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 6.1,
+    "pages": 2,
+    "chars": 3423
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 48
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 130
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 0.9,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 43
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 40
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 16.6,
+    "pages": 1,
+    "chars": 686
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 166
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 6.2,
+    "pages": 1,
+    "chars": 24
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 0.7,
+    "pages": 1,
+    "chars": 66
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 1.0,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 1.0,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 0.8,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 0.7,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 1.3,
+    "pages": 3,
+    "chars": 381
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 0.8,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 0.9,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 2.7,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 46
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 0.9,
+    "pages": 1,
+    "chars": 70
+   }
+  ]
+ },
+ {
+  "config": "java jpdfium text | 16t x 1p",
+  "label": "java jpdfium text",
+  "kind": "java",
+  "mode": "text",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   2.659
+  ],
+  "pages": 131,
+  "pages_per_s": 49.3,
+  "cpu_s": 3.86,
+  "cores_busy": 1.45,
+  "peak_rss_mb": 453.6,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S030.pdf",
+    "ms": 1548.2,
+    "pages": 0,
+    "chars": 0
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 1687.8,
+    "pages": 1,
+    "chars": 13
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 1687.9,
+    "pages": 1,
+    "chars": 34
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 1688.3,
+    "pages": 1,
+    "chars": 2723
+   },
+   {
+    "file": "S037.pdf",
+    "ms": 1702.1,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 1718.2,
+    "pages": 2,
+    "chars": 8305
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 1721.1,
+    "pages": 2,
+    "chars": 6994
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 1723.3,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 1732.4,
+    "pages": 2,
+    "chars": 10199
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 1733.0,
+    "pages": 1,
+    "chars": 2723
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 106.0,
+    "pages": 1,
+    "chars": 2588
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 51.9,
+    "pages": 1,
+    "chars": 16
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 51.6,
+    "pages": 1,
+    "chars": 24
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 52.1,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 68.0,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 36.7,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 47.1,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 46.2,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 40.5,
+    "pages": 1,
+    "chars": 107
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 46.1,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 45.6,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 1796.9,
+    "pages": 5,
+    "chars": 25777
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 1798.9,
+    "pages": 6,
+    "chars": 11033
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 1799.8,
+    "pages": 6,
+    "chars": 37871
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 22.7,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 20.0,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 31.5,
+    "pages": 1,
+    "chars": 33
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 19.0,
+    "pages": 1,
+    "chars": 88
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 35.6,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 27.7,
+    "pages": 1,
+    "chars": 920
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 25.4,
+    "pages": 1,
+    "chars": 19
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 25.1,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 29.0,
+    "pages": 1,
+    "chars": 155
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 36.8,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 31.3,
+    "pages": 1,
+    "chars": 204
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 36.7,
+    "pages": 1,
+    "chars": 376
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 27.4,
+    "pages": 1,
+    "chars": 48
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 27.7,
+    "pages": 1,
+    "chars": 130
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 31.4,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 44.5,
+    "pages": 2,
+    "chars": 3423
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 67.0,
+    "pages": 1,
+    "chars": 641
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 33.8,
+    "pages": 1,
+    "chars": 166
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 49.4,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 40.8,
+    "pages": 1,
+    "chars": 24
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 61.0,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 57.0,
+    "pages": 1,
+    "chars": 43
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 55.7,
+    "pages": 1,
+    "chars": 686
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 61.7,
+    "pages": 1,
+    "chars": 40
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 18.1,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 31.9,
+    "pages": 1,
+    "chars": 66
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 22.4,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 36.4,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 61.4,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 1908.9,
+    "pages": 11,
+    "chars": 22439
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 1910.1,
+    "pages": 14,
+    "chars": 83107
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 29.0,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 24.8,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 21.4,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 11.5,
+    "pages": 1,
+    "chars": 46
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 8.0,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 12.9,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 22.9,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 29.4,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 26.2,
+    "pages": 3,
+    "chars": 381
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 12.3,
+    "pages": 1,
+    "chars": 70
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 1935.7,
+    "pages": 23,
+    "chars": 58765
+   }
+  ]
+ },
+ {
+  "config": "java jpdfium text, JVM pool | 1t x 16p",
+  "label": "java jpdfium text, JVM pool",
+  "kind": "java",
+  "mode": "text",
+  "threads": 1,
+  "procs": 16,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   6.75
+  ],
+  "pages": 131,
+  "pages_per_s": 19.4,
+  "cpu_s": 73.94,
+  "cores_busy": 10.95,
+  "peak_rss_mb": 5717.5,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S037.pdf",
+    "ms": 3781.0,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 4520.1,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 4294.8,
+    "pages": 11,
+    "chars": 22439
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 4279.4,
+    "pages": 0,
+    "chars": 0
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 4544.9,
+    "pages": 14,
+    "chars": 83107
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 3996.1,
+    "pages": 23,
+    "chars": 58765
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 3810.7,
+    "pages": 6,
+    "chars": 11033
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 4372.6,
+    "pages": 1,
+    "chars": 34
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 3801.9,
+    "pages": 1,
+    "chars": 13
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 5.4,
+    "pages": 1,
+    "chars": 641
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 2.3,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 2.3,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 6.0,
+    "pages": 3,
+    "chars": 381
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 4045.1,
+    "pages": 1,
+    "chars": 2723
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 3.9,
+    "pages": 1,
+    "chars": 36
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 4.2,
+    "pages": 1,
+    "chars": 88
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 2.6,
+    "pages": 1,
+    "chars": 130
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 2.4,
+    "pages": 1,
+    "chars": 166
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 10
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 3858.9,
+    "pages": 1,
+    "chars": 2723
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 6.0,
+    "pages": 1,
+    "chars": 33
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 3.5,
+    "pages": 1,
+    "chars": 19
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 18.6,
+    "pages": 1,
+    "chars": 24
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 11.4,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 4.5,
+    "pages": 1,
+    "chars": 70
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 3998.2,
+    "pages": 2,
+    "chars": 10199
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 2.7,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 2.5,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 66
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 3882.6,
+    "pages": 5,
+    "chars": 25777
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 4.1,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 4.0,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 14.0,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 29.1,
+    "pages": 1,
+    "chars": 686
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 4129.8,
+    "pages": 2,
+    "chars": 6994
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 2.5,
+    "pages": 1,
+    "chars": 24
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 2.3,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 2.8,
+    "pages": 1,
+    "chars": 204
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 3.0,
+    "pages": 1,
+    "chars": 376
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 1.8,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 3837.3,
+    "pages": 6,
+    "chars": 37871
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 4.1,
+    "pages": 1,
+    "chars": 16
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 11.8,
+    "pages": 1,
+    "chars": 107
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 14.8,
+    "pages": 1,
+    "chars": 920
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 3.2,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 14.8,
+    "pages": 1,
+    "chars": 48
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 3.7,
+    "pages": 1,
+    "chars": 40
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 2.2,
+    "pages": 1,
+    "chars": 46
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 4307.5,
+    "pages": 2,
+    "chars": 8305
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 13.3,
+    "pages": 1,
+    "chars": 2588
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 1.8,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 2.0,
+    "pages": 1,
+    "chars": 155
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 10.4,
+    "pages": 2,
+    "chars": 3423
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 2.4,
+    "pages": 1,
+    "chars": 43
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 12
+   }
+  ]
+ },
+ {
+  "config": "java basic converter | 16t x 1p",
+  "label": "java basic converter",
+  "kind": "java",
+  "mode": "basic",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   2.909
+  ],
+  "pages": 131,
+  "pages_per_s": 45.0,
+  "cpu_s": 5.55,
+  "cores_busy": 1.91,
+  "peak_rss_mb": 596.4,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S030.pdf",
+    "ms": 1632.4,
+    "pages": 0,
+    "chars": 0
+   },
+   {
+    "file": "S037.pdf",
+    "ms": 1812.8,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 1817.9,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 46.9,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 1882.0,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 88.1,
+    "pages": 1,
+    "chars": 25
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 49.5,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 29.1,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 29.7,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 29.3,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 4.3,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 36.9,
+    "pages": 1,
+    "chars": 110
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 27.9,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 10.2,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 17.4,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 6.8,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 2.9,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 19.4,
+    "pages": 1,
+    "chars": 35
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 2.8,
+    "pages": 1,
+    "chars": 17
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 1.8,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 1995.9,
+    "pages": 1,
+    "chars": 679
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 7.6,
+    "pages": 1,
+    "chars": 121
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 4.2,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 2007.3,
+    "pages": 1,
+    "chars": 2966
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 10.8,
+    "pages": 1,
+    "chars": 287
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 29.5,
+    "pages": 1,
+    "chars": 1041
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 2011.5,
+    "pages": 1,
+    "chars": 2966
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 11.6,
+    "pages": 1,
+    "chars": 48
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 18.5,
+    "pages": 1,
+    "chars": 1086
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 35.0,
+    "pages": 1,
+    "chars": 175
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 12.4,
+    "pages": 1,
+    "chars": 202
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 21.1,
+    "pages": 1,
+    "chars": 481
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 6.0,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 6.0,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 26.5,
+    "pages": 1,
+    "chars": 43
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 26.1,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 24.1,
+    "pages": 1,
+    "chars": 168
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 27.6,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 11.4,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 13.1,
+    "pages": 1,
+    "chars": 79
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 13.6,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 15.4,
+    "pages": 1,
+    "chars": 23
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 2.4,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 7.2,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 6.8,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 441.3,
+    "pages": 1,
+    "chars": 2809
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 3.2,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 10.5,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 4.9,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 5.5,
+    "pages": 1,
+    "chars": 11
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 9.9,
+    "pages": 3,
+    "chars": 382
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 4.2,
+    "pages": 1,
+    "chars": 45
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 4.3,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 3.4,
+    "pages": 1,
+    "chars": 69
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 2102.1,
+    "pages": 2,
+    "chars": 13219
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 85.9,
+    "pages": 1,
+    "chars": 689
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 2130.3,
+    "pages": 6,
+    "chars": 11290
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 2136.8,
+    "pages": 6,
+    "chars": 37913
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 143.3,
+    "pages": 2,
+    "chars": 4346
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 2157.9,
+    "pages": 2,
+    "chars": 7311
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 2173.5,
+    "pages": 11,
+    "chars": 22919
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 2176.3,
+    "pages": 2,
+    "chars": 20114
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 2176.6,
+    "pages": 14,
+    "chars": 86380
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 2180.4,
+    "pages": 23,
+    "chars": 71036
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 2181.1,
+    "pages": 5,
+    "chars": 33938
+   }
+  ]
+ },
+ {
+  "config": "java advanced converter | 1t x 1p",
+  "label": "java advanced converter",
+  "kind": "java",
+  "mode": "advanced",
+  "threads": 1,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   3.59
+  ],
+  "pages": 131,
+  "pages_per_s": 36.5,
+  "cpu_s": 7.55,
+  "cores_busy": 2.1,
+  "peak_rss_mb": 706.8,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S037.pdf",
+    "ms": 1659.1,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 103.8,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 217.2,
+    "pages": 11,
+    "chars": 38484
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 1.8,
+    "pages": 0,
+    "chars": 0
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 205.4,
+    "pages": 14,
+    "chars": 87065
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 125.7,
+    "pages": 23,
+    "chars": 67665
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 43.7,
+    "pages": 6,
+    "chars": 20792
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 48.1,
+    "pages": 1,
+    "chars": 665
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 3.1,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 15.3,
+    "pages": 1,
+    "chars": 5587
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 13.6,
+    "pages": 1,
+    "chars": 5587
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 64.4,
+    "pages": 2,
+    "chars": 79218
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 71.6,
+    "pages": 5,
+    "chars": 37245
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 34.8,
+    "pages": 2,
+    "chars": 30744
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 55.0,
+    "pages": 6,
+    "chars": 53392
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 23.7,
+    "pages": 2,
+    "chars": 21170
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 16.2,
+    "pages": 1,
+    "chars": 2356
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 1.9,
+    "pages": 1,
+    "chars": 25
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 5.8,
+    "pages": 1,
+    "chars": 128
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 2.0,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 35
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 5.1,
+    "pages": 1,
+    "chars": 1037
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 17
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 2.0,
+    "pages": 1,
+    "chars": 111
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 3.5,
+    "pages": 1,
+    "chars": 172
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 3.5,
+    "pages": 1,
+    "chars": 300
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 3.7,
+    "pages": 1,
+    "chars": 756
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 4.0,
+    "pages": 1,
+    "chars": 499
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 15.9,
+    "pages": 2,
+    "chars": 4666
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 2.3,
+    "pages": 1,
+    "chars": 69
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 2.8,
+    "pages": 1,
+    "chars": 202
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 1.5,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 1.0,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 43
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 1.6,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 21.6,
+    "pages": 1,
+    "chars": 689
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 168
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 6.3,
+    "pages": 1,
+    "chars": 23
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 1.0,
+    "pages": 1,
+    "chars": 99
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 1.7,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 17
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 1.0,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 2.0,
+    "pages": 3,
+    "chars": 382
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 0.9,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 11
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 1.3,
+    "pages": 1,
+    "chars": 45
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 1.1,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 1.0,
+    "pages": 1,
+    "chars": 69
+   }
+  ]
+ },
+ {
+  "config": "java advanced converter | 16t x 1p",
+  "label": "java advanced converter",
+  "kind": "java",
+  "mode": "advanced",
+  "threads": 16,
+  "procs": 1,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   3.294
+  ],
+  "pages": 131,
+  "pages_per_s": 39.8,
+  "cpu_s": 8.08,
+  "cores_busy": 2.45,
+  "peak_rss_mb": 707.8,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S030.pdf",
+    "ms": 1620.5,
+    "pages": 0,
+    "chars": 0
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 1886.9,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S037.pdf",
+    "ms": 1887.2,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 44.9,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 1933.9,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 51.3,
+    "pages": 1,
+    "chars": 25
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 17.6,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 14.1,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 11.3,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 8.9,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 6.8,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 10.7,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 6.3,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 9.5,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 2.7,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 15.8,
+    "pages": 1,
+    "chars": 35
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 5.1,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 2.4,
+    "pages": 1,
+    "chars": 17
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 3.4,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 10.5,
+    "pages": 1,
+    "chars": 111
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 84.5,
+    "pages": 1,
+    "chars": 128
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 2094.1,
+    "pages": 1,
+    "chars": 665
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 2.7,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 28.3,
+    "pages": 1,
+    "chars": 756
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 89.9,
+    "pages": 1,
+    "chars": 300
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 37.6,
+    "pages": 1,
+    "chars": 499
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 12.7,
+    "pages": 1,
+    "chars": 69
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 10.2,
+    "pages": 1,
+    "chars": 202
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 2.2,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 2.7,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 179.3,
+    "pages": 1,
+    "chars": 172
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 3.7,
+    "pages": 1,
+    "chars": 43
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 4.5,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 23.1,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 2.8,
+    "pages": 1,
+    "chars": 168
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 249.1,
+    "pages": 1,
+    "chars": 1037
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 1.8,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 15.1,
+    "pages": 1,
+    "chars": 23
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 4.8,
+    "pages": 1,
+    "chars": 99
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 2.4,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 5.0,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 5.3,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 3.5,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 2256.2,
+    "pages": 23,
+    "chars": 67665
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 6.4,
+    "pages": 1,
+    "chars": 17
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 2.7,
+    "pages": 1,
+    "chars": 11
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 3.4,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 8.5,
+    "pages": 3,
+    "chars": 382
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 2.9,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 3.3,
+    "pages": 1,
+    "chars": 45
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 2.5,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 69
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 2269.5,
+    "pages": 1,
+    "chars": 5587
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 2270.0,
+    "pages": 1,
+    "chars": 5587
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 665.5,
+    "pages": 1,
+    "chars": 2356
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 126.6,
+    "pages": 1,
+    "chars": 689
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 2377.2,
+    "pages": 2,
+    "chars": 21170
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 246.0,
+    "pages": 2,
+    "chars": 4666
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 2437.0,
+    "pages": 6,
+    "chars": 20792
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 2455.0,
+    "pages": 14,
+    "chars": 87065
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 2456.3,
+    "pages": 6,
+    "chars": 53392
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 2460.5,
+    "pages": 2,
+    "chars": 30744
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 2508.0,
+    "pages": 11,
+    "chars": 38484
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 2518.9,
+    "pages": 2,
+    "chars": 79218
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 2533.0,
+    "pages": 5,
+    "chars": 37245
+   }
+  ]
+ },
+ {
+  "config": "java advanced, JVM pool | 1t x 16p",
+  "label": "java advanced, JVM pool",
+  "kind": "java",
+  "mode": "advanced",
+  "threads": 1,
+  "procs": 16,
+  "corpus": "small",
+  "files_n": 66,
+  "repeats": 1,
+  "wall_s": [
+   8.24
+  ],
+  "pages": 131,
+  "pages_per_s": 15.9,
+  "cpu_s": 95.14,
+  "cores_busy": 11.55,
+  "peak_rss_mb": 5792.7,
+  "errors": [],
+  "crashed_runs": 0,
+  "files": [
+   {
+    "file": "S037.pdf",
+    "ms": 3932.3,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S063.pdf",
+    "ms": 5503.2,
+    "pages": 2,
+    "chars": 14
+   },
+   {
+    "file": "S009.pdf",
+    "ms": 5870.7,
+    "pages": 11,
+    "chars": 38484
+   },
+   {
+    "file": "S030.pdf",
+    "ms": 3998.8,
+    "pages": 0,
+    "chars": 0
+   },
+   {
+    "file": "S013.pdf",
+    "ms": 5523.3,
+    "pages": 14,
+    "chars": 87065
+   },
+   {
+    "file": "S041.pdf",
+    "ms": 5192.0,
+    "pages": 23,
+    "chars": 67665
+   },
+   {
+    "file": "S004.pdf",
+    "ms": 5908.8,
+    "pages": 6,
+    "chars": 20792
+   },
+   {
+    "file": "S038.pdf",
+    "ms": 5764.1,
+    "pages": 1,
+    "chars": 665
+   },
+   {
+    "file": "S061.pdf",
+    "ms": 4611.1,
+    "pages": 1,
+    "chars": 12
+   },
+   {
+    "file": "S056.pdf",
+    "ms": 112.6,
+    "pages": 1,
+    "chars": 756
+   },
+   {
+    "file": "S036.pdf",
+    "ms": 4.3,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S058.pdf",
+    "ms": 3.2,
+    "pages": 1,
+    "chars": 38
+   },
+   {
+    "file": "S011.pdf",
+    "ms": 21.3,
+    "pages": 3,
+    "chars": 382
+   },
+   {
+    "file": "S033.pdf",
+    "ms": 6.5,
+    "pages": 1,
+    "chars": 6
+   },
+   {
+    "file": "S012.pdf",
+    "ms": 4307.6,
+    "pages": 1,
+    "chars": 5587
+   },
+   {
+    "file": "S064.pdf",
+    "ms": 8.6,
+    "pages": 1,
+    "chars": 35
+   },
+   {
+    "file": "S029.pdf",
+    "ms": 8.1,
+    "pages": 1,
+    "chars": 111
+   },
+   {
+    "file": "S015.pdf",
+    "ms": 6.3,
+    "pages": 1,
+    "chars": 202
+   },
+   {
+    "file": "S039.pdf",
+    "ms": 4.9,
+    "pages": 1,
+    "chars": 168
+   },
+   {
+    "file": "S003.pdf",
+    "ms": 8.0,
+    "pages": 1,
+    "chars": 17
+   },
+   {
+    "file": "S048.pdf",
+    "ms": 3.5,
+    "pages": 1,
+    "chars": 9
+   },
+   {
+    "file": "S014.pdf",
+    "ms": 5901.1,
+    "pages": 1,
+    "chars": 5587
+   },
+   {
+    "file": "S054.pdf",
+    "ms": 3.5,
+    "pages": 1,
+    "chars": 31
+   },
+   {
+    "file": "S055.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S022.pdf",
+    "ms": 2.6,
+    "pages": 1,
+    "chars": 65
+   },
+   {
+    "file": "S040.pdf",
+    "ms": 9.3,
+    "pages": 1,
+    "chars": 23
+   },
+   {
+    "file": "S032.pdf",
+    "ms": 1.2,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S062.pdf",
+    "ms": 1.4,
+    "pages": 1,
+    "chars": 69
+   },
+   {
+    "file": "S005.pdf",
+    "ms": 5865.3,
+    "pages": 2,
+    "chars": 79218
+   },
+   {
+    "file": "S023.pdf",
+    "ms": 9.6,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S026.pdf",
+    "ms": 4.3,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S060.pdf",
+    "ms": 3.1,
+    "pages": 1,
+    "chars": 17
+   },
+   {
+    "file": "S045.pdf",
+    "ms": 3.1,
+    "pages": 1,
+    "chars": 99
+   },
+   {
+    "file": "S034.pdf",
+    "ms": 1.9,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S008.pdf",
+    "ms": 4135.3,
+    "pages": 5,
+    "chars": 37245
+   },
+   {
+    "file": "S020.pdf",
+    "ms": 2.9,
+    "pages": 1,
+    "chars": 14
+   },
+   {
+    "file": "S016.pdf",
+    "ms": 3.2,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S053.pdf",
+    "ms": 2.6,
+    "pages": 1,
+    "chars": 7
+   },
+   {
+    "file": "S046.pdf",
+    "ms": 54.6,
+    "pages": 1,
+    "chars": 689
+   },
+   {
+    "file": "S035.pdf",
+    "ms": 3.6,
+    "pages": 1,
+    "chars": 0
+   },
+   {
+    "file": "S006.pdf",
+    "ms": 5810.0,
+    "pages": 2,
+    "chars": 30744
+   },
+   {
+    "file": "S018.pdf",
+    "ms": 9.8,
+    "pages": 1,
+    "chars": 25
+   },
+   {
+    "file": "S028.pdf",
+    "ms": 4.0,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S021.pdf",
+    "ms": 3.1,
+    "pages": 1,
+    "chars": 8
+   },
+   {
+    "file": "S017.pdf",
+    "ms": 11.6,
+    "pages": 1,
+    "chars": 300
+   },
+   {
+    "file": "S000.pdf",
+    "ms": 14.6,
+    "pages": 1,
+    "chars": 499
+   },
+   {
+    "file": "S049.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 18
+   },
+   {
+    "file": "S052.pdf",
+    "ms": 2.0,
+    "pages": 1,
+    "chars": 3
+   },
+   {
+    "file": "S010.pdf",
+    "ms": 5299.5,
+    "pages": 6,
+    "chars": 53392
+   },
+   {
+    "file": "S059.pdf",
+    "ms": 4.2,
+    "pages": 1,
+    "chars": 15
+   },
+   {
+    "file": "S019.pdf",
+    "ms": 19.8,
+    "pages": 1,
+    "chars": 128
+   },
+   {
+    "file": "S001.pdf",
+    "ms": 27.5,
+    "pages": 1,
+    "chars": 1037
+   },
+   {
+    "file": "S051.pdf",
+    "ms": 2.9,
+    "pages": 1,
+    "chars": 1
+   },
+   {
+    "file": "S002.pdf",
+    "ms": 8.5,
+    "pages": 1,
+    "chars": 69
+   },
+   {
+    "file": "S024.pdf",
+    "ms": 4.2,
+    "pages": 1,
+    "chars": 39
+   },
+   {
+    "file": "S031.pdf",
+    "ms": 2.1,
+    "pages": 1,
+    "chars": 2
+   },
+   {
+    "file": "S057.pdf",
+    "ms": 2.4,
+    "pages": 1,
+    "chars": 45
+   },
+   {
+    "file": "S007.pdf",
+    "ms": 4442.3,
+    "pages": 2,
+    "chars": 21170
+   },
+   {
+    "file": "S043.pdf",
+    "ms": 132.7,
+    "pages": 1,
+    "chars": 2356
+   },
+   {
+    "file": "S027.pdf",
+    "ms": 9.9,
+    "pages": 1,
+    "chars": 37
+   },
+   {
+    "file": "S025.pdf",
+    "ms": 6.4,
+    "pages": 1,
+    "chars": 4
+   },
+   {
+    "file": "S042.pdf",
+    "ms": 24.6,
+    "pages": 1,
+    "chars": 172
+   },
+   {
+    "file": "S047.pdf",
+    "ms": 85.3,
+    "pages": 2,
+    "chars": 4666
+   },
+   {
+    "file": "S065.pdf",
+    "ms": 4.2,
+    "pages": 1,
+    "chars": 43
+   },
+   {
+    "file": "S044.pdf",
+    "ms": 5.1,
+    "pages": 1,
+    "chars": 5
+   },
+   {
+    "file": "S050.pdf",
+    "ms": 1.9,
+    "pages": 1,
+    "chars": 11
+   }
+  ]
+ }
+]

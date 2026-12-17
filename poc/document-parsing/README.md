@@ -88,6 +88,22 @@ Warm median ms per page on a Ryzen 7 7800X3D, engine on CPU with 4 threads (`eng
 granite-docling: 13.0 s per page on an RTX 5070 for the scan; it loops on two born-digital samples.
 No Pi, ARM or Mac measurement exists yet.
 
+These samples are generated. On 10 real PDFs (IRS forms, a 14-page paper, a 23-page report, 2- and 3-column pages, 2 image-only files) the model modes ran with all 70 requests OK. Median ms per page: fast 61, layout 362, order 810, tables 383, forms 887, ocr 3,174, auto 368. FFDetr found 96 to 100% of the real form fields. See `bench/RESULTS.md`.
+
+## Runtime benchmark
+
+`bench/` compares parser runtimes on 22 real PDFs (3,721 pages), 66 edge-case PDFs and 3 column pages:
+- Rust over PDFium and three pure-Rust parsers
+- Node pdf.js and this POC's fast parser
+- Java JPDFium and Stirling's two markdown converters
+
+Headlines:
+- One PDFium copy per worker reaches 4,034 pages/s, against 645 for one locked copy.
+- JPDFium's lock keeps the Java converter at 171 to 182 pages/s on any thread count.
+- The ONNX layout models, the Java advanced converter and (after a fix) the fast parser read the 2- and 3-column pages correctly.
+
+Full tables, CPU and memory are in `bench/RESULTS.md`.
+
 ## Layout
 
 ```
@@ -104,5 +120,6 @@ Tests: `npm test` (fast parser, web, gateway); `samples/check.py` checks the PDF
 
 ## Known shortcuts
 
+In the browser, pdf.js still has no CMap files, so CJK text in CID fonts comes out empty there (Node is fixed).
 pdf.js stands in for PDFium; ONNX runs in Python; `auto` replaces whole pages rather than merging
 regions; block ids are positional. `ARCHITECTURE.md` section 11 says how the real design differs.
