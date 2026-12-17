@@ -50,8 +50,8 @@ export function SigningDebugPanel({
       </header>
       <p className="signing-debug__note">
         {overridden
-          ? "Showing these switches, not the real request."
-          : "Showing the real request. Change anything to override it."}
+          ? "Showing these switches, not real data."
+          : "Showing real data. Change anything to override it."}
       </p>
       {children}
       <Button
@@ -60,7 +60,7 @@ export function SigningDebugPanel({
         disabled={!overridden}
         onClick={onReset}
       >
-        Back to the real request
+        Back to real data
       </Button>
     </section>
   );

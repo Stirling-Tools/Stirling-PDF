@@ -1,7 +1,8 @@
 .signing-debug__toggle,
 .signing-debug {
   position: fixed;
-  left: 16px;
+  /* Clear of the app's left rail. */
+  left: 72px;
   bottom: 16px;
   z-index: 400;
   border: 1px dashed var(--c-warning);

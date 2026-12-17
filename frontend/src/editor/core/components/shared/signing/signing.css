@@ -347,21 +347,49 @@
   margin-inline: auto;
 }
 .signing-workspace__list-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
 .signing-workspace__search {
-  grid-column: 2;
-  width: 100%;
+  flex: 0 1 24rem;
   min-width: 0;
   background: transparent;
 }
 .signing-workspace__list-action {
-  grid-column: 3;
-  justify-self: end;
+  margin-left: auto;
+}
+.signing-workspace__list-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+.signing-workspace__list-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  background: var(--c-surface);
+  color: var(--c-accent-fg);
+}
+.signing-workspace__list-empty h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+.signing-workspace__list-empty p {
+  max-width: 36ch;
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-text-muted);
 }
 .signing-workspace__table-controls {
   display: flex;
@@ -849,18 +877,6 @@
   }
   .signing-document-picker__grid {
     max-height: clamp(420px, calc(100dvh - 260px), 900px);
-  }
-}
-@media (max-width: 960px) {
-  .signing-workspace__list-heading {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 1rem;
-  }
-  .signing-workspace__search {
-    grid-column: 1;
-  }
-  .signing-workspace__list-action {
-    grid-column: 2;
   }
 }
 @media (max-width: 800px) {

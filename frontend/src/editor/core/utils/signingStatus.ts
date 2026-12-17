@@ -47,14 +47,14 @@ export function signingStatus(
     }
     return {
       color: "blue",
-      label: t("certSign.awaitingSignatures", "Awaiting signatures"),
+      label: t("signWorkspace.waitingForOthers", "Waiting for others"),
     };
   }
   const req = item as SignRequestSummary;
   if (req.accessExpired) {
     return {
       color: "orange",
-      label: t("signRequest.expired", "Access expired"),
+      label: t("signingDetail.statusExpired", "Expired"),
     };
   }
   if (req.finalized) {

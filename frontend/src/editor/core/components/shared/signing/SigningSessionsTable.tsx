@@ -18,6 +18,11 @@ import {
   type SigningItem,
 } from "@editor/utils/signingItems";
 import { signingStatus } from "@editor/utils/signingStatus";
+import {
+  SAMPLE_SESSIONS,
+  SessionsListDebugPanel,
+  type ListPreset,
+} from "@editor/components/shared/signing/SessionsListDebugPanel";
 
 type SessionRow = SigningItem & { unread?: boolean };
 
@@ -58,7 +63,7 @@ const statusTones: Record<string, StatusTone> = {
 
 /** Keep mounted while opening a session so search, facets and column sorting survive return navigation. */
 export function SigningSessionsTable({
-  items,
+  items: realItems,
   loading,
   onOpen,
   onRefresh,
@@ -66,24 +71,39 @@ export function SigningSessionsTable({
 }: SigningSessionsTableProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState("active");
+  const [preset, setPreset] = useState<ListPreset>("real");
+  const items =
+    preset === "sample" ? SAMPLE_SESSIONS : preset === "empty" ? [] : realItems;
   const statusLabels: Record<string, string> = {
-    expired: t("signRequest.expired", "Access expired"),
+    expired: t("signingDetail.statusExpired", "Expired"),
     closed: t("signMenu.closedStatus", "Closed"),
     needsYou: t("signWorkspace.needsYou", "Needs your signature"),
     signed: t("sharedSign.filterSigned", "Signed"),
     declined: t("sharedSign.filterDeclined", "Declined"),
     finalized: t("certSign.finalized", "Finalized"),
     ready: t("certSign.readyToFinalize", "Ready to finalize"),
-    awaiting: t("certSign.awaitingSignatures", "Awaiting signatures"),
+    awaiting: t("signWorkspace.waitingForOthers", "Waiting for others"),
   };
   const dueLabels: Record<string, string> = {
     overdue: t("sharedSign.filterOverdue", "Overdue"),
     upcoming: t("signWorkspace.upcoming", "Upcoming"),
     none: t("signWorkspace.noDueDate", "No due date"),
   };
+  // Due dates read like the rest of signing: how long is left, not a bare date.
+  const dueIn = (value: number) => {
+    const days = Math.ceil((value - Date.now()) / 86_400_000);
+    if (days < 0) return t("signWorkspace.overdue", "Overdue");
+    if (days === 0) return t("signWorkspace.dueToday", "Today");
+    if (days === 1) return t("signWorkspace.dueTomorrow", "Tomorrow");
+    if (days <= 14)
+      return t("signWorkspace.dueInDays", "In {{count}} days", {
+        count: days,
+      });
+    return new Date(value).toLocaleDateString();
+  };
   const owner = (item: SigningItem) =>
     item.kind === "session"
-      ? t("signWorkspace.createdByMe", "Created by me")
+      ? t("signWorkspace.you", "You")
       : item.ownerUsername;
   const rows = items.filter((item) =>
     tab === "unread"
@@ -101,9 +121,7 @@ export function SigningSessionsTable({
         getValue: (item) =>
           item.kind === "session" ? "mine" : `user:${item.ownerUsername}`,
         formatValue: (value) =>
-          value === "mine"
-            ? t("signWorkspace.createdByMe", "Created by me")
-            : value.slice(5),
+          value === "mine" ? t("signWorkspace.you", "You") : value.slice(5),
         privateContent: true,
       },
       {
@@ -160,16 +178,23 @@ export function SigningSessionsTable({
       get: (item) => {
         const status = signingStatus(item, t);
         if (item.kind === "session") {
+          const key = statusKey(item);
           return {
-            tone: statusTones[status.color] ?? "neutral",
+            // Same tones as the session page: open is blue, done is green.
+            tone:
+              key === "ready" || key === "finalized"
+                ? "success"
+                : key === "closed"
+                  ? "neutral"
+                  : "info",
             label: statusLabels[statusKey(item)],
             progress:
               item.participantCount > 0
                 ? {
                     value: item.signedCount / item.participantCount,
                     label: t(
-                      "signingDetail.signedCount",
-                      "{{signed}} / {{total}} signed",
+                      "signingDetail.signedOfTotal",
+                      "{{signed}} of {{total}} signed",
                       {
                         signed: item.signedCount,
                         total: item.participantCount,
@@ -199,8 +224,8 @@ export function SigningSessionsTable({
       header: t("signWorkspace.dueDate", "Due date"),
       sortable: true,
       get: (item) => (item.dueDate ? Date.parse(item.dueDate) : undefined),
-      format: (value) => new Date(value).toLocaleDateString(),
-      placeholder: t("signWorkspace.noDueDate", "No due date"),
+      format: dueIn,
+      placeholder: t("signWorkspace.noDueDateShort", "None"),
     }),
   ];
 
@@ -269,21 +294,51 @@ export function SigningSessionsTable({
         columns={columns}
         rows={filters.rows}
         rowKey={(item) => `${item.kind}:${item.sessionId}`}
-        onRowClick={onOpen}
+        // Sample sessions have nothing behind them to open.
+        onRowClick={preset === "real" ? onOpen : () => {}}
         rowAffordance="chevron"
         defaultSort={{ key: "created", direction: "desc" }}
         loading={loading && items.length === 0}
         empty={
-          rows.length === 0
-            ? tab === "unread"
-              ? t("signMenu.noUnread", "You're all caught up")
-              : t("signWorkspace.empty", "No sessions here yet.")
-            : t(
-                "signWorkspace.noMatches",
-                "No sessions match your search or filter.",
-              )
+          rows.length > 0 ? (
+            t(
+              "signWorkspace.noMatches",
+              "No sessions match your search or filter.",
+            )
+          ) : tab === "unread" ? (
+            t("signMenu.noUnread", "You're all caught up")
+          ) : tab === "closed" ? (
+            t("signWorkspace.noneCompleted", "Nothing completed yet.")
+          ) : (
+            <div className="signing-workspace__list-empty">
+              <span
+                className="signing-workspace__list-empty-icon"
+                aria-hidden="true"
+              >
+                <Icon name="pen-tool" size={32} />
+              </span>
+              <h3>
+                {t("signWorkspace.emptyTitle", "No signing sessions yet")}
+              </h3>
+              <p>
+                {t(
+                  "signWorkspace.emptyBody",
+                  "Requests you send, and requests sent to you, show up here.",
+                )}
+              </p>
+              <Button
+                leftSection={<Icon name="plus" size={18} />}
+                onClick={onCreate}
+              >
+                {t("signMenu.request", "Request signatures")}
+              </Button>
+            </div>
+          )
         }
       />
+      {import.meta.env.DEV && (
+        <SessionsListDebugPanel preset={preset} onChange={setPreset} />
+      )}
     </div>
   );
 }

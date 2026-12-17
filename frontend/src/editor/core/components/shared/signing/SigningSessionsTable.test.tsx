@@ -143,8 +143,8 @@ it("moves expired access from Active and Unread into Completed when refreshed", 
   expect(documents()).toEqual([]);
   await user.click(screen.getByRole("radio", { name: "Completed" }));
   expect(documents()).toEqual(["Plan.pdf"]);
-  expect(screen.getByText("Access expired")).toBeInTheDocument();
-  await pick(user, "Status", "Access expired");
+  expect(screen.getByText("Expired")).toBeInTheDocument();
+  await pick(user, "Status", "Expired");
   expect(documents()).toEqual(["Plan.pdf"]);
 });
 
@@ -162,17 +162,17 @@ it("shows completion progress for owners without implying aggregate progress for
     },
   ]);
   const partial = screen.getByRole("button", {
-    name: /Budget.pdf Created by me/,
+    name: /Budget.pdf You/,
   });
   expect(
-    within(partial).getByRole("progressbar", { name: "1 / 2 signed" }),
+    within(partial).getByRole("progressbar", { name: "1 of 2 signed" }),
   ).toHaveAttribute("aria-valuenow", "50");
-  expect(within(partial).getByText("Awaiting signatures")).toBeInTheDocument();
+  expect(within(partial).getByText("Waiting for others")).toBeInTheDocument();
   const ready = screen.getByRole("button", {
     name: /Ready.pdf.*Ready to finalize/,
   });
   expect(
-    within(ready).getByRole("progressbar", { name: "2 / 2 signed" }),
+    within(ready).getByRole("progressbar", { name: "2 of 2 signed" }),
   ).toHaveAttribute("aria-valuenow", "100");
   expect(
     within(
@@ -275,9 +275,7 @@ it("combines owner, status and due-date facets with search, and clears filters",
 
 it("keeps different workflows with the same filename distinct and opens them with mouse or keyboard", async () => {
   const { user, onOpen } = show();
-  await user.click(
-    screen.getByRole("button", { name: /Budget.pdf Created by me/ }),
-  );
+  await user.click(screen.getByRole("button", { name: /Budget.pdf You/ }));
   expect(onOpen).toHaveBeenLastCalledWith(items[0]);
   fireEvent.keyDown(screen.getByRole("button", { name: /Budget.pdf alice/ }), {
     key: "Enter",
@@ -299,10 +297,10 @@ it("shows one owned row with personal action and progress through signing and fi
   const { user, onOpen, updateItems } = show(false, pending);
   expect(documents()).toEqual(["Budget.pdf"]);
   const row = screen.getByRole("button", {
-    name: /Budget.pdf Created by me Needs your signature/,
+    name: /Budget.pdf You Needs your signature/,
   });
   expect(
-    within(row).getByRole("progressbar", { name: "1 / 2 signed" }),
+    within(row).getByRole("progressbar", { name: "1 of 2 signed" }),
   ).toBeInTheDocument();
   await user.click(row);
   expect(onOpen).toHaveBeenLastCalledWith(pending[0]);

@@ -262,6 +262,14 @@ export default function SigningWorkspace() {
           </div>
         </div>
       ) : null}
+      {enabled && !opening && !detail && !showCreate && (
+        <ToolPanelHeader
+          icon={<Icon name="pen-tool" size={16} />}
+          title={t("signMenu.sessions", "Signing sessions")}
+          onClose={() => navigate(getSigningOrigin()?.path ?? EDITOR_BASENAME)}
+          closeLabel={t("signWorkspace.leave", "Leave signing")}
+        />
+      )}
       {enabled && (
         <div
           className="signing-workspace__body"
