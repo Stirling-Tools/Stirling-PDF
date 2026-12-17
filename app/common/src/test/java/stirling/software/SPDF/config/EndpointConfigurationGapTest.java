@@ -297,7 +297,8 @@ class EndpointConfigurationGapTest {
         @DisplayName("disabling a tool group does NOT cascade to its endpoints directly")
         void toolGroupNoCascade() {
             EndpointConfiguration config = buildDefault();
-            // ocr-pdf has alternatives (tesseract, OCRmyPDF); disabling only one keeps it enabled
+            // ocr-pdf has alternatives (OCRmyPDF, TesseractNative, tesseract); disabling only one
+            // keeps it enabled
             config.disableGroup("OCRmyPDF");
             assertTrue(config.isEndpointEnabled("ocr-pdf"));
         }
@@ -308,7 +309,7 @@ class EndpointConfigurationGapTest {
             EndpointConfiguration config = buildDefault();
             config.disableGroup("OCRmyPDF");
             config.disableGroup("tesseract");
-            // ocr-pdf's only alternatives are tesseract and OCRmyPDF
+            config.disableGroup("TesseractNative");
             assertFalse(config.isEndpointEnabled("ocr-pdf"));
         }
 
