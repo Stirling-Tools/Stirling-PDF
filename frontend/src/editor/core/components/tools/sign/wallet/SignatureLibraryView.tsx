@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { SavedSignature } from "@editor/types/signature";
 import { Dropdown } from "@editor/ui/Dropdown";
 import { Icon } from "@editor/ui/Icon";
+import { Tooltip } from "@editor/ui/Tooltip";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { PlacementStatus } from "@editor/components/tools/sign/wallet/PlacementStatus";
 import type { SignatureTileAction } from "@editor/components/tools/sign/wallet/SignatureTile";
@@ -110,29 +111,44 @@ export function SignatureLibraryView({
     />
   );
 
+  // A full-size look at a signature the small thumbnails can't give.
+  const enlarged = (dataUrl: string) => (
+    <img
+      src={dataUrl}
+      alt=""
+      className={`${styles.enlarged} ${privateContentClassName}`}
+    />
+  );
+
   const row = (entry: WalletEntry, isDefault: boolean) => {
     const actions = actionsFor(entry);
     const open = optionsKey === entry.key;
     return (
       <Fragment key={entry.key}>
         <div className={styles.row}>
-          <Dropdown.Item
+          <Tooltip
+            content={enlarged(entry.dataUrl)}
+            placement="left"
             className={styles.rowMain}
-            active={entry.key === current?.key}
-            onSelect={() => placement.arm(entry)}
-            leading={thumb(entry.dataUrl)}
-            trailing={
-              isDefault ? (
-                <Icon
-                  name="star"
-                  size={12}
-                  aria-label={t("sign.wallet.default", "Default")}
-                />
-              ) : undefined
-            }
           >
-            {entry.label}
-          </Dropdown.Item>
+            <Dropdown.Item
+              className={styles.rowItem}
+              active={entry.key === current?.key}
+              onSelect={() => placement.arm(entry)}
+              leading={thumb(entry.dataUrl)}
+              trailing={
+                isDefault ? (
+                  <Icon
+                    name="star"
+                    size={12}
+                    aria-label={t("sign.wallet.default", "Default")}
+                  />
+                ) : undefined
+              }
+            >
+              {entry.label}
+            </Dropdown.Item>
+          </Tooltip>
           {actions.length > 0 && (
             <button
               type="button"
@@ -195,39 +211,45 @@ export function SignatureLibraryView({
             if (!isOpen) setOptionsKey(null);
           }}
         >
-          <Dropdown.Trigger>
-            <button
-              type="button"
-              className={styles.picker}
-              disabled={disabled}
-              aria-label={t(
-                "sign.wallet.change",
-                "Change signature, current: {{name}}",
-                { name: current?.label ?? "" },
-              )}
-            >
-              <span className={styles.preview}>
-                {current && (
-                  <img
-                    src={current.dataUrl}
-                    alt=""
-                    className={`${styles.image} ${privateContentClassName}`}
-                  />
+          <Tooltip
+            content={current ? enlarged(current.dataUrl) : null}
+            placement="left"
+            className={styles.pickerTip}
+          >
+            <Dropdown.Trigger>
+              <button
+                type="button"
+                className={styles.picker}
+                disabled={disabled}
+                aria-label={t(
+                  "sign.wallet.change",
+                  "Change signature, current: {{name}}",
+                  { name: current?.label ?? "" },
                 )}
-              </span>
-              <span className={styles.meta}>
-                <span className={styles.label}>{current?.label}</span>
-                {(tag || shared) && (
-                  <span className={styles.tag}>
-                    {[tag, shared && t("sign.wallet.shared", "Shared")]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                )}
-              </span>
-              <Icon name="chevron-down" size={16} />
-            </button>
-          </Dropdown.Trigger>
+              >
+                <span className={styles.preview}>
+                  {current && (
+                    <img
+                      src={current.dataUrl}
+                      alt=""
+                      className={`${styles.image} ${privateContentClassName}`}
+                    />
+                  )}
+                </span>
+                <span className={styles.meta}>
+                  <span className={styles.label}>{current?.label}</span>
+                  {(tag || shared) && (
+                    <span className={styles.tag}>
+                      {[tag, shared && t("sign.wallet.shared", "Shared")]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
+                </span>
+                <Icon name="chevron-down" size={16} />
+              </button>
+            </Dropdown.Trigger>
+          </Tooltip>
           <Dropdown.Menu
             placement="side"
             width="18rem"

@@ -171,3 +171,27 @@
   padding-left: 0.25rem;
   border-left: 1px solid var(--c-border-subtle);
 }
+
+.rowItem {
+  width: 100%;
+}
+
+.pickerTip {
+  flex: 1;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.pickerTip > * {
+  width: 100%;
+}
+
+/* Ink is drawn dark, so it sits on white as it will on the page. */
+.enlarged {
+  display: block;
+  width: 18rem;
+  height: 7rem;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: #fff;
+}
