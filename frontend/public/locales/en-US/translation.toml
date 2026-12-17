@@ -7955,6 +7955,12 @@ widthGrow = "Grow: the box widens as you type, up to the page edge"
 widthText = "How a text box you add sizes itself as you type."
 widthWrap = "Wrap: the box keeps its width and flows onto new lines"
 
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
+
 [pdfTextEditor.error]
 decodeImage = "Could not decode the selected image."
 documentLost = "The PDF engine stopped working, so this document was closed and its unsaved changes were lost. The file itself hasn't changed. Very large documents can cause this."

@@ -39,6 +39,10 @@ import {
 // them at once would also save every tag edit still pending, past Discard's reach.
 
 const FILE_ID = "file-1" as FileId;
+const NO_FONT_EMBEDDING = {
+  available: false,
+  embedFirst: async () => true,
+};
 
 /**
  * One page, with a structure tree but not flagged as tagged, in English;
@@ -254,6 +258,7 @@ describe("report settings applied in the review", () => {
         sourceFileId: FILE_ID,
         setActiveFileId: vi.fn(),
         showViewer: vi.fn(),
+        fonts: NO_FONT_EMBEDDING,
       }),
     );
 
@@ -282,6 +287,7 @@ describe("report settings applied in the review", () => {
         sourceFileId: FILE_ID,
         setActiveFileId: vi.fn(),
         showViewer: vi.fn(),
+        fonts: NO_FONT_EMBEDDING,
       }),
     );
 
@@ -316,6 +322,7 @@ describe("where a review opens", () => {
         sourceFileId: FILE_ID,
         setActiveFileId: vi.fn(),
         showViewer,
+        fonts: NO_FONT_EMBEDDING,
       }),
     );
     rerender();
@@ -347,11 +354,57 @@ describe("where a review opens", () => {
         sourceFileId: FILE_ID,
         setActiveFileId: vi.fn(),
         showViewer: vi.fn(),
+        fonts: NO_FONT_EMBEDDING,
       }),
     );
 
     expect(reviewMode.get().editingReadingOrder).toBe(true);
     expect(reviewMode.get().startAt).toBeNull();
+    unmount();
+    clearEditorSession(session);
+    store.dispose();
+  });
+
+  it("auto-tags only once the report has said whether to embed fonts, embedding first", async () => {
+    const store = await openStore();
+    const session = fakeSession();
+    setEditorSession(session);
+    const asked: ReviewModeState["startAt"] = {
+      fileId: FILE_ID,
+      pageIndex: 0,
+      target: "untagged",
+      autoTag: true,
+    };
+    reviewMode.set({ reviewing: true, startAt: asked });
+    const embedFirst = vi.fn(async () => false);
+
+    const { rerender, unmount } = renderHook(
+      ({ startAt }: { startAt: ReviewModeState["startAt"] }) =>
+        useReviewStart({
+          store,
+          startAt,
+          sourceFileId: FILE_ID,
+          setActiveFileId: vi.fn(),
+          showViewer: vi.fn(),
+          fonts: { available: true, embedFirst },
+        }),
+      { initialProps: { startAt: asked } },
+    );
+
+    expect(reviewMode.get().startAt).toBe(asked);
+    expect(embedFirst).not.toHaveBeenCalled();
+
+    const answered = { ...asked, embedFonts: true };
+    reviewMode.set({ startAt: answered });
+    rerender({ startAt: answered });
+
+    expect(embedFirst).toHaveBeenCalledTimes(1);
+    expect(reviewMode.get().startAt).toBeNull();
+    // Declined: nothing is tagged once the answer has landed.
+    await act(async () => {
+      await embedFirst.mock.results[0]?.value;
+    });
+    expect(store.getState().dirty).toBe(false);
     unmount();
     clearEditorSession(session);
     store.dispose();

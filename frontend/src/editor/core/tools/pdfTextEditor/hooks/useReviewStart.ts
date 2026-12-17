@@ -13,12 +13,23 @@ import { tagAllPages } from "@editor/tools/pdfTextEditor/hooks/useBulkTagging";
 import { canEditReadingOrder } from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
 import { useEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
 
+type StartAt = NonNullable<ReviewModeState["startAt"]>;
+
+/** How auto-tag embeds a file's missing fonts before it tags. */
+interface AutoTagFonts {
+  /** Whether the open file can be sent; null while that is unknown. */
+  available: boolean | null;
+  /** Asks, saves and embeds; resolves whether auto-tag goes on, on the file it left open. */
+  embedFirst: () => Promise<boolean>;
+}
+
 interface Options {
   store: EditorStore;
   startAt: ReviewModeState["startAt"];
   sourceFileId: FileId | null;
   setActiveFileId: (fileId: FileId) => void;
   showViewer: () => void;
+  fonts: AutoTagFonts;
 }
 
 /**
@@ -32,6 +43,7 @@ export function useReviewStart({
   sourceFileId,
   setActiveFileId,
   showViewer,
+  fonts,
 }: Options): void {
   // Once per request: the user may leave the viewer while the file opens.
   useEffect(() => {
@@ -46,6 +58,7 @@ export function useReviewStart({
   );
   // goToFix falls back to the session's page reveal, registered after first commit.
   const session = useEditorSession();
+  const { available: fontsAvailable, embedFirst: embedFontsFirst } = fonts;
   useEffect(() => {
     if (!startAt) return;
     if (startAt.fileId !== sourceFileId) {
@@ -54,6 +67,7 @@ export function useReviewStart({
     }
     const doc = store.document;
     if (!ready || !doc || !session) return;
+    if (startAt.autoTag && !fontsDecided(startAt, fontsAvailable)) return;
     reviewMode.set({ startAt: null });
     const { target, pageIndex } = startAt;
     if (target === null) return;
@@ -69,11 +83,24 @@ export function useReviewStart({
       return;
     }
     if (startAt.autoTag) {
-      void autoTag(store).then(() => goToFix(store, pageIndex, target));
+      const embedFirst =
+        startAt.embedFonts && fontsAvailable ? embedFontsFirst : null;
+      void autoTag(store, embedFirst).then(async (tagged) => {
+        if (tagged) await goToFix(store, pageIndex, target);
+      });
     } else {
       void goToFix(store, pageIndex, target);
     }
-  }, [startAt, sourceFileId, ready, session, store, setActiveFileId]);
+  }, [
+    startAt,
+    sourceFileId,
+    ready,
+    session,
+    store,
+    setActiveFileId,
+    fontsAvailable,
+    embedFontsFirst,
+  ]);
 
   // A file that can't open leaves nothing to fix, and a request left pending
   // would pull the viewer back to it on the next file switch. Only this file's
@@ -89,10 +116,7 @@ export function useReviewStart({
   }, [waiting, store]);
 }
 
-function applyDocumentSetting(
-  store: EditorStore,
-  startAt: NonNullable<ReviewModeState["startAt"]>,
-): void {
+function applyDocumentSetting(store: EditorStore, startAt: StartAt): void {
   const doc = store.document;
   if (!doc) return;
   if (startAt.target === "tabOrder") {
@@ -107,11 +131,23 @@ function applyDocumentSetting(
   }
 }
 
+/** Whether an auto-tag request knows if it embeds fonts first: the report has answered, and the endpoint lookup too when it must. */
+function fontsDecided(startAt: StartAt, available: boolean | null): boolean {
+  if (startAt.embedFonts === undefined) return false;
+  return !startAt.embedFonts || available !== null;
+}
+
 /**
- * Tags every page, mirroring its progress into reviewMode: the editor's own
- * progress shows in its sidebar, which a review keeps hidden.
+ * Tags every page, after `embedFirst` when given, mirroring its progress into
+ * reviewMode: the editor's own progress shows in its sidebar, which a review
+ * keeps hidden. Resolves false, having tagged nothing, when `embedFirst` says
+ * not to go on.
  */
-async function autoTag(store: EditorStore): Promise<void> {
+async function autoTag(
+  store: EditorStore,
+  embedFirst: (() => Promise<boolean>) | null,
+): Promise<boolean> {
+  if (embedFirst && !(await embedFirst())) return false;
   reviewMode.set({ autoTagProgress: { current: 0, total: 1 } });
   const stop = store.subscribe(({ progress }) => {
     if (progress) {
@@ -126,4 +162,5 @@ async function autoTag(store: EditorStore): Promise<void> {
     stop();
     reviewMode.set({ autoTagProgress: null });
   }
+  return true;
 }

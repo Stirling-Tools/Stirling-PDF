@@ -28,6 +28,11 @@ export interface ReviewModeState {
     target: ReviewStartTarget | null;
     /** Tag every page automatically (tagAllPages) before going to `target`. */
     autoTag?: boolean;
+    /**
+     * For `autoTag`: whether the report found fonts the file does not embed,
+     * which auto-tag embeds first. Undefined until the report answers.
+     */
+    embedFonts?: boolean;
     /** For "markedTagged", the flag to set; true when absent. */
     marked?: boolean;
   } | null;

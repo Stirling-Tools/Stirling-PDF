@@ -16,6 +16,7 @@ import {
   type CheckAccessibilityOperationHook,
 } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { AccessibilityResults } from "@editor/components/tools/checkAccessibility/AccessibilityResults";
+import { useAutoTagFonts } from "@editor/hooks/tools/checkAccessibility/useAutoTagFonts";
 import type { FileId } from "@editor/types/file";
 import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
@@ -55,6 +56,12 @@ const PdfAccessibility = (props: BaseToolProps) => {
     base.handleExecute,
   );
   useReviewInViewer(hasFiles);
+  useAutoTagFonts({
+    results: operation.results,
+    isLoading: operation.isLoading,
+    errorMessage: operation.errorMessage,
+    endpointEnabled: base.endpointEnabled,
+  });
 
   return (
     <Stack gap="sm" p="sm" data-testid="check-accessibility">
