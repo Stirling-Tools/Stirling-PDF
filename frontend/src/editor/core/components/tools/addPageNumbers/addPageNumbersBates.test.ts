@@ -7,6 +7,7 @@ import {
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersOperation";
 import {
   defaultParameters,
+  MAX_ZERO_PAD,
   validateAddPageNumbersParameters,
   type AddPageNumbersParameters,
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
@@ -88,6 +89,34 @@ describe("Bates request", () => {
       validateAddPageNumbersParameters({ ...bates, batesDigits: 16 }),
     ).toBe(false);
     expect(validateAddPageNumbersParameters(bates)).toBe(true);
+  });
+});
+
+describe("Page numbers zero-pad", () => {
+  const pageNumbers: AddPageNumbersParameters = {
+    ...defaultParameters,
+    numberingStyle: "pageNumbers",
+  };
+
+  it("needs between 0 and the backend's maximum width", () => {
+    expect(
+      validateAddPageNumbersParameters({ ...pageNumbers, zeroPad: -1 }),
+    ).toBe(false);
+    expect(
+      validateAddPageNumbersParameters({
+        ...pageNumbers,
+        zeroPad: MAX_ZERO_PAD + 1,
+      }),
+    ).toBe(false);
+    expect(
+      validateAddPageNumbersParameters({ ...pageNumbers, zeroPad: 0 }),
+    ).toBe(true);
+    expect(
+      validateAddPageNumbersParameters({
+        ...pageNumbers,
+        zeroPad: MAX_ZERO_PAD,
+      }),
+    ).toBe(true);
   });
 });
 

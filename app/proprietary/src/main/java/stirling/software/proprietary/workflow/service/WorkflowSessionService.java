@@ -25,7 +25,19 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1Integer;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1Sequence;
+import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
+import org.bouncycastle.asn1.misc.ScryptParams;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
+import org.bouncycastle.asn1.pkcs.PBES2Parameters;
+import org.bouncycastle.asn1.pkcs.PBKDF2Params;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.openssl.PEMDecryptorProvider;
 import org.bouncycastle.openssl.PEMEncryptedKeyPair;
 import org.bouncycastle.openssl.PEMKeyPair;
@@ -51,6 +63,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.util.KeyDerivationLimits;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.model.User;
@@ -95,6 +108,18 @@ public class WorkflowSessionService {
     private static final String ORIGINAL_DIGEST_KEY = "originalSha256";
     private static final Set<String> SIGNER_ONLY_METADATA_KEYS =
             Set.of("wetSignatures", "certificateSubmission");
+
+    private static final Set<ASN1ObjectIdentifier> ALLOWED_PBKDF2_PRFS =
+            Set.of(
+                    PKCSObjectIdentifiers.id_hmacWithSHA1,
+                    PKCSObjectIdentifiers.id_hmacWithSHA224,
+                    PKCSObjectIdentifiers.id_hmacWithSHA256,
+                    PKCSObjectIdentifiers.id_hmacWithSHA384,
+                    PKCSObjectIdentifiers.id_hmacWithSHA512,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_224,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_256,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_384,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_512);
 
     private final WorkflowSessionRepository workflowSessionRepository;
     private final WorkflowParticipantRepository workflowParticipantRepository;
@@ -1273,6 +1298,11 @@ public class WorkflowSessionService {
             PrivateKeyInfo keyInfo;
             switch (pemObject) {
                 case PKCS8EncryptedPrivateKeyInfo encrypted -> {
+                    if (!hasSupportedEncryptionParameters(encrypted.getEncryptionAlgorithm())) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Unsupported PEM private key encryption parameters");
+                    }
                     InputDecryptorProvider decryptor =
                             new JceOpenSSLPKCS8DecryptorProviderBuilder().build(password);
                     keyInfo = encrypted.decryptPrivateKeyInfo(decryptor);
@@ -1290,6 +1320,47 @@ public class WorkflowSessionService {
             }
             return converter.getPrivateKey(keyInfo);
         }
+    }
+
+    private static boolean hasSupportedEncryptionParameters(AlgorithmIdentifier encryption) {
+        ASN1Encodable parameters = encryption.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        try {
+            if (PKCSObjectIdentifiers.id_PBES2.equals(encryption.getAlgorithm())) {
+                return hasSupportedKeyDerivation(
+                        PBES2Parameters.getInstance(parameters).getKeyDerivationFunc());
+            }
+            ASN1Sequence pbeParameters = ASN1Sequence.getInstance(parameters);
+            return pbeParameters.size() == 2
+                    && KeyDerivationLimits.allowsIterations(
+                            ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue());
+        } catch (RuntimeException e) {
+            // BouncyCastle's ASN.1 parsers report malformed input with several unchecked types,
+            // not only IllegalArgumentException.
+            return false;
+        }
+    }
+
+    private static boolean hasSupportedKeyDerivation(KeyDerivationFunc kdf) {
+        ASN1Encodable parameters = kdf.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        if (PKCSObjectIdentifiers.id_PBKDF2.equals(kdf.getAlgorithm())) {
+            PBKDF2Params pbkdf2 = PBKDF2Params.getInstance(parameters);
+            return ALLOWED_PBKDF2_PRFS.contains(pbkdf2.getPrf().getAlgorithm())
+                    && KeyDerivationLimits.allowsIterations(pbkdf2.getIterationCount());
+        }
+        if (MiscObjectIdentifiers.id_scrypt.equals(kdf.getAlgorithm())) {
+            ScryptParams scrypt = ScryptParams.getInstance(parameters);
+            return KeyDerivationLimits.allowsScrypt(
+                    scrypt.getCostParameter(),
+                    scrypt.getBlockSize(),
+                    scrypt.getParallelizationParameter());
+        }
+        return false;
     }
 
     /** Helper class to wrap byte array as MultipartFile. */

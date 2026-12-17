@@ -4,7 +4,7 @@ import logging
 from collections.abc import Iterable
 from typing import Literal, Protocol, overload
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
 
@@ -127,6 +127,12 @@ class PdfEditSelectionAgent:
         return result.output
 
 
+def _step_for_prompt(step: ToolOperationStep) -> str:
+    """Leaves secrets out: the model copies whatever stands in for one, and any stand-in could be a real password."""
+    secrets = {name for name, value in step.parameters if isinstance(value, SecretStr)}
+    return step.model_dump_json(exclude={"parameters": secrets})
+
+
 class ParameterSelector(Protocol):
     async def select(
         self,
@@ -189,7 +195,7 @@ class PdfEditParameterSelector:
         operation_list = ", ".join(operation.name for operation in operation_plan)
         generated_steps_text = (
             "\n".join(
-                f"- Step {step_index + 1}: {step.model_dump_json()}" for step_index, step in enumerate(generated_steps)
+                f"- Step {step_index + 1}: {_step_for_prompt(step)}" for step_index, step in enumerate(generated_steps)
             )
             if generated_steps
             else "None"

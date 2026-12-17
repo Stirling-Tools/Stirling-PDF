@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.ServerCertificateServiceInterface;
+import stirling.software.common.util.KeystoreLimits;
 import stirling.software.proprietary.workflow.dto.CertificateInfo;
 
 /**
@@ -111,9 +112,15 @@ public class CertificateSubmissionValidator {
     private KeyStore loadKeyStore(byte[] bytes, String certType, char[] password) {
         String keystoreType = resolveKeystoreType(certType);
         try {
+            if (!KeystoreLimits.allows(bytes, password)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Unsupported keystore encryption parameters");
+            }
             KeyStore ks = KeyStore.getInstance(keystoreType);
             ks.load(new java.io.ByteArrayInputStream(bytes), password);
             return ks;
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (IOException e) {
             // PKCS12: wrong password produces an IOException with "keystore password was incorrect"
             // JKS: wrong password produces IOException wrapping UnrecoverableKeyException
@@ -134,6 +141,9 @@ public class CertificateSubmissionValidator {
             Enumeration<String> aliases = keystore.aliases();
             while (aliases.hasMoreElements()) {
                 String alias = aliases.nextElement();
+                Certificate[] chain = keystore.getCertificateChain(alias);
+                if (chain == null || chain.length == 0) continue;
+
                 PrivateKey key = null;
                 try {
                     key = (PrivateKey) keystore.getKey(alias, password);
@@ -144,8 +154,7 @@ public class CertificateSubmissionValidator {
                 }
                 if (key == null) continue;
 
-                Certificate[] chain = keystore.getCertificateChain(alias);
-                if (chain != null && chain.length > 0 && chain[0] instanceof X509Certificate) {
+                if (chain[0] instanceof X509Certificate) {
                     return (X509Certificate) chain[0];
                 }
             }
