@@ -102,6 +102,7 @@ class CompanySsoServiceTest {
         deal.setTrialStartedAt(LocalDateTime.ofInstant(now.minusSeconds(3600), ZoneOffset.UTC));
         deal.setTrialEndsAt(LocalDateTime.ofInstant(now.plusSeconds(3600), ZoneOffset.UTC));
         when(deals.findByTeamId(7L)).thenReturn(Optional.of(deal));
+        when(store.lockWorkspace(4L, 7L)).thenReturn(true);
         when(store.hasNonEmailSubject(auth, provider)).thenReturn(true);
         when(teams.lockById(7L)).thenReturn(Optional.of(team));
         when(teams.findById(7L)).thenReturn(Optional.of(team));
@@ -355,11 +356,15 @@ class CompanySsoServiceTest {
         verify(store, never()).bind(any(), anyLong(), anyLong());
     }
 
-    @Test
-    void formerCompanyCannotDisplaceAnotherTeamsMembership() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void formerCompanyCannotDisplaceAnotherTeamsMembership(
+            boolean invitationCommittedDuringSignIn) {
         Team other = new Team();
         other.setId(9L);
         user.setTeam(other);
+        when(teamExtensions.isPersonal(other)).thenReturn(invitationCommittedDuringSignIn);
+        when(store.lockWorkspace(4L, 9L)).thenReturn(!invitationCommittedDuringSignIn);
         when(store.binding(auth)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
 
@@ -376,6 +381,7 @@ class CompanySsoServiceTest {
         home.setId(9L);
         user.setTeam(home);
         when(teamExtensions.isPersonal(home)).thenReturn(true);
+        when(store.lockWorkspace(4L, 9L)).thenReturn(true);
         user.addAuthority(new Authority(Role.USER.getRoleId(), user));
         when(store.binding(auth)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());

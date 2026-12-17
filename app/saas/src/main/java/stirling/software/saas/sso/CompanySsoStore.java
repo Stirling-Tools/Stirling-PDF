@@ -79,6 +79,22 @@ public class CompanySsoStore {
                 .findFirst();
     }
 
+    /**
+     * Call after locking the teams. PostgreSQL rechecks the workspace after any wait on a
+     * concurrent move, even if Hibernate still holds the earlier user snapshot.
+     */
+    public boolean lockWorkspace(long userId, Long expectedTeamId) {
+        return !jdbc.queryForList(
+                        """
+                        select user_id from stirling_pdf.users
+                        where user_id=? and team_id is not distinct from ? for no key update
+                        """,
+                        Long.class,
+                        userId,
+                        expectedTeamId)
+                .isEmpty();
+    }
+
     public Optional<Connection> team(long id) {
         return jdbc
                 .query(

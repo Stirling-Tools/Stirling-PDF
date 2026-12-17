@@ -228,6 +228,7 @@ public class CompanySsoService {
             // A former employer can authorize rejoining, but cannot move someone out of another
             // workspace.
             if (user.getTeam() == null
+                    || !store.lockWorkspace(user.getId(), user.getTeam().getId())
                     || (!team.getId().equals(user.getTeam().getId())
                             && !teamExtensions.isPersonal(user.getTeam())))
                 throw error(

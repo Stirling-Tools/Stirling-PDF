@@ -43,6 +43,7 @@ class CompanySsoPolicyTest {
         membership.setMembershipId(10L);
         membership.setTeam(team);
         membership.setUser(user);
+        when(store.lockWorkspace(4L, 7L)).thenReturn(true);
         when(store.team(7)).thenReturn(Optional.of(connection));
         when(store.userBinding(4)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
         when(store.binding(auth)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
@@ -106,6 +107,7 @@ class CompanySsoPolicyTest {
         Team personal = new Team();
         personal.setId(9L);
         user.setTeam(personal);
+        when(store.lockWorkspace(4L, 9L)).thenReturn(true);
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
         when(memberships.findByUserId(4L)).thenReturn(List.of());
         policy.assertAccess(user, null);
@@ -118,6 +120,13 @@ class CompanySsoPolicyTest {
         policy.assertCanAcceptInvitation(user, 8);
         assertThatThrownBy(() -> policy.resolve(saml(provider)))
                 .isInstanceOf(CompanySsoException.class);
+    }
+
+    @Test
+    void invitationRejectsAnAccountMovedByConcurrentSso() {
+        when(store.lockWorkspace(4L, 7L)).thenReturn(false);
+        assertThatThrownBy(() -> policy.assertCanAcceptInvitation(user, 8))
+                .hasMessageContaining("active team changed");
     }
 
     @Test

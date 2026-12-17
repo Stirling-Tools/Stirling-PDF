@@ -93,6 +93,10 @@ public class CompanySsoPolicy {
 
     /** Invitations cannot bypass SSO or move a company member into a different billing team. */
     public void assertCanAcceptInvitation(User user, long targetTeamId) {
+        Long currentTeamId = user.getTeam() == null ? null : user.getTeam().getId();
+        if (!store.lockWorkspace(user.getId(), currentTeamId))
+            throw new IllegalStateException(
+                    "Your active team changed. Reload before accepting this invitation.");
         assertCanLeave(targetTeamId);
         for (var membership : memberships.findByUserId(user.getId())) {
             assertCanLeave(membership.getTeam().getId());
