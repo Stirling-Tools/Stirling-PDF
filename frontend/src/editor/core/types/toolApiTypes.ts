@@ -794,6 +794,7 @@ export interface MetadataRequest {
   trapped?: "True" | "False" | "Unknown";
 }
 export type MiscDecompressPdfRequest = Record<string, never>;
+export type MiscEmbedFontsRequest = Record<string, never>;
 export type MiscRepairRequest = Record<string, never>;
 export type MiscShowJavascriptRequest = Record<string, never>;
 export type MiscUnlockPdfFormsRequest = Record<string, never>;
@@ -1700,6 +1701,7 @@ export type ToolEndpoint =
   | "/api/v1/misc/create-portfolio"
   | "/api/v1/misc/decompress-pdf"
   | "/api/v1/misc/delete-attachment"
+  | "/api/v1/misc/embed-fonts"
   | "/api/v1/misc/extract-attachments"
   | "/api/v1/misc/extract-image-scans"
   | "/api/v1/misc/extract-images"
@@ -1804,6 +1806,7 @@ export interface ToolApiParams {
   "/api/v1/misc/create-portfolio": CreatePortfolioRequest;
   "/api/v1/misc/decompress-pdf": MiscDecompressPdfRequest;
   "/api/v1/misc/delete-attachment": DeleteAttachmentRequest;
+  "/api/v1/misc/embed-fonts": MiscEmbedFontsRequest;
   "/api/v1/misc/extract-attachments": ExtractAttachmentsRequest;
   "/api/v1/misc/extract-image-scans": ExtractImageScansRequest;
   "/api/v1/misc/extract-images": PDFExtractImagesRequest;
@@ -1909,6 +1912,7 @@ export const TOOL_ENDPOINTS = [
   "/api/v1/misc/create-portfolio",
   "/api/v1/misc/decompress-pdf",
   "/api/v1/misc/delete-attachment",
+  "/api/v1/misc/embed-fonts",
   "/api/v1/misc/extract-attachments",
   "/api/v1/misc/extract-image-scans",
   "/api/v1/misc/extract-images",

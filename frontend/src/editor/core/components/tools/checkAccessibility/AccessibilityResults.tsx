@@ -33,6 +33,11 @@ import {
   type CheckedFileTitle,
 } from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
 import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
+import {
+  FontEmbeddingContext,
+  type CheckedFileFonts,
+} from "@editor/hooks/tools/checkAccessibility/useFontEmbeddingFix";
+import { reviewFontEmbedding } from "@editor/tools/pdfTextEditor/store/reviewFontEmbedding";
 import type { CheckAccessibilityOperationHook } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { createAccessibilityReportPdf } from "@editor/hooks/tools/checkAccessibility/accessibilityReportPdf";
 import { assessAccessibilityReport } from "@editor/utils/accessibilityAssessment";
@@ -236,6 +241,17 @@ export function AccessibilityResults({
           request: requestTitle,
         }
       : null;
+  const fonts: CheckedFileFonts | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          editable: !selected.report.summary.encrypted,
+          request: () => {
+            reviewFontEmbedding.set({ requested: selected.fileId });
+            openInReview(null);
+          },
+        }
+      : null;
   const reportFixes = (report: AccessibilityReport) => {
     const part = profilePart(report.profile);
     return {
@@ -281,6 +297,7 @@ export function AccessibilityResults({
       markedTagged={markedTagged}
       tabOrder={tabOrder}
       documentTitle={documentTitle}
+      fonts={fonts}
       claim={reviewAvailable ? claim : null}
     >
       <div className="a11y-results" data-testid="a11y-results">
@@ -397,6 +414,7 @@ function ReportFixProviders({
   markedTagged,
   tabOrder,
   documentTitle,
+  fonts,
   claim,
   children,
 }: {
@@ -405,6 +423,7 @@ function ReportFixProviders({
   markedTagged: CheckedFileMarkedTagged | null;
   tabOrder: CheckedFileTabOrder | null;
   documentTitle: CheckedFileTitle | null;
+  fonts: CheckedFileFonts | null;
   claim: CheckedFileClaim | null;
   children: ReactNode;
 }) {
@@ -414,9 +433,11 @@ function ReportFixProviders({
         <MarkedTaggedContext.Provider value={markedTagged}>
           <TabOrderContext.Provider value={tabOrder}>
             <DocumentTitleContext.Provider value={documentTitle}>
-              <ConformanceClaimContext.Provider value={claim}>
-                {children}
-              </ConformanceClaimContext.Provider>
+              <FontEmbeddingContext.Provider value={fonts}>
+                <ConformanceClaimContext.Provider value={claim}>
+                  {children}
+                </ConformanceClaimContext.Provider>
+              </FontEmbeddingContext.Provider>
             </DocumentTitleContext.Provider>
           </TabOrderContext.Provider>
         </MarkedTaggedContext.Provider>
