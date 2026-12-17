@@ -330,7 +330,9 @@ export function AccessibilityResults({
       fonts={fonts}
       claim={reviewAvailable ? claim : null}
     >
-      <div className="a11y-results" data-testid="a11y-results">
+      {/* Holds focus from the review card, which can open after the report
+          has focused a control the search asked for. */}
+      <div className="a11y-results" data-testid="a11y-results" data-holds-focus>
         {(results.length > 1 || isLoading) && (
           <div className="a11y-picker">
             <Select

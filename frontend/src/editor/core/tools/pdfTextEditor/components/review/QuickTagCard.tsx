@@ -1071,7 +1071,10 @@ function blockedMessage(
   }
 }
 
-/** Moves focus into the card the first time it shows, unless the user is typing somewhere. */
+/**
+ * Moves focus into the card the first time it shows, unless the user is typing
+ * somewhere or focus is in a region marked `data-holds-focus`.
+ */
 function useFocusOnOpen(): (card: HTMLElement) => void {
   const focused = useRef(false);
   return (card) => {
@@ -1080,7 +1083,9 @@ function useFocusOnOpen(): (card: HTMLElement) => void {
     const active = document.activeElement;
     if (
       isFocusInContentEditable() ||
-      active?.closest("input, textarea, select, [role='combobox']")
+      active?.closest(
+        "input, textarea, select, [role='combobox'], [data-holds-focus]",
+      )
     )
       return;
     card.focus({ preventScroll: true });
