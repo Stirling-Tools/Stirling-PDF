@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showSigningDebug } from "@editor/components/shared/signing/SigningDebugPanel";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { DataTable, column } from "@editor/ui/DataTable";
@@ -373,7 +374,7 @@ export function SigningSessionsTable({
           );
         })
       )}
-      {import.meta.env.DEV && (
+      {showSigningDebug() && (
         <SessionsListDebugPanel preset={preset} onChange={setPreset} />
       )}
     </div>

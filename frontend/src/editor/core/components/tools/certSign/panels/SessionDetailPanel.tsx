@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { showSigningDebug } from "@editor/components/shared/signing/SigningDebugPanel";
 import { useTranslation } from "react-i18next";
 import { Stack, Text, Group, Modal } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
@@ -370,7 +371,7 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
           disabled={busy}
         />
       </footer>
-      {import.meta.env.DEV && (
+      {showSigningDebug() && (
         <SessionDebugPanel
           session={session}
           requirements={requirements}

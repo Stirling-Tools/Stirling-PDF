@@ -11,6 +11,11 @@ interface SigningDebugPanelProps {
   children: ReactNode;
 }
 
+/** Development and Storybook builds, including hosted ones, show the state switchers. */
+export const showSigningDebug = (): boolean =>
+  import.meta.env.DEV ||
+  (typeof window !== "undefined" && "__STORYBOOK_PREVIEW__" in window);
+
 /** A development-only floating panel of switches that stands in for the real request's state. */
 export function SigningDebugPanel({
   title,

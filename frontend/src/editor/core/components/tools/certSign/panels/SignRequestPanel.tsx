@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { showSigningDebug } from "@editor/components/shared/signing/SigningDebugPanel";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon, type IconName } from "@editor/ui/Icon";
@@ -984,7 +985,7 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
           </div>
         )}
       </footer>
-      {import.meta.env.DEV && (
+      {showSigningDebug() && (
         <SignerDebugPanel
           requirements={requirements}
           status={debugStatus}
