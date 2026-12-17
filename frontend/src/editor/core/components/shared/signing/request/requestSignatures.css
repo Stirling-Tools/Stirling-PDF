@@ -61,9 +61,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 10px 10px 12px;
+  padding: 10px;
   border: 1px solid var(--c-border);
-  border-left: 3px solid var(--recipient);
   border-radius: 10px;
   background: var(--c-surface);
 }
