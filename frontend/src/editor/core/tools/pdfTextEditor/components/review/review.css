@@ -92,6 +92,11 @@
   color: var(--c-text-muted);
 }
 
+/* Over the card it opens from, which sits above the app's popovers. */
+.sui-dd__menu.review-card__menu {
+  z-index: 191;
+}
+
 .review-chip kbd {
   font-family: inherit;
   font-size: 10px;
