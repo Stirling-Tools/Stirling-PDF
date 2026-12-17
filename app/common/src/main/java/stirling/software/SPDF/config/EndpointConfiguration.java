@@ -437,6 +437,7 @@ public class EndpointConfiguration {
         // Backend-only endpoints (not in frontend tool registry endpoints)
         addEndpointToGroup("Other", "add-image");
         addEndpointToGroup("Other", "compare");
+        addEndpointToGroup("Other", "embed-fonts");
         addEndpointToGroup("Other", "view-pdf");
         addEndpointToGroup("Other", "multi-tool");
         addEndpointToGroup("Other", "fields");
@@ -536,6 +537,7 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "validate-compliance");
         addEndpointToGroup("Java", "flatten");
         addEndpointToGroup("Java", "unlock-pdf-forms");
+        addEndpointToGroup("Java", "embed-fonts");
         addEndpointToGroup("Java", "validate-signature");
         addEndpointToGroup("Java", "edit-table-of-contents");
         addEndpointToGroup("Java", "pdf-to-epub");

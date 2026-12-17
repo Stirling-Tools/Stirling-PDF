@@ -9,7 +9,6 @@ import {
 import { goToFix } from "@editor/tools/pdfTextEditor/util/reviewFix";
 import { SetMarkedTaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetMarkedTaggedCommand";
 import { SetStructureTabOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetStructureTabOrderCommand";
-import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
 import { tagAllPages } from "@editor/tools/pdfTextEditor/hooks/useBulkTagging";
 import { useEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
 
@@ -71,10 +70,7 @@ export function useReviewStart({
     let loadStarted = store.getState().loading;
     return store.subscribe((s) => {
       if (s.loading) loadStarted = true;
-      else if (loadStarted && s.error) {
-        reviewMode.set({ startAt: null });
-        reviewLanguage.set({ requested: null });
-      }
+      else if (loadStarted && s.error) reviewMode.dropRequests();
     });
   }, [waiting, store]);
 }
