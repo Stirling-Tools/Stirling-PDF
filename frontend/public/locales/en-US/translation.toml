@@ -3520,6 +3520,9 @@ annotation = "Describe the annotations"
 annotationOnPage = "Describe the annotation on page {{page}}"
 documentTitle = "Fix the title"
 documentTitleDone = "Title fixed"
+embeddingFonts = "Embedding fonts..."
+embedFonts = "Embed fonts"
+embedFontsSaveFirst = "Save your changes first"
 formField = "Tag the form fields"
 formFieldOnPage = "Tag the form field on page {{page}}"
 heading = "Fix the headings"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Merge needs 2 or more files. Head to the file editor to add th
 [merge.error]
 failed = "An error occurred while merging the PDFs."
 
-[merge.generateTableOfContents]
-label = "Generate table of contents in the merged file?"
+[merge.generateBookmarks]
+label = "Add a bookmark for each file"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automatically creates a clickable table of contents in the merged PDF based on the original file names and page numbers."
-title = "Generate Table of Contents"
+[merge.generateBookmarks.tooltip]
+description = "Adds a bookmark for every merged file to the PDF's bookmark panel, so you can jump to the start of each file."
+title = "Bookmarks"
+
+[merge.generateTableOfContentsPage]
+label = "Add a contents page listing each file"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Inserts a page at the start of the merged PDF that lists every file and the page it starts on."
+title = "Contents Page"
 
 [merge.removeDigitalSignature]
 label = "Remove digital signature in the merged file?"
@@ -7892,6 +7902,7 @@ markTagged = "Mark as fully tagged"
 matchScanFont = "Match scanned text to {{face}}"
 mergeRuns_one = "Merge {{count}} run into a paragraph"
 mergeRuns_other = "Merge {{count}} runs into a paragraph"
+readingOrder = "Change reading order"
 setColour = "Set colour on {{run}}"
 setDocumentTitle = "Set the title"
 setOutline = "Set outline on {{run}}"
@@ -8023,6 +8034,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Has every letter and number."
 coverageUnknown = "Couldn't check which letters it has."
+embedding = "Embedding fonts..."
 missing = "Missing: {{glyphs}}"
 title = "Fonts"
 
@@ -8337,6 +8349,22 @@ asContents_other = "Table of contents ({{count}} entries)"
 asList_one = "List ({{count}} item)"
 asList_other = "List ({{count}} items)"
 cannotEdit = "This list's tags can't be changed."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Reading order actions"
+allByLayout = "Order all pages by layout"
+earlier = "Move row {{position}} earlier: {{text}}"
+formField = "Form field"
+graphic = "Graphic"
+image = "Image"
+later = "Move row {{position}} later: {{text}}"
+moved = "Moved to {{position}} of {{count}}"
+none = "Nothing on this page is tagged yet"
+noText = "No text"
+ordering = "Ordering pages"
+page = "Page {{page}}"
+pageByLayout = "Order page by layout"
+title = "Reading order"
 
 [pdfTextEditor.review.summary]
 progress = "Tagging progress"
@@ -10039,7 +10067,6 @@ brandTag = "Enterprise"
 callInfo = "A 15-minute call. Bring your questions on pricing, deployment or security, or plan your rollout together."
 callTitle = "Talk to a solutions engineer"
 deployment = "Deployment"
-footer = "Questions about Stirling Enterprise?"
 home = "Go to Stirling"
 member = "Your team leader runs the Enterprise deal. Once it starts, you can follow its progress here."
 memberDeal = "Your team leader runs this deal. You can follow its progress here."

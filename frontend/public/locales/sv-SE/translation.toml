@@ -3520,6 +3520,9 @@ annotation = "Beskriv anteckningarna"
 annotationOnPage = "Beskriv anteckningen på sida {{page}}"
 documentTitle = "Åtgärda titeln"
 documentTitleDone = "Titel åtgärdad"
+embeddingFonts = "Bäddar in teckensnitt..."
+embedFonts = "Bädda in teckensnitt"
+embedFontsSaveFirst = "Spara dina ändringar först"
 formField = "Tagga formulärfälten"
 formFieldOnPage = "Tagga formulärfältet på sida {{page}}"
 heading = "Åtgärda rubrikerna"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Sammanfogning kräver 2 eller fler filer. Gå till fileditorn 
 [merge.error]
 failed = "Ett fel inträffade vid sammanslagning av PDF:erna."
 
-[merge.generateTableOfContents]
-label = "Skapa innehållsförteckning i den sammanslagna filen?"
+[merge.generateBookmarks]
+label = "Lägg till ett bokmärke för varje fil"
 
-[merge.generateTableOfContents.tooltip]
-description = "Skapar automatiskt en klickbar innehållsförteckning i den sammanslagna PDF:en baserat på ursprungliga filnamn och sidnummer."
-title = "Skapa innehållsförteckning"
+[merge.generateBookmarks.tooltip]
+description = "Lägger till ett bokmärke för varje sammanslagen fil i PDF-filens bokmärkespanel, så att du kan hoppa till början av varje fil."
+title = "Bokmärken"
+
+[merge.generateTableOfContentsPage]
+label = "Lägg till en innehållssida som listar varje fil"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Infogar en sida i början av den sammanslagna PDF-filen som listar varje fil och sidan den börjar på."
+title = "Innehållssida"
 
 [merge.removeDigitalSignature]
 label = "Ta bort digital signatur i den sammanslagna filen?"
@@ -7885,6 +7895,7 @@ markTagged = "Markera som helt taggad"
 matchScanFont = "Matcha skannad text till {{face}}"
 mergeRuns_one = "Slå ihop {{count}} körning till ett stycke"
 mergeRuns_other = "Slå ihop {{count}} körningar till ett stycke"
+readingOrder = "Ändra läsordning"
 setColour = "Ange färg på {{run}}"
 setDocumentTitle = "Ange titel"
 setOutline = "Ange kontur på {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Har alla bokstäver och siffror."
 coverageUnknown = "Det gick inte att kontrollera vilka bokstäver den har."
+embedding = "Bäddar in teckensnitt..."
 missing = "Saknas: {{glyphs}}"
 title = "Typsnitt"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Innehållsförteckning ({{count}} poster)"
 asList_one = "Lista ({{count}} objekt)"
 asList_other = "Lista ({{count}} objekt)"
 cannotEdit = "Den här listans taggar kan inte ändras."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Åtgärder för läsordning"
+allByLayout = "Ordna alla sidor efter layout"
+earlier = "Flytta rad {{position}} tidigare: {{text}}"
+formField = "Formulärfält"
+graphic = "Grafik"
+image = "Bild"
+later = "Flytta rad {{position}} senare: {{text}}"
+moved = "Flyttad till {{position}} av {{count}}"
+none = "Inget på den här sidan är taggat ännu"
+noText = "Ingen text"
+ordering = "Ordnar sidor"
+page = "Sida {{page}}"
+pageByLayout = "Ordna sidan efter layout"
+title = "Läsordning"
 
 [pdfTextEditor.review.summary]
 progress = "Framsteg för taggning"
@@ -12006,9 +12034,6 @@ resets = "Återställs {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Din Stirling-kontosession har löpt ut. Logga in igen för att visa fakturering — din instans förblir länkad."
-
-[portal.users]
-title = "Användare"
 
 [portal.users.roles.admin]
 label = "Admin (organisationsägare)"
