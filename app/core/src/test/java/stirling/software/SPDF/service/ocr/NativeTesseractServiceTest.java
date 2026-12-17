@@ -4,6 +4,7 @@ import static org.bytedeco.leptonica.global.leptonica.pixDestroy;
 import static org.bytedeco.leptonica.global.leptonica.pixGetPixel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.mock;
@@ -219,6 +220,37 @@ class NativeTesseractServiceTest {
                 assertEquals(0x102030, OcrPageImages.toImage(pix).getRGB(10, 36) & 0xffffff);
             } finally {
                 pixDestroy(pix);
+            }
+        }
+    }
+
+    @Test
+    void aModelTesseractCannotLoadFailsEveryAttempt(@TempDir Path tessdata, @TempDir Path work)
+            throws Exception {
+        assumeTrue(NativeTesseractService.nativesPackaged(), "no Tesseract natives here");
+        Files.writeString(tessdata.resolve("eng.traineddata"), "not a model");
+        NativeTesseractService service =
+                service(tessdata.toString(), mock(EndpointConfiguration.class));
+        Path in = work.resolve("in.pdf");
+        try (PDDocument blank = new PDDocument()) {
+            for (int i = 0; i < 4; i++) blank.addPage(new PDPage(PDRectangle.LETTER));
+            blank.save(in.toFile());
+        }
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try (PDDocument doc = Loader.loadPDF(in.toFile())) {
+                IOException e =
+                        assertThrows(
+                                IOException.class,
+                                () ->
+                                        service.ocrDocument(
+                                                in,
+                                                doc,
+                                                List.of("eng"),
+                                                OcrOptions.DEFAULT,
+                                                300,
+                                                work));
+                assertTrue(e.getMessage().contains("could not load languages"), e.getMessage());
             }
         }
     }

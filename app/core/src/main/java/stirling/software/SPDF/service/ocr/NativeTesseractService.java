@@ -414,7 +414,15 @@ public class NativeTesseractService {
                                         try {
                                             Worker worker = local.get();
                                             if (worker == null) {
-                                                worker = new Worker(nativeTessData, language, osd);
+                                                try {
+                                                    worker =
+                                                            new Worker(
+                                                                    nativeTessData, language, osd);
+                                                } catch (IOException | RuntimeException e) {
+                                                    // process() frees the page; it won't run.
+                                                    pixDestroy(pix);
+                                                    throw e;
+                                                }
                                                 started.add(worker);
                                                 local.set(worker);
                                             }
