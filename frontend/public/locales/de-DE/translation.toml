@@ -3520,6 +3520,9 @@ annotation = "Anmerkungen beschreiben"
 annotationOnPage = "Anmerkung auf Seite {{page}} beschreiben"
 documentTitle = "Titel korrigieren"
 documentTitleDone = "Titel korrigiert"
+embeddingFonts = "Schriftarten werden eingebettet..."
+embedFonts = "Schriftarten einbetten"
+embedFontsSaveFirst = "Speichern Sie zuerst Ihre Änderungen"
 formField = "Formularfelder auszeichnen"
 formFieldOnPage = "Formularfeld auf Seite {{page}} auszeichnen"
 heading = "Überschriften korrigieren"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Zum Zusammenführen werden 2 oder mehr Dateien benötigt. Wech
 [merge.error]
 failed = "Ein Fehler ist beim Zusammenführen der PDFs aufgetreten."
 
-[merge.generateTableOfContents]
-label = "Inhaltsverzeichnis in der zusammengeführten Datei erstellen?"
+[merge.generateBookmarks]
+label = "Für jede Datei ein Lesezeichen hinzufügen"
 
-[merge.generateTableOfContents.tooltip]
-description = "Erstellt automatisch ein klickbares Inhaltsverzeichnis in der zusammengeführten PDF basierend auf den ursprünglichen Dateinamen und Seitenzahlen."
-title = "Inhaltsverzeichnis generieren"
+[merge.generateBookmarks.tooltip]
+description = "Fügt für jede zusammengeführte Datei ein Lesezeichen zum Lesezeichenbereich der PDF hinzu, damit Sie zum Anfang jeder Datei springen können."
+title = "Lesezeichen"
+
+[merge.generateTableOfContentsPage]
+label = "Eine Inhaltsverzeichnisseite hinzufügen, die jede Datei auflistet"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Fügt am Anfang der zusammengeführten PDF eine Seite ein, die jede Datei und die Seite auflistet, auf der sie beginnt."
+title = "Inhaltsverzeichnisseite"
 
 [merge.removeDigitalSignature]
 label = "Digitale Signatur in der zusammengeführten Datei entfernen?"
@@ -7885,6 +7895,7 @@ markTagged = "Als vollständig getaggt markieren"
 matchScanFont = "Gescannten Text mit {{face}} abgleichen"
 mergeRuns_one = "{{count}} Lauf zu einem Absatz zusammenführen"
 mergeRuns_other = "{{count}} Läufe zu einem Absatz zusammenführen"
+readingOrder = "Lesereihenfolge ändern"
 setColour = "Farbe für {{run}} festlegen"
 setDocumentTitle = "Titel festlegen"
 setOutline = "Kontur für {{run}} festlegen"
@@ -8016,6 +8027,7 @@ weightThin = "Dünn"
 [pdfTextEditor.fonts]
 allPresent = "Hat jeden Buchstaben und jede Zahl."
 coverageUnknown = "Konnte nicht prüfen, welche Zeichen sie enthält."
+embedding = "Schriftarten werden eingebettet..."
 missing = "Fehlend: {{glyphs}}"
 title = "Schriftarten"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Inhaltsverzeichnis ({{count}} Einträge)"
 asList_one = "Liste ({{count}} Element)"
 asList_other = "Liste ({{count}} Elemente)"
 cannotEdit = "Die Tags dieser Liste können nicht geändert werden."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Aktionen für die Lesereihenfolge"
+allByLayout = "Alle Seiten nach Layout anordnen"
+earlier = "Zeile {{position}} nach oben verschieben: {{text}}"
+formField = "Formularfeld"
+graphic = "Grafik"
+image = "Bild"
+later = "Zeile {{position}} nach unten verschieben: {{text}}"
+moved = "Nach {{position}} von {{count}} verschoben"
+none = "Auf dieser Seite ist noch nichts getaggt"
+noText = "Kein Text"
+ordering = "Seiten werden angeordnet"
+page = "Seite {{page}}"
+pageByLayout = "Seite nach Layout anordnen"
+title = "Lesereihenfolge"
 
 [pdfTextEditor.review.summary]
 progress = "Tagging-Fortschritt"
@@ -12006,9 +12034,6 @@ resets = "Wird am {{date}} zurückgesetzt"
 
 [portal.usage.sessionExpired]
 body = "Ihre Stirling-Kontositzung ist abgelaufen. Melden Sie sich erneut an, um die Abrechnung anzuzeigen — Ihre Instanz bleibt verknüpft."
-
-[portal.users]
-title = "Benutzer"
 
 [portal.users.roles.admin]
 label = "Admin (Org-Inhaber)"

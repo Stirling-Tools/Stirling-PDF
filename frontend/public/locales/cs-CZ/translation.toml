@@ -3520,6 +3520,9 @@ annotation = "Popište poznámky"
 annotationOnPage = "Popište poznámku na stránce {{page}}"
 documentTitle = "Opravit název"
 documentTitleDone = "Název opraven"
+embeddingFonts = "Vkládání písem..."
+embedFonts = "Vložit písma"
+embedFontsSaveFirst = "Nejprve uložte změny"
 formField = "Označit značkami pole formuláře"
 formFieldOnPage = "Označit značkami pole formuláře na stránce {{page}}"
 heading = "Opravit nadpisy"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Sloučení vyžaduje 2 nebo více souborů. Přejděte do edit
 [merge.error]
 failed = "Při slučování PDF došlo k chybě."
 
-[merge.generateTableOfContents]
-label = "Vygenerovat obsah ve sloučeném souboru?"
+[merge.generateBookmarks]
+label = "Přidat záložku pro každý soubor"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automaticky vytvoří klikací obsah ve sloučeném PDF na základě původních názvů souborů a čísel stránek."
-title = "Vygenerovat obsah"
+[merge.generateBookmarks.tooltip]
+description = "Přidá záložku pro každý sloučený soubor do panelu záložek PDF, takže můžete přejít na začátek každého souboru."
+title = "Záložky"
+
+[merge.generateTableOfContentsPage]
+label = "Přidat stránku obsahu se seznamem jednotlivých souborů"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Vloží na začátek sloučeného PDF stránku, která uvádí každý soubor a stránku, na které začíná."
+title = "Stránka obsahu"
 
 [merge.removeDigitalSignature]
 label = "Odebrat digitální podpis ve sloučeném souboru?"
@@ -7885,6 +7895,7 @@ markTagged = "Označit jako plně otagované"
 matchScanFont = "Přiřadit skenovaný text k písmu {{face}}"
 mergeRuns_one = "Sloučit {{count}} úsek do odstavce"
 mergeRuns_other = "Sloučit {{count}} úseků do odstavce"
+readingOrder = "Změnit pořadí čtení"
 setColour = "Nastavit barvu na {{run}}"
 setDocumentTitle = "Nastavit název"
 setOutline = "Nastavit obrys na {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Tenké"
 [pdfTextEditor.fonts]
 allPresent = "Obsahuje všechna písmena a číslice."
 coverageUnknown = "Nelze zjistit, která písmena obsahuje."
+embedding = "Vkládání písem..."
 missing = "Chybí: {{glyphs}}"
 title = "Písma"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Obsah ({{count}} položek)"
 asList_one = "Seznam ({{count}} položka)"
 asList_other = "Seznam ({{count}} položek)"
 cannotEdit = "Značky tohoto seznamu nelze změnit."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Akce pořadí čtení"
+allByLayout = "Seřadit všechny stránky podle rozvržení"
+earlier = "Přesunout řádek {{position}} dříve: {{text}}"
+formField = "Pole formuláře"
+graphic = "Grafika"
+image = "Obrázek"
+later = "Přesunout řádek {{position}} později: {{text}}"
+moved = "Přesunuto na pozici {{position}} z {{count}}"
+none = "Na této stránce zatím není nic označeno tagy"
+noText = "Žádný text"
+ordering = "Řazení stránek"
+page = "Stránka {{page}}"
+pageByLayout = "Seřadit stránku podle rozvržení"
+title = "Pořadí čtení"
 
 [pdfTextEditor.review.summary]
 progress = "Průběh označování"
@@ -12006,9 +12034,6 @@ resets = "Obnoví se {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Relace vašeho účtu Stirling vypršela. Přihlaste se znovu, abyste zobrazili fakturaci — vaše instance zůstává propojená."
-
-[portal.users]
-title = "Uživatelé"
 
 [portal.users.roles.admin]
 label = "Admin (vlastník org.)"

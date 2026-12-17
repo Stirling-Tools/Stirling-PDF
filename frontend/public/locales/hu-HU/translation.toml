@@ -3520,6 +3520,9 @@ annotation = "Megjegyzések leírása"
 annotationOnPage = "Megjegyzés leírása a(z) {{page}}. oldalon"
 documentTitle = "Cím javítása"
 documentTitleDone = "Cím javítva"
+embeddingFonts = "Betűtípusok beágyazása..."
+embedFonts = "Betűtípusok beágyazása"
+embedFontsSaveFirst = "Először mentse a módosításokat"
 formField = "Űrlapmezők címkézése"
 formFieldOnPage = "Űrlapmező címkézése a(z) {{page}}. oldalon"
 heading = "Címsorok javítása"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Az egyesítéshez 2 vagy több fájl szükséges. Nyisd meg a 
 [merge.error]
 failed = "Hiba történt a PDF-ek egyesítése közben."
 
-[merge.generateTableOfContents]
-label = "Létrehozza a tartalomjegyzéket az egyesített fájlban?"
+[merge.generateBookmarks]
+label = "Könyvjelző hozzáadása minden fájlhoz"
 
-[merge.generateTableOfContents.tooltip]
-description = "Az eredeti fájlnevek és oldalszámok alapján automatikusan kattintható tartalomjegyzéket hoz létre az egyesített PDF-ben."
-title = "Tartalomjegyzék létrehozása"
+[merge.generateBookmarks.tooltip]
+description = "Minden egyesített fájlhoz könyvjelzőt ad hozzá a PDF könyvjelzőpaneljén, így az egyes fájlok elejére ugorhat."
+title = "Könyvjelzők"
+
+[merge.generateTableOfContentsPage]
+label = "Tartalomjegyzék-oldal hozzáadása az egyes fájlok felsorolásával"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Beszúr egy oldalt az egyesített PDF elejére, amely felsorolja az összes fájlt és azt az oldalt, ahol kezdődnek."
+title = "Tartalomjegyzék-oldal"
 
 [merge.removeDigitalSignature]
 label = "Eltávolítja a digitális aláírást az egyesített fájlból?"
@@ -7885,6 +7895,7 @@ markTagged = "Megjelölés teljesen címkézettként"
 matchScanFont = "A beolvasott szöveg illesztése ehhez: {{face}}"
 mergeRuns_one = "{{count}} szövegrész egyesítése bekezdéssé"
 mergeRuns_other = "{{count}} szövegrész egyesítése bekezdéssé"
+readingOrder = "Olvasási sorrend módosítása"
 setColour = "Szín beállítása ezen: {{run}}"
 setDocumentTitle = "Cím beállítása"
 setOutline = "Körvonal beállítása ezen: {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Minden betűt és számot tartalmaz."
 coverageUnknown = "Nem lehetett ellenőrizni, mely betűket tartalmazza."
+embedding = "Betűtípusok beágyazása..."
 missing = "Hiányzik: {{glyphs}}"
 title = "Betűtípusok"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Tartalomjegyzék ({{count}} bejegyzés)"
 asList_one = "Lista ({{count}} elem)"
 asList_other = "Lista ({{count}} elem)"
 cannotEdit = "Ennek a listának a címkéi nem módosíthatók."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Olvasási sorrend műveletei"
+allByLayout = "Összes oldal rendezése elrendezés szerint"
+earlier = "{{position}}. sor korábbra helyezése: {{text}}"
+formField = "Űrlapmező"
+graphic = "Grafika"
+image = "Kép"
+later = "{{position}}. sor későbbre helyezése: {{text}}"
+moved = "Áthelyezve: {{position}} / {{count}}"
+none = "Ezen az oldalon még semmi sincs megjelölve"
+noText = "Nincs szöveg"
+ordering = "Oldalak rendezése"
+page = "{{page}}. oldal"
+pageByLayout = "Oldal rendezése elrendezés szerint"
+title = "Olvasási sorrend"
 
 [pdfTextEditor.review.summary]
 progress = "Címkézés előrehaladása"
@@ -12006,9 +12034,6 @@ resets = "Visszaállítás: {{date}}"
 
 [portal.usage.sessionExpired]
 body = "A Stirling-fiók munkamenete lejárt. Jelentkezzen be újra a számlázás megtekintéséhez — a példánya összekapcsolva marad."
-
-[portal.users]
-title = "Felhasználók"
 
 [portal.users.roles.admin]
 label = "Admin (szervezettulajdonos)"
