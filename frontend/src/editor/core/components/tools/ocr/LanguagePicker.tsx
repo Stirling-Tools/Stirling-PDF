@@ -20,6 +20,7 @@ import { Icon } from "@editor/ui/Icon";
 import {
   OCR_LANGUAGES_ENDPOINT,
   OCR_LANGUAGE_CATALOG_ENDPOINT,
+  OCR_ENDPOINT_NAME,
   type OcrLanguageCatalog,
   autoOcrLanguage,
   ocrLanguageCatalogQuery,
@@ -144,7 +145,7 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
         const { data } = await apiClient.post<OcrLanguageCatalog>(
           `${OCR_LANGUAGE_CATALOG_ENDPOINT}/${encodeURIComponent(code)}`,
           undefined,
-          { timeout: 0 },
+          { timeout: 0, endpointName: OCR_ENDPOINT_NAME },
         );
         applyCatalog(data);
         if (data.installed.includes(code) && !valueRef.current.includes(code)) {

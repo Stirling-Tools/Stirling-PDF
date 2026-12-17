@@ -7,6 +7,8 @@ import { getAutoOcrLanguage } from "@editor/utils/languageMapping";
 export const OCR_LANGUAGES_ENDPOINT = "/api/v1/ui-data/ocr-pdf";
 export const OCR_LANGUAGE_CATALOG_ENDPOINT =
   "/api/v1/ui-data/ocr-pdf/languages";
+/** The catalogue shares OCR's endpoint key, so the desktop app sends it where OCR runs. */
+export const OCR_ENDPOINT_NAME = "ocr-pdf";
 
 export interface InstallableOcrLanguage {
   code: string;
@@ -41,7 +43,7 @@ export function ocrLanguageCatalogQuery() {
     queryFn: async () => {
       const { data } = await apiClient.get<OcrLanguageCatalog>(
         OCR_LANGUAGE_CATALOG_ENDPOINT,
-        { suppressErrorToast: true },
+        { suppressErrorToast: true, endpointName: OCR_ENDPOINT_NAME },
       );
       return data;
     },

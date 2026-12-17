@@ -216,6 +216,49 @@ describe("operationRouter — URL shared by two endpoint keys", () => {
   });
 });
 
+describe("operationRouter — OCR language catalogue", () => {
+  const urls = [
+    "/api/v1/ui-data/ocr-pdf/languages",
+    "/api/v1/ui-data/ocr-pdf/languages/fra",
+  ];
+
+  beforeEach(() => {
+    vi.stubGlobal("window", { dispatchEvent: vi.fn() });
+    // The bundled backend reports the OCR key, never the catalogue's sub-paths
+    vi.mocked(
+      endpointAvailabilityService.isEndpointSupportedLocally,
+    ).mockImplementation(async (name) => name === "ocr-pdf");
+  });
+
+  afterEach(() => {
+    vi.mocked(
+      endpointAvailabilityService.isEndpointSupportedLocally,
+    ).mockResolvedValue(true);
+    vi.unstubAllGlobals();
+  });
+
+  test.each(["local", "saas"] as const)(
+    "goes to the bundled backend in %s mode under the OCR key",
+    async (mode) => {
+      vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue(mode);
+      for (const url of urls) {
+        await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).resolves.toBe(
+          "http://localhost:62994",
+        );
+      }
+    },
+  );
+
+  test("is refused in local mode and sent to the cloud when signed in without the key", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
+    await expect(operationRouter.getBaseUrl(urls[0])).rejects.toThrow(
+      /requires an account/,
+    );
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("saas");
+    await expect(operationRouter.getBaseUrl(urls[1])).resolves.toBe(SAAS_URL);
+  });
+});
+
 describe("operationRouter — tools that need an account in local mode", () => {
   const dispatchEvent = vi.fn();
 

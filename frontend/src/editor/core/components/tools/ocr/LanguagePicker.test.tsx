@@ -66,8 +66,12 @@ describe("LanguagePicker", () => {
       expect(post).toHaveBeenCalledWith(
         `${LANGUAGE_CATALOG_ENDPOINT}/fra`,
         undefined,
-        { timeout: 0 },
+        { timeout: 0, endpointName: "ocr-pdf" },
       ),
+    );
+    expect(get).toHaveBeenCalledWith(
+      LANGUAGE_CATALOG_ENDPOINT,
+      expect.objectContaining({ endpointName: "ocr-pdf" }),
     );
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(["fra"]));
     expect(
