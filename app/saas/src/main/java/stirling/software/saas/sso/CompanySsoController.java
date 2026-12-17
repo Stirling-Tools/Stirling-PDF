@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -25,11 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class CompanySsoController {
     private final CompanySsoService service;
     private final JwtDecoder decoder;
+    private final CompanySsoRateLimiter rateLimiter;
 
     public CompanySsoController(
-            CompanySsoService service, @Qualifier("jwtDecoder") JwtDecoder decoder) {
+            CompanySsoService service,
+            @Qualifier("jwtDecoder") JwtDecoder decoder,
+            CompanySsoRateLimiter rateLimiter) {
         this.service = service;
         this.decoder = decoder;
+        this.rateLimiter = rateLimiter;
     }
 
     public record SaveRequest(String metadataXml) {}
@@ -91,6 +96,7 @@ public class CompanySsoController {
 
     @PostMapping("/discover")
     public Map<String, UUID> discover(@RequestBody DiscoverRequest request) {
+        rateLimiter.check();
         return Map.of("connectionId", service.discover(request.email()));
     }
 
@@ -99,6 +105,7 @@ public class CompanySsoController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
                     String authorization,
             @RequestBody StartRequest request) {
+        rateLimiter.check();
         return service.start(
                 request.connectionId(), authorization == null ? null : bearer(authorization));
     }
@@ -117,7 +124,11 @@ public class CompanySsoController {
 
     @ExceptionHandler(CompanySsoException.class)
     public ResponseEntity<Failure> failure(CompanySsoException e) {
-        return ResponseEntity.badRequest()
+        HttpStatus status =
+                "TOO_MANY_REQUESTS".equals(e.getCode())
+                        ? HttpStatus.TOO_MANY_REQUESTS
+                        : HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(status)
                 .body(new Failure(e.getCode(), e.getMessage(), e.getConnectionId()));
     }
 
