@@ -20,6 +20,8 @@ struct ProvisioningConfig<'a> {
     login_agreement_enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     block_signed_pdf_edits: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remove_missing_recent_files: Option<bool>,
     /// Optional headless-install update policy.
     /// One of `"prompt"` (default), `"auto"`, or `"disabled"`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -71,6 +73,7 @@ fn main() -> Result<(), String> {
     let mut local_processing_only_arg: Option<String> = None;
     let mut login_agreement_value: Option<String> = None;
     let mut block_signed_pdf_edits_arg: Option<String> = None;
+    let mut remove_missing_recent_files_arg: Option<String> = None;
     let mut update_mode_arg: Option<String> = None;
 
     let mut args = env::args().skip(1);
@@ -119,6 +122,12 @@ fn main() -> Result<(), String> {
                         .ok_or("--block-signed-pdf-edits requires a value")?,
                 );
             }
+            "--remove-missing-recent-files" => {
+                remove_missing_recent_files_arg = Some(
+                    args.next()
+                        .ok_or("--remove-missing-recent-files requires a value")?,
+                );
+            }
             "--update-mode" => {
                 let value = args
                     .next()
@@ -156,6 +165,8 @@ fn main() -> Result<(), String> {
     let cloud_only = parse_policy_bool(cloud_only_arg.as_deref())?;
     let local_processing_only = parse_policy_bool(local_processing_only_arg.as_deref())?;
     let block_signed_pdf_edits = parse_policy_bool(block_signed_pdf_edits_arg.as_deref())?;
+    let remove_missing_recent_files =
+        parse_policy_bool(remove_missing_recent_files_arg.as_deref())?;
 
     // Nothing to write — avoid clobbering an existing provisioning file when the
     // MSI is invoked without any provisioning directives
@@ -167,6 +178,7 @@ fn main() -> Result<(), String> {
         && cloud_only.is_none()
         && local_processing_only.is_none()
         && block_signed_pdf_edits.is_none()
+        && remove_missing_recent_files.is_none()
     {
         return Ok(());
     }
@@ -190,6 +202,7 @@ fn main() -> Result<(), String> {
         local_processing_only,
         login_agreement_enabled: login_agreement,
         block_signed_pdf_edits,
+        remove_missing_recent_files,
         update_mode,
     };
 
@@ -265,6 +278,7 @@ mod tests {
             local_processing_only: Some(true),
             login_agreement_enabled: None,
             block_signed_pdf_edits: None,
+            remove_missing_recent_files: None,
             update_mode: None,
         };
         assert_eq!(
@@ -283,6 +297,7 @@ mod tests {
             local_processing_only: None,
             login_agreement_enabled: None,
             block_signed_pdf_edits: parse_policy_bool(Some("true")).unwrap(),
+            remove_missing_recent_files: None,
             update_mode: None,
         };
         assert_eq!(

@@ -128,7 +128,7 @@ function shortcutSections(t: TFunction): Section[] {
           bindings: [mod("KeyV")],
           description: t(
             "pdfTextEditor.help.clipboard.pasteDesc",
-            "Paste clipboard text as new run",
+            "Paste clipboard text or an image",
           ),
         },
         {

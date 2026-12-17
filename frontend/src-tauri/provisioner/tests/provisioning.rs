@@ -203,3 +203,26 @@ fn privacy_policy_is_independent_preserved_and_explicitly_removable() {
     assert_eq!(file.read()["localProcessingOnly"], false);
     assert_eq!(file.read()["cloudOnly"], true);
 }
+
+#[test]
+fn missing_recent_files_policy_is_written_only_when_supplied() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--remove-missing-recent-files", "1"])
+        .status
+        .success());
+    assert_eq!(
+        file.read(),
+        serde_json::json!({"removeMissingRecentFiles":true})
+    );
+    assert!(file
+        .run(&["--cloud-only", "1", "--remove-missing-recent-files", ""])
+        .status
+        .success());
+    assert_eq!(file.read()["removeMissingRecentFiles"], true);
+    assert!(file
+        .run(&["--remove-missing-recent-files", "0"])
+        .status
+        .success());
+    assert_eq!(file.read()["removeMissingRecentFiles"], false);
+}

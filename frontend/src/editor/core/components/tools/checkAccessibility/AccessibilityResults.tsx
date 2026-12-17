@@ -10,6 +10,7 @@ import { downloadFile } from "@editor/services/downloadService";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
 import { AccessibilityReportView } from "@editor/components/tools/checkAccessibility/AccessibilityReportView";
 import { ReportLanguageField } from "@editor/components/tools/checkAccessibility/ReportLanguageField";
+import { ReportTitleField } from "@editor/components/tools/checkAccessibility/ReportTitleField";
 import {
   ConformanceClaimContext,
   ConformanceClaimField,
@@ -23,6 +24,15 @@ import {
   useCheckedFileClaim,
   type CheckedFileClaim,
 } from "@editor/hooks/tools/checkAccessibility/useConformanceClaimControl";
+import {
+  TabOrderContext,
+  type CheckedFileTabOrder,
+} from "@editor/hooks/tools/checkAccessibility/useTabOrderControl";
+import {
+  DocumentTitleContext,
+  type CheckedFileTitle,
+} from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import type { CheckAccessibilityOperationHook } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { createAccessibilityReportPdf } from "@editor/hooks/tools/checkAccessibility/accessibilityReportPdf";
 import { assessAccessibilityReport } from "@editor/utils/accessibilityAssessment";
@@ -49,7 +59,10 @@ import {
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
-import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  reviewMode,
+  useReviewMode,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import { reviewPanelSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
 
@@ -67,11 +80,12 @@ export function AccessibilityResults({
   selectedFileId,
   onSelectFile,
 }: AccessibilityResultsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { results, isLoading, status } = operation;
   const { setActiveFileId } = useViewer();
   const { actions: navigationActions } = useNavigationActions();
   const reviewAvailable = useReviewAvailable();
+  const { reviewing, editingReadingOrder } = useReviewMode();
 
   const options = useMemo(
     () =>
@@ -123,6 +137,7 @@ export function AccessibilityResults({
         entry,
         t,
         manualTicks[entry.fileId] ?? NO_TICKS,
+        i18n.language,
       );
       await downloadFile({ data: pdf, filename: pdf.name });
     } catch (error) {
@@ -140,6 +155,16 @@ export function AccessibilityResults({
     selected?.report ?? null,
     onSelectFile,
   );
+
+  const liveSlot = <div ref={reviewPanelSlot.attach} className="a11y-live" />;
+  // The review's reading order takes the whole panel, and outlasts the re-check a save starts.
+  if (reviewing && editingReadingOrder) {
+    return (
+      <div className="a11y-results" data-testid="a11y-results">
+        {liveSlot}
+      </div>
+    );
+  }
 
   if (!selected) {
     return isLoading ? (
@@ -185,6 +210,32 @@ export function AccessibilityResults({
             openInReview("markedTagged", undefined, false, marked),
         }
       : null;
+  const tabOrder: CheckedFileTabOrder | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          followsStructure: !selected.report.issues.some(
+            (issue) => fixTargetFor(issue) === "tabOrder",
+          ),
+          editable: !selected.report.summary.encrypted,
+          request: () => openInReview("tabOrder"),
+        }
+      : null;
+  const requestTitle = (title: string | null) => {
+    reviewDocumentTitle.set({
+      requested: { fileId: selected.fileId, title },
+    });
+    openInReview(null);
+  };
+  const documentTitle: CheckedFileTitle | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          title: selected.report.summary.title ?? null,
+          editable: !selected.report.summary.encrypted,
+          request: requestTitle,
+        }
+      : null;
   const reportFixes = (report: AccessibilityReport) => {
     const part = profilePart(report.profile);
     return {
@@ -197,6 +248,11 @@ export function AccessibilityResults({
       ),
       metadata: (
         <>
+          <ReportTitleField
+            fileId={selected.fileId}
+            report={report}
+            onOpenInReview={() => openInReview(null)}
+          />
           {part !== null && <ConformanceClaimField part={part} />}
           <MarkedTaggedField untaggedLeft={untaggedLeft} />
         </>
@@ -223,6 +279,8 @@ export function AccessibilityResults({
       fix={reviewAvailable ? fixInDocument : null}
       untaggedLeft={untaggedLeft}
       markedTagged={markedTagged}
+      tabOrder={tabOrder}
+      documentTitle={documentTitle}
       claim={reviewAvailable ? claim : null}
     >
       <div className="a11y-results" data-testid="a11y-results">
@@ -254,7 +312,7 @@ export function AccessibilityResults({
             report={selected.report}
             manualTicked={manualTicks[selected.fileId] ?? NO_TICKS}
             fixes={reviewAvailable ? reportFixes(selected.report) : undefined}
-            live={<div ref={reviewPanelSlot.attach} className="a11y-live" />}
+            live={liveSlot}
             onToggleManual={(index) => toggleManual(selected.fileId, index)}
             onSetAllManual={(done) =>
               setManualTicks((current) => ({
@@ -337,12 +395,16 @@ function ReportFixProviders({
   fix,
   untaggedLeft,
   markedTagged,
+  tabOrder,
+  documentTitle,
   claim,
   children,
 }: {
   fix: AccessibilityFixFn | null;
   untaggedLeft: boolean;
   markedTagged: CheckedFileMarkedTagged | null;
+  tabOrder: CheckedFileTabOrder | null;
+  documentTitle: CheckedFileTitle | null;
   claim: CheckedFileClaim | null;
   children: ReactNode;
 }) {
@@ -350,9 +412,13 @@ function ReportFixProviders({
     <AccessibilityFixContext.Provider value={fix}>
       <UntaggedContentContext.Provider value={untaggedLeft}>
         <MarkedTaggedContext.Provider value={markedTagged}>
-          <ConformanceClaimContext.Provider value={claim}>
-            {children}
-          </ConformanceClaimContext.Provider>
+          <TabOrderContext.Provider value={tabOrder}>
+            <DocumentTitleContext.Provider value={documentTitle}>
+              <ConformanceClaimContext.Provider value={claim}>
+                {children}
+              </ConformanceClaimContext.Provider>
+            </DocumentTitleContext.Provider>
+          </TabOrderContext.Provider>
         </MarkedTaggedContext.Provider>
       </UntaggedContentContext.Provider>
     </AccessibilityFixContext.Provider>

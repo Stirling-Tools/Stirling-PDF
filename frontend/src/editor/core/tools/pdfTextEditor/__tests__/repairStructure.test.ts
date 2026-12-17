@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so the repaired streams would not deflate or inflate.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
