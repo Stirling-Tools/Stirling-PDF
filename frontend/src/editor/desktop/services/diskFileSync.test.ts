@@ -374,20 +374,25 @@ describe("loadDiskVersion", () => {
 
 describe("persistDiskUpdate", () => {
   it("stores the new bytes, re-baselines, and drops the stale thumbnail", async () => {
-    const file = new File([new Uint8Array([1, 2, 3])], "report.pdf", {
+    const bytes = new Uint8Array([1, 2, 3]).buffer;
+    const file = new File([bytes], "report.pdf", {
       type: "application/pdf",
       lastModified: 9000,
     });
     await persistDiskUpdate(
       "file-1" as FileId,
-      file,
-      { availability: "present", size: 3, modifiedMs: 9000 },
+      {
+        file,
+        bytes,
+        state: { availability: "present", size: 3, modifiedMs: 9000 },
+      },
       12345,
     );
 
     expect(replaceFileContents).toHaveBeenCalledWith(
       "file-1",
-      file,
+      // The buffer read from disk, not a second copy of it.
+      expect.toSatisfy((stored) => stored === bytes),
       expect.objectContaining({
         size: 3,
         lastModified: 9000,

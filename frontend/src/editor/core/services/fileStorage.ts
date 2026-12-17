@@ -284,9 +284,10 @@ class FileStorageService {
   /** Ids already reported as unreadable, so one dead record is surfaced once
    *  rather than on every read of it. Session-scoped on purpose. */
   private readonly unreadableRecords = new Set<FileId>();
-  /** Ids whose blob bytes this session has audited (either way) or is auditing, so
-   *  repeat opens don't probe again. Dropping an id disowns its pending audit. */
-  private readonly auditedRecords = new Set<FileId>();
+  /** The blob each id was last audited against this session, so repeat opens don't
+   *  probe again and a late verdict counts only for the bytes it tested. Null while
+   *  {@link replaceFileContents} is swapping them, when no audit is worth starting. */
+  private readonly auditedBlobs = new Map<FileId, Blob | null>();
 
   /**
    * Get database connection using centralized manager
@@ -519,8 +520,8 @@ class FileStorageService {
     data: StoredFileData,
   ): void {
     if (!(data instanceof Blob)) return;
-    if (this.auditedRecords.has(metadata.id)) return;
-    this.auditedRecords.add(metadata.id);
+    if (this.auditedBlobs.has(metadata.id)) return;
+    this.auditedBlobs.set(metadata.id, data);
     void blobReadFailure(data).then((failure) => {
       if (!failure) {
         this.blobReadbackVerified = true;
@@ -528,7 +529,7 @@ class FileStorageService {
         return;
       }
       this.noteBlobUnreadable(failure);
-      if (!this.auditedRecords.has(metadata.id)) return;
+      if (this.auditedBlobs.get(metadata.id) !== data) return;
       this.reportUnreadableRecord(metadata, failure);
     });
   }
@@ -1411,25 +1412,26 @@ class FileStorageService {
   /**
    * Replace a stored file's contents, with the metadata that describes them, in one
    * transaction. `updates` must carry every field derived from the bytes (size, quickKey,
-   * thumbnail). Holds all of `file` in memory: see FILE_BYTES_STORE.
+   * thumbnail). Takes an ArrayBuffer because FILE_BYTES_STORE rows may only be rewritten
+   * as one.
    *
    * Returns `true` only once the write commits; `false` leaves the old file intact.
    */
   async replaceFileContents(
     fileId: FileId,
-    file: File,
+    contents: ArrayBuffer,
     updates: Partial<StoredFileMetadata>,
   ): Promise<boolean> {
     // An audit of the old bytes can fail long after this commits, and would report the
-    // new ones lost. If the write fails instead, the next open audits the old bytes again.
-    this.auditedRecords.delete(fileId);
+    // new ones lost.
+    this.auditedBlobs.set(fileId, null);
     try {
       const replaced = await this.updateMetadata(
         fileId,
         (record) => {
           Object.assign(record, updates);
         },
-        await file.arrayBuffer(),
+        contents,
       );
       // A verdict on the old bytes must not block reads of the new ones.
       if (replaced && this.unreadableRecords.delete(fileId)) {
@@ -1439,6 +1441,9 @@ class FileStorageService {
     } catch (error) {
       console.error("Failed to replace file contents:", error);
       return false;
+    } finally {
+      // If the write failed, the next open has to audit the old bytes again.
+      this.auditedBlobs.delete(fileId);
     }
   }
 }

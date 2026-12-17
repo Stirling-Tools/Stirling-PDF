@@ -48,7 +48,7 @@ async function useDiskVersion(
   const { file, state } = loaded;
   const reloadedAt = Date.now();
   port.putFile(stub.id, file);
-  await persistDiskUpdate(stub.id, file, state, reloadedAt);
+  await persistDiskUpdate(stub.id, loaded, reloadedAt);
   // Must follow putFile: the workbench drops updates for a file it cannot find.
   port.updateStub(stub.id, pickedUpFields(file, state, reloadedAt));
   // pickedUpFields cleared the cached page data; without this the editors lay
@@ -166,7 +166,7 @@ export async function reconcileBeforeOpen(
     if (port.getStub(fileId)?.isDirty || hasUnsavedWork()) return {};
     const { file, state } = outcome;
     const reloadedAt = Date.now();
-    void persistDiskUpdate(fileId, file, state, reloadedAt).catch((error) =>
+    void persistDiskUpdate(fileId, outcome, reloadedAt).catch((error) =>
       console.error(
         `[Reconcile] Failed to persist disk update for ${fileId}:`,
         error,
