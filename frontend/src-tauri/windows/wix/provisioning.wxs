@@ -11,8 +11,9 @@
     <Property Id="STIRLING_LOGIN_AGREEMENT" Secure="yes" />
     <Property Id="STIRLING_BLOCK_SIGNED_PDF_EDITS" Secure="yes" />
     <!-- STIRLING_LICENSE_KEY - offline Keygen key (key/...) that unlocks sign-in-gated local tools. -->
-    <Property Id="STIRLING_LICENSE_KEY" Secure="yes" />
-    <Property Id="MsiHiddenProperties" Value="STIRLING_LICENSE_KEY;WriteProvisioningFilePerUser;WriteProvisioningFileAllUsers" />
+    <Property Id="STIRLING_LICENSE_KEY" Secure="yes" Hidden="yes" />
+    <Property Id="WriteProvisioningFilePerUser" Hidden="yes" />
+    <Property Id="WriteProvisioningFileAllUsers" Hidden="yes" />
     <!--
       STIRLING_UPDATE_MODE — headless auto-update policy for MDM/Intune deploys.
       Accepts "prompt" (default, user-interactive), "auto" (silent download+install on
