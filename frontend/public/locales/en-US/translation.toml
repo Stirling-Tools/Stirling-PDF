@@ -13864,7 +13864,6 @@ later = "Sign later"
 [sign.certify]
 applyAndCertify = "Apply and sign with certificate"
 certifyOnly = "Sign with certificate"
-hint = "Optional. Choose a certificate to prove who signed and show if the PDF changes afterwards."
 mockBody = "This design preview applies your marks only. The certificate step is not sent yet."
 mockTitle = "Certificate signing not connected"
 

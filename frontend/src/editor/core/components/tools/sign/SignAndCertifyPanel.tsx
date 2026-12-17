@@ -84,12 +84,6 @@ export function SignAndCertifyPanel({
         {wallet}
       </div>
       <div className="sign-certify__panel" hidden={tab !== "certificate"}>
-        <p className="sign-certify__hint">
-          {t(
-            "sign.certify.hint",
-            "Optional. Choose a certificate to prove who signed and show if the PDF changes afterwards.",
-          )}
-        </p>
         {certificate.fields}
       </div>
       <Button
