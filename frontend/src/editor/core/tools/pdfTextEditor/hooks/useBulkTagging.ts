@@ -4,6 +4,7 @@ import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
 import { liftUntaggedForms } from "@editor/tools/pdfTextEditor/commands/liftFromForm";
 import { SetMarkedTaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetMarkedTaggedCommand";
+import { SetStructureTabOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetStructureTabOrderCommand";
 import {
   TagPageContentCommand,
   hasUntaggedContent,
@@ -75,8 +76,9 @@ export function useBulkTagging(
 
 /**
  * Read and tag every page behind the loading overlay, a slice at a time so
- * its progress paints, then mark the document fully tagged and record it all
- * as one undo step. Every page is read before any is tagged, so text repeated
+ * its progress paints, then mark the document fully tagged, have every page
+ * tab through its annotations in structure order, and record it all as one
+ * undo step. Every page is read before any is tagged, so text repeated
  * across pages can be recognised as page furniture, and headings levelled by
  * how the whole document sets its text. Every page tagged is untagged again
  * when one fails.
@@ -139,6 +141,11 @@ export async function tagAllPages(store: EditorStore): Promise<void> {
       const mark = new SetMarkedTaggedCommand(true);
       mark.apply(doc);
       steps.push(mark);
+    }
+    if (doc.canSetStructureTabOrder() && !doc.tabOrderFollowsStructure()) {
+      const tabOrder = new SetStructureTabOrderCommand();
+      tabOrder.apply(doc);
+      steps.push(tabOrder);
     }
     publishAllPages(store);
     if (steps.length > 0) {
