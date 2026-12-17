@@ -46,6 +46,8 @@ export interface SelectProps {
   searchable?: boolean;
   /** Called with the text typed into a searchable select. */
   onSearchChange?: (search: string) => void;
+  /** The typed text, for a caller that clears it itself. */
+  searchValue?: string;
   /** Which options a search shows; by default those whose label contains it. */
   filter?: OptionsFilter;
   /** False keeps picking the selected option from clearing it. */

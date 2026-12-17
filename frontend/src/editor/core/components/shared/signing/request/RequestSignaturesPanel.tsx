@@ -509,161 +509,171 @@ export function RequestSignaturesPanel({
           />
         </section>
 
-        <section
-          className="request-signatures__section"
-          aria-labelledby="request-fields"
-        >
-          <div className="request-signatures__heading">
-            <h3 id="request-fields">
-              {t("signWorkspace.request.fields", "Fields")}
-            </h3>
-            {fields.length > 0 && (
-              <span className="request-signatures__count">{fields.length}</span>
-            )}
-          </div>
-          {signers.length === 0 ? (
-            <p className="request-signatures__hint">
-              {t(
-                "signWorkspace.request.fieldsNeedSigner",
-                "Add a signer to place fields for them.",
-              )}
-            </p>
-          ) : (
-            <>
-              {signers.length > 1 && (
-                <div
-                  className="request-signatures__for"
-                  role="radiogroup"
-                  aria-label={t(
-                    "signWorkspace.request.fieldsFor",
-                    "Fields for",
-                  )}
-                >
-                  {signers.map((signer) => (
-                    <button
-                      key={signer.key}
-                      type="button"
-                      role="radio"
-                      aria-checked={activeFor === signer.key}
-                      style={
-                        { "--recipient": signer.color } as React.CSSProperties
-                      }
-                      onClick={() => setFieldFor(signer.key)}
-                    >
-                      <span aria-hidden />
-                      <PrivateContent>{signer.label}</PrivateContent>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="request-signatures__palette">
-                {(Object.keys(FIELD_ICONS) as FieldKind[]).map((kind) => {
-                  const pressed =
-                    armed?.kind === kind && armed.recipientKey === activeFor;
-                  return (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-pressed={pressed}
-                      disabled={!document || creating}
-                      onClick={() =>
-                        setArmed(
-                          pressed || !activeFor
-                            ? null
-                            : { kind, recipientKey: activeFor },
-                        )
-                      }
-                    >
-                      <Icon name={FIELD_ICONS[kind]} size={16} />
-                      {fieldLabel(kind)}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="request-signatures__hint" aria-live="polite">
-                {armed
-                  ? t(
-                      "signWorkspace.request.placing",
-                      "Click the page to place it. Esc to cancel.",
-                    )
-                  : t(
-                      "signWorkspace.request.fieldsHint",
-                      "Pick a field, then click the page. Signers without fields choose where to sign.",
-                    )}
-              </p>
+        {document && (
+          <section
+            className="request-signatures__section"
+            aria-labelledby="request-fields"
+          >
+            <div className="request-signatures__heading">
+              <h3 id="request-fields">
+                {t("signWorkspace.request.fields", "Fields")}
+              </h3>
               {fields.length > 0 && (
-                <ul className="request-signatures__fields">
-                  {fields.map((field) => {
-                    const owner = recipientOf(field.recipientKey);
-                    return (
-                      <li
-                        key={field.id}
+                <span className="request-signatures__count">
+                  {fields.length}
+                </span>
+              )}
+            </div>
+            {signers.length === 0 ? (
+              <p className="request-signatures__hint">
+                {t(
+                  "signWorkspace.request.fieldsNeedSigner",
+                  "Add a signer to place fields for them.",
+                )}
+              </p>
+            ) : (
+              <>
+                {signers.length > 1 && (
+                  <div
+                    className="request-signatures__for"
+                    role="radiogroup"
+                    aria-label={t(
+                      "signWorkspace.request.fieldsFor",
+                      "Fields for",
+                    )}
+                  >
+                    {signers.map((signer) => (
+                      <button
+                        key={signer.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={activeFor === signer.key}
                         style={
-                          { "--recipient": owner?.color } as React.CSSProperties
+                          { "--recipient": signer.color } as React.CSSProperties
+                        }
+                        onClick={() => setFieldFor(signer.key)}
+                      >
+                        <span aria-hidden />
+                        <PrivateContent>{signer.label}</PrivateContent>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="request-signatures__palette">
+                  {(Object.keys(FIELD_ICONS) as FieldKind[]).map((kind) => {
+                    const pressed =
+                      armed?.kind === kind && armed.recipientKey === activeFor;
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        aria-pressed={pressed}
+                        disabled={!document || creating}
+                        onClick={() =>
+                          setArmed(
+                            pressed || !activeFor
+                              ? null
+                              : { kind, recipientKey: activeFor },
+                          )
                         }
                       >
-                        <Icon name={FIELD_ICONS[field.kind]} size={16} />
-                        <span>{fieldLabel(field.kind)}</span>
-                        <span
-                          className={`request-signatures__field-owner ${privateContentClassName}`}
-                        >
-                          {owner?.label}
-                        </span>
-                        <span className="request-signatures__field-page">
-                          {t("signWorkspace.requirements.page", "Page {{n}}", {
-                            n: field.pageIndex + 1,
-                          })}
-                        </span>
-                        <PlaceholderAction
-                          iconOnly
-                          label={t(
-                            "signWorkspace.placeholder.fieldSettings",
-                            "Field settings",
-                          )}
-                          icon="settings"
-                          description={t(
-                            "signWorkspace.placeholder.fieldSettingsBody",
-                            "Required or optional, its size, and for signature boxes the signature level this box needs.",
-                          )}
-                        />
-                        <ActionIcon
-                          variant="tertiary"
-                          size="sm"
-                          aria-label={t(
-                            "signWorkspace.request.showField",
-                            "Show {{name}} field",
-                            { name: fieldLabel(field.kind) },
-                          )}
-                          onClick={() => {
-                            scrollActions.scrollToPage(field.pageIndex + 1);
-                            overlayApiRef.current?.select(field.id);
-                          }}
-                        >
-                          <Icon name="locate-fixed" size={14} />
-                        </ActionIcon>
-                        <ActionIcon
-                          variant="tertiary"
-                          size="sm"
-                          accent="danger"
-                          aria-label={t(
-                            "signWorkspace.request.removeField",
-                            "Remove {{name}} field",
-                            { name: fieldLabel(field.kind) },
-                          )}
-                          onClick={() =>
-                            overlayApiRef.current?.remove(field.id)
-                          }
-                        >
-                          <Icon name="trash" size={14} />
-                        </ActionIcon>
-                      </li>
+                        <Icon name={FIELD_ICONS[kind]} size={16} />
+                        {fieldLabel(kind)}
+                      </button>
                     );
                   })}
-                </ul>
-              )}
-            </>
-          )}
-        </section>
+                </div>
+                <p className="request-signatures__hint" aria-live="polite">
+                  {armed
+                    ? t(
+                        "signWorkspace.request.placing",
+                        "Click the page to place it. Esc to cancel.",
+                      )
+                    : t(
+                        "signWorkspace.request.fieldsHint",
+                        "Pick a field, then click the page. Signers without fields choose where to sign.",
+                      )}
+                </p>
+                {fields.length > 0 && (
+                  <ul className="request-signatures__fields">
+                    {fields.map((field) => {
+                      const owner = recipientOf(field.recipientKey);
+                      return (
+                        <li
+                          key={field.id}
+                          style={
+                            {
+                              "--recipient": owner?.color,
+                            } as React.CSSProperties
+                          }
+                        >
+                          <Icon name={FIELD_ICONS[field.kind]} size={16} />
+                          <span>{fieldLabel(field.kind)}</span>
+                          <span
+                            className={`request-signatures__field-owner ${privateContentClassName}`}
+                          >
+                            {owner?.label}
+                          </span>
+                          <span className="request-signatures__field-page">
+                            {t(
+                              "signWorkspace.requirements.page",
+                              "Page {{n}}",
+                              {
+                                n: field.pageIndex + 1,
+                              },
+                            )}
+                          </span>
+                          <PlaceholderAction
+                            iconOnly
+                            label={t(
+                              "signWorkspace.placeholder.fieldSettings",
+                              "Field settings",
+                            )}
+                            icon="settings"
+                            description={t(
+                              "signWorkspace.placeholder.fieldSettingsBody",
+                              "Required or optional, its size, and for signature boxes the signature level this box needs.",
+                            )}
+                          />
+                          <ActionIcon
+                            variant="tertiary"
+                            size="sm"
+                            aria-label={t(
+                              "signWorkspace.request.showField",
+                              "Show {{name}} field",
+                              { name: fieldLabel(field.kind) },
+                            )}
+                            onClick={() => {
+                              scrollActions.scrollToPage(field.pageIndex + 1);
+                              overlayApiRef.current?.select(field.id);
+                            }}
+                          >
+                            <Icon name="locate-fixed" size={14} />
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="tertiary"
+                            size="sm"
+                            accent="danger"
+                            aria-label={t(
+                              "signWorkspace.request.removeField",
+                              "Remove {{name}} field",
+                              { name: fieldLabel(field.kind) },
+                            )}
+                            onClick={() =>
+                              overlayApiRef.current?.remove(field.id)
+                            }
+                          >
+                            <Icon name="trash" size={14} />
+                          </ActionIcon>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            )}
+          </section>
+        )}
 
         <section className="request-signatures__section">
           <Button

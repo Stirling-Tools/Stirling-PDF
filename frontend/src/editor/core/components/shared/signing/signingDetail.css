@@ -55,8 +55,6 @@
 /* Long notes stay a few lines; hovering shows the whole message. */
 .signing-detail__message {
   margin-top: 4px;
-  padding-left: 10px;
-  border-left: 2px solid var(--c-border-strong);
   font-size: 13px;
   line-height: 1.45;
   color: var(--c-text);
