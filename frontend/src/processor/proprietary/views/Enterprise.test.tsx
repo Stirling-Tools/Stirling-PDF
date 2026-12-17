@@ -440,14 +440,12 @@ describe("Enterprise page", () => {
       const open = spyOnOpen();
       mount();
 
-      // The trial setup's link and the footer's.
-      for (const button of screen.getAllByRole("button", {
-        name: /scheduleCall/,
-      })) {
-        fireEvent.click(button);
-      }
+      // The trial setup's link is the page's only call button.
+      const buttons = screen.getAllByRole("button", { name: /scheduleCall/ });
+      expect(buttons).toHaveLength(1);
+      fireEvent.click(buttons[0]);
 
-      expectDemoForm(open, 2);
+      expectDemoForm(open, 1);
     });
 
     it("opens the calendar on the page for a signed-in visitor with no deal", async () => {
@@ -456,14 +454,11 @@ describe("Enterprise page", () => {
       mount();
       await screen.findByText("portal.procurement.setup.title");
 
-      // The trial setup's link and the footer's.
       const buttons = screen.getAllByRole("button", { name: /scheduleCall/ });
-      expect(buttons).toHaveLength(2);
-      for (const button of buttons) fireEvent.click(button);
+      expect(buttons).toHaveLength(1);
+      fireEvent.click(buttons[0]);
 
-      expect(state.controller.setExtra).toHaveBeenCalledTimes(2);
-      expect(state.controller.setExtra).toHaveBeenNthCalledWith(1, "schedule");
-      expect(state.controller.setExtra).toHaveBeenNthCalledWith(2, "schedule");
+      expect(state.controller.setExtra).toHaveBeenCalledWith("schedule");
       expect(open).not.toHaveBeenCalled();
     });
 
