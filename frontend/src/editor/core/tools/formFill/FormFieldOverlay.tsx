@@ -324,7 +324,6 @@ function WidgetInputInner({
               onChange={(e) => onChange(field.name, e.target.value)}
               onFocus={handleFocus}
               disabled={field.readOnly}
-              placeholder={field.label}
               style={{
                 ...inputBaseStyle,
                 resize: "none",
@@ -340,7 +339,6 @@ function WidgetInputInner({
               onChange={(e) => onChange(field.name, e.target.value)}
               onFocus={handleFocus}
               disabled={field.readOnly}
-              placeholder={field.label}
               style={inputBaseStyle}
               aria-label={field.label || field.name}
               aria-required={field.required}
