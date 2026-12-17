@@ -26,12 +26,14 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -78,7 +80,6 @@ import stirling.software.jpdfium.PdfPage;
 import stirling.software.jpdfium.exception.JPDFiumException;
 import stirling.software.jpdfium.exception.PdfCorruptException;
 import stirling.software.jpdfium.exception.PdfPasswordException;
-import stirling.software.jpdfium.model.RenderResult;
 
 /**
  * Runs Tesseract in-process through JavaCPP, so OCR works where the tesseract CLI is not installed
@@ -111,6 +112,9 @@ public class NativeTesseractService {
 
     /** Larger pages render at a lower DPI: an A0 sheet at 300 dpi is ~140 Mpx, 560 MB as RGBA. */
     static final long MAX_PAGE_PIXELS = 50_000_000L;
+
+    /** Native cost per Tesseract worker: ~96 MB measured, headroom for multi-language models. */
+    static final long TESSERACT_WORKER_BYTES = 150L << 20;
 
     /** Below this Leptonica's estimate is noise; straightening would only blur the page. */
     private static final float MIN_DESKEW_DEGREES = 0.1f;
@@ -352,7 +356,7 @@ public class NativeTesseractService {
             plans.put(index, plan);
             largest = Math.max(largest, pixels(page, plan.renderDpi()));
         }
-        int workers = workerCount(pages.size(), largest, keepColour);
+        int workers = workerCount(pages.size(), largest, keepColour, sessionLimit());
         String language = String.join("+", languages);
         String nativeTessData = nativePath(Path.of(tessData));
         long timeoutMinutes =
@@ -366,37 +370,41 @@ public class NativeTesseractService {
         long deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(timeoutMinutes);
         Queue<Worker> started = new ConcurrentLinkedQueue<>();
         ThreadLocal<Worker> local = new ThreadLocal<>();
-        AtomicInteger threadIds = new AtomicInteger();
-        ExecutorService pool =
-                Executors.newFixedThreadPool(
-                        workers,
-                        r -> {
-                            Thread t = new Thread(r, "ocr-worker-" + threadIds.incrementAndGet());
-                            t.setDaemon(true);
-                            return t;
-                        });
+        AtomicBoolean failed = new AtomicBoolean();
+        ThreadPoolExecutor pool = workerPool(workers, deadline);
         PdfDocument pdf = openWithPdfium(pdfFile);
         try {
             Renderer renderer = renderer(pdf, document);
             List<Future<PageResult>> futures = new ArrayList<>();
+            // Pages render here, one at a time as pdfium allows, and each goes to an idle worker.
+            // A worker starts only when none is idle, so the pool grows to what rendering feeds.
             for (int index : pages) {
+                if (failed.get()) break;
+                if (System.nanoTime() > deadline) throw timedOut(timeoutMinutes, null);
                 PagePlan plan = plans.get(index);
-                futures.add(
-                        pool.submit(
-                                () -> {
-                                    Worker worker = local.get();
-                                    if (worker == null) {
-                                        worker = new Worker(nativeTessData, language, osd);
-                                        started.add(worker);
-                                        local.set(worker);
-                                    }
-                                    PIX pix =
-                                            renderer.render(
-                                                    index,
-                                                    plan.renderDpi(),
-                                                    keepColour && !plan.bilevel());
-                                    return worker.process(index, pix, plan, options, workDir);
-                                }));
+                PIX pix = renderer.render(index, plan.renderDpi(), keepColour && !plan.bilevel());
+                try {
+                    futures.add(
+                            pool.submit(
+                                    () -> {
+                                        try {
+                                            Worker worker = local.get();
+                                            if (worker == null) {
+                                                worker = new Worker(nativeTessData, language, osd);
+                                                started.add(worker);
+                                                local.set(worker);
+                                            }
+                                            return worker.process(
+                                                    index, pix, plan, options, workDir);
+                                        } catch (IOException | RuntimeException e) {
+                                            failed.set(true);
+                                            throw e;
+                                        }
+                                    }));
+                } catch (RejectedExecutionException e) {
+                    pixDestroy(pix);
+                    throw timedOut(timeoutMinutes, e);
+                }
             }
             List<PageResult> results = new ArrayList<>(futures.size());
             for (Future<PageResult> future : futures) {
@@ -405,8 +413,7 @@ public class NativeTesseractService {
                     results.add(future.get(remaining, TimeUnit.NANOSECONDS));
                 } catch (TimeoutException e) {
                     futures.forEach(f -> f.cancel(true));
-                    throw new IOException(
-                            "OCR did not finish within " + timeoutMinutes + " minutes", e);
+                    throw timedOut(timeoutMinutes, e);
                 } catch (ExecutionException e) {
                     futures.forEach(f -> f.cancel(true));
                     Throwable cause = e.getCause();
@@ -432,6 +439,41 @@ public class NativeTesseractService {
                 sessions.release();
             }
         }
+    }
+
+    private static IOException timedOut(long minutes, Exception cause) {
+        return new IOException("OCR did not finish within " + minutes + " minutes", cause);
+    }
+
+    /**
+     * Up to {@code max} workers, each started only when a page is ready and no worker is idle. When
+     * all are busy the renderer waits for one, so at most one rendered page waits beyond them.
+     */
+    static ThreadPoolExecutor workerPool(int max, long deadline) {
+        AtomicInteger threadIds = new AtomicInteger();
+        return new ThreadPoolExecutor(
+                0,
+                max,
+                1,
+                TimeUnit.HOURS,
+                new SynchronousQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, "ocr-worker-" + threadIds.incrementAndGet());
+                    t.setDaemon(true);
+                    return t;
+                },
+                (task, executor) -> {
+                    try {
+                        long wait = deadline - System.nanoTime();
+                        if (executor.isShutdown()
+                                || !executor.getQueue().offer(task, wait, TimeUnit.NANOSECONDS)) {
+                            throw new RejectedExecutionException("No OCR worker became free");
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new RejectedExecutionException(e);
+                    }
+                });
     }
 
     /** Renders one page straight into a Leptonica image. Callers must hold no other locks. */
@@ -471,27 +513,32 @@ public class NativeTesseractService {
                     locked(lock, index, dpi, () -> renderWithPdfBox(pdfBox, index, dpi, colour));
         }
         return (index, dpi, colour) ->
-                locked(
-                        lock,
-                        index,
-                        dpi,
-                        () -> {
-                            try (PdfPage page = pdf.page(index)) {
-                                RenderResult r = page.renderAt(dpi);
-                                return colour
-                                        ? OcrPageImages.rgbPix(r.rgba(), r.width(), r.height())
-                                        : OcrPageImages.grayPix(
-                                                OcrPageImages.luma(r.rgba(), r.width(), r.height()),
-                                                r.width(),
-                                                r.height());
-                            } catch (JPDFiumException e) {
-                                log.warn(
-                                        "pdfium cannot render page {} ({}); rendering it with PDFBox",
-                                        index + 1,
-                                        e.getMessage());
-                                return renderWithPdfBox(pdfBox, index, dpi, colour);
-                            }
-                        });
+                toDepth(
+                        locked(
+                                lock,
+                                index,
+                                dpi,
+                                () -> {
+                                    try (PdfPage page = pdf.page(index)) {
+                                        return OcrPageImages.render(page, dpi);
+                                    } catch (JPDFiumException e) {
+                                        log.warn(
+                                                "pdfium cannot render page {} ({}); rendering it with PDFBox",
+                                                index + 1,
+                                                e.getMessage());
+                                        return renderWithPdfBox(pdfBox, index, dpi, colour);
+                                    }
+                                }),
+                        colour);
+    }
+
+    /** Converts to grey outside the render lock, so pdfium is held only while it draws. */
+    private static PIX toDepth(PIX pix, boolean colour) {
+        if (colour || pixGetDepth(pix) != 32) return pix;
+        PIX gray = pixConvertRGBToLuminance(pix);
+        pixDestroy(pix);
+        if (gray == null) throw new IllegalStateException("Could not convert the page to grey");
+        return gray;
     }
 
     private static PIX renderWithPdfBox(PDFRenderer pdfBox, int index, int dpi, boolean colour)
@@ -565,7 +612,7 @@ public class NativeTesseractService {
      * heap, where replacement pages are encoded. Total memory is the container's limit when there
      * is one.
      */
-    static int workerCount(int pages, long pagePixels, boolean colour) {
+    static int workerCount(int pages, long pagePixels, boolean colour, int sessions) {
         long heap = Runtime.getRuntime().maxMemory();
         return workerCount(
                 pages,
@@ -573,15 +620,32 @@ public class NativeTesseractService {
                 colour,
                 heap,
                 totalMemory(heap),
-                Runtime.getRuntime().availableProcessors());
+                Runtime.getRuntime().availableProcessors(),
+                sessions);
     }
 
     static int workerCount(
-            int pages, long pagePixels, boolean colour, long heap, long total, int cores) {
-        long perWorker = Math.max(1, pagePixels * (colour ? 12L : 8L));
-        long budget = Math.min(heap, Math.max(0, total - heap)) / 2;
-        long byMemory = Math.max(1, budget / perWorker);
-        return (int) Math.max(1, Math.min(Math.min(cores, pages), byMemory));
+            int pages,
+            long pagePixels,
+            boolean colour,
+            long heap,
+            long total,
+            int cores,
+            int sessions) {
+        long pageBytes = Math.max(1, pagePixels * (colour ? 12L : 8L));
+        // Concurrent jobs each size their own pool, so each gets its share of the budget.
+        long share = Math.max(1, sessions) * 2L;
+        long byNative = Math.max(0, total - heap) / share / (pageBytes + TESSERACT_WORKER_BYTES);
+        long byHeap = heap / share / pageBytes;
+        long limit = Math.min(Math.min(cores, pages), byNative);
+        return (int) Math.max(1, Math.min(limit, byHeap));
+    }
+
+    private int sessionLimit() {
+        return applicationProperties
+                .getProcessExecutor()
+                .getSessionLimit()
+                .getTesseractSessionLimit();
     }
 
     /** Twice the heap when the runtime cannot say, which leaves the heap as the only limit. */

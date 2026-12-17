@@ -22,6 +22,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 import org.apache.pdfbox.Loader;
@@ -52,6 +56,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.jpdfium.PdfDocument;
+import stirling.software.jpdfium.PdfPage;
 
 class NativeTesseractServiceTest {
 
@@ -134,13 +140,87 @@ class NativeTesseractServiceTest {
         long gb = 1L << 30;
         long a4 = 2480L * 3508; // A4 at 300 dpi
 
-        // A 4 GB container with a 3 GB heap leaves 1 GB for native buffers, half of it in use.
-        assertEquals(5, NativeTesseractService.workerCount(100, a4, true, 3 * gb, 4 * gb, 8));
+        // A 4 GB container with a 3 GB heap leaves 1 GB native, half of it for page and model.
+        assertEquals(2, NativeTesseractService.workerCount(100, a4, true, 3 * gb, 4 * gb, 8, 1));
         // A roomy desktop is limited by cores.
-        assertEquals(8, NativeTesseractService.workerCount(100, a4, true, 2 * gb, 16 * gb, 8));
+        assertEquals(8, NativeTesseractService.workerCount(100, a4, true, 2 * gb, 16 * gb, 8, 1));
         // Never fewer than one, even with no memory to spare.
-        assertEquals(1, NativeTesseractService.workerCount(100, a4, true, 3 * gb, 3 * gb, 8));
-        assertEquals(2, NativeTesseractService.workerCount(2, a4, false, 2 * gb, 16 * gb, 8));
+        assertEquals(1, NativeTesseractService.workerCount(100, a4, true, 3 * gb, 3 * gb, 8, 1));
+        assertEquals(2, NativeTesseractService.workerCount(2, a4, false, 2 * gb, 16 * gb, 8, 1));
+    }
+
+    @Test
+    void concurrentJobsShareTheMemoryBudget() {
+        long gb = 1L << 30;
+        long a4 = 2480L * 3508;
+
+        assertEquals(
+                32, NativeTesseractService.workerCount(100, a4, false, 16 * gb, 64 * gb, 32, 1));
+        // Four concurrent jobs split the budget instead of each claiming all of it.
+        assertEquals(5, NativeTesseractService.workerCount(100, a4, true, 4 * gb, 16 * gb, 16, 4));
+    }
+
+    @Test
+    void workersStartOnlyWhenNoneIsIdle() throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(1);
+        ThreadPoolExecutor pool = NativeTesseractService.workerPool(4, deadline);
+        try {
+            // Pages that arrive slower than they are read keep reusing one worker.
+            for (int i = 0; i < 5; i++) {
+                pool.submit(() -> {}).get();
+                Thread.sleep(50); // rendering the next page takes longer than a worker's return
+            }
+            assertEquals(1, pool.getLargestPoolSize());
+
+            // With every worker busy, the next page waits for one instead of adding a fifth.
+            CountDownLatch release = new CountDownLatch(1);
+            List<Future<?>> busy = new ArrayList<>();
+            for (int i = 0; i < 4; i++)
+                busy.add(
+                        pool.submit(
+                                () -> {
+                                    release.await();
+                                    return null;
+                                }));
+            Thread waiting = new Thread(() -> pool.submit(() -> {}));
+            waiting.start();
+            waiting.join(200);
+            assertTrue(waiting.isAlive(), "a fifth page should wait for a free worker");
+            release.countDown();
+            waiting.join(5_000);
+            for (Future<?> f : busy) f.get();
+            assertEquals(4, pool.getLargestPoolSize());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void pdfiumDrawsStraightIntoLeptonica(@TempDir Path dir) throws Exception {
+        assumeTrue(NativeTesseractService.nativesPackaged(), "no Leptonica natives here");
+        Path file = dir.resolve("red.pdf");
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(new PDRectangle(72, 72));
+            doc.addPage(page);
+            try (PDPageContentStream content = new PDPageContentStream(doc, page)) {
+                content.setNonStrokingColor(new Color(16, 32, 48));
+                content.addRect(0, 0, 36, 72);
+                content.fill();
+            }
+            doc.save(file.toFile());
+        }
+        try (PdfDocument pdf = PdfDocument.open(file);
+                PdfPage page = pdf.page(0)) {
+            PIX pix = OcrPageImages.render(page, 72);
+            try {
+                assertEquals(0x102030, pixel(pix, 10, 36) >>> 8);
+                // Unpainted areas stay white rather than transparent black.
+                assertEquals(0xffffff, pixel(pix, 60, 36) >>> 8);
+                assertEquals(0x102030, OcrPageImages.toImage(pix).getRGB(10, 36) & 0xffffff);
+            } finally {
+                pixDestroy(pix);
+            }
+        }
     }
 
     @Test
@@ -260,30 +340,6 @@ class NativeTesseractServiceTest {
             float pointsPerPixel = 72f / DPI;
             assertEquals(WORD_X * pointsPerPixel, first.getX(), 8, "x of STIRLING");
             assertEquals(WORD_BASELINE * pointsPerPixel, first.getY(), 8, "y of STIRLING");
-        }
-
-        @Test
-        void pagesReachLeptonicaPixelForPixel() {
-            byte[] gray = new byte[12];
-            gray[1] = (byte) 200;
-            gray[11] = 7;
-            // Second pixel is half-transparent black, so it must land on mid grey.
-            byte[] rgba = {16, 32, 48, (byte) 255, 0, 0, 0, (byte) 128};
-
-            PIX grayPix = OcrPageImages.grayPix(gray, 6, 2);
-            PIX colourPix = OcrPageImages.rgbPix(rgba, 2, 1);
-            try {
-                assertEquals(200, pixel(grayPix, 1, 0));
-                assertEquals(7, pixel(grayPix, 5, 1));
-                assertEquals(0, pixel(grayPix, 4, 1));
-                assertEquals(0x10203000, pixel(colourPix, 0, 0));
-                assertEquals(0x7f7f7f00, pixel(colourPix, 1, 0));
-                assertEquals(200, OcrPageImages.toImage(grayPix).getRaster().getSample(1, 0, 0));
-                assertEquals(0x102030, OcrPageImages.toImage(colourPix).getRGB(0, 0) & 0xffffff);
-            } finally {
-                pixDestroy(grayPix);
-                pixDestroy(colourPix);
-            }
         }
 
         @Test

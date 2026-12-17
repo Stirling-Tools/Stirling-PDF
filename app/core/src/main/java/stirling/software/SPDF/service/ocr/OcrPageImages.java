@@ -3,11 +3,13 @@ package stirling.software.SPDF.service.ocr;
 import static org.bytedeco.leptonica.global.leptonica.pixConvertTo1;
 import static org.bytedeco.leptonica.global.leptonica.pixCreate;
 import static org.bytedeco.leptonica.global.leptonica.pixDestroy;
+import static org.bytedeco.leptonica.global.leptonica.pixEndianByteSwap;
 import static org.bytedeco.leptonica.global.leptonica.pixGetData;
 import static org.bytedeco.leptonica.global.leptonica.pixGetDepth;
 import static org.bytedeco.leptonica.global.leptonica.pixGetHeight;
 import static org.bytedeco.leptonica.global.leptonica.pixGetWidth;
 import static org.bytedeco.leptonica.global.leptonica.pixGetWpl;
+import static org.bytedeco.leptonica.global.leptonica.pixSetAll;
 
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
@@ -16,6 +18,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
+import java.lang.foreign.MemorySegment;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -44,6 +47,9 @@ import org.bytedeco.leptonica.PIX;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.jpdfium.PdfPage;
+import stirling.software.jpdfium.model.PageSize;
+import stirling.software.jpdfium.model.RenderFlags;
 import stirling.software.officeconvert.lineart.LineArt;
 
 /**
@@ -83,19 +89,24 @@ final class OcrPageImages {
         }
     }
 
-    /** pdfium leaves transparent areas unpainted, so alpha is composited onto white. */
-    static byte[] luma(byte[] rgba, int width, int height) {
-        byte[] gray = new byte[width * height];
-        for (int i = 0, p = 0; i < gray.length; i++, p += 4) {
-            int a = rgba[p + 3] & 0xff;
-            int v =
-                    ((rgba[p] & 0xff) * 299
-                                    + (rgba[p + 1] & 0xff) * 587
-                                    + (rgba[p + 2] & 0xff) * 114)
-                            / 1000;
-            gray[i] = (byte) ((v * a + 255 * (255 - a)) / 255);
-        }
-        return gray;
+    /**
+     * pdfium draws the page straight into a 32 bpp Leptonica image, so no copy reaches the heap. It
+     * paints over a white fill, and its RGBA bytes become Leptonica's 0xRRGGBBAA words by a swap.
+     */
+    static PIX render(PdfPage page, int dpi) {
+        PageSize size = page.size();
+        int width = (int) (size.width() * dpi / 72.0 + 0.5);
+        int height = (int) (size.height() * dpi / 72.0 + 0.5);
+        PIX pix = pixCreate(width, height, 32);
+        if (pix == null) return null;
+        pixSetAll(pix);
+        long bytes = (long) pixGetWpl(pix) * 4 * height;
+        MemorySegment target =
+                MemorySegment.ofAddress(pixGetData(pix).address()).reinterpret(bytes);
+        page.renderInto(
+                target, width, height, RenderFlags.ANNOTATIONS | RenderFlags.REVERSE_BYTE_ORDER);
+        pixEndianByteSwap(pix);
+        return pix;
     }
 
     /** A PDFBox render: greyscale stays 8 bpp, anything else becomes 32 bpp RGB. */
@@ -120,42 +131,6 @@ final class OcrPageImages {
             } else {
                 image.getRGB(0, y, width, 1, argbRow, 0, width);
                 for (int x = 0; x < width; x++) words[x] = argbRow[x] << 8;
-            }
-            data.position((long) y * wpl).put(words, 0, wpl);
-        }
-        return pix;
-    }
-
-    static PIX grayPix(byte[] gray, int width, int height) {
-        PIX pix = pixCreate(width, height, 8);
-        if (pix == null) return null;
-        int wpl = pixGetWpl(pix);
-        IntPointer data = pixGetData(pix);
-        int[] words = new int[wpl];
-        for (int y = 0; y < height; y++) {
-            Arrays.fill(words, 0);
-            int row = y * width;
-            for (int x = 0; x < width; x++) {
-                words[x >> 2] |= (gray[row + x] & 0xff) << (24 - 8 * (x & 3));
-            }
-            data.position((long) y * wpl).put(words, 0, wpl);
-        }
-        return pix;
-    }
-
-    static PIX rgbPix(byte[] rgba, int width, int height) {
-        PIX pix = pixCreate(width, height, 32);
-        if (pix == null) return null;
-        int wpl = pixGetWpl(pix);
-        IntPointer data = pixGetData(pix);
-        int[] words = new int[wpl];
-        for (int y = 0; y < height; y++) {
-            for (int x = 0, p = y * width * 4; x < width; x++, p += 4) {
-                int a = rgba[p + 3] & 0xff;
-                int r = ((rgba[p] & 0xff) * a + 255 * (255 - a)) / 255;
-                int g = ((rgba[p + 1] & 0xff) * a + 255 * (255 - a)) / 255;
-                int b = ((rgba[p + 2] & 0xff) * a + 255 * (255 - a)) / 255;
-                words[x] = (r << 24) | (g << 16) | (b << 8);
             }
             data.position((long) y * wpl).put(words, 0, wpl);
         }
