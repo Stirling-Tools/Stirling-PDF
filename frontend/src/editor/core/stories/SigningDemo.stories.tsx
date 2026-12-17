@@ -267,7 +267,12 @@ const meta = {
       </div>
     ),
   ],
-  parameters: { layout: "fullscreen", msw: { handlers: signingHandlers() } },
+  parameters: {
+    layout: "fullscreen",
+    msw: { handlers: signingHandlers() },
+    // Paced walkthroughs to watch, longer than a visual snapshot waits for.
+    chromatic: { disableSnapshot: true },
+  },
 } satisfies Meta<typeof App>;
 export default meta;
 
