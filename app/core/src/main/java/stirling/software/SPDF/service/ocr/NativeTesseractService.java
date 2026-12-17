@@ -19,20 +19,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.Set;
+import java.util.concurrent.CompletionService;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
@@ -298,16 +301,22 @@ public class NativeTesseractService {
 
         if (!ocrPages.isEmpty()) {
             ensureLoaded();
-            List<PageResult> results =
-                    recognise(pdfFile, document, ocrPages, languages, options, dpi, workDir);
-            for (PageResult result : results) {
-                if (result.textLayer() == null) {
-                    sidecar[result.index()] = skipped(result.index());
-                    continue;
-                }
-                apply(document, result);
-                sidecar[result.index()] = result.text();
-            }
+            recognise(
+                    pdfFile,
+                    document,
+                    ocrPages,
+                    languages,
+                    options,
+                    dpi,
+                    workDir,
+                    result -> {
+                        if (result.textLayer() == null) {
+                            sidecar[result.index()] = skipped(result.index());
+                            return;
+                        }
+                        apply(document, result);
+                        sidecar[result.index()] = result.text();
+                    });
         }
         if (options.removeImages()) OcrOutputOptimizer.removeImages(document);
         long saved = OcrOutputOptimizer.deflateJpegs(document);
@@ -332,14 +341,26 @@ public class NativeTesseractService {
             int rotate,
             float readTurn) {}
 
-    private List<PageResult> recognise(
+    /** Receives each finished page on the calling thread, where PDFBox work has to happen. */
+    @FunctionalInterface
+    private interface PageSink {
+        void accept(PageResult result) throws IOException;
+    }
+
+    /**
+     * OCRs {@code pages} and hands each to {@code sink} as soon as it is done, in whatever order
+     * they finish. A replacement image then moves into the document, whose streams spill to disk,
+     * instead of every page's image waiting in the heap for the last page.
+     */
+    private void recognise(
             Path pdfFile,
             PDDocument document,
             List<Integer> pages,
             List<String> languages,
             OcrOptions options,
             int dpi,
-            Path workDir)
+            Path workDir,
+            PageSink sink)
             throws IOException, InterruptedException {
         String tessData = runtimePathConfig.getTessDataPath();
         boolean osd = options.rotatePages() && Files.exists(Path.of(tessData, "osd.traineddata"));
@@ -375,17 +396,20 @@ public class NativeTesseractService {
         PdfDocument pdf = openWithPdfium(pdfFile);
         try {
             Renderer renderer = renderer(pdf, document);
-            List<Future<PageResult>> futures = new ArrayList<>();
+            CompletionService<PageResult> finished = new ExecutorCompletionService<>(pool);
+            // Only pages not yet taken: a finished future holds its result, image included.
+            Set<Future<PageResult>> pending = new HashSet<>();
             // Pages render here, one at a time as pdfium allows, and each goes to an idle worker.
             // A worker starts only when none is idle, so the pool grows to what rendering feeds.
+            // Between renders, pages that are done go to the sink.
             for (int index : pages) {
                 if (failed.get()) break;
                 if (System.nanoTime() > deadline) throw timedOut(timeoutMinutes, null);
                 PagePlan plan = plans.get(index);
                 PIX pix = renderer.render(index, plan.renderDpi(), keepColour && !plan.bilevel());
                 try {
-                    futures.add(
-                            pool.submit(
+                    pending.add(
+                            finished.submit(
                                     () -> {
                                         try {
                                             Worker worker = local.get();
@@ -405,24 +429,19 @@ public class NativeTesseractService {
                     pixDestroy(pix);
                     throw timedOut(timeoutMinutes, e);
                 }
-            }
-            List<PageResult> results = new ArrayList<>(futures.size());
-            for (Future<PageResult> future : futures) {
-                try {
-                    long remaining = Math.max(0, deadline - System.nanoTime());
-                    results.add(future.get(remaining, TimeUnit.NANOSECONDS));
-                } catch (TimeoutException e) {
-                    futures.forEach(f -> f.cancel(true));
-                    throw timedOut(timeoutMinutes, e);
-                } catch (ExecutionException e) {
-                    futures.forEach(f -> f.cancel(true));
-                    Throwable cause = e.getCause();
-                    if (cause instanceof IOException io) throw io;
-                    if (cause instanceof RuntimeException re) throw re;
-                    throw new IOException("OCR failed", cause);
+                for (Future<PageResult> done; (done = finished.poll()) != null; ) {
+                    sink.accept(take(done, pending));
                 }
             }
-            return results;
+            while (!pending.isEmpty()) {
+                long remaining = Math.max(0, deadline - System.nanoTime());
+                Future<PageResult> done = finished.poll(remaining, TimeUnit.NANOSECONDS);
+                if (done == null) {
+                    pending.forEach(f -> f.cancel(true));
+                    throw timedOut(timeoutMinutes, null);
+                }
+                sink.accept(take(done, pending));
+            }
         } finally {
             try {
                 pool.shutdownNow();
@@ -438,6 +457,21 @@ public class NativeTesseractService {
             } finally {
                 sessions.release();
             }
+        }
+    }
+
+    /** A finished page's result; a failed page cancels the rest and rethrows its cause. */
+    private static PageResult take(Future<PageResult> done, Set<Future<PageResult>> pending)
+            throws IOException, InterruptedException {
+        pending.remove(done);
+        try {
+            return done.get();
+        } catch (ExecutionException e) {
+            pending.forEach(f -> f.cancel(true));
+            Throwable cause = e.getCause();
+            if (cause instanceof IOException io) throw io;
+            if (cause instanceof RuntimeException re) throw re;
+            throw new IOException("OCR failed", cause);
         }
     }
 

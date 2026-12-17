@@ -410,8 +410,13 @@ public class OCRController {
             throws IOException, InterruptedException {
         // The desktop app ships without the orientation model and fetches it on first use.
         if (options.rotatePages() && languageInstaller != null) languageInstaller.ensureOsd();
+        // Replaced pages can make the output many times the input, so they collect on disk.
+        File input = tempInputFile.toFile();
         try (TempDirectory tempDir = new TempDirectory(tempFileManager);
-                PDDocument document = pdfDocumentFactory.load(tempInputFile.toFile())) {
+                PDDocument document =
+                        options.replacesPages()
+                                ? pdfDocumentFactory.loadForGrowth(input)
+                                : pdfDocumentFactory.load(input)) {
             String sidecar =
                     nativeTesseract.ocrDocument(
                             tempInputFile,

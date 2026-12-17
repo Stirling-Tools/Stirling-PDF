@@ -22,7 +22,7 @@ public record OcrOptions(
             new OcrOptions(false, false, false, false, false, false);
 
     /** Whether a page's content may be replaced by the image that was OCRed. */
-    boolean replacesPages() {
+    public boolean replacesPages() {
         return force || deskew || cleanFinal;
     }
 }

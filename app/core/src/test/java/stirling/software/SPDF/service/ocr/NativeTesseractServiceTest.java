@@ -616,8 +616,11 @@ class NativeTesseractServiceTest {
             }
         }
 
-        @Test
-        void parallelPagesComeBackInOrder(@TempDir Path work) throws Exception {
+        // Pages are applied as they finish, so with force each replacement must still land on
+        // its own page.
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void parallelPagesComeBackInOrder(boolean force, @TempDir Path work) throws Exception {
             String[] marks = {"ALPHA", "BRAVO", "CHARLIE", "DELTA", "ECHO"};
             PDDocument source = new PDDocument();
             // importPage shares objects with each single-page document, so they stay open until
@@ -630,7 +633,7 @@ class NativeTesseractServiceTest {
                     singles.add(single);
                     source.importPage(single.getPage(0));
                 }
-                out = run(source, OcrOptions.DEFAULT, work);
+                out = run(source, new OcrOptions(force, false, false, false, false, false), work);
             } finally {
                 for (PDDocument single : singles) single.close();
             }
@@ -643,7 +646,12 @@ class NativeTesseractServiceTest {
                     assertTrue(pages[i].contains(marks[i]), pages[i]);
                     stripper.setStartPage(i + 1);
                     stripper.setEndPage(i + 1);
-                    assertTrue(stripper.getText(doc).contains(marks[i]));
+                    String text = stripper.getText(doc);
+                    assertTrue(text.contains(marks[i]), text);
+                    for (String other : marks) {
+                        if (!other.equals(marks[i])) assertFalse(text.contains(other), text);
+                    }
+                    if (force) assertEquals(1, images(doc.getPage(i).getResources()).size());
                 }
             }
         }
