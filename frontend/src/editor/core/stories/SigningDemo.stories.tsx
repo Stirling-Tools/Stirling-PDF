@@ -241,6 +241,12 @@ async function openIncomingRequest() {
   await pause(1500);
 }
 
+async function applyToNextBox() {
+  const apply = await screen().findAllByRole("button", { name: "Apply" }, LONG);
+  await waitFor(() => !apply[0].hasAttribute("disabled") || null);
+  await userEvent.click(apply[0]);
+}
+
 async function completeSigning() {
   const button = await screen().findByRole("button", {
     name: /Complete & Sign|Approve/,
@@ -443,7 +449,7 @@ export const SignWithBoth: Story = {
   },
 };
 
-/** The requester placed boxes; the signer fills each one and the list ticks it off. */
+/** The requester placed boxes; the signer applies their signature to each and the list ticks it off. */
 export const FillTheRequestersBoxes: Story = {
   name: "5. Sign: fill the boxes you were given",
   loaders: [
@@ -457,12 +463,12 @@ export const FillTheRequestersBoxes: Story = {
       "Open the request: the boxes are waiting on the page",
       openIncomingRequest,
     );
-    await step("Sign in the signature box", async () => {
-      await clickPage(0.25, 0.595);
+    await step("Apply your signature to the signature box", async () => {
+      await applyToNextBox();
       await pause(1500);
     });
-    await step("Sign in the initials box", async () => {
-      await clickPage(0.65, 0.595);
+    await step("Apply it to the initials box", async () => {
+      await applyToNextBox();
       await pause(1500);
     });
     await step("Complete and sign", async () => {
