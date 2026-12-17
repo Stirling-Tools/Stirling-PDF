@@ -1,0 +1,1207 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "annual-report.pdf",
+  "pageCount": 3
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 805.1,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 824.4,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 825.6,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-order-xycut-0",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09412,
+    "top": 0.03232,
+    "width": 0.16579,
+    "height": 0.00863
+   },
+   "confidence": 0.9118
+  },
+  {
+   "id": "p1-order-xycut-1",
+   "type": "page_header",
+   "page": 1,
+   "order": 1,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69918,
+    "top": 0.03233,
+    "width": 0.20553,
+    "height": 0.01006
+   },
+   "confidence": 0.923
+  },
+  {
+   "id": "p1-order-xycut-2",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10488,
+    "top": 0.15428,
+    "width": 0.69455,
+    "height": 0.07103
+   },
+   "confidence": 0.9029
+  },
+  {
+   "id": "p1-order-xycut-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Powering the transition, one grid at a time",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10531,
+    "top": 0.24313,
+    "width": 0.40216,
+    "height": 0.01475
+   },
+   "confidence": 0.7251
+  },
+  {
+   "id": "p1-order-xycut-4",
+   "type": "heading",
+   "page": 1,
+   "order": 4,
+   "text": "Highlights",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10518,
+    "top": 0.32534,
+    "width": 0.09847,
+    "height": 0.01473
+   },
+   "confidence": 0.9432
+  },
+  {
+   "id": "p1-order-xycut-5",
+   "type": "list_item",
+   "page": 1,
+   "order": 5,
+   "text": "• Revenue up 9.8% to GBP 1,301.3 million, driven by new grid storage contracts.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10424,
+    "top": 0.34947,
+    "width": 0.58778,
+    "height": 0.01169
+   },
+   "confidence": 0.9489
+  },
+  {
+   "id": "p1-order-xycut-6",
+   "type": "list_item",
+   "page": 1,
+   "order": 6,
+   "text": "• Operating profit of GBP 128.8 million, with margin improving by 1.1 points.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1043,
+    "top": 0.37123,
+    "width": 0.55071,
+    "height": 0.01198
+   },
+   "confidence": 0.9463
+  },
+  {
+   "id": "p1-order-xycut-7",
+   "type": "list_item",
+   "page": 1,
+   "order": 7,
+   "text": "• 1.4 GW of battery storage commissioned across four countries.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10456,
+    "top": 0.39331,
+    "width": 0.47371,
+    "height": 0.01171
+   },
+   "confidence": 0.9387
+  },
+  {
+   "id": "p1-order-xycut-8",
+   "type": "list_item",
+   "page": 1,
+   "order": 8,
+   "text": "• Lost-time injury rate reduced to 0.12 per 200,000 hours worked.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1042,
+    "top": 0.41506,
+    "width": 0.47777,
+    "height": 0.01207
+   },
+   "confidence": 0.9401
+  },
+  {
+   "id": "p1-order-xycut-9",
+   "type": "list_item",
+   "page": 1,
+   "order": 9,
+   "text": "• Final dividend of 14.2 pence per share proposed.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10453,
+    "top": 0.43724,
+    "width": 0.37475,
+    "height": 0.01173
+   },
+   "confidence": 0.9489
+  },
+  {
+   "id": "p1-order-xycut-10",
+   "type": "page_footer",
+   "page": 1,
+   "order": 10,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09435,
+    "top": 0.95533,
+    "width": 0.39171,
+    "height": 0.01007
+   },
+   "confidence": 0.9455
+  },
+  {
+   "id": "p1-order-xycut-11",
+   "type": "page_footer",
+   "page": 1,
+   "order": 11,
+   "text": "i",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.90077,
+    "top": 0.95624,
+    "width": 0.0046,
+    "height": 0.00735
+   },
+   "confidence": 0.7298
+  },
+  {
+   "id": "p2-order-xycut-12",
+   "type": "page_header",
+   "page": 2,
+   "order": 12,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69952,
+    "top": 0.03247,
+    "width": 0.20532,
+    "height": 0.00993
+   },
+   "confidence": 0.9168
+  },
+  {
+   "id": "p2-order-xycut-13",
+   "type": "page_header",
+   "page": 2,
+   "order": 13,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09445,
+    "top": 0.03249,
+    "width": 0.16556,
+    "height": 0.0085
+   },
+   "confidence": 0.8913
+  },
+  {
+   "id": "p2-order-xycut-14",
+   "type": "heading",
+   "page": 2,
+   "order": 14,
+   "text": "Letter from the Chair",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10553,
+    "top": 0.07832,
+    "width": 0.26614,
+    "height": 0.01536
+   },
+   "confidence": 0.9142
+  },
+  {
+   "id": "p2-order-xycut-15",
+   "type": "paragraph",
+   "page": 2,
+   "order": 15,
+   "text": "Dear shareholders,",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10493,
+    "top": 0.10703,
+    "width": 0.13584,
+    "height": 0.01084
+   },
+   "confidence": 0.8836
+  },
+  {
+   "id": "p2-order-xycut-16",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "2025 was a year of disciplined growth for Veltrona. We commissioned more storage capacity than in any previous year while keeping capital expenditure within the range we set out at the start of the year. Our teams delivered these projects safely, and our order book now stretches well into 2027.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10433,
+    "top": 0.13377,
+    "width": 0.7918,
+    "height": 0.04138
+   },
+   "confidence": 0.9775
+  },
+  {
+   "id": "p2-order-xycut-17",
+   "type": "paragraph",
+   "page": 2,
+   "order": 17,
+   "text": "The Board reviewed our strategy in September and confirmed four priorities for the coming period. They are listed below in the order in which we will report progress against them.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10407,
+    "top": 0.18985,
+    "width": 0.79174,
+    "height": 0.02683
+   },
+   "confidence": 0.9703
+  },
+  {
+   "id": "p2-order-xycut-18",
+   "type": "heading",
+   "page": 2,
+   "order": 18,
+   "text": "Strategic priorities",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10468,
+    "top": 0.23013,
+    "width": 0.17891,
+    "height": 0.01466
+   },
+   "confidence": 0.9351
+  },
+  {
+   "id": "p2-order-xycut-19",
+   "type": "list_item",
+   "page": 2,
+   "order": 19,
+   "text": "1. Grow contracted storage revenue to 60% of group revenue by 2028.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10509,
+    "top": 0.25425,
+    "width": 0.50912,
+    "height": 0.01203
+   },
+   "confidence": 0.9314
+  },
+  {
+   "id": "p2-order-xycut-20",
+   "type": "list_item",
+   "page": 2,
+   "order": 20,
+   "text": "2. Reduce the cost per megawatt-hour installed by 15% through standard designs.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10436,
+    "top": 0.27609,
+    "width": 0.59164,
+    "height": 0.01216
+   },
+   "confidence": 0.9305
+  },
+  {
+   "id": "p2-order-xycut-21",
+   "type": "list_item",
+   "page": 2,
+   "order": 21,
+   "text": "3. Halve scope 1 and 2 emissions against the 2022 baseline by 2030.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10448,
+    "top": 0.29826,
+    "width": 0.50026,
+    "height": 0.01202
+   },
+   "confidence": 0.923
+  },
+  {
+   "id": "p2-order-xycut-22",
+   "type": "list_item",
+   "page": 2,
+   "order": 22,
+   "text": "4. Maintain net debt below 1.5 times operating profit before depreciation.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10429,
+    "top": 0.32019,
+    "width": 0.52193,
+    "height": 0.01218
+   },
+   "confidence": 0.9227
+  },
+  {
+   "id": "p2-order-xycut-23",
+   "type": "paragraph",
+   "page": 2,
+   "order": 23,
+   "text": "On behalf of the Board, thank you for your continued support.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10447,
+    "top": 0.3529,
+    "width": 0.4333,
+    "height": 0.01182
+   },
+   "confidence": 0.9389
+  },
+  {
+   "id": "p2-order-xycut-24",
+   "type": "paragraph",
+   "page": 2,
+   "order": 24,
+   "text": "Helena Marsh-Okoro Chair, Veltrona Energy plc (fictional)",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10451,
+    "top": 0.38683,
+    "width": 0.25609,
+    "height": 0.0264
+   },
+   "confidence": 0.7939
+  },
+  {
+   "id": "p2-order-xycut-25",
+   "type": "page_footer",
+   "page": 2,
+   "order": 25,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0943,
+    "top": 0.95535,
+    "width": 0.39183,
+    "height": 0.01005
+   },
+   "confidence": 0.9351
+  },
+  {
+   "id": "p2-order-xycut-26",
+   "type": "page_footer",
+   "page": 2,
+   "order": 26,
+   "text": "ii",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.8979,
+    "top": 0.95626,
+    "width": 0.00722,
+    "height": 0.00712
+   },
+   "confidence": 0.7637
+  },
+  {
+   "id": "p3-order-xycut-27",
+   "type": "page_header",
+   "page": 3,
+   "order": 27,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09417,
+    "top": 0.03239,
+    "width": 0.16573,
+    "height": 0.00851
+   },
+   "confidence": 0.9274
+  },
+  {
+   "id": "p3-order-xycut-28",
+   "type": "page_header",
+   "page": 3,
+   "order": 28,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69925,
+    "top": 0.0324,
+    "width": 0.2054,
+    "height": 0.00998
+   },
+   "confidence": 0.9412
+  },
+  {
+   "id": "p3-order-xycut-29",
+   "type": "heading",
+   "page": 3,
+   "order": 29,
+   "text": "Financial statements",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10572,
+    "top": 0.07829,
+    "width": 0.26483,
+    "height": 0.01511
+   },
+   "confidence": 0.9655
+  },
+  {
+   "id": "p3-order-xycut-30",
+   "type": "heading",
+   "page": 3,
+   "order": 30,
+   "text": "Consolidated income statement for the year ended 31 December 2025",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10463,
+    "top": 0.11721,
+    "width": 0.66684,
+    "height": 0.01444
+   },
+   "confidence": 0.864
+  },
+  {
+   "id": "p3-order-xycut-31",
+   "type": "table",
+   "page": 3,
+   "order": 31,
+   "text": "GBP million FY2025 FY2024 Change H1 H2 Total Total Revenue 612.4 688.9 1,301.3 1,180.6 +10.2% Cost of sales (401.2) (436.7) (837.9) (781.5) -7.2% Gross profit 211.2 252.2 463.4 399.1 +16.1% Distribution costs (38.1) (41.0) (79.1) (74.9) -5.6% Administrative expenses (52.6) (55.3) (107.9) (101.8) -6.0% Operating profit 120.5 155.9 276.4 222.4 +24.3% Net finance costs (11.4) (10.9) (22.3) (24.7) +9.7% Profit before tax 109.1 145.0 254.1 197.7 +28.5% Income tax (27.3) (35.2) (62.5) (48.6) -28.6% Profit for the year 81.8 109.8 191.6 149.1 +28.5%",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11195,
+    "top": 0.14323,
+    "width": 0.77587,
+    "height": 0.23256
+   },
+   "confidence": 0.993
+  },
+  {
+   "id": "p3-order-xycut-32",
+   "type": "heading",
+   "page": 3,
+   "order": 32,
+   "text": "Notes",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10533,
+    "top": 0.39986,
+    "width": 0.05525,
+    "height": 0.01127
+   },
+   "confidence": 0.952
+  },
+  {
+   "id": "p3-order-xycut-33",
+   "type": "paragraph",
+   "page": 3,
+   "order": 33,
+   "text": "Figures in brackets are costs or losses. FY2025 totals are the sum of the unaudited half-year figures. Prior-year figures have been restated for the reclassification of grid connection costs from administrative expenses to cost of sales.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10408,
+    "top": 0.42372,
+    "width": 0.79173,
+    "height": 0.0394
+   },
+   "confidence": 0.9831
+  },
+  {
+   "id": "p3-order-xycut-34",
+   "type": "page_footer",
+   "page": 3,
+   "order": 34,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09439,
+    "top": 0.95537,
+    "width": 0.39161,
+    "height": 0.01008
+   },
+   "confidence": 0.9525
+  },
+  {
+   "id": "p3-order-xycut-35",
+   "type": "page_footer",
+   "page": 3,
+   "order": 35,
+   "text": "1",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.89757,
+    "top": 0.95595,
+    "width": 0.00621,
+    "height": 0.00754
+   },
+   "confidence": 0.8019
+  }
+ ],
+ "run": {
+  "mode": "order",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut",
+   "order-pp"
+  ],
+  "totalMs": 2456.1,
+  "timings": {
+   "layout-heron": 1012.5,
+   "order-pp": 1421.5
+  },
+  "notes": [
+   "4 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ],
+  "compare": {
+   "orders": {
+    "order-xycut": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6",
+     "p1-order-xycut-7",
+     "p1-order-xycut-8",
+     "p1-order-xycut-9",
+     "p1-order-xycut-10",
+     "p1-order-xycut-11",
+     "p2-order-xycut-12",
+     "p2-order-xycut-13",
+     "p2-order-xycut-14",
+     "p2-order-xycut-15",
+     "p2-order-xycut-16",
+     "p2-order-xycut-17",
+     "p2-order-xycut-18",
+     "p2-order-xycut-19",
+     "p2-order-xycut-20",
+     "p2-order-xycut-21",
+     "p2-order-xycut-22",
+     "p2-order-xycut-23",
+     "p2-order-xycut-24",
+     "p2-order-xycut-25",
+     "p2-order-xycut-26",
+     "p3-order-xycut-27",
+     "p3-order-xycut-28",
+     "p3-order-xycut-29",
+     "p3-order-xycut-30",
+     "p3-order-xycut-31",
+     "p3-order-xycut-32",
+     "p3-order-xycut-33",
+     "p3-order-xycut-34",
+     "p3-order-xycut-35"
+    ],
+    "order-pp": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6",
+     "p1-order-xycut-7",
+     "p1-order-xycut-8",
+     "p1-order-xycut-9",
+     "p1-order-xycut-10",
+     "p1-order-xycut-11",
+     "p2-order-xycut-13",
+     "p2-order-xycut-12",
+     "p2-order-xycut-14",
+     "p2-order-xycut-15",
+     "p2-order-xycut-16",
+     "p2-order-xycut-17",
+     "p2-order-xycut-18",
+     "p2-order-xycut-19",
+     "p2-order-xycut-20",
+     "p2-order-xycut-21",
+     "p2-order-xycut-22",
+     "p2-order-xycut-23",
+     "p2-order-xycut-25",
+     "p2-order-xycut-24",
+     "p2-order-xycut-26",
+     "p3-order-xycut-27",
+     "p3-order-xycut-28",
+     "p3-order-xycut-29",
+     "p3-order-xycut-30",
+     "p3-order-xycut-31",
+     "p3-order-xycut-32",
+     "p3-order-xycut-33",
+     "p3-order-xycut-34",
+     "p3-order-xycut-35"
+    ]
+   },
+   "agreement": 0.9938,
+   "pairs": 161,
+   "unmatched": 4
+  },
+  "wallMs": 2457.1,
+  "schemaValid": true
+ },
+ "extra": {
+  "order-pp": {
+   "boxes": [
+    {
+     "page": 1,
+     "rank": 0,
+     "label": "header",
+     "score": 0.9333,
+     "box": {
+      "left": 0.09181,
+      "top": 0.03009,
+      "width": 0.17151,
+      "height": 0.01331
+     },
+     "block": "p1-order-xycut-0"
+    },
+    {
+     "page": 1,
+     "rank": 1,
+     "label": "header",
+     "score": 0.9419,
+     "box": {
+      "left": 0.69616,
+      "top": 0.03041,
+      "width": 0.21174,
+      "height": 0.01347
+     },
+     "block": "p1-order-xycut-1"
+    },
+    {
+     "page": 1,
+     "rank": 2,
+     "label": "doc_title",
+     "score": 0.9771,
+     "box": {
+      "left": 0.10021,
+      "top": 0.15054,
+      "width": 0.70057,
+      "height": 0.07714
+     },
+     "block": "p1-order-xycut-2"
+    },
+    {
+     "page": 1,
+     "rank": 3,
+     "label": "text",
+     "score": 0.8489,
+     "box": {
+      "left": 0.1,
+      "top": 0.24109,
+      "width": 0.41133,
+      "height": 0.01875
+     },
+     "block": "p1-order-xycut-3"
+    },
+    {
+     "page": 1,
+     "rank": 4,
+     "label": "paragraph_title",
+     "score": 0.8025,
+     "box": {
+      "left": 0.09967,
+      "top": 0.3229,
+      "width": 0.10814,
+      "height": 0.01892
+     },
+     "block": "p1-order-xycut-4"
+    },
+    {
+     "page": 1,
+     "rank": 5,
+     "label": "text",
+     "score": 0.9406,
+     "box": {
+      "left": 0.09875,
+      "top": 0.34722,
+      "width": 0.59636,
+      "height": 0.01608
+     },
+     "block": "p1-order-xycut-5"
+    },
+    {
+     "page": 1,
+     "rank": 6,
+     "label": "text",
+     "score": 0.9439,
+     "box": {
+      "left": 0.09903,
+      "top": 0.36914,
+      "width": 0.56086,
+      "height": 0.01653
+     },
+     "block": "p1-order-xycut-6"
+    },
+    {
+     "page": 1,
+     "rank": 7,
+     "label": "text",
+     "score": 0.9399,
+     "box": {
+      "left": 0.09911,
+      "top": 0.39129,
+      "width": 0.48428,
+      "height": 0.01587
+     },
+     "block": "p1-order-xycut-7"
+    },
+    {
+     "page": 1,
+     "rank": 8,
+     "label": "text",
+     "score": 0.9393,
+     "box": {
+      "left": 0.09914,
+      "top": 0.41319,
+      "width": 0.48635,
+      "height": 0.01595
+     },
+     "block": "p1-order-xycut-8"
+    },
+    {
+     "page": 1,
+     "rank": 9,
+     "label": "text",
+     "score": 0.9352,
+     "box": {
+      "left": 0.09927,
+      "top": 0.43515,
+      "width": 0.38374,
+      "height": 0.0161
+     },
+     "block": "p1-order-xycut-9"
+    },
+    {
+     "page": 1,
+     "rank": 10,
+     "label": "footer",
+     "score": 0.9364,
+     "box": {
+      "left": 0.09124,
+      "top": 0.95309,
+      "width": 0.39782,
+      "height": 0.01418
+     },
+     "block": "p1-order-xycut-10"
+    },
+    {
+     "page": 1,
+     "rank": 11,
+     "label": "number",
+     "score": 0.8195,
+     "box": {
+      "left": 0.89756,
+      "top": 0.95389,
+      "width": 0.01107,
+      "height": 0.01182
+     },
+     "block": null
+    },
+    {
+     "page": 2,
+     "rank": 0,
+     "label": "header",
+     "score": 0.9412,
+     "box": {
+      "left": 0.09231,
+      "top": 0.03049,
+      "width": 0.17046,
+      "height": 0.01258
+     },
+     "block": "p2-order-xycut-13"
+    },
+    {
+     "page": 2,
+     "rank": 1,
+     "label": "header",
+     "score": 0.9485,
+     "box": {
+      "left": 0.6968,
+      "top": 0.03081,
+      "width": 0.21064,
+      "height": 0.01278
+     },
+     "block": "p2-order-xycut-12"
+    },
+    {
+     "page": 2,
+     "rank": 2,
+     "label": "paragraph_title",
+     "score": 0.9557,
+     "box": {
+      "left": 0.10073,
+      "top": 0.07689,
+      "width": 0.27322,
+      "height": 0.02
+     },
+     "block": "p2-order-xycut-14"
+    },
+    {
+     "page": 2,
+     "rank": 3,
+     "label": "paragraph_title",
+     "score": 0.8839,
+     "box": {
+      "left": 0.10117,
+      "top": 0.10544,
+      "width": 0.14245,
+      "height": 0.01471
+     },
+     "block": "p2-order-xycut-15"
+    },
+    {
+     "page": 2,
+     "rank": 4,
+     "label": "text",
+     "score": 0.9813,
+     "box": {
+      "left": 0.09954,
+      "top": 0.13223,
+      "width": 0.79936,
+      "height": 0.04542
+     },
+     "block": "p2-order-xycut-16"
+    },
+    {
+     "page": 2,
+     "rank": 5,
+     "label": "text",
+     "score": 0.9723,
+     "box": {
+      "left": 0.09979,
+      "top": 0.1884,
+      "width": 0.79816,
+      "height": 0.0306
+     },
+     "block": "p2-order-xycut-17"
+    },
+    {
+     "page": 2,
+     "rank": 6,
+     "label": "paragraph_title",
+     "score": 0.9552,
+     "box": {
+      "left": 0.10134,
+      "top": 0.22876,
+      "width": 0.18555,
+      "height": 0.01726
+     },
+     "block": "p2-order-xycut-18"
+    },
+    {
+     "page": 2,
+     "rank": 7,
+     "label": "text",
+     "score": 0.9452,
+     "box": {
+      "left": 0.10122,
+      "top": 0.2529,
+      "width": 0.51591,
+      "height": 0.01526
+     },
+     "block": "p2-order-xycut-19"
+    },
+    {
+     "page": 2,
+     "rank": 8,
+     "label": "text",
+     "score": 0.9518,
+     "box": {
+      "left": 0.10051,
+      "top": 0.27478,
+      "width": 0.59714,
+      "height": 0.01543
+     },
+     "block": "p2-order-xycut-20"
+    },
+    {
+     "page": 2,
+     "rank": 9,
+     "label": "text",
+     "score": 0.9495,
+     "box": {
+      "left": 0.10059,
+      "top": 0.29659,
+      "width": 0.50746,
+      "height": 0.01544
+     },
+     "block": "p2-order-xycut-21"
+    },
+    {
+     "page": 2,
+     "rank": 10,
+     "label": "text",
+     "score": 0.9464,
+     "box": {
+      "left": 0.10071,
+      "top": 0.31861,
+      "width": 0.52804,
+      "height": 0.01584
+     },
+     "block": "p2-order-xycut-22"
+    },
+    {
+     "page": 2,
+     "rank": 11,
+     "label": "text",
+     "score": 0.9411,
+     "box": {
+      "left": 0.10075,
+      "top": 0.35116,
+      "width": 0.44043,
+      "height": 0.01565
+     },
+     "block": "p2-order-xycut-23"
+    },
+    {
+     "page": 2,
+     "rank": 12,
+     "label": "paragraph_title",
+     "score": 0.6105,
+     "box": {
+      "left": 0.10099,
+      "top": 0.38504,
+      "width": 0.15665,
+      "height": 0.01414
+     },
+     "block": null
+    },
+    {
+     "page": 2,
+     "rank": 13,
+     "label": "text",
+     "score": 0.8966,
+     "box": {
+      "left": 0.10081,
+      "top": 0.4002,
+      "width": 0.26322,
+      "height": 0.01543
+     },
+     "block": null
+    },
+    {
+     "page": 2,
+     "rank": 14,
+     "label": "footer",
+     "score": 0.9411,
+     "box": {
+      "left": 0.09189,
+      "top": 0.95351,
+      "width": 0.39666,
+      "height": 0.01331
+     },
+     "block": "p2-order-xycut-25"
+    },
+    {
+     "page": 2,
+     "rank": 15,
+     "label": "number",
+     "score": 0.862,
+     "box": {
+      "left": 0.8958,
+      "top": 0.95434,
+      "width": 0.01162,
+      "height": 0.0112
+     },
+     "block": null
+    },
+    {
+     "page": 3,
+     "rank": 0,
+     "label": "header",
+     "score": 0.9454,
+     "box": {
+      "left": 0.09257,
+      "top": 0.03036,
+      "width": 0.17006,
+      "height": 0.01278
+     },
+     "block": "p3-order-xycut-27"
+    },
+    {
+     "page": 3,
+     "rank": 1,
+     "label": "header",
+     "score": 0.9492,
+     "box": {
+      "left": 0.69707,
+      "top": 0.03078,
+      "width": 0.21016,
+      "height": 0.01276
+     },
+     "block": "p3-order-xycut-28"
+    },
+    {
+     "page": 3,
+     "rank": 2,
+     "label": "paragraph_title",
+     "score": 0.9565,
+     "box": {
+      "left": 0.1011,
+      "top": 0.07683,
+      "width": 0.27271,
+      "height": 0.0205
+     },
+     "block": "p3-order-xycut-29"
+    },
+    {
+     "page": 3,
+     "rank": 3,
+     "label": "figure_title",
+     "score": 0.8831,
+     "box": {
+      "left": 0.10093,
+      "top": 0.1155,
+      "width": 0.67403,
+      "height": 0.01754
+     },
+     "block": "p3-order-xycut-30"
+    },
+    {
+     "page": 3,
+     "rank": 4,
+     "label": "table",
+     "score": 0.99,
+     "box": {
+      "left": 0.11125,
+      "top": 0.14185,
+      "width": 0.77562,
+      "height": 0.23326
+     },
+     "block": "p3-order-xycut-31"
+    },
+    {
+     "page": 3,
+     "rank": 5,
+     "label": "paragraph_title",
+     "score": 0.9332,
+     "box": {
+      "left": 0.10151,
+      "top": 0.39806,
+      "width": 0.06261,
+      "height": 0.0158
+     },
+     "block": "p3-order-xycut-32"
+    },
+    {
+     "page": 3,
+     "rank": 6,
+     "label": "text",
+     "score": 0.9735,
+     "box": {
+      "left": 0.09978,
+      "top": 0.42172,
+      "width": 0.79884,
+      "height": 0.04474
+     },
+     "block": "p3-order-xycut-33"
+    },
+    {
+     "page": 3,
+     "rank": 7,
+     "label": "footer",
+     "score": 0.9402,
+     "box": {
+      "left": 0.09204,
+      "top": 0.95336,
+      "width": 0.39635,
+      "height": 0.01355
+     },
+     "block": "p3-order-xycut-34"
+    },
+    {
+     "page": 3,
+     "rank": 8,
+     "label": "number",
+     "score": 0.8383,
+     "box": {
+      "left": 0.89554,
+      "top": 0.95443,
+      "width": 0.01055,
+      "height": 0.01117
+     },
+     "block": null
+    }
+   ]
+  }
+ }
+}

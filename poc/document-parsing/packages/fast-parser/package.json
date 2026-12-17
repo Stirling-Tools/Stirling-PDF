@@ -1,0 +1,43 @@
+{
+  "name": "@stirling-poc/fast-parser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rules-only PDF parser on pdf.js for the Stirling document parsing POC (browser worker and Node)",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema.json": "./schema/stirling-document.schema.json"
+  },
+  "files": [
+    "dist",
+    "schema"
+  ],
+  "scripts": {
+    "copy-schema": "node scripts/copy-schema.mjs",
+    "build": "node scripts/copy-schema.mjs && tsc -p tsconfig.json",
+    "test": "node scripts/copy-schema.mjs && vitest run",
+    "demo": "node scripts/demo.mjs",
+    "make-fixtures": "node scripts/make-fixtures.mjs"
+  },
+  "dependencies": {
+    "@stirling-poc/fast-parser": "file:",
+    "ajv": "8.20.0",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "pdf-lib": "1.17.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

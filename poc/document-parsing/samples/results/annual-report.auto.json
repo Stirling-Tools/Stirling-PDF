@@ -1,0 +1,1756 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "annual-report.pdf",
+  "pageCount": 3
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "simple: fast",
+   "ms": 4.7,
+   "confidence": 0.88
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "simple: fast",
+   "ms": 7.6,
+   "confidence": 0.87
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "table: table-slanet on 1 region(s) from fast",
+   "ms": 43.0,
+   "confidence": 0.88
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-b1",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "VELTRONA ENERGY PLC Annual Report and Accounts 2025",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0336,
+    "width": 0.8095,
+    "height": 0.0088
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b2",
+   "type": "title",
+   "page": 1,
+   "order": 1,
+   "text": "Annual Report and Accounts 2025",
+   "box": {
+    "left": 0.1053,
+    "top": 0.1558,
+    "width": 0.6944,
+    "height": 0.0757
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b3",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Powering the transition, one grid at a time",
+   "box": {
+    "left": 0.1053,
+    "top": 0.2448,
+    "width": 0.4021,
+    "height": 0.0132
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Annual Report and Accounts 2025"
+   ]
+  },
+  {
+   "id": "p1-b4",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "Highlights",
+   "box": {
+    "left": 0.1053,
+    "top": 0.3267,
+    "width": 0.0986,
+    "height": 0.0132
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Annual Report and Accounts 2025"
+   ]
+  },
+  {
+   "id": "p1-b5",
+   "type": "list_item",
+   "page": 1,
+   "order": 4,
+   "text": "• Revenue up 9.8% to GBP 1,301.3 million, driven by new grid storage contracts.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.3508,
+    "width": 0.5866,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Highlights"
+   ]
+  },
+  {
+   "id": "p1-b6",
+   "type": "list_item",
+   "page": 1,
+   "order": 5,
+   "text": "• Operating profit of GBP 128.8 million, with margin improving by 1.1 points.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.3728,
+    "width": 0.5502,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Highlights"
+   ]
+  },
+  {
+   "id": "p1-b7",
+   "type": "list_item",
+   "page": 1,
+   "order": 6,
+   "text": "• 1.4 GW of battery storage commissioned across four countries.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.3948,
+    "width": 0.473,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Highlights"
+   ]
+  },
+  {
+   "id": "p1-b8",
+   "type": "list_item",
+   "page": 1,
+   "order": 7,
+   "text": "• Lost-time injury rate reduced to 0.12 per 200,000 hours worked.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.4168,
+    "width": 0.4766,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Highlights"
+   ]
+  },
+  {
+   "id": "p1-b9",
+   "type": "list_item",
+   "page": 1,
+   "order": 8,
+   "text": "• Final dividend of 14.2 pence per share proposed.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.4387,
+    "width": 0.3737,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Highlights"
+   ]
+  },
+  {
+   "id": "p1-b10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative. i",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9561,
+    "width": 0.8095,
+    "height": 0.0088
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Highlights"
+   ]
+  },
+  {
+   "id": "p2-b1",
+   "type": "page_header",
+   "page": 2,
+   "order": 10,
+   "text": "VELTRONA ENERGY PLC Annual Report and Accounts 2025",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0336,
+    "width": 0.8095,
+    "height": 0.0088
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p2-b2",
+   "type": "heading",
+   "page": 2,
+   "order": 11,
+   "text": "Letter from the Chair",
+   "box": {
+    "left": 0.1053,
+    "top": 0.0798,
+    "width": 0.2658,
+    "height": 0.0176
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Annual Report and Accounts 2025"
+   ]
+  },
+  {
+   "id": "p2-b3",
+   "type": "paragraph",
+   "page": 2,
+   "order": 12,
+   "text": "Dear shareholders,",
+   "box": {
+    "left": 0.1053,
+    "top": 0.1085,
+    "width": 0.1357,
+    "height": 0.0104
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair"
+   ]
+  },
+  {
+   "id": "p2-b4",
+   "type": "paragraph",
+   "page": 2,
+   "order": 13,
+   "text": "2025 was a year of disciplined growth for Veltrona. We commissioned more storage capacity than in any previous year while keeping capital expenditure within the range we set out at the start of the year. Our teams delivered these projects safely, and our order book now stretches well into 2027.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.1353,
+    "width": 0.7894,
+    "height": 0.0401
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair"
+   ]
+  },
+  {
+   "id": "p2-b5",
+   "type": "paragraph",
+   "page": 2,
+   "order": 14,
+   "text": "The Board reviewed our strategy in September and confirmed four priorities for the coming period. They are listed below in the order in which we will report progress against them.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.1917,
+    "width": 0.7894,
+    "height": 0.0253
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair"
+   ]
+  },
+  {
+   "id": "p2-b6",
+   "type": "heading",
+   "page": 2,
+   "order": 15,
+   "text": "Strategic priorities",
+   "box": {
+    "left": 0.1053,
+    "top": 0.2317,
+    "width": 0.1781,
+    "height": 0.0132
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 3,
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair"
+   ]
+  },
+  {
+   "id": "p2-b7",
+   "type": "list_item",
+   "page": 2,
+   "order": 16,
+   "text": "1. Grow contracted storage revenue to 60% of group revenue by 2028.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.2558,
+    "width": 0.5086,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p2-b8",
+   "type": "list_item",
+   "page": 2,
+   "order": 17,
+   "text": "2. Reduce the cost per megawatt-hour installed by 15% through standard designs.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.2778,
+    "width": 0.5902,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p2-b9",
+   "type": "list_item",
+   "page": 2,
+   "order": 18,
+   "text": "3. Halve scope 1 and 2 emissions against the 2022 baseline by 2030.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.2998,
+    "width": 0.4997,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p2-b10",
+   "type": "list_item",
+   "page": 2,
+   "order": 19,
+   "text": "4. Maintain net debt below 1.5 times operating profit before depreciation.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.3217,
+    "width": 0.521,
+    "height": 0.014
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p2-b11",
+   "type": "paragraph",
+   "page": 2,
+   "order": 20,
+   "text": "On behalf of the Board, thank you for your continued support.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.3544,
+    "width": 0.4329,
+    "height": 0.0104
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p2-b12",
+   "type": "paragraph",
+   "page": 2,
+   "order": 21,
+   "text": "Helena Marsh-Okoro",
+   "box": {
+    "left": 0.1053,
+    "top": 0.3883,
+    "width": 0.1481,
+    "height": 0.0104
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p2-b13",
+   "type": "paragraph",
+   "page": 2,
+   "order": 22,
+   "text": "Chair, Veltrona Energy plc (fictional)",
+   "box": {
+    "left": 0.1053,
+    "top": 0.4031,
+    "width": 0.2554,
+    "height": 0.0104
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p2-b14",
+   "type": "paragraph",
+   "page": 2,
+   "order": 23,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative. ii",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9561,
+    "width": 0.8095,
+    "height": 0.0088
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Letter from the Chair",
+    "Strategic priorities"
+   ]
+  },
+  {
+   "id": "p3-b1",
+   "type": "page_header",
+   "page": 3,
+   "order": 24,
+   "text": "VELTRONA ENERGY PLC Annual Report and Accounts 2025",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0336,
+    "width": 0.8095,
+    "height": 0.0088
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p3-b2",
+   "type": "heading",
+   "page": 3,
+   "order": 25,
+   "text": "Financial statements",
+   "box": {
+    "left": 0.1053,
+    "top": 0.0798,
+    "width": 0.2659,
+    "height": 0.0176
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Annual Report and Accounts 2025"
+   ]
+  },
+  {
+   "id": "p3-b3",
+   "type": "heading",
+   "page": 3,
+   "order": 26,
+   "text": "Consolidated income statement for the year ended 31 December 2025",
+   "box": {
+    "left": 0.1053,
+    "top": 0.1189,
+    "width": 0.6666,
+    "height": 0.0132
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Annual Report and Accounts 2025"
+   ]
+  },
+  {
+   "id": "p3-table-slanet-27",
+   "type": "table",
+   "page": 3,
+   "order": 27,
+   "text": "GBP million | FY2025 | FY2024 | Change\nH1 | H2 | Total | Total\nRevenue | 612.4 | 688.9 | 1,301.3 | 1,180.6 | +10.2%\nCost of sales | (401.2) | (436.7) | (837.9) | (781.5) | -7.2%\nGross profit | 211.2 | 252.2 | 463.4 | 399.1 | +16.1%\nDistribution costs | (38.1) | (41.0) | (79.1) | (74.9) | -5.6%\nAdministrative expenses | (52.6) | (55.3) | (107.9) | (101.8) | -6.0%\nOperating profit | 120.5 | 155.9 | 276.4 | 222.4 | +24.3%\nNet finance costs | (11.4) | (10.9) | (22.3) | (24.7) | +9.7%\nProfit before tax | 109.1 | 145.0 | 254.1 | 197.7 | +28.5%\nIncome tax | (27.3) | (35.2) | (62.5) | (48.6) | -28.6%\nProfit for the year | 81.8 | 109.8 | 191.6 | 149.1 | +28.5%",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1136,
+    "top": 0.1445,
+    "width": 0.7728,
+    "height": 0.2309
+   },
+   "confidence": 0.85,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 2,
+     "colSpan": 1,
+     "header": false,
+     "text": "GBP million",
+     "box": {
+      "left": 0.1079,
+      "top": 0.14048,
+      "width": 0.27015,
+      "height": 0.03912
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 3,
+     "header": false,
+     "text": "FY2025",
+     "box": {
+      "left": 0.34655,
+      "top": 0.13948,
+      "width": 0.32953,
+      "height": 0.02655
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "FY2024",
+     "box": {
+      "left": 0.6754,
+      "top": 0.14166,
+      "width": 0.1304,
+      "height": 0.02613
+     }
+    },
+    {
+     "row": 0,
+     "col": 5,
+     "rowSpan": 2,
+     "colSpan": 1,
+     "header": false,
+     "text": "Change",
+     "box": {
+      "left": 0.80345,
+      "top": 0.14291,
+      "width": 0.08638,
+      "height": 0.0302
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "H1",
+     "box": {
+      "left": 0.36065,
+      "top": 0.16401,
+      "width": 0.10953,
+      "height": 0.01879
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "H2",
+     "box": {
+      "left": 0.46701,
+      "top": 0.16489,
+      "width": 0.11668,
+      "height": 0.01852
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Total",
+     "box": {
+      "left": 0.56788,
+      "top": 0.16516,
+      "width": 0.12514,
+      "height": 0.01803
+     }
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Total",
+     "box": {
+      "left": 0.67922,
+      "top": 0.16477,
+      "width": 0.11663,
+      "height": 0.01906
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Revenue",
+     "box": {
+      "left": 0.10652,
+      "top": 0.1828,
+      "width": 0.25146,
+      "height": 0.0197
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "612.4",
+     "box": {
+      "left": 0.36815,
+      "top": 0.18206,
+      "width": 0.11171,
+      "height": 0.02184
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "688.9",
+     "box": {
+      "left": 0.46739,
+      "top": 0.18277,
+      "width": 0.10949,
+      "height": 0.02082
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,301.3",
+     "box": {
+      "left": 0.5678,
+      "top": 0.18303,
+      "width": 0.12088,
+      "height": 0.01946
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,180.6",
+     "box": {
+      "left": 0.67923,
+      "top": 0.18301,
+      "width": 0.11955,
+      "height": 0.01893
+     }
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+10.2%",
+     "box": {
+      "left": 0.7981,
+      "top": 0.18283,
+      "width": 0.09273,
+      "height": 0.02131
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Cost of sales",
+     "box": {
+      "left": 0.10617,
+      "top": 0.20183,
+      "width": 0.26378,
+      "height": 0.02009
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(401.2)",
+     "box": {
+      "left": 0.36655,
+      "top": 0.20136,
+      "width": 0.11021,
+      "height": 0.02058
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(436.7)",
+     "box": {
+      "left": 0.47017,
+      "top": 0.2019,
+      "width": 0.10908,
+      "height": 0.02006
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(837.9)",
+     "box": {
+      "left": 0.56858,
+      "top": 0.20212,
+      "width": 0.12034,
+      "height": 0.01874
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(781.5)",
+     "box": {
+      "left": 0.67906,
+      "top": 0.20227,
+      "width": 0.12052,
+      "height": 0.01836
+     }
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-7.2%",
+     "box": {
+      "left": 0.79885,
+      "top": 0.20206,
+      "width": 0.09296,
+      "height": 0.02018
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Gross profit",
+     "box": {
+      "left": 0.10576,
+      "top": 0.22163,
+      "width": 0.25665,
+      "height": 0.02062
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "211.2",
+     "box": {
+      "left": 0.36595,
+      "top": 0.22113,
+      "width": 0.10963,
+      "height": 0.02096
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "252.2",
+     "box": {
+      "left": 0.47053,
+      "top": 0.22171,
+      "width": 0.10725,
+      "height": 0.02047
+     }
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "463.4",
+     "box": {
+      "left": 0.56786,
+      "top": 0.22173,
+      "width": 0.11953,
+      "height": 0.01894
+     }
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "399.1",
+     "box": {
+      "left": 0.67808,
+      "top": 0.22168,
+      "width": 0.12058,
+      "height": 0.01859
+     }
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+16.1%",
+     "box": {
+      "left": 0.79798,
+      "top": 0.22122,
+      "width": 0.09431,
+      "height": 0.02072
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Distribution costs",
+     "box": {
+      "left": 0.10605,
+      "top": 0.24142,
+      "width": 0.27011,
+      "height": 0.01995
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(38.1)",
+     "box": {
+      "left": 0.36594,
+      "top": 0.2411,
+      "width": 0.1094,
+      "height": 0.02004
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(41.0)",
+     "box": {
+      "left": 0.47095,
+      "top": 0.24143,
+      "width": 0.10658,
+      "height": 0.02003
+     }
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(79.1)",
+     "box": {
+      "left": 0.5676,
+      "top": 0.24123,
+      "width": 0.11948,
+      "height": 0.01857
+     }
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(74.9)",
+     "box": {
+      "left": 0.67714,
+      "top": 0.24101,
+      "width": 0.12154,
+      "height": 0.01815
+     }
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-5.6%",
+     "box": {
+      "left": 0.79758,
+      "top": 0.24043,
+      "width": 0.09485,
+      "height": 0.02006
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Administrative expenses",
+     "box": {
+      "left": 0.10577,
+      "top": 0.26145,
+      "width": 0.26635,
+      "height": 0.02035
+     }
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(52.6)",
+     "box": {
+      "left": 0.36538,
+      "top": 0.26053,
+      "width": 0.11021,
+      "height": 0.02015
+     }
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(55.3)",
+     "box": {
+      "left": 0.4702,
+      "top": 0.26099,
+      "width": 0.10679,
+      "height": 0.02016
+     }
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(107.9)",
+     "box": {
+      "left": 0.56702,
+      "top": 0.26077,
+      "width": 0.11967,
+      "height": 0.01864
+     }
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(101.8)",
+     "box": {
+      "left": 0.67595,
+      "top": 0.26038,
+      "width": 0.12249,
+      "height": 0.0182
+     }
+    },
+    {
+     "row": 6,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-6.0%",
+     "box": {
+      "left": 0.79681,
+      "top": 0.25964,
+      "width": 0.09538,
+      "height": 0.0203
+     }
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Operating profit",
+     "box": {
+      "left": 0.10597,
+      "top": 0.28017,
+      "width": 0.26396,
+      "height": 0.01944
+     }
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "120.5",
+     "box": {
+      "left": 0.36544,
+      "top": 0.27989,
+      "width": 0.11014,
+      "height": 0.01969
+     }
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "155.9",
+     "box": {
+      "left": 0.47058,
+      "top": 0.28006,
+      "width": 0.10656,
+      "height": 0.02011
+     }
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "276.4",
+     "box": {
+      "left": 0.56707,
+      "top": 0.27987,
+      "width": 0.11931,
+      "height": 0.01863
+     }
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "222.4",
+     "box": {
+      "left": 0.67639,
+      "top": 0.27945,
+      "width": 0.12231,
+      "height": 0.01798
+     }
+    },
+    {
+     "row": 7,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+24.3%",
+     "box": {
+      "left": 0.7969,
+      "top": 0.27863,
+      "width": 0.09535,
+      "height": 0.01997
+     }
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Net finance costs",
+     "box": {
+      "left": 0.10561,
+      "top": 0.29817,
+      "width": 0.25802,
+      "height": 0.02026
+     }
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(11.4)",
+     "box": {
+      "left": 0.36441,
+      "top": 0.29807,
+      "width": 0.11097,
+      "height": 0.02022
+     }
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(10.9)",
+     "box": {
+      "left": 0.46986,
+      "top": 0.29846,
+      "width": 0.1071,
+      "height": 0.02044
+     }
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(22.3)",
+     "box": {
+      "left": 0.56722,
+      "top": 0.29836,
+      "width": 0.11934,
+      "height": 0.019
+     }
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(24.7)",
+     "box": {
+      "left": 0.67678,
+      "top": 0.29797,
+      "width": 0.12227,
+      "height": 0.01833
+     }
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+9.7%",
+     "box": {
+      "left": 0.79606,
+      "top": 0.29712,
+      "width": 0.09626,
+      "height": 0.0201
+     }
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Profit before tax",
+     "box": {
+      "left": 0.10568,
+      "top": 0.31674,
+      "width": 0.2655,
+      "height": 0.02119
+     }
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "109.1",
+     "box": {
+      "left": 0.36486,
+      "top": 0.31762,
+      "width": 0.11054,
+      "height": 0.02026
+     }
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "145.0",
+     "box": {
+      "left": 0.47044,
+      "top": 0.31786,
+      "width": 0.10684,
+      "height": 0.02046
+     }
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "254.1",
+     "box": {
+      "left": 0.56736,
+      "top": 0.31779,
+      "width": 0.11954,
+      "height": 0.01899
+     }
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "197.7",
+     "box": {
+      "left": 0.67727,
+      "top": 0.31726,
+      "width": 0.12254,
+      "height": 0.01818
+     }
+    },
+    {
+     "row": 9,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+28.5%",
+     "box": {
+      "left": 0.79604,
+      "top": 0.31647,
+      "width": 0.09642,
+      "height": 0.01958
+     }
+    },
+    {
+     "row": 10,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Income tax",
+     "box": {
+      "left": 0.10587,
+      "top": 0.33574,
+      "width": 0.25571,
+      "height": 0.02324
+     }
+    },
+    {
+     "row": 10,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(27.3)",
+     "box": {
+      "left": 0.36368,
+      "top": 0.33719,
+      "width": 0.11121,
+      "height": 0.02157
+     }
+    },
+    {
+     "row": 10,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(35.2)",
+     "box": {
+      "left": 0.47021,
+      "top": 0.33795,
+      "width": 0.10694,
+      "height": 0.02076
+     }
+    },
+    {
+     "row": 10,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(62.5)",
+     "box": {
+      "left": 0.56751,
+      "top": 0.3378,
+      "width": 0.11989,
+      "height": 0.01935
+     }
+    },
+    {
+     "row": 10,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(48.6)",
+     "box": {
+      "left": 0.67816,
+      "top": 0.33716,
+      "width": 0.12304,
+      "height": 0.01863
+     }
+    },
+    {
+     "row": 10,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-28.6%",
+     "box": {
+      "left": 0.79602,
+      "top": 0.33639,
+      "width": 0.09673,
+      "height": 0.01934
+     }
+    },
+    {
+     "row": 11,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Profit for the year",
+     "box": {
+      "left": 0.10579,
+      "top": 0.35467,
+      "width": 0.25576,
+      "height": 0.023
+     }
+    },
+    {
+     "row": 11,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "81.8",
+     "box": {
+      "left": 0.36425,
+      "top": 0.35624,
+      "width": 0.11149,
+      "height": 0.02003
+     }
+    },
+    {
+     "row": 11,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "109.8",
+     "box": {
+      "left": 0.47084,
+      "top": 0.35684,
+      "width": 0.10691,
+      "height": 0.01871
+     }
+    },
+    {
+     "row": 11,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "191.6",
+     "box": {
+      "left": 0.56887,
+      "top": 0.35752,
+      "width": 0.11915,
+      "height": 0.01761
+     }
+    },
+    {
+     "row": 11,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "149.1",
+     "box": {
+      "left": 0.67892,
+      "top": 0.35729,
+      "width": 0.12274,
+      "height": 0.01663
+     }
+    },
+    {
+     "row": 11,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+28.5%",
+     "box": {
+      "left": 0.79622,
+      "top": 0.35674,
+      "width": 0.09681,
+      "height": 0.01716
+     }
+    }
+   ]
+  },
+  {
+   "id": "p3-b5",
+   "type": "heading",
+   "page": 3,
+   "order": 28,
+   "text": "Notes",
+   "box": {
+    "left": 0.1053,
+    "top": 0.4009,
+    "width": 0.056,
+    "height": 0.0132
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 3,
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Consolidated income statement for the year ended 31 December 2025"
+   ]
+  },
+  {
+   "id": "p3-b6",
+   "type": "paragraph",
+   "page": 3,
+   "order": 29,
+   "text": "Figures in brackets are costs or losses. FY2025 totals are the sum of the unaudited half-year figures. Prior-year figures have been restated for the reclassification of grid connection costs from administrative expenses to cost of sales.",
+   "box": {
+    "left": 0.1053,
+    "top": 0.425,
+    "width": 0.7894,
+    "height": 0.0401
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Consolidated income statement for the year ended 31 December 2025",
+    "Notes"
+   ]
+  },
+  {
+   "id": "p3-b7",
+   "type": "paragraph",
+   "page": 3,
+   "order": 30,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative. 1",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9561,
+    "width": 0.8095,
+    "height": 0.0088
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Annual Report and Accounts 2025",
+    "Consolidated income statement for the year ended 31 December 2025",
+    "Notes"
+   ]
+  }
+ ],
+ "run": {
+  "mode": "auto",
+  "runtime": "onnx cpu",
+  "engines": [
+   "fast",
+   "table-slanet"
+  ],
+  "totalMs": 84.4,
+  "timings": {
+   "fast": 28.6,
+   "table-slanet": 29.1
+  },
+  "notes": [],
+  "compare": {
+   "routes": {
+    "1": "simple: fast",
+    "2": "simple: fast",
+    "3": "table: table-slanet on 1 region(s) from fast"
+   }
+  },
+  "perPageMs": {
+   "1": 4.7,
+   "2": 7.6,
+   "3": 43.0
+  },
+  "wallMs": 85.4,
+  "schemaValid": true
+ },
+ "extra": {
+  "auto": {
+   "fastSource": "gateway",
+   "pageChecks": [
+    {
+     "page": 1,
+     "hasText": true,
+     "charCount": 460,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 2,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": false,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    },
+    {
+     "page": 2,
+     "hasText": true,
+     "charCount": 901,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 2,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": false,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    },
+    {
+     "page": 3,
+     "hasText": true,
+     "charCount": 852,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 22,
+     "columns": 5,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": true,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    }
+   ]
+  }
+ },
+ "facts": {
+  "metadata": {
+   "title": "Veltrona Energy plc Annual Report 2025",
+   "author": "Veltrona Energy plc (fictional)",
+   "subject": "Annual report",
+   "creator": "samples/generate.py",
+   "producer": "ReportLab PDF Library - (opensource)",
+   "created": "2000-01-01T00:00:00.000Z",
+   "modified": "2000-01-01T00:00:00.000Z",
+   "pdfVersion": "1.4"
+  },
+  "pageCount": 3,
+  "outline": [
+   {
+    "title": "Annual Report 2025",
+    "level": 1,
+    "page": 1
+   },
+   {
+    "title": "Highlights",
+    "level": 2,
+    "page": 1
+   },
+   {
+    "title": "Letter from the Chair",
+    "level": 2,
+    "page": 2
+   },
+   {
+    "title": "Strategic priorities",
+    "level": 3,
+    "page": 2
+   },
+   {
+    "title": "Financial statements",
+    "level": 2,
+    "page": 3
+   },
+   {
+    "title": "Consolidated income statement",
+    "level": 3,
+    "page": 3
+   },
+   {
+    "title": "Notes",
+    "level": 3,
+    "page": 3
+   }
+  ],
+  "pageLabels": [
+   "i",
+   "ii",
+   "1"
+  ],
+  "formFields": [],
+  "attachments": [],
+  "links": [],
+  "annotations": [],
+  "signatures": {
+   "present": false,
+   "fields": []
+  },
+  "hiddenText": [],
+  "tagged": false
+ }
+}

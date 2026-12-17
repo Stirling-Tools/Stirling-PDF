@@ -1,0 +1,1000 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "research-paper.pdf",
+  "pageCount": 2
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 420.5,
+   "route": "solo: layout-pp + order-xycut"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 497.8,
+   "route": "solo: layout-pp + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-pp-0",
+   "type": "title",
+   "page": 1,
+   "order": 0,
+   "text": "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11967,
+    "top": 0.06785,
+    "width": 0.75562,
+    "height": 0.04511
+   },
+   "confidence": 0.9588
+  },
+  {
+   "id": "p1-layout-pp-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "Rowan Aldousa , Mei Tanaka-Priceb , Joao Ferreiraa",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.31569,
+    "top": 0.13685,
+    "width": 0.36579,
+    "height": 0.0129
+   },
+   "confidence": 0.8769
+  },
+  {
+   "id": "p1-layout-pp-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "a Lowmoor Institute of Document Engineering bCalder Applied Research Group",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21461,
+    "top": 0.1594,
+    "width": 0.56735,
+    "height": 0.01289
+   },
+   "confidence": 0.8947
+  },
+  {
+   "id": "p1-layout-pp-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Abstract. Business documents such as invoices, statements and application forms mix born-digital text, scanned pages and fillable fields. Running a neural layout model on every page is accurate but slow on commodity hardware. We describe a hybrid pipeline that first applies cheap rules to the PDF text layer and only escalates pages that a page check flags as complex. On a synthetic benchmark of 2,400 pages the hybrid reaches an F1 of 0.84 while running five times faster than the model-only baseline.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.13916,
+    "top": 0.19146,
+    "width": 0.71522,
+    "height": 0.0665
+   },
+   "confidence": 0.8878
+  },
+  {
+   "id": "p1-layout-pp-4",
+   "type": "heading",
+   "page": 1,
+   "order": 4,
+   "text": "1 Introduction",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09105,
+    "top": 0.31889,
+    "width": 0.13571,
+    "height": 0.01164
+   },
+   "confidence": 0.9117
+  },
+  {
+   "id": "p1-layout-pp-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Most extraction systems treat a PDF as a picture. That choice discards useful signals: the text layer, font metrics, drawing operators that form table rules, and AcroForm dictionaries that name every field. We argue that these signals should be read first and that models should be reserved for the pages where they add measurable value.1",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08877,
+    "top": 0.34278,
+    "width": 0.38008,
+    "height": 0.09976
+   },
+   "confidence": 0.9848
+  },
+  {
+   "id": "p1-layout-pp-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Our contributions are a per-page routing check, a set of layout rules tuned for business documents, and an evaluation that compares rules, a layout model and the hybrid under the same scoring and hardware.2",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08909,
+    "top": 0.45396,
+    "width": 0.37992,
+    "height": 0.05589
+   },
+   "confidence": 0.9765
+  },
+  {
+   "id": "p1-layout-pp-7",
+   "type": "heading",
+   "page": 1,
+   "order": 7,
+   "text": "2 Related work",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09018,
+    "top": 0.52405,
+    "width": 0.14557,
+    "height": 0.01133
+   },
+   "confidence": 0.9079
+  },
+  {
+   "id": "p1-layout-pp-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Early systems for business documents relied on templates: a set of coordinates per supplier or per form version. Templates are precise but brittle, and every new layout needs manual work. Rule-based layout analysis replaced fixed coordinates with geometric heuristics such as whitespace cuts and line grouping.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08892,
+    "top": 0.54758,
+    "width": 0.37987,
+    "height": 0.10081
+   },
+   "confidence": 0.985
+  },
+  {
+   "id": "p1-layout-pp-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Neural layout models trained on large page collections now dominate public benchmarks. They detect headings, tables, figures and lists with high recall, but they read pixels, so they ignore the exact text and vector geometry that a born-digital PDF already provides, and they cost hundreds of milliseconds per page on a CPU.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08904,
+    "top": 0.65891,
+    "width": 0.37981,
+    "height": 0.10034
+   },
+   "confidence": 0.9847
+  },
+  {
+   "id": "p1-layout-pp-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Hybrid approaches have been proposed for scientific articles, where a text layer is almost always present. Our setting differs because scans, flat forms and fillable forms appear in the same batch, often in the same file.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08941,
+    "top": 0.76962,
+    "width": 0.37942,
+    "height": 0.06991
+   },
+   "confidence": 0.9794
+  },
+  {
+   "id": "p1-layout-pp-11",
+   "type": "heading",
+   "page": 1,
+   "order": 11,
+   "text": "3.1 Page check",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52648,
+    "top": 0.31819,
+    "width": 0.1235,
+    "height": 0.01153
+   },
+   "confidence": 0.9111
+  },
+  {
+   "id": "p1-layout-pp-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "For every page we compute the character count, the share of the page covered by images, the ratio of unmapped glyphs, the number of ruled lines and an estimate of the column count. Pages with no text and high image coverage are routed to OCR; pages with many ruled lines are routed to the table model.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52489,
+    "top": 0.34071,
+    "width": 0.37999,
+    "height": 0.08499
+   },
+   "confidence": 0.9831
+  },
+  {
+   "id": "p1-layout-pp-13",
+   "type": "heading",
+   "page": 1,
+   "order": 13,
+   "text": "3.2 Scoring",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52659,
+    "top": 0.43715,
+    "width": 0.09402,
+    "height": 0.01118
+   },
+   "confidence": 0.9007
+  },
+  {
+   "id": "p1-layout-pp-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "Blocks are matched to ground truth by intersection over union above 0.5. We report precision P, recall R and their harmonic mean:",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52533,
+    "top": 0.45915,
+    "width": 0.37921,
+    "height": 0.04063
+   },
+   "confidence": 0.9729
+  },
+  {
+   "id": "p1-layout-pp-15",
+   "type": "formula",
+   "page": 1,
+   "order": 15,
+   "text": "F1 = 2PR / (P + R)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62378,
+    "top": 0.50802,
+    "width": 0.13666,
+    "height": 0.01182
+   },
+   "confidence": 0.8276
+  },
+  {
+   "id": "p1-layout-pp-16",
+   "type": "other",
+   "page": 1,
+   "order": 16,
+   "text": "(1)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.78992,
+    "top": 0.50896,
+    "width": 0.01985,
+    "height": 0.01188
+   },
+   "confidence": 0.7863
+  },
+  {
+   "id": "p1-layout-pp-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "Timings are wall-clock per page, including PDF parsing and rendering where needed.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52523,
+    "top": 0.53034,
+    "width": 0.37884,
+    "height": 0.02658
+   },
+   "confidence": 0.9557
+  },
+  {
+   "id": "p1-layout-pp-18",
+   "type": "heading",
+   "page": 1,
+   "order": 18,
+   "text": "4 Results",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52623,
+    "top": 0.571,
+    "width": 0.09283,
+    "height": 0.01106
+   },
+   "confidence": 0.8938
+  },
+  {
+   "id": "p1-layout-pp-19",
+   "type": "paragraph",
+   "page": 1,
+   "order": 19,
+   "text": "Table 1 summarises block-level accuracy. The hybrid improves recall on tables and forms while keeping the median cost close to the rules-only path, because only one page in five is escalated.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52527,
+    "top": 0.59427,
+    "width": 0.37903,
+    "height": 0.05615
+   },
+   "confidence": 0.9678
+  },
+  {
+   "id": "p1-layout-pp-20",
+   "type": "table",
+   "page": 1,
+   "order": 20,
+   "text": "Method Precision Recall F1 ms/page Rules only 0.78 0.66 0.71 9 Layout model 0.82 0.75 0.79 310 Hybrid (ours) 0.87 0.81 0.84 64",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.53084,
+    "top": 0.65593,
+    "width": 0.36899,
+    "height": 0.06842
+   },
+   "confidence": 0.9685
+  },
+  {
+   "id": "p1-layout-pp-21",
+   "type": "caption",
+   "page": 1,
+   "order": 21,
+   "text": "Table 1: Block detection on the synthetic benchmark.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.55589,
+    "top": 0.73117,
+    "width": 0.31819,
+    "height": 0.00995
+   },
+   "confidence": 0.7056
+  },
+  {
+   "id": "p1-layout-pp-22",
+   "type": "paragraph",
+   "page": 1,
+   "order": 22,
+   "text": "Figure 1 breaks the F1 score down by document family. Forms benefit most from escalation because flat forms have no field dictionary and their boxes are only visible as drawn rectangles and underlines.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52475,
+    "top": 0.75303,
+    "width": 0.37984,
+    "height": 0.05622
+   },
+   "confidence": 0.7287
+  },
+  {
+   "id": "p1-layout-pp-23",
+   "type": "heading",
+   "page": 1,
+   "order": 23,
+   "text": "3 Method",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09072,
+    "top": 0.85467,
+    "width": 0.09022,
+    "height": 0.01181
+   },
+   "confidence": 0.9055
+  },
+  {
+   "id": "p1-layout-pp-24",
+   "type": "page_number",
+   "page": 1,
+   "order": 24,
+   "text": "1",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.49548,
+    "top": 0.95658,
+    "width": 0.0059,
+    "height": 0.00732
+   },
+   "confidence": 0.7672
+  },
+  {
+   "id": "p1-layout-pp-25",
+   "type": "footnote",
+   "page": 1,
+   "order": 25,
+   "text": "1 Synthetic documents only; no customer data was used in this study. 2 Timings measured on a 4-core laptop CPU with no GPU acceleration",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0802,
+    "top": 0.9025,
+    "width": 0.37347,
+    "height": 0.02149
+   },
+   "confidence": 0.9346
+  },
+  {
+   "id": "p2-layout-pp-26",
+   "type": "figure",
+   "page": 2,
+   "order": 26,
+   "text": "Rules Layout model Hybrid 50 60 70 80 90 100 F1 (%) on invoices (teal) and forms (amber)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11936,
+    "top": 0.07711,
+    "width": 0.35639,
+    "height": 0.15971
+   },
+   "confidence": 0.9662
+  },
+  {
+   "id": "p2-layout-pp-27",
+   "type": "caption",
+   "page": 2,
+   "order": 27,
+   "text": "Figure 1: F1 by method and document family.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.14332,
+    "top": 0.24848,
+    "width": 0.27233,
+    "height": 0.01018
+   },
+   "confidence": 0.8965
+  },
+  {
+   "id": "p2-layout-pp-28",
+   "type": "heading",
+   "page": 2,
+   "order": 28,
+   "text": "5 Discussion",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09071,
+    "top": 0.27145,
+    "width": 0.12702,
+    "height": 0.01208
+   },
+   "confidence": 0.9213
+  },
+  {
+   "id": "p2-layout-pp-29",
+   "type": "paragraph",
+   "page": 2,
+   "order": 29,
+   "text": "Rules fail in predictable ways: rotated scans, dense multi-column layouts and tables without rules. A page check that detects these cases cheaply is what makes the hybrid fast. Errors that remain are mostly reading-order mistakes around floating figures and sidebars.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08962,
+    "top": 0.29537,
+    "width": 0.37939,
+    "height": 0.08491
+   },
+   "confidence": 0.9834
+  },
+  {
+   "id": "p2-layout-pp-30",
+   "type": "paragraph",
+   "page": 2,
+   "order": 30,
+   "text": "A second limitation is hidden content. Text drawn in white, outside the page box or with an invisible render mode is extracted by every text-layer method, so a production system should flag it before any downstream language model reads the output.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0897,
+    "top": 0.39162,
+    "width": 0.37931,
+    "height": 0.07101
+   },
+   "confidence": 0.9826
+  },
+  {
+   "id": "p2-layout-pp-31",
+   "type": "heading",
+   "page": 2,
+   "order": 31,
+   "text": "5.1 Error analysis",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09047,
+    "top": 0.47336,
+    "width": 0.14352,
+    "height": 0.01109
+   },
+   "confidence": 0.9232
+  },
+  {
+   "id": "p2-layout-pp-32",
+   "type": "paragraph",
+   "page": 2,
+   "order": 32,
+   "text": "We inspected 200 escalated pages by hand. Most remaining table errors come from cells that span rows without a drawn rule, where both the rules and the table model split the cell in two. Form errors are dominated by checkboxes drawn as glyphs from a symbol font rather than as rectangles.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08966,
+    "top": 0.49549,
+    "width": 0.37942,
+    "height": 0.08586
+   },
+   "confidence": 0.9843
+  },
+  {
+   "id": "p2-layout-pp-33",
+   "type": "paragraph",
+   "page": 2,
+   "order": 33,
+   "text": "On scanned pages, OCR quality rather than layout drives the score. A rotation of under one degree barely affects recognition, but light speckle noise and low contrast stamps add spurious text blocks that the layout model then labels as paragraphs.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0896,
+    "top": 0.59189,
+    "width": 0.37935,
+    "height": 0.07071
+   },
+   "confidence": 0.9824
+  },
+  {
+   "id": "p2-layout-pp-34",
+   "type": "paragraph",
+   "page": 2,
+   "order": 34,
+   "text": "Reading order is the weakest stage overall. Two-column pages with a full-width title are handled well by recursive cuts, but figures placed between columns and footnotes that continue across pages still need a learned model.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08983,
+    "top": 0.67349,
+    "width": 0.3786,
+    "height": 0.06986
+   },
+   "confidence": 0.9827
+  },
+  {
+   "id": "p2-layout-pp-35",
+   "type": "heading",
+   "page": 2,
+   "order": 35,
+   "text": "6 Conclusion",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09043,
+    "top": 0.75822,
+    "width": 0.12887,
+    "height": 0.01138
+   },
+   "confidence": 0.924
+  },
+  {
+   "id": "p2-layout-pp-36",
+   "type": "paragraph",
+   "page": 2,
+   "order": 36,
+   "text": "Reading the PDF before looking at its pixels is both faster and more faithful for business documents. Future work will add reading-order models and per-field confidence calibration.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0898,
+    "top": 0.78187,
+    "width": 0.37913,
+    "height": 0.05581
+   },
+   "confidence": 0.9788
+  },
+  {
+   "id": "p2-layout-pp-37",
+   "type": "heading",
+   "page": 2,
+   "order": 37,
+   "text": "Acknowledgements",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09081,
+    "top": 0.85225,
+    "width": 0.19147,
+    "height": 0.01304
+   },
+   "confidence": 0.9179
+  },
+  {
+   "id": "p2-layout-pp-38",
+   "type": "paragraph",
+   "page": 2,
+   "order": 38,
+   "text": "We thank the annotation team at the Lowmoor Institute for labelling the benchmark pages and the reviewers for their comments on an earlier draft.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0898,
+    "top": 0.87584,
+    "width": 0.37879,
+    "height": 0.04061
+   },
+   "confidence": 0.9714
+  },
+  {
+   "id": "p2-layout-pp-39",
+   "type": "page_number",
+   "page": 2,
+   "order": 39,
+   "text": "2",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.49483,
+    "top": 0.95649,
+    "width": 0.00786,
+    "height": 0.00756
+   },
+   "confidence": 0.8161
+  },
+  {
+   "id": "p2-layout-pp-40",
+   "type": "heading",
+   "page": 2,
+   "order": 40,
+   "text": "References",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52767,
+    "top": 0.06863,
+    "width": 0.11041,
+    "height": 0.01243
+   },
+   "confidence": 0.8589
+  },
+  {
+   "id": "p2-layout-pp-41",
+   "type": "paragraph",
+   "page": 2,
+   "order": 41,
+   "text": "[2] M. Tanaka-Price. Cheap page checks for document routing Calder Tech. Report 17, 2025. [3] J. Ferreira, R. Aldous and K. Nwosu. Whitespace cuts revisited. Journal of Imaginary Document Analysis 9(2), 2023. [4] L. Brandvold. Fillable and flat forms in the wild. Fictional Forms Symposium, 2025.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52578,
+    "top": 0.09134,
+    "width": 0.37478,
+    "height": 0.12781
+   },
+   "confidence": 0.5935
+  },
+  {
+   "id": "p2-layout-pp-42",
+   "type": "paragraph",
+   "page": 2,
+   "order": 42,
+   "text": "[1] R. Aldous and J. Ferreira. Ruled-line table detection in born-digital PDFs. Proc. Fictional Workshop on Document Systems, 2024.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52676,
+    "top": 0.09168,
+    "width": 0.34817,
+    "height": 0.03433
+   },
+   "confidence": 0.6019
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-pp",
+   "order-xycut"
+  ],
+  "totalMs": 918.3,
+  "timings": {
+   "layout-pp": 864.2
+  },
+  "notes": [],
+  "layoutModel": "pp",
+  "wallMs": 919.5,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-pp": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "doc_title",
+     "score": 0.9588,
+     "block": "p1-layout-pp-0"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8769,
+     "block": "p1-layout-pp-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8947,
+     "block": "p1-layout-pp-2"
+    },
+    {
+     "page": 1,
+     "label": "abstract",
+     "score": 0.8878,
+     "block": "p1-layout-pp-3"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9117,
+     "block": "p1-layout-pp-4"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9848,
+     "block": "p1-layout-pp-5"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9765,
+     "block": "p1-layout-pp-6"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9079,
+     "block": "p1-layout-pp-7"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.985,
+     "block": "p1-layout-pp-8"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9847,
+     "block": "p1-layout-pp-9"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9794,
+     "block": "p1-layout-pp-10"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9111,
+     "block": "p1-layout-pp-11"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9831,
+     "block": "p1-layout-pp-12"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9007,
+     "block": "p1-layout-pp-13"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9729,
+     "block": "p1-layout-pp-14"
+    },
+    {
+     "page": 1,
+     "label": "formula",
+     "score": 0.8276,
+     "block": "p1-layout-pp-15"
+    },
+    {
+     "page": 1,
+     "label": "formula_number",
+     "score": 0.7863,
+     "block": "p1-layout-pp-16"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9557,
+     "block": "p1-layout-pp-17"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.8938,
+     "block": "p1-layout-pp-18"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9678,
+     "block": "p1-layout-pp-19"
+    },
+    {
+     "page": 1,
+     "label": "table",
+     "score": 0.9685,
+     "block": "p1-layout-pp-20"
+    },
+    {
+     "page": 1,
+     "label": "figure_title",
+     "score": 0.7056,
+     "block": "p1-layout-pp-21"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.7287,
+     "block": "p1-layout-pp-22"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9055,
+     "block": "p1-layout-pp-23"
+    },
+    {
+     "page": 1,
+     "label": "number",
+     "score": 0.7672,
+     "block": "p1-layout-pp-24"
+    },
+    {
+     "page": 1,
+     "label": "footnote",
+     "score": 0.9346,
+     "block": "p1-layout-pp-25"
+    },
+    {
+     "page": 2,
+     "label": "chart",
+     "score": 0.9662,
+     "block": "p2-layout-pp-26"
+    },
+    {
+     "page": 2,
+     "label": "figure_title",
+     "score": 0.8965,
+     "block": "p2-layout-pp-27"
+    },
+    {
+     "page": 2,
+     "label": "paragraph_title",
+     "score": 0.9213,
+     "block": "p2-layout-pp-28"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9834,
+     "block": "p2-layout-pp-29"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9826,
+     "block": "p2-layout-pp-30"
+    },
+    {
+     "page": 2,
+     "label": "paragraph_title",
+     "score": 0.9232,
+     "block": "p2-layout-pp-31"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9843,
+     "block": "p2-layout-pp-32"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9824,
+     "block": "p2-layout-pp-33"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9827,
+     "block": "p2-layout-pp-34"
+    },
+    {
+     "page": 2,
+     "label": "paragraph_title",
+     "score": 0.924,
+     "block": "p2-layout-pp-35"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9788,
+     "block": "p2-layout-pp-36"
+    },
+    {
+     "page": 2,
+     "label": "paragraph_title",
+     "score": 0.9179,
+     "block": "p2-layout-pp-37"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9714,
+     "block": "p2-layout-pp-38"
+    },
+    {
+     "page": 2,
+     "label": "number",
+     "score": 0.8161,
+     "block": "p2-layout-pp-39"
+    },
+    {
+     "page": 2,
+     "label": "paragraph_title",
+     "score": 0.8589,
+     "block": "p2-layout-pp-40"
+    },
+    {
+     "page": 2,
+     "label": "reference",
+     "score": 0.5935,
+     "block": "p2-layout-pp-41"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.6019,
+     "block": "p2-layout-pp-42"
+    }
+   ]
+  }
+ }
+}

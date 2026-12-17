@@ -1,0 +1,856 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "annual-report.pdf",
+  "pageCount": 3
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 326.0,
+   "route": "solo: layout-heron + order-xycut"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 382.8,
+   "route": "solo: layout-heron + order-xycut"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 372.6,
+   "route": "solo: layout-heron + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-heron-0",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09412,
+    "top": 0.03232,
+    "width": 0.16579,
+    "height": 0.00863
+   },
+   "confidence": 0.9118
+  },
+  {
+   "id": "p1-layout-heron-1",
+   "type": "page_header",
+   "page": 1,
+   "order": 1,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69918,
+    "top": 0.03233,
+    "width": 0.20553,
+    "height": 0.01006
+   },
+   "confidence": 0.923
+  },
+  {
+   "id": "p1-layout-heron-2",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10488,
+    "top": 0.15428,
+    "width": 0.69455,
+    "height": 0.07103
+   },
+   "confidence": 0.9029
+  },
+  {
+   "id": "p1-layout-heron-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Powering the transition, one grid at a time",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10531,
+    "top": 0.24313,
+    "width": 0.40216,
+    "height": 0.01475
+   },
+   "confidence": 0.7251
+  },
+  {
+   "id": "p1-layout-heron-4",
+   "type": "heading",
+   "page": 1,
+   "order": 4,
+   "text": "Highlights",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10518,
+    "top": 0.32534,
+    "width": 0.09847,
+    "height": 0.01473
+   },
+   "confidence": 0.9432
+  },
+  {
+   "id": "p1-layout-heron-5",
+   "type": "list_item",
+   "page": 1,
+   "order": 5,
+   "text": "• Revenue up 9.8% to GBP 1,301.3 million, driven by new grid storage contracts.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10424,
+    "top": 0.34947,
+    "width": 0.58778,
+    "height": 0.01169
+   },
+   "confidence": 0.9489
+  },
+  {
+   "id": "p1-layout-heron-6",
+   "type": "list_item",
+   "page": 1,
+   "order": 6,
+   "text": "• Operating profit of GBP 128.8 million, with margin improving by 1.1 points.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1043,
+    "top": 0.37123,
+    "width": 0.55071,
+    "height": 0.01198
+   },
+   "confidence": 0.9463
+  },
+  {
+   "id": "p1-layout-heron-7",
+   "type": "list_item",
+   "page": 1,
+   "order": 7,
+   "text": "• 1.4 GW of battery storage commissioned across four countries.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10456,
+    "top": 0.39331,
+    "width": 0.47371,
+    "height": 0.01171
+   },
+   "confidence": 0.9387
+  },
+  {
+   "id": "p1-layout-heron-8",
+   "type": "list_item",
+   "page": 1,
+   "order": 8,
+   "text": "• Lost-time injury rate reduced to 0.12 per 200,000 hours worked.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1042,
+    "top": 0.41506,
+    "width": 0.47777,
+    "height": 0.01207
+   },
+   "confidence": 0.9401
+  },
+  {
+   "id": "p1-layout-heron-9",
+   "type": "list_item",
+   "page": 1,
+   "order": 9,
+   "text": "• Final dividend of 14.2 pence per share proposed.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10453,
+    "top": 0.43724,
+    "width": 0.37475,
+    "height": 0.01173
+   },
+   "confidence": 0.9489
+  },
+  {
+   "id": "p1-layout-heron-10",
+   "type": "page_footer",
+   "page": 1,
+   "order": 10,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09435,
+    "top": 0.95533,
+    "width": 0.39171,
+    "height": 0.01007
+   },
+   "confidence": 0.9455
+  },
+  {
+   "id": "p1-layout-heron-11",
+   "type": "page_footer",
+   "page": 1,
+   "order": 11,
+   "text": "i",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.90077,
+    "top": 0.95624,
+    "width": 0.0046,
+    "height": 0.00735
+   },
+   "confidence": 0.7298
+  },
+  {
+   "id": "p2-layout-heron-12",
+   "type": "page_header",
+   "page": 2,
+   "order": 12,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69952,
+    "top": 0.03247,
+    "width": 0.20532,
+    "height": 0.00993
+   },
+   "confidence": 0.9168
+  },
+  {
+   "id": "p2-layout-heron-13",
+   "type": "page_header",
+   "page": 2,
+   "order": 13,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09445,
+    "top": 0.03249,
+    "width": 0.16556,
+    "height": 0.0085
+   },
+   "confidence": 0.8913
+  },
+  {
+   "id": "p2-layout-heron-14",
+   "type": "heading",
+   "page": 2,
+   "order": 14,
+   "text": "Letter from the Chair",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10553,
+    "top": 0.07832,
+    "width": 0.26614,
+    "height": 0.01536
+   },
+   "confidence": 0.9142
+  },
+  {
+   "id": "p2-layout-heron-15",
+   "type": "paragraph",
+   "page": 2,
+   "order": 15,
+   "text": "Dear shareholders,",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10493,
+    "top": 0.10703,
+    "width": 0.13584,
+    "height": 0.01084
+   },
+   "confidence": 0.8836
+  },
+  {
+   "id": "p2-layout-heron-16",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "2025 was a year of disciplined growth for Veltrona. We commissioned more storage capacity than in any previous year while keeping capital expenditure within the range we set out at the start of the year. Our teams delivered these projects safely, and our order book now stretches well into 2027.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10433,
+    "top": 0.13377,
+    "width": 0.7918,
+    "height": 0.04138
+   },
+   "confidence": 0.9775
+  },
+  {
+   "id": "p2-layout-heron-17",
+   "type": "paragraph",
+   "page": 2,
+   "order": 17,
+   "text": "The Board reviewed our strategy in September and confirmed four priorities for the coming period. They are listed below in the order in which we will report progress against them.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10407,
+    "top": 0.18985,
+    "width": 0.79174,
+    "height": 0.02683
+   },
+   "confidence": 0.9703
+  },
+  {
+   "id": "p2-layout-heron-18",
+   "type": "heading",
+   "page": 2,
+   "order": 18,
+   "text": "Strategic priorities",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10468,
+    "top": 0.23013,
+    "width": 0.17891,
+    "height": 0.01466
+   },
+   "confidence": 0.9351
+  },
+  {
+   "id": "p2-layout-heron-19",
+   "type": "list_item",
+   "page": 2,
+   "order": 19,
+   "text": "1. Grow contracted storage revenue to 60% of group revenue by 2028.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10509,
+    "top": 0.25425,
+    "width": 0.50912,
+    "height": 0.01203
+   },
+   "confidence": 0.9314
+  },
+  {
+   "id": "p2-layout-heron-20",
+   "type": "list_item",
+   "page": 2,
+   "order": 20,
+   "text": "2. Reduce the cost per megawatt-hour installed by 15% through standard designs.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10436,
+    "top": 0.27609,
+    "width": 0.59164,
+    "height": 0.01216
+   },
+   "confidence": 0.9305
+  },
+  {
+   "id": "p2-layout-heron-21",
+   "type": "list_item",
+   "page": 2,
+   "order": 21,
+   "text": "3. Halve scope 1 and 2 emissions against the 2022 baseline by 2030.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10448,
+    "top": 0.29826,
+    "width": 0.50026,
+    "height": 0.01202
+   },
+   "confidence": 0.923
+  },
+  {
+   "id": "p2-layout-heron-22",
+   "type": "list_item",
+   "page": 2,
+   "order": 22,
+   "text": "4. Maintain net debt below 1.5 times operating profit before depreciation.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10429,
+    "top": 0.32019,
+    "width": 0.52193,
+    "height": 0.01218
+   },
+   "confidence": 0.9227
+  },
+  {
+   "id": "p2-layout-heron-23",
+   "type": "paragraph",
+   "page": 2,
+   "order": 23,
+   "text": "On behalf of the Board, thank you for your continued support.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10447,
+    "top": 0.3529,
+    "width": 0.4333,
+    "height": 0.01182
+   },
+   "confidence": 0.9389
+  },
+  {
+   "id": "p2-layout-heron-24",
+   "type": "paragraph",
+   "page": 2,
+   "order": 24,
+   "text": "Helena Marsh-Okoro Chair, Veltrona Energy plc (fictional)",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10451,
+    "top": 0.38683,
+    "width": 0.25609,
+    "height": 0.0264
+   },
+   "confidence": 0.7939
+  },
+  {
+   "id": "p2-layout-heron-25",
+   "type": "page_footer",
+   "page": 2,
+   "order": 25,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0943,
+    "top": 0.95535,
+    "width": 0.39183,
+    "height": 0.01005
+   },
+   "confidence": 0.9351
+  },
+  {
+   "id": "p2-layout-heron-26",
+   "type": "page_footer",
+   "page": 2,
+   "order": 26,
+   "text": "ii",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.8979,
+    "top": 0.95626,
+    "width": 0.00722,
+    "height": 0.00712
+   },
+   "confidence": 0.7637
+  },
+  {
+   "id": "p3-layout-heron-27",
+   "type": "page_header",
+   "page": 3,
+   "order": 27,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09417,
+    "top": 0.03239,
+    "width": 0.16573,
+    "height": 0.00851
+   },
+   "confidence": 0.9274
+  },
+  {
+   "id": "p3-layout-heron-28",
+   "type": "page_header",
+   "page": 3,
+   "order": 28,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69925,
+    "top": 0.0324,
+    "width": 0.2054,
+    "height": 0.00998
+   },
+   "confidence": 0.9412
+  },
+  {
+   "id": "p3-layout-heron-29",
+   "type": "heading",
+   "page": 3,
+   "order": 29,
+   "text": "Financial statements",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10572,
+    "top": 0.07829,
+    "width": 0.26483,
+    "height": 0.01511
+   },
+   "confidence": 0.9655
+  },
+  {
+   "id": "p3-layout-heron-30",
+   "type": "heading",
+   "page": 3,
+   "order": 30,
+   "text": "Consolidated income statement for the year ended 31 December 2025",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10463,
+    "top": 0.11721,
+    "width": 0.66684,
+    "height": 0.01444
+   },
+   "confidence": 0.864
+  },
+  {
+   "id": "p3-layout-heron-31",
+   "type": "table",
+   "page": 3,
+   "order": 31,
+   "text": "GBP million FY2025 FY2024 Change H1 H2 Total Total Revenue 612.4 688.9 1,301.3 1,180.6 +10.2% Cost of sales (401.2) (436.7) (837.9) (781.5) -7.2% Gross profit 211.2 252.2 463.4 399.1 +16.1% Distribution costs (38.1) (41.0) (79.1) (74.9) -5.6% Administrative expenses (52.6) (55.3) (107.9) (101.8) -6.0% Operating profit 120.5 155.9 276.4 222.4 +24.3% Net finance costs (11.4) (10.9) (22.3) (24.7) +9.7% Profit before tax 109.1 145.0 254.1 197.7 +28.5% Income tax (27.3) (35.2) (62.5) (48.6) -28.6% Profit for the year 81.8 109.8 191.6 149.1 +28.5%",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11195,
+    "top": 0.14323,
+    "width": 0.77587,
+    "height": 0.23256
+   },
+   "confidence": 0.993
+  },
+  {
+   "id": "p3-layout-heron-32",
+   "type": "heading",
+   "page": 3,
+   "order": 32,
+   "text": "Notes",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10533,
+    "top": 0.39986,
+    "width": 0.05525,
+    "height": 0.01127
+   },
+   "confidence": 0.952
+  },
+  {
+   "id": "p3-layout-heron-33",
+   "type": "paragraph",
+   "page": 3,
+   "order": 33,
+   "text": "Figures in brackets are costs or losses. FY2025 totals are the sum of the unaudited half-year figures. Prior-year figures have been restated for the reclassification of grid connection costs from administrative expenses to cost of sales.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10408,
+    "top": 0.42372,
+    "width": 0.79173,
+    "height": 0.0394
+   },
+   "confidence": 0.9831
+  },
+  {
+   "id": "p3-layout-heron-34",
+   "type": "page_footer",
+   "page": 3,
+   "order": 34,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09439,
+    "top": 0.95537,
+    "width": 0.39161,
+    "height": 0.01008
+   },
+   "confidence": 0.9525
+  },
+  {
+   "id": "p3-layout-heron-35",
+   "type": "page_footer",
+   "page": 3,
+   "order": 35,
+   "text": "1",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.89757,
+    "top": 0.95595,
+    "width": 0.00621,
+    "height": 0.00754
+   },
+   "confidence": 0.8019
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut"
+  ],
+  "totalMs": 1081.5,
+  "timings": {
+   "layout-heron": 1060.6
+  },
+  "notes": [],
+  "layoutModel": "heron",
+  "wallMs": 1082.4,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-heron": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "page_header",
+     "score": 0.9118,
+     "block": "p1-layout-heron-0"
+    },
+    {
+     "page": 1,
+     "label": "page_header",
+     "score": 0.923,
+     "block": "p1-layout-heron-1"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.9029,
+     "block": "p1-layout-heron-2"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.7251,
+     "block": "p1-layout-heron-3"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.9432,
+     "block": "p1-layout-heron-4"
+    },
+    {
+     "page": 1,
+     "label": "list_item",
+     "score": 0.9489,
+     "block": "p1-layout-heron-5"
+    },
+    {
+     "page": 1,
+     "label": "list_item",
+     "score": 0.9463,
+     "block": "p1-layout-heron-6"
+    },
+    {
+     "page": 1,
+     "label": "list_item",
+     "score": 0.9387,
+     "block": "p1-layout-heron-7"
+    },
+    {
+     "page": 1,
+     "label": "list_item",
+     "score": 0.9401,
+     "block": "p1-layout-heron-8"
+    },
+    {
+     "page": 1,
+     "label": "list_item",
+     "score": 0.9489,
+     "block": "p1-layout-heron-9"
+    },
+    {
+     "page": 1,
+     "label": "page_footer",
+     "score": 0.9455,
+     "block": "p1-layout-heron-10"
+    },
+    {
+     "page": 1,
+     "label": "page_footer",
+     "score": 0.7298,
+     "block": "p1-layout-heron-11"
+    },
+    {
+     "page": 2,
+     "label": "page_header",
+     "score": 0.9168,
+     "block": "p2-layout-heron-12"
+    },
+    {
+     "page": 2,
+     "label": "page_header",
+     "score": 0.8913,
+     "block": "p2-layout-heron-13"
+    },
+    {
+     "page": 2,
+     "label": "section_header",
+     "score": 0.9142,
+     "block": "p2-layout-heron-14"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.8836,
+     "block": "p2-layout-heron-15"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9775,
+     "block": "p2-layout-heron-16"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9703,
+     "block": "p2-layout-heron-17"
+    },
+    {
+     "page": 2,
+     "label": "section_header",
+     "score": 0.9351,
+     "block": "p2-layout-heron-18"
+    },
+    {
+     "page": 2,
+     "label": "list_item",
+     "score": 0.9314,
+     "block": "p2-layout-heron-19"
+    },
+    {
+     "page": 2,
+     "label": "list_item",
+     "score": 0.9305,
+     "block": "p2-layout-heron-20"
+    },
+    {
+     "page": 2,
+     "label": "list_item",
+     "score": 0.923,
+     "block": "p2-layout-heron-21"
+    },
+    {
+     "page": 2,
+     "label": "list_item",
+     "score": 0.9227,
+     "block": "p2-layout-heron-22"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9389,
+     "block": "p2-layout-heron-23"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.7939,
+     "block": "p2-layout-heron-24"
+    },
+    {
+     "page": 2,
+     "label": "page_footer",
+     "score": 0.9351,
+     "block": "p2-layout-heron-25"
+    },
+    {
+     "page": 2,
+     "label": "page_footer",
+     "score": 0.7637,
+     "block": "p2-layout-heron-26"
+    },
+    {
+     "page": 3,
+     "label": "page_header",
+     "score": 0.9274,
+     "block": "p3-layout-heron-27"
+    },
+    {
+     "page": 3,
+     "label": "page_header",
+     "score": 0.9412,
+     "block": "p3-layout-heron-28"
+    },
+    {
+     "page": 3,
+     "label": "section_header",
+     "score": 0.9655,
+     "block": "p3-layout-heron-29"
+    },
+    {
+     "page": 3,
+     "label": "section_header",
+     "score": 0.864,
+     "block": "p3-layout-heron-30"
+    },
+    {
+     "page": 3,
+     "label": "table",
+     "score": 0.993,
+     "block": "p3-layout-heron-31"
+    },
+    {
+     "page": 3,
+     "label": "section_header",
+     "score": 0.952,
+     "block": "p3-layout-heron-32"
+    },
+    {
+     "page": 3,
+     "label": "text",
+     "score": 0.9831,
+     "block": "p3-layout-heron-33"
+    },
+    {
+     "page": 3,
+     "label": "page_footer",
+     "score": 0.9525,
+     "block": "p3-layout-heron-34"
+    },
+    {
+     "page": 3,
+     "label": "page_footer",
+     "score": 0.8019,
+     "block": "p3-layout-heron-35"
+    }
+   ]
+  }
+ }
+}

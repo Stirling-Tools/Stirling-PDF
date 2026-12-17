@@ -1,0 +1,60 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "hidden-text.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 827.5,
+   "route": "solo: forms-ffdetr, 1 field(s)"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-forms-ffdetr-0",
+   "type": "form_field",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11877,
+    "top": 0.86914,
+    "width": 0.03912,
+    "height": 0.02886
+   },
+   "confidence": 0.534
+  }
+ ],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 827.9,
+  "timings": {
+   "forms-ffdetr": 820.3
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [],
+    "widgets": 0,
+    "detected": 0,
+    "recall": null
+   }
+  },
+  "wallMs": 828.6,
+  "schemaValid": true
+ }
+}

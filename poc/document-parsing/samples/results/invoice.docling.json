@@ -1,0 +1,1143 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tmpqm9hnniv.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.2756,
+   "height": 841.8898,
+   "engine": "docling",
+   "confidence": 0.8576,
+   "textLayer": "native",
+   "route": "solo: docling standard pipeline (layout, tableformer, ocr where needed)",
+   "ms": 1937.6
+  }
+ ],
+ "blocks": [
+  {
+   "id": "pictures-0",
+   "type": "figure",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "docling",
+   "box": {
+    "left": 0.09320885063017774,
+    "top": 0.06612755510416282,
+    "width": 0.08380329208886063,
+    "height": 0.05909840907733396
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "texts-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "HF Halberd & Finch Instruments Ltd Unit 4, Kestrel Park, Wakefield Road Leeds LS9 0XT, United Kingdom accounts@halberdfinch.example | +44 113 496 0100",
+   "engine": "docling",
+   "box": {
+    "left": 0.11316255865350434,
+    "top": 0.07525794943708791,
+    "width": 0.4253248243334684,
+    "height": 0.05356223581756181
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "texts-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "BILL TO Corvane Logistics GmbH Attn: Accounts Payable Hafenstrasse 112 20457 Hamburg, Germany",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.20220092938529485,
+    "width": 0.17897928287334472,
+    "height": 0.06452744765407545
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "texts-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "VAT ID: DE000000000",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.2699057525106018,
+    "width": 0.15379094993982612,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "tables-0",
+   "type": "table",
+   "page": 1,
+   "order": 4,
+   "text": " |  |  |  | ",
+   "engine": "docling",
+   "box": {
+    "left": 0.7373631112527527,
+    "top": 0.06828265065535227,
+    "width": 0.16823383305696837,
+    "height": 0.022101535933034752
+   },
+   "boxSource": "engine",
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.742933339259593,
+      "top": 0.07020349522216043,
+      "width": 0.03905615507270903,
+      "height": 0.01812151325324787
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.766064113548108,
+      "top": 0.07001523408851236,
+      "width": 0.051142651150436653,
+      "height": 0.018361146581089855
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7995156803866095,
+      "top": 0.07000798561853555,
+      "width": 0.04408497368252801,
+      "height": 0.01864805537577782
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8342632483017368,
+      "top": 0.06975719878066061,
+      "width": 0.041027940119068504,
+      "height": 0.018795257091529127
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8511208897487457,
+      "top": 0.06959980468168314,
+      "width": 0.0470178466731008,
+      "height": 0.017992887044949394
+     }
+    }
+   ]
+  },
+  {
+   "id": "texts-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "INVOICE",
+   "engine": "docling",
+   "box": {
+    "left": 0.7389765345665099,
+    "top": 0.07062788977844849,
+    "width": 0.16578539419388272,
+    "height": 0.02636924690143523
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "texts-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Invoice No: HF-2026-0418 Date: 3 November 2026 Due: 3 December 2026 PO Ref: CL-77120 Customer ID: C-1093",
+   "engine": "docling",
+   "box": {
+    "left": 0.6502546047578633,
+    "top": 0.10717661622696939,
+    "width": 0.22348303878069287,
+    "height": 0.07165427114094985
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "texts-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "SHIP TO Corvane Logistics GmbH Warehouse 3, Dock Gate C Am Saalehafen 9 20539 Hamburg, Germany Contact: Receiving desk",
+   "engine": "docling",
+   "box": {
+    "left": 0.48161372648232176,
+    "top": 0.20220092938529485,
+    "width": 0.18486059230380053,
+    "height": 0.07759329071334523
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "tables-1",
+   "type": "table",
+   "page": 1,
+   "order": 8,
+   "text": " | # Item code Description | # Item code Description | Qty | Unit price | Amount\n | 1 PT-220 | Pressure transducer, 0-10 bar, 4-20 mA | 12 | 148.00 | 1,776.00\n | 2 TC-K-500 | Type K thermocouple probe, 500 mm | 40 | 22.50 | 900.00\n | 3 DL-8X | 8-channel data logger with Ethernet | 3 | 1,240.00 | 3,720.00\n |  | 4 CAL-SVC On-site calibration service (per day) | 2 | 680.00 | 1,360.00\n |  | Freight and insurance, EU zone 2 | 1 | 210.00 | 210.00\n |  |  |  |  | \n |  |  |  | Subtotal | 7,966.00\n |  | VAT (0%, intra-EU reverse charge) | VAT (0%, intra-EU reverse charge) | VAT (0%, intra-EU reverse charge) | 0.00\n |  |  | Total due (GBP) | Total due (GBP) | 7,966.00",
+   "engine": "docling",
+   "box": {
+    "left": 0.09394815304135315,
+    "top": 0.3159601569458878,
+    "width": 0.7909287894332169,
+    "height": 0.19372065673248212
+   },
+   "boxSource": "engine",
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.09664000929636683,
+      "top": 0.31595584125143217,
+      "width": 0.032487036370307296,
+      "height": 0.01806447915098478
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "text": "# Item code Description",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10758165267594375,
+      "top": 0.31595584125143217,
+      "width": 0.1768794927248922,
+      "height": 0.015477561003969971
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "text": "# Item code Description",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.213825970369447,
+      "top": 0.31595584125143217,
+      "width": 0.4001893120019563,
+      "height": 0.014335669169411891
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "text": "Qty",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.5872758017587413,
+      "top": 0.31595584125143217,
+      "width": 0.10626861739452721,
+      "height": 0.015643350068245042
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "text": "Unit price",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6681978384333632,
+      "top": 0.31595584125143217,
+      "width": 0.11655414673974202,
+      "height": 0.016148550156041223
+     }
+    },
+    {
+     "row": 0,
+     "col": 5,
+     "text": "Amount",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.777873884646295,
+      "top": 0.31595584125143217,
+      "width": 0.10743033410548981,
+      "height": 0.014909492918268664
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10282615417193892,
+      "top": 0.33472133709439905,
+      "width": 0.01757440137369603,
+      "height": 0.012160478563539683
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "text": "1 PT-220",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.129740937349348,
+      "top": 0.3349209691695238,
+      "width": 0.0596915995249293,
+      "height": 0.011908021329328907
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "text": "Pressure transducer, 0-10 bar, 4-20 mA",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.229456361027372,
+      "top": 0.33427841645549355,
+      "width": 0.2557738071864111,
+      "height": 0.012676797611637198
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "text": "12",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6313636418483015,
+      "top": 0.3343009890412221,
+      "width": 0.02549428894621683,
+      "height": 0.013262271168925933
+     }
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "text": "148.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7044247429270408,
+      "top": 0.3344315243080394,
+      "width": 0.04667410171877629,
+      "height": 0.012469866374716261
+     }
+    },
+    {
+     "row": 1,
+     "col": 5,
+     "text": "1,776.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8184409208931681,
+      "top": 0.3341853045393635,
+      "width": 0.05646104505870157,
+      "height": 0.013125970141298482
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10254390963694675,
+      "top": 0.35392656848748755,
+      "width": 0.018033632268220523,
+      "height": 0.012390298298527724
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "text": "2 TC-K-500",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.12961297484078982,
+      "top": 0.3544429135009828,
+      "width": 0.06161457422768689,
+      "height": 0.01232875742094917
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "text": "Type K thermocouple probe, 500 mm",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.23844755695268793,
+      "top": 0.3546092074479908,
+      "width": 0.24680788955269892,
+      "height": 0.012815729799564288
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "text": "40",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6321928735670875,
+      "top": 0.3543123883318201,
+      "width": 0.02318387195802792,
+      "height": 0.01300070152264672
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "text": "22.50",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7061248023593788,
+      "top": 0.3541137357291972,
+      "width": 0.04505525351431471,
+      "height": 0.011796120562923182
+     }
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "text": "900.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8213335874860964,
+      "top": 0.3534241293869795,
+      "width": 0.05331229428030964,
+      "height": 0.012730297871063228
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10287618829978423,
+      "top": 0.37361802503274644,
+      "width": 0.017365549658408638,
+      "height": 0.012965076997010792
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "text": "3 DL-8X",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.1310618931491169,
+      "top": 0.3735684195829745,
+      "width": 0.059798478122591744,
+      "height": 0.012998555049770696
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "text": "8-channel data logger with Ethernet",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.24603190512192272,
+      "top": 0.37301019238299915,
+      "width": 0.23439041220250717,
+      "height": 0.014643641866414158
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "text": "3",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.631783044548362,
+      "top": 0.3730820184431086,
+      "width": 0.02220292332862744,
+      "height": 0.01378451032769764
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "text": "1,240.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7044028130658547,
+      "top": 0.373192809910024,
+      "width": 0.04820928632378804,
+      "height": 0.01194249039476746
+     }
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "text": "3,720.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8212365301649759,
+      "top": 0.3726927278906177,
+      "width": 0.054153929339938525,
+      "height": 0.012517018094406153
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10204150580199307,
+      "top": 0.39270480228155574,
+      "width": 0.017598755604616764,
+      "height": 0.013202712316704675
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.13027212044265596,
+      "top": 0.39292183838574585,
+      "width": 0.060128460634641064,
+      "height": 0.013381377333191695
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "text": "4 CAL-SVC On-site calibration service (per day)",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.2491308421027279,
+      "top": 0.3926875670275754,
+      "width": 0.23155993916751266,
+      "height": 0.013641365975255773
+     }
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "text": "2",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6335385181460627,
+      "top": 0.3923594855725814,
+      "width": 0.022248009236786423,
+      "height": 0.013247338180207796
+     }
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "text": "680.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7039653948669273,
+      "top": 0.3927355222320717,
+      "width": 0.048973860322818835,
+      "height": 0.012142781702489246
+     }
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "text": "1,360.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8210825966877469,
+      "top": 0.3915817007397954,
+      "width": 0.05429927951666027,
+      "height": 0.012474296360067246
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10144836348192937,
+      "top": 0.4101236489338394,
+      "width": 0.019046248766722926,
+      "height": 0.013111025612403591
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.12975187280432118,
+      "top": 0.410240054696745,
+      "width": 0.05915235484958585,
+      "height": 0.012981937195246648
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "text": "Freight and insurance, EU zone 2",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.24867949962097213,
+      "top": 0.41042785953322025,
+      "width": 0.222277630230075,
+      "height": 0.01279736360826219
+     }
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "text": "1",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6319162271891998,
+      "top": 0.41039948800867343,
+      "width": 0.022936937004973068,
+      "height": 0.013115878256728148
+     }
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "text": "210.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7062247365009989,
+      "top": 0.410896338778589,
+      "width": 0.04489151055079171,
+      "height": 0.011815635001812185
+     }
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "text": "210.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8227735540486678,
+      "top": 0.4100329662249158,
+      "width": 0.0511141204526002,
+      "height": 0.01249327995082562
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10191268776356806,
+      "top": 0.42748330601955786,
+      "width": 0.019716326139109768,
+      "height": 0.014383191617279967
+     }
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.1262552802357984,
+      "top": 0.4277554580079194,
+      "width": 0.0756397137845981,
+      "height": 0.01254931904913727
+     }
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.22992195791889875,
+      "top": 0.42812085462444366,
+      "width": 0.2895651058391717,
+      "height": 0.013315494464109897
+     }
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6031005310736183,
+      "top": 0.4281852949714314,
+      "width": 0.09140696269315919,
+      "height": 0.02256406907805467
+     }
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6692948502635788,
+      "top": 0.42785930805851796,
+      "width": 0.1173438103864094,
+      "height": 0.021193811570779403
+     }
+    },
+    {
+     "row": 6,
+     "col": 5,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8180513239399241,
+      "top": 0.42769811486963466,
+      "width": 0.057366724745192284,
+      "height": 0.013480911357684689
+     }
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.09407809010782361,
+      "top": 0.44557596051208465,
+      "width": 0.0331418004212792,
+      "height": 0.022416585619153745
+     }
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.10121922222370183,
+      "top": 0.44575550258200486,
+      "width": 0.3463935232337325,
+      "height": 0.02285333514854063
+     }
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.21591359883238168,
+      "top": 0.4470614466842367,
+      "width": 0.3996699279992838,
+      "height": 0.021477838401019585
+     }
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6026793834168612,
+      "top": 0.4478274374563813,
+      "width": 0.0992597394374608,
+      "height": 0.02175357938435125
+     }
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "text": "Subtotal",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6649683951980048,
+      "top": 0.4475178145141034,
+      "width": 0.12426015847756794,
+      "height": 0.022271340954542865
+     }
+    },
+    {
+     "row": 7,
+     "col": 5,
+     "text": "7,966.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8166629515023798,
+      "top": 0.4513481838211894,
+      "width": 0.06112941731481188,
+      "height": 0.014906423231252415
+     }
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.09445436702844674,
+      "top": 0.4637467997021117,
+      "width": 0.03480302867199534,
+      "height": 0.023734866170334355
+     }
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.09521314022548638,
+      "top": 0.4640898660766193,
+      "width": 0.3171761687412545,
+      "height": 0.02383108816409929
+     }
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "text": "VAT (0%, intra-EU reverse charge)",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.21565900021815965,
+      "top": 0.46467112169930486,
+      "width": 0.4162072363197342,
+      "height": 0.02184045383494641
+     }
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "text": "VAT (0%, intra-EU reverse charge)",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6075663468699557,
+      "top": 0.4669277686427868,
+      "width": 0.10129435894561443,
+      "height": 0.021690200733624813
+     }
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "text": "VAT (0%, intra-EU reverse charge)",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.669628608602534,
+      "top": 0.46681260921897044,
+      "width": 0.11935956549784378,
+      "height": 0.022190698199394225
+     }
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "text": "0.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8177420893167039,
+      "top": 0.46806181027210875,
+      "width": 0.060832868998385435,
+      "height": 0.01552409965176987
+     }
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.09543257589897995,
+      "top": 0.4869071035522771,
+      "width": 0.03375712314529795,
+      "height": 0.018217138379159344
+     }
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.09407407258083482,
+      "top": 0.4872578672246788,
+      "width": 0.3289793034317883,
+      "height": 0.017941143511939116
+     }
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.23539508533905182,
+      "top": 0.4868576308145378,
+      "width": 0.35136637864313935,
+      "height": 0.016858121004041313
+     }
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "text": "Total due (GBP)",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6091802903312703,
+      "top": 0.4877963203317882,
+      "width": 0.10339292875864628,
+      "height": 0.01863177692988784
+     }
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "text": "Total due (GBP)",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.6725328296384528,
+      "top": 0.48852681352024113,
+      "width": 0.11540068320234409,
+      "height": 0.018498003200969254
+     }
+    },
+    {
+     "row": 9,
+     "col": 5,
+     "text": "7,966.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.8157908504420494,
+      "top": 0.4888676526406354,
+      "width": 0.06462517867085424,
+      "height": 0.013681687352830095
+     }
+    }
+   ]
+  },
+  {
+   "id": "texts-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Payment terms: Net 30 days. Please quote the invoice number with your payment. Payment method:Bank transfer (details on your supplier portal account).",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.5371616332683922,
+    "width": 0.5663342996084508,
+    "height": 0.02532991847626609
+   },
+   "boxSource": "engine"
+  },
+  {
+   "id": "texts-7",
+   "type": "page_footer",
+   "page": 1,
+   "order": 10,
+   "text": "Halberd & Finch Instruments Ltd is a fictional company. Registered in England No. 00000000. Sample document for parser testing.",
+   "engine": "docling",
+   "box": {
+    "left": 0.13585774387527388,
+    "top": 0.9430986216960938,
+    "width": 0.7282845122494526,
+    "height": 0.008240389656698488
+   },
+   "boxSource": "engine"
+  }
+ ],
+ "extra": {
+  "docling": {
+   "docling_schema_version": "1.13.0",
+   "confidence": {
+    "parse_score": 1.0,
+    "layout_score": 0.7152224183082581,
+    "table_score": null,
+    "ocr_score": null,
+    "pages": {
+     "1": {
+      "parse_score": 1.0,
+      "layout_score": 0.7152224183082581,
+      "table_score": null,
+      "ocr_score": null,
+      "mean_grade": "good",
+      "low_grade": "fair",
+      "mean_score": 0.857611209154129,
+      "low_score": 0.7294612973928452
+     }
+    },
+    "mean_grade": "good",
+    "low_grade": "fair",
+    "mean_score": 0.857611209154129,
+    "low_score": 0.7294612973928452
+   }
+  }
+ },
+ "run": {
+  "mode": "docling",
+  "runtime": "docling torch cpu",
+  "engines": [
+   "docling"
+  ],
+  "totalMs": 1958.8,
+  "timings": {
+   "docling": 1958.5
+  },
+  "notes": [],
+  "device": "cpu",
+  "wallMs": 1959.8,
+  "schemaValid": true
+ }
+}

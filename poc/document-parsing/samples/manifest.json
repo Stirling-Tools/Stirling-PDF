@@ -1,0 +1,198 @@
+[
+  {
+    "id": "invoice",
+    "title": "Invoice",
+    "description": "One-page invoice: logo, addresses, key-value header, ruled line items with a merged note row and totals.",
+    "tags": [
+      "invoice",
+      "key-value",
+      "table",
+      "merged-cells"
+    ],
+    "file": "pdfs/invoice.pdf",
+    "pages": 1,
+    "bestModes": [
+      "fast",
+      "tables",
+      "layout",
+      "auto"
+    ]
+  },
+  {
+    "id": "invoice-v2",
+    "title": "Invoice, revised",
+    "description": "Second version of the invoice for the version diff: freight line removed, new total, payment terms moved above the table and a revision note added.",
+    "tags": [
+      "invoice",
+      "version-diff",
+      "table"
+    ],
+    "file": "pdfs/invoice-v2.pdf",
+    "pages": 1,
+    "bestModes": [
+      "fast"
+    ]
+  },
+  {
+    "id": "research-paper",
+    "title": "Research paper",
+    "description": "Two-column paper with numbered sections, borderless table, bar-chart figure, footnotes and a formula.",
+    "tags": [
+      "two-column",
+      "reading-order",
+      "figure",
+      "borderless-table",
+      "footnotes"
+    ],
+    "file": "pdfs/research-paper.pdf",
+    "pages": 2,
+    "bestModes": [
+      "order",
+      "layout",
+      "auto",
+      "docling",
+      "tables"
+    ]
+  },
+  {
+    "id": "annual-report",
+    "title": "Annual report",
+    "description": "Three pages with running header and footer, nested bookmarks, lists, a ruled spanning-header table and i, ii, 1 page labels.",
+    "tags": [
+      "outline",
+      "page-labels",
+      "lists",
+      "header-footer",
+      "table"
+    ],
+    "file": "pdfs/annual-report.pdf",
+    "pages": 3,
+    "bestModes": [
+      "fast",
+      "tables",
+      "auto",
+      "order"
+    ]
+  },
+  {
+    "id": "form",
+    "title": "Fillable form",
+    "description": "AcroForm with filled text fields, checkboxes, a dropdown and an empty signature field.",
+    "tags": [
+      "acroform",
+      "checkbox",
+      "dropdown",
+      "signature"
+    ],
+    "file": "pdfs/form.pdf",
+    "pages": 1,
+    "bestModes": [
+      "fast",
+      "forms",
+      "auto"
+    ]
+  },
+  {
+    "id": "flat-form",
+    "title": "Flat form",
+    "description": "The same form printed flat: boxes and underlines only, no AcroForm, so fields must be found visually.",
+    "tags": [
+      "flat-form",
+      "field-detection"
+    ],
+    "file": "pdfs/flat-form.pdf",
+    "pages": 1,
+    "bestModes": [
+      "forms",
+      "layout",
+      "auto"
+    ]
+  },
+  {
+    "id": "scanned-letter",
+    "title": "Scanned letter",
+    "description": "Image-only scan of a letter at 150 dpi, rotated 0.7 degrees with noise. No text layer.",
+    "tags": [
+      "scan",
+      "no-text-layer",
+      "rotation"
+    ],
+    "file": "pdfs/scanned-letter.pdf",
+    "pages": 1,
+    "bestModes": [
+      "ocr",
+      "vision",
+      "auto"
+    ]
+  },
+  {
+    "id": "hidden-text",
+    "title": "Memo with hidden text",
+    "description": "Normal memo hiding white, invisible, off-page and 1pt prompt-injection text.",
+    "tags": [
+      "hidden-text",
+      "prompt-injection",
+      "security"
+    ],
+    "file": "pdfs/hidden-text.pdf",
+    "pages": 1,
+    "bestModes": [
+      "fast",
+      "auto"
+    ]
+  },
+  {
+    "id": "mixed",
+    "title": "Mixed pages",
+    "description": "Four pages: native text, scanned image, ruled table and fillable form, for per-page routing.",
+    "tags": [
+      "mixed",
+      "routing",
+      "scan",
+      "table",
+      "acroform"
+    ],
+    "file": "pdfs/mixed.pdf",
+    "pages": 4,
+    "bestModes": [
+      "auto",
+      "fast",
+      "tables",
+      "forms",
+      "ocr"
+    ]
+  },
+  {
+    "id": "tagged",
+    "title": "Tagged PDF",
+    "description": "Real structure tree (Document, H1, P, H2, Table, TR, TH, TD) with marked content, built with pikepdf.",
+    "tags": [
+      "tagged",
+      "structure-tree",
+      "table",
+      "accessibility"
+    ],
+    "file": "pdfs/tagged.pdf",
+    "pages": 1,
+    "bestModes": [
+      "fast",
+      "auto"
+    ]
+  },
+  {
+    "id": "attachments",
+    "title": "Invoice with attachment",
+    "description": "Invoice carrying an embedded Factur-X style XML file plus title, author, subject and keywords.",
+    "tags": [
+      "attachments",
+      "metadata",
+      "e-invoice"
+    ],
+    "file": "pdfs/attachments.pdf",
+    "pages": 1,
+    "bestModes": [
+      "fast",
+      "auto"
+    ]
+  }
+]

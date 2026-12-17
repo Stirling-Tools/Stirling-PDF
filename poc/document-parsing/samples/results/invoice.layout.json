@@ -1,0 +1,374 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "invoice.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 365.1,
+   "route": "solo: layout-heron + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-heron-0",
+   "type": "figure",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09285,
+    "top": 0.06671,
+    "width": 0.44715,
+    "height": 0.0613
+   },
+   "confidence": 0.4078
+  },
+  {
+   "id": "p1-layout-heron-1",
+   "type": "figure",
+   "page": 1,
+   "order": 1,
+   "text": "HF",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09338,
+    "top": 0.06583,
+    "width": 0.08266,
+    "height": 0.05891
+   },
+   "confidence": 0.8674
+  },
+  {
+   "id": "p1-layout-heron-2",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Halberd & Finch Instruments Ltd",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19565,
+    "top": 0.07355,
+    "width": 0.33829,
+    "height": 0.01309
+   },
+   "confidence": 0.7634
+  },
+  {
+   "id": "p1-layout-heron-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Unit 4, Kestrel Park, Wakefield Road Leeds LS9 0XT, United Kingdom accounts@halberdfinch.example | +44 113 496 0100",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19491,
+    "top": 0.09389,
+    "width": 0.34354,
+    "height": 0.03431
+   },
+   "confidence": 0.6528
+  },
+  {
+   "id": "p1-layout-heron-4",
+   "type": "heading",
+   "page": 1,
+   "order": 4,
+   "text": "INVOICE",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73948,
+    "top": 0.06905,
+    "width": 0.16424,
+    "height": 0.02168
+   },
+   "confidence": 0.7213
+  },
+  {
+   "id": "p1-layout-heron-5",
+   "type": "key_value",
+   "page": 1,
+   "order": 5,
+   "text": "Invoice No: HF-2026-0418 Date: 3 November 2026 Due: 3 December 2026 PO Ref: CL-77120 Customer ID: C-1093",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64988,
+    "top": 0.10636,
+    "width": 0.22383,
+    "height": 0.0706
+   },
+   "confidence": 0.9276
+  },
+  {
+   "id": "p1-layout-heron-6",
+   "type": "heading",
+   "page": 1,
+   "order": 6,
+   "text": "BILL TO",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09498,
+    "top": 0.20083,
+    "width": 0.05877,
+    "height": 0.00902
+   },
+   "confidence": 0.8665
+  },
+  {
+   "id": "p1-layout-heron-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Corvane Logistics GmbH Attn: Accounts Payable Hafenstrasse 112 20457 Hamburg, Germany VAT ID: DE000000000",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09433,
+    "top": 0.21584,
+    "width": 0.17983,
+    "height": 0.06157
+   },
+   "confidence": 0.9307
+  },
+  {
+   "id": "p1-layout-heron-8",
+   "type": "heading",
+   "page": 1,
+   "order": 8,
+   "text": "SHIP TO",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.48111,
+    "top": 0.20076,
+    "width": 0.06055,
+    "height": 0.00916
+   },
+   "confidence": 0.9046
+  },
+  {
+   "id": "p1-layout-heron-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Corvane Logistics GmbH Warehouse 3, Dock Gate C Am Saalehafen 9 20539 Hamburg, Germany Contact: Receiving desk",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.48029,
+    "top": 0.21613,
+    "width": 0.1854,
+    "height": 0.06311
+   },
+   "confidence": 0.913
+  },
+  {
+   "id": "p1-layout-heron-10",
+   "type": "table",
+   "page": 1,
+   "order": 10,
+   "text": "# Item code Description Qty Unit price Amount 1 PT-220 Pressure transducer, 0-10 bar, 4-20 mA 12 148.00 1,776.00 2 TC-K-500 Type K thermocouple probe, 500 mm 40 22.50 900.00 3 DL-8X 8-channel data logger with Ethernet 3 1,240.00 3,720.00 4 CAL-SVC On-site calibration service (per day) 2 680.00 1,360.00 5 SHP-EU Freight and insurance, EU zone 2 1 210.00 210.00 Note: items 3 and 4 are delivered and performed by our Hamburg service partner. Subtotal 7,966.00 VAT (0%, intra-EU reverse charge) 0.00 Total due (GBP) 7,966.00",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09437,
+    "top": 0.31589,
+    "width": 0.79115,
+    "height": 0.19317
+   },
+   "confidence": 0.8585
+  },
+  {
+   "id": "p1-layout-heron-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Payment terms: Net 30 days. Please quote the invoice number with your payment.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09465,
+    "top": 0.53628,
+    "width": 0.56625,
+    "height": 0.01118
+   },
+   "confidence": 0.6987
+  },
+  {
+   "id": "p1-layout-heron-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09483,
+    "top": 0.5362,
+    "width": 0.56639,
+    "height": 0.02653
+   },
+   "confidence": 0.4685
+  },
+  {
+   "id": "p1-layout-heron-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Payment method:Bank transfer (details on your supplier portal account).",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09474,
+    "top": 0.55151,
+    "width": 0.48935,
+    "height": 0.01138
+   },
+   "confidence": 0.6635
+  },
+  {
+   "id": "p1-layout-heron-14",
+   "type": "page_footer",
+   "page": 1,
+   "order": 14,
+   "text": "Halberd & Finch Instruments Ltd is a fictional company. Registered in England No. 00000000. Sample document for parser testing.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.13478,
+    "top": 0.94218,
+    "width": 0.72899,
+    "height": 0.0094
+   },
+   "confidence": 0.8866
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut"
+  ],
+  "totalMs": 365.2,
+  "timings": {
+   "layout-heron": 352.5
+  },
+  "notes": [],
+  "layoutModel": "heron",
+  "wallMs": 366.2,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-heron": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "picture",
+     "score": 0.4078,
+     "block": "p1-layout-heron-0"
+    },
+    {
+     "page": 1,
+     "label": "picture",
+     "score": 0.8674,
+     "block": "p1-layout-heron-1"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.7634,
+     "block": "p1-layout-heron-2"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6528,
+     "block": "p1-layout-heron-3"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.7213,
+     "block": "p1-layout-heron-4"
+    },
+    {
+     "page": 1,
+     "label": "key_value_region",
+     "score": 0.9276,
+     "block": "p1-layout-heron-5"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.8665,
+     "block": "p1-layout-heron-6"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9307,
+     "block": "p1-layout-heron-7"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.9046,
+     "block": "p1-layout-heron-8"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.913,
+     "block": "p1-layout-heron-9"
+    },
+    {
+     "page": 1,
+     "label": "table",
+     "score": 0.8585,
+     "block": "p1-layout-heron-10"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6987,
+     "block": "p1-layout-heron-11"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.4685,
+     "block": "p1-layout-heron-12"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6635,
+     "block": "p1-layout-heron-13"
+    },
+    {
+     "page": 1,
+     "label": "page_footer",
+     "score": 0.8866,
+     "block": "p1-layout-heron-14"
+    }
+   ]
+  }
+ }
+}

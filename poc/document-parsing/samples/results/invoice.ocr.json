@@ -1,0 +1,3316 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "invoice.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 1190.9,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9967
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-ocr-rapid-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "INVOICE",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73495,
+    "top": 0.06592,
+    "width": 0.17219,
+    "height": 0.02791
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "Halberd & Finch Instruments Ltd",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19067,
+    "top": 0.07067,
+    "width": 0.3469,
+    "height": 0.01841
+   },
+   "confidence": 0.9933
+  },
+  {
+   "id": "p1-ocr-rapid-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "HF",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10499,
+    "top": 0.08018,
+    "width": 0.06048,
+    "height": 0.03029
+   },
+   "confidence": 0.9979
+  },
+  {
+   "id": "p1-ocr-rapid-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Unit 4, Kestrel Park, Wakefield Road",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19235,
+    "top": 0.09205,
+    "width": 0.23854,
+    "height": 0.01366
+   },
+   "confidence": 0.9948
+  },
+  {
+   "id": "p1-ocr-rapid-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Leeds LS9 0XT, United Kingdom",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19067,
+    "top": 0.10393,
+    "width": 0.21755,
+    "height": 0.01544
+   },
+   "confidence": 0.9952
+  },
+  {
+   "id": "p1-ocr-rapid-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Invoice No: HF-2026-0418",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6602,
+    "top": 0.10334,
+    "width": 0.19487,
+    "height": 0.01544
+   },
+   "confidence": 0.974
+  },
+  {
+   "id": "p1-ocr-rapid-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "accounts@halberdfinch.example |+44 113 496 0100",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19151,
+    "top": 0.1164,
+    "width": 0.35026,
+    "height": 0.01307
+   },
+   "confidence": 0.9653
+  },
+  {
+   "id": "p1-ocr-rapid-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Date: 3 November 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.70472,
+    "top": 0.11937,
+    "width": 0.17219,
+    "height": 0.01307
+   },
+   "confidence": 0.9982
+  },
+  {
+   "id": "p1-ocr-rapid-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Due: 3 December 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.70724,
+    "top": 0.13363,
+    "width": 0.17051,
+    "height": 0.01544
+   },
+   "confidence": 0.9941
+  },
+  {
+   "id": "p1-ocr-rapid-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "PO Ref: CL-77120",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6854,
+    "top": 0.14966,
+    "width": 0.13943,
+    "height": 0.01485
+   },
+   "confidence": 0.9962
+  },
+  {
+   "id": "p1-ocr-rapid-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Customer ID: C-1093",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6476,
+    "top": 0.1657,
+    "width": 0.15959,
+    "height": 0.01366
+   },
+   "confidence": 0.9971
+  },
+  {
+   "id": "p1-ocr-rapid-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "BILL TO",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.19896,
+    "width": 0.06468,
+    "height": 0.01366
+   },
+   "confidence": 0.9991
+  },
+  {
+   "id": "p1-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "SHIP TO",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.47793,
+    "top": 0.19896,
+    "width": 0.0672,
+    "height": 0.01366
+   },
+   "confidence": 0.9926
+  },
+  {
+   "id": "p1-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Corvane Logistics GmbH",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.21262,
+    "width": 0.17471,
+    "height": 0.01544
+   },
+   "confidence": 0.999
+  },
+  {
+   "id": "p1-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "Corvane Logistics GmbH",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.47709,
+    "top": 0.21321,
+    "width": 0.17723,
+    "height": 0.01544
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "Attn: Accounts Payable",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.22746,
+    "width": 0.16295,
+    "height": 0.01366
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "Warehouse 3, Dock Gate C",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.47709,
+    "top": 0.22628,
+    "width": 0.19403,
+    "height": 0.01544
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "Hafenstrasse 112",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.23994,
+    "width": 0.12599,
+    "height": 0.01425
+   },
+   "confidence": 0.9987
+  },
+  {
+   "id": "p1-ocr-rapid-18",
+   "type": "paragraph",
+   "page": 1,
+   "order": 18,
+   "text": "Am Saalehafen 9",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.47793,
+    "top": 0.23994,
+    "width": 0.12263,
+    "height": 0.01425
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-19",
+   "type": "paragraph",
+   "page": 1,
+   "order": 19,
+   "text": "20457 Hamburg, Germany",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09071,
+    "top": 0.25241,
+    "width": 0.18731,
+    "height": 0.01663
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-20",
+   "type": "paragraph",
+   "page": 1,
+   "order": 20,
+   "text": "20539 Hamburg, Germany",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.47625,
+    "top": 0.25181,
+    "width": 0.18815,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-21",
+   "type": "paragraph",
+   "page": 1,
+   "order": 21,
+   "text": "VAT ID: DE000000000",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.26666,
+    "width": 0.16043,
+    "height": 0.01366
+   },
+   "confidence": 0.999
+  },
+  {
+   "id": "p1-ocr-rapid-22",
+   "type": "paragraph",
+   "page": 1,
+   "order": 22,
+   "text": "Contact: Receiving desk",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.47709,
+    "top": 0.26607,
+    "width": 0.17303,
+    "height": 0.01544
+   },
+   "confidence": 0.9926
+  },
+  {
+   "id": "p1-ocr-rapid-23",
+   "type": "paragraph",
+   "page": 1,
+   "order": 23,
+   "text": "#",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09911,
+    "top": 0.31952,
+    "width": 0.01932,
+    "height": 0.01366
+   },
+   "confidence": 0.9971
+  },
+  {
+   "id": "p1-ocr-rapid-24",
+   "type": "paragraph",
+   "page": 1,
+   "order": 24,
+   "text": "Item code",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12767,
+    "top": 0.31714,
+    "width": 0.08063,
+    "height": 0.01841
+   },
+   "confidence": 0.9964
+  },
+  {
+   "id": "p1-ocr-rapid-25",
+   "type": "paragraph",
+   "page": 1,
+   "order": 25,
+   "text": "Description",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23351,
+    "top": 0.31833,
+    "width": 0.08903,
+    "height": 0.01663
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-26",
+   "type": "paragraph",
+   "page": 1,
+   "order": 26,
+   "text": "Qty",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.614,
+    "top": 0.31655,
+    "width": 0.04032,
+    "height": 0.02079
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-27",
+   "type": "paragraph",
+   "page": 1,
+   "order": 27,
+   "text": "Unit price",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6854,
+    "top": 0.31714,
+    "width": 0.07812,
+    "height": 0.01841
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-28",
+   "type": "paragraph",
+   "page": 1,
+   "order": 28,
+   "text": "Amount",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81475,
+    "top": 0.31714,
+    "width": 0.06804,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-29",
+   "type": "paragraph",
+   "page": 1,
+   "order": 29,
+   "text": "1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10079,
+    "top": 0.33912,
+    "width": 0.0168,
+    "height": 0.01425
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-30",
+   "type": "paragraph",
+   "page": 1,
+   "order": 30,
+   "text": "PT-220",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12851,
+    "top": 0.33734,
+    "width": 0.06048,
+    "height": 0.01722
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-31",
+   "type": "paragraph",
+   "page": 1,
+   "order": 31,
+   "text": "Pressure transducer, 0-10 bar, 4-20 mA",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23435,
+    "top": 0.33852,
+    "width": 0.26038,
+    "height": 0.01544
+   },
+   "confidence": 0.9894
+  },
+  {
+   "id": "p1-ocr-rapid-32",
+   "type": "paragraph",
+   "page": 1,
+   "order": 32,
+   "text": "12",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62156,
+    "top": 0.33674,
+    "width": 0.0336,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-33",
+   "type": "paragraph",
+   "page": 1,
+   "order": 33,
+   "text": "148.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.7064,
+    "top": 0.33615,
+    "width": 0.05796,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-34",
+   "type": "paragraph",
+   "page": 1,
+   "order": 34,
+   "text": "1,776.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81307,
+    "top": 0.33674,
+    "width": 0.06888,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-35",
+   "type": "paragraph",
+   "page": 1,
+   "order": 35,
+   "text": "2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09827,
+    "top": 0.35694,
+    "width": 0.02184,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-36",
+   "type": "paragraph",
+   "page": 1,
+   "order": 36,
+   "text": "TC-K-500",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12767,
+    "top": 0.35575,
+    "width": 0.0756,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-37",
+   "type": "paragraph",
+   "page": 1,
+   "order": 37,
+   "text": "Type K thermocouple probe, 500 mm",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23519,
+    "top": 0.35753,
+    "width": 0.24442,
+    "height": 0.01604
+   },
+   "confidence": 0.9946
+  },
+  {
+   "id": "p1-ocr-rapid-38",
+   "type": "paragraph",
+   "page": 1,
+   "order": 38,
+   "text": "40",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6224,
+    "top": 0.35575,
+    "width": 0.03192,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-39",
+   "type": "paragraph",
+   "page": 1,
+   "order": 39,
+   "text": "22.50",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71228,
+    "top": 0.35515,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-40",
+   "type": "paragraph",
+   "page": 1,
+   "order": 40,
+   "text": "900.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.82147,
+    "top": 0.35456,
+    "width": 0.06216,
+    "height": 0.02079
+   },
+   "confidence": 0.9432
+  },
+  {
+   "id": "p1-ocr-rapid-41",
+   "type": "paragraph",
+   "page": 1,
+   "order": 41,
+   "text": "3",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09827,
+    "top": 0.37594,
+    "width": 0.02184,
+    "height": 0.01663
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-42",
+   "type": "paragraph",
+   "page": 1,
+   "order": 42,
+   "text": "DL-8X",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12599,
+    "top": 0.37475,
+    "width": 0.05796,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-43",
+   "type": "paragraph",
+   "page": 1,
+   "order": 43,
+   "text": "8-channel data logger with Ethernet",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23519,
+    "top": 0.37653,
+    "width": 0.23519,
+    "height": 0.01604
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-44",
+   "type": "paragraph",
+   "page": 1,
+   "order": 44,
+   "text": "3",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62996,
+    "top": 0.37594,
+    "width": 0.02352,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-45",
+   "type": "paragraph",
+   "page": 1,
+   "order": 45,
+   "text": "1,240.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69548,
+    "top": 0.37475,
+    "width": 0.06888,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-46",
+   "type": "paragraph",
+   "page": 1,
+   "order": 46,
+   "text": "3,720.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81055,
+    "top": 0.37416,
+    "width": 0.07224,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-47",
+   "type": "paragraph",
+   "page": 1,
+   "order": 47,
+   "text": "4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09827,
+    "top": 0.39554,
+    "width": 0.02184,
+    "height": 0.01604
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-48",
+   "type": "paragraph",
+   "page": 1,
+   "order": 48,
+   "text": "CAL-SVC",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12767,
+    "top": 0.39376,
+    "width": 0.0756,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-49",
+   "type": "paragraph",
+   "page": 1,
+   "order": 49,
+   "text": "On-site calibration service (per day)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23519,
+    "top": 0.39435,
+    "width": 0.23267,
+    "height": 0.019
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-50",
+   "type": "paragraph",
+   "page": 1,
+   "order": 50,
+   "text": "2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62912,
+    "top": 0.39435,
+    "width": 0.0252,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-51",
+   "type": "paragraph",
+   "page": 1,
+   "order": 51,
+   "text": "680.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.70556,
+    "top": 0.39316,
+    "width": 0.0588,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-52",
+   "type": "paragraph",
+   "page": 1,
+   "order": 52,
+   "text": "1,360.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81223,
+    "top": 0.39376,
+    "width": 0.06972,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-53",
+   "type": "paragraph",
+   "page": 1,
+   "order": 53,
+   "text": "5",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09911,
+    "top": 0.41454,
+    "width": 0.021,
+    "height": 0.01604
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-54",
+   "type": "paragraph",
+   "page": 1,
+   "order": 54,
+   "text": "SHP-EU",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12767,
+    "top": 0.41336,
+    "width": 0.06888,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-55",
+   "type": "paragraph",
+   "page": 1,
+   "order": 55,
+   "text": "Freight and insurance, EU zone 2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23435,
+    "top": 0.41454,
+    "width": 0.22259,
+    "height": 0.01544
+   },
+   "confidence": 0.9992
+  },
+  {
+   "id": "p1-ocr-rapid-56",
+   "type": "paragraph",
+   "page": 1,
+   "order": 56,
+   "text": "1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.63248,
+    "top": 0.41514,
+    "width": 0.01932,
+    "height": 0.01544
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-57",
+   "type": "paragraph",
+   "page": 1,
+   "order": 57,
+   "text": "210.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.70556,
+    "top": 0.41276,
+    "width": 0.0588,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-58",
+   "type": "paragraph",
+   "page": 1,
+   "order": 58,
+   "text": "210.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.82231,
+    "top": 0.41276,
+    "width": 0.06048,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-59",
+   "type": "paragraph",
+   "page": 1,
+   "order": 59,
+   "text": "Note: items 3 and 4 are delivered and performed by our Hamburg service partner.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10079,
+    "top": 0.43355,
+    "width": 0.49389,
+    "height": 0.01663
+   },
+   "confidence": 0.9935
+  },
+  {
+   "id": "p1-ocr-rapid-60",
+   "type": "paragraph",
+   "page": 1,
+   "order": 60,
+   "text": "Subtotal",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.698,
+    "top": 0.44958,
+    "width": 0.0672,
+    "height": 0.02138
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-61",
+   "type": "paragraph",
+   "page": 1,
+   "order": 61,
+   "text": "7,966.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81055,
+    "top": 0.45018,
+    "width": 0.07308,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-62",
+   "type": "paragraph",
+   "page": 1,
+   "order": 62,
+   "text": "VAT (0%, intra-EU reverse charge)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.53085,
+    "top": 0.46978,
+    "width": 0.23099,
+    "height": 0.0196
+   },
+   "confidence": 0.9886
+  },
+  {
+   "id": "p1-ocr-rapid-63",
+   "type": "paragraph",
+   "page": 1,
+   "order": 63,
+   "text": "0.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.83827,
+    "top": 0.46918,
+    "width": 0.04536,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-64",
+   "type": "paragraph",
+   "page": 1,
+   "order": 64,
+   "text": "Total due (GBP)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.63584,
+    "top": 0.49056,
+    "width": 0.12515,
+    "height": 0.01841
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-65",
+   "type": "paragraph",
+   "page": 1,
+   "order": 65,
+   "text": "7,966.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80887,
+    "top": 0.48938,
+    "width": 0.0756,
+    "height": 0.02079
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-66",
+   "type": "paragraph",
+   "page": 1,
+   "order": 66,
+   "text": "Payment terms: Net 30 days. Please quote the invoice number with your payment.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09071,
+    "top": 0.53332,
+    "width": 0.57452,
+    "height": 0.01663
+   },
+   "confidence": 0.9937
+  },
+  {
+   "id": "p1-ocr-rapid-67",
+   "type": "paragraph",
+   "page": 1,
+   "order": 67,
+   "text": "Payment method:Bank transfer (details on your supplier portal account).",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.54936,
+    "width": 0.49389,
+    "height": 0.01544
+   },
+   "confidence": 0.9972
+  },
+  {
+   "id": "p1-ocr-rapid-68",
+   "type": "paragraph",
+   "page": 1,
+   "order": 68,
+   "text": "Halberd & Finch Instruments Ltd is a fictional company. Registered in England No. 00000000. Sample document for parser testing.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.13103,
+    "top": 0.93955,
+    "width": 0.73495,
+    "height": 0.01425
+   },
+   "confidence": 0.9928
+  }
+ ],
+ "run": {
+  "mode": "ocr",
+  "runtime": "onnx cpu",
+  "engines": [
+   "ocr-rapid"
+  ],
+  "totalMs": 1190.9,
+  "timings": {
+   "ocr-rapid": 1189.8
+  },
+  "notes": [],
+  "wallMs": 1191.9,
+  "schemaValid": true
+ },
+ "extra": {
+  "ocr-rapid": {
+   "pages": [
+    {
+     "page": 1,
+     "paragraphs": [
+      [
+       "p1-ocr-rapid-0"
+      ],
+      [
+       "p1-ocr-rapid-1"
+      ],
+      [
+       "p1-ocr-rapid-2"
+      ],
+      [
+       "p1-ocr-rapid-3",
+       "p1-ocr-rapid-4"
+      ],
+      [
+       "p1-ocr-rapid-5"
+      ],
+      [
+       "p1-ocr-rapid-6"
+      ],
+      [
+       "p1-ocr-rapid-7",
+       "p1-ocr-rapid-8",
+       "p1-ocr-rapid-9",
+       "p1-ocr-rapid-10"
+      ],
+      [
+       "p1-ocr-rapid-11"
+      ],
+      [
+       "p1-ocr-rapid-12"
+      ],
+      [
+       "p1-ocr-rapid-13"
+      ],
+      [
+       "p1-ocr-rapid-14"
+      ],
+      [
+       "p1-ocr-rapid-15"
+      ],
+      [
+       "p1-ocr-rapid-16"
+      ],
+      [
+       "p1-ocr-rapid-17"
+      ],
+      [
+       "p1-ocr-rapid-18"
+      ],
+      [
+       "p1-ocr-rapid-19"
+      ],
+      [
+       "p1-ocr-rapid-20"
+      ],
+      [
+       "p1-ocr-rapid-21"
+      ],
+      [
+       "p1-ocr-rapid-22"
+      ],
+      [
+       "p1-ocr-rapid-23"
+      ],
+      [
+       "p1-ocr-rapid-24"
+      ],
+      [
+       "p1-ocr-rapid-25"
+      ],
+      [
+       "p1-ocr-rapid-26"
+      ],
+      [
+       "p1-ocr-rapid-27"
+      ],
+      [
+       "p1-ocr-rapid-28"
+      ],
+      [
+       "p1-ocr-rapid-29"
+      ],
+      [
+       "p1-ocr-rapid-30"
+      ],
+      [
+       "p1-ocr-rapid-31"
+      ],
+      [
+       "p1-ocr-rapid-32"
+      ],
+      [
+       "p1-ocr-rapid-33"
+      ],
+      [
+       "p1-ocr-rapid-34"
+      ],
+      [
+       "p1-ocr-rapid-35"
+      ],
+      [
+       "p1-ocr-rapid-36"
+      ],
+      [
+       "p1-ocr-rapid-37"
+      ],
+      [
+       "p1-ocr-rapid-38"
+      ],
+      [
+       "p1-ocr-rapid-39"
+      ],
+      [
+       "p1-ocr-rapid-40"
+      ],
+      [
+       "p1-ocr-rapid-41"
+      ],
+      [
+       "p1-ocr-rapid-42"
+      ],
+      [
+       "p1-ocr-rapid-43"
+      ],
+      [
+       "p1-ocr-rapid-44"
+      ],
+      [
+       "p1-ocr-rapid-45"
+      ],
+      [
+       "p1-ocr-rapid-46"
+      ],
+      [
+       "p1-ocr-rapid-47"
+      ],
+      [
+       "p1-ocr-rapid-48"
+      ],
+      [
+       "p1-ocr-rapid-49"
+      ],
+      [
+       "p1-ocr-rapid-50"
+      ],
+      [
+       "p1-ocr-rapid-51"
+      ],
+      [
+       "p1-ocr-rapid-52"
+      ],
+      [
+       "p1-ocr-rapid-53"
+      ],
+      [
+       "p1-ocr-rapid-54"
+      ],
+      [
+       "p1-ocr-rapid-55"
+      ],
+      [
+       "p1-ocr-rapid-56"
+      ],
+      [
+       "p1-ocr-rapid-57"
+      ],
+      [
+       "p1-ocr-rapid-58"
+      ],
+      [
+       "p1-ocr-rapid-59"
+      ],
+      [
+       "p1-ocr-rapid-60"
+      ],
+      [
+       "p1-ocr-rapid-61"
+      ],
+      [
+       "p1-ocr-rapid-62"
+      ],
+      [
+       "p1-ocr-rapid-63"
+      ],
+      [
+       "p1-ocr-rapid-64"
+      ],
+      [
+       "p1-ocr-rapid-65"
+      ],
+      [
+       "p1-ocr-rapid-66",
+       "p1-ocr-rapid-67"
+      ],
+      [
+       "p1-ocr-rapid-68"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "INVOICE",
+        "box": {
+         "left": 0.73915,
+         "top": 0.06592,
+         "width": 0.16127,
+         "height": 0.02791
+        }
+       }
+      ],
+      [
+       {
+        "text": "Halberd",
+        "box": {
+         "left": 0.19907,
+         "top": 0.07067,
+         "width": 0.07812,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "&",
+        "box": {
+         "left": 0.28726,
+         "top": 0.07067,
+         "width": 0.01092,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Finch",
+        "box": {
+         "left": 0.30826,
+         "top": 0.07067,
+         "width": 0.05292,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Instruments",
+        "box": {
+         "left": 0.36706,
+         "top": 0.07067,
+         "width": 0.12851,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Ltd",
+        "box": {
+         "left": 0.50145,
+         "top": 0.07067,
+         "width": 0.03192,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "HF",
+        "box": {
+         "left": 0.11927,
+         "top": 0.08018,
+         "width": 0.04284,
+         "height": 0.03029
+        }
+       }
+      ],
+      [
+       {
+        "text": "Unit",
+        "box": {
+         "left": 0.19655,
+         "top": 0.09205,
+         "width": 0.02604,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "4,",
+        "box": {
+         "left": 0.22511,
+         "top": 0.09205,
+         "width": 0.01344,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Kestrel",
+        "box": {
+         "left": 0.2419,
+         "top": 0.09205,
+         "width": 0.04536,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Park,",
+        "box": {
+         "left": 0.29314,
+         "top": 0.09205,
+         "width": 0.03192,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Wakefield",
+        "box": {
+         "left": 0.32842,
+         "top": 0.09205,
+         "width": 0.06132,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Road",
+        "box": {
+         "left": 0.39562,
+         "top": 0.09205,
+         "width": 0.03276,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Leeds",
+        "box": {
+         "left": 0.19571,
+         "top": 0.10393,
+         "width": 0.04032,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "LS9",
+        "box": {
+         "left": 0.23938,
+         "top": 0.10393,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "0XT,",
+        "box": {
+         "left": 0.26878,
+         "top": 0.10393,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "United",
+        "box": {
+         "left": 0.3049,
+         "top": 0.10393,
+         "width": 0.04116,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Kingdom",
+        "box": {
+         "left": 0.34858,
+         "top": 0.10393,
+         "width": 0.05544,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Invoice",
+        "box": {
+         "left": 0.66104,
+         "top": 0.10334,
+         "width": 0.05628,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "No:",
+        "box": {
+         "left": 0.72319,
+         "top": 0.10334,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "HF-2026-0418",
+        "box": {
+         "left": 0.75595,
+         "top": 0.10334,
+         "width": 0.09575,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "accounts@halberdfinch.example",
+        "box": {
+         "left": 0.19823,
+         "top": 0.1164,
+         "width": 0.20411,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "|+44",
+        "box": {
+         "left": 0.40905,
+         "top": 0.1164,
+         "width": 0.03612,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "113",
+        "box": {
+         "left": 0.44937,
+         "top": 0.1164,
+         "width": 0.02688,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "496",
+        "box": {
+         "left": 0.48045,
+         "top": 0.1164,
+         "width": 0.02016,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "0100",
+        "box": {
+         "left": 0.50481,
+         "top": 0.1164,
+         "width": 0.03276,
+         "height": 0.01307
+        }
+       }
+      ],
+      [
+       {
+        "text": "Date:",
+        "box": {
+         "left": 0.71144,
+         "top": 0.11937,
+         "width": 0.03528,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "3",
+        "box": {
+         "left": 0.75427,
+         "top": 0.11937,
+         "width": 0.0084,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "November",
+        "box": {
+         "left": 0.77023,
+         "top": 0.11937,
+         "width": 0.06972,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "2026",
+        "box": {
+         "left": 0.84079,
+         "top": 0.11937,
+         "width": 0.03276,
+         "height": 0.01307
+        }
+       }
+      ],
+      [
+       {
+        "text": "Due:",
+        "box": {
+         "left": 0.71144,
+         "top": 0.13363,
+         "width": 0.03864,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "3",
+        "box": {
+         "left": 0.75595,
+         "top": 0.13363,
+         "width": 0.0084,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "December",
+        "box": {
+         "left": 0.76687,
+         "top": 0.13363,
+         "width": 0.0714,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "2026",
+        "box": {
+         "left": 0.84415,
+         "top": 0.13363,
+         "width": 0.03108,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "PO",
+        "box": {
+         "left": 0.69296,
+         "top": 0.14966,
+         "width": 0.01932,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "Ref:",
+        "box": {
+         "left": 0.71815,
+         "top": 0.14966,
+         "width": 0.0294,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "CL-77120",
+        "box": {
+         "left": 0.75679,
+         "top": 0.14966,
+         "width": 0.06552,
+         "height": 0.01485
+        }
+       }
+      ],
+      [
+       {
+        "text": "Customer",
+        "box": {
+         "left": 0.65096,
+         "top": 0.1657,
+         "width": 0.07308,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "ID:",
+        "box": {
+         "left": 0.72571,
+         "top": 0.1657,
+         "width": 0.021,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "C-1093",
+        "box": {
+         "left": 0.75511,
+         "top": 0.1657,
+         "width": 0.04956,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "BILL",
+        "box": {
+         "left": 0.09827,
+         "top": 0.19896,
+         "width": 0.03108,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "TO",
+        "box": {
+         "left": 0.13355,
+         "top": 0.19896,
+         "width": 0.01848,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "SHIP",
+        "box": {
+         "left": 0.48465,
+         "top": 0.19896,
+         "width": 0.03108,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "TO",
+        "box": {
+         "left": 0.52329,
+         "top": 0.19896,
+         "width": 0.01848,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Corvane",
+        "box": {
+         "left": 0.09659,
+         "top": 0.21262,
+         "width": 0.05544,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Logistics",
+        "box": {
+         "left": 0.15875,
+         "top": 0.21262,
+         "width": 0.05964,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "GmbH",
+        "box": {
+         "left": 0.22511,
+         "top": 0.21262,
+         "width": 0.0378,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Corvane",
+        "box": {
+         "left": 0.48129,
+         "top": 0.21321,
+         "width": 0.05628,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Logistics",
+        "box": {
+         "left": 0.54429,
+         "top": 0.21321,
+         "width": 0.05964,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "GmbH",
+        "box": {
+         "left": 0.61064,
+         "top": 0.21321,
+         "width": 0.04116,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Attn:",
+        "box": {
+         "left": 0.09659,
+         "top": 0.22746,
+         "width": 0.03276,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Accounts",
+        "box": {
+         "left": 0.13187,
+         "top": 0.22746,
+         "width": 0.06216,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Payable",
+        "box": {
+         "left": 0.19991,
+         "top": 0.22746,
+         "width": 0.05292,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Warehouse",
+        "box": {
+         "left": 0.48633,
+         "top": 0.22628,
+         "width": 0.07224,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "3,",
+        "box": {
+         "left": 0.56696,
+         "top": 0.22628,
+         "width": 0.01008,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Dock",
+        "box": {
+         "left": 0.5846,
+         "top": 0.22628,
+         "width": 0.0294,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Gate",
+        "box": {
+         "left": 0.62156,
+         "top": 0.22628,
+         "width": 0.02856,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "C",
+        "box": {
+         "left": 0.65852,
+         "top": 0.22628,
+         "width": 0.00672,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Hafenstrasse",
+        "box": {
+         "left": 0.09575,
+         "top": 0.23994,
+         "width": 0.08819,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "112",
+        "box": {
+         "left": 0.18983,
+         "top": 0.23994,
+         "width": 0.02436,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "Am",
+        "box": {
+         "left": 0.48129,
+         "top": 0.23994,
+         "width": 0.01932,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Saalehafen",
+        "box": {
+         "left": 0.50817,
+         "top": 0.23994,
+         "width": 0.07644,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "9",
+        "box": {
+         "left": 0.5888,
+         "top": 0.23994,
+         "width": 0.00924,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "20457",
+        "box": {
+         "left": 0.09491,
+         "top": 0.25241,
+         "width": 0.042,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Hamburg,",
+        "box": {
+         "left": 0.14279,
+         "top": 0.25241,
+         "width": 0.07056,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Germany",
+        "box": {
+         "left": 0.21587,
+         "top": 0.253,
+         "width": 0.05964,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "20539",
+        "box": {
+         "left": 0.48129,
+         "top": 0.25181,
+         "width": 0.04368,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Hamburg,",
+        "box": {
+         "left": 0.53085,
+         "top": 0.25181,
+         "width": 0.07056,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Germany",
+        "box": {
+         "left": 0.60308,
+         "top": 0.25241,
+         "width": 0.05964,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "VAT",
+        "box": {
+         "left": 0.09575,
+         "top": 0.26666,
+         "width": 0.02772,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "ID:",
+        "box": {
+         "left": 0.12851,
+         "top": 0.26666,
+         "width": 0.021,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "DE000000000",
+        "box": {
+         "left": 0.15455,
+         "top": 0.26666,
+         "width": 0.09575,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Contact:",
+        "box": {
+         "left": 0.48213,
+         "top": 0.26607,
+         "width": 0.0588,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Receiving",
+        "box": {
+         "left": 0.54429,
+         "top": 0.26607,
+         "width": 0.0672,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "desk",
+        "box": {
+         "left": 0.61484,
+         "top": 0.26607,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "#",
+        "box": {
+         "left": 0.09995,
+         "top": 0.31952,
+         "width": 0.01848,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Item",
+        "box": {
+         "left": 0.13271,
+         "top": 0.31714,
+         "width": 0.02772,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "code",
+        "box": {
+         "left": 0.16967,
+         "top": 0.31774,
+         "width": 0.03192,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Description",
+        "box": {
+         "left": 0.24358,
+         "top": 0.31833,
+         "width": 0.07308,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Qty",
+        "box": {
+         "left": 0.62072,
+         "top": 0.31655,
+         "width": 0.0294,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Unit",
+        "box": {
+         "left": 0.69212,
+         "top": 0.31714,
+         "width": 0.02856,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "price",
+        "box": {
+         "left": 0.72739,
+         "top": 0.31714,
+         "width": 0.03276,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Amount",
+        "box": {
+         "left": 0.81979,
+         "top": 0.31714,
+         "width": 0.063,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "1",
+        "box": {
+         "left": 0.10079,
+         "top": 0.33912,
+         "width": 0.0168,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "PT-220",
+        "box": {
+         "left": 0.13859,
+         "top": 0.33734,
+         "width": 0.04368,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Pressure",
+        "box": {
+         "left": 0.23938,
+         "top": 0.33852,
+         "width": 0.05796,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "transducer,",
+        "box": {
+         "left": 0.3007,
+         "top": 0.33852,
+         "width": 0.07308,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "0-10",
+        "box": {
+         "left": 0.37714,
+         "top": 0.33852,
+         "width": 0.0294,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "bar,",
+        "box": {
+         "left": 0.40989,
+         "top": 0.33852,
+         "width": 0.0252,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "4-20",
+        "box": {
+         "left": 0.43929,
+         "top": 0.33852,
+         "width": 0.0252,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "mA",
+        "box": {
+         "left": 0.47205,
+         "top": 0.33852,
+         "width": 0.01764,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "12",
+        "box": {
+         "left": 0.63248,
+         "top": 0.33674,
+         "width": 0.01848,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "148.00",
+        "box": {
+         "left": 0.71312,
+         "top": 0.33615,
+         "width": 0.04872,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "1,776.00",
+        "box": {
+         "left": 0.81979,
+         "top": 0.33674,
+         "width": 0.06132,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "2",
+        "box": {
+         "left": 0.10079,
+         "top": 0.35694,
+         "width": 0.01932,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "TC-K-500",
+        "box": {
+         "left": 0.13943,
+         "top": 0.35575,
+         "width": 0.06132,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Type",
+        "box": {
+         "left": 0.24022,
+         "top": 0.35753,
+         "width": 0.03024,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "K",
+        "box": {
+         "left": 0.27802,
+         "top": 0.35753,
+         "width": 0.00756,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "thermocouple",
+        "box": {
+         "left": 0.28894,
+         "top": 0.35753,
+         "width": 0.08735,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "probe,",
+        "box": {
+         "left": 0.37966,
+         "top": 0.35753,
+         "width": 0.042,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "500",
+        "box": {
+         "left": 0.42501,
+         "top": 0.35753,
+         "width": 0.02268,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "mm",
+        "box": {
+         "left": 0.45525,
+         "top": 0.35753,
+         "width": 0.01932,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "40",
+        "box": {
+         "left": 0.62912,
+         "top": 0.35575,
+         "width": 0.01848,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "22.50",
+        "box": {
+         "left": 0.71983,
+         "top": 0.35515,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "900.00",
+        "box": {
+         "left": 0.82903,
+         "top": 0.35456,
+         "width": 0.05292,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "3",
+        "box": {
+         "left": 0.10079,
+         "top": 0.37594,
+         "width": 0.01932,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "DL-8X",
+        "box": {
+         "left": 0.13691,
+         "top": 0.37475,
+         "width": 0.03948,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "8-channel",
+        "box": {
+         "left": 0.24106,
+         "top": 0.37653,
+         "width": 0.063,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "data",
+        "box": {
+         "left": 0.3091,
+         "top": 0.37653,
+         "width": 0.0252,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "logger",
+        "box": {
+         "left": 0.33934,
+         "top": 0.37653,
+         "width": 0.04116,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "with",
+        "box": {
+         "left": 0.38554,
+         "top": 0.37653,
+         "width": 0.021,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Ethernet",
+        "box": {
+         "left": 0.41577,
+         "top": 0.37653,
+         "width": 0.05208,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "3",
+        "box": {
+         "left": 0.63164,
+         "top": 0.37594,
+         "width": 0.02184,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "1,240.00",
+        "box": {
+         "left": 0.7022,
+         "top": 0.37475,
+         "width": 0.05964,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "3,720.00",
+        "box": {
+         "left": 0.81811,
+         "top": 0.37416,
+         "width": 0.06468,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "4",
+        "box": {
+         "left": 0.09995,
+         "top": 0.39554,
+         "width": 0.02016,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "CAL-SVC",
+        "box": {
+         "left": 0.13859,
+         "top": 0.39376,
+         "width": 0.05796,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "On-site",
+        "box": {
+         "left": 0.2419,
+         "top": 0.39435,
+         "width": 0.04452,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "calibration",
+        "box": {
+         "left": 0.29314,
+         "top": 0.39435,
+         "width": 0.06048,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "service",
+        "box": {
+         "left": 0.36034,
+         "top": 0.39494,
+         "width": 0.04368,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "(per",
+        "box": {
+         "left": 0.41073,
+         "top": 0.39494,
+         "width": 0.02268,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "day)",
+        "box": {
+         "left": 0.44013,
+         "top": 0.39494,
+         "width": 0.02772,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "2",
+        "box": {
+         "left": 0.63164,
+         "top": 0.39435,
+         "width": 0.02268,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "680.00",
+        "box": {
+         "left": 0.71228,
+         "top": 0.39316,
+         "width": 0.0504,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "1,360.00",
+        "box": {
+         "left": 0.81895,
+         "top": 0.39376,
+         "width": 0.06132,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "5",
+        "box": {
+         "left": 0.09911,
+         "top": 0.41454,
+         "width": 0.01932,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "SHP-EU",
+        "box": {
+         "left": 0.13775,
+         "top": 0.41336,
+         "width": 0.05208,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Freight",
+        "box": {
+         "left": 0.23938,
+         "top": 0.41454,
+         "width": 0.04704,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.29062,
+         "top": 0.41454,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "insurance,",
+        "box": {
+         "left": 0.31582,
+         "top": 0.41454,
+         "width": 0.06972,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "EU",
+        "box": {
+         "left": 0.3889,
+         "top": 0.41454,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "zone",
+        "box": {
+         "left": 0.41157,
+         "top": 0.41454,
+         "width": 0.02856,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "2",
+        "box": {
+         "left": 0.44769,
+         "top": 0.41454,
+         "width": 0.00672,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "1",
+        "box": {
+         "left": 0.635,
+         "top": 0.41514,
+         "width": 0.0168,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "210.00",
+        "box": {
+         "left": 0.71228,
+         "top": 0.41276,
+         "width": 0.0504,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "210.00",
+        "box": {
+         "left": 0.82903,
+         "top": 0.41276,
+         "width": 0.0504,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Note:",
+        "box": {
+         "left": 0.10667,
+         "top": 0.43355,
+         "width": 0.03276,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "items",
+        "box": {
+         "left": 0.14027,
+         "top": 0.43355,
+         "width": 0.03276,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "3",
+        "box": {
+         "left": 0.17807,
+         "top": 0.43355,
+         "width": 0.00672,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.18983,
+         "top": 0.43355,
+         "width": 0.021,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "4",
+        "box": {
+         "left": 0.21587,
+         "top": 0.43355,
+         "width": 0.00672,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.22679,
+         "top": 0.43355,
+         "width": 0.01848,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "delivered",
+        "box": {
+         "left": 0.24946,
+         "top": 0.43355,
+         "width": 0.05208,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.30994,
+         "top": 0.43355,
+         "width": 0.01764,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "performed",
+        "box": {
+         "left": 0.33682,
+         "top": 0.43355,
+         "width": 0.0588,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.40065,
+         "top": 0.43355,
+         "width": 0.01428,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "our",
+        "box": {
+         "left": 0.41577,
+         "top": 0.43355,
+         "width": 0.02184,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Hamburg",
+        "box": {
+         "left": 0.44181,
+         "top": 0.43355,
+         "width": 0.05208,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "service",
+        "box": {
+         "left": 0.49893,
+         "top": 0.43355,
+         "width": 0.04032,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "partner.",
+        "box": {
+         "left": 0.54345,
+         "top": 0.43355,
+         "width": 0.04872,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Subtotal",
+        "box": {
+         "left": 0.70556,
+         "top": 0.44958,
+         "width": 0.0588,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "7,966.00",
+        "box": {
+         "left": 0.81811,
+         "top": 0.45018,
+         "width": 0.06552,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "VAT",
+        "box": {
+         "left": 0.53757,
+         "top": 0.46978,
+         "width": 0.02436,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "(0%,",
+        "box": {
+         "left": 0.56864,
+         "top": 0.46978,
+         "width": 0.02856,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "intra-EU",
+        "box": {
+         "left": 0.60308,
+         "top": 0.46978,
+         "width": 0.05124,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "reverse",
+        "box": {
+         "left": 0.6602,
+         "top": 0.47037,
+         "width": 0.0462,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "charge)",
+        "box": {
+         "left": 0.71228,
+         "top": 0.47037,
+         "width": 0.0462,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "0.00",
+        "box": {
+         "left": 0.84499,
+         "top": 0.46918,
+         "width": 0.0378,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Total",
+        "box": {
+         "left": 0.64676,
+         "top": 0.49056,
+         "width": 0.0336,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "due",
+        "box": {
+         "left": 0.6854,
+         "top": 0.49056,
+         "width": 0.0252,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "(GBP)",
+        "box": {
+         "left": 0.71647,
+         "top": 0.49056,
+         "width": 0.042,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "7,966.00",
+        "box": {
+         "left": 0.81727,
+         "top": 0.48938,
+         "width": 0.06132,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Payment",
+        "box": {
+         "left": 0.09659,
+         "top": 0.53332,
+         "width": 0.06216,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "terms:",
+        "box": {
+         "left": 0.16295,
+         "top": 0.53332,
+         "width": 0.04704,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Net",
+        "box": {
+         "left": 0.22175,
+         "top": 0.53332,
+         "width": 0.02352,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "30",
+        "box": {
+         "left": 0.24946,
+         "top": 0.53332,
+         "width": 0.01512,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "days.",
+        "box": {
+         "left": 0.27298,
+         "top": 0.53332,
+         "width": 0.03528,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Please",
+        "box": {
+         "left": 0.31246,
+         "top": 0.53332,
+         "width": 0.04284,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "quote",
+        "box": {
+         "left": 0.36286,
+         "top": 0.53332,
+         "width": 0.03528,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.40233,
+         "top": 0.53332,
+         "width": 0.02352,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "invoice",
+        "box": {
+         "left": 0.43005,
+         "top": 0.53332,
+         "width": 0.04704,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "number",
+        "box": {
+         "left": 0.48129,
+         "top": 0.53332,
+         "width": 0.0504,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "with",
+        "box": {
+         "left": 0.53589,
+         "top": 0.53332,
+         "width": 0.02688,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "your",
+        "box": {
+         "left": 0.56696,
+         "top": 0.53332,
+         "width": 0.03108,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "payment.",
+        "box": {
+         "left": 0.60224,
+         "top": 0.53332,
+         "width": 0.063,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Payment",
+        "box": {
+         "left": 0.09659,
+         "top": 0.54936,
+         "width": 0.06216,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "method:Bank",
+        "box": {
+         "left": 0.16631,
+         "top": 0.54936,
+         "width": 0.09071,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "transfer",
+        "box": {
+         "left": 0.26038,
+         "top": 0.54936,
+         "width": 0.05124,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "(details",
+        "box": {
+         "left": 0.31498,
+         "top": 0.54936,
+         "width": 0.05124,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "on",
+        "box": {
+         "left": 0.36958,
+         "top": 0.54936,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "your",
+        "box": {
+         "left": 0.39226,
+         "top": 0.54936,
+         "width": 0.02856,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "supplier",
+        "box": {
+         "left": 0.42501,
+         "top": 0.54936,
+         "width": 0.05376,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "portal",
+        "box": {
+         "left": 0.48297,
+         "top": 0.54936,
+         "width": 0.03612,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "account).",
+        "box": {
+         "left": 0.52665,
+         "top": 0.54936,
+         "width": 0.0588,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Halberd",
+        "box": {
+         "left": 0.13859,
+         "top": 0.93955,
+         "width": 0.042,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "&",
+        "box": {
+         "left": 0.18395,
+         "top": 0.93955,
+         "width": 0.00588,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Finch",
+        "box": {
+         "left": 0.19739,
+         "top": 0.93955,
+         "width": 0.02772,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Instruments",
+        "box": {
+         "left": 0.22931,
+         "top": 0.93955,
+         "width": 0.0672,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Ltd",
+        "box": {
+         "left": 0.29986,
+         "top": 0.93955,
+         "width": 0.01596,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.31918,
+         "top": 0.93955,
+         "width": 0.0126,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.33262,
+         "top": 0.93955,
+         "width": 0.00588,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.34186,
+         "top": 0.93955,
+         "width": 0.04452,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.39058,
+         "top": 0.93955,
+         "width": 0.05712,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Registered",
+        "box": {
+         "left": 0.45189,
+         "top": 0.93955,
+         "width": 0.05712,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.51321,
+         "top": 0.93955,
+         "width": 0.0084,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "England",
+        "box": {
+         "left": 0.52917,
+         "top": 0.93955,
+         "width": 0.04116,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "No.",
+        "box": {
+         "left": 0.57704,
+         "top": 0.93955,
+         "width": 0.01932,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "00000000.",
+        "box": {
+         "left": 0.59972,
+         "top": 0.93955,
+         "width": 0.06048,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Sample",
+        "box": {
+         "left": 0.6644,
+         "top": 0.93955,
+         "width": 0.04116,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "document",
+        "box": {
+         "left": 0.70976,
+         "top": 0.93955,
+         "width": 0.05376,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.76771,
+         "top": 0.93955,
+         "width": 0.01512,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "parser",
+        "box": {
+         "left": 0.78703,
+         "top": 0.93955,
+         "width": 0.03444,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "testing.",
+        "box": {
+         "left": 0.82567,
+         "top": 0.93955,
+         "width": 0.04032,
+         "height": 0.01425
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

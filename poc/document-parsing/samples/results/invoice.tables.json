@@ -1,0 +1,646 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "invoice.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 397.4,
+   "route": "solo: layout-heron found 1 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-table-slanet-0",
+   "type": "table",
+   "page": 1,
+   "order": 0,
+   "text": "# | Item code | Description | Qty | Unit price | Amount\n1 | PT-220 | Pressure transducer, 0-10 bar, 4-20 mA | 12 | 148.00 | 1,776.00\n2 | TC-K-500 | Type K thermocouple probe, 500 mm | 40 | 22.50 | 900.00\n3 | DL-8X | 8-channel data logger with Ethernet | 3 | 1,240.00 | 3,720.00\n4 | CAL-SVC | On-site calibration service (per day) | 2 | 680.00 | 1,360.00\n5 | SHP-EU | Freight and insurance, EU zone 2 | 1 | 210.00 | 210.00\nNote: items 3 and 4 are delivered and performed by our Hamburg service partner.\nSubtotal 7,966.00\nVAT | charge) | 0.00\n(0%, intra-EU reverse Total due (GBP)",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09437,
+    "top": 0.31589,
+    "width": 0.79115,
+    "height": 0.19317
+   },
+   "confidence": 0.8585,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "#",
+     "box": {
+      "left": 0.08996,
+      "top": 0.31239,
+      "width": 0.03728,
+      "height": 0.02554
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Item code",
+     "box": {
+      "left": 0.11196,
+      "top": 0.31481,
+      "width": 0.14877,
+      "height": 0.01913
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Description",
+     "box": {
+      "left": 0.1913,
+      "top": 0.3128,
+      "width": 0.32365,
+      "height": 0.02206
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Qty",
+     "box": {
+      "left": 0.58785,
+      "top": 0.31469,
+      "width": 0.08759,
+      "height": 0.02092
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Unit price",
+     "box": {
+      "left": 0.66187,
+      "top": 0.31419,
+      "width": 0.11647,
+      "height": 0.0217
+     }
+    },
+    {
+     "row": 0,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Amount",
+     "box": {
+      "left": 0.76268,
+      "top": 0.31391,
+      "width": 0.12874,
+      "height": 0.02112
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.08929,
+      "top": 0.3357,
+      "width": 0.02649,
+      "height": 0.02112
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "PT-220",
+     "box": {
+      "left": 0.12468,
+      "top": 0.33635,
+      "width": 0.11617,
+      "height": 0.02029
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Pressure transducer, 0-10 bar, 4-20 mA",
+     "box": {
+      "left": 0.21877,
+      "top": 0.33661,
+      "width": 0.37806,
+      "height": 0.02052
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "12",
+     "box": {
+      "left": 0.60139,
+      "top": 0.33837,
+      "width": 0.07534,
+      "height": 0.01927
+     }
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "148.00",
+     "box": {
+      "left": 0.66465,
+      "top": 0.33763,
+      "width": 0.11608,
+      "height": 0.01972
+     }
+    },
+    {
+     "row": 1,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,776.00",
+     "box": {
+      "left": 0.77005,
+      "top": 0.33702,
+      "width": 0.12255,
+      "height": 0.01914
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2",
+     "box": {
+      "left": 0.08691,
+      "top": 0.35344,
+      "width": 0.03089,
+      "height": 0.02349
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "TC-K-500",
+     "box": {
+      "left": 0.12129,
+      "top": 0.35414,
+      "width": 0.12271,
+      "height": 0.02109
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Type K thermocouple probe, 500 mm",
+     "box": {
+      "left": 0.22096,
+      "top": 0.35483,
+      "width": 0.36466,
+      "height": 0.02098
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "40",
+     "box": {
+      "left": 0.60174,
+      "top": 0.35599,
+      "width": 0.06936,
+      "height": 0.02
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "22.50",
+     "box": {
+      "left": 0.66384,
+      "top": 0.35567,
+      "width": 0.11663,
+      "height": 0.01984
+     }
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "900.00",
+     "box": {
+      "left": 0.77028,
+      "top": 0.35536,
+      "width": 0.12184,
+      "height": 0.01917
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3",
+     "box": {
+      "left": 0.08671,
+      "top": 0.37089,
+      "width": 0.034,
+      "height": 0.02435
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DL-8X",
+     "box": {
+      "left": 0.12468,
+      "top": 0.37174,
+      "width": 0.11594,
+      "height": 0.02217
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "8-channel data logger with Ethernet",
+     "box": {
+      "left": 0.22153,
+      "top": 0.37235,
+      "width": 0.36501,
+      "height": 0.02141
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3",
+     "box": {
+      "left": 0.60232,
+      "top": 0.37313,
+      "width": 0.06753,
+      "height": 0.02095
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,240.00",
+     "box": {
+      "left": 0.66464,
+      "top": 0.37276,
+      "width": 0.11434,
+      "height": 0.02071
+     }
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3,720.00",
+     "box": {
+      "left": 0.774,
+      "top": 0.37258,
+      "width": 0.11881,
+      "height": 0.02031
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "4",
+     "box": {
+      "left": 0.08671,
+      "top": 0.39167,
+      "width": 0.03166,
+      "height": 0.02449
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "CAL-SVC",
+     "box": {
+      "left": 0.12481,
+      "top": 0.3921,
+      "width": 0.11451,
+      "height": 0.02185
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "On-site calibration service (per day)",
+     "box": {
+      "left": 0.22094,
+      "top": 0.39214,
+      "width": 0.36303,
+      "height": 0.02105
+     }
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2",
+     "box": {
+      "left": 0.60229,
+      "top": 0.3932,
+      "width": 0.06717,
+      "height": 0.02096
+     }
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "680.00",
+     "box": {
+      "left": 0.66218,
+      "top": 0.39241,
+      "width": 0.11542,
+      "height": 0.02012
+     }
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,360.00",
+     "box": {
+      "left": 0.77197,
+      "top": 0.39263,
+      "width": 0.11999,
+      "height": 0.01954
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "5",
+     "box": {
+      "left": 0.08674,
+      "top": 0.41164,
+      "width": 0.03476,
+      "height": 0.02486
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "SHP-EU",
+     "box": {
+      "left": 0.12347,
+      "top": 0.41165,
+      "width": 0.10788,
+      "height": 0.02219
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Freight and insurance, EU zone 2",
+     "box": {
+      "left": 0.21696,
+      "top": 0.41172,
+      "width": 0.37334,
+      "height": 0.02078
+     }
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.6041,
+      "top": 0.41303,
+      "width": 0.06626,
+      "height": 0.02112
+     }
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "210.00",
+     "box": {
+      "left": 0.66252,
+      "top": 0.41188,
+      "width": 0.113,
+      "height": 0.02049
+     }
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "210.00",
+     "box": {
+      "left": 0.77094,
+      "top": 0.41222,
+      "width": 0.12115,
+      "height": 0.0196
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 6,
+     "header": false,
+     "text": "Note: items 3 and 4 are delivered and performed by our Hamburg service partner.",
+     "box": {
+      "left": 0.08744,
+      "top": 0.43206,
+      "width": 0.74857,
+      "height": 0.01826
+     }
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 6,
+     "header": false,
+     "text": "Subtotal 7,966.00",
+     "box": {
+      "left": 0.0871,
+      "top": 0.4473,
+      "width": 0.77714,
+      "height": 0.02814
+     }
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 4,
+     "header": false,
+     "text": "VAT",
+     "box": {
+      "left": 0.08751,
+      "top": 0.45923,
+      "width": 0.47643,
+      "height": 0.0273
+     }
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "charge)",
+     "box": {
+      "left": 0.70622,
+      "top": 0.46104,
+      "width": 0.15015,
+      "height": 0.02218
+     }
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.00",
+     "box": {
+      "left": 0.78378,
+      "top": 0.46237,
+      "width": 0.10874,
+      "height": 0.02027
+     }
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 6,
+     "header": false,
+     "text": "(0%, intra-EU reverse Total due (GBP)",
+     "box": {
+      "left": 0.09197,
+      "top": 0.48235,
+      "width": 0.72527,
+      "height": 0.02252
+     }
+    }
+   ]
+  }
+ ],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "table-slanet"
+  ],
+  "totalMs": 397.5,
+  "timings": {
+   "layout-heron": 356.7,
+   "table-slanet": 29.2
+  },
+  "notes": [
+   "page 1: table text outside every SLANet cell: 7,966.00"
+  ],
+  "wallMs": 398.9,
+  "schemaValid": true
+ }
+}

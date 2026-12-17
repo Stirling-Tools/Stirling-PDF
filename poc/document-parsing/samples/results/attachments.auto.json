@@ -1,0 +1,348 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "attachments.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "simple: fast",
+   "ms": 4.5,
+   "confidence": 0.79
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-b1",
+   "type": "title",
+   "page": 1,
+   "order": 0,
+   "text": "Quillmere Software SAS Invoice QM-2026-1187",
+   "box": {
+    "left": 0.119,
+    "top": 0.084,
+    "width": 0.7619,
+    "height": 0.022
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "12 rue des Tanneurs, 69002 Lyon, France (fictional)",
+   "box": {
+    "left": 0.119,
+    "top": 0.1135,
+    "width": 0.3479,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b3",
+   "type": "key_value",
+   "page": 1,
+   "order": 2,
+   "text": "Issue date: 9 November 2026",
+   "box": {
+    "left": 0.119,
+    "top": 0.1767,
+    "width": 0.3015,
+    "height": 0.011
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b4",
+   "type": "key_value",
+   "page": 1,
+   "order": 3,
+   "text": "Buyer: Lantern Systems BV",
+   "box": {
+    "left": 0.119,
+    "top": 0.1957,
+    "width": 0.3211,
+    "height": 0.011
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b5",
+   "type": "key_value",
+   "page": 1,
+   "order": 4,
+   "text": "Buyer reference: LS-PO-4471",
+   "box": {
+    "left": 0.119,
+    "top": 0.2147,
+    "width": 0.2614,
+    "height": 0.011
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b6",
+   "type": "key_value",
+   "page": 1,
+   "order": 5,
+   "text": "Net amount: EUR 4,200.00",
+   "box": {
+    "left": 0.119,
+    "top": 0.2337,
+    "width": 0.2735,
+    "height": 0.011
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b7",
+   "type": "key_value",
+   "page": 1,
+   "order": 6,
+   "text": "VAT (21%): EUR 882.00",
+   "box": {
+    "left": 0.119,
+    "top": 0.2527,
+    "width": 0.2595,
+    "height": 0.011
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b8",
+   "type": "key_value",
+   "page": 1,
+   "order": 7,
+   "text": "Total due: EUR 5,082.00",
+   "box": {
+    "left": 0.119,
+    "top": 0.2717,
+    "width": 0.2735,
+    "height": 0.011
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Description: annual licence for Quillmere Scheduler, 25 seats, 1 January to 31 December 2027.",
+   "box": {
+    "left": 0.119,
+    "top": 0.3143,
+    "width": 0.6732,
+    "height": 0.0104
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "p1-b10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Structured data: this PDF carries a machine-readable invoice as the embedded file factur-x.xml (Factur-X MINIMUM profile style). Open the attachments panel to see it.",
+   "box": {
+    "left": 0.119,
+    "top": 0.3458,
+    "width": 0.7512,
+    "height": 0.0253
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  }
+ ],
+ "run": {
+  "mode": "auto",
+  "runtime": "onnx cpu",
+  "engines": [
+   "fast"
+  ],
+  "totalMs": 25.1,
+  "timings": {
+   "fast": 20.3
+  },
+  "notes": [],
+  "compare": {
+   "routes": {
+    "1": "simple: fast"
+   }
+  },
+  "perPageMs": {
+   "1": 4.5
+  },
+  "wallMs": 26.1,
+  "schemaValid": true
+ },
+ "extra": {
+  "auto": {
+   "fastSource": "gateway",
+   "pageChecks": [
+    {
+     "page": 1,
+     "hasText": true,
+     "charCount": 435,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 0,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": false,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    }
+   ]
+  }
+ },
+ "facts": {
+  "metadata": {
+   "title": "Invoice QM-2026-1187",
+   "author": "Quillmere Software SAS (fictional)",
+   "subject": "Invoice with embedded Factur-X XML",
+   "keywords": "invoice, factur-x, e-invoicing, sample",
+   "creator": "samples/generate.py",
+   "producer": "ReportLab PDF Library - (opensource)",
+   "created": "2000-01-01T00:00:00.000Z",
+   "modified": "2000-01-01T00:00:00.000Z",
+   "pdfVersion": "1.4"
+  },
+  "pageCount": 1,
+  "outline": [],
+  "pageLabels": null,
+  "formFields": [],
+  "attachments": [
+   {
+    "name": "factur-x.xml",
+    "size": 1765,
+    "description": "Factur-X invoice data"
+   }
+  ],
+  "links": [],
+  "annotations": [],
+  "signatures": {
+   "present": false,
+   "fields": []
+  },
+  "hiddenText": [],
+  "tagged": false
+ },
+ "fields": {
+  "Issue date": {
+   "value": "9 November 2026",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b3",
+     "page": 1
+    }
+   ]
+  },
+  "Buyer": {
+   "value": "Lantern Systems BV",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b4",
+     "page": 1
+    }
+   ]
+  },
+  "Buyer reference": {
+   "value": "LS-PO-4471",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b5",
+     "page": 1
+    }
+   ]
+  },
+  "Net amount": {
+   "value": "EUR 4,200.00",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b6",
+     "page": 1
+    }
+   ]
+  },
+  "VAT (21%)": {
+   "value": "EUR 882.00",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b7",
+     "page": 1
+    }
+   ]
+  },
+  "Total due": {
+   "value": "EUR 5,082.00",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b8",
+     "page": 1
+    }
+   ]
+  }
+ }
+}

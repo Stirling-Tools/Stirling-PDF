@@ -1,0 +1,1520 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "research-paper.pdf",
+  "pageCount": 2
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 862.5,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 887.4,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-order-xycut-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12165,
+    "top": 0.07093,
+    "width": 0.75732,
+    "height": 0.04444
+   },
+   "confidence": 0.8611
+  },
+  {
+   "id": "p1-order-xycut-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21819,
+    "top": 0.1365,
+    "width": 0.56458,
+    "height": 0.03701
+   },
+   "confidence": 0.3285
+  },
+  {
+   "id": "p1-order-xycut-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Rowan Aldousa , Mei Tanaka-Priceb , Joao Ferreiraa",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.31884,
+    "top": 0.13692,
+    "width": 0.36286,
+    "height": 0.01423
+   },
+   "confidence": 0.8193
+  },
+  {
+   "id": "p1-order-xycut-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "a Lowmoor Institute of Document Engineering bCalder Applied Research Group",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21813,
+    "top": 0.16022,
+    "width": 0.56491,
+    "height": 0.0134
+   },
+   "confidence": 0.8144
+  },
+  {
+   "id": "p1-order-xycut-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Abstract. Business documents such as invoices, statements and application forms mix born-digital text, scanned pages and fillable fields. Running a neural layout model on every page is accurate but slow on commodity hardware. We describe a hybrid pipeline that first applies cheap rules to the PDF text layer and only escalates pages that a page check flags as complex. On a synthetic benchmark of 2,400 pages the hybrid reaches an F1 of 0.84 while running five times faster than the model-only baseline.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.14333,
+    "top": 0.19285,
+    "width": 0.71281,
+    "height": 0.06602
+   },
+   "confidence": 0.976
+  },
+  {
+   "id": "p1-order-xycut-5",
+   "type": "heading",
+   "page": 1,
+   "order": 5,
+   "text": "1 Introduction",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09394,
+    "top": 0.3198,
+    "width": 0.13402,
+    "height": 0.01171
+   },
+   "confidence": 0.9243
+  },
+  {
+   "id": "p1-order-xycut-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Most extraction systems treat a PDF as a picture. That choice discards useful signals: the text layer, font metrics, drawing operators that form table rules, and AcroForm dictionaries that name every field. We argue that these signals should be read first and that models should be reserved for the pages where they add measurable value.1",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09336,
+    "top": 0.34411,
+    "width": 0.37662,
+    "height": 0.09999
+   },
+   "confidence": 0.9818
+  },
+  {
+   "id": "p1-order-xycut-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Our contributions are a per-page routing check, a set of layout rules tuned for business documents, and an evaluation that compares rules, a layout model and the hybrid under the same scoring and hardware.2",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09364,
+    "top": 0.45525,
+    "width": 0.37632,
+    "height": 0.05622
+   },
+   "confidence": 0.9788
+  },
+  {
+   "id": "p1-order-xycut-8",
+   "type": "heading",
+   "page": 1,
+   "order": 8,
+   "text": "2 Related work",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09344,
+    "top": 0.52499,
+    "width": 0.14342,
+    "height": 0.01161
+   },
+   "confidence": 0.9138
+  },
+  {
+   "id": "p1-order-xycut-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Early systems for business documents relied on templates: a set of coordinates per supplier or per form version. Templates are precise but brittle, and every new layout needs manual work. Rule-based layout analysis replaced fixed coordinates with geometric heuristics such as whitespace cuts and line grouping.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0933,
+    "top": 0.54917,
+    "width": 0.37695,
+    "height": 0.10093
+   },
+   "confidence": 0.9867
+  },
+  {
+   "id": "p1-order-xycut-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Neural layout models trained on large page collections now dominate public benchmarks. They detect headings, tables, figures and lists with high recall, but they read pixels, so they ignore the exact text and vector geometry that a born-digital PDF already provides, and they cost hundreds of milliseconds per page on a CPU.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09339,
+    "top": 0.66004,
+    "width": 0.37667,
+    "height": 0.1009
+   },
+   "confidence": 0.9858
+  },
+  {
+   "id": "p1-order-xycut-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Hybrid approaches have been proposed for scientific articles, where a text layer is almost always present. Our setting differs because scans, flat forms and fillable forms appear in the same batch, often in the same file.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09324,
+    "top": 0.77115,
+    "width": 0.37664,
+    "height": 0.06926
+   },
+   "confidence": 0.9802
+  },
+  {
+   "id": "p1-order-xycut-12",
+   "type": "heading",
+   "page": 1,
+   "order": 12,
+   "text": "3.1 Page check",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52979,
+    "top": 0.31926,
+    "width": 0.12137,
+    "height": 0.01235
+   },
+   "confidence": 0.9258
+  },
+  {
+   "id": "p1-order-xycut-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "For every page we compute the character count, the share of the page covered by images, the ratio of unmapped glyphs, the number of ruled lines and an estimate of the column count. Pages with no text and high image coverage are routed to OCR; pages with many ruled lines are routed to the table model.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52974,
+    "top": 0.34197,
+    "width": 0.37684,
+    "height": 0.08565
+   },
+   "confidence": 0.9854
+  },
+  {
+   "id": "p1-order-xycut-14",
+   "type": "heading",
+   "page": 1,
+   "order": 14,
+   "text": "3.2 Scoring",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52965,
+    "top": 0.43796,
+    "width": 0.09089,
+    "height": 0.01252
+   },
+   "confidence": 0.9188
+  },
+  {
+   "id": "p1-order-xycut-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "Blocks are matched to ground truth by intersection over union above 0.5. We report precision P, recall R and their harmonic mean:",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.5298,
+    "top": 0.46066,
+    "width": 0.37594,
+    "height": 0.03973
+   },
+   "confidence": 0.9661
+  },
+  {
+   "id": "p1-order-xycut-16",
+   "type": "formula",
+   "page": 1,
+   "order": 16,
+   "text": "F1 = 2PR / (P + R) (1)",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62669,
+    "top": 0.50924,
+    "width": 0.18323,
+    "height": 0.01253
+   },
+   "confidence": 0.8736
+  },
+  {
+   "id": "p1-order-xycut-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "Timings are wall-clock per page, including PDF parsing and rendering where needed.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52934,
+    "top": 0.53153,
+    "width": 0.37636,
+    "height": 0.02684
+   },
+   "confidence": 0.9593
+  },
+  {
+   "id": "p1-order-xycut-18",
+   "type": "heading",
+   "page": 1,
+   "order": 18,
+   "text": "4 Results",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52933,
+    "top": 0.5723,
+    "width": 0.09035,
+    "height": 0.01128
+   },
+   "confidence": 0.9178
+  },
+  {
+   "id": "p1-order-xycut-19",
+   "type": "paragraph",
+   "page": 1,
+   "order": 19,
+   "text": "Table 1 summarises block-level accuracy. The hybrid improves recall on tables and forms while keeping the median cost close to the rules-only path, because only one page in five is escalated.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52936,
+    "top": 0.59603,
+    "width": 0.37688,
+    "height": 0.05638
+   },
+   "confidence": 0.9767
+  },
+  {
+   "id": "p1-order-xycut-20",
+   "type": "table",
+   "page": 1,
+   "order": 20,
+   "text": "Method Precision Recall F1 ms/page Rules only 0.78 0.66 0.71 9 Layout model 0.82 0.75 0.79 310 Hybrid (ours) 0.87 0.81 0.84 64",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.53473,
+    "top": 0.65651,
+    "width": 0.36659,
+    "height": 0.06834
+   },
+   "confidence": 0.9698
+  },
+  {
+   "id": "p1-order-xycut-21",
+   "type": "paragraph",
+   "page": 1,
+   "order": 21,
+   "text": "Table 1: Block detection on the synthetic benchmark.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.559,
+    "top": 0.73227,
+    "width": 0.31684,
+    "height": 0.01021
+   },
+   "confidence": 0.7374
+  },
+  {
+   "id": "p1-order-xycut-22",
+   "type": "paragraph",
+   "page": 1,
+   "order": 22,
+   "text": "Figure 1 breaks the F1 score down by document family. Forms benefit most from escalation because flat forms have no field dictionary and their boxes are only visible as drawn rectangles and underlines.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52973,
+    "top": 0.75485,
+    "width": 0.37653,
+    "height": 0.05594
+   },
+   "confidence": 0.9804
+  },
+  {
+   "id": "p1-order-xycut-23",
+   "type": "heading",
+   "page": 1,
+   "order": 23,
+   "text": "3 Method",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09335,
+    "top": 0.8557,
+    "width": 0.08858,
+    "height": 0.01176
+   },
+   "confidence": 0.9213
+  },
+  {
+   "id": "p1-order-xycut-24",
+   "type": "footnote",
+   "page": 1,
+   "order": 24,
+   "text": "1 Synthetic documents only; no customer data was used in this study.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0838,
+    "top": 0.90397,
+    "width": 0.36241,
+    "height": 0.00928
+   },
+   "confidence": 0.875
+  },
+  {
+   "id": "p1-order-xycut-25",
+   "type": "footnote",
+   "page": 1,
+   "order": 25,
+   "text": "2 Timings measured on a 4-core laptop CPU with no GPU acceleration.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08304,
+    "top": 0.91554,
+    "width": 0.37293,
+    "height": 0.00918
+   },
+   "confidence": 0.8943
+  },
+  {
+   "id": "p1-order-xycut-26",
+   "type": "page_footer",
+   "page": 1,
+   "order": 26,
+   "text": "1",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.49658,
+    "top": 0.95698,
+    "width": 0.00629,
+    "height": 0.00864
+   },
+   "confidence": 0.7407
+  },
+  {
+   "id": "p2-order-xycut-27",
+   "type": "figure",
+   "page": 2,
+   "order": 27,
+   "text": "Rules Layout model Hybrid 50 60 70 80 90 100 F1 (%) on invoices (teal) and forms (amber)",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12015,
+    "top": 0.07928,
+    "width": 0.35817,
+    "height": 0.1577
+   },
+   "confidence": 0.9744
+  },
+  {
+   "id": "p2-order-xycut-28",
+   "type": "caption",
+   "page": 2,
+   "order": 28,
+   "text": "Figure 1: F1 by method and document family.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.14621,
+    "top": 0.24977,
+    "width": 0.27088,
+    "height": 0.01012
+   },
+   "confidence": 0.9358
+  },
+  {
+   "id": "p2-order-xycut-29",
+   "type": "heading",
+   "page": 2,
+   "order": 29,
+   "text": "5 Discussion",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09359,
+    "top": 0.27234,
+    "width": 0.12397,
+    "height": 0.01186
+   },
+   "confidence": 0.951
+  },
+  {
+   "id": "p2-order-xycut-30",
+   "type": "paragraph",
+   "page": 2,
+   "order": 30,
+   "text": "Rules fail in predictable ways: rotated scans, dense multi-column layouts and tables without rules. A page check that detects these cases cheaply is what makes the hybrid fast. Errors that remain are mostly reading-order mistakes around floating figures and sidebars.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09337,
+    "top": 0.29664,
+    "width": 0.37666,
+    "height": 0.08366
+   },
+   "confidence": 0.9878
+  },
+  {
+   "id": "p2-order-xycut-31",
+   "type": "paragraph",
+   "page": 2,
+   "order": 31,
+   "text": "A second limitation is hidden content. Text drawn in white, outside the page box or with an invisible render mode is extracted by every text-layer method, so a production system should flag it before any downstream language model reads the output.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09302,
+    "top": 0.39293,
+    "width": 0.37685,
+    "height": 0.0711
+   },
+   "confidence": 0.9871
+  },
+  {
+   "id": "p2-order-xycut-32",
+   "type": "heading",
+   "page": 2,
+   "order": 32,
+   "text": "5.1 Error analysis",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09341,
+    "top": 0.47412,
+    "width": 0.14038,
+    "height": 0.01254
+   },
+   "confidence": 0.9573
+  },
+  {
+   "id": "p2-order-xycut-33",
+   "type": "paragraph",
+   "page": 2,
+   "order": 33,
+   "text": "We inspected 200 escalated pages by hand. Most remaining table errors come from cells that span rows without a drawn rule, where both the rules and the table model split the cell in two. Form errors are dominated by checkboxes drawn as glyphs from a symbol font rather than as rectangles.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09304,
+    "top": 0.49685,
+    "width": 0.37675,
+    "height": 0.0862
+   },
+   "confidence": 0.989
+  },
+  {
+   "id": "p2-order-xycut-34",
+   "type": "paragraph",
+   "page": 2,
+   "order": 34,
+   "text": "On scanned pages, OCR quality rather than layout drives the score. A rotation of under one degree barely affects recognition, but light speckle noise and low contrast stamps add spurious text blocks that the layout model then labels as paragraphs.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0934,
+    "top": 0.59312,
+    "width": 0.37622,
+    "height": 0.07099
+   },
+   "confidence": 0.9886
+  },
+  {
+   "id": "p2-order-xycut-35",
+   "type": "paragraph",
+   "page": 2,
+   "order": 35,
+   "text": "Reading order is the weakest stage overall. Two-column pages with a full-width title are handled well by recursive cuts, but figures placed between columns and footnotes that continue across pages still need a learned model.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09334,
+    "top": 0.67452,
+    "width": 0.37637,
+    "height": 0.06888
+   },
+   "confidence": 0.9834
+  },
+  {
+   "id": "p2-order-xycut-36",
+   "type": "heading",
+   "page": 2,
+   "order": 36,
+   "text": "6 Conclusion",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0935,
+    "top": 0.75897,
+    "width": 0.12626,
+    "height": 0.01177
+   },
+   "confidence": 0.9555
+  },
+  {
+   "id": "p2-order-xycut-37",
+   "type": "paragraph",
+   "page": 2,
+   "order": 37,
+   "text": "Reading the PDF before looking at its pixels is both faster and more faithful for business documents. Future work will add reading-order models and per-field confidence calibration.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09326,
+    "top": 0.78302,
+    "width": 0.37641,
+    "height": 0.05548
+   },
+   "confidence": 0.9786
+  },
+  {
+   "id": "p2-order-xycut-38",
+   "type": "heading",
+   "page": 2,
+   "order": 38,
+   "text": "Acknowledgements",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0932,
+    "top": 0.85281,
+    "width": 0.18962,
+    "height": 0.01437
+   },
+   "confidence": 0.9627
+  },
+  {
+   "id": "p2-order-xycut-39",
+   "type": "paragraph",
+   "page": 2,
+   "order": 39,
+   "text": "We thank the annotation team at the Lowmoor Institute for labelling the benchmark pages and the reviewers for their comments on an earlier draft.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09331,
+    "top": 0.87696,
+    "width": 0.37675,
+    "height": 0.0397
+   },
+   "confidence": 0.982
+  },
+  {
+   "id": "p2-order-xycut-40",
+   "type": "heading",
+   "page": 2,
+   "order": 40,
+   "text": "References",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.53006,
+    "top": 0.06913,
+    "width": 0.10884,
+    "height": 0.01191
+   },
+   "confidence": 0.9498
+  },
+  {
+   "id": "p2-order-xycut-41",
+   "type": "list_item",
+   "page": 2,
+   "order": 41,
+   "text": "[1] R. Aldous and J. Ferreira. Ruled-line table detection in born-digital PDFs. Proc. Fictional Workshop on Document Systems, 2024.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52923,
+    "top": 0.09306,
+    "width": 0.34549,
+    "height": 0.03363
+   },
+   "confidence": 0.7176
+  },
+  {
+   "id": "p2-order-xycut-42",
+   "type": "paragraph",
+   "page": 2,
+   "order": 42,
+   "text": "[2] M. Tanaka-Price. Cheap page checks for document routing. Calder Tech. Report 17, 2025.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52927,
+    "top": 0.13583,
+    "width": 0.37487,
+    "height": 0.02128
+   },
+   "confidence": 0.7179
+  },
+  {
+   "id": "p2-order-xycut-43",
+   "type": "list_item",
+   "page": 2,
+   "order": 43,
+   "text": "[3] J. Ferreira, R. Aldous and K. Nwosu. Whitespace cuts revisited. Journal of Imaginary Document Analysis 9(2), 2023.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52956,
+    "top": 0.16667,
+    "width": 0.36706,
+    "height": 0.02184
+   },
+   "confidence": 0.7545
+  },
+  {
+   "id": "p2-order-xycut-44",
+   "type": "list_item",
+   "page": 2,
+   "order": 44,
+   "text": "[4] L. Brandvold. Fillable and flat forms in the wild. Fictional Forms Symposium, 2025.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52962,
+    "top": 0.19748,
+    "width": 0.35094,
+    "height": 0.02178
+   },
+   "confidence": 0.7032
+  },
+  {
+   "id": "p2-order-xycut-45",
+   "type": "page_footer",
+   "page": 2,
+   "order": 45,
+   "text": "2",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.49546,
+    "top": 0.95661,
+    "width": 0.0081,
+    "height": 0.00833
+   },
+   "confidence": 0.8662
+  }
+ ],
+ "run": {
+  "mode": "order",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut",
+   "order-pp"
+  ],
+  "totalMs": 1752.8,
+  "timings": {
+   "layout-heron": 684.1,
+   "order-pp": 1017.4
+  },
+  "notes": [
+   "1 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ],
+  "compare": {
+   "orders": {
+    "order-xycut": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6",
+     "p1-order-xycut-7",
+     "p1-order-xycut-8",
+     "p1-order-xycut-9",
+     "p1-order-xycut-10",
+     "p1-order-xycut-11",
+     "p1-order-xycut-12",
+     "p1-order-xycut-13",
+     "p1-order-xycut-14",
+     "p1-order-xycut-15",
+     "p1-order-xycut-16",
+     "p1-order-xycut-17",
+     "p1-order-xycut-18",
+     "p1-order-xycut-19",
+     "p1-order-xycut-20",
+     "p1-order-xycut-21",
+     "p1-order-xycut-22",
+     "p1-order-xycut-23",
+     "p1-order-xycut-24",
+     "p1-order-xycut-25",
+     "p1-order-xycut-26",
+     "p2-order-xycut-27",
+     "p2-order-xycut-28",
+     "p2-order-xycut-29",
+     "p2-order-xycut-30",
+     "p2-order-xycut-31",
+     "p2-order-xycut-32",
+     "p2-order-xycut-33",
+     "p2-order-xycut-34",
+     "p2-order-xycut-35",
+     "p2-order-xycut-36",
+     "p2-order-xycut-37",
+     "p2-order-xycut-38",
+     "p2-order-xycut-39",
+     "p2-order-xycut-40",
+     "p2-order-xycut-41",
+     "p2-order-xycut-42",
+     "p2-order-xycut-43",
+     "p2-order-xycut-44",
+     "p2-order-xycut-45"
+    ],
+    "order-pp": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6",
+     "p1-order-xycut-7",
+     "p1-order-xycut-8",
+     "p1-order-xycut-9",
+     "p1-order-xycut-10",
+     "p1-order-xycut-11",
+     "p1-order-xycut-23",
+     "p1-order-xycut-12",
+     "p1-order-xycut-13",
+     "p1-order-xycut-14",
+     "p1-order-xycut-15",
+     "p1-order-xycut-16",
+     "p1-order-xycut-17",
+     "p1-order-xycut-18",
+     "p1-order-xycut-19",
+     "p1-order-xycut-20",
+     "p1-order-xycut-21",
+     "p1-order-xycut-22",
+     "p1-order-xycut-24",
+     "p1-order-xycut-25",
+     "p1-order-xycut-26",
+     "p1-order-xycut-1",
+     "p2-order-xycut-27",
+     "p2-order-xycut-28",
+     "p2-order-xycut-29",
+     "p2-order-xycut-30",
+     "p2-order-xycut-31",
+     "p2-order-xycut-32",
+     "p2-order-xycut-33",
+     "p2-order-xycut-34",
+     "p2-order-xycut-35",
+     "p2-order-xycut-36",
+     "p2-order-xycut-37",
+     "p2-order-xycut-38",
+     "p2-order-xycut-39",
+     "p2-order-xycut-40",
+     "p2-order-xycut-41",
+     "p2-order-xycut-42",
+     "p2-order-xycut-43",
+     "p2-order-xycut-44",
+     "p2-order-xycut-45"
+    ]
+   },
+   "agreement": 0.9778,
+   "pairs": 496,
+   "unmatched": 1
+  },
+  "wallMs": 1754.0,
+  "schemaValid": true
+ },
+ "extra": {
+  "order-pp": {
+   "boxes": [
+    {
+     "page": 1,
+     "rank": 0,
+     "label": "doc_title",
+     "score": 0.9744,
+     "box": {
+      "left": 0.11817,
+      "top": 0.06713,
+      "width": 0.76232,
+      "height": 0.04879
+     },
+     "block": "p1-order-xycut-0"
+    },
+    {
+     "page": 1,
+     "rank": 1,
+     "label": "text",
+     "score": 0.9356,
+     "box": {
+      "left": 0.31475,
+      "top": 0.13664,
+      "width": 0.3699,
+      "height": 0.01576
+     },
+     "block": "p1-order-xycut-2"
+    },
+    {
+     "page": 1,
+     "rank": 2,
+     "label": "text",
+     "score": 0.9358,
+     "box": {
+      "left": 0.21455,
+      "top": 0.15924,
+      "width": 0.57177,
+      "height": 0.01565
+     },
+     "block": "p1-order-xycut-3"
+    },
+    {
+     "page": 1,
+     "rank": 3,
+     "label": "paragraph_title",
+     "score": 0.9137,
+     "box": {
+      "left": 0.14198,
+      "top": 0.1919,
+      "width": 0.0661,
+      "height": 0.01223
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 4,
+     "label": "abstract",
+     "score": 0.9877,
+     "box": {
+      "left": 0.13888,
+      "top": 0.19108,
+      "width": 0.72096,
+      "height": 0.07038
+     },
+     "block": "p1-order-xycut-4"
+    },
+    {
+     "page": 1,
+     "rank": 5,
+     "label": "paragraph_title",
+     "score": 0.9451,
+     "box": {
+      "left": 0.09099,
+      "top": 0.31845,
+      "width": 0.13948,
+      "height": 0.01593
+     },
+     "block": "p1-order-xycut-5"
+    },
+    {
+     "page": 1,
+     "rank": 6,
+     "label": "text",
+     "score": 0.9876,
+     "box": {
+      "left": 0.08861,
+      "top": 0.34251,
+      "width": 0.38555,
+      "height": 0.10411
+     },
+     "block": "p1-order-xycut-6"
+    },
+    {
+     "page": 1,
+     "rank": 7,
+     "label": "text",
+     "score": 0.9834,
+     "box": {
+      "left": 0.08874,
+      "top": 0.45355,
+      "width": 0.38556,
+      "height": 0.06017
+     },
+     "block": "p1-order-xycut-7"
+    },
+    {
+     "page": 1,
+     "rank": 8,
+     "label": "paragraph_title",
+     "score": 0.9416,
+     "box": {
+      "left": 0.08986,
+      "top": 0.52347,
+      "width": 0.15024,
+      "height": 0.01601
+     },
+     "block": "p1-order-xycut-8"
+    },
+    {
+     "page": 1,
+     "rank": 9,
+     "label": "text",
+     "score": 0.9879,
+     "box": {
+      "left": 0.08871,
+      "top": 0.54712,
+      "width": 0.38553,
+      "height": 0.10509
+     },
+     "block": "p1-order-xycut-9"
+    },
+    {
+     "page": 1,
+     "rank": 10,
+     "label": "text",
+     "score": 0.9884,
+     "box": {
+      "left": 0.08847,
+      "top": 0.65829,
+      "width": 0.38578,
+      "height": 0.10474
+     },
+     "block": "p1-order-xycut-10"
+    },
+    {
+     "page": 1,
+     "rank": 11,
+     "label": "text",
+     "score": 0.9851,
+     "box": {
+      "left": 0.08864,
+      "top": 0.76923,
+      "width": 0.38557,
+      "height": 0.07433
+     },
+     "block": "p1-order-xycut-11"
+    },
+    {
+     "page": 1,
+     "rank": 12,
+     "label": "paragraph_title",
+     "score": 0.9372,
+     "box": {
+      "left": 0.08982,
+      "top": 0.85407,
+      "width": 0.09544,
+      "height": 0.01623
+     },
+     "block": "p1-order-xycut-23"
+    },
+    {
+     "page": 1,
+     "rank": 13,
+     "label": "paragraph_title",
+     "score": 0.9434,
+     "box": {
+      "left": 0.52674,
+      "top": 0.31763,
+      "width": 0.12699,
+      "height": 0.01529
+     },
+     "block": "p1-order-xycut-12"
+    },
+    {
+     "page": 1,
+     "rank": 14,
+     "label": "text",
+     "score": 0.9868,
+     "box": {
+      "left": 0.52467,
+      "top": 0.34027,
+      "width": 0.38602,
+      "height": 0.0896
+     },
+     "block": "p1-order-xycut-13"
+    },
+    {
+     "page": 1,
+     "rank": 15,
+     "label": "paragraph_title",
+     "score": 0.9346,
+     "box": {
+      "left": 0.52609,
+      "top": 0.43645,
+      "width": 0.09857,
+      "height": 0.01553
+     },
+     "block": "p1-order-xycut-14"
+    },
+    {
+     "page": 1,
+     "rank": 16,
+     "label": "text",
+     "score": 0.9793,
+     "box": {
+      "left": 0.5247,
+      "top": 0.45856,
+      "width": 0.38542,
+      "height": 0.04462
+     },
+     "block": "p1-order-xycut-15"
+    },
+    {
+     "page": 1,
+     "rank": 17,
+     "label": "display_formula",
+     "score": 0.8475,
+     "box": {
+      "left": 0.62255,
+      "top": 0.50741,
+      "width": 0.14087,
+      "height": 0.0155
+     },
+     "block": "p1-order-xycut-16"
+    },
+    {
+     "page": 1,
+     "rank": 18,
+     "label": "formula_number",
+     "score": 0.7876,
+     "box": {
+      "left": 0.78913,
+      "top": 0.50855,
+      "width": 0.02319,
+      "height": 0.01456
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 19,
+     "label": "text",
+     "score": 0.97,
+     "box": {
+      "left": 0.52494,
+      "top": 0.52998,
+      "width": 0.38431,
+      "height": 0.03069
+     },
+     "block": "p1-order-xycut-17"
+    },
+    {
+     "page": 1,
+     "rank": 20,
+     "label": "paragraph_title",
+     "score": 0.9387,
+     "box": {
+      "left": 0.52584,
+      "top": 0.57041,
+      "width": 0.09706,
+      "height": 0.01592
+     },
+     "block": "p1-order-xycut-18"
+    },
+    {
+     "page": 1,
+     "rank": 21,
+     "label": "text",
+     "score": 0.9849,
+     "box": {
+      "left": 0.52468,
+      "top": 0.59369,
+      "width": 0.3851,
+      "height": 0.05977
+     },
+     "block": "p1-order-xycut-19"
+    },
+    {
+     "page": 1,
+     "rank": 22,
+     "label": "table",
+     "score": 0.9778,
+     "box": {
+      "left": 0.5306,
+      "top": 0.65573,
+      "width": 0.37342,
+      "height": 0.07054
+     },
+     "block": "p1-order-xycut-20"
+    },
+    {
+     "page": 1,
+     "rank": 23,
+     "label": "figure_title",
+     "score": 0.7184,
+     "box": {
+      "left": 0.55595,
+      "top": 0.73105,
+      "width": 0.32219,
+      "height": 0.01294
+     },
+     "block": "p1-order-xycut-21"
+    },
+    {
+     "page": 1,
+     "rank": 24,
+     "label": "figure_title",
+     "score": 0.903,
+     "box": {
+      "left": 0.52437,
+      "top": 0.7527,
+      "width": 0.38563,
+      "height": 0.06026
+     },
+     "block": "p1-order-xycut-22"
+    },
+    {
+     "page": 1,
+     "rank": 25,
+     "label": "footnote",
+     "score": 0.9119,
+     "box": {
+      "left": 0.07995,
+      "top": 0.90192,
+      "width": 0.37163,
+      "height": 0.01214
+     },
+     "block": "p1-order-xycut-24"
+    },
+    {
+     "page": 1,
+     "rank": 26,
+     "label": "footnote",
+     "score": 0.9153,
+     "box": {
+      "left": 0.07957,
+      "top": 0.91412,
+      "width": 0.37903,
+      "height": 0.01273
+     },
+     "block": "p1-order-xycut-25"
+    },
+    {
+     "page": 1,
+     "rank": 27,
+     "label": "number",
+     "score": 0.8333,
+     "box": {
+      "left": 0.49472,
+      "top": 0.95608,
+      "width": 0.01007,
+      "height": 0.01027
+     },
+     "block": "p1-order-xycut-26"
+    },
+    {
+     "page": 2,
+     "rank": 0,
+     "label": "chart",
+     "score": 0.9796,
+     "box": {
+      "left": 0.11801,
+      "top": 0.07634,
+      "width": 0.36062,
+      "height": 0.16245
+     },
+     "block": "p2-order-xycut-27"
+    },
+    {
+     "page": 2,
+     "rank": 1,
+     "label": "figure_title",
+     "score": 0.9351,
+     "box": {
+      "left": 0.14286,
+      "top": 0.24818,
+      "width": 0.27632,
+      "height": 0.01314
+     },
+     "block": "p2-order-xycut-28"
+    },
+    {
+     "page": 2,
+     "rank": 2,
+     "label": "paragraph_title",
+     "score": 0.9456,
+     "box": {
+      "left": 0.09017,
+      "top": 0.27084,
+      "width": 0.13085,
+      "height": 0.01622
+     },
+     "block": "p2-order-xycut-29"
+    },
+    {
+     "page": 2,
+     "rank": 3,
+     "label": "text",
+     "score": 0.9858,
+     "box": {
+      "left": 0.08909,
+      "top": 0.29502,
+      "width": 0.38458,
+      "height": 0.08887
+     },
+     "block": "p2-order-xycut-30"
+    },
+    {
+     "page": 2,
+     "rank": 4,
+     "label": "text",
+     "score": 0.9853,
+     "box": {
+      "left": 0.08894,
+      "top": 0.39101,
+      "width": 0.38426,
+      "height": 0.07494
+     },
+     "block": "p2-order-xycut-31"
+    },
+    {
+     "page": 2,
+     "rank": 5,
+     "label": "paragraph_title",
+     "score": 0.9428,
+     "box": {
+      "left": 0.09018,
+      "top": 0.4728,
+      "width": 0.14763,
+      "height": 0.01514
+     },
+     "block": "p2-order-xycut-32"
+    },
+    {
+     "page": 2,
+     "rank": 6,
+     "label": "text",
+     "score": 0.9867,
+     "box": {
+      "left": 0.08903,
+      "top": 0.49489,
+      "width": 0.38461,
+      "height": 0.09011
+     },
+     "block": "p2-order-xycut-33"
+    },
+    {
+     "page": 2,
+     "rank": 7,
+     "label": "text",
+     "score": 0.9856,
+     "box": {
+      "left": 0.08923,
+      "top": 0.59135,
+      "width": 0.3842,
+      "height": 0.07502
+     },
+     "block": "p2-order-xycut-34"
+    },
+    {
+     "page": 2,
+     "rank": 8,
+     "label": "text",
+     "score": 0.9834,
+     "box": {
+      "left": 0.0891,
+      "top": 0.67298,
+      "width": 0.38395,
+      "height": 0.07415
+     },
+     "block": "p2-order-xycut-35"
+    },
+    {
+     "page": 2,
+     "rank": 9,
+     "label": "paragraph_title",
+     "score": 0.9402,
+     "box": {
+      "left": 0.09,
+      "top": 0.75753,
+      "width": 0.13346,
+      "height": 0.01584
+     },
+     "block": "p2-order-xycut-36"
+    },
+    {
+     "page": 2,
+     "rank": 10,
+     "label": "text",
+     "score": 0.9824,
+     "box": {
+      "left": 0.08899,
+      "top": 0.78109,
+      "width": 0.38439,
+      "height": 0.06022
+     },
+     "block": "p2-order-xycut-37"
+    },
+    {
+     "page": 2,
+     "rank": 11,
+     "label": "paragraph_title",
+     "score": 0.9481,
+     "box": {
+      "left": 0.09021,
+      "top": 0.8515,
+      "width": 0.19616,
+      "height": 0.01674
+     },
+     "block": "p2-order-xycut-38"
+    },
+    {
+     "page": 2,
+     "rank": 12,
+     "label": "text",
+     "score": 0.977,
+     "box": {
+      "left": 0.08924,
+      "top": 0.87525,
+      "width": 0.38367,
+      "height": 0.04477
+     },
+     "block": "p2-order-xycut-39"
+    },
+    {
+     "page": 2,
+     "rank": 13,
+     "label": "paragraph_title",
+     "score": 0.9332,
+     "box": {
+      "left": 0.52686,
+      "top": 0.06797,
+      "width": 0.11493,
+      "height": 0.01613
+     },
+     "block": "p2-order-xycut-40"
+    },
+    {
+     "page": 2,
+     "rank": 14,
+     "label": "reference_content",
+     "score": 0.8633,
+     "box": {
+      "left": 0.52623,
+      "top": 0.09131,
+      "width": 0.35197,
+      "height": 0.03682
+     },
+     "block": "p2-order-xycut-41"
+    },
+    {
+     "page": 2,
+     "rank": 15,
+     "label": "reference_content",
+     "score": 0.8681,
+     "box": {
+      "left": 0.52645,
+      "top": 0.13393,
+      "width": 0.37905,
+      "height": 0.02519
+     },
+     "block": "p2-order-xycut-42"
+    },
+    {
+     "page": 2,
+     "rank": 16,
+     "label": "reference",
+     "score": 0.8904,
+     "box": {
+      "left": 0.52494,
+      "top": 0.09063,
+      "width": 0.37838,
+      "height": 0.13099
+     },
+     "block": null
+    },
+    {
+     "page": 2,
+     "rank": 17,
+     "label": "reference_content",
+     "score": 0.8579,
+     "box": {
+      "left": 0.52627,
+      "top": 0.16497,
+      "width": 0.37234,
+      "height": 0.0255
+     },
+     "block": "p2-order-xycut-43"
+    },
+    {
+     "page": 2,
+     "rank": 18,
+     "label": "reference_content",
+     "score": 0.8566,
+     "box": {
+      "left": 0.52628,
+      "top": 0.19557,
+      "width": 0.35738,
+      "height": 0.02492
+     },
+     "block": "p2-order-xycut-44"
+    },
+    {
+     "page": 2,
+     "rank": 19,
+     "label": "number",
+     "score": 0.8584,
+     "box": {
+      "left": 0.4939,
+      "top": 0.9558,
+      "width": 0.01191,
+      "height": 0.0106
+     },
+     "block": "p2-order-xycut-45"
+    }
+   ]
+  }
+ }
+}

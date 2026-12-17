@@ -1,0 +1,561 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tmps5vlhmy1.pdf",
+  "pageCount": 2
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.2756,
+   "height": 841.8898,
+   "engine": "docling",
+   "confidence": 0.8022,
+   "textLayer": "native",
+   "route": "solo: docling standard pipeline (layout, tableformer, ocr where needed)",
+   "ms": 576.1
+  },
+  {
+   "page": 2,
+   "width": 595.2756,
+   "height": 841.8898,
+   "engine": "docling",
+   "confidence": 0.9352,
+   "textLayer": "native",
+   "route": "solo: docling standard pipeline (layout, tableformer, ocr where needed)",
+   "ms": 576.1
+  }
+ ],
+ "blocks": [
+  {
+   "id": "texts-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand",
+   "engine": "docling",
+   "box": {
+    "left": 0.12151816738330949,
+    "top": 0.07221135117684047,
+    "width": 0.7569636652333808,
+    "height": 0.043622098759243805
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "Rowan Aldous a , Mei Tanaka-Price b , Joao Ferreira a",
+   "engine": "docling",
+   "box": {
+    "left": 0.3190696880570949,
+    "top": 0.13694571427281807,
+    "width": 0.3618606238858102,
+    "height": 0.014459493392128098
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "a Lowmoor Institute of Document Engineering b Calder Applied Research Group Abstract. Business documents such as invoices, statements and application forms mix born-digital text, scanned pages and fillable fields. Running a neural layout model on every page is accurate but slow on commodity hardware. We describe a hybrid pipeline that first applies cheap rules to the PDF text layer and only escalates pages that a page check flags as complex. On a synthetic benchmark of 2,400 pages the hybrid reaches an F1 of 0.84 while running five times faster than the model-only baseline.",
+   "engine": "docling",
+   "box": {
+    "left": 0.1444708971777106,
+    "top": 0.15892008669068083,
+    "width": 0.7110581989250029,
+    "height": 0.09985843752947252
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "1 Introduction Most extraction systems treat a PDF as a picture. That choice discards useful signals: the text layer, font metrics, drawing operators that form table rules, and AcroForm dictionaries that name every field. We argue that these signals should be read first and that models should be reserved for the pages where they add measurable value. 1 Our contributions are a per-page routing check, a set of layout rules tuned for business documents, and an evaluation that compares rules, a layout model and the hybrid under the same scoring and hardware. 2 2 Related work Early systems for business documents relied on templates: a set of coordinates per supplier or per form version. Templates are precise but brittle, and every new layout needs manual work. Rule-based layout analysis replaced fixed coordinates with geometric heuristics such as whitespace cuts and line grouping. Neural layout models trained on large page collections now dominate public benchmarks. They detect headings, tables, figures and lists with high recall, but they read pixels, so they ignore the exact text and vector geometry that a born-digital PDF already provides, and they cost hundreds of milliseconds per page on a CPU. Hybrid approaches have been proposed for scientific articles, where a text layer is almost always present. Our setting differs because scans, flat forms and fillable forms appear in the same batch, often in the same file. 3 Method",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.32116317361250846,
+    "width": 0.3756878293012515,
+    "height": 0.5488841888807775
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "3.1 Page check For every page we compute the character count, the share of the page covered by images, the ratio of unmapped glyphs, the number of ruled lines and an estimate of the column count. Pages with no text and high image coverage are routed to OCR; pages with many ruled lines are routed to the table model. 3.2 Scoring Blocks are matched to ground truth by intersection over union above 0.5. We report precision P, recall R and their harmonic mean: F1 = 2PR / (P + R) (1) Timings are wall-clock per page, including PDF parsing and rendering where needed. 4 Results Table 1 summarises block-level accuracy. The hybrid improves recall on tables and forms while keeping the median cost close to the rules-only path, because only one page in five is escalated. Method Precision Recall F1 ms/page Rules only 0.78 0.66 0.71 9 Layout model 0.82 0.75 0.79 310 Hybrid (ours) 0.87 0.81 0.84 64 Table 1: Block detection on the synthetic benchmark. Figure 1 breaks the F1 score down by document family. Forms benefit most from escalation because flat forms have no field dictionary and their boxes are",
+   "engine": "docling",
+   "box": {
+    "left": 0.5302380947581254,
+    "top": 0.3204932522047423,
+    "width": 0.37568782930125166,
+    "height": 0.47517679867365065
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "1 Synthetic documents only; no customer data was used in this study. 2 Timings measured on a 4-core laptop CPU with no GPU acceleration.",
+   "engine": "docling",
+   "box": {
+    "left": 0.08399470766145965,
+    "top": 0.9049448039398982,
+    "width": 0.3718630496529673,
+    "height": 0.019569069491042534
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "only visible as drawn rectangles and underlines.",
+   "engine": "docling",
+   "box": {
+    "left": 0.5302380947581254,
+    "top": 0.8000797729108965,
+    "width": 0.33882541128848576,
+    "height": 0.010437826898484825
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-7",
+   "type": "page_footer",
+   "page": 1,
+   "order": 7,
+   "text": "1",
+   "engine": "docling",
+   "box": {
+    "left": 0.4962639154032182,
+    "top": 0.9575431368808601,
+    "width": 0.0074721691935633605,
+    "height": 0.008789748967145128
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "pictures-0",
+   "type": "figure",
+   "page": 2,
+   "order": 8,
+   "text": "",
+   "engine": "docling",
+   "box": {
+    "left": 0.11754637596591207,
+    "top": 0.0790704197102091,
+    "width": 0.360410255073701,
+    "height": 0.15872740575649957
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-8",
+   "type": "caption",
+   "page": 2,
+   "order": 9,
+   "text": "Figure 1: F1 by method and document family.",
+   "engine": "docling",
+   "box": {
+    "left": 0.14672010745946917,
+    "top": 0.25093070375719,
+    "width": 0.270395762903771,
+    "height": 0.008789748967145072
+   },
+   "boxSource": "engine",
+   "path": [
+    "Hybrid Layout Analysis for Business Documents: Rules First, Models on Demand"
+   ]
+  },
+  {
+   "id": "texts-19",
+   "type": "heading",
+   "page": 2,
+   "order": 10,
+   "text": "5 Discussion",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.2736510170333457,
+    "width": 0.12435920437525068,
+    "height": 0.013184623450717692
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-20",
+   "type": "paragraph",
+   "page": 2,
+   "order": 11,
+   "text": "Rules fail in predictable ways: rotated scans, dense multi-column layouts and tables without rules. A page check that detects these cases cheaply is what makes the hybrid fast. Errors that remain are mostly reading-order mistakes around floating figures and sidebars.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.29775749747769836,
+    "width": 0.37568782762135733,
+    "height": 0.08467557155342659
+   },
+   "boxSource": "engine",
+   "path": [
+    "5 Discussion"
+   ]
+  },
+  {
+   "id": "texts-21",
+   "type": "paragraph",
+   "page": 2,
+   "order": 12,
+   "text": "A second limitation is hidden content. Text drawn in white, outside the page box or with an invisible render mode is extracted by every text-layer method, so a production system should flag it before any downstream language model reads the output.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.393969614550503,
+    "width": 0.3756878259414632,
+    "height": 0.0698280226224382
+   },
+   "boxSource": "engine",
+   "path": [
+    "5 Discussion"
+   ]
+  },
+  {
+   "id": "texts-22",
+   "type": "heading",
+   "page": 2,
+   "order": 13,
+   "text": "5.1 Error analysis",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.4755016630442607,
+    "width": 0.14006957449625013,
+    "height": 0.01098718620893141
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-23",
+   "type": "paragraph",
+   "page": 2,
+   "order": 14,
+   "text": "We inspected 200 escalated pages by hand. Most remaining table errors come from cells that span rows without a drawn rule, where both the rules and the table model split the cell in two. Form errors are dominated by checkboxes drawn as glyphs from a symbol font rather than as rectangles.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.4979024570674215,
+    "width": 0.3756878326610398,
+    "height": 0.08467557155342659
+   },
+   "boxSource": "engine",
+   "path": [
+    "5.1 Error analysis"
+   ]
+  },
+  {
+   "id": "texts-24",
+   "type": "paragraph",
+   "page": 2,
+   "order": 15,
+   "text": "On scanned pages, OCR quality rather than layout drives the score. A rotation of under one degree barely affects recognition, but light speckle noise and low contrast stamps add spurious text blocks that the layout model then labels as paragraphs.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.5941145741402261,
+    "width": 0.3756878293012515,
+    "height": 0.06982802262243815
+   },
+   "boxSource": "engine",
+   "path": [
+    "5.1 Error analysis"
+   ]
+  },
+  {
+   "id": "texts-25",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "Reading order is the weakest stage overall. Two-column pages with a full-width title are handled well by recursive cuts, but figures placed between columns and footnotes that continue across pages still need a learned model.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.6754791422820422,
+    "width": 0.3756878259414632,
+    "height": 0.06982802262243815
+   },
+   "boxSource": "engine",
+   "path": [
+    "5.1 Error analysis"
+   ]
+  },
+  {
+   "id": "texts-26",
+   "type": "heading",
+   "page": 2,
+   "order": 17,
+   "text": "6 Conclusion",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.7600567200125242,
+    "width": 0.12657666465751322,
+    "height": 0.013184623450717692
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-27",
+   "type": "paragraph",
+   "page": 2,
+   "order": 18,
+   "text": "Reading the PDF before looking at its pixels is both faster and more faithful for business documents. Future work will add reading-order models and per-field confidence calibration.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.7841632004568769,
+    "width": 0.37568783098114555,
+    "height": 0.05498047369144976
+   },
+   "boxSource": "engine",
+   "path": [
+    "6 Conclusion"
+   ]
+  },
+  {
+   "id": "texts-28",
+   "type": "heading",
+   "page": 2,
+   "order": 19,
+   "text": "Acknowledgements",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.8538932292563706,
+    "width": 0.18931063191570424,
+    "height": 0.013184623450717692
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-29",
+   "type": "paragraph",
+   "page": 2,
+   "order": 20,
+   "text": "We thank the annotation team at the Lowmoor Institute for labelling the benchmark pages and the reviewers for their comments on an earlier draft.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09407407258083482,
+    "top": 0.8779997572128798,
+    "width": 0.37568782090178066,
+    "height": 0.0401329247604616
+   },
+   "boxSource": "engine",
+   "path": [
+    "Acknowledgements"
+   ]
+  },
+  {
+   "id": "texts-30",
+   "type": "heading",
+   "page": 2,
+   "order": 21,
+   "text": "References",
+   "engine": "docling",
+   "box": {
+    "left": 0.5302380947581254,
+    "top": 0.07053654765742501,
+    "width": 0.10867571256070296,
+    "height": 0.013184623450717692
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-31",
+   "type": "paragraph",
+   "page": 2,
+   "order": 22,
+   "text": "[1] R. Aldous and J. Ferreira. Ruled-line table detection in born-digital PDFs. Proc. Fictional Workshop on Document Systems, 2024.",
+   "engine": "docling",
+   "box": {
+    "left": 0.5302380947581254,
+    "top": 0.094140587045953,
+    "width": 0.3442976664926297,
+    "height": 0.03254582725672646
+   },
+   "boxSource": "engine",
+   "path": [
+    "References"
+   ]
+  },
+  {
+   "id": "texts-32",
+   "type": "paragraph",
+   "page": 2,
+   "order": 23,
+   "text": "[2] M. Tanaka-Price. Cheap page checks for document routing. Calder Tech. Report 17, 2025.",
+   "engine": "docling",
+   "box": {
+    "left": 0.5302380947581254,
+    "top": 0.13690152796719945,
+    "width": 0.37422666072656086,
+    "height": 0.02066778811193576
+   },
+   "boxSource": "engine",
+   "path": [
+    "References"
+   ]
+  },
+  {
+   "id": "texts-33",
+   "type": "paragraph",
+   "page": 2,
+   "order": 24,
+   "text": "[3] J. Ferreira, R. Aldous and K. Nwosu. Whitespace cuts revisited. Journal of Imaginary Document Analysis 9(2), 2023.",
+   "engine": "docling",
+   "box": {
+    "left": 0.5302380947581254,
+    "top": 0.16778442974365523,
+    "width": 0.3667276132265459,
+    "height": 0.02066778811193576
+   },
+   "boxSource": "engine",
+   "path": [
+    "References"
+   ]
+  },
+  {
+   "id": "texts-34",
+   "type": "paragraph",
+   "page": 2,
+   "order": 25,
+   "text": "[4] L. Brandvold. Fillable and flat forms in the wild. Fictional Forms Symposium, 2025.",
+   "engine": "docling",
+   "box": {
+    "left": 0.5302380947581254,
+    "top": 0.198667331520111,
+    "width": 0.35030496798457733,
+    "height": 0.02066778811193576
+   },
+   "boxSource": "engine",
+   "path": [
+    "References"
+   ]
+  },
+  {
+   "id": "texts-35",
+   "type": "page_footer",
+   "page": 2,
+   "order": 26,
+   "text": "2",
+   "engine": "docling",
+   "box": {
+    "left": 0.4962639154032182,
+    "top": 0.9575431368808601,
+    "width": 0.0074721691935633605,
+    "height": 0.008789748967145128
+   },
+   "boxSource": "engine",
+   "path": [
+    "References"
+   ]
+  }
+ ],
+ "extra": {
+  "docling": {
+   "docling_schema_version": "1.13.0",
+   "confidence": {
+    "parse_score": 1.0,
+    "layout_score": 0.7373620995173329,
+    "table_score": null,
+    "ocr_score": null,
+    "pages": {
+     "2": {
+      "parse_score": 1.0,
+      "layout_score": 0.8703430326361405,
+      "table_score": null,
+      "ocr_score": null,
+      "mean_grade": "excellent",
+      "low_grade": "good",
+      "mean_score": 0.9351715163180703,
+      "low_score": 0.8768258810043336
+     },
+     "1": {
+      "parse_score": 1.0,
+      "layout_score": 0.6043811663985252,
+      "table_score": null,
+      "ocr_score": null,
+      "mean_grade": "good",
+      "low_grade": "fair",
+      "mean_score": 0.8021905831992626,
+      "low_score": 0.624162108078599
+     }
+    },
+    "mean_grade": "good",
+    "low_grade": "fair",
+    "mean_score": 0.8686810497586664,
+    "low_score": 0.7504939945414663
+   }
+  }
+ },
+ "run": {
+  "mode": "docling",
+  "runtime": "docling torch cpu",
+  "engines": [
+   "docling"
+  ],
+  "totalMs": 1170.9,
+  "timings": {
+   "docling": 1170.7
+  },
+  "notes": [
+   "docling adapter: caption_link_lost=1",
+   "docling adapter: text_inside_picture_or_table_dropped=10"
+  ],
+  "device": "cpu",
+  "wallMs": 1172.2,
+  "schemaValid": true
+ }
+}

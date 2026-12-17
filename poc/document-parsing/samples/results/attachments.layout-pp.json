@@ -1,0 +1,154 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "attachments.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 440.9,
+   "route": "solo: layout-pp + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-pp-0",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "Invoice QM-2026-1187",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.59861,
+    "top": 0.08487,
+    "width": 0.27982,
+    "height": 0.01538
+   },
+   "confidence": 0.777
+  },
+  {
+   "id": "p1-layout-pp-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "12 rue des Tanneurs, 69002 Lyon, France (fictional)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11671,
+    "top": 0.11057,
+    "width": 0.35025,
+    "height": 0.01216
+   },
+   "confidence": 0.5709
+  },
+  {
+   "id": "p1-layout-pp-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Issue date: 9 November 2026 Buyer: Lantern Systems BV Buyer reference: LS-PO-4471 Net amount: EUR 4,200.00 VAT (21%): EUR 882.00 Total due: EUR 5,082.00",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11446,
+    "top": 0.17415,
+    "width": 0.32537,
+    "height": 0.10685
+   },
+   "confidence": 0.9223
+  },
+  {
+   "id": "p1-layout-pp-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Description: annual licence for Quillmere Scheduler, 25 seats, 1 January to 31 December 2027.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11492,
+    "top": 0.3117,
+    "width": 0.67514,
+    "height": 0.0114
+   },
+   "confidence": 0.9352
+  },
+  {
+   "id": "p1-layout-pp-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Structured data: this PDF carries a machine-readable invoice as the embedded file factur-x.xml (Factur-X MINIMUM profile style). Open the attachments panel to see it.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11429,
+    "top": 0.34315,
+    "width": 0.75479,
+    "height": 0.02657
+   },
+   "confidence": 0.9648
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-pp",
+   "order-xycut"
+  ],
+  "totalMs": 440.9,
+  "timings": {
+   "layout-pp": 436.1
+  },
+  "notes": [],
+  "layoutModel": "pp",
+  "wallMs": 441.7,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-pp": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "header",
+     "score": 0.777,
+     "block": "p1-layout-pp-0"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.5709,
+     "block": "p1-layout-pp-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9223,
+     "block": "p1-layout-pp-2"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9352,
+     "block": "p1-layout-pp-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9648,
+     "block": "p1-layout-pp-4"
+    }
+   ]
+  }
+ }
+}

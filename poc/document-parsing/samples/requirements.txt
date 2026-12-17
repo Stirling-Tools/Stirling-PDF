@@ -1,0 +1,8 @@
+reportlab==5.1.3
+pypdf==7.4.0
+pikepdf==10.18.4
+pypdfium2==5.15.2
+pillow==13.0.0
+lxml==6.2.1
+packaging==26.4
+charset-normalizer==3.5.3

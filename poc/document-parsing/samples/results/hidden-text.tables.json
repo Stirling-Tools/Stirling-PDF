@@ -1,0 +1,168 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "hidden-text.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 397.4,
+   "route": "solo: layout-heron found 1 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-table-slanet-0",
+   "type": "table",
+   "page": 1,
+   "order": 0,
+   "text": "To: | Accounts Payable team\nFrom: | Dana Whitcombe, Procurement Lead\nDate: | 5 November 2026\nSubject: | Invoice HF-2026-0418 from Halberd & Finch",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11637,
+    "top": 0.13919,
+    "width": 0.7642,
+    "height": 0.0772
+   },
+   "confidence": 0.3571,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": true,
+     "text": "To:",
+     "box": {
+      "left": 0.11679,
+      "top": 0.13575,
+      "width": 0.05275,
+      "height": 0.01603
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": true,
+     "text": "Accounts Payable team",
+     "box": {
+      "left": 0.20713,
+      "top": 0.13827,
+      "width": 0.27046,
+      "height": 0.01462
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "From:",
+     "box": {
+      "left": 0.11189,
+      "top": 0.15883,
+      "width": 0.06192,
+      "height": 0.01558
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Dana Whitcombe, Procurement Lead",
+     "box": {
+      "left": 0.22091,
+      "top": 0.15855,
+      "width": 0.30082,
+      "height": 0.01565
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Date:",
+     "box": {
+      "left": 0.11118,
+      "top": 0.1748,
+      "width": 0.06528,
+      "height": 0.01621
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "5 November 2026",
+     "box": {
+      "left": 0.22943,
+      "top": 0.17532,
+      "width": 0.12648,
+      "height": 0.0168
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Subject:",
+     "box": {
+      "left": 0.11536,
+      "top": 0.19412,
+      "width": 0.06149,
+      "height": 0.01755
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Invoice HF-2026-0418 from Halberd & Finch",
+     "box": {
+      "left": 0.2277,
+      "top": 0.19353,
+      "width": 0.33589,
+      "height": 0.01875
+     }
+    }
+   ]
+  }
+ ],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "table-slanet"
+  ],
+  "totalMs": 397.4,
+  "timings": {
+   "layout-heron": 368.1,
+   "table-slanet": 19.5
+  },
+  "notes": [],
+  "wallMs": 398.2,
+  "schemaValid": true
+ }
+}

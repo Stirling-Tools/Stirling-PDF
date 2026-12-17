@@ -1,0 +1,17 @@
+{
+ "fonts": [
+  {
+   "page": 1,
+   "name": "Helvetica",
+   "subtype": "Type1",
+   "toUnicode": false,
+   "unicode": "standard",
+   "embedded": false,
+   "encoding": "/WinAnsiEncoding"
+  }
+ ],
+ "attachments": [],
+ "signatures": [],
+ "encrypted": false,
+ "pages": 1
+}

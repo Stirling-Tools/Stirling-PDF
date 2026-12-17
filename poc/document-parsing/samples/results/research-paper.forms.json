@@ -1,0 +1,70 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "research-paper.pdf",
+  "pageCount": 2
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 824.7,
+   "route": "solo: forms-ffdetr, 1 field(s)"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 823.6,
+   "route": "solo: forms-ffdetr, 0 field(s)"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-forms-ffdetr-0",
+   "type": "form_field",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.083,
+    "top": 0.87006,
+    "width": 0.20223,
+    "height": 0.02599
+   },
+   "confidence": 0.8059
+  }
+ ],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 1648.8,
+  "timings": {
+   "forms-ffdetr": 1611.3
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [],
+    "widgets": 0,
+    "detected": 0,
+    "recall": null
+   }
+  },
+  "wallMs": 1650.2,
+  "schemaValid": true
+ }
+}

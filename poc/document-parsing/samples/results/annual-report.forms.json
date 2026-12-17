@@ -1,0 +1,256 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "annual-report.pdf",
+  "pageCount": 3
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 834.8,
+   "route": "solo: forms-ffdetr, 1 field(s)"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 862.2,
+   "route": "solo: forms-ffdetr, 1 field(s)"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 864.5,
+   "route": "solo: forms-ffdetr, 10 field(s)"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-forms-ffdetr-0",
+   "type": "form_field",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09221,
+    "top": 0.90971,
+    "width": 0.81109,
+    "height": 0.03564
+   },
+   "confidence": 0.5797
+  },
+  {
+   "id": "p2-forms-ffdetr-1",
+   "type": "form_field",
+   "page": 2,
+   "order": 1,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09135,
+    "top": 0.91054,
+    "width": 0.81093,
+    "height": 0.03521
+   },
+   "confidence": 0.8163
+  },
+  {
+   "id": "p3-forms-ffdetr-2",
+   "type": "form_field",
+   "page": 3,
+   "order": 2,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.18239,
+    "top": 0.18434,
+    "width": 0.18196,
+    "height": 0.01775
+   },
+   "confidence": 0.4893
+  },
+  {
+   "id": "p3-forms-ffdetr-3",
+   "type": "form_field",
+   "page": 3,
+   "order": 3,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.20457,
+    "top": 0.20313,
+    "width": 0.15954,
+    "height": 0.01762
+   },
+   "confidence": 0.5691
+  },
+  {
+   "id": "p3-forms-ffdetr-4",
+   "type": "form_field",
+   "page": 3,
+   "order": 4,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.20587,
+    "top": 0.22272,
+    "width": 0.15868,
+    "height": 0.01761
+   },
+   "confidence": 0.5191
+  },
+  {
+   "id": "p3-forms-ffdetr-5",
+   "type": "form_field",
+   "page": 3,
+   "order": 5,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23247,
+    "top": 0.24212,
+    "width": 0.13195,
+    "height": 0.01738
+   },
+   "confidence": 0.4335
+  },
+  {
+   "id": "p3-forms-ffdetr-6",
+   "type": "form_field",
+   "page": 3,
+   "order": 6,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.27845,
+    "top": 0.26095,
+    "width": 0.08626,
+    "height": 0.0173
+   },
+   "confidence": 0.3193
+  },
+  {
+   "id": "p3-forms-ffdetr-7",
+   "type": "form_field",
+   "page": 3,
+   "order": 7,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.2318,
+    "top": 0.28064,
+    "width": 0.13241,
+    "height": 0.01759
+   },
+   "confidence": 0.474
+  },
+  {
+   "id": "p3-forms-ffdetr-8",
+   "type": "form_field",
+   "page": 3,
+   "order": 8,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23302,
+    "top": 0.29973,
+    "width": 0.13112,
+    "height": 0.01696
+   },
+   "confidence": 0.4993
+  },
+  {
+   "id": "p3-forms-ffdetr-9",
+   "type": "form_field",
+   "page": 3,
+   "order": 9,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.23358,
+    "top": 0.31944,
+    "width": 0.13103,
+    "height": 0.01684
+   },
+   "confidence": 0.4595
+  },
+  {
+   "id": "p3-forms-ffdetr-10",
+   "type": "form_field",
+   "page": 3,
+   "order": 10,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19249,
+    "top": 0.33791,
+    "width": 0.17187,
+    "height": 0.01753
+   },
+   "confidence": 0.5313
+  },
+  {
+   "id": "p3-forms-ffdetr-11",
+   "type": "form_field",
+   "page": 3,
+   "order": 11,
+   "text": "r",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.24013,
+    "top": 0.35725,
+    "width": 0.1246,
+    "height": 0.01792
+   },
+   "confidence": 0.4832
+  }
+ ],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 2562.1,
+  "timings": {
+   "forms-ffdetr": 2543.1
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [],
+    "widgets": 0,
+    "detected": 0,
+    "recall": null
+   }
+  },
+  "wallMs": 2563.3,
+  "schemaValid": true
+ }
+}

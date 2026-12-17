@@ -1,0 +1,1047 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "form.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "AcroForm with 15 widget(s): fast reads the real fields",
+   "ms": 5.1,
+   "confidence": 0.85
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-b1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "Supplier Onboarding Form Form PRC-07 rev. 3 Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0596,
+    "width": 0.8095,
+    "height": 0.0332
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b2",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "1. Company details",
+   "box": {
+    "left": 0.102,
+    "top": 0.1131,
+    "width": 0.1531,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Company name",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1495,
+    "width": 0.1067,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b4",
+   "type": "form_field",
+   "page": 1,
+   "order": 3,
+   "text": "company_name: Brightwater Optics Ltd",
+   "box": {
+    "left": 0.2548,
+    "top": 0.1418,
+    "width": 0.6499,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Trading address",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1781,
+    "width": 0.1092,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b6",
+   "type": "form_field",
+   "page": 1,
+   "order": 5,
+   "text": "trading_address: 18 Fennel Yard, Clifton Industrial Estate",
+   "box": {
+    "left": 0.2548,
+    "top": 0.1703,
+    "width": 0.6499,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b7",
+   "type": "form_field",
+   "page": 1,
+   "order": 6,
+   "text": "city: Bristol",
+   "box": {
+    "left": 0.2548,
+    "top": 0.1988,
+    "width": 0.252,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "City Postcode",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2066,
+    "width": 0.5166,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b9",
+   "type": "form_field",
+   "page": 1,
+   "order": 8,
+   "text": "postcode: BS8 4QP",
+   "box": {
+    "left": 0.6412,
+    "top": 0.1988,
+    "width": 0.1848,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b10",
+   "type": "form_field",
+   "page": 1,
+   "order": 9,
+   "text": "country: United Kingdom",
+   "box": {
+    "left": 0.2548,
+    "top": 0.2273,
+    "width": 0.252,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b11",
+   "type": "form_field",
+   "page": 1,
+   "order": 10,
+   "text": "vat_number: GB 000 1111 22",
+   "box": {
+    "left": 0.6412,
+    "top": 0.2273,
+    "width": 0.1848,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Country VAT number",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2351,
+    "width": 0.5384,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b13",
+   "type": "heading",
+   "page": 1,
+   "order": 12,
+   "text": "2. Primary contact",
+   "box": {
+    "left": 0.102,
+    "top": 0.2746,
+    "width": 0.1456,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Full name",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3111,
+    "width": 0.0664,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p1-b15",
+   "type": "form_field",
+   "page": 1,
+   "order": 14,
+   "text": "contact_name: Priya Lindqvist",
+   "box": {
+    "left": 0.2548,
+    "top": 0.3033,
+    "width": 0.6499,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p1-b16",
+   "type": "form_field",
+   "page": 1,
+   "order": 15,
+   "text": "contact_email: p.lindqvist@brightwater.example",
+   "box": {
+    "left": 0.2548,
+    "top": 0.3318,
+    "width": 0.3528,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p1-b17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "Email Phone",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3396,
+    "width": 0.5981,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p1-b18",
+   "type": "form_field",
+   "page": 1,
+   "order": 17,
+   "text": "contact_phone: +44 117 496 0733",
+   "box": {
+    "left": 0.7168,
+    "top": 0.3318,
+    "width": 0.1764,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p1-b19",
+   "type": "heading",
+   "page": 1,
+   "order": 18,
+   "text": "3. Commercial terms",
+   "box": {
+    "left": 0.102,
+    "top": 0.3791,
+    "width": 0.1653,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b20",
+   "type": "form_field",
+   "page": 1,
+   "order": 19,
+   "text": "payment_terms: Net 45",
+   "box": {
+    "left": 0.2548,
+    "top": 0.409,
+    "width": 0.2016,
+    "height": 0.019
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b21",
+   "type": "paragraph",
+   "page": 1,
+   "order": 20,
+   "text": "Payment terms v",
+   "box": {
+    "left": 0.0952,
+    "top": 0.4156,
+    "width": 0.3507,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b22",
+   "type": "checkbox",
+   "page": 1,
+   "order": 21,
+   "text": "is_sme: true",
+   "box": {
+    "left": 0.0952,
+    "top": 0.4435,
+    "width": 0.0185,
+    "height": 0.0131
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b23",
+   "type": "paragraph",
+   "page": 1,
+   "order": 22,
+   "text": "We are a small or medium-sized enterprise (SME)",
+   "box": {
+    "left": 0.1238,
+    "top": 0.4465,
+    "width": 0.3352,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b24",
+   "type": "checkbox",
+   "page": 1,
+   "order": 23,
+   "text": "iso_9001: false",
+   "box": {
+    "left": 0.0952,
+    "top": 0.4672,
+    "width": 0.0185,
+    "height": 0.0131
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b25",
+   "type": "paragraph",
+   "page": 1,
+   "order": 24,
+   "text": "We hold a current ISO 9001 certificate",
+   "box": {
+    "left": 0.1238,
+    "top": 0.4703,
+    "width": 0.2563,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b26",
+   "type": "checkbox",
+   "page": 1,
+   "order": 25,
+   "text": "accept_code: true",
+   "box": {
+    "left": 0.0952,
+    "top": 0.491,
+    "width": 0.0185,
+    "height": 0.0131
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b27",
+   "type": "paragraph",
+   "page": 1,
+   "order": 26,
+   "text": "We accept the Corvane Supplier Code of Conduct",
+   "box": {
+    "left": 0.1238,
+    "top": 0.494,
+    "width": 0.3353,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b28",
+   "type": "heading",
+   "page": 1,
+   "order": 27,
+   "text": "4. Declaration",
+   "box": {
+    "left": 0.102,
+    "top": 0.5359,
+    "width": 0.1102,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b29",
+   "type": "paragraph",
+   "page": 1,
+   "order": 28,
+   "text": "I confirm that the information above is accurate and that I am authorised to sign for the company.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.5728,
+    "width": 0.6111,
+    "height": 0.0093
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p1-b30",
+   "type": "form_field",
+   "page": 1,
+   "order": 29,
+   "text": "date_signed: 12/11/2026",
+   "box": {
+    "left": 0.784,
+    "top": 0.6003,
+    "width": 0.1176,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p1-b31",
+   "type": "signature",
+   "page": 1,
+   "order": 30,
+   "text": "signer_signature:",
+   "box": {
+    "left": 0.2548,
+    "top": 0.6038,
+    "width": 0.336,
+    "height": 0.0523
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p1-b32",
+   "type": "paragraph",
+   "page": 1,
+   "order": 31,
+   "text": "Signature Date (DD/MM/YYYY)",
+   "box": {
+    "left": 0.0952,
+    "top": 0.608,
+    "width": 0.6795,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p1-b33",
+   "type": "paragraph",
+   "page": 1,
+   "order": 32,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9431,
+    "width": 0.5092,
+    "height": 0.0082
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  }
+ ],
+ "run": {
+  "mode": "auto",
+  "runtime": "onnx cpu",
+  "engines": [
+   "fast"
+  ],
+  "totalMs": 33.2,
+  "timings": {
+   "fast": 25.8
+  },
+  "notes": [],
+  "compare": {
+   "routes": {
+    "1": "AcroForm with 15 widget(s): fast reads the real fields"
+   }
+  },
+  "perPageMs": {
+   "1": 5.1
+  },
+  "wallMs": 33.9,
+  "schemaValid": true
+ },
+ "extra": {
+  "auto": {
+   "fastSource": "gateway",
+   "pageChecks": [
+    {
+     "page": 1,
+     "hasText": true,
+     "charCount": 553,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 47,
+     "columns": 1,
+     "widgets": 15,
+     "likelyScan": false,
+     "likelyTable": false,
+     "likelyForm": true,
+     "source": "fast+engine",
+     "tagged": false
+    }
+   ]
+  }
+ },
+ "facts": {
+  "metadata": {
+   "title": "Supplier Onboarding Form (fillable)",
+   "author": "Stirling POC sample generator",
+   "subject": "AcroForm",
+   "creator": "samples/generate.py",
+   "producer": "ReportLab PDF Library - (opensource)",
+   "created": "2000-01-01T00:00:00.000Z",
+   "modified": "2000-01-01T00:00:00.000Z",
+   "pdfVersion": "1.4"
+  },
+  "pageCount": 1,
+  "outline": [],
+  "pageLabels": null,
+  "formFields": [
+   {
+    "name": "company_name",
+    "type": "text",
+    "value": "Brightwater Optics Ltd",
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.1418,
+     "width": 0.6499,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "trading_address",
+    "type": "text",
+    "value": "18 Fennel Yard, Clifton Industrial Estate",
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.1703,
+     "width": 0.6499,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "city",
+    "type": "text",
+    "value": "Bristol",
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.1988,
+     "width": 0.252,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "postcode",
+    "type": "text",
+    "value": "BS8 4QP",
+    "page": 1,
+    "box": {
+     "left": 0.6412,
+     "top": 0.1988,
+     "width": 0.1848,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "country",
+    "type": "text",
+    "value": "United Kingdom",
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.2273,
+     "width": 0.252,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "vat_number",
+    "type": "text",
+    "value": "GB 000 1111 22",
+    "page": 1,
+    "box": {
+     "left": 0.6412,
+     "top": 0.2273,
+     "width": 0.1848,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "contact_name",
+    "type": "text",
+    "value": "Priya Lindqvist",
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.3033,
+     "width": 0.6499,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "contact_email",
+    "type": "text",
+    "value": "p.lindqvist@brightwater.example",
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.3318,
+     "width": 0.3528,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "contact_phone",
+    "type": "text",
+    "value": "+44 117 496 0733",
+    "page": 1,
+    "box": {
+     "left": 0.7168,
+     "top": 0.3318,
+     "width": 0.1764,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "payment_terms",
+    "type": "combobox",
+    "value": [
+     "Net 45"
+    ],
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.409,
+     "width": 0.2016,
+     "height": 0.019
+    }
+   },
+   {
+    "name": "is_sme",
+    "type": "checkbox",
+    "value": true,
+    "page": 1,
+    "box": {
+     "left": 0.0952,
+     "top": 0.4435,
+     "width": 0.0185,
+     "height": 0.0131
+    },
+    "required": true
+   },
+   {
+    "name": "iso_9001",
+    "type": "checkbox",
+    "value": false,
+    "page": 1,
+    "box": {
+     "left": 0.0952,
+     "top": 0.4672,
+     "width": 0.0185,
+     "height": 0.0131
+    },
+    "required": true
+   },
+   {
+    "name": "accept_code",
+    "type": "checkbox",
+    "value": true,
+    "page": 1,
+    "box": {
+     "left": 0.0952,
+     "top": 0.491,
+     "width": 0.0185,
+     "height": 0.0131
+    },
+    "required": true
+   },
+   {
+    "name": "date_signed",
+    "type": "text",
+    "value": "12/11/2026",
+    "page": 1,
+    "box": {
+     "left": 0.784,
+     "top": 0.6003,
+     "width": 0.1176,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "signer_signature",
+    "type": "signature",
+    "value": null,
+    "page": 1,
+    "box": {
+     "left": 0.2548,
+     "top": 0.6038,
+     "width": 0.336,
+     "height": 0.0523
+    }
+   }
+  ],
+  "attachments": [],
+  "links": [],
+  "annotations": [],
+  "signatures": {
+   "present": true,
+   "fields": [
+    {
+     "name": "signer_signature",
+     "page": 1,
+     "box": {
+      "left": 0.2548,
+      "top": 0.6038,
+      "width": 0.336,
+      "height": 0.0523
+     }
+    }
+   ]
+  },
+  "hiddenText": [],
+  "tagged": false
+ },
+ "fields": {
+  "company_name": {
+   "value": "Brightwater Optics Ltd",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b4",
+     "page": 1
+    }
+   ]
+  },
+  "trading_address": {
+   "value": "18 Fennel Yard, Clifton Industrial Estate",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b6",
+     "page": 1
+    }
+   ]
+  },
+  "city": {
+   "value": "Bristol",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b7",
+     "page": 1
+    }
+   ]
+  },
+  "postcode": {
+   "value": "BS8 4QP",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b9",
+     "page": 1
+    }
+   ]
+  },
+  "country": {
+   "value": "United Kingdom",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b10",
+     "page": 1
+    }
+   ]
+  },
+  "vat_number": {
+   "value": "GB 000 1111 22",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b11",
+     "page": 1
+    }
+   ]
+  },
+  "contact_name": {
+   "value": "Priya Lindqvist",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b15",
+     "page": 1
+    }
+   ]
+  },
+  "contact_email": {
+   "value": "p.lindqvist@brightwater.example",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b16",
+     "page": 1
+    }
+   ]
+  },
+  "contact_phone": {
+   "value": "+44 117 496 0733",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b18",
+     "page": 1
+    }
+   ]
+  },
+  "payment_terms": {
+   "value": "Net 45",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b20",
+     "page": 1
+    }
+   ]
+  },
+  "is_sme": {
+   "value": "true",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b22",
+     "page": 1
+    }
+   ]
+  },
+  "iso_9001": {
+   "value": "false",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b24",
+     "page": 1
+    }
+   ]
+  },
+  "accept_code": {
+   "value": "true",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b26",
+     "page": 1
+    }
+   ]
+  },
+  "date_signed": {
+   "value": "12/11/2026",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p1-b30",
+     "page": 1
+    }
+   ]
+  }
+ }
+}

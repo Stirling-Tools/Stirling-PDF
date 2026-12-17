@@ -1,0 +1,1014 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "annual-report.pdf",
+  "pageCount": 3
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 331.1,
+   "route": "solo: layout-heron found 0 table(s) + table-slanet"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 388.5,
+   "route": "solo: layout-heron found 0 table(s) + table-slanet"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 411.1,
+   "route": "solo: layout-heron found 1 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p3-table-slanet-0",
+   "type": "table",
+   "page": 3,
+   "order": 0,
+   "text": "GBP million | FY2025 | FY2024 Total | Change\nH1 | H2 | Total\nRevenue | 612.4 | 688.9 | 1,301.3 | 1,180.6 | +10.2%\nCost of sales | (401.2) | (436.7) | (837.9) | (781.5) | -7.2%\nGross profit | 211.2 | 252.2 | 463.4 | 399.1 | +16.1%\nDistribution costs | (38.1) | (41.0) | (79.1) | (74.9) | -5.6%\nAdministrative expenses | (52.6) | (55.3) | (107.9) | (101.8) | -6.0%\nOperating profit | 120.5 | 155.9 | 276.4 | 222.4 | +24.3%\nNet finance costs | (11.4) | (10.9) | (22.3) | (24.7) | +9.7%\nProfit before tax | 109.1 | 145.0 | 254.1 | 197.7 | +28.5%\nIncome tax | (27.3) | (35.2) | (62.5) | (48.6) | -28.6%\nProfit for the year | 81.8 | 109.8 | 191.6 | 149.1 | +28.5%",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11195,
+    "top": 0.14323,
+    "width": 0.77587,
+    "height": 0.23256
+   },
+   "confidence": 0.993,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 2,
+     "colSpan": 1,
+     "header": false,
+     "text": "GBP million",
+     "box": {
+      "left": 0.10746,
+      "top": 0.14044,
+      "width": 0.31052,
+      "height": 0.03375
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 3,
+     "header": false,
+     "text": "FY2025",
+     "box": {
+      "left": 0.35638,
+      "top": 0.13861,
+      "width": 0.35603,
+      "height": 0.02823
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rowSpan": 2,
+     "colSpan": 1,
+     "header": false,
+     "text": "FY2024 Total",
+     "box": {
+      "left": 0.67718,
+      "top": 0.14289,
+      "width": 0.14069,
+      "height": 0.02421
+     }
+    },
+    {
+     "row": 0,
+     "col": 5,
+     "rowSpan": 2,
+     "colSpan": 1,
+     "header": false,
+     "text": "Change",
+     "box": {
+      "left": 0.79815,
+      "top": 0.14463,
+      "width": 0.09339,
+      "height": 0.0378
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "H1",
+     "box": {
+      "left": 0.35146,
+      "top": 0.16329,
+      "width": 0.11286,
+      "height": 0.01796
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "H2",
+     "box": {
+      "left": 0.46512,
+      "top": 0.1644,
+      "width": 0.12006,
+      "height": 0.01934
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Total",
+     "box": {
+      "left": 0.56996,
+      "top": 0.16518,
+      "width": 0.12782,
+      "height": 0.01914
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Revenue",
+     "box": {
+      "left": 0.10583,
+      "top": 0.18134,
+      "width": 0.2667,
+      "height": 0.02047
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "612.4",
+     "box": {
+      "left": 0.37033,
+      "top": 0.18085,
+      "width": 0.11394,
+      "height": 0.022
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "688.9",
+     "box": {
+      "left": 0.46995,
+      "top": 0.18168,
+      "width": 0.11043,
+      "height": 0.02104
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,301.3",
+     "box": {
+      "left": 0.56826,
+      "top": 0.18188,
+      "width": 0.12112,
+      "height": 0.01924
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,180.6",
+     "box": {
+      "left": 0.67879,
+      "top": 0.18188,
+      "width": 0.11984,
+      "height": 0.01882
+     }
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+10.2%",
+     "box": {
+      "left": 0.79835,
+      "top": 0.18149,
+      "width": 0.09338,
+      "height": 0.02295
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Cost of sales",
+     "box": {
+      "left": 0.10516,
+      "top": 0.2007,
+      "width": 0.26857,
+      "height": 0.02034
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(401.2)",
+     "box": {
+      "left": 0.36686,
+      "top": 0.20048,
+      "width": 0.11302,
+      "height": 0.02062
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(436.7)",
+     "box": {
+      "left": 0.47024,
+      "top": 0.20092,
+      "width": 0.11101,
+      "height": 0.01998
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(837.9)",
+     "box": {
+      "left": 0.56846,
+      "top": 0.20117,
+      "width": 0.12297,
+      "height": 0.01838
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(781.5)",
+     "box": {
+      "left": 0.67843,
+      "top": 0.20139,
+      "width": 0.1216,
+      "height": 0.01819
+     }
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-7.2%",
+     "box": {
+      "left": 0.79989,
+      "top": 0.20116,
+      "width": 0.09327,
+      "height": 0.0204
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Gross profit",
+     "box": {
+      "left": 0.10452,
+      "top": 0.22157,
+      "width": 0.26444,
+      "height": 0.02009
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "211.2",
+     "box": {
+      "left": 0.36627,
+      "top": 0.22099,
+      "width": 0.11172,
+      "height": 0.02034
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "252.2",
+     "box": {
+      "left": 0.47037,
+      "top": 0.2213,
+      "width": 0.10925,
+      "height": 0.02023
+     }
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "463.4",
+     "box": {
+      "left": 0.56791,
+      "top": 0.22131,
+      "width": 0.1218,
+      "height": 0.01858
+     }
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "399.1",
+     "box": {
+      "left": 0.67757,
+      "top": 0.22127,
+      "width": 0.12139,
+      "height": 0.01843
+     }
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+16.1%",
+     "box": {
+      "left": 0.79968,
+      "top": 0.22075,
+      "width": 0.09365,
+      "height": 0.02108
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Distribution costs",
+     "box": {
+      "left": 0.10505,
+      "top": 0.24118,
+      "width": 0.27378,
+      "height": 0.01951
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(38.1)",
+     "box": {
+      "left": 0.36628,
+      "top": 0.24079,
+      "width": 0.11142,
+      "height": 0.01948
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(41.0)",
+     "box": {
+      "left": 0.47098,
+      "top": 0.24092,
+      "width": 0.10847,
+      "height": 0.01972
+     }
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(79.1)",
+     "box": {
+      "left": 0.56794,
+      "top": 0.24069,
+      "width": 0.12181,
+      "height": 0.0182
+     }
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(74.9)",
+     "box": {
+      "left": 0.67687,
+      "top": 0.24041,
+      "width": 0.12211,
+      "height": 0.01811
+     }
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-5.6%",
+     "box": {
+      "left": 0.79947,
+      "top": 0.23983,
+      "width": 0.09404,
+      "height": 0.0204
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Administrative expenses",
+     "box": {
+      "left": 0.10437,
+      "top": 0.26074,
+      "width": 0.27045,
+      "height": 0.02014
+     }
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(52.6)",
+     "box": {
+      "left": 0.36536,
+      "top": 0.25999,
+      "width": 0.11215,
+      "height": 0.0197
+     }
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(55.3)",
+     "box": {
+      "left": 0.4702,
+      "top": 0.26015,
+      "width": 0.10855,
+      "height": 0.02024
+     }
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(107.9)",
+     "box": {
+      "left": 0.56744,
+      "top": 0.26,
+      "width": 0.12146,
+      "height": 0.01868
+     }
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(101.8)",
+     "box": {
+      "left": 0.67594,
+      "top": 0.25963,
+      "width": 0.12269,
+      "height": 0.01842
+     }
+    },
+    {
+     "row": 6,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-6.0%",
+     "box": {
+      "left": 0.79887,
+      "top": 0.2589,
+      "width": 0.09449,
+      "height": 0.02081
+     }
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Operating profit",
+     "box": {
+      "left": 0.10459,
+      "top": 0.27969,
+      "width": 0.26584,
+      "height": 0.01944
+     }
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "120.5",
+     "box": {
+      "left": 0.36517,
+      "top": 0.27959,
+      "width": 0.11234,
+      "height": 0.01903
+     }
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "155.9",
+     "box": {
+      "left": 0.47049,
+      "top": 0.27948,
+      "width": 0.10849,
+      "height": 0.0199
+     }
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "276.4",
+     "box": {
+      "left": 0.56749,
+      "top": 0.27931,
+      "width": 0.12113,
+      "height": 0.0184
+     }
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "222.4",
+     "box": {
+      "left": 0.67645,
+      "top": 0.27891,
+      "width": 0.12267,
+      "height": 0.01799
+     }
+    },
+    {
+     "row": 7,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+24.3%",
+     "box": {
+      "left": 0.79925,
+      "top": 0.27807,
+      "width": 0.09425,
+      "height": 0.0202
+     }
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Net finance costs",
+     "box": {
+      "left": 0.10443,
+      "top": 0.29772,
+      "width": 0.26373,
+      "height": 0.02025
+     }
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(11.4)",
+     "box": {
+      "left": 0.36397,
+      "top": 0.29776,
+      "width": 0.11327,
+      "height": 0.01995
+     }
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(10.9)",
+     "box": {
+      "left": 0.46975,
+      "top": 0.29784,
+      "width": 0.10892,
+      "height": 0.0205
+     }
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(22.3)",
+     "box": {
+      "left": 0.56762,
+      "top": 0.29778,
+      "width": 0.12102,
+      "height": 0.01892
+     }
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(24.7)",
+     "box": {
+      "left": 0.67675,
+      "top": 0.2974,
+      "width": 0.12256,
+      "height": 0.01853
+     }
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+9.7%",
+     "box": {
+      "left": 0.79811,
+      "top": 0.29664,
+      "width": 0.09549,
+      "height": 0.02042
+     }
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Profit before tax",
+     "box": {
+      "left": 0.10447,
+      "top": 0.31656,
+      "width": 0.26625,
+      "height": 0.02114
+     }
+    },
+    {
+     "row": 9,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "109.1",
+     "box": {
+      "left": 0.36432,
+      "top": 0.31755,
+      "width": 0.1131,
+      "height": 0.01991
+     }
+    },
+    {
+     "row": 9,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "145.0",
+     "box": {
+      "left": 0.47032,
+      "top": 0.31754,
+      "width": 0.10876,
+      "height": 0.02041
+     }
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "254.1",
+     "box": {
+      "left": 0.56788,
+      "top": 0.31747,
+      "width": 0.12122,
+      "height": 0.01882
+     }
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "197.7",
+     "box": {
+      "left": 0.67735,
+      "top": 0.317,
+      "width": 0.12282,
+      "height": 0.01826
+     }
+    },
+    {
+     "row": 9,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+28.5%",
+     "box": {
+      "left": 0.79843,
+      "top": 0.3162,
+      "width": 0.09539,
+      "height": 0.01979
+     }
+    },
+    {
+     "row": 10,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Income tax",
+     "box": {
+      "left": 0.10484,
+      "top": 0.33559,
+      "width": 0.25784,
+      "height": 0.02305
+     }
+    },
+    {
+     "row": 10,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(27.3)",
+     "box": {
+      "left": 0.36342,
+      "top": 0.33705,
+      "width": 0.11315,
+      "height": 0.0212
+     }
+    },
+    {
+     "row": 10,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(35.2)",
+     "box": {
+      "left": 0.46999,
+      "top": 0.33752,
+      "width": 0.1087,
+      "height": 0.02093
+     }
+    },
+    {
+     "row": 10,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(62.5)",
+     "box": {
+      "left": 0.5682,
+      "top": 0.33743,
+      "width": 0.12125,
+      "height": 0.01956
+     }
+    },
+    {
+     "row": 10,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "(48.6)",
+     "box": {
+      "left": 0.67827,
+      "top": 0.33684,
+      "width": 0.12304,
+      "height": 0.01895
+     }
+    },
+    {
+     "row": 10,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "-28.6%",
+     "box": {
+      "left": 0.79859,
+      "top": 0.33621,
+      "width": 0.09535,
+      "height": 0.01959
+     }
+    },
+    {
+     "row": 11,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Profit for the year",
+     "box": {
+      "left": 0.10459,
+      "top": 0.35451,
+      "width": 0.25792,
+      "height": 0.0225
+     }
+    },
+    {
+     "row": 11,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "81.8",
+     "box": {
+      "left": 0.36393,
+      "top": 0.35584,
+      "width": 0.1136,
+      "height": 0.01933
+     }
+    },
+    {
+     "row": 11,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "109.8",
+     "box": {
+      "left": 0.47085,
+      "top": 0.35622,
+      "width": 0.10819,
+      "height": 0.01847
+     }
+    },
+    {
+     "row": 11,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "191.6",
+     "box": {
+      "left": 0.56983,
+      "top": 0.35685,
+      "width": 0.12026,
+      "height": 0.01759
+     }
+    },
+    {
+     "row": 11,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "149.1",
+     "box": {
+      "left": 0.67932,
+      "top": 0.35676,
+      "width": 0.1226,
+      "height": 0.01646
+     }
+    },
+    {
+     "row": 11,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "+28.5%",
+     "box": {
+      "left": 0.79853,
+      "top": 0.35625,
+      "width": 0.09568,
+      "height": 0.01712
+     }
+    }
+   ]
+  }
+ ],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "table-slanet"
+  ],
+  "totalMs": 1130.8,
+  "timings": {
+   "layout-heron": 1076.2,
+   "table-slanet": 34.1
+  },
+  "notes": [],
+  "wallMs": 1131.8,
+  "schemaValid": true
+ }
+}

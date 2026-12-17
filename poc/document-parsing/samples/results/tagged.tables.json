@@ -1,0 +1,280 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tagged.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 319.3,
+   "route": "solo: layout-heron found 1 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-table-slanet-0",
+   "type": "table",
+   "page": 1,
+   "order": 0,
+   "text": "Site Hours | worked | Recordable incidents | Rate\nHarrowgate | 412,300 | 0 | 0.00\nMellbrook | 388,950 | 1 | 0.26\nStanecliffe | 295,400 | 0 | 0.00",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11977,
+    "top": 0.21512,
+    "width": 0.70767,
+    "height": 0.10577
+   },
+   "confidence": 0.9861,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Site Hours",
+     "box": {
+      "left": 0.11569,
+      "top": 0.21253,
+      "width": 0.26759,
+      "height": 0.02815
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "worked",
+     "box": {
+      "left": 0.3273,
+      "top": 0.21132,
+      "width": 0.18628,
+      "height": 0.02785
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Recordable incidents",
+     "box": {
+      "left": 0.51508,
+      "top": 0.2124,
+      "width": 0.21494,
+      "height": 0.02829
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Rate",
+     "box": {
+      "left": 0.72728,
+      "top": 0.21374,
+      "width": 0.10089,
+      "height": 0.02773
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Harrowgate",
+     "box": {
+      "left": 0.11368,
+      "top": 0.24536,
+      "width": 0.21437,
+      "height": 0.02388
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "412,300",
+     "box": {
+      "left": 0.32035,
+      "top": 0.24447,
+      "width": 0.19035,
+      "height": 0.02343
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0",
+     "box": {
+      "left": 0.5052,
+      "top": 0.24354,
+      "width": 0.22116,
+      "height": 0.02535
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.00",
+     "box": {
+      "left": 0.73076,
+      "top": 0.24414,
+      "width": 0.10124,
+      "height": 0.02514
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Mellbrook",
+     "box": {
+      "left": 0.1129,
+      "top": 0.2718,
+      "width": 0.21364,
+      "height": 0.02536
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "388,950",
+     "box": {
+      "left": 0.32192,
+      "top": 0.27076,
+      "width": 0.19102,
+      "height": 0.02367
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.50488,
+      "top": 0.2708,
+      "width": 0.22653,
+      "height": 0.02416
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.26",
+     "box": {
+      "left": 0.72965,
+      "top": 0.27187,
+      "width": 0.10195,
+      "height": 0.02296
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Stanecliffe",
+     "box": {
+      "left": 0.1126,
+      "top": 0.29744,
+      "width": 0.21457,
+      "height": 0.02578
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "295,400",
+     "box": {
+      "left": 0.32323,
+      "top": 0.29673,
+      "width": 0.18982,
+      "height": 0.024
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0",
+     "box": {
+      "left": 0.50821,
+      "top": 0.29687,
+      "width": 0.22516,
+      "height": 0.02384
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.00",
+     "box": {
+      "left": 0.73129,
+      "top": 0.29844,
+      "width": 0.10128,
+      "height": 0.02097
+     }
+    }
+   ]
+  }
+ ],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "table-slanet"
+  ],
+  "totalMs": 319.3,
+  "timings": {
+   "layout-heron": 296.1,
+   "table-slanet": 18.2
+  },
+  "notes": [],
+  "wallMs": 320.0,
+  "schemaValid": true
+ }
+}

@@ -1,0 +1,346 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "research-paper.pdf",
+  "pageCount": 2
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 387.0,
+   "route": "solo: layout-heron found 1 table(s) + table-slanet"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 398.5,
+   "route": "solo: layout-heron found 0 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-table-slanet-0",
+   "type": "table",
+   "page": 1,
+   "order": 0,
+   "text": "Method | Precision | Recall | F1 | ms/page\nRules only | 0.78 | 0.66 | 0.71 | 9\nLayout model | 0.82 | 0.75 | 0.79 | 310\nHybrid (ours) | 0.87 | 0.81 | 0.84 | 64",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.53473,
+    "top": 0.65651,
+    "width": 0.36659,
+    "height": 0.06834
+   },
+   "confidence": 0.9698,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Method",
+     "box": {
+      "left": 0.52577,
+      "top": 0.65118,
+      "width": 0.11153,
+      "height": 0.02353
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Precision",
+     "box": {
+      "left": 0.6362,
+      "top": 0.65075,
+      "width": 0.09252,
+      "height": 0.02236
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Recall",
+     "box": {
+      "left": 0.72075,
+      "top": 0.65109,
+      "width": 0.06829,
+      "height": 0.02195
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "F1",
+     "box": {
+      "left": 0.78978,
+      "top": 0.65106,
+      "width": 0.05351,
+      "height": 0.02162
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "ms/page",
+     "box": {
+      "left": 0.83553,
+      "top": 0.65103,
+      "width": 0.07487,
+      "height": 0.02185
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Rules only",
+     "box": {
+      "left": 0.52553,
+      "top": 0.67426,
+      "width": 0.11705,
+      "height": 0.01746
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.78",
+     "box": {
+      "left": 0.64272,
+      "top": 0.67388,
+      "width": 0.084,
+      "height": 0.01883
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.66",
+     "box": {
+      "left": 0.7248,
+      "top": 0.6733,
+      "width": 0.06194,
+      "height": 0.01935
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.71",
+     "box": {
+      "left": 0.79102,
+      "top": 0.67273,
+      "width": 0.05058,
+      "height": 0.01881
+     }
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "9",
+     "box": {
+      "left": 0.84163,
+      "top": 0.67252,
+      "width": 0.06878,
+      "height": 0.01954
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Layout model",
+     "box": {
+      "left": 0.52562,
+      "top": 0.6932,
+      "width": 0.1179,
+      "height": 0.01834
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.82",
+     "box": {
+      "left": 0.64395,
+      "top": 0.69288,
+      "width": 0.08426,
+      "height": 0.01934
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.75",
+     "box": {
+      "left": 0.72592,
+      "top": 0.6927,
+      "width": 0.06165,
+      "height": 0.01898
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.79",
+     "box": {
+      "left": 0.79106,
+      "top": 0.69226,
+      "width": 0.05223,
+      "height": 0.01839
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "310",
+     "box": {
+      "left": 0.84341,
+      "top": 0.69193,
+      "width": 0.06743,
+      "height": 0.01888
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Hybrid (ours)",
+     "box": {
+      "left": 0.52559,
+      "top": 0.7124,
+      "width": 0.1206,
+      "height": 0.01936
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.87",
+     "box": {
+      "left": 0.64591,
+      "top": 0.7124,
+      "width": 0.08197,
+      "height": 0.02021
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.81",
+     "box": {
+      "left": 0.72764,
+      "top": 0.71257,
+      "width": 0.06038,
+      "height": 0.01928
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.84",
+     "box": {
+      "left": 0.79095,
+      "top": 0.71225,
+      "width": 0.05364,
+      "height": 0.01801
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "64",
+     "box": {
+      "left": 0.84575,
+      "top": 0.71163,
+      "width": 0.06502,
+      "height": 0.01925
+     }
+    }
+   ]
+  }
+ ],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "table-slanet"
+  ],
+  "totalMs": 785.5,
+  "timings": {
+   "layout-heron": 699.7,
+   "table-slanet": 19.2
+  },
+  "notes": [],
+  "wallMs": 786.7,
+  "schemaValid": true
+ }
+}

@@ -1,0 +1,481 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "form.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 897.8,
+   "route": "solo: forms-ffdetr, 16 field(s)"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-forms-ffdetr-0",
+   "type": "form_field",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25355,
+    "top": 0.13777,
+    "width": 0.65073,
+    "height": 0.02194
+   },
+   "confidence": 0.7896
+  },
+  {
+   "id": "p1-forms-ffdetr-1",
+   "type": "form_field",
+   "page": 1,
+   "order": 1,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25162,
+    "top": 0.16635,
+    "width": 0.64963,
+    "height": 0.02198
+   },
+   "confidence": 0.7756
+  },
+  {
+   "id": "p1-forms-ffdetr-2",
+   "type": "form_field",
+   "page": 1,
+   "order": 2,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25403,
+    "top": 0.19432,
+    "width": 0.25214,
+    "height": 0.02216
+   },
+   "confidence": 0.8109
+  },
+  {
+   "id": "p1-forms-ffdetr-3",
+   "type": "form_field",
+   "page": 1,
+   "order": 3,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64016,
+    "top": 0.19448,
+    "width": 0.18588,
+    "height": 0.0222
+   },
+   "confidence": 0.7861
+  },
+  {
+   "id": "p1-forms-ffdetr-4",
+   "type": "form_field",
+   "page": 1,
+   "order": 4,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25375,
+    "top": 0.22336,
+    "width": 0.2527,
+    "height": 0.02179
+   },
+   "confidence": 0.7942
+  },
+  {
+   "id": "p1-forms-ffdetr-5",
+   "type": "form_field",
+   "page": 1,
+   "order": 5,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64089,
+    "top": 0.22333,
+    "width": 0.18553,
+    "height": 0.02147
+   },
+   "confidence": 0.7867
+  },
+  {
+   "id": "p1-forms-ffdetr-6",
+   "type": "form_field",
+   "page": 1,
+   "order": 6,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25142,
+    "top": 0.29909,
+    "width": 0.65267,
+    "height": 0.02206
+   },
+   "confidence": 0.7963
+  },
+  {
+   "id": "p1-forms-ffdetr-7",
+   "type": "form_field",
+   "page": 1,
+   "order": 7,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25315,
+    "top": 0.32762,
+    "width": 0.35401,
+    "height": 0.02209
+   },
+   "confidence": 0.7905
+  },
+  {
+   "id": "p1-forms-ffdetr-8",
+   "type": "form_field",
+   "page": 1,
+   "order": 8,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.7165,
+    "top": 0.32806,
+    "width": 0.17663,
+    "height": 0.02138
+   },
+   "confidence": 0.7982
+  },
+  {
+   "id": "p1-forms-ffdetr-9",
+   "type": "form_field",
+   "page": 1,
+   "order": 9,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25504,
+    "top": 0.40922,
+    "width": 0.17165,
+    "height": 0.01898
+   },
+   "confidence": 0.7963
+  },
+  {
+   "id": "p1-forms-ffdetr-10",
+   "type": "form_field",
+   "page": 1,
+   "order": 10,
+   "text": "v",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.4302,
+    "top": 0.40825,
+    "width": 0.02653,
+    "height": 0.01965
+   },
+   "confidence": 0.32
+  },
+  {
+   "id": "p1-forms-ffdetr-11",
+   "type": "checkbox",
+   "page": 1,
+   "order": 11,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09477,
+    "top": 0.44337,
+    "width": 0.01959,
+    "height": 0.01356
+   },
+   "confidence": 0.8174
+  },
+  {
+   "id": "p1-forms-ffdetr-12",
+   "type": "checkbox",
+   "page": 1,
+   "order": 12,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09467,
+    "top": 0.46704,
+    "width": 0.01967,
+    "height": 0.01367
+   },
+   "confidence": 0.8052
+  },
+  {
+   "id": "p1-forms-ffdetr-13",
+   "type": "checkbox",
+   "page": 1,
+   "order": 13,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09478,
+    "top": 0.49075,
+    "width": 0.01951,
+    "height": 0.01349
+   },
+   "confidence": 0.8255
+  },
+  {
+   "id": "p1-forms-ffdetr-14",
+   "type": "form_field",
+   "page": 1,
+   "order": 14,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.78441,
+    "top": 0.59568,
+    "width": 0.11759,
+    "height": 0.02217
+   },
+   "confidence": 0.6967
+  },
+  {
+   "id": "p1-forms-ffdetr-15",
+   "type": "signature",
+   "page": 1,
+   "order": 15,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25474,
+    "top": 0.60561,
+    "width": 0.33411,
+    "height": 0.05085
+   },
+   "confidence": 0.3411
+  }
+ ],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 900.0,
+  "timings": {
+   "forms-ffdetr": 892.7
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [
+     {
+      "name": "company_name",
+      "type": "text",
+      "value": "Brightwater Optics Ltd",
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.14178,
+       "width": 0.64993,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "trading_address",
+      "type": "text",
+      "value": "18 Fennel Yard, Clifton Industrial Estate",
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.17029,
+       "width": 0.64993,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "value": "Bristol",
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.19879,
+       "width": 0.25198,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "postcode",
+      "type": "text",
+      "value": "BS8 4QP",
+      "page": 1,
+      "box": {
+       "left": 0.6412,
+       "top": 0.19879,
+       "width": 0.18479,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "country",
+      "type": "text",
+      "value": "United Kingdom",
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.2273,
+       "width": 0.25198,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "vat_number",
+      "type": "text",
+      "value": "GB 000 1111 22",
+      "page": 1,
+      "box": {
+       "left": 0.6412,
+       "top": 0.2273,
+       "width": 0.18479,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "contact_name",
+      "type": "text",
+      "value": "Priya Lindqvist",
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.30332,
+       "width": 0.64993,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "contact_email",
+      "type": "text",
+      "value": "p.lindqvist@brightwater.example",
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.33183,
+       "width": 0.35278,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "contact_phone",
+      "type": "text",
+      "value": "+44 117 496 0733",
+      "page": 1,
+      "box": {
+       "left": 0.7168,
+       "top": 0.33183,
+       "width": 0.17639,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "payment_terms",
+      "type": "choice",
+      "value": "Net 45",
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.40903,
+       "width": 0.20159,
+       "height": 0.019
+      }
+     },
+     {
+      "name": "is_sme",
+      "type": "checkbox",
+      "value": "/Yes",
+      "page": 1,
+      "box": {
+       "left": 0.09524,
+       "top": 0.44348,
+       "width": 0.01848,
+       "height": 0.01307
+      }
+     },
+     {
+      "name": "iso_9001",
+      "type": "checkbox",
+      "value": "/Off",
+      "page": 1,
+      "box": {
+       "left": 0.09524,
+       "top": 0.46724,
+       "width": 0.01848,
+       "height": 0.01307
+      }
+     },
+     {
+      "name": "accept_code",
+      "type": "checkbox",
+      "value": "/Yes",
+      "page": 1,
+      "box": {
+       "left": 0.09524,
+       "top": 0.49099,
+       "width": 0.01848,
+       "height": 0.01307
+      }
+     },
+     {
+      "name": "date_signed",
+      "type": "text",
+      "value": "12/11/2026",
+      "page": 1,
+      "box": {
+       "left": 0.78399,
+       "top": 0.60027,
+       "width": 0.11759,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "signer_signature",
+      "type": "signature",
+      "value": null,
+      "page": 1,
+      "box": {
+       "left": 0.25483,
+       "top": 0.60383,
+       "width": 0.33598,
+       "height": 0.05226
+      }
+     }
+    ],
+    "widgets": 15,
+    "detected": 15,
+    "recall": 1.0
+   }
+  },
+  "wallMs": 900.9,
+  "schemaValid": true
+ }
+}

@@ -1,0 +1,681 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "flat-form.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "form without AcroForm: + forms-ffdetr (16 field(s))",
+   "ms": 1109.1,
+   "confidence": 0.77
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-b1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "Supplier Onboarding Form Form PRC-07 rev. 3 Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0596,
+    "width": 0.8095,
+    "height": 0.0332
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b2",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "1. Company details",
+   "box": {
+    "left": 0.102,
+    "top": 0.1131,
+    "width": 0.1531,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Company name",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1495,
+    "width": 0.1067,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Trading address",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1781,
+    "width": 0.1092,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "City Postcode",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2066,
+    "width": 0.5166,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Country VAT number",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2351,
+    "width": 0.5384,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p1-b7",
+   "type": "heading",
+   "page": 1,
+   "order": 6,
+   "text": "2. Primary contact",
+   "box": {
+    "left": 0.102,
+    "top": 0.2746,
+    "width": 0.1456,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Full name",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3111,
+    "width": 0.0664,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p1-b9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Email Phone",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3396,
+    "width": 0.5981,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p1-b10",
+   "type": "heading",
+   "page": 1,
+   "order": 9,
+   "text": "3. Commercial terms",
+   "box": {
+    "left": 0.102,
+    "top": 0.3791,
+    "width": 0.1653,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Payment terms v",
+   "box": {
+    "left": 0.0952,
+    "top": 0.4156,
+    "width": 0.3507,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "We are a small or medium-sized enterprise (SME)",
+   "box": {
+    "left": 0.1238,
+    "top": 0.4465,
+    "width": 0.3352,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "We hold a current ISO 9001 certificate",
+   "box": {
+    "left": 0.1238,
+    "top": 0.4703,
+    "width": 0.2563,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "We accept the Corvane Supplier Code of Conduct",
+   "box": {
+    "left": 0.1238,
+    "top": 0.494,
+    "width": 0.3353,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p1-b15",
+   "type": "heading",
+   "page": 1,
+   "order": 14,
+   "text": "4. Declaration",
+   "box": {
+    "left": 0.102,
+    "top": 0.5359,
+    "width": 0.1102,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p1-b16",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "I confirm that the information above is accurate and that I am authorised to sign for the company.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.5728,
+    "width": 0.6111,
+    "height": 0.0093
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p1-b17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "Signature Date (DD/MM/YYYY)",
+   "box": {
+    "left": 0.0952,
+    "top": 0.608,
+    "width": 0.6795,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p1-b18",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9431,
+    "width": 0.5092,
+    "height": 0.0082
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p1-forms-ffdetr-18",
+   "type": "form_field",
+   "page": 1,
+   "order": 18,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25355,
+    "top": 0.13777,
+    "width": 0.65073,
+    "height": 0.02194
+   },
+   "confidence": 0.7896
+  },
+  {
+   "id": "p1-forms-ffdetr-19",
+   "type": "form_field",
+   "page": 1,
+   "order": 19,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25162,
+    "top": 0.16635,
+    "width": 0.64963,
+    "height": 0.02198
+   },
+   "confidence": 0.7756
+  },
+  {
+   "id": "p1-forms-ffdetr-20",
+   "type": "form_field",
+   "page": 1,
+   "order": 20,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25403,
+    "top": 0.19432,
+    "width": 0.25214,
+    "height": 0.02216
+   },
+   "confidence": 0.8109
+  },
+  {
+   "id": "p1-forms-ffdetr-21",
+   "type": "form_field",
+   "page": 1,
+   "order": 21,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64016,
+    "top": 0.19448,
+    "width": 0.18588,
+    "height": 0.0222
+   },
+   "confidence": 0.7861
+  },
+  {
+   "id": "p1-forms-ffdetr-22",
+   "type": "form_field",
+   "page": 1,
+   "order": 22,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25375,
+    "top": 0.22336,
+    "width": 0.2527,
+    "height": 0.02179
+   },
+   "confidence": 0.7942
+  },
+  {
+   "id": "p1-forms-ffdetr-23",
+   "type": "form_field",
+   "page": 1,
+   "order": 23,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64089,
+    "top": 0.22333,
+    "width": 0.18553,
+    "height": 0.02147
+   },
+   "confidence": 0.7867
+  },
+  {
+   "id": "p1-forms-ffdetr-24",
+   "type": "form_field",
+   "page": 1,
+   "order": 24,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25142,
+    "top": 0.29909,
+    "width": 0.65267,
+    "height": 0.02206
+   },
+   "confidence": 0.7963
+  },
+  {
+   "id": "p1-forms-ffdetr-25",
+   "type": "form_field",
+   "page": 1,
+   "order": 25,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25315,
+    "top": 0.32762,
+    "width": 0.35401,
+    "height": 0.02209
+   },
+   "confidence": 0.7905
+  },
+  {
+   "id": "p1-forms-ffdetr-26",
+   "type": "form_field",
+   "page": 1,
+   "order": 26,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.7165,
+    "top": 0.32806,
+    "width": 0.17663,
+    "height": 0.02138
+   },
+   "confidence": 0.7982
+  },
+  {
+   "id": "p1-forms-ffdetr-27",
+   "type": "form_field",
+   "page": 1,
+   "order": 27,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25504,
+    "top": 0.40922,
+    "width": 0.17165,
+    "height": 0.01898
+   },
+   "confidence": 0.7963
+  },
+  {
+   "id": "p1-forms-ffdetr-28",
+   "type": "form_field",
+   "page": 1,
+   "order": 28,
+   "text": "v",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.4302,
+    "top": 0.40825,
+    "width": 0.02653,
+    "height": 0.01965
+   },
+   "confidence": 0.32
+  },
+  {
+   "id": "p1-forms-ffdetr-29",
+   "type": "checkbox",
+   "page": 1,
+   "order": 29,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09477,
+    "top": 0.44337,
+    "width": 0.01959,
+    "height": 0.01356
+   },
+   "confidence": 0.8174
+  },
+  {
+   "id": "p1-forms-ffdetr-30",
+   "type": "checkbox",
+   "page": 1,
+   "order": 30,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09467,
+    "top": 0.46704,
+    "width": 0.01967,
+    "height": 0.01367
+   },
+   "confidence": 0.8052
+  },
+  {
+   "id": "p1-forms-ffdetr-31",
+   "type": "checkbox",
+   "page": 1,
+   "order": 31,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09478,
+    "top": 0.49075,
+    "width": 0.01951,
+    "height": 0.01349
+   },
+   "confidence": 0.8255
+  },
+  {
+   "id": "p1-forms-ffdetr-32",
+   "type": "form_field",
+   "page": 1,
+   "order": 32,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.78441,
+    "top": 0.59568,
+    "width": 0.11759,
+    "height": 0.02217
+   },
+   "confidence": 0.6967
+  },
+  {
+   "id": "p1-forms-ffdetr-33",
+   "type": "signature",
+   "page": 1,
+   "order": 33,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25474,
+    "top": 0.60561,
+    "width": 0.33411,
+    "height": 0.05085
+   },
+   "confidence": 0.3411
+  }
+ ],
+ "run": {
+  "mode": "auto",
+  "runtime": "onnx cpu",
+  "engines": [
+   "fast",
+   "forms-ffdetr"
+  ],
+  "totalMs": 1128.5,
+  "timings": {
+   "fast": 19.1,
+   "forms-ffdetr": 1102.4
+  },
+  "notes": [],
+  "compare": {
+   "routes": {
+    "1": "form without AcroForm: + forms-ffdetr (16 field(s))"
+   }
+  },
+  "perPageMs": {
+   "1": 1109.1
+  },
+  "wallMs": 1129.2,
+  "schemaValid": true
+ },
+ "extra": {
+  "auto": {
+   "fastSource": "gateway",
+   "pageChecks": [
+    {
+     "page": 1,
+     "hasText": true,
+     "charCount": 553,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 47,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": false,
+     "likelyForm": true,
+     "source": "fast+engine",
+     "tagged": false
+    }
+   ]
+  }
+ },
+ "facts": {
+  "metadata": {
+   "title": "Supplier Onboarding Form (flat)",
+   "author": "Stirling POC sample generator",
+   "subject": "Flat form",
+   "creator": "samples/generate.py",
+   "producer": "ReportLab PDF Library - (opensource)",
+   "created": "2000-01-01T00:00:00.000Z",
+   "modified": "2000-01-01T00:00:00.000Z",
+   "pdfVersion": "1.4"
+  },
+  "pageCount": 1,
+  "outline": [],
+  "pageLabels": null,
+  "formFields": [],
+  "attachments": [],
+  "links": [],
+  "annotations": [],
+  "signatures": {
+   "present": false,
+   "fields": []
+  },
+  "hiddenText": [],
+  "tagged": false
+ }
+}

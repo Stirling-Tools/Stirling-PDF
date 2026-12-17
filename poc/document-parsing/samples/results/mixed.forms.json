@@ -1,0 +1,1299 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "mixed.pdf",
+  "pageCount": 4
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 867.2,
+   "route": "solo: forms-ffdetr, 1 field(s)"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "none",
+   "ms": 853.1,
+   "route": "solo: forms-ffdetr, 21 field(s)"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 824.4,
+   "route": "solo: forms-ffdetr, 28 field(s)"
+  },
+  {
+   "page": 4,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 786.7,
+   "route": "solo: forms-ffdetr, 16 field(s)"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-forms-ffdetr-0",
+   "type": "form_field",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09153,
+    "top": 0.43216,
+    "width": 0.82782,
+    "height": 0.49944
+   },
+   "confidence": 0.4036
+  },
+  {
+   "id": "p2-forms-ffdetr-1",
+   "type": "form_field",
+   "page": 2,
+   "order": 1,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.17584,
+    "top": 0.23818,
+    "width": 0.04581,
+    "height": 0.02012
+   },
+   "confidence": 0.3192
+  },
+  {
+   "id": "p2-forms-ffdetr-2",
+   "type": "form_field",
+   "page": 2,
+   "order": 2,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30732,
+    "top": 0.24001,
+    "width": 0.28245,
+    "height": 0.02007
+   },
+   "confidence": 0.4297
+  },
+  {
+   "id": "p2-forms-ffdetr-3",
+   "type": "form_field",
+   "page": 2,
+   "order": 3,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.68158,
+    "top": 0.24138,
+    "width": 0.07865,
+    "height": 0.01996
+   },
+   "confidence": 0.3514
+  },
+  {
+   "id": "p2-forms-ffdetr-4",
+   "type": "form_field",
+   "page": 2,
+   "order": 4,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.15099,
+    "top": 0.25976,
+    "width": 0.07014,
+    "height": 0.01948
+   },
+   "confidence": 0.4096
+  },
+  {
+   "id": "p2-forms-ffdetr-5",
+   "type": "form_field",
+   "page": 2,
+   "order": 5,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.3251,
+    "top": 0.26131,
+    "width": 0.26523,
+    "height": 0.02059
+   },
+   "confidence": 0.4438
+  },
+  {
+   "id": "p2-forms-ffdetr-6",
+   "type": "form_field",
+   "page": 2,
+   "order": 6,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64511,
+    "top": 0.26257,
+    "width": 0.11411,
+    "height": 0.02021
+   },
+   "confidence": 0.4168
+  },
+  {
+   "id": "p2-forms-ffdetr-7",
+   "type": "form_field",
+   "page": 2,
+   "order": 7,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.15214,
+    "top": 0.28068,
+    "width": 0.0681,
+    "height": 0.02036
+   },
+   "confidence": 0.4062
+  },
+  {
+   "id": "p2-forms-ffdetr-8",
+   "type": "form_field",
+   "page": 2,
+   "order": 8,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.32535,
+    "top": 0.28199,
+    "width": 0.26511,
+    "height": 0.0211
+   },
+   "confidence": 0.4477
+  },
+  {
+   "id": "p2-forms-ffdetr-9",
+   "type": "form_field",
+   "page": 2,
+   "order": 9,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64456,
+    "top": 0.28388,
+    "width": 0.11395,
+    "height": 0.02036
+   },
+   "confidence": 0.4239
+  },
+  {
+   "id": "p2-forms-ffdetr-10",
+   "type": "form_field",
+   "page": 2,
+   "order": 10,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.15216,
+    "top": 0.30255,
+    "width": 0.06778,
+    "height": 0.01958
+   },
+   "confidence": 0.3999
+  },
+  {
+   "id": "p2-forms-ffdetr-11",
+   "type": "form_field",
+   "page": 2,
+   "order": 11,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.3168,
+    "top": 0.30393,
+    "width": 0.2727,
+    "height": 0.02045
+   },
+   "confidence": 0.4752
+  },
+  {
+   "id": "p2-forms-ffdetr-12",
+   "type": "form_field",
+   "page": 2,
+   "order": 12,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64396,
+    "top": 0.30522,
+    "width": 0.11482,
+    "height": 0.02034
+   },
+   "confidence": 0.4033
+  },
+  {
+   "id": "p2-forms-ffdetr-13",
+   "type": "form_field",
+   "page": 2,
+   "order": 13,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.15208,
+    "top": 0.32343,
+    "width": 0.06795,
+    "height": 0.01957
+   },
+   "confidence": 0.428
+  },
+  {
+   "id": "p2-forms-ffdetr-14",
+   "type": "form_field",
+   "page": 2,
+   "order": 14,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.32045,
+    "top": 0.32676,
+    "width": 0.26966,
+    "height": 0.01944
+   },
+   "confidence": 0.3909
+  },
+  {
+   "id": "p2-forms-ffdetr-15",
+   "type": "form_field",
+   "page": 2,
+   "order": 15,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6443,
+    "top": 0.32615,
+    "width": 0.11395,
+    "height": 0.02071
+   },
+   "confidence": 0.4103
+  },
+  {
+   "id": "p2-forms-ffdetr-16",
+   "type": "form_field",
+   "page": 2,
+   "order": 16,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.15261,
+    "top": 0.34516,
+    "width": 0.06726,
+    "height": 0.02003
+   },
+   "confidence": 0.4113
+  },
+  {
+   "id": "p2-forms-ffdetr-17",
+   "type": "form_field",
+   "page": 2,
+   "order": 17,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.2872,
+    "top": 0.34628,
+    "width": 0.30183,
+    "height": 0.02057
+   },
+   "confidence": 0.4571
+  },
+  {
+   "id": "p2-forms-ffdetr-18",
+   "type": "form_field",
+   "page": 2,
+   "order": 18,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64395,
+    "top": 0.34792,
+    "width": 0.11425,
+    "height": 0.02043
+   },
+   "confidence": 0.4127
+  },
+  {
+   "id": "p2-forms-ffdetr-19",
+   "type": "form_field",
+   "page": 2,
+   "order": 19,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1516,
+    "top": 0.36635,
+    "width": 0.06763,
+    "height": 0.02018
+   },
+   "confidence": 0.3936
+  },
+  {
+   "id": "p2-forms-ffdetr-20",
+   "type": "form_field",
+   "page": 2,
+   "order": 20,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.33115,
+    "top": 0.36799,
+    "width": 0.25773,
+    "height": 0.02061
+   },
+   "confidence": 0.4131
+  },
+  {
+   "id": "p2-forms-ffdetr-21",
+   "type": "form_field",
+   "page": 2,
+   "order": 21,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64299,
+    "top": 0.36926,
+    "width": 0.11485,
+    "height": 0.02007
+   },
+   "confidence": 0.3806
+  },
+  {
+   "id": "p3-forms-ffdetr-22",
+   "type": "form_field",
+   "page": 3,
+   "order": 22,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1302,
+    "top": 0.14289,
+    "width": 0.06462,
+    "height": 0.01786
+   },
+   "confidence": 0.7827
+  },
+  {
+   "id": "p3-forms-ffdetr-23",
+   "type": "form_field",
+   "page": 3,
+   "order": 23,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.26557,
+    "top": 0.14303,
+    "width": 0.08972,
+    "height": 0.01822
+   },
+   "confidence": 0.794
+  },
+  {
+   "id": "p3-forms-ffdetr-24",
+   "type": "form_field",
+   "page": 3,
+   "order": 24,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.4316,
+    "top": 0.14271,
+    "width": 0.09882,
+    "height": 0.01866
+   },
+   "confidence": 0.8453
+  },
+  {
+   "id": "p3-forms-ffdetr-25",
+   "type": "form_field",
+   "page": 3,
+   "order": 25,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.75699,
+    "top": 0.14277,
+    "width": 0.0425,
+    "height": 0.01842
+   },
+   "confidence": 0.6037
+  },
+  {
+   "id": "p3-forms-ffdetr-26",
+   "type": "form_field",
+   "page": 3,
+   "order": 26,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.85713,
+    "top": 0.14311,
+    "width": 0.06115,
+    "height": 0.01816
+   },
+   "confidence": 0.7472
+  },
+  {
+   "id": "p3-forms-ffdetr-27",
+   "type": "form_field",
+   "page": 3,
+   "order": 27,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30701,
+    "top": 0.16287,
+    "width": 0.04841,
+    "height": 0.01809
+   },
+   "confidence": 0.6324
+  },
+  {
+   "id": "p3-forms-ffdetr-28",
+   "type": "form_field",
+   "page": 3,
+   "order": 28,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.44916,
+    "top": 0.16274,
+    "width": 0.08109,
+    "height": 0.01824
+   },
+   "confidence": 0.7765
+  },
+  {
+   "id": "p3-forms-ffdetr-29",
+   "type": "form_field",
+   "page": 3,
+   "order": 29,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.87656,
+    "top": 0.1632,
+    "width": 0.04137,
+    "height": 0.01769
+   },
+   "confidence": 0.4642
+  },
+  {
+   "id": "p3-forms-ffdetr-30",
+   "type": "form_field",
+   "page": 3,
+   "order": 30,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.3074,
+    "top": 0.18265,
+    "width": 0.04811,
+    "height": 0.01825
+   },
+   "confidence": 0.3975
+  },
+  {
+   "id": "p3-forms-ffdetr-31",
+   "type": "form_field",
+   "page": 3,
+   "order": 31,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.44279,
+    "top": 0.18235,
+    "width": 0.08772,
+    "height": 0.01886
+   },
+   "confidence": 0.7079
+  },
+  {
+   "id": "p3-forms-ffdetr-32",
+   "type": "form_field",
+   "page": 3,
+   "order": 32,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.8763,
+    "top": 0.18263,
+    "width": 0.04176,
+    "height": 0.01856
+   },
+   "confidence": 0.4104
+  },
+  {
+   "id": "p3-forms-ffdetr-33",
+   "type": "form_field",
+   "page": 3,
+   "order": 33,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30677,
+    "top": 0.20253,
+    "width": 0.04855,
+    "height": 0.01815
+   },
+   "confidence": 0.435
+  },
+  {
+   "id": "p3-forms-ffdetr-34",
+   "type": "form_field",
+   "page": 3,
+   "order": 34,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.48029,
+    "top": 0.20279,
+    "width": 0.04993,
+    "height": 0.01786
+   },
+   "confidence": 0.3923
+  },
+  {
+   "id": "p3-forms-ffdetr-35",
+   "type": "form_field",
+   "page": 3,
+   "order": 35,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.87667,
+    "top": 0.20302,
+    "width": 0.04127,
+    "height": 0.01828
+   },
+   "confidence": 0.361
+  },
+  {
+   "id": "p3-forms-ffdetr-36",
+   "type": "form_field",
+   "page": 3,
+   "order": 36,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30099,
+    "top": 0.22266,
+    "width": 0.0541,
+    "height": 0.01791
+   },
+   "confidence": 0.6124
+  },
+  {
+   "id": "p3-forms-ffdetr-37",
+   "type": "form_field",
+   "page": 3,
+   "order": 37,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.45781,
+    "top": 0.22279,
+    "width": 0.07236,
+    "height": 0.01771
+   },
+   "confidence": 0.5836
+  },
+  {
+   "id": "p3-forms-ffdetr-38",
+   "type": "form_field",
+   "page": 3,
+   "order": 38,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.8713,
+    "top": 0.22293,
+    "width": 0.04646,
+    "height": 0.01782
+   },
+   "confidence": 0.4457
+  },
+  {
+   "id": "p3-forms-ffdetr-39",
+   "type": "form_field",
+   "page": 3,
+   "order": 39,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30798,
+    "top": 0.26284,
+    "width": 0.04756,
+    "height": 0.01775
+   },
+   "confidence": 0.4077
+  },
+  {
+   "id": "p3-forms-ffdetr-40",
+   "type": "form_field",
+   "page": 3,
+   "order": 40,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.44486,
+    "top": 0.26236,
+    "width": 0.08568,
+    "height": 0.01839
+   },
+   "confidence": 0.7175
+  },
+  {
+   "id": "p3-forms-ffdetr-41",
+   "type": "form_field",
+   "page": 3,
+   "order": 41,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.86315,
+    "top": 0.26223,
+    "width": 0.05516,
+    "height": 0.01867
+   },
+   "confidence": 0.3647
+  },
+  {
+   "id": "p3-forms-ffdetr-42",
+   "type": "form_field",
+   "page": 3,
+   "order": 42,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30689,
+    "top": 0.28242,
+    "width": 0.04818,
+    "height": 0.01789
+   },
+   "confidence": 0.4202
+  },
+  {
+   "id": "p3-forms-ffdetr-43",
+   "type": "form_field",
+   "page": 3,
+   "order": 43,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.45506,
+    "top": 0.28251,
+    "width": 0.07508,
+    "height": 0.01775
+   },
+   "confidence": 0.603
+  },
+  {
+   "id": "p3-forms-ffdetr-44",
+   "type": "form_field",
+   "page": 3,
+   "order": 44,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.86349,
+    "top": 0.28311,
+    "width": 0.05443,
+    "height": 0.01764
+   },
+   "confidence": 0.4037
+  },
+  {
+   "id": "p3-forms-ffdetr-45",
+   "type": "form_field",
+   "page": 3,
+   "order": 45,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.45995,
+    "top": 0.30275,
+    "width": 0.07044,
+    "height": 0.01788
+   },
+   "confidence": 0.4652
+  },
+  {
+   "id": "p3-forms-ffdetr-46",
+   "type": "form_field",
+   "page": 3,
+   "order": 46,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.86267,
+    "top": 0.30305,
+    "width": 0.0552,
+    "height": 0.01731
+   },
+   "confidence": 0.3131
+  },
+  {
+   "id": "p3-forms-ffdetr-47",
+   "type": "form_field",
+   "page": 3,
+   "order": 47,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.14037,
+    "top": 0.32158,
+    "width": 0.38799,
+    "height": 0.01934
+   },
+   "confidence": 0.8678
+  },
+  {
+   "id": "p3-forms-ffdetr-48",
+   "type": "form_field",
+   "page": 3,
+   "order": 48,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71799,
+    "top": 0.32181,
+    "width": 0.08196,
+    "height": 0.01852
+   },
+   "confidence": 0.7945
+  },
+  {
+   "id": "p3-forms-ffdetr-49",
+   "type": "form_field",
+   "page": 3,
+   "order": 49,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.8021,
+    "top": 0.3218,
+    "width": 0.11556,
+    "height": 0.01851
+   },
+   "confidence": 0.8342
+  },
+  {
+   "id": "p4-forms-ffdetr-50",
+   "type": "form_field",
+   "page": 4,
+   "order": 50,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25355,
+    "top": 0.13777,
+    "width": 0.65073,
+    "height": 0.02194
+   },
+   "confidence": 0.7896
+  },
+  {
+   "id": "p4-forms-ffdetr-51",
+   "type": "form_field",
+   "page": 4,
+   "order": 51,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25162,
+    "top": 0.16635,
+    "width": 0.64963,
+    "height": 0.02198
+   },
+   "confidence": 0.7756
+  },
+  {
+   "id": "p4-forms-ffdetr-52",
+   "type": "form_field",
+   "page": 4,
+   "order": 52,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25403,
+    "top": 0.19432,
+    "width": 0.25214,
+    "height": 0.02216
+   },
+   "confidence": 0.8109
+  },
+  {
+   "id": "p4-forms-ffdetr-53",
+   "type": "form_field",
+   "page": 4,
+   "order": 53,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64016,
+    "top": 0.19448,
+    "width": 0.18588,
+    "height": 0.0222
+   },
+   "confidence": 0.7861
+  },
+  {
+   "id": "p4-forms-ffdetr-54",
+   "type": "form_field",
+   "page": 4,
+   "order": 54,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25375,
+    "top": 0.22336,
+    "width": 0.2527,
+    "height": 0.02179
+   },
+   "confidence": 0.7942
+  },
+  {
+   "id": "p4-forms-ffdetr-55",
+   "type": "form_field",
+   "page": 4,
+   "order": 55,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64089,
+    "top": 0.22333,
+    "width": 0.18553,
+    "height": 0.02147
+   },
+   "confidence": 0.7867
+  },
+  {
+   "id": "p4-forms-ffdetr-56",
+   "type": "form_field",
+   "page": 4,
+   "order": 56,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25142,
+    "top": 0.29909,
+    "width": 0.65267,
+    "height": 0.02206
+   },
+   "confidence": 0.7963
+  },
+  {
+   "id": "p4-forms-ffdetr-57",
+   "type": "form_field",
+   "page": 4,
+   "order": 57,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25315,
+    "top": 0.32762,
+    "width": 0.35401,
+    "height": 0.02209
+   },
+   "confidence": 0.7905
+  },
+  {
+   "id": "p4-forms-ffdetr-58",
+   "type": "form_field",
+   "page": 4,
+   "order": 58,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.7165,
+    "top": 0.32806,
+    "width": 0.17663,
+    "height": 0.02138
+   },
+   "confidence": 0.7982
+  },
+  {
+   "id": "p4-forms-ffdetr-59",
+   "type": "form_field",
+   "page": 4,
+   "order": 59,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25504,
+    "top": 0.40922,
+    "width": 0.17165,
+    "height": 0.01898
+   },
+   "confidence": 0.7963
+  },
+  {
+   "id": "p4-forms-ffdetr-60",
+   "type": "form_field",
+   "page": 4,
+   "order": 60,
+   "text": "v",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.4302,
+    "top": 0.40825,
+    "width": 0.02653,
+    "height": 0.01965
+   },
+   "confidence": 0.32
+  },
+  {
+   "id": "p4-forms-ffdetr-61",
+   "type": "checkbox",
+   "page": 4,
+   "order": 61,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09477,
+    "top": 0.44337,
+    "width": 0.01959,
+    "height": 0.01356
+   },
+   "confidence": 0.8174
+  },
+  {
+   "id": "p4-forms-ffdetr-62",
+   "type": "checkbox",
+   "page": 4,
+   "order": 62,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09467,
+    "top": 0.46704,
+    "width": 0.01967,
+    "height": 0.01367
+   },
+   "confidence": 0.8052
+  },
+  {
+   "id": "p4-forms-ffdetr-63",
+   "type": "checkbox",
+   "page": 4,
+   "order": 63,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09478,
+    "top": 0.49075,
+    "width": 0.01951,
+    "height": 0.01349
+   },
+   "confidence": 0.8255
+  },
+  {
+   "id": "p4-forms-ffdetr-64",
+   "type": "form_field",
+   "page": 4,
+   "order": 64,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.78441,
+    "top": 0.59568,
+    "width": 0.11759,
+    "height": 0.02217
+   },
+   "confidence": 0.6967
+  },
+  {
+   "id": "p4-forms-ffdetr-65",
+   "type": "signature",
+   "page": 4,
+   "order": 65,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25474,
+    "top": 0.60561,
+    "width": 0.33411,
+    "height": 0.05085
+   },
+   "confidence": 0.3411
+  }
+ ],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 3335.3,
+  "timings": {
+   "forms-ffdetr": 3311.3
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [
+     {
+      "name": "company_name",
+      "type": "text",
+      "value": "Lantern Systems BV",
+      "page": 4,
+      "box": {
+       "left": 0.25483,
+       "top": 0.14178,
+       "width": 0.64993,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "trading_address",
+      "type": "text",
+      "value": "",
+      "page": 4,
+      "box": {
+       "left": 0.25483,
+       "top": 0.17029,
+       "width": 0.64993,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "value": "Rotterdam",
+      "page": 4,
+      "box": {
+       "left": 0.25483,
+       "top": 0.19879,
+       "width": 0.25198,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "postcode",
+      "type": "text",
+      "value": "",
+      "page": 4,
+      "box": {
+       "left": 0.6412,
+       "top": 0.19879,
+       "width": 0.18479,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "country",
+      "type": "text",
+      "value": "Netherlands",
+      "page": 4,
+      "box": {
+       "left": 0.25483,
+       "top": 0.2273,
+       "width": 0.25198,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "vat_number",
+      "type": "text",
+      "value": "",
+      "page": 4,
+      "box": {
+       "left": 0.6412,
+       "top": 0.2273,
+       "width": 0.18479,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "contact_name",
+      "type": "text",
+      "value": "",
+      "page": 4,
+      "box": {
+       "left": 0.25483,
+       "top": 0.30332,
+       "width": 0.64993,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "contact_email",
+      "type": "text",
+      "value": "",
+      "page": 4,
+      "box": {
+       "left": 0.25483,
+       "top": 0.33183,
+       "width": 0.35278,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "contact_phone",
+      "type": "text",
+      "value": "",
+      "page": 4,
+      "box": {
+       "left": 0.7168,
+       "top": 0.33183,
+       "width": 0.17639,
+       "height": 0.01663
+      }
+     },
+     {
+      "name": "payment_terms",
+      "type": "choice",
+      "value": "Net 30",
+      "page": 4,
+      "box": {
+       "left": 0.25483,
+       "top": 0.40903,
+       "width": 0.20159,
+       "height": 0.019
+      }
+     },
+     {
+      "name": "is_sme",
+      "type": "checkbox",
+      "value": "/Off",
+      "page": 4,
+      "box": {
+       "left": 0.09524,
+       "top": 0.44348,
+       "width": 0.01848,
+       "height": 0.01307
+      }
+     },
+     {
+      "name": "iso_9001",
+      "type": "checkbox",
+      "value": "/Off",
+      "page": 4,
+      "box": {
+       "left": 0.09524,
+       "top": 0.46724,
+       "width": 0.01848,
+       "height": 0.01307
+      }
+     },
+     {
+      "name": "accept_code",
+      "type": "checkbox",
+      "value": "/Yes",
+      "page": 4,
+      "box": {
+       "left": 0.09524,
+       "top": 0.49099,
+       "width": 0.01848,
+       "height": 0.01307
+      }
+     },
+     {
+      "name": "date_signed",
+      "type": "text",
+      "value": "",
+      "page": 4,
+      "box": {
+       "left": 0.78399,
+       "top": 0.60027,
+       "width": 0.11759,
+       "height": 0.01663
+      }
+     }
+    ],
+    "widgets": 14,
+    "detected": 14,
+    "recall": 1.0
+   }
+  },
+  "wallMs": 3336.3,
+  "schemaValid": true
+ }
+}

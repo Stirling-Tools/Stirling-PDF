@@ -1,0 +1,28 @@
+{
+  "name": "@stirling-poc/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stirling-poc/fast-parser": "0.1.0",
+    "pdfjs-dist": "6.5.438",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.33",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.3.1",
+    "ajv": "8.20.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

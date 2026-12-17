@@ -1,0 +1,1423 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "mixed.pdf",
+  "pageCount": 4
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 838.7,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "none",
+   "ms": 864.4,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 825.8,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  },
+  {
+   "page": 4,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 866.6,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-order-xycut-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Project Lantern: Q3 site pack",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09547,
+    "top": 0.07743,
+    "width": 0.41902,
+    "height": 0.02159
+   },
+   "confidence": 0.85
+  },
+  {
+   "id": "p1-order-xycut-1",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Summary",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09516,
+    "top": 0.135,
+    "width": 0.09299,
+    "height": 0.01541
+   },
+   "confidence": 0.8963
+  },
+  {
+   "id": "p1-order-xycut-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Lantern Systems BV is fitting out its new Rotterdam data hall. This pack contains the quarterly status note, the signed delivery note for the rack shipment, the shipment register and the access request form for contractors.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09472,
+    "top": 0.15528,
+    "width": 0.81246,
+    "height": 0.04749
+   },
+   "confidence": 0.9755
+  },
+  {
+   "id": "p1-order-xycut-3",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "Progress",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09502,
+    "top": 0.21893,
+    "width": 0.08879,
+    "height": 0.01521
+   },
+   "confidence": 0.9076
+  },
+  {
+   "id": "p1-order-xycut-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Rack installation is 70% complete. Power distribution units were delivered on 21 October and passed incoming inspection. Cooling commissioning has moved one week later to 18 November because the chilled-water contractor needed an extra pressure test.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09479,
+    "top": 0.23874,
+    "width": 0.81091,
+    "height": 0.04778
+   },
+   "confidence": 0.9768
+  },
+  {
+   "id": "p1-order-xycut-5",
+   "type": "heading",
+   "page": 1,
+   "order": 5,
+   "text": "Risks",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09489,
+    "top": 0.30256,
+    "width": 0.05451,
+    "height": 0.01535
+   },
+   "confidence": 0.881
+  },
+  {
+   "id": "p1-order-xycut-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "The main risk is the late arrival of the fire suppression panels. A mitigation plan agreed with the supplier brings delivery forward to 4 November. No change to the go-live date is expected.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09469,
+    "top": 0.32291,
+    "width": 0.81108,
+    "height": 0.03031
+   },
+   "confidence": 0.9675
+  },
+  {
+   "id": "p1-order-xycut-7",
+   "type": "heading",
+   "page": 1,
+   "order": 7,
+   "text": "Next steps",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09508,
+    "top": 0.36963,
+    "width": 0.10222,
+    "height": 0.01466
+   },
+   "confidence": 0.9109
+  },
+  {
+   "id": "p1-order-xycut-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Complete rack installation, commission cooling, and run the first full load test in the week of 30 November.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09478,
+    "top": 0.38907,
+    "width": 0.81077,
+    "height": 0.03
+   },
+   "confidence": 0.962
+  },
+  {
+   "id": "p1-order-xycut-9",
+   "type": "page_footer",
+   "page": 1,
+   "order": 9,
+   "text": "Lantern Systems BV is a fictional company. Page 1 of 4",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09481,
+    "top": 0.94183,
+    "width": 0.31466,
+    "height": 0.00963
+   },
+   "confidence": 0.9024
+  },
+  {
+   "id": "p2-order-xycut-10",
+   "type": "heading",
+   "page": 2,
+   "order": 10,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12333,
+    "top": 0.08196,
+    "width": 0.39559,
+    "height": 0.01957
+   },
+   "confidence": 0.8623
+  },
+  {
+   "id": "p2-order-xycut-11",
+   "type": "key_value",
+   "page": 2,
+   "order": 11,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12117,
+    "top": 0.13853,
+    "width": 0.44079,
+    "height": 0.07308
+   },
+   "confidence": 0.9091
+  },
+  {
+   "id": "p2-order-xycut-12",
+   "type": "paragraph",
+   "page": 2,
+   "order": 12,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12216,
+    "top": 0.13889,
+    "width": 0.0593,
+    "height": 0.01133
+   },
+   "confidence": 0.9195
+  },
+  {
+   "id": "p2-order-xycut-13",
+   "type": "paragraph",
+   "page": 2,
+   "order": 13,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30675,
+    "top": 0.14005,
+    "width": 0.19212,
+    "height": 0.01444
+   },
+   "confidence": 0.916
+  },
+  {
+   "id": "p2-order-xycut-14",
+   "type": "paragraph",
+   "page": 2,
+   "order": 14,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12216,
+    "top": 0.15775,
+    "width": 0.08926,
+    "height": 0.014
+   },
+   "confidence": 0.9376
+  },
+  {
+   "id": "p2-order-xycut-15",
+   "type": "paragraph",
+   "page": 2,
+   "order": 15,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30677,
+    "top": 0.15932,
+    "width": 0.25472,
+    "height": 0.01412
+   },
+   "confidence": 0.9173
+  },
+  {
+   "id": "p2-order-xycut-16",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.122,
+    "top": 0.1769,
+    "width": 0.11917,
+    "height": 0.01139
+   },
+   "confidence": 0.9193
+  },
+  {
+   "id": "p2-order-xycut-17",
+   "type": "paragraph",
+   "page": 2,
+   "order": 17,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12201,
+    "top": 0.19594,
+    "width": 0.08244,
+    "height": 0.01396
+   },
+   "confidence": 0.9275
+  },
+  {
+   "id": "p2-order-xycut-18",
+   "type": "paragraph",
+   "page": 2,
+   "order": 18,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30631,
+    "top": 0.19717,
+    "width": 0.14458,
+    "height": 0.01444
+   },
+   "confidence": 0.913
+  },
+  {
+   "id": "p2-order-xycut-19",
+   "type": "table",
+   "page": 2,
+   "order": 19,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11917,
+    "top": 0.23657,
+    "width": 0.64287,
+    "height": 0.15396
+   },
+   "confidence": 0.9863
+  },
+  {
+   "id": "p2-order-xycut-20",
+   "type": "key_value",
+   "page": 2,
+   "order": 20,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11883,
+    "top": 0.42208,
+    "width": 0.38232,
+    "height": 0.01685
+   },
+   "confidence": 0.7002
+  },
+  {
+   "id": "p2-order-xycut-21",
+   "type": "paragraph",
+   "page": 2,
+   "order": 21,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.37123,
+    "top": 0.42171,
+    "width": 0.12949,
+    "height": 0.01621
+   },
+   "confidence": 0.8296
+  },
+  {
+   "id": "p2-order-xycut-22",
+   "type": "paragraph",
+   "page": 2,
+   "order": 22,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11886,
+    "top": 0.42413,
+    "width": 0.21169,
+    "height": 0.01444
+   },
+   "confidence": 0.9105
+  },
+  {
+   "id": "p2-order-xycut-23",
+   "type": "page_footer",
+   "page": 2,
+   "order": 23,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11264,
+    "top": 0.93896,
+    "width": 0.41441,
+    "height": 0.01212
+   },
+   "confidence": 0.8835
+  },
+  {
+   "id": "p3-order-xycut-24",
+   "type": "heading",
+   "page": 3,
+   "order": 24,
+   "text": "Shipment register",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0951,
+    "top": 0.07923,
+    "width": 0.22815,
+    "height": 0.01912
+   },
+   "confidence": 0.9395
+  },
+  {
+   "id": "p3-order-xycut-25",
+   "type": "paragraph",
+   "page": 3,
+   "order": 25,
+   "text": "All shipments to the Rotterdam data hall, Q3 and Q4 2026.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09422,
+    "top": 0.10561,
+    "width": 0.39246,
+    "height": 0.01117
+   },
+   "confidence": 0.9237
+  },
+  {
+   "id": "p3-order-xycut-26",
+   "type": "table",
+   "page": 3,
+   "order": 26,
+   "text": "Ref Supplier Contents Pallets Weight (kg) ETA Status DN-55712 Tolland Freight Rack frames 8 2,610 02 Oct Delivered DN-55798 Tolland Freight Cable trays 3 740 14 Oct Delivered DN-55821 Tolland Freight Racks and PDUs 6 1,940 21 Oct Delivered KP-1043 Kestrel Power UPS modules 4 3,120 28 Oct In transit FS-0219 Firewatch Systems Suppression panels 2 560 04 Nov Expedited CW-3307 Coldwell HVAC CRAH units 5 4,480 10 Nov Booked DN-55904 Tolland Freight Spare panels 1 180 17 Nov Booked KP-1061 Kestrel Power Battery strings 6 5,250 24 Nov Booked Total 35 18,880",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09345,
+    "top": 0.14005,
+    "width": 0.82613,
+    "height": 0.20118
+   },
+   "confidence": 0.9882
+  },
+  {
+   "id": "p3-order-xycut-27",
+   "type": "page_footer",
+   "page": 3,
+   "order": 27,
+   "text": "Page 3 of 4",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09465,
+    "top": 0.94205,
+    "width": 0.06493,
+    "height": 0.00936
+   },
+   "confidence": 0.9271
+  },
+  {
+   "id": "p4-order-xycut-28",
+   "type": "page_header",
+   "page": 4,
+   "order": 28,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.77266,
+    "top": 0.06592,
+    "width": 0.13186,
+    "height": 0.00879
+   },
+   "confidence": 0.7287
+  },
+  {
+   "id": "p4-order-xycut-29",
+   "type": "heading",
+   "page": 4,
+   "order": 29,
+   "text": "Supplier Onboarding Form",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09482,
+    "top": 0.0583,
+    "width": 0.36222,
+    "height": 0.02029
+   },
+   "confidence": 0.7918
+  },
+  {
+   "id": "p4-order-xycut-30",
+   "type": "paragraph",
+   "page": 4,
+   "order": 30,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0947,
+    "top": 0.08235,
+    "width": 0.54822,
+    "height": 0.01075
+   },
+   "confidence": 0.9386
+  },
+  {
+   "id": "p4-order-xycut-31",
+   "type": "form_field",
+   "page": 4,
+   "order": 31,
+   "text": "1. Company details Company name Trading address City Postcode Country VAT number 2. Primary contact Full name Email Phone 3. Commercial terms Payment terms v We are a small or medium-sized enterprise (SME) We hold a current ISO 9001 certificate We accept the Corvane Supplier Code of Conduct 4. Declaration I confirm that the information above is accurate and that I am authorised to sign for the company. Signature Date (DD/MM/YYYY)",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0918,
+    "top": 0.1056,
+    "width": 0.81508,
+    "height": 0.55054
+   },
+   "confidence": 0.9674
+  },
+  {
+   "id": "p4-order-xycut-32",
+   "type": "page_footer",
+   "page": 4,
+   "order": 32,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09459,
+    "top": 0.94202,
+    "width": 0.50951,
+    "height": 0.00949
+   },
+   "confidence": 0.8941
+  }
+ ],
+ "run": {
+  "mode": "order",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut",
+   "order-pp"
+  ],
+  "totalMs": 3396.5,
+  "timings": {
+   "layout-heron": 1426.0,
+   "order-pp": 1916.2
+  },
+  "notes": [
+   "4 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ],
+  "compare": {
+   "orders": {
+    "order-xycut": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6",
+     "p1-order-xycut-7",
+     "p1-order-xycut-8",
+     "p1-order-xycut-9",
+     "p2-order-xycut-10",
+     "p2-order-xycut-11",
+     "p2-order-xycut-12",
+     "p2-order-xycut-13",
+     "p2-order-xycut-14",
+     "p2-order-xycut-15",
+     "p2-order-xycut-16",
+     "p2-order-xycut-17",
+     "p2-order-xycut-18",
+     "p2-order-xycut-19",
+     "p2-order-xycut-20",
+     "p2-order-xycut-21",
+     "p2-order-xycut-22",
+     "p2-order-xycut-23",
+     "p3-order-xycut-24",
+     "p3-order-xycut-25",
+     "p3-order-xycut-26",
+     "p3-order-xycut-27",
+     "p4-order-xycut-28",
+     "p4-order-xycut-29",
+     "p4-order-xycut-30",
+     "p4-order-xycut-31",
+     "p4-order-xycut-32"
+    ],
+    "order-pp": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6",
+     "p1-order-xycut-7",
+     "p1-order-xycut-8",
+     "p1-order-xycut-9",
+     "p2-order-xycut-10",
+     "p2-order-xycut-12",
+     "p2-order-xycut-14",
+     "p2-order-xycut-13",
+     "p2-order-xycut-15",
+     "p2-order-xycut-16",
+     "p2-order-xycut-17",
+     "p2-order-xycut-18",
+     "p2-order-xycut-19",
+     "p2-order-xycut-20",
+     "p2-order-xycut-23",
+     "p2-order-xycut-11",
+     "p2-order-xycut-21",
+     "p2-order-xycut-22",
+     "p3-order-xycut-24",
+     "p3-order-xycut-25",
+     "p3-order-xycut-26",
+     "p3-order-xycut-27",
+     "p4-order-xycut-29",
+     "p4-order-xycut-30",
+     "p4-order-xycut-28",
+     "p4-order-xycut-32",
+     "p4-order-xycut-31"
+    ]
+   },
+   "agreement": 0.9732,
+   "pairs": 112,
+   "unmatched": 4
+  },
+  "wallMs": 3397.5,
+  "schemaValid": true
+ },
+ "extra": {
+  "order-pp": {
+   "boxes": [
+    {
+     "page": 1,
+     "rank": 0,
+     "label": "doc_title",
+     "score": 0.8693,
+     "box": {
+      "left": 0.09125,
+      "top": 0.07535,
+      "width": 0.42584,
+      "height": 0.02518
+     },
+     "block": "p1-order-xycut-0"
+    },
+    {
+     "page": 1,
+     "rank": 1,
+     "label": "paragraph_title",
+     "score": 0.9491,
+     "box": {
+      "left": 0.09097,
+      "top": 0.13414,
+      "width": 0.09966,
+      "height": 0.01708
+     },
+     "block": "p1-order-xycut-1"
+    },
+    {
+     "page": 1,
+     "rank": 2,
+     "label": "text",
+     "score": 0.9762,
+     "box": {
+      "left": 0.08938,
+      "top": 0.15352,
+      "width": 0.81974,
+      "height": 0.05093
+     },
+     "block": "p1-order-xycut-2"
+    },
+    {
+     "page": 1,
+     "rank": 3,
+     "label": "paragraph_title",
+     "score": 0.9488,
+     "box": {
+      "left": 0.09149,
+      "top": 0.21826,
+      "width": 0.09466,
+      "height": 0.01659
+     },
+     "block": "p1-order-xycut-3"
+    },
+    {
+     "page": 1,
+     "rank": 4,
+     "label": "text",
+     "score": 0.9799,
+     "box": {
+      "left": 0.08959,
+      "top": 0.23722,
+      "width": 0.8195,
+      "height": 0.05183
+     },
+     "block": "p1-order-xycut-4"
+    },
+    {
+     "page": 1,
+     "rank": 5,
+     "label": "paragraph_title",
+     "score": 0.9316,
+     "box": {
+      "left": 0.09135,
+      "top": 0.3015,
+      "width": 0.0613,
+      "height": 0.01595
+     },
+     "block": "p1-order-xycut-5"
+    },
+    {
+     "page": 1,
+     "rank": 6,
+     "label": "text",
+     "score": 0.9702,
+     "box": {
+      "left": 0.08953,
+      "top": 0.32087,
+      "width": 0.81891,
+      "height": 0.03526
+     },
+     "block": "p1-order-xycut-6"
+    },
+    {
+     "page": 1,
+     "rank": 7,
+     "label": "paragraph_title",
+     "score": 0.9432,
+     "box": {
+      "left": 0.09151,
+      "top": 0.36846,
+      "width": 0.10911,
+      "height": 0.01658
+     },
+     "block": "p1-order-xycut-7"
+    },
+    {
+     "page": 1,
+     "rank": 8,
+     "label": "text",
+     "score": 0.9633,
+     "box": {
+      "left": 0.08997,
+      "top": 0.38754,
+      "width": 0.8188,
+      "height": 0.03311
+     },
+     "block": "p1-order-xycut-8"
+    },
+    {
+     "page": 1,
+     "rank": 9,
+     "label": "footer",
+     "score": 0.9365,
+     "box": {
+      "left": 0.09213,
+      "top": 0.94038,
+      "width": 0.24558,
+      "height": 0.01248
+     },
+     "block": "p1-order-xycut-9"
+    },
+    {
+     "page": 1,
+     "rank": 10,
+     "label": "number",
+     "score": 0.9204,
+     "box": {
+      "left": 0.34288,
+      "top": 0.94063,
+      "width": 0.06793,
+      "height": 0.01207
+     },
+     "block": null
+    },
+    {
+     "page": 2,
+     "rank": 0,
+     "label": "paragraph_title",
+     "score": 0.9392,
+     "box": {
+      "left": 0.12124,
+      "top": 0.07953,
+      "width": 0.4005,
+      "height": 0.02515
+     },
+     "block": "p2-order-xycut-10"
+    },
+    {
+     "page": 2,
+     "rank": 1,
+     "label": "text",
+     "score": 0.915,
+     "box": {
+      "left": 0.11968,
+      "top": 0.13674,
+      "width": 0.06562,
+      "height": 0.01674
+     },
+     "block": "p2-order-xycut-12"
+    },
+    {
+     "page": 2,
+     "rank": 2,
+     "label": "text",
+     "score": 0.9184,
+     "box": {
+      "left": 0.11959,
+      "top": 0.15588,
+      "width": 0.09667,
+      "height": 0.01691
+     },
+     "block": "p2-order-xycut-14"
+    },
+    {
+     "page": 2,
+     "rank": 3,
+     "label": "text",
+     "score": 0.9279,
+     "box": {
+      "left": 0.30495,
+      "top": 0.13774,
+      "width": 0.19698,
+      "height": 0.01792
+     },
+     "block": "p2-order-xycut-13"
+    },
+    {
+     "page": 2,
+     "rank": 4,
+     "label": "text",
+     "score": 0.9304,
+     "box": {
+      "left": 0.30429,
+      "top": 0.15691,
+      "width": 0.25949,
+      "height": 0.01799
+     },
+     "block": "p2-order-xycut-15"
+    },
+    {
+     "page": 2,
+     "rank": 5,
+     "label": "text",
+     "score": 0.9289,
+     "box": {
+      "left": 0.11965,
+      "top": 0.17457,
+      "width": 0.12443,
+      "height": 0.01692
+     },
+     "block": "p2-order-xycut-16"
+    },
+    {
+     "page": 2,
+     "rank": 6,
+     "label": "text",
+     "score": 0.9227,
+     "box": {
+      "left": 0.30388,
+      "top": 0.17535,
+      "width": 0.14052,
+      "height": 0.0175
+     },
+     "block": null
+    },
+    {
+     "page": 2,
+     "rank": 7,
+     "label": "text",
+     "score": 0.9194,
+     "box": {
+      "left": 0.11931,
+      "top": 0.19385,
+      "width": 0.08891,
+      "height": 0.01756
+     },
+     "block": "p2-order-xycut-17"
+    },
+    {
+     "page": 2,
+     "rank": 8,
+     "label": "text",
+     "score": 0.9304,
+     "box": {
+      "left": 0.3037,
+      "top": 0.19464,
+      "width": 0.15084,
+      "height": 0.01861
+     },
+     "block": "p2-order-xycut-18"
+    },
+    {
+     "page": 2,
+     "rank": 9,
+     "label": "table",
+     "score": 0.9876,
+     "box": {
+      "left": 0.12031,
+      "top": 0.23641,
+      "width": 0.6403,
+      "height": 0.15236
+     },
+     "block": "p2-order-xycut-19"
+    },
+    {
+     "page": 2,
+     "rank": 10,
+     "label": "text",
+     "score": 0.7343,
+     "box": {
+      "left": 0.11636,
+      "top": 0.42048,
+      "width": 0.38691,
+      "height": 0.02071
+     },
+     "block": "p2-order-xycut-20"
+    },
+    {
+     "page": 2,
+     "rank": 11,
+     "label": "footer",
+     "score": 0.9382,
+     "box": {
+      "left": 0.11148,
+      "top": 0.93771,
+      "width": 0.41728,
+      "height": 0.01473
+     },
+     "block": "p2-order-xycut-23"
+    },
+    {
+     "page": 3,
+     "rank": 0,
+     "label": "paragraph_title",
+     "score": 0.9298,
+     "box": {
+      "left": 0.09175,
+      "top": 0.07762,
+      "width": 0.23491,
+      "height": 0.02217
+     },
+     "block": "p3-order-xycut-24"
+    },
+    {
+     "page": 3,
+     "rank": 1,
+     "label": "text",
+     "score": 0.7958,
+     "box": {
+      "left": 0.09083,
+      "top": 0.10351,
+      "width": 0.39902,
+      "height": 0.01522
+     },
+     "block": "p3-order-xycut-25"
+    },
+    {
+     "page": 3,
+     "rank": 2,
+     "label": "table",
+     "score": 0.9892,
+     "box": {
+      "left": 0.0943,
+      "top": 0.13953,
+      "width": 0.82431,
+      "height": 0.20092
+     },
+     "block": "p3-order-xycut-26"
+    },
+    {
+     "page": 3,
+     "rank": 3,
+     "label": "number",
+     "score": 0.9288,
+     "box": {
+      "left": 0.09286,
+      "top": 0.94059,
+      "width": 0.06923,
+      "height": 0.01241
+     },
+     "block": "p3-order-xycut-27"
+    },
+    {
+     "page": 4,
+     "rank": 0,
+     "label": "paragraph_title",
+     "score": 0.5064,
+     "box": {
+      "left": 0.09185,
+      "top": 0.05627,
+      "width": 0.36848,
+      "height": 0.02236
+     },
+     "block": "p4-order-xycut-29"
+    },
+    {
+     "page": 4,
+     "rank": 1,
+     "label": "header",
+     "score": 0.5646,
+     "box": {
+      "left": 0.09119,
+      "top": 0.08003,
+      "width": 0.5544,
+      "height": 0.01478
+     },
+     "block": "p4-order-xycut-30"
+    },
+    {
+     "page": 4,
+     "rank": 2,
+     "label": "header",
+     "score": 0.9058,
+     "box": {
+      "left": 0.77067,
+      "top": 0.064,
+      "width": 0.13713,
+      "height": 0.01293
+     },
+     "block": "p4-order-xycut-28"
+    },
+    {
+     "page": 4,
+     "rank": 3,
+     "label": "paragraph_title",
+     "score": 0.9417,
+     "box": {
+      "left": 0.09838,
+      "top": 0.11006,
+      "width": 0.15926,
+      "height": 0.01528
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 4,
+     "label": "text",
+     "score": 0.7818,
+     "box": {
+      "left": 0.09218,
+      "top": 0.14675,
+      "width": 0.11236,
+      "height": 0.01443
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 5,
+     "label": "text",
+     "score": 0.5846,
+     "box": {
+      "left": 0.09185,
+      "top": 0.14635,
+      "width": 0.81435,
+      "height": 0.0155
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 6,
+     "label": "text",
+     "score": 0.7714,
+     "box": {
+      "left": 0.09215,
+      "top": 0.17509,
+      "width": 0.11481,
+      "height": 0.01451
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 7,
+     "label": "text",
+     "score": 0.8044,
+     "box": {
+      "left": 0.09226,
+      "top": 0.2036,
+      "width": 0.03191,
+      "height": 0.01416
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 8,
+     "label": "text",
+     "score": 0.5774,
+     "box": {
+      "left": 0.25232,
+      "top": 0.20327,
+      "width": 0.25744,
+      "height": 0.01618
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 9,
+     "label": "text",
+     "score": 0.5968,
+     "box": {
+      "left": 0.54489,
+      "top": 0.20322,
+      "width": 0.28375,
+      "height": 0.01602
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 10,
+     "label": "text",
+     "score": 0.7537,
+     "box": {
+      "left": 0.09229,
+      "top": 0.23236,
+      "width": 0.05846,
+      "height": 0.01414
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 11,
+     "label": "text",
+     "score": 0.6145,
+     "box": {
+      "left": 0.25253,
+      "top": 0.23239,
+      "width": 0.25737,
+      "height": 0.0155
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 12,
+     "label": "text",
+     "score": 0.6947,
+     "box": {
+      "left": 0.54476,
+      "top": 0.23143,
+      "width": 0.28413,
+      "height": 0.01622
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 13,
+     "label": "paragraph_title",
+     "score": 0.9411,
+     "box": {
+      "left": 0.09793,
+      "top": 0.27173,
+      "width": 0.15217,
+      "height": 0.01488
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 14,
+     "label": "text",
+     "score": 0.8145,
+     "box": {
+      "left": 0.09227,
+      "top": 0.30819,
+      "width": 0.0716,
+      "height": 0.01376
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 15,
+     "label": "text",
+     "score": 0.5223,
+     "box": {
+      "left": 0.09207,
+      "top": 0.30783,
+      "width": 0.81403,
+      "height": 0.01556
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 16,
+     "label": "text",
+     "score": 0.8076,
+     "box": {
+      "left": 0.09243,
+      "top": 0.33644,
+      "width": 0.04392,
+      "height": 0.01376
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 17,
+     "label": "text",
+     "score": 0.6306,
+     "box": {
+      "left": 0.25182,
+      "top": 0.33606,
+      "width": 0.35909,
+      "height": 0.0165
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 18,
+     "label": "text",
+     "score": 0.7128,
+     "box": {
+      "left": 0.64691,
+      "top": 0.33671,
+      "width": 0.04857,
+      "height": 0.01347
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 19,
+     "label": "text",
+     "score": 0.5173,
+     "box": {
+      "left": 0.71376,
+      "top": 0.33696,
+      "width": 0.18128,
+      "height": 0.01571
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 20,
+     "label": "paragraph_title",
+     "score": 0.9446,
+     "box": {
+      "left": 0.09802,
+      "top": 0.37631,
+      "width": 0.17098,
+      "height": 0.01462
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 21,
+     "label": "text",
+     "score": 0.9258,
+     "box": {
+      "left": 0.09224,
+      "top": 0.41278,
+      "width": 0.10682,
+      "height": 0.01401
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 22,
+     "label": "text",
+     "score": 0.9485,
+     "box": {
+      "left": 0.09072,
+      "top": 0.44125,
+      "width": 0.37041,
+      "height": 0.01705
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 23,
+     "label": "text",
+     "score": 0.949,
+     "box": {
+      "left": 0.09056,
+      "top": 0.46567,
+      "width": 0.29349,
+      "height": 0.0161
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 24,
+     "label": "text",
+     "score": 0.9487,
+     "box": {
+      "left": 0.09036,
+      "top": 0.48921,
+      "width": 0.37198,
+      "height": 0.01667
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 25,
+     "label": "paragraph_title",
+     "score": 0.9436,
+     "box": {
+      "left": 0.09779,
+      "top": 0.53324,
+      "width": 0.11635,
+      "height": 0.01432
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 26,
+     "label": "text",
+     "score": 0.9485,
+     "box": {
+      "left": 0.09074,
+      "top": 0.56995,
+      "width": 0.61727,
+      "height": 0.01392
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 27,
+     "label": "text",
+     "score": 0.9292,
+     "box": {
+      "left": 0.09187,
+      "top": 0.60547,
+      "width": 0.07081,
+      "height": 0.01398
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 28,
+     "label": "text",
+     "score": 0.9169,
+     "box": {
+      "left": 0.62963,
+      "top": 0.60438,
+      "width": 0.27398,
+      "height": 0.01612
+     },
+     "block": null
+    },
+    {
+     "page": 4,
+     "rank": 29,
+     "label": "footer",
+     "score": 0.9408,
+     "box": {
+      "left": 0.09237,
+      "top": 0.9404,
+      "width": 0.51332,
+      "height": 0.01248
+     },
+     "block": "p4-order-xycut-32"
+    }
+   ]
+  }
+ }
+}

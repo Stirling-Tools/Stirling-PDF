@@ -1,0 +1,43 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "scanned-letter.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "none",
+   "ms": 833.9,
+   "route": "solo: forms-ffdetr, 0 field(s)"
+  }
+ ],
+ "blocks": [],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 834.2,
+  "timings": {
+   "forms-ffdetr": 833.7
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [],
+    "widgets": 0,
+    "detected": 0,
+    "recall": null
+   }
+  },
+  "wallMs": 834.6,
+  "schemaValid": true
+ }
+}

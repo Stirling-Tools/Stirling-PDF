@@ -1,0 +1,31 @@
+{
+ "fonts": [
+  {
+   "page": 1,
+   "name": "Helvetica",
+   "subtype": "Type1",
+   "toUnicode": false,
+   "unicode": "standard",
+   "embedded": false,
+   "encoding": "/WinAnsiEncoding"
+  },
+  {
+   "page": 1,
+   "name": "Helvetica-Bold",
+   "subtype": "Type1",
+   "toUnicode": false,
+   "unicode": "standard",
+   "embedded": false,
+   "encoding": "/WinAnsiEncoding"
+  }
+ ],
+ "attachments": [],
+ "signatures": [
+  {
+   "name": "signer_signature",
+   "signed": false
+  }
+ ],
+ "encrypted": false,
+ "pages": 1
+}

@@ -1,0 +1,572 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "form.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 487.2,
+   "route": "solo: layout-pp + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-pp-0",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.77161,
+    "top": 0.06471,
+    "width": 0.13233,
+    "height": 0.00944
+   },
+   "confidence": 0.8574
+  },
+  {
+   "id": "p1-layout-pp-1",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Supplier Onboarding Form",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09213,
+    "top": 0.05709,
+    "width": 0.36597,
+    "height": 0.01956
+   },
+   "confidence": 0.7647
+  },
+  {
+   "id": "p1-layout-pp-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09144,
+    "top": 0.08078,
+    "width": 0.55066,
+    "height": 0.01128
+   },
+   "confidence": 0.7715
+  },
+  {
+   "id": "p1-layout-pp-3",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "1. Company details",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09736,
+    "top": 0.1106,
+    "width": 0.15748,
+    "height": 0.01235
+   },
+   "confidence": 0.7656
+  },
+  {
+   "id": "p1-layout-pp-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Company name",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09198,
+    "top": 0.14722,
+    "width": 0.81326,
+    "height": 0.01301
+   },
+   "confidence": 0.5549
+  },
+  {
+   "id": "p1-layout-pp-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Trading address",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09209,
+    "top": 0.17593,
+    "width": 0.8136,
+    "height": 0.01275
+   },
+   "confidence": 0.6803
+  },
+  {
+   "id": "p1-layout-pp-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "City Postcode",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09159,
+    "top": 0.20418,
+    "width": 0.7354,
+    "height": 0.01324
+   },
+   "confidence": 0.5764
+  },
+  {
+   "id": "p1-layout-pp-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Country VAT number",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09215,
+    "top": 0.23241,
+    "width": 0.73471,
+    "height": 0.01324
+   },
+   "confidence": 0.5644
+  },
+  {
+   "id": "p1-layout-pp-8",
+   "type": "heading",
+   "page": 1,
+   "order": 8,
+   "text": "2. Primary contact",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09695,
+    "top": 0.27254,
+    "width": 0.15082,
+    "height": 0.01152
+   },
+   "confidence": 0.7937
+  },
+  {
+   "id": "p1-layout-pp-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Full name",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09204,
+    "top": 0.30899,
+    "width": 0.0692,
+    "height": 0.00996
+   },
+   "confidence": 0.5978
+  },
+  {
+   "id": "p1-layout-pp-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0923,
+    "top": 0.30889,
+    "width": 0.81253,
+    "height": 0.0135
+   },
+   "confidence": 0.5581
+  },
+  {
+   "id": "p1-layout-pp-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Email Phone",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09209,
+    "top": 0.33688,
+    "width": 0.80294,
+    "height": 0.01375
+   },
+   "confidence": 0.6092
+  },
+  {
+   "id": "p1-layout-pp-12",
+   "type": "heading",
+   "page": 1,
+   "order": 12,
+   "text": "3. Commercial terms",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09762,
+    "top": 0.37694,
+    "width": 0.16891,
+    "height": 0.01102
+   },
+   "confidence": 0.8895
+  },
+  {
+   "id": "p1-layout-pp-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Payment terms",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09204,
+    "top": 0.41361,
+    "width": 0.10454,
+    "height": 0.01077
+   },
+   "confidence": 0.6038
+  },
+  {
+   "id": "p1-layout-pp-14",
+   "type": "table",
+   "page": 1,
+   "order": 14,
+   "text": "v",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25323,
+    "top": 0.40737,
+    "width": 0.20365,
+    "height": 0.0209
+   },
+   "confidence": 0.5089
+  },
+  {
+   "id": "p1-layout-pp-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "We are a small or medium-sized enterprise (SME)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09121,
+    "top": 0.44236,
+    "width": 0.36735,
+    "height": 0.01331
+   },
+   "confidence": 0.8193
+  },
+  {
+   "id": "p1-layout-pp-16",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "We hold a current ISO 9001 certificate",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09085,
+    "top": 0.46646,
+    "width": 0.29029,
+    "height": 0.01245
+   },
+   "confidence": 0.8254
+  },
+  {
+   "id": "p1-layout-pp-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "We accept the Corvane Supplier Code of Conduct",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09081,
+    "top": 0.49,
+    "width": 0.36863,
+    "height": 0.01324
+   },
+   "confidence": 0.8651
+  },
+  {
+   "id": "p1-layout-pp-18",
+   "type": "heading",
+   "page": 1,
+   "order": 18,
+   "text": "4. Declaration",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0968,
+    "top": 0.5337,
+    "width": 0.11383,
+    "height": 0.01083
+   },
+   "confidence": 0.921
+  },
+  {
+   "id": "p1-layout-pp-19",
+   "type": "paragraph",
+   "page": 1,
+   "order": 19,
+   "text": "I confirm that the information above is accurate and that I am authorised to sign for the company.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0911,
+    "top": 0.57059,
+    "width": 0.61419,
+    "height": 0.01046
+   },
+   "confidence": 0.9262
+  },
+  {
+   "id": "p1-layout-pp-20",
+   "type": "paragraph",
+   "page": 1,
+   "order": 20,
+   "text": "Signature",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09166,
+    "top": 0.60588,
+    "width": 0.06799,
+    "height": 0.0108
+   },
+   "confidence": 0.8672
+  },
+  {
+   "id": "p1-layout-pp-21",
+   "type": "figure",
+   "page": 1,
+   "order": 21,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25266,
+    "top": 0.60167,
+    "width": 0.3382,
+    "height": 0.05437
+   },
+   "confidence": 0.6671
+  },
+  {
+   "id": "p1-layout-pp-22",
+   "type": "paragraph",
+   "page": 1,
+   "order": 22,
+   "text": "Date (DD/MM/YYYY)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.63051,
+    "top": 0.60567,
+    "width": 0.27125,
+    "height": 0.01294
+   },
+   "confidence": 0.5966
+  },
+  {
+   "id": "p1-layout-pp-23",
+   "type": "page_footer",
+   "page": 1,
+   "order": 23,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09284,
+    "top": 0.94089,
+    "width": 0.50917,
+    "height": 0.00965
+   },
+   "confidence": 0.9228
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-pp",
+   "order-xycut"
+  ],
+  "totalMs": 487.2,
+  "timings": {
+   "layout-pp": 479.9
+  },
+  "notes": [],
+  "layoutModel": "pp",
+  "wallMs": 488.2,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-pp": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "header",
+     "score": 0.8574,
+     "block": "p1-layout-pp-0"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.7647,
+     "block": "p1-layout-pp-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.7715,
+     "block": "p1-layout-pp-2"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.7656,
+     "block": "p1-layout-pp-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.5549,
+     "block": "p1-layout-pp-4"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6803,
+     "block": "p1-layout-pp-5"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.5764,
+     "block": "p1-layout-pp-6"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.5644,
+     "block": "p1-layout-pp-7"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.7937,
+     "block": "p1-layout-pp-8"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.5978,
+     "block": "p1-layout-pp-9"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.5581,
+     "block": "p1-layout-pp-10"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6092,
+     "block": "p1-layout-pp-11"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.8895,
+     "block": "p1-layout-pp-12"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6038,
+     "block": "p1-layout-pp-13"
+    },
+    {
+     "page": 1,
+     "label": "table",
+     "score": 0.5089,
+     "block": "p1-layout-pp-14"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8193,
+     "block": "p1-layout-pp-15"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8254,
+     "block": "p1-layout-pp-16"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8651,
+     "block": "p1-layout-pp-17"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.921,
+     "block": "p1-layout-pp-18"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9262,
+     "block": "p1-layout-pp-19"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8672,
+     "block": "p1-layout-pp-20"
+    },
+    {
+     "page": 1,
+     "label": "image",
+     "score": 0.6671,
+     "block": "p1-layout-pp-21"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.5966,
+     "block": "p1-layout-pp-22"
+    },
+    {
+     "page": 1,
+     "label": "footer",
+     "score": 0.9228,
+     "block": "p1-layout-pp-23"
+    }
+   ]
+  }
+ }
+}

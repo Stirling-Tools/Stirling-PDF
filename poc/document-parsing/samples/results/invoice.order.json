@@ -1,0 +1,666 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "invoice.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 864.2,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-order-xycut-0",
+   "type": "figure",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09285,
+    "top": 0.06671,
+    "width": 0.44715,
+    "height": 0.0613
+   },
+   "confidence": 0.4078
+  },
+  {
+   "id": "p1-order-xycut-1",
+   "type": "figure",
+   "page": 1,
+   "order": 1,
+   "text": "HF",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09338,
+    "top": 0.06583,
+    "width": 0.08266,
+    "height": 0.05891
+   },
+   "confidence": 0.8674
+  },
+  {
+   "id": "p1-order-xycut-2",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Halberd & Finch Instruments Ltd",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19565,
+    "top": 0.07355,
+    "width": 0.33829,
+    "height": 0.01309
+   },
+   "confidence": 0.7634
+  },
+  {
+   "id": "p1-order-xycut-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Unit 4, Kestrel Park, Wakefield Road Leeds LS9 0XT, United Kingdom accounts@halberdfinch.example | +44 113 496 0100",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19491,
+    "top": 0.09389,
+    "width": 0.34354,
+    "height": 0.03431
+   },
+   "confidence": 0.6528
+  },
+  {
+   "id": "p1-order-xycut-4",
+   "type": "heading",
+   "page": 1,
+   "order": 4,
+   "text": "INVOICE",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73948,
+    "top": 0.06905,
+    "width": 0.16424,
+    "height": 0.02168
+   },
+   "confidence": 0.7213
+  },
+  {
+   "id": "p1-order-xycut-5",
+   "type": "key_value",
+   "page": 1,
+   "order": 5,
+   "text": "Invoice No: HF-2026-0418 Date: 3 November 2026 Due: 3 December 2026 PO Ref: CL-77120 Customer ID: C-1093",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64988,
+    "top": 0.10636,
+    "width": 0.22383,
+    "height": 0.0706
+   },
+   "confidence": 0.9276
+  },
+  {
+   "id": "p1-order-xycut-6",
+   "type": "heading",
+   "page": 1,
+   "order": 6,
+   "text": "BILL TO",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09498,
+    "top": 0.20083,
+    "width": 0.05877,
+    "height": 0.00902
+   },
+   "confidence": 0.8665
+  },
+  {
+   "id": "p1-order-xycut-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Corvane Logistics GmbH Attn: Accounts Payable Hafenstrasse 112 20457 Hamburg, Germany VAT ID: DE000000000",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09433,
+    "top": 0.21584,
+    "width": 0.17983,
+    "height": 0.06157
+   },
+   "confidence": 0.9307
+  },
+  {
+   "id": "p1-order-xycut-8",
+   "type": "heading",
+   "page": 1,
+   "order": 8,
+   "text": "SHIP TO",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.48111,
+    "top": 0.20076,
+    "width": 0.06055,
+    "height": 0.00916
+   },
+   "confidence": 0.9046
+  },
+  {
+   "id": "p1-order-xycut-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Corvane Logistics GmbH Warehouse 3, Dock Gate C Am Saalehafen 9 20539 Hamburg, Germany Contact: Receiving desk",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.48029,
+    "top": 0.21613,
+    "width": 0.1854,
+    "height": 0.06311
+   },
+   "confidence": 0.913
+  },
+  {
+   "id": "p1-order-xycut-10",
+   "type": "table",
+   "page": 1,
+   "order": 10,
+   "text": "# Item code Description Qty Unit price Amount 1 PT-220 Pressure transducer, 0-10 bar, 4-20 mA 12 148.00 1,776.00 2 TC-K-500 Type K thermocouple probe, 500 mm 40 22.50 900.00 3 DL-8X 8-channel data logger with Ethernet 3 1,240.00 3,720.00 4 CAL-SVC On-site calibration service (per day) 2 680.00 1,360.00 5 SHP-EU Freight and insurance, EU zone 2 1 210.00 210.00 Note: items 3 and 4 are delivered and performed by our Hamburg service partner. Subtotal 7,966.00 VAT (0%, intra-EU reverse charge) 0.00 Total due (GBP) 7,966.00",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09437,
+    "top": 0.31589,
+    "width": 0.79115,
+    "height": 0.19317
+   },
+   "confidence": 0.8585
+  },
+  {
+   "id": "p1-order-xycut-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Payment terms: Net 30 days. Please quote the invoice number with your payment.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09465,
+    "top": 0.53628,
+    "width": 0.56625,
+    "height": 0.01118
+   },
+   "confidence": 0.6987
+  },
+  {
+   "id": "p1-order-xycut-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09483,
+    "top": 0.5362,
+    "width": 0.56639,
+    "height": 0.02653
+   },
+   "confidence": 0.4685
+  },
+  {
+   "id": "p1-order-xycut-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Payment method:Bank transfer (details on your supplier portal account).",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09474,
+    "top": 0.55151,
+    "width": 0.48935,
+    "height": 0.01138
+   },
+   "confidence": 0.6635
+  },
+  {
+   "id": "p1-order-xycut-14",
+   "type": "page_footer",
+   "page": 1,
+   "order": 14,
+   "text": "Halberd & Finch Instruments Ltd is a fictional company. Registered in England No. 00000000. Sample document for parser testing.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.13478,
+    "top": 0.94218,
+    "width": 0.72899,
+    "height": 0.0094
+   },
+   "confidence": 0.8866
+  }
+ ],
+ "run": {
+  "mode": "order",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut",
+   "order-pp"
+  ],
+  "totalMs": 864.9,
+  "timings": {
+   "layout-heron": 349.2,
+   "order-pp": 504.1
+  },
+  "notes": [
+   "4 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ],
+  "compare": {
+   "orders": {
+    "order-xycut": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6",
+     "p1-order-xycut-7",
+     "p1-order-xycut-8",
+     "p1-order-xycut-9",
+     "p1-order-xycut-10",
+     "p1-order-xycut-11",
+     "p1-order-xycut-12",
+     "p1-order-xycut-13",
+     "p1-order-xycut-14"
+    ],
+    "order-pp": [
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-6",
+     "p1-order-xycut-8",
+     "p1-order-xycut-10",
+     "p1-order-xycut-12",
+     "p1-order-xycut-11",
+     "p1-order-xycut-13",
+     "p1-order-xycut-14",
+     "p1-order-xycut-0",
+     "p1-order-xycut-5",
+     "p1-order-xycut-7",
+     "p1-order-xycut-9"
+    ]
+   },
+   "agreement": 0.9818,
+   "pairs": 55,
+   "unmatched": 4
+  },
+  "wallMs": 865.9,
+  "schemaValid": true
+ },
+ "extra": {
+  "order-pp": {
+   "boxes": [
+    {
+     "page": 1,
+     "rank": 0,
+     "label": "header_image",
+     "score": 0.8608,
+     "box": {
+      "left": 0.09295,
+      "top": 0.0652,
+      "width": 0.0839,
+      "height": 0.05915
+     },
+     "block": "p1-order-xycut-1"
+    },
+    {
+     "page": 1,
+     "rank": 1,
+     "label": "header",
+     "score": 0.7978,
+     "box": {
+      "left": 0.19246,
+      "top": 0.07144,
+      "width": 0.34473,
+      "height": 0.01836
+     },
+     "block": "p1-order-xycut-2"
+    },
+    {
+     "page": 1,
+     "rank": 2,
+     "label": "header",
+     "score": 0.7774,
+     "box": {
+      "left": 0.19182,
+      "top": 0.09211,
+      "width": 0.34959,
+      "height": 0.03834
+     },
+     "block": "p1-order-xycut-3"
+    },
+    {
+     "page": 1,
+     "rank": 3,
+     "label": "header",
+     "score": 0.7652,
+     "box": {
+      "left": 0.73755,
+      "top": 0.06682,
+      "width": 0.16829,
+      "height": 0.02683
+     },
+     "block": "p1-order-xycut-4"
+    },
+    {
+     "page": 1,
+     "rank": 4,
+     "label": "text",
+     "score": 0.9288,
+     "box": {
+      "left": 0.66012,
+      "top": 0.10367,
+      "width": 0.19469,
+      "height": 0.0142
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 5,
+     "label": "text",
+     "score": 0.9284,
+     "box": {
+      "left": 0.70312,
+      "top": 0.11924,
+      "width": 0.17375,
+      "height": 0.01434
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 6,
+     "label": "text",
+     "score": 0.9273,
+     "box": {
+      "left": 0.70675,
+      "top": 0.13466,
+      "width": 0.16996,
+      "height": 0.0142
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 7,
+     "label": "text",
+     "score": 0.9299,
+     "box": {
+      "left": 0.68585,
+      "top": 0.14973,
+      "width": 0.13876,
+      "height": 0.01433
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 8,
+     "label": "text",
+     "score": 0.9336,
+     "box": {
+      "left": 0.6471,
+      "top": 0.16548,
+      "width": 0.16044,
+      "height": 0.01421
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 9,
+     "label": "text",
+     "score": 0.7377,
+     "box": {
+      "left": 0.09156,
+      "top": 0.19838,
+      "width": 0.06656,
+      "height": 0.01371
+     },
+     "block": "p1-order-xycut-6"
+    },
+    {
+     "page": 1,
+     "rank": 10,
+     "label": "text",
+     "score": 0.8706,
+     "box": {
+      "left": 0.09141,
+      "top": 0.21422,
+      "width": 0.17627,
+      "height": 0.01396
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 11,
+     "label": "text",
+     "score": 0.8379,
+     "box": {
+      "left": 0.09162,
+      "top": 0.22815,
+      "width": 0.16467,
+      "height": 0.01327
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 12,
+     "label": "text",
+     "score": 0.7414,
+     "box": {
+      "left": 0.47811,
+      "top": 0.19811,
+      "width": 0.06767,
+      "height": 0.01428
+     },
+     "block": "p1-order-xycut-8"
+    },
+    {
+     "page": 1,
+     "rank": 13,
+     "label": "text",
+     "score": 0.8351,
+     "box": {
+      "left": 0.47817,
+      "top": 0.21433,
+      "width": 0.17616,
+      "height": 0.0139
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 14,
+     "label": "text",
+     "score": 0.8064,
+     "box": {
+      "left": 0.09186,
+      "top": 0.24087,
+      "width": 0.12785,
+      "height": 0.01326
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 15,
+     "label": "text",
+     "score": 0.8387,
+     "box": {
+      "left": 0.47806,
+      "top": 0.22798,
+      "width": 0.19157,
+      "height": 0.01357
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 16,
+     "label": "text",
+     "score": 0.807,
+     "box": {
+      "left": 0.09183,
+      "top": 0.26738,
+      "width": 0.16173,
+      "height": 0.01333
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 17,
+     "label": "text",
+     "score": 0.8726,
+     "box": {
+      "left": 0.09162,
+      "top": 0.25408,
+      "width": 0.18577,
+      "height": 0.01369
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 18,
+     "label": "text",
+     "score": 0.7829,
+     "box": {
+      "left": 0.47842,
+      "top": 0.24097,
+      "width": 0.12481,
+      "height": 0.0132
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 19,
+     "label": "text",
+     "score": 0.8067,
+     "box": {
+      "left": 0.47852,
+      "top": 0.254,
+      "width": 0.18605,
+      "height": 0.0138
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 20,
+     "label": "text",
+     "score": 0.7506,
+     "box": {
+      "left": 0.4783,
+      "top": 0.2676,
+      "width": 0.17147,
+      "height": 0.01373
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 21,
+     "label": "table",
+     "score": 0.9886,
+     "box": {
+      "left": 0.09361,
+      "top": 0.31506,
+      "width": 0.79085,
+      "height": 0.19369
+     },
+     "block": "p1-order-xycut-10"
+    },
+    {
+     "page": 1,
+     "rank": 22,
+     "label": "text",
+     "score": 0.6758,
+     "box": {
+      "left": 0.09088,
+      "top": 0.53401,
+      "width": 0.57279,
+      "height": 0.03174
+     },
+     "block": "p1-order-xycut-12"
+    },
+    {
+     "page": 1,
+     "rank": 23,
+     "label": "text",
+     "score": 0.5206,
+     "box": {
+      "left": 0.09105,
+      "top": 0.53403,
+      "width": 0.57332,
+      "height": 0.01535
+     },
+     "block": "p1-order-xycut-11"
+    },
+    {
+     "page": 1,
+     "rank": 24,
+     "label": "text",
+     "score": 0.5524,
+     "box": {
+      "left": 0.09137,
+      "top": 0.55,
+      "width": 0.49595,
+      "height": 0.01534
+     },
+     "block": "p1-order-xycut-13"
+    },
+    {
+     "page": 1,
+     "rank": 25,
+     "label": "footer",
+     "score": 0.9431,
+     "box": {
+      "left": 0.13236,
+      "top": 0.94001,
+      "width": 0.73325,
+      "height": 0.01316
+     },
+     "block": "p1-order-xycut-14"
+    }
+   ]
+  }
+ }
+}

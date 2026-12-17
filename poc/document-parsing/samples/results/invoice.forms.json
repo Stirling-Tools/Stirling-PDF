@@ -1,0 +1,124 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "invoice.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 809.8,
+   "route": "solo: forms-ffdetr, 5 field(s)"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-forms-ffdetr-0",
+   "type": "form_field",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.17649,
+    "top": 0.37565,
+    "width": 0.0525,
+    "height": 0.01771
+   },
+   "confidence": 0.3396
+  },
+  {
+   "id": "p1-forms-ffdetr-1",
+   "type": "form_field",
+   "page": 1,
+   "order": 1,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.59301,
+    "top": 0.43185,
+    "width": 0.29087,
+    "height": 0.0201
+   },
+   "confidence": 0.3239
+  },
+  {
+   "id": "p1-forms-ffdetr-2",
+   "type": "form_field",
+   "page": 1,
+   "order": 2,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09377,
+    "top": 0.45076,
+    "width": 0.60492,
+    "height": 0.0196
+   },
+   "confidence": 0.3412
+  },
+  {
+   "id": "p1-forms-ffdetr-3",
+   "type": "form_field",
+   "page": 1,
+   "order": 3,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09539,
+    "top": 0.47071,
+    "width": 0.43838,
+    "height": 0.01887
+   },
+   "confidence": 0.3462
+  },
+  {
+   "id": "p1-forms-ffdetr-4",
+   "type": "form_field",
+   "page": 1,
+   "order": 4,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.76975,
+    "top": 0.47112,
+    "width": 0.07529,
+    "height": 0.01699
+   },
+   "confidence": 0.3538
+  }
+ ],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 810.2,
+  "timings": {
+   "forms-ffdetr": 799.9
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [],
+    "widgets": 0,
+    "detected": 0,
+    "recall": null
+   }
+  },
+  "wallMs": 811.3,
+  "schemaValid": true
+ }
+}

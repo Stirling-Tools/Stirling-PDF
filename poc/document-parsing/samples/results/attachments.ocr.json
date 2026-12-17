@@ -1,0 +1,1097 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "attachments.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 732.3,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9972
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-ocr-rapid-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "Quillmere Software SAS",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.08018,
+    "width": 0.3889,
+    "height": 0.02316
+   },
+   "confidence": 0.99
+  },
+  {
+   "id": "p1-ocr-rapid-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "Invoice QM-2026-1187",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.59888,
+    "top": 0.08493,
+    "width": 0.28306,
+    "height": 0.01782
+   },
+   "confidence": 0.9945
+  },
+  {
+   "id": "p1-ocr-rapid-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "12 rue des Tanneurs, 69002 Lyon, France (fictional)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.10987,
+    "width": 0.35194,
+    "height": 0.01485
+   },
+   "confidence": 0.9932
+  },
+  {
+   "id": "p1-ocr-rapid-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Issue date:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.17401,
+    "width": 0.09407,
+    "height": 0.01425
+   },
+   "confidence": 0.9991
+  },
+  {
+   "id": "p1-ocr-rapid-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "9 November 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.2839,
+    "top": 0.17401,
+    "width": 0.13859,
+    "height": 0.01366
+   },
+   "confidence": 0.9997
+  },
+  {
+   "id": "p1-ocr-rapid-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Buyer:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.19242,
+    "width": 0.06048,
+    "height": 0.01604
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Lantern Systems BV",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.28306,
+    "top": 0.19302,
+    "width": 0.15875,
+    "height": 0.01366
+   },
+   "confidence": 0.9997
+  },
+  {
+   "id": "p1-ocr-rapid-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Buyer reference:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.21084,
+    "width": 0.14111,
+    "height": 0.01544
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "LS-PO-4471",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.28306,
+    "top": 0.21143,
+    "width": 0.09827,
+    "height": 0.01425
+   },
+   "confidence": 0.9988
+  },
+  {
+   "id": "p1-ocr-rapid-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "EUR 4,200.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.28306,
+    "top": 0.22865,
+    "width": 0.11255,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Net amount:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.23103,
+    "width": 0.10415,
+    "height": 0.01366
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "VAT (21%):",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.24944,
+    "width": 0.09491,
+    "height": 0.01604
+   },
+   "confidence": 0.9969
+  },
+  {
+   "id": "p1-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "EUR 882.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.28306,
+    "top": 0.24884,
+    "width": 0.09911,
+    "height": 0.01544
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Total due:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.26844,
+    "width": 0.08903,
+    "height": 0.01604
+   },
+   "confidence": 0.9982
+  },
+  {
+   "id": "p1-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "EUR 5,082.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.2839,
+    "top": 0.26904,
+    "width": 0.11171,
+    "height": 0.01425
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "Description: annual licence for Quillmere Scheduler, 25 seats, 1 January to 31 December 2027.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.3118,
+    "width": 0.67784,
+    "height": 0.01366
+   },
+   "confidence": 0.997
+  },
+  {
+   "id": "p1-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "Structured data: this PDF carries a machine-readable invoice as the embedded file factur-x.xm/ (Factur-X",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.34209,
+    "width": 0.75847,
+    "height": 0.01604
+   },
+   "confidence": 0.9888
+  },
+  {
+   "id": "p1-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "MINIMUM profile style). Open the attachments panel to see it.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.35694,
+    "width": 0.44433,
+    "height": 0.01604
+   },
+   "confidence": 0.9943
+  }
+ ],
+ "run": {
+  "mode": "ocr",
+  "runtime": "onnx cpu",
+  "engines": [
+   "ocr-rapid"
+  ],
+  "totalMs": 732.4,
+  "timings": {
+   "ocr-rapid": 732.0
+  },
+  "notes": [],
+  "wallMs": 733.3,
+  "schemaValid": true
+ },
+ "extra": {
+  "ocr-rapid": {
+   "pages": [
+    {
+     "page": 1,
+     "paragraphs": [
+      [
+       "p1-ocr-rapid-0"
+      ],
+      [
+       "p1-ocr-rapid-1"
+      ],
+      [
+       "p1-ocr-rapid-2"
+      ],
+      [
+       "p1-ocr-rapid-3"
+      ],
+      [
+       "p1-ocr-rapid-4"
+      ],
+      [
+       "p1-ocr-rapid-5"
+      ],
+      [
+       "p1-ocr-rapid-6"
+      ],
+      [
+       "p1-ocr-rapid-7"
+      ],
+      [
+       "p1-ocr-rapid-8",
+       "p1-ocr-rapid-9"
+      ],
+      [
+       "p1-ocr-rapid-10",
+       "p1-ocr-rapid-11"
+      ],
+      [
+       "p1-ocr-rapid-12"
+      ],
+      [
+       "p1-ocr-rapid-13"
+      ],
+      [
+       "p1-ocr-rapid-14"
+      ],
+      [
+       "p1-ocr-rapid-15"
+      ],
+      [
+       "p1-ocr-rapid-16",
+       "p1-ocr-rapid-17"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "Quillmere",
+        "box": {
+         "left": 0.12599,
+         "top": 0.08018,
+         "width": 0.15035,
+         "height": 0.02316
+        }
+       },
+       {
+        "text": "Software",
+        "box": {
+         "left": 0.28474,
+         "top": 0.08018,
+         "width": 0.14447,
+         "height": 0.02316
+        }
+       },
+       {
+        "text": "SAS",
+        "box": {
+         "left": 0.43845,
+         "top": 0.08018,
+         "width": 0.06216,
+         "height": 0.02316
+        }
+       }
+      ],
+      [
+       {
+        "text": "Invoice",
+        "box": {
+         "left": 0.59888,
+         "top": 0.08493,
+         "width": 0.09323,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "QM-2026-1187",
+        "box": {
+         "left": 0.70304,
+         "top": 0.08493,
+         "width": 0.17807,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "12",
+        "box": {
+         "left": 0.12011,
+         "top": 0.10987,
+         "width": 0.01428,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "rue",
+        "box": {
+         "left": 0.13943,
+         "top": 0.10987,
+         "width": 0.021,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "des",
+        "box": {
+         "left": 0.16547,
+         "top": 0.10987,
+         "width": 0.02436,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Tanneurs,",
+        "box": {
+         "left": 0.19487,
+         "top": 0.10987,
+         "width": 0.07056,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "69002",
+        "box": {
+         "left": 0.26878,
+         "top": 0.10987,
+         "width": 0.04032,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "Lyon,",
+        "box": {
+         "left": 0.31582,
+         "top": 0.10987,
+         "width": 0.03864,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "France",
+        "box": {
+         "left": 0.35698,
+         "top": 0.10987,
+         "width": 0.04536,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "(fictional)",
+        "box": {
+         "left": 0.40485,
+         "top": 0.10987,
+         "width": 0.06384,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Issue",
+        "box": {
+         "left": 0.11927,
+         "top": 0.17401,
+         "width": 0.04116,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "date:",
+        "box": {
+         "left": 0.16967,
+         "top": 0.17401,
+         "width": 0.0378,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "9",
+        "box": {
+         "left": 0.28642,
+         "top": 0.17401,
+         "width": 0.01008,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "November",
+        "box": {
+         "left": 0.30322,
+         "top": 0.17401,
+         "width": 0.07728,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "2026",
+        "box": {
+         "left": 0.38386,
+         "top": 0.17401,
+         "width": 0.03864,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Buyer:",
+        "box": {
+         "left": 0.11927,
+         "top": 0.19242,
+         "width": 0.0546,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Lantern",
+        "box": {
+         "left": 0.28558,
+         "top": 0.19302,
+         "width": 0.0588,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Systems",
+        "box": {
+         "left": 0.35026,
+         "top": 0.19302,
+         "width": 0.06552,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "BV",
+        "box": {
+         "left": 0.41829,
+         "top": 0.19302,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Buyer",
+        "box": {
+         "left": 0.11927,
+         "top": 0.21084,
+         "width": 0.04956,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "reference:",
+        "box": {
+         "left": 0.17051,
+         "top": 0.21084,
+         "width": 0.08567,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "LS-PO-4471",
+        "box": {
+         "left": 0.28642,
+         "top": 0.21143,
+         "width": 0.09323,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "EUR",
+        "box": {
+         "left": 0.28642,
+         "top": 0.22865,
+         "width": 0.03276,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "4,200.00",
+        "box": {
+         "left": 0.32842,
+         "top": 0.22865,
+         "width": 0.0672,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Net",
+        "box": {
+         "left": 0.12095,
+         "top": 0.23103,
+         "width": 0.0294,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "amount:",
+        "box": {
+         "left": 0.15035,
+         "top": 0.23103,
+         "width": 0.06888,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "VAT",
+        "box": {
+         "left": 0.12179,
+         "top": 0.24944,
+         "width": 0.03276,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "(21%):",
+        "box": {
+         "left": 0.15623,
+         "top": 0.24944,
+         "width": 0.05292,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "EUR",
+        "box": {
+         "left": 0.28894,
+         "top": 0.24884,
+         "width": 0.0294,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "882.00",
+        "box": {
+         "left": 0.3259,
+         "top": 0.24884,
+         "width": 0.05292,
+         "height": 0.01485
+        }
+       }
+      ],
+      [
+       {
+        "text": "Total",
+        "box": {
+         "left": 0.12263,
+         "top": 0.26844,
+         "width": 0.03948,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "due:",
+        "box": {
+         "left": 0.16463,
+         "top": 0.26844,
+         "width": 0.03864,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "EUR",
+        "box": {
+         "left": 0.28726,
+         "top": 0.26904,
+         "width": 0.0336,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "5,082.00",
+        "box": {
+         "left": 0.32758,
+         "top": 0.26904,
+         "width": 0.0672,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "Description:",
+        "box": {
+         "left": 0.12095,
+         "top": 0.3118,
+         "width": 0.08483,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "annual",
+        "box": {
+         "left": 0.21083,
+         "top": 0.3118,
+         "width": 0.0462,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "licence",
+        "box": {
+         "left": 0.25954,
+         "top": 0.3118,
+         "width": 0.04956,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.31414,
+         "top": 0.3118,
+         "width": 0.02016,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Quillmere",
+        "box": {
+         "left": 0.34018,
+         "top": 0.3118,
+         "width": 0.06552,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Scheduler,",
+        "box": {
+         "left": 0.41157,
+         "top": 0.3118,
+         "width": 0.07812,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "25",
+        "box": {
+         "left": 0.49557,
+         "top": 0.3118,
+         "width": 0.01344,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "seats,",
+        "box": {
+         "left": 0.51489,
+         "top": 0.3118,
+         "width": 0.042,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "1",
+        "box": {
+         "left": 0.56276,
+         "top": 0.3118,
+         "width": 0.00756,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "January",
+        "box": {
+         "left": 0.5762,
+         "top": 0.3118,
+         "width": 0.05544,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.63752,
+         "top": 0.3118,
+         "width": 0.01008,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "31",
+        "box": {
+         "left": 0.65684,
+         "top": 0.3118,
+         "width": 0.01344,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "December",
+        "box": {
+         "left": 0.67952,
+         "top": 0.3118,
+         "width": 0.0714,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "2027.",
+        "box": {
+         "left": 0.75679,
+         "top": 0.3118,
+         "width": 0.0378,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Structured",
+        "box": {
+         "left": 0.12011,
+         "top": 0.34209,
+         "width": 0.08063,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "data:",
+        "box": {
+         "left": 0.20747,
+         "top": 0.34209,
+         "width": 0.03696,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "this",
+        "box": {
+         "left": 0.24778,
+         "top": 0.34209,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "PDF",
+        "box": {
+         "left": 0.28054,
+         "top": 0.34209,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "carries",
+        "box": {
+         "left": 0.3133,
+         "top": 0.34209,
+         "width": 0.04788,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.3679,
+         "top": 0.34209,
+         "width": 0.00756,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "machine-readable",
+        "box": {
+         "left": 0.38302,
+         "top": 0.34209,
+         "width": 0.12431,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "invoice",
+        "box": {
+         "left": 0.51069,
+         "top": 0.34209,
+         "width": 0.05124,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "as",
+        "box": {
+         "left": 0.56864,
+         "top": 0.34209,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.58712,
+         "top": 0.34209,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "embedded",
+        "box": {
+         "left": 0.61652,
+         "top": 0.34209,
+         "width": 0.07308,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "file",
+        "box": {
+         "left": 0.69296,
+         "top": 0.34209,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "factur-x.xm/",
+        "box": {
+         "left": 0.71815,
+         "top": 0.34209,
+         "width": 0.08819,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "(Factur-X",
+        "box": {
+         "left": 0.80635,
+         "top": 0.34209,
+         "width": 0.06552,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "MINIMUM",
+        "box": {
+         "left": 0.12263,
+         "top": 0.35694,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "profile",
+        "box": {
+         "left": 0.19571,
+         "top": 0.35694,
+         "width": 0.04368,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "style).",
+        "box": {
+         "left": 0.24358,
+         "top": 0.35694,
+         "width": 0.04704,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Open",
+        "box": {
+         "left": 0.29398,
+         "top": 0.35694,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.3343,
+         "top": 0.35694,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "attachments",
+        "box": {
+         "left": 0.3637,
+         "top": 0.35694,
+         "width": 0.08399,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "panel",
+        "box": {
+         "left": 0.45525,
+         "top": 0.35694,
+         "width": 0.03948,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.49473,
+         "top": 0.35694,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "see",
+        "box": {
+         "left": 0.51657,
+         "top": 0.35694,
+         "width": 0.02268,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "it.",
+        "box": {
+         "left": 0.54261,
+         "top": 0.35694,
+         "width": 0.01596,
+         "height": 0.01604
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

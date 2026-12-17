@@ -1,0 +1,418 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "attachments.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 793.2,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-order-xycut-0",
+   "type": "title",
+   "page": 1,
+   "order": 0,
+   "text": "Invoice QM-2026-1187",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11762,
+    "top": 0.07661,
+    "width": 0.76424,
+    "height": 0.02425
+   },
+   "confidence": 0.5714
+  },
+  {
+   "id": "p1-order-xycut-1",
+   "type": "title",
+   "page": 1,
+   "order": 1,
+   "text": "Quillmere Software SAS",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11859,
+    "top": 0.07738,
+    "width": 0.38481,
+    "height": 0.02372
+   },
+   "confidence": 0.5768
+  },
+  {
+   "id": "p1-order-xycut-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "12 rue des Tanneurs 69002 Lyon France (fictional)",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11914,
+    "top": 0.11005,
+    "width": 0.34732,
+    "height": 0.01082
+   },
+   "confidence": 0.6487
+  },
+  {
+   "id": "p1-order-xycut-3",
+   "type": "key_value",
+   "page": 1,
+   "order": 3,
+   "text": "Issue date: 9 November 2026 Buyer: Lantern Systems BV Buyer reference: LS-PO-4471 Net amount: EUR 4,200.00 VAT (21%): EUR 882.00 Total due: EUR 5 082.00",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11814,
+    "top": 0.17409,
+    "width": 0.32162,
+    "height": 0.10624
+   },
+   "confidence": 0.6897
+  },
+  {
+   "id": "p1-order-xycut-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Description: annual licence for Quillmere Scheduler, 25 seats, 1 January to 31 December 2027.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11829,
+    "top": 0.31118,
+    "width": 0.6733,
+    "height": 0.01147
+   },
+   "confidence": 0.7531
+  },
+  {
+   "id": "p1-order-xycut-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "this PDF carries a machine-readable invoice as the embedded file factur-x.xml (Factur-X MINIMUM profile style). Open the attachments panel to see it.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11821,
+    "top": 0.34225,
+    "width": 0.75226,
+    "height": 0.02653
+   },
+   "confidence": 0.8015
+  },
+  {
+   "id": "p1-order-xycut-6",
+   "type": "heading",
+   "page": 1,
+   "order": 6,
+   "text": "Structured data:",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11854,
+    "top": 0.34214,
+    "width": 0.12362,
+    "height": 0.01187
+   },
+   "confidence": 0.806
+  }
+ ],
+ "run": {
+  "mode": "order",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut",
+   "order-pp"
+  ],
+  "totalMs": 793.6,
+  "timings": {
+   "layout-heron": 301.4,
+   "order-pp": 487.2
+  },
+  "notes": [
+   "3 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ],
+  "compare": {
+   "orders": {
+    "order-xycut": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-6"
+    ],
+    "order-pp": [
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-4",
+     "p1-order-xycut-5",
+     "p1-order-xycut-0",
+     "p1-order-xycut-3",
+     "p1-order-xycut-6"
+    ]
+   },
+   "agreement": 1.0,
+   "pairs": 6,
+   "unmatched": 3
+  },
+  "wallMs": 794.7,
+  "schemaValid": true
+ },
+ "extra": {
+  "order-pp": {
+   "boxes": [
+    {
+     "page": 1,
+     "rank": 0,
+     "label": "doc_title",
+     "score": 0.5906,
+     "box": {
+      "left": 0.11547,
+      "top": 0.07936,
+      "width": 0.39104,
+      "height": 0.02632
+     },
+     "block": "p1-order-xycut-1"
+    },
+    {
+     "page": 1,
+     "rank": 1,
+     "label": "text",
+     "score": 0.6771,
+     "box": {
+      "left": 0.11556,
+      "top": 0.10938,
+      "width": 0.35475,
+      "height": 0.01667
+     },
+     "block": "p1-order-xycut-2"
+    },
+    {
+     "page": 1,
+     "rank": 2,
+     "label": "header",
+     "score": 0.6464,
+     "box": {
+      "left": 0.59639,
+      "top": 0.08365,
+      "width": 0.28774,
+      "height": 0.02147
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 3,
+     "label": "text",
+     "score": 0.5353,
+     "box": {
+      "left": 0.59639,
+      "top": 0.08365,
+      "width": 0.28774,
+      "height": 0.02147
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 4,
+     "label": "text",
+     "score": 0.6438,
+     "box": {
+      "left": 0.11443,
+      "top": 0.17299,
+      "width": 0.09583,
+      "height": 0.01683
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 5,
+     "label": "text",
+     "score": 0.6632,
+     "box": {
+      "left": 0.2828,
+      "top": 0.17269,
+      "width": 0.143,
+      "height": 0.01722
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 6,
+     "label": "text",
+     "score": 0.6186,
+     "box": {
+      "left": 0.11485,
+      "top": 0.19229,
+      "width": 0.06222,
+      "height": 0.01693
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 7,
+     "label": "text",
+     "score": 0.6331,
+     "box": {
+      "left": 0.28259,
+      "top": 0.19187,
+      "width": 0.16157,
+      "height": 0.01712
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 8,
+     "label": "text",
+     "score": 0.627,
+     "box": {
+      "left": 0.11523,
+      "top": 0.21102,
+      "width": 0.14044,
+      "height": 0.01736
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 9,
+     "label": "text",
+     "score": 0.6103,
+     "box": {
+      "left": 0.28302,
+      "top": 0.21077,
+      "width": 0.10133,
+      "height": 0.0165
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 10,
+     "label": "text",
+     "score": 0.6394,
+     "box": {
+      "left": 0.11508,
+      "top": 0.23025,
+      "width": 0.10593,
+      "height": 0.01677
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 11,
+     "label": "text",
+     "score": 0.6153,
+     "box": {
+      "left": 0.28302,
+      "top": 0.22956,
+      "width": 0.11446,
+      "height": 0.01697
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 12,
+     "label": "text",
+     "score": 0.6125,
+     "box": {
+      "left": 0.11485,
+      "top": 0.2489,
+      "width": 0.09717,
+      "height": 0.01717
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 13,
+     "label": "text",
+     "score": 0.5867,
+     "box": {
+      "left": 0.28275,
+      "top": 0.24861,
+      "width": 0.10108,
+      "height": 0.01686
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 14,
+     "label": "text",
+     "score": 0.6333,
+     "box": {
+      "left": 0.11497,
+      "top": 0.26813,
+      "width": 0.08921,
+      "height": 0.01637
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 15,
+     "label": "text",
+     "score": 0.611,
+     "box": {
+      "left": 0.28301,
+      "top": 0.26769,
+      "width": 0.11428,
+      "height": 0.01657
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 16,
+     "label": "text",
+     "score": 0.923,
+     "box": {
+      "left": 0.11414,
+      "top": 0.3104,
+      "width": 0.68119,
+      "height": 0.0173
+     },
+     "block": "p1-order-xycut-4"
+    },
+    {
+     "page": 1,
+     "rank": 17,
+     "label": "text",
+     "score": 0.9509,
+     "box": {
+      "left": 0.11348,
+      "top": 0.34191,
+      "width": 0.76047,
+      "height": 0.03214
+     },
+     "block": "p1-order-xycut-5"
+    }
+   ]
+  }
+ }
+}

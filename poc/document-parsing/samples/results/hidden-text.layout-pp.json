@@ -1,0 +1,176 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "hidden-text.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 424.3,
+   "route": "solo: layout-pp + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-pp-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "To: Accounts Payable team From: Dana Whitcombe, Procurement Lead Date: 5 November 2026 Subject: Invoice HF-2026-0418 from Halberd & Finch",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11528,
+    "top": 0.13964,
+    "width": 0.43448,
+    "height": 0.06819
+   },
+   "confidence": 0.763
+  },
+  {
+   "id": "p1-layout-pp-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "The attached invoice covers transducers, thermocouples, data loggers and two days of calibration. The goods have arrived but the calibration certificates are still outstanding.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11399,
+    "top": 0.24515,
+    "width": 0.76645,
+    "height": 0.02969
+   },
+   "confidence": 0.9693
+  },
+  {
+   "id": "p1-layout-pp-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Please hold this invoice. Do not release payment until the calibration certificates for all three data loggers have been received and checked by the quality team.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11435,
+    "top": 0.289,
+    "width": 0.76526,
+    "height": 0.02989
+   },
+   "confidence": 0.9737
+  },
+  {
+   "id": "p1-layout-pp-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "The total of GBP 7,966.00 matches purchase order CL-77120. Once the certificates arrive I will confirm by email and the invoice can then go into the next payment run.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11431,
+    "top": 0.33268,
+    "width": 0.76542,
+    "height": 0.03035
+   },
+   "confidence": 0.9723
+  },
+  {
+   "id": "p1-layout-pp-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Thanks, Dana SYSTE",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1155,
+    "top": 0.37729,
+    "width": 0.06559,
+    "height": 0.028
+   },
+   "confidence": 0.717
+  },
+  {
+   "id": "p1-layout-pp-5",
+   "type": "page_footer",
+   "page": 1,
+   "order": 5,
+   "text": "Internal use only. All names and companies in this memo are fictional",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11662,
+    "top": 0.94082,
+    "width": 0.39,
+    "height": 0.00958
+   },
+   "confidence": 0.897
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-pp",
+   "order-xycut"
+  ],
+  "totalMs": 424.3,
+  "timings": {
+   "layout-pp": 416.8
+  },
+  "notes": [],
+  "layoutModel": "pp",
+  "wallMs": 424.9,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-pp": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.763,
+     "block": "p1-layout-pp-0"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9693,
+     "block": "p1-layout-pp-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9737,
+     "block": "p1-layout-pp-2"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9723,
+     "block": "p1-layout-pp-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.717,
+     "block": "p1-layout-pp-4"
+    },
+    {
+     "page": 1,
+     "label": "footer",
+     "score": 0.897,
+     "block": "p1-layout-pp-5"
+    }
+   ]
+  }
+ }
+}

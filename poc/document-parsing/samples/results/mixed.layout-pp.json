@@ -1,0 +1,998 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "mixed.pdf",
+  "pageCount": 4
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 467.3,
+   "route": "solo: layout-pp + order-xycut"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "none",
+   "ms": 433.2,
+   "route": "solo: layout-pp + order-xycut"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 433.3,
+   "route": "solo: layout-pp + order-xycut"
+  },
+  {
+   "page": 4,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 421.6,
+   "route": "solo: layout-pp + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-pp-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Project Lantern: Q3 site pack",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09237,
+    "top": 0.07654,
+    "width": 0.42017,
+    "height": 0.02067
+   },
+   "confidence": 0.6732
+  },
+  {
+   "id": "p1-layout-pp-1",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Summary",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09105,
+    "top": 0.13487,
+    "width": 0.09669,
+    "height": 0.01318
+   },
+   "confidence": 0.9194
+  },
+  {
+   "id": "p1-layout-pp-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Lantern Systems BV is fitting out its new Rotterdam data hall. This pack contains the quarterly status note, the signed delivery note for the rack shipment, the shipment register and the access request form for contractors.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08974,
+    "top": 0.15417,
+    "width": 0.81337,
+    "height": 0.04593
+   },
+   "confidence": 0.9778
+  },
+  {
+   "id": "p1-layout-pp-3",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "Progress",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09172,
+    "top": 0.21875,
+    "width": 0.09043,
+    "height": 0.01305
+   },
+   "confidence": 0.9317
+  },
+  {
+   "id": "p1-layout-pp-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Rack installation is 70% complete. Power distribution units were delivered on 21 October and passed incoming inspection. Cooling commissioning has moved one week later to 18 November because the chilled-water contractor needed an extra pressure test.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09012,
+    "top": 0.23796,
+    "width": 0.81296,
+    "height": 0.04662
+   },
+   "confidence": 0.9784
+  },
+  {
+   "id": "p1-layout-pp-5",
+   "type": "heading",
+   "page": 1,
+   "order": 5,
+   "text": "Risks",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09179,
+    "top": 0.30247,
+    "width": 0.0569,
+    "height": 0.01135
+   },
+   "confidence": 0.9112
+  },
+  {
+   "id": "p1-layout-pp-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "The main risk is the late arrival of the fire suppression panels. A mitigation plan agreed with the supplier brings delivery forward to 4 November. No change to the go-live date is expected.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09015,
+    "top": 0.32175,
+    "width": 0.81289,
+    "height": 0.03003
+   },
+   "confidence": 0.9667
+  },
+  {
+   "id": "p1-layout-pp-7",
+   "type": "heading",
+   "page": 1,
+   "order": 7,
+   "text": "Next steps",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09149,
+    "top": 0.36929,
+    "width": 0.10581,
+    "height": 0.01258
+   },
+   "confidence": 0.9177
+  },
+  {
+   "id": "p1-layout-pp-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Complete rack installation, commission cooling, and run the first full load test in the week of 30 November.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08999,
+    "top": 0.38836,
+    "width": 0.81306,
+    "height": 0.02836
+   },
+   "confidence": 0.962
+  },
+  {
+   "id": "p1-layout-pp-9",
+   "type": "page_footer",
+   "page": 1,
+   "order": 9,
+   "text": "Lantern Systems BV is a fictional company. Page 1 of 4",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0925,
+    "top": 0.94083,
+    "width": 0.31498,
+    "height": 0.00987
+   },
+   "confidence": 0.8619
+  },
+  {
+   "id": "p2-layout-pp-10",
+   "type": "paragraph",
+   "page": 2,
+   "order": 10,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11809,
+    "top": 0.13784,
+    "width": 0.44325,
+    "height": 0.07244
+   },
+   "confidence": 0.6816
+  },
+  {
+   "id": "p2-layout-pp-11",
+   "type": "table",
+   "page": 2,
+   "order": 11,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12029,
+    "top": 0.237,
+    "width": 0.63971,
+    "height": 0.15217
+   },
+   "confidence": 0.9707
+  },
+  {
+   "id": "p2-layout-pp-12",
+   "type": "paragraph",
+   "page": 2,
+   "order": 12,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1168,
+    "top": 0.42123,
+    "width": 0.38383,
+    "height": 0.01693
+   },
+   "confidence": 0.7698
+  },
+  {
+   "id": "p2-layout-pp-13",
+   "type": "page_footer",
+   "page": 2,
+   "order": 13,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11281,
+    "top": 0.93826,
+    "width": 0.41321,
+    "height": 0.01185
+   },
+   "confidence": 0.6948
+  },
+  {
+   "id": "p3-layout-pp-14",
+   "type": "heading",
+   "page": 3,
+   "order": 14,
+   "text": "Shipment register",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09218,
+    "top": 0.07851,
+    "width": 0.23111,
+    "height": 0.01882
+   },
+   "confidence": 0.786
+  },
+  {
+   "id": "p3-layout-pp-15",
+   "type": "paragraph",
+   "page": 3,
+   "order": 15,
+   "text": "All shipments to the Rotterdam data hall, Q3 and Q4 2026",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09149,
+    "top": 0.1042,
+    "width": 0.39408,
+    "height": 0.01137
+   },
+   "confidence": 0.666
+  },
+  {
+   "id": "p3-layout-pp-16",
+   "type": "table",
+   "page": 3,
+   "order": 16,
+   "text": "Ref Supplier Contents Pallets Weight (kg) ETA Status DN-55712 Tolland Freight Rack frames 8 2,610 02 Oct Delivered DN-55798 Tolland Freight Cable trays 3 740 14 Oct Delivered DN-55821 Tolland Freight Racks and PDUs 6 1,940 21 Oct Delivered KP-1043 Kestrel Power UPS modules 4 3,120 28 Oct In transit FS-0219 Firewatch Systems Suppression panels 2 560 04 Nov Expedited CW-3307 Coldwell HVAC CRAH units 5 4,480 10 Nov Booked DN-55904 Tolland Freight Spare panels 1 180 17 Nov Booked KP-1061 Kestrel Power Battery strings 6 5,250 24 Nov Booked Total 35 18,880",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09427,
+    "top": 0.14026,
+    "width": 0.82377,
+    "height": 0.19994
+   },
+   "confidence": 0.988
+  },
+  {
+   "id": "p3-layout-pp-17",
+   "type": "page_number",
+   "page": 3,
+   "order": 17,
+   "text": "Page 3 of 4",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09319,
+    "top": 0.94086,
+    "width": 0.06527,
+    "height": 0.00961
+   },
+   "confidence": 0.883
+  },
+  {
+   "id": "p4-layout-pp-18",
+   "type": "page_header",
+   "page": 4,
+   "order": 18,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.77161,
+    "top": 0.06471,
+    "width": 0.13233,
+    "height": 0.00944
+   },
+   "confidence": 0.8574
+  },
+  {
+   "id": "p4-layout-pp-19",
+   "type": "heading",
+   "page": 4,
+   "order": 19,
+   "text": "Supplier Onboarding Form",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09213,
+    "top": 0.05709,
+    "width": 0.36597,
+    "height": 0.01956
+   },
+   "confidence": 0.7647
+  },
+  {
+   "id": "p4-layout-pp-20",
+   "type": "paragraph",
+   "page": 4,
+   "order": 20,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09144,
+    "top": 0.08078,
+    "width": 0.55066,
+    "height": 0.01128
+   },
+   "confidence": 0.7715
+  },
+  {
+   "id": "p4-layout-pp-21",
+   "type": "heading",
+   "page": 4,
+   "order": 21,
+   "text": "1. Company details",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09736,
+    "top": 0.1106,
+    "width": 0.15748,
+    "height": 0.01235
+   },
+   "confidence": 0.7656
+  },
+  {
+   "id": "p4-layout-pp-22",
+   "type": "paragraph",
+   "page": 4,
+   "order": 22,
+   "text": "Company name",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09198,
+    "top": 0.14722,
+    "width": 0.81326,
+    "height": 0.01301
+   },
+   "confidence": 0.5549
+  },
+  {
+   "id": "p4-layout-pp-23",
+   "type": "paragraph",
+   "page": 4,
+   "order": 23,
+   "text": "Trading address",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09209,
+    "top": 0.17593,
+    "width": 0.8136,
+    "height": 0.01275
+   },
+   "confidence": 0.6803
+  },
+  {
+   "id": "p4-layout-pp-24",
+   "type": "paragraph",
+   "page": 4,
+   "order": 24,
+   "text": "City Postcode",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09159,
+    "top": 0.20418,
+    "width": 0.7354,
+    "height": 0.01324
+   },
+   "confidence": 0.5764
+  },
+  {
+   "id": "p4-layout-pp-25",
+   "type": "paragraph",
+   "page": 4,
+   "order": 25,
+   "text": "Country VAT number",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09215,
+    "top": 0.23241,
+    "width": 0.73471,
+    "height": 0.01324
+   },
+   "confidence": 0.5644
+  },
+  {
+   "id": "p4-layout-pp-26",
+   "type": "heading",
+   "page": 4,
+   "order": 26,
+   "text": "2. Primary contact",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09695,
+    "top": 0.27254,
+    "width": 0.15082,
+    "height": 0.01152
+   },
+   "confidence": 0.7937
+  },
+  {
+   "id": "p4-layout-pp-27",
+   "type": "paragraph",
+   "page": 4,
+   "order": 27,
+   "text": "Full name",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09204,
+    "top": 0.30899,
+    "width": 0.0692,
+    "height": 0.00996
+   },
+   "confidence": 0.5978
+  },
+  {
+   "id": "p4-layout-pp-28",
+   "type": "paragraph",
+   "page": 4,
+   "order": 28,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0923,
+    "top": 0.30889,
+    "width": 0.81253,
+    "height": 0.0135
+   },
+   "confidence": 0.5581
+  },
+  {
+   "id": "p4-layout-pp-29",
+   "type": "paragraph",
+   "page": 4,
+   "order": 29,
+   "text": "Email Phone",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09209,
+    "top": 0.33688,
+    "width": 0.80294,
+    "height": 0.01375
+   },
+   "confidence": 0.6092
+  },
+  {
+   "id": "p4-layout-pp-30",
+   "type": "heading",
+   "page": 4,
+   "order": 30,
+   "text": "3. Commercial terms",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09762,
+    "top": 0.37694,
+    "width": 0.16891,
+    "height": 0.01102
+   },
+   "confidence": 0.8895
+  },
+  {
+   "id": "p4-layout-pp-31",
+   "type": "paragraph",
+   "page": 4,
+   "order": 31,
+   "text": "Payment terms",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09204,
+    "top": 0.41361,
+    "width": 0.10454,
+    "height": 0.01077
+   },
+   "confidence": 0.6038
+  },
+  {
+   "id": "p4-layout-pp-32",
+   "type": "table",
+   "page": 4,
+   "order": 32,
+   "text": "v",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25323,
+    "top": 0.40737,
+    "width": 0.20365,
+    "height": 0.0209
+   },
+   "confidence": 0.5089
+  },
+  {
+   "id": "p4-layout-pp-33",
+   "type": "paragraph",
+   "page": 4,
+   "order": 33,
+   "text": "We are a small or medium-sized enterprise (SME)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09121,
+    "top": 0.44236,
+    "width": 0.36735,
+    "height": 0.01331
+   },
+   "confidence": 0.8193
+  },
+  {
+   "id": "p4-layout-pp-34",
+   "type": "paragraph",
+   "page": 4,
+   "order": 34,
+   "text": "We hold a current ISO 9001 certificate",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09085,
+    "top": 0.46646,
+    "width": 0.29029,
+    "height": 0.01245
+   },
+   "confidence": 0.8254
+  },
+  {
+   "id": "p4-layout-pp-35",
+   "type": "paragraph",
+   "page": 4,
+   "order": 35,
+   "text": "We accept the Corvane Supplier Code of Conduct",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09081,
+    "top": 0.49,
+    "width": 0.36863,
+    "height": 0.01324
+   },
+   "confidence": 0.8651
+  },
+  {
+   "id": "p4-layout-pp-36",
+   "type": "heading",
+   "page": 4,
+   "order": 36,
+   "text": "4. Declaration",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0968,
+    "top": 0.5337,
+    "width": 0.11383,
+    "height": 0.01083
+   },
+   "confidence": 0.921
+  },
+  {
+   "id": "p4-layout-pp-37",
+   "type": "paragraph",
+   "page": 4,
+   "order": 37,
+   "text": "I confirm that the information above is accurate and that I am authorised to sign for the company.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0911,
+    "top": 0.57059,
+    "width": 0.61419,
+    "height": 0.01046
+   },
+   "confidence": 0.9262
+  },
+  {
+   "id": "p4-layout-pp-38",
+   "type": "paragraph",
+   "page": 4,
+   "order": 38,
+   "text": "Signature",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09166,
+    "top": 0.60588,
+    "width": 0.06799,
+    "height": 0.0108
+   },
+   "confidence": 0.8672
+  },
+  {
+   "id": "p4-layout-pp-39",
+   "type": "figure",
+   "page": 4,
+   "order": 39,
+   "text": "",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.25266,
+    "top": 0.60167,
+    "width": 0.3382,
+    "height": 0.05437
+   },
+   "confidence": 0.6671
+  },
+  {
+   "id": "p4-layout-pp-40",
+   "type": "paragraph",
+   "page": 4,
+   "order": 40,
+   "text": "Date (DD/MM/YYYY)",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.63051,
+    "top": 0.60567,
+    "width": 0.27125,
+    "height": 0.01294
+   },
+   "confidence": 0.5966
+  },
+  {
+   "id": "p4-layout-pp-41",
+   "type": "page_footer",
+   "page": 4,
+   "order": 41,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09284,
+    "top": 0.94089,
+    "width": 0.50917,
+    "height": 0.00965
+   },
+   "confidence": 0.9228
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-pp",
+   "order-xycut"
+  ],
+  "totalMs": 1755.5,
+  "timings": {
+   "layout-pp": 1737.3
+  },
+  "notes": [],
+  "layoutModel": "pp",
+  "wallMs": 1756.5,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-pp": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.6732,
+     "block": "p1-layout-pp-0"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9194,
+     "block": "p1-layout-pp-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9778,
+     "block": "p1-layout-pp-2"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9317,
+     "block": "p1-layout-pp-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9784,
+     "block": "p1-layout-pp-4"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9112,
+     "block": "p1-layout-pp-5"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9667,
+     "block": "p1-layout-pp-6"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.9177,
+     "block": "p1-layout-pp-7"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.962,
+     "block": "p1-layout-pp-8"
+    },
+    {
+     "page": 1,
+     "label": "footer",
+     "score": 0.8619,
+     "block": "p1-layout-pp-9"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.6816,
+     "block": "p2-layout-pp-10"
+    },
+    {
+     "page": 2,
+     "label": "table",
+     "score": 0.9707,
+     "block": "p2-layout-pp-11"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.7698,
+     "block": "p2-layout-pp-12"
+    },
+    {
+     "page": 2,
+     "label": "footer",
+     "score": 0.6948,
+     "block": "p2-layout-pp-13"
+    },
+    {
+     "page": 3,
+     "label": "paragraph_title",
+     "score": 0.786,
+     "block": "p3-layout-pp-14"
+    },
+    {
+     "page": 3,
+     "label": "text",
+     "score": 0.666,
+     "block": "p3-layout-pp-15"
+    },
+    {
+     "page": 3,
+     "label": "table",
+     "score": 0.988,
+     "block": "p3-layout-pp-16"
+    },
+    {
+     "page": 3,
+     "label": "number",
+     "score": 0.883,
+     "block": "p3-layout-pp-17"
+    },
+    {
+     "page": 4,
+     "label": "header",
+     "score": 0.8574,
+     "block": "p4-layout-pp-18"
+    },
+    {
+     "page": 4,
+     "label": "paragraph_title",
+     "score": 0.7647,
+     "block": "p4-layout-pp-19"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.7715,
+     "block": "p4-layout-pp-20"
+    },
+    {
+     "page": 4,
+     "label": "paragraph_title",
+     "score": 0.7656,
+     "block": "p4-layout-pp-21"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.5549,
+     "block": "p4-layout-pp-22"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.6803,
+     "block": "p4-layout-pp-23"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.5764,
+     "block": "p4-layout-pp-24"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.5644,
+     "block": "p4-layout-pp-25"
+    },
+    {
+     "page": 4,
+     "label": "paragraph_title",
+     "score": 0.7937,
+     "block": "p4-layout-pp-26"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.5978,
+     "block": "p4-layout-pp-27"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.5581,
+     "block": "p4-layout-pp-28"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.6092,
+     "block": "p4-layout-pp-29"
+    },
+    {
+     "page": 4,
+     "label": "paragraph_title",
+     "score": 0.8895,
+     "block": "p4-layout-pp-30"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.6038,
+     "block": "p4-layout-pp-31"
+    },
+    {
+     "page": 4,
+     "label": "table",
+     "score": 0.5089,
+     "block": "p4-layout-pp-32"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.8193,
+     "block": "p4-layout-pp-33"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.8254,
+     "block": "p4-layout-pp-34"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.8651,
+     "block": "p4-layout-pp-35"
+    },
+    {
+     "page": 4,
+     "label": "paragraph_title",
+     "score": 0.921,
+     "block": "p4-layout-pp-36"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.9262,
+     "block": "p4-layout-pp-37"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.8672,
+     "block": "p4-layout-pp-38"
+    },
+    {
+     "page": 4,
+     "label": "image",
+     "score": 0.6671,
+     "block": "p4-layout-pp-39"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.5966,
+     "block": "p4-layout-pp-40"
+    },
+    {
+     "page": 4,
+     "label": "footer",
+     "score": 0.9228,
+     "block": "p4-layout-pp-41"
+    }
+   ]
+  }
+ }
+}

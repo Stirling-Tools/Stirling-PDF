@@ -1,0 +1,211 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tagged.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 793.0,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-order-xycut-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Quarterly Safety Bulletin, Q3 2026",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12097,
+    "top": 0.06669,
+    "width": 0.53919,
+    "height": 0.0236
+   },
+   "confidence": 0.886
+  },
+  {
+   "id": "p1-order-xycut-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "This bulletin summarises safety performance across the three Orrin Foods (fictional) production sites for July to September 2026. All sites stayed below the group target of 0.20 recordable incidents per 100,000 hours worked.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1199,
+    "top": 0.11063,
+    "width": 0.65658,
+    "height": 0.04788
+   },
+   "confidence": 0.9668
+  },
+  {
+   "id": "p1-order-xycut-2",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Incidents by site",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12039,
+    "top": 0.17986,
+    "width": 0.17115,
+    "height": 0.0157
+   },
+   "confidence": 0.9542
+  },
+  {
+   "id": "p1-order-xycut-3",
+   "type": "table",
+   "page": 1,
+   "order": 3,
+   "text": "Site Hours worked Recordable incidents Rate Harrowgate 412,300 0 0.00 Mellbrook 388,950 1 0.26 Stanecliffe 295,400 0 0.00",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11977,
+    "top": 0.21512,
+    "width": 0.70767,
+    "height": 0.10577
+   },
+   "confidence": 0.9861
+  },
+  {
+   "id": "p1-order-xycut-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Mellbrook recorded one incident: a hand laceration during blade changeover on line 2. Blade-change gloves are now mandatory and the procedure has been re-briefed.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12025,
+    "top": 0.34621,
+    "width": 0.67178,
+    "height": 0.03009
+   },
+   "confidence": 0.9219
+  }
+ ],
+ "run": {
+  "mode": "order",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut",
+   "order-pp"
+  ],
+  "totalMs": 793.1,
+  "timings": {
+   "layout-heron": 329.1,
+   "order-pp": 457.8
+  },
+  "notes": [],
+  "compare": {
+   "orders": {
+    "order-xycut": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4"
+    ],
+    "order-pp": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4"
+    ]
+   },
+   "agreement": 1.0,
+   "pairs": 10,
+   "unmatched": 0
+  },
+  "wallMs": 793.7,
+  "schemaValid": true
+ },
+ "extra": {
+  "order-pp": {
+   "boxes": [
+    {
+     "page": 1,
+     "rank": 0,
+     "label": "paragraph_title",
+     "score": 0.9103,
+     "box": {
+      "left": 0.11728,
+      "top": 0.06457,
+      "width": 0.54646,
+      "height": 0.02732
+     },
+     "block": "p1-order-xycut-0"
+    },
+    {
+     "page": 1,
+     "rank": 1,
+     "label": "text",
+     "score": 0.9789,
+     "box": {
+      "left": 0.11541,
+      "top": 0.10866,
+      "width": 0.66429,
+      "height": 0.05295
+     },
+     "block": "p1-order-xycut-1"
+    },
+    {
+     "page": 1,
+     "rank": 2,
+     "label": "paragraph_title",
+     "score": 0.8231,
+     "box": {
+      "left": 0.11662,
+      "top": 0.17809,
+      "width": 0.17857,
+      "height": 0.01965
+     },
+     "block": "p1-order-xycut-2"
+    },
+    {
+     "page": 1,
+     "rank": 3,
+     "label": "table",
+     "score": 0.9861,
+     "box": {
+      "left": 0.11957,
+      "top": 0.2139,
+      "width": 0.70661,
+      "height": 0.10576
+     },
+     "block": "p1-order-xycut-3"
+    },
+    {
+     "page": 1,
+     "rank": 4,
+     "label": "text",
+     "score": 0.9644,
+     "box": {
+      "left": 0.11604,
+      "top": 0.34378,
+      "width": 0.67912,
+      "height": 0.0358
+     },
+     "block": "p1-order-xycut-4"
+    }
+   ]
+  }
+ }
+}

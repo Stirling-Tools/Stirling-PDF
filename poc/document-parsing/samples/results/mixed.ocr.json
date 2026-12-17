@@ -1,0 +1,6847 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "mixed.pdf",
+  "pageCount": 4
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 918.0,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9953
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 677.5,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9971
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 992.4,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9988
+  },
+  {
+   "page": 4,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 800.0,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9879
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-ocr-rapid-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "Project Lantern: Q3 site pack",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09323,
+    "top": 0.07602,
+    "width": 0.42501,
+    "height": 0.02376
+   },
+   "confidence": 0.9943
+  },
+  {
+   "id": "p1-ocr-rapid-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "Summary",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.13422,
+    "width": 0.09911,
+    "height": 0.01782
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Lantern Systems BV is fitting out its new Rotterdam data hall. This pack contains the quarterly status",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.15441,
+    "width": 0.81475,
+    "height": 0.01544
+   },
+   "confidence": 0.9945
+  },
+  {
+   "id": "p1-ocr-rapid-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "note, the signed delivery note for the rack shipment, the shipment register and the access request form",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09323,
+    "top": 0.17283,
+    "width": 0.81307,
+    "height": 0.01366
+   },
+   "confidence": 0.9978
+  },
+  {
+   "id": "p1-ocr-rapid-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "for contractors.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.18886,
+    "width": 0.12095,
+    "height": 0.01425
+   },
+   "confidence": 0.9802
+  },
+  {
+   "id": "p1-ocr-rapid-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Progress",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.21796,
+    "width": 0.09407,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Rack installation is 70% complete. Power distribution units were delivered on 21 October and passed",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.23756,
+    "width": 0.81475,
+    "height": 0.01544
+   },
+   "confidence": 0.9921
+  },
+  {
+   "id": "p1-ocr-rapid-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "incoming inspection. Cooling commissioning has moved one week later to 18 November because the",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.25478,
+    "width": 0.81559,
+    "height": 0.01604
+   },
+   "confidence": 0.9901
+  },
+  {
+   "id": "p1-ocr-rapid-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "chilled-water contractor needed an extra pressure test.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.27201,
+    "width": 0.43257,
+    "height": 0.01604
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Risks",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.30111,
+    "width": 0.06048,
+    "height": 0.01722
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "The main risk is the late arrival of the fire suppression panels. A mitigation plan agreed with the supplier",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.32071,
+    "width": 0.81475,
+    "height": 0.01722
+   },
+   "confidence": 0.9931
+  },
+  {
+   "id": "p1-ocr-rapid-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "brings delivery forward to 4 November. No change to the go-live date is expected.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.33793,
+    "width": 0.64172,
+    "height": 0.01782
+   },
+   "confidence": 0.9966
+  },
+  {
+   "id": "p1-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "Next steps",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.36822,
+    "width": 0.10835,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Complete rack installation, commission cooling, and run the first full load test in the week of 30",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.38663,
+    "width": 0.81475,
+    "height": 0.01722
+   },
+   "confidence": 0.9979
+  },
+  {
+   "id": "p1-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "November.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.40564,
+    "width": 0.09071,
+    "height": 0.01425
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "Lantern Systems BV is a fictional company. Page 1 of 4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.94133,
+    "width": 0.31834,
+    "height": 0.01188
+   },
+   "confidence": 0.9882
+  },
+  {
+   "id": "p2-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "DELIVERY NOTEDN-55821",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11927,
+    "top": 0.0778,
+    "width": 0.40485,
+    "height": 0.02673
+   },
+   "confidence": 0.9943
+  },
+  {
+   "id": "p2-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 2,
+   "order": 17,
+   "text": "Carrier:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11759,
+    "top": 0.13422,
+    "width": 0.07056,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-18",
+   "type": "paragraph",
+   "page": 2,
+   "order": 18,
+   "text": "Tolland Freight Services",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30322,
+    "top": 0.1366,
+    "width": 0.19991,
+    "height": 0.0196
+   },
+   "confidence": 0.9997
+  },
+  {
+   "id": "p2-ocr-rapid-19",
+   "type": "paragraph",
+   "page": 2,
+   "order": 19,
+   "text": "Consignee:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11843,
+    "top": 0.15382,
+    "width": 0.09911,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-20",
+   "type": "paragraph",
+   "page": 2,
+   "order": 20,
+   "text": "Lantern Systems BV, Rotterdam",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30238,
+    "top": 0.1562,
+    "width": 0.2629,
+    "height": 0.01841
+   },
+   "confidence": 0.9865
+  },
+  {
+   "id": "p2-ocr-rapid-21",
+   "type": "paragraph",
+   "page": 2,
+   "order": 21,
+   "text": "Date delivered:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11843,
+    "top": 0.17283,
+    "width": 0.12767,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-22",
+   "type": "paragraph",
+   "page": 2,
+   "order": 22,
+   "text": "21 October 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30322,
+    "top": 0.17461,
+    "width": 0.13943,
+    "height": 0.01782
+   },
+   "confidence": 0.9981
+  },
+  {
+   "id": "p2-ocr-rapid-23",
+   "type": "paragraph",
+   "page": 2,
+   "order": 23,
+   "text": "Packages:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.19124,
+    "width": 0.09491,
+    "height": 0.02316
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-24",
+   "type": "paragraph",
+   "page": 2,
+   "order": 24,
+   "text": "6 pallets, 1,940 kg",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30154,
+    "top": 0.1948,
+    "width": 0.15287,
+    "height": 0.019
+   },
+   "confidence": 0.999
+  },
+  {
+   "id": "p2-ocr-rapid-25",
+   "type": "paragraph",
+   "page": 2,
+   "order": 25,
+   "text": "Pallet",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12599,
+    "top": 0.23934,
+    "width": 0.0546,
+    "height": 0.01722
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-26",
+   "type": "paragraph",
+   "page": 2,
+   "order": 26,
+   "text": "Contents",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.22679,
+    "top": 0.23994,
+    "width": 0.08231,
+    "height": 0.01782
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-27",
+   "type": "paragraph",
+   "page": 2,
+   "order": 27,
+   "text": "Condition",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.59636,
+    "top": 0.24112,
+    "width": 0.08903,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-28",
+   "type": "paragraph",
+   "page": 2,
+   "order": 28,
+   "text": "P1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12683,
+    "top": 0.26132,
+    "width": 0.0294,
+    "height": 0.01722
+   },
+   "confidence": 0.9993
+  },
+  {
+   "id": "p2-ocr-rapid-29",
+   "type": "paragraph",
+   "page": 2,
+   "order": 29,
+   "text": "Rack frames",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.22679,
+    "top": 0.26191,
+    "width": 0.10331,
+    "height": 0.01782
+   },
+   "confidence": 0.9992
+  },
+  {
+   "id": "p2-ocr-rapid-30",
+   "type": "paragraph",
+   "page": 2,
+   "order": 30,
+   "text": "Good",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.5972,
+    "top": 0.2625,
+    "width": 0.05208,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-31",
+   "type": "paragraph",
+   "page": 2,
+   "order": 31,
+   "text": "Rack frames",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.22679,
+    "top": 0.2821,
+    "width": 0.10415,
+    "height": 0.01841
+   },
+   "confidence": 0.9994
+  },
+  {
+   "id": "p2-ocr-rapid-32",
+   "type": "paragraph",
+   "page": 2,
+   "order": 32,
+   "text": "P2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12683,
+    "top": 0.2827,
+    "width": 0.03024,
+    "height": 0.01663
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-33",
+   "type": "paragraph",
+   "page": 2,
+   "order": 33,
+   "text": "Good",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.5972,
+    "top": 0.28389,
+    "width": 0.05124,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-34",
+   "type": "paragraph",
+   "page": 2,
+   "order": 34,
+   "text": "P3",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12347,
+    "top": 0.30289,
+    "width": 0.0336,
+    "height": 0.019
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p2-ocr-rapid-35",
+   "type": "paragraph",
+   "page": 2,
+   "order": 35,
+   "text": "Cable trays",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.22595,
+    "top": 0.30348,
+    "width": 0.09659,
+    "height": 0.02019
+   },
+   "confidence": 0.9992
+  },
+  {
+   "id": "p2-ocr-rapid-36",
+   "type": "paragraph",
+   "page": 2,
+   "order": 36,
+   "text": "Good",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.59636,
+    "top": 0.30527,
+    "width": 0.05208,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-37",
+   "type": "paragraph",
+   "page": 2,
+   "order": 37,
+   "text": "P4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12599,
+    "top": 0.32486,
+    "width": 0.03024,
+    "height": 0.01722
+   },
+   "confidence": 0.9996
+  },
+  {
+   "id": "p2-ocr-rapid-38",
+   "type": "paragraph",
+   "page": 2,
+   "order": 38,
+   "text": "Power units",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.22595,
+    "top": 0.32546,
+    "width": 0.09659,
+    "height": 0.01782
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-39",
+   "type": "paragraph",
+   "page": 2,
+   "order": 39,
+   "text": "Good",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.59636,
+    "top": 0.32665,
+    "width": 0.05208,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-40",
+   "type": "paragraph",
+   "page": 2,
+   "order": 40,
+   "text": "P5",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12515,
+    "top": 0.34684,
+    "width": 0.03108,
+    "height": 0.01722
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p2-ocr-rapid-41",
+   "type": "paragraph",
+   "page": 2,
+   "order": 41,
+   "text": "Fixings",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.22679,
+    "top": 0.34743,
+    "width": 0.063,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-42",
+   "type": "paragraph",
+   "page": 2,
+   "order": 42,
+   "text": "Good",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.5972,
+    "top": 0.34921,
+    "width": 0.05124,
+    "height": 0.01782
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-43",
+   "type": "paragraph",
+   "page": 2,
+   "order": 43,
+   "text": "Spare panels",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.22595,
+    "top": 0.36703,
+    "width": 0.10919,
+    "height": 0.02019
+   },
+   "confidence": 0.9589
+  },
+  {
+   "id": "p2-ocr-rapid-44",
+   "type": "paragraph",
+   "page": 2,
+   "order": 44,
+   "text": "P6",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12515,
+    "top": 0.36822,
+    "width": 0.03024,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-45",
+   "type": "paragraph",
+   "page": 2,
+   "order": 45,
+   "text": "Good",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.59636,
+    "top": 0.37059,
+    "width": 0.05124,
+    "height": 0.01722
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-46",
+   "type": "paragraph",
+   "page": 2,
+   "order": 46,
+   "text": "M. de Vries",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.36622,
+    "top": 0.41811,
+    "width": 0.14027,
+    "height": 0.02316
+   },
+   "confidence": 0.9967
+  },
+  {
+   "id": "p2-ocr-rapid-47",
+   "type": "paragraph",
+   "page": 2,
+   "order": 47,
+   "text": "Received in good order by:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.42108,
+    "width": 0.21923,
+    "height": 0.0196
+   },
+   "confidence": 0.9793
+  },
+  {
+   "id": "p2-ocr-rapid-48",
+   "type": "paragraph",
+   "page": 2,
+   "order": 48,
+   "text": "Tolland Freight Services and Lantern Systems BV are fictional companies.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11003,
+    "top": 0.93658,
+    "width": 0.41997,
+    "height": 0.01663
+   },
+   "confidence": 0.9981
+  },
+  {
+   "id": "p3-ocr-rapid-49",
+   "type": "paragraph",
+   "page": 3,
+   "order": 49,
+   "text": "Shipment register",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08987,
+    "top": 0.07483,
+    "width": 0.23938,
+    "height": 0.02673
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-50",
+   "type": "paragraph",
+   "page": 3,
+   "order": 50,
+   "text": "All shipments to the Rotterdam data hall, Q3 and Q4 2026.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09071,
+    "top": 0.10215,
+    "width": 0.40065,
+    "height": 0.01722
+   },
+   "confidence": 0.9995
+  },
+  {
+   "id": "p3-ocr-rapid-51",
+   "type": "paragraph",
+   "page": 3,
+   "order": 51,
+   "text": "Ref",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.13838,
+    "width": 0.04956,
+    "height": 0.02494
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-52",
+   "type": "paragraph",
+   "page": 3,
+   "order": 52,
+   "text": "Weight (kg)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.614,
+    "top": 0.13957,
+    "width": 0.10247,
+    "height": 0.02316
+   },
+   "confidence": 0.9994
+  },
+  {
+   "id": "p3-ocr-rapid-53",
+   "type": "paragraph",
+   "page": 3,
+   "order": 53,
+   "text": "Supplier",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19655,
+    "top": 0.14016,
+    "width": 0.07896,
+    "height": 0.02316
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-54",
+   "type": "paragraph",
+   "page": 3,
+   "order": 54,
+   "text": "Contents",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35614,
+    "top": 0.14075,
+    "width": 0.08315,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-55",
+   "type": "paragraph",
+   "page": 3,
+   "order": 55,
+   "text": "Pallets",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.54009,
+    "top": 0.14075,
+    "width": 0.06636,
+    "height": 0.02079
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-56",
+   "type": "paragraph",
+   "page": 3,
+   "order": 56,
+   "text": "ETA",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71563,
+    "top": 0.14016,
+    "width": 0.0504,
+    "height": 0.02197
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-57",
+   "type": "paragraph",
+   "page": 3,
+   "order": 57,
+   "text": "Status",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80215,
+    "top": 0.14075,
+    "width": 0.06468,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-58",
+   "type": "paragraph",
+   "page": 3,
+   "order": 58,
+   "text": "DN-55712",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09491,
+    "top": 0.16035,
+    "width": 0.08819,
+    "height": 0.02197
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-59",
+   "type": "paragraph",
+   "page": 3,
+   "order": 59,
+   "text": "Tolland Freight",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19487,
+    "top": 0.16035,
+    "width": 0.11927,
+    "height": 0.02138
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-60",
+   "type": "paragraph",
+   "page": 3,
+   "order": 60,
+   "text": "Rack frames",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35614,
+    "top": 0.16095,
+    "width": 0.10163,
+    "height": 0.02019
+   },
+   "confidence": 0.9994
+  },
+  {
+   "id": "p3-ocr-rapid-61",
+   "type": "paragraph",
+   "page": 3,
+   "order": 61,
+   "text": "8",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.57872,
+    "top": 0.16214,
+    "width": 0.02604,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-62",
+   "type": "paragraph",
+   "page": 3,
+   "order": 62,
+   "text": "2,610",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.65852,
+    "top": 0.16095,
+    "width": 0.05796,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-63",
+   "type": "paragraph",
+   "page": 3,
+   "order": 63,
+   "text": "02 Oct",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71312,
+    "top": 0.16095,
+    "width": 0.06804,
+    "height": 0.02079
+   },
+   "confidence": 0.999
+  },
+  {
+   "id": "p3-ocr-rapid-64",
+   "type": "paragraph",
+   "page": 3,
+   "order": 64,
+   "text": "Delivered",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80215,
+    "top": 0.16095,
+    "width": 0.08063,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-65",
+   "type": "paragraph",
+   "page": 3,
+   "order": 65,
+   "text": "DN-55798",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09743,
+    "top": 0.18114,
+    "width": 0.08483,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-66",
+   "type": "paragraph",
+   "page": 3,
+   "order": 66,
+   "text": "Tolland Freight",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19655,
+    "top": 0.18114,
+    "width": 0.11759,
+    "height": 0.02019
+   },
+   "confidence": 0.9977
+  },
+  {
+   "id": "p3-ocr-rapid-67",
+   "type": "paragraph",
+   "page": 3,
+   "order": 67,
+   "text": "Cable trays",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35614,
+    "top": 0.18055,
+    "width": 0.09323,
+    "height": 0.02197
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-68",
+   "type": "paragraph",
+   "page": 3,
+   "order": 68,
+   "text": "3",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.57704,
+    "top": 0.17995,
+    "width": 0.0294,
+    "height": 0.02197
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-69",
+   "type": "paragraph",
+   "page": 3,
+   "order": 69,
+   "text": "740",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.67196,
+    "top": 0.18055,
+    "width": 0.04368,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-70",
+   "type": "paragraph",
+   "page": 3,
+   "order": 70,
+   "text": "14 Oct",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71563,
+    "top": 0.17936,
+    "width": 0.06468,
+    "height": 0.02138
+   },
+   "confidence": 0.9926
+  },
+  {
+   "id": "p3-ocr-rapid-71",
+   "type": "paragraph",
+   "page": 3,
+   "order": 71,
+   "text": "Delivered",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80215,
+    "top": 0.18114,
+    "width": 0.08063,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-72",
+   "type": "paragraph",
+   "page": 3,
+   "order": 72,
+   "text": "DN-55821",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09743,
+    "top": 0.20133,
+    "width": 0.08315,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-73",
+   "type": "paragraph",
+   "page": 3,
+   "order": 73,
+   "text": "Tolland Freight",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19655,
+    "top": 0.20014,
+    "width": 0.11675,
+    "height": 0.02197
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-74",
+   "type": "paragraph",
+   "page": 3,
+   "order": 74,
+   "text": "Racks and PDUs",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35614,
+    "top": 0.20014,
+    "width": 0.13187,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-75",
+   "type": "paragraph",
+   "page": 3,
+   "order": 75,
+   "text": "6",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.57872,
+    "top": 0.20193,
+    "width": 0.02604,
+    "height": 0.0196
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-76",
+   "type": "paragraph",
+   "page": 3,
+   "order": 76,
+   "text": "1,940",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.65936,
+    "top": 0.20074,
+    "width": 0.05628,
+    "height": 0.02079
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-77",
+   "type": "paragraph",
+   "page": 3,
+   "order": 77,
+   "text": "21 Oct",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71731,
+    "top": 0.20133,
+    "width": 0.06216,
+    "height": 0.019
+   },
+   "confidence": 0.9966
+  },
+  {
+   "id": "p3-ocr-rapid-78",
+   "type": "paragraph",
+   "page": 3,
+   "order": 78,
+   "text": "Delivered",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80215,
+    "top": 0.20014,
+    "width": 0.08147,
+    "height": 0.02197
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-79",
+   "type": "paragraph",
+   "page": 3,
+   "order": 79,
+   "text": "3,120",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.65936,
+    "top": 0.22034,
+    "width": 0.05628,
+    "height": 0.02197
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-80",
+   "type": "paragraph",
+   "page": 3,
+   "order": 80,
+   "text": "28 Oct",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71563,
+    "top": 0.21915,
+    "width": 0.06552,
+    "height": 0.02257
+   },
+   "confidence": 0.9994
+  },
+  {
+   "id": "p3-ocr-rapid-81",
+   "type": "paragraph",
+   "page": 3,
+   "order": 81,
+   "text": "In transit",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80299,
+    "top": 0.22093,
+    "width": 0.0756,
+    "height": 0.02138
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-82",
+   "type": "paragraph",
+   "page": 3,
+   "order": 82,
+   "text": "KP-1043",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09743,
+    "top": 0.22153,
+    "width": 0.07308,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-83",
+   "type": "paragraph",
+   "page": 3,
+   "order": 83,
+   "text": "Kestrel Power",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19907,
+    "top": 0.22212,
+    "width": 0.10751,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-84",
+   "type": "paragraph",
+   "page": 3,
+   "order": 84,
+   "text": "UPS modules",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35782,
+    "top": 0.22153,
+    "width": 0.10667,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-85",
+   "type": "paragraph",
+   "page": 3,
+   "order": 85,
+   "text": "4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.5804,
+    "top": 0.22153,
+    "width": 0.02436,
+    "height": 0.02019
+   },
+   "confidence": 0.9997
+  },
+  {
+   "id": "p3-ocr-rapid-86",
+   "type": "paragraph",
+   "page": 3,
+   "order": 86,
+   "text": "Expedited",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80299,
+    "top": 0.23994,
+    "width": 0.08315,
+    "height": 0.02257
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-87",
+   "type": "paragraph",
+   "page": 3,
+   "order": 87,
+   "text": "FS-0219",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09659,
+    "top": 0.24053,
+    "width": 0.07392,
+    "height": 0.02079
+   },
+   "confidence": 0.9745
+  },
+  {
+   "id": "p3-ocr-rapid-88",
+   "type": "paragraph",
+   "page": 3,
+   "order": 88,
+   "text": "Firewatch Systems",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19823,
+    "top": 0.24172,
+    "width": 0.14195,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-89",
+   "type": "paragraph",
+   "page": 3,
+   "order": 89,
+   "text": "Suppression panels",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35866,
+    "top": 0.24172,
+    "width": 0.14699,
+    "height": 0.02019
+   },
+   "confidence": 0.9987
+  },
+  {
+   "id": "p3-ocr-rapid-90",
+   "type": "paragraph",
+   "page": 3,
+   "order": 90,
+   "text": "2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.5804,
+    "top": 0.24172,
+    "width": 0.0252,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-91",
+   "type": "paragraph",
+   "page": 3,
+   "order": 91,
+   "text": "560",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6728,
+    "top": 0.24053,
+    "width": 0.042,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-92",
+   "type": "paragraph",
+   "page": 3,
+   "order": 92,
+   "text": "04 Nov",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71731,
+    "top": 0.24053,
+    "width": 0.06552,
+    "height": 0.02079
+   },
+   "confidence": 0.9951
+  },
+  {
+   "id": "p3-ocr-rapid-93",
+   "type": "paragraph",
+   "page": 3,
+   "order": 93,
+   "text": "CW-3307",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09743,
+    "top": 0.26191,
+    "width": 0.07896,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-94",
+   "type": "paragraph",
+   "page": 3,
+   "order": 94,
+   "text": "Coldwell HVAC",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19823,
+    "top": 0.26132,
+    "width": 0.11675,
+    "height": 0.02019
+   },
+   "confidence": 0.9987
+  },
+  {
+   "id": "p3-ocr-rapid-95",
+   "type": "paragraph",
+   "page": 3,
+   "order": 95,
+   "text": "CRAH units",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35614,
+    "top": 0.26013,
+    "width": 0.09575,
+    "height": 0.02197
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-96",
+   "type": "paragraph",
+   "page": 3,
+   "order": 96,
+   "text": "5",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.57956,
+    "top": 0.26191,
+    "width": 0.0252,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-97",
+   "type": "paragraph",
+   "page": 3,
+   "order": 97,
+   "text": "4,480",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.65936,
+    "top": 0.26072,
+    "width": 0.05628,
+    "height": 0.02197
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-98",
+   "type": "paragraph",
+   "page": 3,
+   "order": 98,
+   "text": "10 Nov",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71731,
+    "top": 0.26132,
+    "width": 0.06636,
+    "height": 0.02079
+   },
+   "confidence": 0.9991
+  },
+  {
+   "id": "p3-ocr-rapid-99",
+   "type": "paragraph",
+   "page": 3,
+   "order": 99,
+   "text": "Booked",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80299,
+    "top": 0.26132,
+    "width": 0.06804,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-100",
+   "type": "paragraph",
+   "page": 3,
+   "order": 100,
+   "text": "DN-55904",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09491,
+    "top": 0.27913,
+    "width": 0.08735,
+    "height": 0.02257
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-101",
+   "type": "paragraph",
+   "page": 3,
+   "order": 101,
+   "text": "Tolland Freight",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19739,
+    "top": 0.27973,
+    "width": 0.11591,
+    "height": 0.02197
+   },
+   "confidence": 0.9894
+  },
+  {
+   "id": "p3-ocr-rapid-102",
+   "type": "paragraph",
+   "page": 3,
+   "order": 102,
+   "text": "Spare panels",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35698,
+    "top": 0.28032,
+    "width": 0.10499,
+    "height": 0.02257
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-103",
+   "type": "paragraph",
+   "page": 3,
+   "order": 103,
+   "text": "1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.58124,
+    "top": 0.28151,
+    "width": 0.02352,
+    "height": 0.0196
+   },
+   "confidence": 0.999
+  },
+  {
+   "id": "p3-ocr-rapid-104",
+   "type": "paragraph",
+   "page": 3,
+   "order": 104,
+   "text": "180",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6728,
+    "top": 0.28092,
+    "width": 0.04284,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-105",
+   "type": "paragraph",
+   "page": 3,
+   "order": 105,
+   "text": "17 Nov",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71731,
+    "top": 0.28092,
+    "width": 0.06636,
+    "height": 0.02019
+   },
+   "confidence": 0.9926
+  },
+  {
+   "id": "p3-ocr-rapid-106",
+   "type": "paragraph",
+   "page": 3,
+   "order": 106,
+   "text": "Booked",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80299,
+    "top": 0.28092,
+    "width": 0.0672,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-107",
+   "type": "paragraph",
+   "page": 3,
+   "order": 107,
+   "text": "KP-1061",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09659,
+    "top": 0.29992,
+    "width": 0.07476,
+    "height": 0.02079
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-108",
+   "type": "paragraph",
+   "page": 3,
+   "order": 108,
+   "text": "Kestrel Power",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19823,
+    "top": 0.29992,
+    "width": 0.10835,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-109",
+   "type": "paragraph",
+   "page": 3,
+   "order": 109,
+   "text": "Battery strings",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.35698,
+    "top": 0.30051,
+    "width": 0.11171,
+    "height": 0.02197
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-110",
+   "type": "paragraph",
+   "page": 3,
+   "order": 110,
+   "text": "5,250",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.65852,
+    "top": 0.30051,
+    "width": 0.05712,
+    "height": 0.02138
+   },
+   "confidence": 0.9996
+  },
+  {
+   "id": "p3-ocr-rapid-111",
+   "type": "paragraph",
+   "page": 3,
+   "order": 111,
+   "text": "Booked",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.80299,
+    "top": 0.30051,
+    "width": 0.06804,
+    "height": 0.02138
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-112",
+   "type": "paragraph",
+   "page": 3,
+   "order": 112,
+   "text": "6",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.57872,
+    "top": 0.3017,
+    "width": 0.02604,
+    "height": 0.0196
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-113",
+   "type": "paragraph",
+   "page": 3,
+   "order": 113,
+   "text": "24 Nov",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.71731,
+    "top": 0.3017,
+    "width": 0.06468,
+    "height": 0.019
+   },
+   "confidence": 0.9907
+  },
+  {
+   "id": "p3-ocr-rapid-114",
+   "type": "paragraph",
+   "page": 3,
+   "order": 114,
+   "text": "Total",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09491,
+    "top": 0.32011,
+    "width": 0.05544,
+    "height": 0.02257
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-115",
+   "type": "paragraph",
+   "page": 3,
+   "order": 115,
+   "text": "35",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.57116,
+    "top": 0.3213,
+    "width": 0.0336,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-116",
+   "type": "paragraph",
+   "page": 3,
+   "order": 116,
+   "text": "18,880",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6518,
+    "top": 0.32071,
+    "width": 0.063,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-117",
+   "type": "paragraph",
+   "page": 3,
+   "order": 117,
+   "text": "Page 3 of 4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08903,
+    "top": 0.93777,
+    "width": 0.07644,
+    "height": 0.01841
+   },
+   "confidence": 0.9981
+  },
+  {
+   "id": "p4-ocr-rapid-118",
+   "type": "paragraph",
+   "page": 4,
+   "order": 118,
+   "text": "Supplier Onboarding Form",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09071,
+    "top": 0.05464,
+    "width": 0.37294,
+    "height": 0.02673
+   },
+   "confidence": 0.9782
+  },
+  {
+   "id": "p4-ocr-rapid-119",
+   "type": "paragraph",
+   "page": 4,
+   "order": 119,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.76939,
+    "top": 0.06355,
+    "width": 0.13859,
+    "height": 0.01366
+   },
+   "confidence": 0.9889
+  },
+  {
+   "id": "p4-ocr-rapid-120",
+   "type": "paragraph",
+   "page": 4,
+   "order": 120,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.07958,
+    "width": 0.55437,
+    "height": 0.01544
+   },
+   "confidence": 0.9902
+  },
+  {
+   "id": "p4-ocr-rapid-121",
+   "type": "paragraph",
+   "page": 4,
+   "order": 121,
+   "text": "1. Company details",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09407,
+    "top": 0.1075,
+    "width": 0.16547,
+    "height": 0.02079
+   },
+   "confidence": 0.9919
+  },
+  {
+   "id": "p4-ocr-rapid-122",
+   "type": "paragraph",
+   "page": 4,
+   "order": 122,
+   "text": "Company name",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.1461,
+    "width": 0.11423,
+    "height": 0.01604
+   },
+   "confidence": 0.9989
+  },
+  {
+   "id": "p4-ocr-rapid-123",
+   "type": "paragraph",
+   "page": 4,
+   "order": 123,
+   "text": "Trading address",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.17461,
+    "width": 0.11675,
+    "height": 0.01604
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p4-ocr-rapid-124",
+   "type": "paragraph",
+   "page": 4,
+   "order": 124,
+   "text": "City",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08735,
+    "top": 0.20014,
+    "width": 0.03948,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p4-ocr-rapid-125",
+   "type": "paragraph",
+   "page": 4,
+   "order": 125,
+   "text": "Postcode",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.54429,
+    "top": 0.20252,
+    "width": 0.07224,
+    "height": 0.01544
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p4-ocr-rapid-126",
+   "type": "paragraph",
+   "page": 4,
+   "order": 126,
+   "text": "Country",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08819,
+    "top": 0.22925,
+    "width": 0.06552,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p4-ocr-rapid-127",
+   "type": "paragraph",
+   "page": 4,
+   "order": 127,
+   "text": "VAT number",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.54429,
+    "top": 0.23103,
+    "width": 0.09407,
+    "height": 0.01604
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p4-ocr-rapid-128",
+   "type": "paragraph",
+   "page": 4,
+   "order": 128,
+   "text": "2. Primary contact",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09407,
+    "top": 0.26963,
+    "width": 0.15875,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p4-ocr-rapid-129",
+   "type": "paragraph",
+   "page": 4,
+   "order": 129,
+   "text": "Full name",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08987,
+    "top": 0.30645,
+    "width": 0.0756,
+    "height": 0.01663
+   },
+   "confidence": 0.9586
+  },
+  {
+   "id": "p4-ocr-rapid-130",
+   "type": "paragraph",
+   "page": 4,
+   "order": 130,
+   "text": "Email",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08987,
+    "top": 0.33496,
+    "width": 0.04872,
+    "height": 0.01722
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p4-ocr-rapid-131",
+   "type": "paragraph",
+   "page": 4,
+   "order": 131,
+   "text": "Phone",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64508,
+    "top": 0.33555,
+    "width": 0.05376,
+    "height": 0.01663
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p4-ocr-rapid-132",
+   "type": "paragraph",
+   "page": 4,
+   "order": 132,
+   "text": "3. Commercial terms",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09575,
+    "top": 0.37535,
+    "width": 0.17387,
+    "height": 0.01544
+   },
+   "confidence": 0.9909
+  },
+  {
+   "id": "p4-ocr-rapid-133",
+   "type": "paragraph",
+   "page": 4,
+   "order": 133,
+   "text": "Payment terms",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.41276,
+    "width": 0.10751,
+    "height": 0.01425
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p4-ocr-rapid-134",
+   "type": "paragraph",
+   "page": 4,
+   "order": 134,
+   "text": "V",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.43593,
+    "top": 0.41395,
+    "width": 0.01344,
+    "height": 0.01128
+   },
+   "confidence": 0.8723
+  },
+  {
+   "id": "p4-ocr-rapid-135",
+   "type": "paragraph",
+   "page": 4,
+   "order": 135,
+   "text": "We are a small or medium-sized enterprise (SME)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11759,
+    "top": 0.44246,
+    "width": 0.3427,
+    "height": 0.01604
+   },
+   "confidence": 0.9787
+  },
+  {
+   "id": "p4-ocr-rapid-136",
+   "type": "paragraph",
+   "page": 4,
+   "order": 136,
+   "text": "We hold a current ISO 9001 certificate",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11927,
+    "top": 0.46621,
+    "width": 0.26374,
+    "height": 0.01485
+   },
+   "confidence": 0.9976
+  },
+  {
+   "id": "p4-ocr-rapid-137",
+   "type": "paragraph",
+   "page": 4,
+   "order": 137,
+   "text": "We accept the Corvane Supplier Code of Conduct",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11927,
+    "top": 0.49116,
+    "width": 0.3427,
+    "height": 0.01366
+   },
+   "confidence": 0.9895
+  },
+  {
+   "id": "p4-ocr-rapid-138",
+   "type": "paragraph",
+   "page": 4,
+   "order": 138,
+   "text": "4. Declaration",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09575,
+    "top": 0.53154,
+    "width": 0.12179,
+    "height": 0.01722
+   },
+   "confidence": 0.9738
+  },
+  {
+   "id": "p4-ocr-rapid-139",
+   "type": "paragraph",
+   "page": 4,
+   "order": 139,
+   "text": "I confirm that the information above is accurate and that I am authorised to sign for the company.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08987,
+    "top": 0.56836,
+    "width": 0.61904,
+    "height": 0.01663
+   },
+   "confidence": 0.99
+  },
+  {
+   "id": "p4-ocr-rapid-140",
+   "type": "paragraph",
+   "page": 4,
+   "order": 140,
+   "text": "Signature",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09071,
+    "top": 0.60459,
+    "width": 0.07308,
+    "height": 0.01663
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p4-ocr-rapid-141",
+   "type": "paragraph",
+   "page": 4,
+   "order": 141,
+   "text": "Date (DD/MM/YYYY)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62912,
+    "top": 0.604,
+    "width": 0.14951,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p4-ocr-rapid-142",
+   "type": "paragraph",
+   "page": 4,
+   "order": 142,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09071,
+    "top": 0.93955,
+    "width": 0.51489,
+    "height": 0.01485
+   },
+   "confidence": 0.9989
+  }
+ ],
+ "run": {
+  "mode": "ocr",
+  "runtime": "onnx cpu",
+  "engines": [
+   "ocr-rapid"
+  ],
+  "totalMs": 3388.0,
+  "timings": {
+   "ocr-rapid": 3385.5
+  },
+  "notes": [],
+  "wallMs": 3389.0,
+  "schemaValid": true
+ },
+ "extra": {
+  "ocr-rapid": {
+   "pages": [
+    {
+     "page": 1,
+     "paragraphs": [
+      [
+       "p1-ocr-rapid-0"
+      ],
+      [
+       "p1-ocr-rapid-1",
+       "p1-ocr-rapid-2",
+       "p1-ocr-rapid-3",
+       "p1-ocr-rapid-4"
+      ],
+      [
+       "p1-ocr-rapid-5",
+       "p1-ocr-rapid-6",
+       "p1-ocr-rapid-7",
+       "p1-ocr-rapid-8",
+       "p1-ocr-rapid-9",
+       "p1-ocr-rapid-10",
+       "p1-ocr-rapid-11",
+       "p1-ocr-rapid-12",
+       "p1-ocr-rapid-13",
+       "p1-ocr-rapid-14"
+      ],
+      [
+       "p1-ocr-rapid-15"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "Project",
+        "box": {
+         "left": 0.09827,
+         "top": 0.07602,
+         "width": 0.10667,
+         "height": 0.02376
+        }
+       },
+       {
+        "text": "Lantern:",
+        "box": {
+         "left": 0.20411,
+         "top": 0.07602,
+         "width": 0.13019,
+         "height": 0.02376
+        }
+       },
+       {
+        "text": "Q3",
+        "box": {
+         "left": 0.33934,
+         "top": 0.07602,
+         "width": 0.03948,
+         "height": 0.02376
+        }
+       },
+       {
+        "text": "site",
+        "box": {
+         "left": 0.38386,
+         "top": 0.07602,
+         "width": 0.05712,
+         "height": 0.02376
+        }
+       },
+       {
+        "text": "pack",
+        "box": {
+         "left": 0.44601,
+         "top": 0.07602,
+         "width": 0.06804,
+         "height": 0.02376
+        }
+       }
+      ],
+      [
+       {
+        "text": "Summary",
+        "box": {
+         "left": 0.09491,
+         "top": 0.13422,
+         "width": 0.09323,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Lantern",
+        "box": {
+         "left": 0.09743,
+         "top": 0.15441,
+         "width": 0.05544,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Systems",
+        "box": {
+         "left": 0.16295,
+         "top": 0.15441,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "BV",
+        "box": {
+         "left": 0.23938,
+         "top": 0.15441,
+         "width": 0.01848,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.26458,
+         "top": 0.15441,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "fitting",
+        "box": {
+         "left": 0.28306,
+         "top": 0.15441,
+         "width": 0.04452,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "out",
+        "box": {
+         "left": 0.3343,
+         "top": 0.15441,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "its",
+        "box": {
+         "left": 0.3637,
+         "top": 0.15441,
+         "width": 0.01848,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "new",
+        "box": {
+         "left": 0.39226,
+         "top": 0.15441,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Rotterdam",
+        "box": {
+         "left": 0.43257,
+         "top": 0.15441,
+         "width": 0.07392,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "data",
+        "box": {
+         "left": 0.51993,
+         "top": 0.15441,
+         "width": 0.03024,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "hall.",
+        "box": {
+         "left": 0.56024,
+         "top": 0.15441,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "This",
+        "box": {
+         "left": 0.60056,
+         "top": 0.15441,
+         "width": 0.0294,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "pack",
+        "box": {
+         "left": 0.64088,
+         "top": 0.15441,
+         "width": 0.03276,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "contains",
+        "box": {
+         "left": 0.68036,
+         "top": 0.15441,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.75343,
+         "top": 0.15441,
+         "width": 0.02268,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "quarterly",
+        "box": {
+         "left": 0.78619,
+         "top": 0.15441,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "status",
+        "box": {
+         "left": 0.85927,
+         "top": 0.15441,
+         "width": 0.04788,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "note,",
+        "box": {
+         "left": 0.09659,
+         "top": 0.17283,
+         "width": 0.04032,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.13859,
+         "top": 0.17283,
+         "width": 0.02436,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "signed",
+        "box": {
+         "left": 0.17135,
+         "top": 0.17283,
+         "width": 0.04956,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "delivery",
+        "box": {
+         "left": 0.22931,
+         "top": 0.17283,
+         "width": 0.05964,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "note",
+        "box": {
+         "left": 0.29314,
+         "top": 0.17283,
+         "width": 0.03444,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.33262,
+         "top": 0.17283,
+         "width": 0.02436,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.35782,
+         "top": 0.17283,
+         "width": 0.02436,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "rack",
+        "box": {
+         "left": 0.39058,
+         "top": 0.17283,
+         "width": 0.03024,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "shipment,",
+        "box": {
+         "left": 0.42921,
+         "top": 0.17283,
+         "width": 0.07896,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.50985,
+         "top": 0.17283,
+         "width": 0.02436,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "shipment",
+        "box": {
+         "left": 0.54177,
+         "top": 0.17283,
+         "width": 0.07308,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "register",
+        "box": {
+         "left": 0.61652,
+         "top": 0.17283,
+         "width": 0.063,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.68372,
+         "top": 0.17283,
+         "width": 0.02772,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.71647,
+         "top": 0.17283,
+         "width": 0.02436,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "access",
+        "box": {
+         "left": 0.74839,
+         "top": 0.17283,
+         "width": 0.05376,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "request",
+        "box": {
+         "left": 0.80635,
+         "top": 0.17283,
+         "width": 0.06048,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "form",
+        "box": {
+         "left": 0.87103,
+         "top": 0.17283,
+         "width": 0.03108,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "for",
+        "box": {
+         "left": 0.09659,
+         "top": 0.18886,
+         "width": 0.021,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "contractors.",
+        "box": {
+         "left": 0.12347,
+         "top": 0.18886,
+         "width": 0.08987,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "Progress",
+        "box": {
+         "left": 0.09659,
+         "top": 0.21796,
+         "width": 0.08483,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Rack",
+        "box": {
+         "left": 0.09743,
+         "top": 0.23756,
+         "width": 0.03696,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "installation",
+        "box": {
+         "left": 0.14111,
+         "top": 0.23756,
+         "width": 0.08399,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.23183,
+         "top": 0.23756,
+         "width": 0.01176,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "70%",
+        "box": {
+         "left": 0.25366,
+         "top": 0.23756,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "complete.",
+        "box": {
+         "left": 0.29398,
+         "top": 0.23756,
+         "width": 0.07728,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Power",
+        "box": {
+         "left": 0.37798,
+         "top": 0.23756,
+         "width": 0.05208,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "distribution",
+        "box": {
+         "left": 0.43593,
+         "top": 0.23756,
+         "width": 0.08147,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "units",
+        "box": {
+         "left": 0.52749,
+         "top": 0.23756,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "were",
+        "box": {
+         "left": 0.57116,
+         "top": 0.23756,
+         "width": 0.03696,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "delivered",
+        "box": {
+         "left": 0.61484,
+         "top": 0.23756,
+         "width": 0.07056,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "on",
+        "box": {
+         "left": 0.69548,
+         "top": 0.23756,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "21",
+        "box": {
+         "left": 0.72067,
+         "top": 0.23756,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "October",
+        "box": {
+         "left": 0.74587,
+         "top": 0.23756,
+         "width": 0.063,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.81559,
+         "top": 0.23756,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "passed",
+        "box": {
+         "left": 0.85171,
+         "top": 0.23756,
+         "width": 0.05544,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "incoming",
+        "box": {
+         "left": 0.09239,
+         "top": 0.25478,
+         "width": 0.07476,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "inspection.",
+        "box": {
+         "left": 0.17219,
+         "top": 0.25478,
+         "width": 0.08987,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Cooling",
+        "box": {
+         "left": 0.2671,
+         "top": 0.25478,
+         "width": 0.05628,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "commissioning",
+        "box": {
+         "left": 0.33262,
+         "top": 0.25478,
+         "width": 0.11507,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "has",
+        "box": {
+         "left": 0.45273,
+         "top": 0.25478,
+         "width": 0.02772,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "moved",
+        "box": {
+         "left": 0.48969,
+         "top": 0.25478,
+         "width": 0.05292,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "one",
+        "box": {
+         "left": 0.54765,
+         "top": 0.25478,
+         "width": 0.03108,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "week",
+        "box": {
+         "left": 0.58796,
+         "top": 0.25478,
+         "width": 0.03864,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "later",
+        "box": {
+         "left": 0.63164,
+         "top": 0.25478,
+         "width": 0.03864,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.67196,
+         "top": 0.25478,
+         "width": 0.0168,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "18",
+        "box": {
+         "left": 0.6938,
+         "top": 0.25478,
+         "width": 0.02016,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "November",
+        "box": {
+         "left": 0.72319,
+         "top": 0.25478,
+         "width": 0.08231,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "because",
+        "box": {
+         "left": 0.81055,
+         "top": 0.25478,
+         "width": 0.06384,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.87942,
+         "top": 0.25478,
+         "width": 0.02772,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "chilled-water",
+        "box": {
+         "left": 0.09575,
+         "top": 0.27201,
+         "width": 0.09995,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "contractor",
+        "box": {
+         "left": 0.20159,
+         "top": 0.27201,
+         "width": 0.07812,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "needed",
+        "box": {
+         "left": 0.28558,
+         "top": 0.27201,
+         "width": 0.05628,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "an",
+        "box": {
+         "left": 0.34774,
+         "top": 0.27201,
+         "width": 0.01932,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "extra",
+        "box": {
+         "left": 0.37378,
+         "top": 0.27201,
+         "width": 0.03696,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "pressure",
+        "box": {
+         "left": 0.41745,
+         "top": 0.27201,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "test.",
+        "box": {
+         "left": 0.49053,
+         "top": 0.27201,
+         "width": 0.0336,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Risks",
+        "box": {
+         "left": 0.09575,
+         "top": 0.30111,
+         "width": 0.05544,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "The",
+        "box": {
+         "left": 0.09743,
+         "top": 0.32071,
+         "width": 0.02688,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "main",
+        "box": {
+         "left": 0.13523,
+         "top": 0.32071,
+         "width": 0.03444,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "risk",
+        "box": {
+         "left": 0.17387,
+         "top": 0.32071,
+         "width": 0.02604,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.20747,
+         "top": 0.32071,
+         "width": 0.01176,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.22259,
+         "top": 0.32071,
+         "width": 0.02688,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "late",
+        "box": {
+         "left": 0.25282,
+         "top": 0.32071,
+         "width": 0.03024,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "arrival",
+        "box": {
+         "left": 0.29062,
+         "top": 0.32071,
+         "width": 0.04536,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.34438,
+         "top": 0.32071,
+         "width": 0.01092,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.3595,
+         "top": 0.32071,
+         "width": 0.02604,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "fire",
+        "box": {
+         "left": 0.38974,
+         "top": 0.32071,
+         "width": 0.02604,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "suppression",
+        "box": {
+         "left": 0.41997,
+         "top": 0.32071,
+         "width": 0.09407,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "panels.",
+        "box": {
+         "left": 0.52245,
+         "top": 0.3213,
+         "width": 0.05628,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "A",
+        "box": {
+         "left": 0.58628,
+         "top": 0.3213,
+         "width": 0.00756,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "mitigation",
+        "box": {
+         "left": 0.6014,
+         "top": 0.3213,
+         "width": 0.07224,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "plan",
+        "box": {
+         "left": 0.6812,
+         "top": 0.3213,
+         "width": 0.03024,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "agreed",
+        "box": {
+         "left": 0.72319,
+         "top": 0.3213,
+         "width": 0.04872,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "with",
+        "box": {
+         "left": 0.78367,
+         "top": 0.3213,
+         "width": 0.02604,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.81391,
+         "top": 0.3213,
+         "width": 0.02604,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "supplier",
+        "box": {
+         "left": 0.84835,
+         "top": 0.3213,
+         "width": 0.0588,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "brings",
+        "box": {
+         "left": 0.09827,
+         "top": 0.33793,
+         "width": 0.04452,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "delivery",
+        "box": {
+         "left": 0.15119,
+         "top": 0.33793,
+         "width": 0.05712,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "forward",
+        "box": {
+         "left": 0.21587,
+         "top": 0.33793,
+         "width": 0.05712,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.27718,
+         "top": 0.33793,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "4",
+        "box": {
+         "left": 0.29734,
+         "top": 0.33793,
+         "width": 0.0084,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "November.",
+        "box": {
+         "left": 0.31414,
+         "top": 0.33793,
+         "width": 0.08903,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "No",
+        "box": {
+         "left": 0.40737,
+         "top": 0.33793,
+         "width": 0.02016,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "change",
+        "box": {
+         "left": 0.43173,
+         "top": 0.33793,
+         "width": 0.05712,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.49305,
+         "top": 0.33793,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.51321,
+         "top": 0.33793,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "go-live",
+        "box": {
+         "left": 0.54597,
+         "top": 0.33793,
+         "width": 0.04872,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "date",
+        "box": {
+         "left": 0.60308,
+         "top": 0.33793,
+         "width": 0.03192,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.6392,
+         "top": 0.33793,
+         "width": 0.0126,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "expected.",
+        "box": {
+         "left": 0.65936,
+         "top": 0.33793,
+         "width": 0.07476,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Next",
+        "box": {
+         "left": 0.09995,
+         "top": 0.36822,
+         "width": 0.04284,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "steps",
+        "box": {
+         "left": 0.14447,
+         "top": 0.36822,
+         "width": 0.05124,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Complete",
+        "box": {
+         "left": 0.09827,
+         "top": 0.38663,
+         "width": 0.07308,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "rack",
+        "box": {
+         "left": 0.17975,
+         "top": 0.38663,
+         "width": 0.03276,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "installation,",
+        "box": {
+         "left": 0.22427,
+         "top": 0.38663,
+         "width": 0.08987,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "commission",
+        "box": {
+         "left": 0.3217,
+         "top": 0.38663,
+         "width": 0.09407,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "cooling,",
+        "box": {
+         "left": 0.42753,
+         "top": 0.38663,
+         "width": 0.06132,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.49725,
+         "top": 0.38663,
+         "width": 0.02856,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "run",
+        "box": {
+         "left": 0.53337,
+         "top": 0.38663,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.57032,
+         "top": 0.38663,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "first",
+        "box": {
+         "left": 0.60308,
+         "top": 0.38663,
+         "width": 0.03192,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "full",
+        "box": {
+         "left": 0.6434,
+         "top": 0.38663,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "load",
+        "box": {
+         "left": 0.67196,
+         "top": 0.38663,
+         "width": 0.03696,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "test",
+        "box": {
+         "left": 0.71647,
+         "top": 0.38663,
+         "width": 0.03276,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.75343,
+         "top": 0.38663,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.77779,
+         "top": 0.38663,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "week",
+        "box": {
+         "left": 0.81475,
+         "top": 0.38663,
+         "width": 0.04032,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.86347,
+         "top": 0.38663,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "30",
+        "box": {
+         "left": 0.89202,
+         "top": 0.38663,
+         "width": 0.01512,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "November.",
+        "box": {
+         "left": 0.09911,
+         "top": 0.40564,
+         "width": 0.08399,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "Lantern",
+        "box": {
+         "left": 0.09575,
+         "top": 0.94133,
+         "width": 0.04284,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "Systems",
+        "box": {
+         "left": 0.14363,
+         "top": 0.94133,
+         "width": 0.04536,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "BV",
+        "box": {
+         "left": 0.19403,
+         "top": 0.94133,
+         "width": 0.01428,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.21419,
+         "top": 0.94133,
+         "width": 0.0084,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.22763,
+         "top": 0.94133,
+         "width": 0.00588,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.23687,
+         "top": 0.94133,
+         "width": 0.04452,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.2839,
+         "top": 0.94133,
+         "width": 0.05628,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "Page",
+        "box": {
+         "left": 0.34606,
+         "top": 0.94133,
+         "width": 0.02772,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "1",
+        "box": {
+         "left": 0.37966,
+         "top": 0.94133,
+         "width": 0.00588,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.39058,
+         "top": 0.94133,
+         "width": 0.00924,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "4",
+        "box": {
+         "left": 0.40485,
+         "top": 0.94133,
+         "width": 0.00588,
+         "height": 0.01188
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "page": 2,
+     "paragraphs": [
+      [
+       "p2-ocr-rapid-16"
+      ],
+      [
+       "p2-ocr-rapid-17"
+      ],
+      [
+       "p2-ocr-rapid-18"
+      ],
+      [
+       "p2-ocr-rapid-19"
+      ],
+      [
+       "p2-ocr-rapid-20"
+      ],
+      [
+       "p2-ocr-rapid-21"
+      ],
+      [
+       "p2-ocr-rapid-22"
+      ],
+      [
+       "p2-ocr-rapid-23"
+      ],
+      [
+       "p2-ocr-rapid-24"
+      ],
+      [
+       "p2-ocr-rapid-25"
+      ],
+      [
+       "p2-ocr-rapid-26"
+      ],
+      [
+       "p2-ocr-rapid-27"
+      ],
+      [
+       "p2-ocr-rapid-28"
+      ],
+      [
+       "p2-ocr-rapid-29"
+      ],
+      [
+       "p2-ocr-rapid-30"
+      ],
+      [
+       "p2-ocr-rapid-31"
+      ],
+      [
+       "p2-ocr-rapid-32"
+      ],
+      [
+       "p2-ocr-rapid-33"
+      ],
+      [
+       "p2-ocr-rapid-34"
+      ],
+      [
+       "p2-ocr-rapid-35"
+      ],
+      [
+       "p2-ocr-rapid-36"
+      ],
+      [
+       "p2-ocr-rapid-37"
+      ],
+      [
+       "p2-ocr-rapid-38"
+      ],
+      [
+       "p2-ocr-rapid-39"
+      ],
+      [
+       "p2-ocr-rapid-40"
+      ],
+      [
+       "p2-ocr-rapid-41"
+      ],
+      [
+       "p2-ocr-rapid-42"
+      ],
+      [
+       "p2-ocr-rapid-43"
+      ],
+      [
+       "p2-ocr-rapid-44"
+      ],
+      [
+       "p2-ocr-rapid-45"
+      ],
+      [
+       "p2-ocr-rapid-46"
+      ],
+      [
+       "p2-ocr-rapid-47"
+      ],
+      [
+       "p2-ocr-rapid-48"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "DELIVERY",
+        "box": {
+         "left": 0.12851,
+         "top": 0.0778,
+         "width": 0.14699,
+         "height": 0.02435
+        }
+       },
+       {
+        "text": "NOTE",
+        "box": {
+         "left": 0.28474,
+         "top": 0.07899,
+         "width": 0.08063,
+         "height": 0.02435
+        }
+       },
+       {
+        "text": "DN-55821",
+        "box": {
+         "left": 0.38554,
+         "top": 0.07958,
+         "width": 0.13691,
+         "height": 0.02435
+        }
+       }
+      ],
+      [
+       {
+        "text": "Carrier:",
+        "box": {
+         "left": 0.12431,
+         "top": 0.13422,
+         "width": 0.06216,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Tolland",
+        "box": {
+         "left": 0.30826,
+         "top": 0.1366,
+         "width": 0.0588,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Freight",
+        "box": {
+         "left": 0.3721,
+         "top": 0.13719,
+         "width": 0.05376,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Services",
+        "box": {
+         "left": 0.43509,
+         "top": 0.13719,
+         "width": 0.063,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Consignee:",
+        "box": {
+         "left": 0.12347,
+         "top": 0.15382,
+         "width": 0.09407,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Lantern",
+        "box": {
+         "left": 0.30742,
+         "top": 0.1562,
+         "width": 0.06216,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "Systems",
+        "box": {
+         "left": 0.3763,
+         "top": 0.1562,
+         "width": 0.06636,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "BV,",
+        "box": {
+         "left": 0.44937,
+         "top": 0.15679,
+         "width": 0.0294,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "Rotterdam",
+        "box": {
+         "left": 0.48213,
+         "top": 0.15679,
+         "width": 0.07392,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Date",
+        "box": {
+         "left": 0.12347,
+         "top": 0.17283,
+         "width": 0.0378,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "delivered:",
+        "box": {
+         "left": 0.16547,
+         "top": 0.17283,
+         "width": 0.08063,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "21",
+        "box": {
+         "left": 0.30742,
+         "top": 0.17461,
+         "width": 0.02184,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "October",
+        "box": {
+         "left": 0.33514,
+         "top": 0.17461,
+         "width": 0.06132,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "2026",
+        "box": {
+         "left": 0.40233,
+         "top": 0.1752,
+         "width": 0.03696,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Packages:",
+        "box": {
+         "left": 0.12179,
+         "top": 0.19124,
+         "width": 0.08819,
+         "height": 0.02316
+        }
+       }
+      ],
+      [
+       {
+        "text": "6",
+        "box": {
+         "left": 0.30574,
+         "top": 0.1948,
+         "width": 0.01008,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "pallets,",
+        "box": {
+         "left": 0.32338,
+         "top": 0.1948,
+         "width": 0.0588,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "1,940",
+        "box": {
+         "left": 0.38554,
+         "top": 0.19539,
+         "width": 0.04368,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "kg",
+        "box": {
+         "left": 0.43257,
+         "top": 0.19539,
+         "width": 0.02184,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Pallet",
+        "box": {
+         "left": 0.13607,
+         "top": 0.23934,
+         "width": 0.04368,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Contents",
+        "box": {
+         "left": 0.23603,
+         "top": 0.23994,
+         "width": 0.07224,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Condition",
+        "box": {
+         "left": 0.60224,
+         "top": 0.24112,
+         "width": 0.07896,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "P1",
+        "box": {
+         "left": 0.13019,
+         "top": 0.26132,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Rack",
+        "box": {
+         "left": 0.23603,
+         "top": 0.26191,
+         "width": 0.03696,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "frames",
+        "box": {
+         "left": 0.27466,
+         "top": 0.26191,
+         "width": 0.05292,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Good",
+        "box": {
+         "left": 0.6014,
+         "top": 0.2625,
+         "width": 0.0462,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Rack",
+        "box": {
+         "left": 0.23603,
+         "top": 0.2821,
+         "width": 0.03696,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "frames",
+        "box": {
+         "left": 0.27466,
+         "top": 0.2827,
+         "width": 0.05292,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "P2",
+        "box": {
+         "left": 0.13019,
+         "top": 0.2827,
+         "width": 0.02352,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Good",
+        "box": {
+         "left": 0.6014,
+         "top": 0.28389,
+         "width": 0.0462,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "P3",
+        "box": {
+         "left": 0.13355,
+         "top": 0.30289,
+         "width": 0.01848,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Cable",
+        "box": {
+         "left": 0.23267,
+         "top": 0.30348,
+         "width": 0.04368,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "trays",
+        "box": {
+         "left": 0.2797,
+         "top": 0.30467,
+         "width": 0.03948,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Good",
+        "box": {
+         "left": 0.60056,
+         "top": 0.30527,
+         "width": 0.0462,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "P4",
+        "box": {
+         "left": 0.12935,
+         "top": 0.32486,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Power",
+        "box": {
+         "left": 0.23519,
+         "top": 0.32546,
+         "width": 0.04788,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "units",
+        "box": {
+         "left": 0.28642,
+         "top": 0.32605,
+         "width": 0.03612,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Good",
+        "box": {
+         "left": 0.60476,
+         "top": 0.32665,
+         "width": 0.04032,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "P5",
+        "box": {
+         "left": 0.13523,
+         "top": 0.34684,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Fixings",
+        "box": {
+         "left": 0.23351,
+         "top": 0.34743,
+         "width": 0.05292,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Good",
+        "box": {
+         "left": 0.6014,
+         "top": 0.34921,
+         "width": 0.04536,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Spare",
+        "box": {
+         "left": 0.23267,
+         "top": 0.36703,
+         "width": 0.04368,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "panels",
+        "box": {
+         "left": 0.28474,
+         "top": 0.36763,
+         "width": 0.04788,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "P6",
+        "box": {
+         "left": 0.13523,
+         "top": 0.36822,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Good",
+        "box": {
+         "left": 0.60056,
+         "top": 0.37059,
+         "width": 0.04368,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "M.",
+        "box": {
+         "left": 0.37714,
+         "top": 0.41811,
+         "width": 0.03024,
+         "height": 0.02197
+        }
+       },
+       {
+        "text": "de",
+        "box": {
+         "left": 0.40821,
+         "top": 0.41811,
+         "width": 0.03024,
+         "height": 0.02257
+        }
+       },
+       {
+        "text": "Vries",
+        "box": {
+         "left": 0.45021,
+         "top": 0.4187,
+         "width": 0.05628,
+         "height": 0.02257
+        }
+       }
+      ],
+      [
+       {
+        "text": "Received",
+        "box": {
+         "left": 0.12179,
+         "top": 0.42108,
+         "width": 0.0714,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.19823,
+         "top": 0.42167,
+         "width": 0.01596,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "good",
+        "box": {
+         "left": 0.21923,
+         "top": 0.42167,
+         "width": 0.0378,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "order",
+        "box": {
+         "left": 0.26542,
+         "top": 0.42226,
+         "width": 0.0378,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "by:",
+        "box": {
+         "left": 0.31162,
+         "top": 0.42226,
+         "width": 0.021,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Tolland",
+        "box": {
+         "left": 0.11507,
+         "top": 0.93658,
+         "width": 0.03948,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Freight",
+        "box": {
+         "left": 0.15875,
+         "top": 0.93658,
+         "width": 0.03948,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Services",
+        "box": {
+         "left": 0.20243,
+         "top": 0.93658,
+         "width": 0.0462,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.25282,
+         "top": 0.93718,
+         "width": 0.01932,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Lantern",
+        "box": {
+         "left": 0.2797,
+         "top": 0.93718,
+         "width": 0.03948,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Systems",
+        "box": {
+         "left": 0.32674,
+         "top": 0.93777,
+         "width": 0.0462,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "BV",
+        "box": {
+         "left": 0.37714,
+         "top": 0.93777,
+         "width": 0.0126,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.39729,
+         "top": 0.93777,
+         "width": 0.01596,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.41745,
+         "top": 0.93777,
+         "width": 0.04284,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "companies.",
+        "box": {
+         "left": 0.46449,
+         "top": 0.93837,
+         "width": 0.06552,
+         "height": 0.01485
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "page": 3,
+     "paragraphs": [
+      [
+       "p3-ocr-rapid-49",
+       "p3-ocr-rapid-50"
+      ],
+      [
+       "p3-ocr-rapid-51"
+      ],
+      [
+       "p3-ocr-rapid-52"
+      ],
+      [
+       "p3-ocr-rapid-53"
+      ],
+      [
+       "p3-ocr-rapid-54"
+      ],
+      [
+       "p3-ocr-rapid-55"
+      ],
+      [
+       "p3-ocr-rapid-56"
+      ],
+      [
+       "p3-ocr-rapid-57"
+      ],
+      [
+       "p3-ocr-rapid-58"
+      ],
+      [
+       "p3-ocr-rapid-59"
+      ],
+      [
+       "p3-ocr-rapid-60"
+      ],
+      [
+       "p3-ocr-rapid-61"
+      ],
+      [
+       "p3-ocr-rapid-62"
+      ],
+      [
+       "p3-ocr-rapid-63"
+      ],
+      [
+       "p3-ocr-rapid-64"
+      ],
+      [
+       "p3-ocr-rapid-65"
+      ],
+      [
+       "p3-ocr-rapid-66"
+      ],
+      [
+       "p3-ocr-rapid-67"
+      ],
+      [
+       "p3-ocr-rapid-68"
+      ],
+      [
+       "p3-ocr-rapid-69"
+      ],
+      [
+       "p3-ocr-rapid-70"
+      ],
+      [
+       "p3-ocr-rapid-71"
+      ],
+      [
+       "p3-ocr-rapid-72"
+      ],
+      [
+       "p3-ocr-rapid-73"
+      ],
+      [
+       "p3-ocr-rapid-74"
+      ],
+      [
+       "p3-ocr-rapid-75"
+      ],
+      [
+       "p3-ocr-rapid-76"
+      ],
+      [
+       "p3-ocr-rapid-77"
+      ],
+      [
+       "p3-ocr-rapid-78"
+      ],
+      [
+       "p3-ocr-rapid-79"
+      ],
+      [
+       "p3-ocr-rapid-80"
+      ],
+      [
+       "p3-ocr-rapid-81"
+      ],
+      [
+       "p3-ocr-rapid-82"
+      ],
+      [
+       "p3-ocr-rapid-83"
+      ],
+      [
+       "p3-ocr-rapid-84"
+      ],
+      [
+       "p3-ocr-rapid-85"
+      ],
+      [
+       "p3-ocr-rapid-86"
+      ],
+      [
+       "p3-ocr-rapid-87"
+      ],
+      [
+       "p3-ocr-rapid-88"
+      ],
+      [
+       "p3-ocr-rapid-89"
+      ],
+      [
+       "p3-ocr-rapid-90"
+      ],
+      [
+       "p3-ocr-rapid-91"
+      ],
+      [
+       "p3-ocr-rapid-92"
+      ],
+      [
+       "p3-ocr-rapid-93"
+      ],
+      [
+       "p3-ocr-rapid-94"
+      ],
+      [
+       "p3-ocr-rapid-95"
+      ],
+      [
+       "p3-ocr-rapid-96"
+      ],
+      [
+       "p3-ocr-rapid-97"
+      ],
+      [
+       "p3-ocr-rapid-98"
+      ],
+      [
+       "p3-ocr-rapid-99"
+      ],
+      [
+       "p3-ocr-rapid-100"
+      ],
+      [
+       "p3-ocr-rapid-101"
+      ],
+      [
+       "p3-ocr-rapid-102"
+      ],
+      [
+       "p3-ocr-rapid-103"
+      ],
+      [
+       "p3-ocr-rapid-104"
+      ],
+      [
+       "p3-ocr-rapid-105"
+      ],
+      [
+       "p3-ocr-rapid-106"
+      ],
+      [
+       "p3-ocr-rapid-107"
+      ],
+      [
+       "p3-ocr-rapid-108"
+      ],
+      [
+       "p3-ocr-rapid-109"
+      ],
+      [
+       "p3-ocr-rapid-110"
+      ],
+      [
+       "p3-ocr-rapid-111"
+      ],
+      [
+       "p3-ocr-rapid-112"
+      ],
+      [
+       "p3-ocr-rapid-113"
+      ],
+      [
+       "p3-ocr-rapid-114"
+      ],
+      [
+       "p3-ocr-rapid-115"
+      ],
+      [
+       "p3-ocr-rapid-116"
+      ],
+      [
+       "p3-ocr-rapid-117"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "Shipment",
+        "box": {
+         "left": 0.09743,
+         "top": 0.07483,
+         "width": 0.12179,
+         "height": 0.02613
+        }
+       },
+       {
+        "text": "register",
+        "box": {
+         "left": 0.22343,
+         "top": 0.07543,
+         "width": 0.10415,
+         "height": 0.02554
+        }
+       }
+      ],
+      [
+       {
+        "text": "All",
+        "box": {
+         "left": 0.09659,
+         "top": 0.10215,
+         "width": 0.01932,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "shipments",
+        "box": {
+         "left": 0.11759,
+         "top": 0.10215,
+         "width": 0.0672,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.18983,
+         "top": 0.10215,
+         "width": 0.01092,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.20663,
+         "top": 0.10215,
+         "width": 0.01848,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "Rotterdam",
+        "box": {
+         "left": 0.23435,
+         "top": 0.10215,
+         "width": 0.06384,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "data",
+        "box": {
+         "left": 0.30742,
+         "top": 0.10215,
+         "width": 0.02688,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "hall,",
+        "box": {
+         "left": 0.34018,
+         "top": 0.10215,
+         "width": 0.03108,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "Q3",
+        "box": {
+         "left": 0.3763,
+         "top": 0.10215,
+         "width": 0.01512,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.39646,
+         "top": 0.10215,
+         "width": 0.02268,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "Q4",
+        "box": {
+         "left": 0.42921,
+         "top": 0.10215,
+         "width": 0.01428,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "2026.",
+        "box": {
+         "left": 0.44937,
+         "top": 0.10215,
+         "width": 0.03864,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Ref",
+        "box": {
+         "left": 0.10415,
+         "top": 0.13838,
+         "width": 0.03444,
+         "height": 0.02435
+        }
+       }
+      ],
+      [
+       {
+        "text": "Weight",
+        "box": {
+         "left": 0.62744,
+         "top": 0.13957,
+         "width": 0.0504,
+         "height": 0.02257
+        }
+       },
+       {
+        "text": "(kg)",
+        "box": {
+         "left": 0.67952,
+         "top": 0.14016,
+         "width": 0.03528,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "Supplier",
+        "box": {
+         "left": 0.20579,
+         "top": 0.14016,
+         "width": 0.06804,
+         "height": 0.02316
+        }
+       }
+      ],
+      [
+       {
+        "text": "Contents",
+        "box": {
+         "left": 0.36874,
+         "top": 0.14075,
+         "width": 0.0672,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Pallets",
+        "box": {
+         "left": 0.54849,
+         "top": 0.14075,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "ETA",
+        "box": {
+         "left": 0.72823,
+         "top": 0.14016,
+         "width": 0.03108,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "Status",
+        "box": {
+         "left": 0.81055,
+         "top": 0.14075,
+         "width": 0.04788,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "DN-55712",
+        "box": {
+         "left": 0.10751,
+         "top": 0.16035,
+         "width": 0.06804,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "Tolland",
+        "box": {
+         "left": 0.20747,
+         "top": 0.16035,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "Freight",
+        "box": {
+         "left": 0.26458,
+         "top": 0.16095,
+         "width": 0.0504,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Rack",
+        "box": {
+         "left": 0.36874,
+         "top": 0.16095,
+         "width": 0.03108,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "frames",
+        "box": {
+         "left": 0.40653,
+         "top": 0.16095,
+         "width": 0.0462,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "8",
+        "box": {
+         "left": 0.58124,
+         "top": 0.16214,
+         "width": 0.02352,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "2,610",
+        "box": {
+         "left": 0.66608,
+         "top": 0.16095,
+         "width": 0.04452,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "02",
+        "box": {
+         "left": 0.72487,
+         "top": 0.16095,
+         "width": 0.01932,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "Oct",
+        "box": {
+         "left": 0.74923,
+         "top": 0.16095,
+         "width": 0.0294,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Delivered",
+        "box": {
+         "left": 0.81055,
+         "top": 0.16095,
+         "width": 0.06552,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "DN-55798",
+        "box": {
+         "left": 0.10415,
+         "top": 0.18114,
+         "width": 0.0714,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Tolland",
+        "box": {
+         "left": 0.20411,
+         "top": 0.18114,
+         "width": 0.0504,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "Freight",
+        "box": {
+         "left": 0.26122,
+         "top": 0.18114,
+         "width": 0.0504,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Cable",
+        "box": {
+         "left": 0.36286,
+         "top": 0.18055,
+         "width": 0.04368,
+         "height": 0.02138
+        }
+       },
+       {
+        "text": "trays",
+        "box": {
+         "left": 0.40737,
+         "top": 0.18114,
+         "width": 0.0378,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "3",
+        "box": {
+         "left": 0.57956,
+         "top": 0.17995,
+         "width": 0.02688,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "740",
+        "box": {
+         "left": 0.68372,
+         "top": 0.18055,
+         "width": 0.0294,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "14",
+        "box": {
+         "left": 0.72823,
+         "top": 0.17936,
+         "width": 0.02016,
+         "height": 0.02138
+        }
+       },
+       {
+        "text": "Oct",
+        "box": {
+         "left": 0.74839,
+         "top": 0.17936,
+         "width": 0.03024,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "Delivered",
+        "box": {
+         "left": 0.81055,
+         "top": 0.18114,
+         "width": 0.06552,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "DN-55821",
+        "box": {
+         "left": 0.10919,
+         "top": 0.20133,
+         "width": 0.06804,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Tolland",
+        "box": {
+         "left": 0.20411,
+         "top": 0.20014,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "Freight",
+        "box": {
+         "left": 0.26122,
+         "top": 0.20074,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Racks",
+        "box": {
+         "left": 0.3679,
+         "top": 0.20014,
+         "width": 0.04368,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.41157,
+         "top": 0.20074,
+         "width": 0.02856,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "PDUs",
+        "box": {
+         "left": 0.44517,
+         "top": 0.20133,
+         "width": 0.03696,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "6",
+        "box": {
+         "left": 0.58124,
+         "top": 0.20193,
+         "width": 0.02352,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "1,940",
+        "box": {
+         "left": 0.66692,
+         "top": 0.20074,
+         "width": 0.04284,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "21",
+        "box": {
+         "left": 0.72823,
+         "top": 0.20133,
+         "width": 0.01764,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "Oct",
+        "box": {
+         "left": 0.75007,
+         "top": 0.20133,
+         "width": 0.02688,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Delivered",
+        "box": {
+         "left": 0.81055,
+         "top": 0.20014,
+         "width": 0.07056,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "3,120",
+        "box": {
+         "left": 0.66776,
+         "top": 0.22034,
+         "width": 0.04452,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "28",
+        "box": {
+         "left": 0.72907,
+         "top": 0.21915,
+         "width": 0.01344,
+         "height": 0.02138
+        }
+       },
+       {
+        "text": "Oct",
+        "box": {
+         "left": 0.74923,
+         "top": 0.21974,
+         "width": 0.02856,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "In",
+        "box": {
+         "left": 0.80551,
+         "top": 0.22093,
+         "width": 0.01932,
+         "height": 0.02138
+        }
+       },
+       {
+        "text": "transit",
+        "box": {
+         "left": 0.82567,
+         "top": 0.22093,
+         "width": 0.05292,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "KP-1043",
+        "box": {
+         "left": 0.10835,
+         "top": 0.22153,
+         "width": 0.05796,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Kestrel",
+        "box": {
+         "left": 0.20579,
+         "top": 0.22212,
+         "width": 0.05124,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "Power",
+        "box": {
+         "left": 0.26206,
+         "top": 0.22212,
+         "width": 0.04284,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "UPS",
+        "box": {
+         "left": 0.36958,
+         "top": 0.22153,
+         "width": 0.02772,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "modules",
+        "box": {
+         "left": 0.40317,
+         "top": 0.22153,
+         "width": 0.06132,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "4",
+        "box": {
+         "left": 0.5846,
+         "top": 0.22153,
+         "width": 0.02016,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Expedited",
+        "box": {
+         "left": 0.81223,
+         "top": 0.23994,
+         "width": 0.0714,
+         "height": 0.02257
+        }
+       }
+      ],
+      [
+       {
+        "text": "FS-0219",
+        "box": {
+         "left": 0.10415,
+         "top": 0.24053,
+         "width": 0.063,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Firewatch",
+        "box": {
+         "left": 0.20495,
+         "top": 0.24172,
+         "width": 0.06888,
+         "height": 0.0196
+        }
+       },
+       {
+        "text": "Systems",
+        "box": {
+         "left": 0.27886,
+         "top": 0.24172,
+         "width": 0.05964,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Suppression",
+        "box": {
+         "left": 0.36622,
+         "top": 0.24172,
+         "width": 0.08399,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "panels",
+        "box": {
+         "left": 0.45609,
+         "top": 0.24172,
+         "width": 0.0462,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "2",
+        "box": {
+         "left": 0.58376,
+         "top": 0.24172,
+         "width": 0.02184,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "560",
+        "box": {
+         "left": 0.67952,
+         "top": 0.24053,
+         "width": 0.0294,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "04",
+        "box": {
+         "left": 0.72403,
+         "top": 0.24053,
+         "width": 0.02016,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "Nov",
+        "box": {
+         "left": 0.74839,
+         "top": 0.24053,
+         "width": 0.0294,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "CW-3307",
+        "box": {
+         "left": 0.10835,
+         "top": 0.26191,
+         "width": 0.06216,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Coldwell",
+        "box": {
+         "left": 0.20327,
+         "top": 0.26132,
+         "width": 0.06804,
+         "height": 0.0196
+        }
+       },
+       {
+        "text": "HVAC",
+        "box": {
+         "left": 0.2713,
+         "top": 0.26191,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "CRAH",
+        "box": {
+         "left": 0.3679,
+         "top": 0.26013,
+         "width": 0.03864,
+         "height": 0.02138
+        }
+       },
+       {
+        "text": "units",
+        "box": {
+         "left": 0.41157,
+         "top": 0.26072,
+         "width": 0.04032,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "5",
+        "box": {
+         "left": 0.58292,
+         "top": 0.26191,
+         "width": 0.02184,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "4,480",
+        "box": {
+         "left": 0.66776,
+         "top": 0.26072,
+         "width": 0.04452,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "10",
+        "box": {
+         "left": 0.73075,
+         "top": 0.26132,
+         "width": 0.01176,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "Nov",
+        "box": {
+         "left": 0.75007,
+         "top": 0.26132,
+         "width": 0.02688,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Booked",
+        "box": {
+         "left": 0.80971,
+         "top": 0.26132,
+         "width": 0.0588,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "DN-55904",
+        "box": {
+         "left": 0.10667,
+         "top": 0.27913,
+         "width": 0.07392,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "Tolland",
+        "box": {
+         "left": 0.20495,
+         "top": 0.27973,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "Freight",
+        "box": {
+         "left": 0.26206,
+         "top": 0.28032,
+         "width": 0.05124,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "Spare",
+        "box": {
+         "left": 0.36454,
+         "top": 0.28032,
+         "width": 0.04368,
+         "height": 0.02138
+        }
+       },
+       {
+        "text": "panels",
+        "box": {
+         "left": 0.41409,
+         "top": 0.28092,
+         "width": 0.04788,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "1",
+        "box": {
+         "left": 0.58124,
+         "top": 0.28151,
+         "width": 0.02268,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "180",
+        "box": {
+         "left": 0.67952,
+         "top": 0.28092,
+         "width": 0.0294,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "17",
+        "box": {
+         "left": 0.72907,
+         "top": 0.28092,
+         "width": 0.01344,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "Nov",
+        "box": {
+         "left": 0.74839,
+         "top": 0.28092,
+         "width": 0.03192,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Booked",
+        "box": {
+         "left": 0.81055,
+         "top": 0.28092,
+         "width": 0.05292,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "KP-1061",
+        "box": {
+         "left": 0.10415,
+         "top": 0.29992,
+         "width": 0.063,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Kestrel",
+        "box": {
+         "left": 0.20579,
+         "top": 0.29992,
+         "width": 0.05208,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "Power",
+        "box": {
+         "left": 0.2587,
+         "top": 0.30051,
+         "width": 0.0462,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Battery",
+        "box": {
+         "left": 0.36538,
+         "top": 0.30051,
+         "width": 0.04704,
+         "height": 0.02079
+        }
+       },
+       {
+        "text": "strings",
+        "box": {
+         "left": 0.41997,
+         "top": 0.30111,
+         "width": 0.0462,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "5,250",
+        "box": {
+         "left": 0.66608,
+         "top": 0.30051,
+         "width": 0.04452,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "Booked",
+        "box": {
+         "left": 0.81055,
+         "top": 0.30051,
+         "width": 0.0546,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "6",
+        "box": {
+         "left": 0.58124,
+         "top": 0.3017,
+         "width": 0.02352,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "24",
+        "box": {
+         "left": 0.72823,
+         "top": 0.3017,
+         "width": 0.01764,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "Nov",
+        "box": {
+         "left": 0.75007,
+         "top": 0.3017,
+         "width": 0.02688,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Total",
+        "box": {
+         "left": 0.10919,
+         "top": 0.32011,
+         "width": 0.03948,
+         "height": 0.02257
+        }
+       }
+      ],
+      [
+       {
+        "text": "35",
+        "box": {
+         "left": 0.57536,
+         "top": 0.3213,
+         "width": 0.0294,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "18,880",
+        "box": {
+         "left": 0.6602,
+         "top": 0.32071,
+         "width": 0.04788,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "Page",
+        "box": {
+         "left": 0.09659,
+         "top": 0.93777,
+         "width": 0.02772,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "3",
+        "box": {
+         "left": 0.13103,
+         "top": 0.93777,
+         "width": 0.00588,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.14027,
+         "top": 0.93777,
+         "width": 0.01008,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "4",
+        "box": {
+         "left": 0.15707,
+         "top": 0.93777,
+         "width": 0.00588,
+         "height": 0.01841
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "page": 4,
+     "paragraphs": [
+      [
+       "p4-ocr-rapid-118"
+      ],
+      [
+       "p4-ocr-rapid-119"
+      ],
+      [
+       "p4-ocr-rapid-120",
+       "p4-ocr-rapid-121",
+       "p4-ocr-rapid-122",
+       "p4-ocr-rapid-123",
+       "p4-ocr-rapid-124"
+      ],
+      [
+       "p4-ocr-rapid-125"
+      ],
+      [
+       "p4-ocr-rapid-126"
+      ],
+      [
+       "p4-ocr-rapid-127"
+      ],
+      [
+       "p4-ocr-rapid-128"
+      ],
+      [
+       "p4-ocr-rapid-129",
+       "p4-ocr-rapid-130"
+      ],
+      [
+       "p4-ocr-rapid-131"
+      ],
+      [
+       "p4-ocr-rapid-132"
+      ],
+      [
+       "p4-ocr-rapid-133"
+      ],
+      [
+       "p4-ocr-rapid-134"
+      ],
+      [
+       "p4-ocr-rapid-135",
+       "p4-ocr-rapid-136",
+       "p4-ocr-rapid-137"
+      ],
+      [
+       "p4-ocr-rapid-138"
+      ],
+      [
+       "p4-ocr-rapid-139"
+      ],
+      [
+       "p4-ocr-rapid-140"
+      ],
+      [
+       "p4-ocr-rapid-141"
+      ],
+      [
+       "p4-ocr-rapid-142"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "Supplier",
+        "box": {
+         "left": 0.09743,
+         "top": 0.05523,
+         "width": 0.11759,
+         "height": 0.02554
+        }
+       },
+       {
+        "text": "Onboarding",
+        "box": {
+         "left": 0.22427,
+         "top": 0.05464,
+         "width": 0.15371,
+         "height": 0.02613
+        }
+       },
+       {
+        "text": "Form",
+        "box": {
+         "left": 0.39226,
+         "top": 0.05464,
+         "width": 0.06384,
+         "height": 0.02554
+        }
+       }
+      ],
+      [
+       {
+        "text": "Form",
+        "box": {
+         "left": 0.77359,
+         "top": 0.06355,
+         "width": 0.0294,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "PRC-07",
+        "box": {
+         "left": 0.81139,
+         "top": 0.06355,
+         "width": 0.04956,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "rev.",
+        "box": {
+         "left": 0.86935,
+         "top": 0.06355,
+         "width": 0.02688,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "3",
+        "box": {
+         "left": 0.8979,
+         "top": 0.06355,
+         "width": 0.00756,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Corvane",
+        "box": {
+         "left": 0.09659,
+         "top": 0.07958,
+         "width": 0.0504,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Logistics",
+        "box": {
+         "left": 0.15539,
+         "top": 0.07958,
+         "width": 0.05376,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "GmbH",
+        "box": {
+         "left": 0.21671,
+         "top": 0.07958,
+         "width": 0.03612,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "(fictional)",
+        "box": {
+         "left": 0.25702,
+         "top": 0.07958,
+         "width": 0.06132,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "-",
+        "box": {
+         "left": 0.31918,
+         "top": 0.07958,
+         "width": 0.00672,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Procurement.",
+        "box": {
+         "left": 0.3301,
+         "top": 0.07958,
+         "width": 0.08651,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Complete",
+        "box": {
+         "left": 0.42081,
+         "top": 0.07958,
+         "width": 0.05712,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "all",
+        "box": {
+         "left": 0.48213,
+         "top": 0.07958,
+         "width": 0.01764,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "fields",
+        "box": {
+         "left": 0.50061,
+         "top": 0.07958,
+         "width": 0.03612,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.53673,
+         "top": 0.07958,
+         "width": 0.01428,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "block",
+        "box": {
+         "left": 0.55521,
+         "top": 0.07958,
+         "width": 0.03192,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "capitals.",
+        "box": {
+         "left": 0.59132,
+         "top": 0.07958,
+         "width": 0.0546,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "1.",
+        "box": {
+         "left": 0.09995,
+         "top": 0.1075,
+         "width": 0.01764,
+         "height": 0.0196
+        }
+       },
+       {
+        "text": "Company",
+        "box": {
+         "left": 0.12263,
+         "top": 0.1075,
+         "width": 0.07308,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "details",
+        "box": {
+         "left": 0.20495,
+         "top": 0.10809,
+         "width": 0.05124,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Company",
+        "box": {
+         "left": 0.09575,
+         "top": 0.1461,
+         "width": 0.06636,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "name",
+        "box": {
+         "left": 0.16379,
+         "top": 0.1461,
+         "width": 0.04032,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Trading",
+        "box": {
+         "left": 0.09659,
+         "top": 0.17461,
+         "width": 0.04956,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "address",
+        "box": {
+         "left": 0.15371,
+         "top": 0.17461,
+         "width": 0.05292,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "City",
+        "box": {
+         "left": 0.09323,
+         "top": 0.20014,
+         "width": 0.0336,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "Postcode",
+        "box": {
+         "left": 0.54933,
+         "top": 0.20252,
+         "width": 0.06216,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Country",
+        "box": {
+         "left": 0.09491,
+         "top": 0.22925,
+         "width": 0.05712,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "VAT",
+        "box": {
+         "left": 0.54849,
+         "top": 0.23103,
+         "width": 0.03276,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "number",
+        "box": {
+         "left": 0.58208,
+         "top": 0.23103,
+         "width": 0.05544,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "2.",
+        "box": {
+         "left": 0.10331,
+         "top": 0.26963,
+         "width": 0.0168,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Primary",
+        "box": {
+         "left": 0.12431,
+         "top": 0.26963,
+         "width": 0.05712,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "contact",
+        "box": {
+         "left": 0.18983,
+         "top": 0.27023,
+         "width": 0.05964,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Full",
+        "box": {
+         "left": 0.09491,
+         "top": 0.30645,
+         "width": 0.02772,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "name",
+        "box": {
+         "left": 0.12683,
+         "top": 0.30645,
+         "width": 0.03528,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Email",
+        "box": {
+         "left": 0.09491,
+         "top": 0.33496,
+         "width": 0.04368,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Phone",
+        "box": {
+         "left": 0.65012,
+         "top": 0.33555,
+         "width": 0.04368,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "3.",
+        "box": {
+         "left": 0.10331,
+         "top": 0.37535,
+         "width": 0.01596,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Commercial",
+        "box": {
+         "left": 0.12179,
+         "top": 0.37535,
+         "width": 0.09575,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "terms",
+        "box": {
+         "left": 0.21923,
+         "top": 0.37535,
+         "width": 0.04536,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Payment",
+        "box": {
+         "left": 0.09659,
+         "top": 0.41276,
+         "width": 0.06132,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "terms",
+        "box": {
+         "left": 0.15959,
+         "top": 0.41276,
+         "width": 0.03864,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "V",
+        "box": {
+         "left": 0.43845,
+         "top": 0.41395,
+         "width": 0.01092,
+         "height": 0.01128
+        }
+       }
+      ],
+      [
+       {
+        "text": "We",
+        "box": {
+         "left": 0.12515,
+         "top": 0.44246,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.14951,
+         "top": 0.44246,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.17723,
+         "top": 0.44246,
+         "width": 0.00924,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "small",
+        "box": {
+         "left": 0.18815,
+         "top": 0.44246,
+         "width": 0.04032,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "or",
+        "box": {
+         "left": 0.22847,
+         "top": 0.44246,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "medium-sized",
+        "box": {
+         "left": 0.24946,
+         "top": 0.44246,
+         "width": 0.09239,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "enterprise",
+        "box": {
+         "left": 0.34438,
+         "top": 0.44246,
+         "width": 0.06804,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "(SME)",
+        "box": {
+         "left": 0.41493,
+         "top": 0.44246,
+         "width": 0.04536,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "We",
+        "box": {
+         "left": 0.12599,
+         "top": 0.46621,
+         "width": 0.02268,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "hold",
+        "box": {
+         "left": 0.14951,
+         "top": 0.46621,
+         "width": 0.03276,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.18311,
+         "top": 0.46621,
+         "width": 0.00924,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "current",
+        "box": {
+         "left": 0.19655,
+         "top": 0.46621,
+         "width": 0.04872,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "ISO",
+        "box": {
+         "left": 0.24694,
+         "top": 0.46621,
+         "width": 0.0252,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "9001",
+        "box": {
+         "left": 0.27718,
+         "top": 0.46621,
+         "width": 0.03528,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "certificate",
+        "box": {
+         "left": 0.31414,
+         "top": 0.46621,
+         "width": 0.06552,
+         "height": 0.01425
+        }
+       }
+      ],
+      [
+       {
+        "text": "We",
+        "box": {
+         "left": 0.12599,
+         "top": 0.49116,
+         "width": 0.021,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "accept",
+        "box": {
+         "left": 0.15203,
+         "top": 0.49116,
+         "width": 0.0462,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.19991,
+         "top": 0.49116,
+         "width": 0.021,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Corvane",
+        "box": {
+         "left": 0.22595,
+         "top": 0.49116,
+         "width": 0.05628,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Supplier",
+        "box": {
+         "left": 0.28726,
+         "top": 0.49116,
+         "width": 0.05628,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Code",
+        "box": {
+         "left": 0.34774,
+         "top": 0.49116,
+         "width": 0.03444,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.38638,
+         "top": 0.49116,
+         "width": 0.01512,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Conduct",
+        "box": {
+         "left": 0.40569,
+         "top": 0.49116,
+         "width": 0.05628,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "4.",
+        "box": {
+         "left": 0.10163,
+         "top": 0.53154,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "Declaration",
+        "box": {
+         "left": 0.12599,
+         "top": 0.53154,
+         "width": 0.08483,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "I",
+        "box": {
+         "left": 0.09491,
+         "top": 0.56836,
+         "width": 0.00672,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "confirm",
+        "box": {
+         "left": 0.10247,
+         "top": 0.56836,
+         "width": 0.04284,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "that",
+        "box": {
+         "left": 0.15371,
+         "top": 0.56836,
+         "width": 0.02436,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.18227,
+         "top": 0.56836,
+         "width": 0.01764,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "information",
+        "box": {
+         "left": 0.20411,
+         "top": 0.56836,
+         "width": 0.07224,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "above",
+        "box": {
+         "left": 0.28054,
+         "top": 0.56836,
+         "width": 0.03612,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.32422,
+         "top": 0.56836,
+         "width": 0.01092,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "accurate",
+        "box": {
+         "left": 0.3385,
+         "top": 0.56836,
+         "width": 0.0546,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.39646,
+         "top": 0.56836,
+         "width": 0.02184,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "that",
+        "box": {
+         "left": 0.42249,
+         "top": 0.56896,
+         "width": 0.0252,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "I",
+        "box": {
+         "left": 0.45105,
+         "top": 0.56896,
+         "width": 0.00756,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "am",
+        "box": {
+         "left": 0.46197,
+         "top": 0.56896,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "authorised",
+        "box": {
+         "left": 0.48381,
+         "top": 0.56896,
+         "width": 0.06552,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.55353,
+         "top": 0.56896,
+         "width": 0.01428,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "sign",
+        "box": {
+         "left": 0.57116,
+         "top": 0.56896,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.60056,
+         "top": 0.56896,
+         "width": 0.01848,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.61904,
+         "top": 0.56896,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.64424,
+         "top": 0.56896,
+         "width": 0.06468,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Signature",
+        "box": {
+         "left": 0.09659,
+         "top": 0.60459,
+         "width": 0.06636,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Date",
+        "box": {
+         "left": 0.63332,
+         "top": 0.604,
+         "width": 0.03108,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "(DD/MM/YYYY)",
+        "box": {
+         "left": 0.66608,
+         "top": 0.604,
+         "width": 0.11255,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Return",
+        "box": {
+         "left": 0.09575,
+         "top": 0.93955,
+         "width": 0.0378,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.13691,
+         "top": 0.93955,
+         "width": 0.00924,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "procurement@corvane.example.",
+        "box": {
+         "left": 0.15035,
+         "top": 0.93955,
+         "width": 0.18563,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Corvane",
+        "box": {
+         "left": 0.34018,
+         "top": 0.93955,
+         "width": 0.04452,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Logistics",
+        "box": {
+         "left": 0.38806,
+         "top": 0.94015,
+         "width": 0.04788,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "GmbH",
+        "box": {
+         "left": 0.44265,
+         "top": 0.94015,
+         "width": 0.03192,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.48129,
+         "top": 0.94015,
+         "width": 0.00924,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.49473,
+         "top": 0.94015,
+         "width": 0.00588,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.50397,
+         "top": 0.94015,
+         "width": 0.04452,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.55269,
+         "top": 0.94015,
+         "width": 0.05292,
+         "height": 0.01425
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,154 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tagged.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 403.5,
+   "route": "solo: layout-pp + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-pp-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Quarterly Safety Bulletin, Q3 2026",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11746,
+    "top": 0.06567,
+    "width": 0.54192,
+    "height": 0.0226
+   },
+   "confidence": 0.8773
+  },
+  {
+   "id": "p1-layout-pp-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "This bulletin summarises safety performance across the three Orrin Foods (fictional) production sites for July to September 2026. All sites stayed below the group target of 0.20 recordable incidents per 100,000 hours worked.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11595,
+    "top": 0.10945,
+    "width": 0.65985,
+    "height": 0.04732
+   },
+   "confidence": 0.9781
+  },
+  {
+   "id": "p1-layout-pp-2",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Incidents by site",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11735,
+    "top": 0.17907,
+    "width": 0.17342,
+    "height": 0.01502
+   },
+   "confidence": 0.6615
+  },
+  {
+   "id": "p1-layout-pp-3",
+   "type": "table",
+   "page": 1,
+   "order": 3,
+   "text": "Site Hours worked Recordable incidents Rate Harrowgate 412,300 0 0.00 Mellbrook 388,950 1 0.26 Stanecliffe 295,400 0 0.00",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11965,
+    "top": 0.2143,
+    "width": 0.70647,
+    "height": 0.10555
+   },
+   "confidence": 0.9875
+  },
+  {
+   "id": "p1-layout-pp-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Mellbrook recorded one incident: a hand laceration during blade changeover on line 2. Blade-change gloves are now mandatory and the procedure has been re-briefed.",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11631,
+    "top": 0.34452,
+    "width": 0.67387,
+    "height": 0.03078
+   },
+   "confidence": 0.9543
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-pp",
+   "order-xycut"
+  ],
+  "totalMs": 403.5,
+  "timings": {
+   "layout-pp": 399.3
+  },
+  "notes": [],
+  "layoutModel": "pp",
+  "wallMs": 404.2,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-pp": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.8773,
+     "block": "p1-layout-pp-0"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9781,
+     "block": "p1-layout-pp-1"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.6615,
+     "block": "p1-layout-pp-2"
+    },
+    {
+     "page": 1,
+     "label": "table",
+     "score": 0.9875,
+     "block": "p1-layout-pp-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9543,
+     "block": "p1-layout-pp-4"
+    }
+   ]
+  }
+ }
+}

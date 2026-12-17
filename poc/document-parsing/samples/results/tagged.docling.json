@@ -1,0 +1,376 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tmpa9jrwbou.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.275591,
+   "height": 841.889764,
+   "engine": "docling",
+   "confidence": 0.9217,
+   "textLayer": "native",
+   "route": "solo: docling standard pipeline (layout, tableformer, ocr where needed)",
+   "ms": 1039.5
+  }
+ ],
+ "blocks": [
+  {
+   "id": "texts-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Quarterly Safety Bulletin, Q3 2026",
+   "engine": "docling",
+   "box": {
+    "left": 0.1209523808611867,
+    "top": 0.06833408180028662,
+    "width": 0.5396492059423281,
+    "height": 0.02197437335750764
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "This bulletin summarises safety performance across the three Orrin Foods (fictional) production sites for July to September 2026. All sites stayed below the group target of 0.20 recordable incidents per 100,000 hours worked.",
+   "engine": "docling",
+   "box": {
+    "left": 0.1209523808611867,
+    "top": 0.1120702116055185,
+    "width": 0.6557786106166756,
+    "height": 0.0459828610055413
+   },
+   "boxSource": "engine",
+   "path": [
+    "Quarterly Safety Bulletin, Q3 2026"
+   ]
+  },
+  {
+   "id": "texts-2",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Incidents by site",
+   "engine": "docling",
+   "box": {
+    "left": 0.1209523808611867,
+    "top": 0.1812063414040987,
+    "width": 0.17112746018843578,
+    "height": 0.014283342682379935
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "tables-0",
+   "type": "table",
+   "page": 1,
+   "order": 3,
+   "text": "Site | Hours worked | Recordable incidents Rate | \nHarrowgate | 412,300 | 0 | 0.00\nMellbrook | 388,950 | 1 | 0.26\nStanecliffe | 295,400 | 0 | 0.00",
+   "engine": "docling",
+   "box": {
+    "left": 0.11947956981274906,
+    "top": 0.21493211324877523,
+    "width": 0.7077002045292182,
+    "height": 0.10620229544379087
+   },
+   "boxSource": "engine",
+   "path": [
+    "Incidents by site"
+   ],
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "text": "Site",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.12825983513026007,
+      "top": 0.22180277914239774,
+      "width": 0.06165518181263618,
+      "height": 0.012535164469836433
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "text": "Hours worked",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.3334819542010237,
+      "top": 0.2213003878625814,
+      "width": 0.11752624740093592,
+      "height": 0.01493694651355323
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "text": "Recordable incidents Rate",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.522503928762366,
+      "top": 0.22097501750332724,
+      "width": 0.1786498343985208,
+      "height": 0.01591721945358162
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "text": "",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7343853919623597,
+      "top": 0.22122048940116765,
+      "width": 0.05278554985567463,
+      "height": 0.012319663651280692
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "text": "Harrowgate",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.12590491515222363,
+      "top": 0.24701797538732634,
+      "width": 0.11117321907473456,
+      "height": 0.016529530682723358
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "text": "412,300",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.3362707917072343,
+      "top": 0.2482017274760082,
+      "width": 0.0651843738442881,
+      "height": 0.013542951856218535
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "text": "0",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.512541509434546,
+      "top": 0.24597120874248954,
+      "width": 0.03899073685817074,
+      "height": 0.016303082528128048
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "text": "0.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7324553052139283,
+      "top": 0.24645732433686648,
+      "width": 0.04664734622110062,
+      "height": 0.01566938307608146
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "text": "Mellbrook",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.12687175009344256,
+      "top": 0.2750134082576203,
+      "width": 0.0890764953570084,
+      "height": 0.0125410740937162
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "text": "388,950",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.3350401537941094,
+      "top": 0.27486251003272605,
+      "width": 0.07507281199350542,
+      "height": 0.013810527149359217
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "text": "1",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.5063549124136268,
+      "top": 0.2731909095531145,
+      "width": 0.036477990365782156,
+      "height": 0.0167882151542787
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "text": "0.26",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7322844529536,
+      "top": 0.27415855985789067,
+      "width": 0.04560655117853798,
+      "height": 0.013731385604985097
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "text": "Stanecliffe",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.12609318776700068,
+      "top": 0.30079376633748955,
+      "width": 0.0911783301492698,
+      "height": 0.013882094797528105
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "text": "295,400",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.3331545611391338,
+      "top": 0.30037412711995554,
+      "width": 0.07676948917730873,
+      "height": 0.015766747339112423
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "text": "0",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.4976335642420681,
+      "top": 0.2993070520995202,
+      "width": 0.03815396968138384,
+      "height": 0.017974002491275256
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "text": "0.00",
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "box": {
+      "left": 0.7317136386291229,
+      "top": 0.30214390470170827,
+      "width": 0.040840055550646376,
+      "height": 0.012053030369356885
+     }
+    }
+   ]
+  },
+  {
+   "id": "texts-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Mellbrook recorded one incident: a hand laceration during blade changeover on line 2. Blade-change gloves are now mandatory and the procedure has been re-briefed.",
+   "engine": "docling",
+   "box": {
+    "left": 0.1209523808611867,
+    "top": 0.3472553967291138,
+    "width": 0.6716006939380796,
+    "height": 0.028759703509116386
+   },
+   "boxSource": "engine",
+   "path": [
+    "Incidents by site"
+   ]
+  }
+ ],
+ "extra": {
+  "docling": {
+   "docling_schema_version": "1.13.0",
+   "confidence": {
+    "parse_score": 1.0,
+    "layout_score": 0.8433501958847046,
+    "table_score": null,
+    "ocr_score": null,
+    "pages": {
+     "1": {
+      "parse_score": 1.0,
+      "layout_score": 0.8433501958847046,
+      "table_score": null,
+      "ocr_score": null,
+      "mean_grade": "excellent",
+      "low_grade": "good",
+      "mean_score": 0.9216750979423523,
+      "low_score": 0.8511826860904694
+     }
+    },
+    "mean_grade": "excellent",
+    "low_grade": "good",
+    "mean_score": 0.9216750979423523,
+    "low_score": 0.8511826860904694
+   }
+  }
+ },
+ "run": {
+  "mode": "docling",
+  "runtime": "docling torch cpu",
+  "engines": [
+   "docling"
+  ],
+  "totalMs": 1058.3,
+  "timings": {
+   "docling": 1058.2
+  },
+  "notes": [],
+  "device": "cpu",
+  "wallMs": 1059.0,
+  "schemaValid": true
+ }
+}

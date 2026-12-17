@@ -1,0 +1,310 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tmp8m1htcj3.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.2756,
+   "height": 841.8898,
+   "engine": "docling",
+   "confidence": 0.9337,
+   "textLayer": "ocr",
+   "route": "solo: docling standard pipeline (layout, tableformer, ocr where needed)",
+   "ms": 3426.2
+  }
+ ],
+ "blocks": [
+  {
+   "id": "texts-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Ashgrove Property Management",
+   "engine": "docling",
+   "box": {
+    "left": 0.1035934727824669,
+    "top": 0.07720725444113945,
+    "width": 0.43061286794441656,
+    "height": 0.026527620756699247
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "41 Maltings Lane, Norwich NR3 1JQ |01603 496 0218 | lttings@ashgrove.example",
+   "engine": "docling",
+   "box": {
+    "left": 0.10695326108892529,
+    "top": 0.09937959417808201,
+    "width": 0.5605246824608074,
+    "height": 0.018212993355345763
+   },
+   "boxSource": "engine",
+   "path": [
+    "Ashgrove Property Management"
+   ]
+  },
+  {
+   "id": "texts-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Ms Adaeze Kowalczyk Flat 6, Riverside Court Wensum Street NorwichNR3 1HY",
+   "engine": "docling",
+   "box": {
+    "left": 0.10919311995989756,
+    "top": 0.15916572454019515,
+    "width": 0.18310846270198206,
+    "height": 0.060577999638432495
+   },
+   "boxSource": "engine",
+   "path": [
+    "Ashgrove Property Management"
+   ]
+  },
+  {
+   "id": "texts-3",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "Re: Renewal of tenancy at Flat 6, RiversideCourt",
+   "engine": "docling",
+   "box": {
+    "left": 0.1114329788308698,
+    "top": 0.24468760638268808,
+    "width": 0.4171737147185831,
+    "height": 0.011878039144790659
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Dear Ms Kowalczyk,",
+   "engine": "docling",
+   "box": {
+    "left": 0.11423280241958514,
+    "top": 0.272798965692026,
+    "width": 0.16126983871000253,
+    "height": 0.014649581611908546
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, RiversideCourt"
+   ]
+  },
+  {
+   "id": "texts-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Your current tenancy agreement ends on 30 November 2026.We are pleased to confirm that the landlord would like to offer you a renewal for a further twelve months, starting on 1 December 2026.",
+   "engine": "docling",
+   "box": {
+    "left": 0.1114329788308698,
+    "top": 0.3052656060211206,
+    "width": 0.7688315574612274,
+    "height": 0.04949182976996114
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, RiversideCourt"
+   ]
+  },
+  {
+   "id": "texts-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "The monthly rent from the start of the new term will be GBP 1,085.00, an increase of 3.8% on the current rent. All other terms remain unchanged, including the deposit already held in the approved scheme.",
+   "engine": "docling",
+   "box": {
+    "left": 0.113112872984099,
+    "top": 0.36386393246875465,
+    "width": 0.7688315574612274,
+    "height": 0.04949182976996114
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, RiversideCourt"
+   ]
+  },
+  {
+   "id": "texts-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "If you would like to accept, please sign and return the enclosed renewal form by 4 November 2026. If you intend to leave the property instead, we need two months written notice, so please let us know as soon as possible.",
+   "engine": "docling",
+   "box": {
+    "left": 0.11199294354861289,
+    "top": 0.422066324278229,
+    "width": 0.7721913457676857,
+    "height": 0.04830402585548205
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, RiversideCourt"
+   ]
+  },
+  {
+   "id": "texts-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Thank you for being a valued tenant. Please contact me directly if you have any questions.",
+   "engine": "docling",
+   "box": {
+    "left": 0.11591269657281433,
+    "top": 0.480664650725863,
+    "width": 0.7105952268159487,
+    "height": 0.010690235230311596
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, RiversideCourt"
+   ]
+  },
+  {
+   "id": "texts-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Yours sincerely,",
+   "engine": "docling",
+   "box": {
+    "left": 0.11759259072604353,
+    "top": 0.516298768160235,
+    "width": 0.12823192036316172,
+    "height": 0.015837385526387582
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, RiversideCourt"
+   ]
+  },
+  {
+   "id": "texts-10",
+   "type": "heading",
+   "page": 1,
+   "order": 10,
+   "text": "R. Castellano",
+   "engine": "docling",
+   "box": {
+    "left": 0.11871252016152965,
+    "top": 0.54836947385117,
+    "width": 0.156230156250315,
+    "height": 0.017817058717185974
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Rafael Castellano Senior Lettings Negotiator",
+   "engine": "docling",
+   "box": {
+    "left": 0.11759259072604353,
+    "top": 0.57370929069339,
+    "width": 0.20886683971816303,
+    "height": 0.03009103250013634
+   },
+   "boxSource": "engine",
+   "path": [
+    "R. Castellano"
+   ]
+  },
+  {
+   "id": "texts-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "14 October 2026 Our ref: APM/RC/0611 14 October 2026 Our ref: APM/RC/0611",
+   "engine": "docling",
+   "box": {
+    "left": 0.6937962852836568,
+    "top": 0.15243483569148047,
+    "width": 0.18478835685521122,
+    "height": 0.03088290177645578
+   },
+   "boxSource": "engine",
+   "path": [
+    "R. Castellano"
+   ]
+  },
+  {
+   "id": "texts-13",
+   "type": "page_footer",
+   "page": 1,
+   "order": 13,
+   "text": "Ashgrove Property Management is a fictional company. Sample document for parser testing.",
+   "engine": "docling",
+   "box": {
+    "left": 0.12431216733896029,
+    "top": 0.9427203734582206,
+    "width": 0.5185273286300777,
+    "height": 0.010294300592151973
+   },
+   "boxSource": "engine",
+   "path": [
+    "R. Castellano"
+   ]
+  }
+ ],
+ "extra": {
+  "docling": {
+   "docling_schema_version": "1.13.0",
+   "confidence": {
+    "parse_score": null,
+    "layout_score": 0.8760557855878558,
+    "table_score": null,
+    "ocr_score": 0.991345925925926,
+    "pages": {
+     "1": {
+      "parse_score": null,
+      "layout_score": 0.8760557855878558,
+      "table_score": null,
+      "ocr_score": 0.991345925925926,
+      "mean_grade": "excellent",
+      "low_grade": "good",
+      "mean_score": 0.9337008557568909,
+      "low_score": 0.8818202926047594
+     }
+    },
+    "mean_grade": "excellent",
+    "low_grade": "good",
+    "mean_score": 0.9337008557568909,
+    "low_score": 0.8818202926047594
+   }
+  }
+ },
+ "run": {
+  "mode": "docling",
+  "runtime": "docling torch cpu",
+  "engines": [
+   "docling"
+  ],
+  "totalMs": 3444.2,
+  "timings": {
+   "docling": 3444.0
+  },
+  "notes": [],
+  "device": "cpu",
+  "wallMs": 3444.5,
+  "schemaValid": true
+ }
+}

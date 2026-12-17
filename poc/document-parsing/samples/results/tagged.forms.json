@@ -1,0 +1,204 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tagged.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "forms-ffdetr",
+   "textLayer": "native",
+   "ms": 924.9,
+   "route": "solo: forms-ffdetr, 10 field(s)"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-forms-ffdetr-0",
+   "type": "form_field",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.16147,
+    "top": 0.21808,
+    "width": 0.15978,
+    "height": 0.02333
+   },
+   "confidence": 0.4043
+  },
+  {
+   "id": "p1-forms-ffdetr-1",
+   "type": "form_field",
+   "page": 1,
+   "order": 1,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21617,
+    "top": 0.24353,
+    "width": 0.10494,
+    "height": 0.0242
+   },
+   "confidence": 0.3332
+  },
+  {
+   "id": "p1-forms-ffdetr-2",
+   "type": "form_field",
+   "page": 1,
+   "order": 2,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.39364,
+    "top": 0.24359,
+    "width": 0.11196,
+    "height": 0.02441
+   },
+   "confidence": 0.3328
+  },
+  {
+   "id": "p1-forms-ffdetr-3",
+   "type": "form_field",
+   "page": 1,
+   "order": 3,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52308,
+    "top": 0.24353,
+    "width": 0.20105,
+    "height": 0.02425
+   },
+   "confidence": 0.3885
+  },
+  {
+   "id": "p1-forms-ffdetr-4",
+   "type": "form_field",
+   "page": 1,
+   "order": 4,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.20434,
+    "top": 0.26964,
+    "width": 0.1167,
+    "height": 0.02417
+   },
+   "confidence": 0.3548
+  },
+  {
+   "id": "p1-forms-ffdetr-5",
+   "type": "form_field",
+   "page": 1,
+   "order": 5,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.39372,
+    "top": 0.26976,
+    "width": 0.11259,
+    "height": 0.02382
+   },
+   "confidence": 0.3425
+  },
+  {
+   "id": "p1-forms-ffdetr-6",
+   "type": "form_field",
+   "page": 1,
+   "order": 6,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52367,
+    "top": 0.26964,
+    "width": 0.20111,
+    "height": 0.02423
+   },
+   "confidence": 0.4078
+  },
+  {
+   "id": "p1-forms-ffdetr-7",
+   "type": "form_field",
+   "page": 1,
+   "order": 7,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.20679,
+    "top": 0.29548,
+    "width": 0.11452,
+    "height": 0.02441
+   },
+   "confidence": 0.3706
+  },
+  {
+   "id": "p1-forms-ffdetr-8",
+   "type": "form_field",
+   "page": 1,
+   "order": 8,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52442,
+    "top": 0.29547,
+    "width": 0.1997,
+    "height": 0.02441
+   },
+   "confidence": 0.4106
+  },
+  {
+   "id": "p1-forms-ffdetr-9",
+   "type": "form_field",
+   "page": 1,
+   "order": 9,
+   "text": "",
+   "engine": "forms-ffdetr",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.39325,
+    "top": 0.29611,
+    "width": 0.11281,
+    "height": 0.02371
+   },
+   "confidence": 0.3028
+  }
+ ],
+ "run": {
+  "mode": "forms",
+  "runtime": "onnx cpu",
+  "engines": [
+   "forms-ffdetr"
+  ],
+  "totalMs": 925.3,
+  "timings": {
+   "forms-ffdetr": 920.1
+  },
+  "notes": [],
+  "compare": {
+   "acroform": {
+    "fields": [],
+    "widgets": 0,
+    "detected": 0,
+    "recall": null
+   }
+  },
+  "wallMs": 926.1,
+  "schemaValid": true
+ }
+}

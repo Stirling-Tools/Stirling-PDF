@@ -1,0 +1,5967 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "annual-report.pdf",
+  "pageCount": 3
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 730.7,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9956
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 981.1,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9949
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 1178.4,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9954
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-ocr-rapid-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09323,
+    "top": 0.03088,
+    "width": 0.16883,
+    "height": 0.01128
+   },
+   "confidence": 0.9991
+  },
+  {
+   "id": "p1-ocr-rapid-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69884,
+    "top": 0.03148,
+    "width": 0.20747,
+    "height": 0.01128
+   },
+   "confidence": 0.998
+  },
+  {
+   "id": "p1-ocr-rapid-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Annual Report and Accounts",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09995,
+    "top": 0.14907,
+    "width": 0.70724,
+    "height": 0.04217
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "2025",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09995,
+    "top": 0.19242,
+    "width": 0.12431,
+    "height": 0.03742
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Powering the transition, one grid at a time",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10163,
+    "top": 0.24053,
+    "width": 0.40905,
+    "height": 0.01841
+   },
+   "confidence": 0.9857
+  },
+  {
+   "id": "p1-ocr-rapid-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Highlights",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10163,
+    "top": 0.32308,
+    "width": 0.10499,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Revenue up 9.8% to GBP 1,301.3 million, driven by new grid storage contracts.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12515,
+    "top": 0.34684,
+    "width": 0.56948,
+    "height": 0.01604
+   },
+   "confidence": 0.9887
+  },
+  {
+   "id": "p1-ocr-rapid-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Operating profit of GBP 128.8 million, with margin improving by 1.1 points.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11255,
+    "top": 0.37059,
+    "width": 0.54513,
+    "height": 0.01307
+   },
+   "confidence": 0.9933
+  },
+  {
+   "id": "p1-ocr-rapid-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "1.4 GW of battery storage commissioned across four countries.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12683,
+    "top": 0.39198,
+    "width": 0.45189,
+    "height": 0.01366
+   },
+   "confidence": 0.9994
+  },
+  {
+   "id": "p1-ocr-rapid-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Lost-time injury rate reduced to 0.12 per 200,000 hours worked.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12683,
+    "top": 0.41395,
+    "width": 0.45693,
+    "height": 0.01366
+   },
+   "confidence": 0.9963
+  },
+  {
+   "id": "p1-ocr-rapid-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Final dividend of 14.2 pence per share proposed.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.43533,
+    "width": 0.36454,
+    "height": 0.01485
+   },
+   "confidence": 0.9995
+  },
+  {
+   "id": "p1-ocr-rapid-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.95381,
+    "width": 0.39646,
+    "height": 0.01307
+   },
+   "confidence": 0.9876
+  },
+  {
+   "id": "p2-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 2,
+   "order": 12,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09407,
+    "top": 0.03207,
+    "width": 0.16715,
+    "height": 0.0095
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p2-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 2,
+   "order": 13,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69884,
+    "top": 0.03148,
+    "width": 0.20747,
+    "height": 0.01128
+   },
+   "confidence": 0.9957
+  },
+  {
+   "id": "p2-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 2,
+   "order": 14,
+   "text": "Letter from the Chair",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10331,
+    "top": 0.0778,
+    "width": 0.26962,
+    "height": 0.01782
+   },
+   "confidence": 0.9976
+  },
+  {
+   "id": "p2-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 2,
+   "order": 15,
+   "text": "Dear shareholders,",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10163,
+    "top": 0.10512,
+    "width": 0.14195,
+    "height": 0.01544
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p2-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "2025 was a year of disciplined growth for Veltrona. We commissioned more storage capacity than in any",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10079,
+    "top": 0.13125,
+    "width": 0.79627,
+    "height": 0.01604
+   },
+   "confidence": 0.9886
+  },
+  {
+   "id": "p2-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 2,
+   "order": 17,
+   "text": "previous year while keeping capital expenditure within the range we set out at the start of the year. Our teams",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10247,
+    "top": 0.14788,
+    "width": 0.79459,
+    "height": 0.01366
+   },
+   "confidence": 0.9932
+  },
+  {
+   "id": "p2-ocr-rapid-18",
+   "type": "paragraph",
+   "page": 2,
+   "order": 18,
+   "text": "delivered these projects safely, and our order book now stretches well into 2027.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10247,
+    "top": 0.16214,
+    "width": 0.57284,
+    "height": 0.01366
+   },
+   "confidence": 0.9952
+  },
+  {
+   "id": "p2-ocr-rapid-19",
+   "type": "paragraph",
+   "page": 2,
+   "order": 19,
+   "text": "The Board reviewed our strategy in September and confirmed four priorities for the coming period. They are",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10163,
+    "top": 0.18767,
+    "width": 0.79543,
+    "height": 0.01663
+   },
+   "confidence": 0.9947
+  },
+  {
+   "id": "p2-ocr-rapid-20",
+   "type": "paragraph",
+   "page": 2,
+   "order": 20,
+   "text": "listed below in the order in which we will report progress against them.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10079,
+    "top": 0.20252,
+    "width": 0.50145,
+    "height": 0.01544
+   },
+   "confidence": 0.9949
+  },
+  {
+   "id": "p2-ocr-rapid-21",
+   "type": "paragraph",
+   "page": 2,
+   "order": 21,
+   "text": "Strategic priorities",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10247,
+    "top": 0.22806,
+    "width": 0.18311,
+    "height": 0.01782
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-22",
+   "type": "paragraph",
+   "page": 2,
+   "order": 22,
+   "text": "1. Grow contracted storage revenue to 60% of group revenue by 2028.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10331,
+    "top": 0.253,
+    "width": 0.51237,
+    "height": 0.01544
+   },
+   "confidence": 0.997
+  },
+  {
+   "id": "p2-ocr-rapid-23",
+   "type": "paragraph",
+   "page": 2,
+   "order": 23,
+   "text": "2. Reduce the cost per megawatt-hour installed by 15% through standard designs.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10079,
+    "top": 0.27379,
+    "width": 0.59636,
+    "height": 0.01722
+   },
+   "confidence": 0.9907
+  },
+  {
+   "id": "p2-ocr-rapid-24",
+   "type": "paragraph",
+   "page": 2,
+   "order": 24,
+   "text": "3. Halve scope 1 and 2 emissions against the 2022 baseline by 2030.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09995,
+    "top": 0.29458,
+    "width": 0.50733,
+    "height": 0.01841
+   },
+   "confidence": 0.9929
+  },
+  {
+   "id": "p2-ocr-rapid-25",
+   "type": "paragraph",
+   "page": 2,
+   "order": 25,
+   "text": "4. Maintain net debt below 1.5 times operating profit before depreciation.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10163,
+    "top": 0.31893,
+    "width": 0.52581,
+    "height": 0.01544
+   },
+   "confidence": 0.9893
+  },
+  {
+   "id": "p2-ocr-rapid-26",
+   "type": "paragraph",
+   "page": 2,
+   "order": 26,
+   "text": "On behalf of the Board, thank you for your continued support.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10331,
+    "top": 0.35218,
+    "width": 0.43593,
+    "height": 0.01366
+   },
+   "confidence": 0.9987
+  },
+  {
+   "id": "p2-ocr-rapid-27",
+   "type": "paragraph",
+   "page": 2,
+   "order": 27,
+   "text": "Helena Marsh-Okoro",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10247,
+    "top": 0.38544,
+    "width": 0.15371,
+    "height": 0.01366
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p2-ocr-rapid-28",
+   "type": "paragraph",
+   "page": 2,
+   "order": 28,
+   "text": "Chair, Veltrona Energy plc (fictional)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10247,
+    "top": 0.3997,
+    "width": 0.25954,
+    "height": 0.01485
+   },
+   "confidence": 0.9981
+  },
+  {
+   "id": "p2-ocr-rapid-29",
+   "type": "paragraph",
+   "page": 2,
+   "order": 29,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09239,
+    "top": 0.95381,
+    "width": 0.39562,
+    "height": 0.01307
+   },
+   "confidence": 0.9925
+  },
+  {
+   "id": "p2-ocr-rapid-30",
+   "type": "paragraph",
+   "page": 2,
+   "order": 30,
+   "text": "ii",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.89538,
+    "top": 0.95321,
+    "width": 0.01344,
+    "height": 0.01247
+   },
+   "confidence": 0.9846
+  },
+  {
+   "id": "p3-ocr-rapid-31",
+   "type": "paragraph",
+   "page": 3,
+   "order": 31,
+   "text": "VELTRONA ENERGY PLC",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09155,
+    "top": 0.03029,
+    "width": 0.17051,
+    "height": 0.01307
+   },
+   "confidence": 0.9962
+  },
+  {
+   "id": "p3-ocr-rapid-32",
+   "type": "paragraph",
+   "page": 3,
+   "order": 32,
+   "text": "Annual Report and Accounts 2025",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69716,
+    "top": 0.03029,
+    "width": 0.20999,
+    "height": 0.01307
+   },
+   "confidence": 0.9995
+  },
+  {
+   "id": "p3-ocr-rapid-33",
+   "type": "paragraph",
+   "page": 3,
+   "order": 33,
+   "text": "Financial statements",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10247,
+    "top": 0.07543,
+    "width": 0.2713,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-34",
+   "type": "paragraph",
+   "page": 3,
+   "order": 34,
+   "text": "Consolidated income statement for the year ended 31 December 2025",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10079,
+    "top": 0.11344,
+    "width": 0.67532,
+    "height": 0.0196
+   },
+   "confidence": 0.9977
+  },
+  {
+   "id": "p3-ocr-rapid-35",
+   "type": "paragraph",
+   "page": 3,
+   "order": 35,
+   "text": "FY2025",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.49221,
+    "top": 0.14432,
+    "width": 0.06552,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-36",
+   "type": "paragraph",
+   "page": 3,
+   "order": 36,
+   "text": "FY2024",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.72655,
+    "top": 0.14313,
+    "width": 0.06804,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-37",
+   "type": "paragraph",
+   "page": 3,
+   "order": 37,
+   "text": "GBP million",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.15382,
+    "width": 0.09575,
+    "height": 0.02019
+   },
+   "confidence": 0.9372
+  },
+  {
+   "id": "p3-ocr-rapid-38",
+   "type": "paragraph",
+   "page": 3,
+   "order": 38,
+   "text": "Change",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81559,
+    "top": 0.15382,
+    "width": 0.06804,
+    "height": 0.02138
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-39",
+   "type": "paragraph",
+   "page": 3,
+   "order": 39,
+   "text": "H1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.43257,
+    "top": 0.16332,
+    "width": 0.03444,
+    "height": 0.02019
+   },
+   "confidence": 0.999
+  },
+  {
+   "id": "p3-ocr-rapid-40",
+   "type": "paragraph",
+   "page": 3,
+   "order": 40,
+   "text": "H2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.53589,
+    "top": 0.16273,
+    "width": 0.03696,
+    "height": 0.02138
+   },
+   "confidence": 0.9993
+  },
+  {
+   "id": "p3-ocr-rapid-41",
+   "type": "paragraph",
+   "page": 3,
+   "order": 41,
+   "text": "Total",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.63164,
+    "top": 0.16392,
+    "width": 0.05124,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-42",
+   "type": "paragraph",
+   "page": 3,
+   "order": 42,
+   "text": "Total",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.74167,
+    "top": 0.16332,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 0.9872
+  },
+  {
+   "id": "p3-ocr-rapid-43",
+   "type": "paragraph",
+   "page": 3,
+   "order": 43,
+   "text": "612.4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41493,
+    "top": 0.18292,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-44",
+   "type": "paragraph",
+   "page": 3,
+   "order": 44,
+   "text": "688.9",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51825,
+    "top": 0.18292,
+    "width": 0.05376,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-45",
+   "type": "paragraph",
+   "page": 3,
+   "order": 45,
+   "text": "1,180.6",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73075,
+    "top": 0.18292,
+    "width": 0.06216,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-46",
+   "type": "paragraph",
+   "page": 3,
+   "order": 46,
+   "text": "+10.2%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81811,
+    "top": 0.18233,
+    "width": 0.06552,
+    "height": 0.02079
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-47",
+   "type": "paragraph",
+   "page": 3,
+   "order": 47,
+   "text": "Revenue",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.18352,
+    "width": 0.0714,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-48",
+   "type": "paragraph",
+   "page": 3,
+   "order": 48,
+   "text": "1,301.3",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.61904,
+    "top": 0.18352,
+    "width": 0.063,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-49",
+   "type": "paragraph",
+   "page": 3,
+   "order": 49,
+   "text": "(401.2)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.40569,
+    "top": 0.20193,
+    "width": 0.06132,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-50",
+   "type": "paragraph",
+   "page": 3,
+   "order": 50,
+   "text": "(436.7)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51069,
+    "top": 0.20193,
+    "width": 0.06132,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-51",
+   "type": "paragraph",
+   "page": 3,
+   "order": 51,
+   "text": "(837.9)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62072,
+    "top": 0.20193,
+    "width": 0.06132,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-52",
+   "type": "paragraph",
+   "page": 3,
+   "order": 52,
+   "text": "(781.5)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73159,
+    "top": 0.20193,
+    "width": 0.06216,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-53",
+   "type": "paragraph",
+   "page": 3,
+   "order": 53,
+   "text": "Cost of sales",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.20311,
+    "width": 0.09575,
+    "height": 0.01782
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-54",
+   "type": "paragraph",
+   "page": 3,
+   "order": 54,
+   "text": "-7.2%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.83071,
+    "top": 0.20252,
+    "width": 0.05208,
+    "height": 0.0196
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-55",
+   "type": "paragraph",
+   "page": 3,
+   "order": 55,
+   "text": "211.2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41493,
+    "top": 0.22093,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-56",
+   "type": "paragraph",
+   "page": 3,
+   "order": 56,
+   "text": "252.2",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51909,
+    "top": 0.22093,
+    "width": 0.05292,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-57",
+   "type": "paragraph",
+   "page": 3,
+   "order": 57,
+   "text": "463.4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62996,
+    "top": 0.22093,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-58",
+   "type": "paragraph",
+   "page": 3,
+   "order": 58,
+   "text": "399.1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.74083,
+    "top": 0.22093,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-59",
+   "type": "paragraph",
+   "page": 3,
+   "order": 59,
+   "text": "Gross profit",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11759,
+    "top": 0.22212,
+    "width": 0.09323,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-60",
+   "type": "paragraph",
+   "page": 3,
+   "order": 60,
+   "text": "+16.1%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81979,
+    "top": 0.22153,
+    "width": 0.063,
+    "height": 0.019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-61",
+   "type": "paragraph",
+   "page": 3,
+   "order": 61,
+   "text": "(38.1)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41325,
+    "top": 0.23994,
+    "width": 0.05376,
+    "height": 0.02197
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-62",
+   "type": "paragraph",
+   "page": 3,
+   "order": 62,
+   "text": "(41.0)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51741,
+    "top": 0.23994,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-63",
+   "type": "paragraph",
+   "page": 3,
+   "order": 63,
+   "text": "(79.1)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62828,
+    "top": 0.23934,
+    "width": 0.0546,
+    "height": 0.02257
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-64",
+   "type": "paragraph",
+   "page": 3,
+   "order": 64,
+   "text": "(74.9)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73831,
+    "top": 0.23934,
+    "width": 0.05544,
+    "height": 0.02257
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-65",
+   "type": "paragraph",
+   "page": 3,
+   "order": 65,
+   "text": "-5.6%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.82903,
+    "top": 0.23934,
+    "width": 0.05544,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-66",
+   "type": "paragraph",
+   "page": 3,
+   "order": 66,
+   "text": "Distribution costs",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11759,
+    "top": 0.24172,
+    "width": 0.12095,
+    "height": 0.01782
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-67",
+   "type": "paragraph",
+   "page": 3,
+   "order": 67,
+   "text": "Administrative expenses",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.26072,
+    "width": 0.16715,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-68",
+   "type": "paragraph",
+   "page": 3,
+   "order": 68,
+   "text": "(52.6)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41325,
+    "top": 0.25954,
+    "width": 0.05376,
+    "height": 0.02197
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-69",
+   "type": "paragraph",
+   "page": 3,
+   "order": 69,
+   "text": "(55.3)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51741,
+    "top": 0.25954,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 0.9953
+  },
+  {
+   "id": "p3-ocr-rapid-70",
+   "type": "paragraph",
+   "page": 3,
+   "order": 70,
+   "text": "(107.9)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62072,
+    "top": 0.25954,
+    "width": 0.06132,
+    "height": 0.02138
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-71",
+   "type": "paragraph",
+   "page": 3,
+   "order": 71,
+   "text": "(101.8)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73075,
+    "top": 0.25954,
+    "width": 0.06216,
+    "height": 0.02138
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-72",
+   "type": "paragraph",
+   "page": 3,
+   "order": 72,
+   "text": "-6.0%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.83071,
+    "top": 0.26013,
+    "width": 0.05292,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-73",
+   "type": "paragraph",
+   "page": 3,
+   "order": 73,
+   "text": "Operating profit",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11759,
+    "top": 0.28032,
+    "width": 0.12011,
+    "height": 0.01782
+   },
+   "confidence": 0.9704
+  },
+  {
+   "id": "p3-ocr-rapid-74",
+   "type": "paragraph",
+   "page": 3,
+   "order": 74,
+   "text": "120.5",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41577,
+    "top": 0.27913,
+    "width": 0.05124,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-75",
+   "type": "paragraph",
+   "page": 3,
+   "order": 75,
+   "text": "155.9",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51993,
+    "top": 0.27913,
+    "width": 0.05124,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-76",
+   "type": "paragraph",
+   "page": 3,
+   "order": 76,
+   "text": "276.4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62996,
+    "top": 0.27913,
+    "width": 0.05292,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-77",
+   "type": "paragraph",
+   "page": 3,
+   "order": 77,
+   "text": "222.4",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.74083,
+    "top": 0.27913,
+    "width": 0.05292,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-78",
+   "type": "paragraph",
+   "page": 3,
+   "order": 78,
+   "text": "+24.3%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.82063,
+    "top": 0.27973,
+    "width": 0.063,
+    "height": 0.01841
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-79",
+   "type": "paragraph",
+   "page": 3,
+   "order": 79,
+   "text": "(24.7)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73915,
+    "top": 0.29695,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-80",
+   "type": "paragraph",
+   "page": 3,
+   "order": 80,
+   "text": "Net finance costs",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.29873,
+    "width": 0.12347,
+    "height": 0.019
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p3-ocr-rapid-81",
+   "type": "paragraph",
+   "page": 3,
+   "order": 81,
+   "text": "(11.4)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41325,
+    "top": 0.29754,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-82",
+   "type": "paragraph",
+   "page": 3,
+   "order": 82,
+   "text": "(10.9)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51741,
+    "top": 0.29754,
+    "width": 0.05544,
+    "height": 0.02197
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-83",
+   "type": "paragraph",
+   "page": 3,
+   "order": 83,
+   "text": "(22.3)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62828,
+    "top": 0.29754,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 0.9475
+  },
+  {
+   "id": "p3-ocr-rapid-84",
+   "type": "paragraph",
+   "page": 3,
+   "order": 84,
+   "text": "+9.7%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.82651,
+    "top": 0.29873,
+    "width": 0.05712,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-85",
+   "type": "paragraph",
+   "page": 3,
+   "order": 85,
+   "text": "Profit before tax",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.31714,
+    "width": 0.12347,
+    "height": 0.0196
+   },
+   "confidence": 0.9964
+  },
+  {
+   "id": "p3-ocr-rapid-86",
+   "type": "paragraph",
+   "page": 3,
+   "order": 86,
+   "text": "109.1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41577,
+    "top": 0.31714,
+    "width": 0.0504,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-87",
+   "type": "paragraph",
+   "page": 3,
+   "order": 87,
+   "text": "145.0",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51993,
+    "top": 0.31714,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-88",
+   "type": "paragraph",
+   "page": 3,
+   "order": 88,
+   "text": "254.1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62996,
+    "top": 0.31714,
+    "width": 0.05208,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-89",
+   "type": "paragraph",
+   "page": 3,
+   "order": 89,
+   "text": "197.7",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.74167,
+    "top": 0.31774,
+    "width": 0.05208,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-90",
+   "type": "paragraph",
+   "page": 3,
+   "order": 90,
+   "text": "+28.5%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.81895,
+    "top": 0.31714,
+    "width": 0.06552,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-91",
+   "type": "paragraph",
+   "page": 3,
+   "order": 91,
+   "text": "Income tax",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.33852,
+    "width": 0.08315,
+    "height": 0.01663
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-92",
+   "type": "paragraph",
+   "page": 3,
+   "order": 92,
+   "text": "(27.3)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41325,
+    "top": 0.33615,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-93",
+   "type": "paragraph",
+   "page": 3,
+   "order": 93,
+   "text": "(35.2)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51741,
+    "top": 0.33615,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 0.998
+  },
+  {
+   "id": "p3-ocr-rapid-94",
+   "type": "paragraph",
+   "page": 3,
+   "order": 94,
+   "text": "(62.5)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.62828,
+    "top": 0.33615,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-95",
+   "type": "paragraph",
+   "page": 3,
+   "order": 95,
+   "text": "(48.6)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73915,
+    "top": 0.33615,
+    "width": 0.0546,
+    "height": 0.02197
+   },
+   "confidence": 0.9833
+  },
+  {
+   "id": "p3-ocr-rapid-96",
+   "type": "paragraph",
+   "page": 3,
+   "order": 96,
+   "text": "-28.6%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.82315,
+    "top": 0.33674,
+    "width": 0.06048,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p3-ocr-rapid-97",
+   "type": "paragraph",
+   "page": 3,
+   "order": 97,
+   "text": "81.8",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.41913,
+    "top": 0.35397,
+    "width": 0.0504,
+    "height": 0.02435
+   },
+   "confidence": 0.8729
+  },
+  {
+   "id": "p3-ocr-rapid-98",
+   "type": "paragraph",
+   "page": 3,
+   "order": 98,
+   "text": "Profit for the year",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.35634,
+    "width": 0.13271,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-99",
+   "type": "paragraph",
+   "page": 3,
+   "order": 99,
+   "text": "109.8",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.52077,
+    "top": 0.35634,
+    "width": 0.05124,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-100",
+   "type": "paragraph",
+   "page": 3,
+   "order": 100,
+   "text": "191.6",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.6308,
+    "top": 0.35634,
+    "width": 0.05208,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-101",
+   "type": "paragraph",
+   "page": 3,
+   "order": 101,
+   "text": "149.1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.74167,
+    "top": 0.35634,
+    "width": 0.05124,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-102",
+   "type": "paragraph",
+   "page": 3,
+   "order": 102,
+   "text": "+28.5%",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.82063,
+    "top": 0.35575,
+    "width": 0.06384,
+    "height": 0.0196
+   },
+   "confidence": 0.9978
+  },
+  {
+   "id": "p3-ocr-rapid-103",
+   "type": "paragraph",
+   "page": 3,
+   "order": 103,
+   "text": "Notes",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09827,
+    "top": 0.39494,
+    "width": 0.06972,
+    "height": 0.02138
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-104",
+   "type": "paragraph",
+   "page": 3,
+   "order": 104,
+   "text": "Figures in brackets are costs or losses. FY2025 totals are the sum of the unaudited half-year figures. Prior-year",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09995,
+    "top": 0.41989,
+    "width": 0.79879,
+    "height": 0.01841
+   },
+   "confidence": 0.9969
+  },
+  {
+   "id": "p3-ocr-rapid-105",
+   "type": "paragraph",
+   "page": 3,
+   "order": 105,
+   "text": "figures have been restated for the reclassification of grid connection costs from administrative expenses to cost",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10079,
+    "top": 0.43652,
+    "width": 0.79795,
+    "height": 0.01544
+   },
+   "confidence": 0.9847
+  },
+  {
+   "id": "p3-ocr-rapid-106",
+   "type": "paragraph",
+   "page": 3,
+   "order": 106,
+   "text": "of sales.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09911,
+    "top": 0.44958,
+    "width": 0.0714,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p3-ocr-rapid-107",
+   "type": "paragraph",
+   "page": 3,
+   "order": 107,
+   "text": "Veltrona Energy plc is a fictional company. Figures are illustrative.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.08987,
+    "top": 0.95143,
+    "width": 0.40065,
+    "height": 0.01663
+   },
+   "confidence": 0.9858
+  }
+ ],
+ "run": {
+  "mode": "ocr",
+  "runtime": "onnx cpu",
+  "engines": [
+   "ocr-rapid"
+  ],
+  "totalMs": 2890.4,
+  "timings": {
+   "ocr-rapid": 2887.9
+  },
+  "notes": [],
+  "wallMs": 2891.3,
+  "schemaValid": true
+ },
+ "extra": {
+  "ocr-rapid": {
+   "pages": [
+    {
+     "page": 1,
+     "paragraphs": [
+      [
+       "p1-ocr-rapid-0"
+      ],
+      [
+       "p1-ocr-rapid-1"
+      ],
+      [
+       "p1-ocr-rapid-2",
+       "p1-ocr-rapid-3",
+       "p1-ocr-rapid-4"
+      ],
+      [
+       "p1-ocr-rapid-5",
+       "p1-ocr-rapid-6",
+       "p1-ocr-rapid-7",
+       "p1-ocr-rapid-8",
+       "p1-ocr-rapid-9",
+       "p1-ocr-rapid-10"
+      ],
+      [
+       "p1-ocr-rapid-11"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "VELTRONA",
+        "box": {
+         "left": 0.09491,
+         "top": 0.03088,
+         "width": 0.07308,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "ENERGY",
+        "box": {
+         "left": 0.17471,
+         "top": 0.03088,
+         "width": 0.0546,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "PLC",
+        "box": {
+         "left": 0.23351,
+         "top": 0.03088,
+         "width": 0.02856,
+         "height": 0.01128
+        }
+       }
+      ],
+      [
+       {
+        "text": "Annual",
+        "box": {
+         "left": 0.70136,
+         "top": 0.03148,
+         "width": 0.042,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "Report",
+        "box": {
+         "left": 0.74671,
+         "top": 0.03148,
+         "width": 0.042,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.78955,
+         "top": 0.03148,
+         "width": 0.02352,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "Accounts",
+        "box": {
+         "left": 0.81895,
+         "top": 0.03148,
+         "width": 0.05292,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "2025",
+        "box": {
+         "left": 0.87522,
+         "top": 0.03148,
+         "width": 0.03108,
+         "height": 0.01128
+        }
+       }
+      ],
+      [
+       {
+        "text": "Annual",
+        "box": {
+         "left": 0.10919,
+         "top": 0.14907,
+         "width": 0.17471,
+         "height": 0.04098
+        }
+       },
+       {
+        "text": "Report",
+        "box": {
+         "left": 0.29314,
+         "top": 0.14907,
+         "width": 0.17471,
+         "height": 0.04157
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.46785,
+         "top": 0.14966,
+         "width": 0.08735,
+         "height": 0.04098
+        }
+       },
+       {
+        "text": "Accounts",
+        "box": {
+         "left": 0.57452,
+         "top": 0.14966,
+         "width": 0.23267,
+         "height": 0.04157
+        }
+       }
+      ],
+      [
+       {
+        "text": "2025",
+        "box": {
+         "left": 0.10835,
+         "top": 0.19242,
+         "width": 0.10667,
+         "height": 0.03742
+        }
+       }
+      ],
+      [
+       {
+        "text": "Powering",
+        "box": {
+         "left": 0.10667,
+         "top": 0.24053,
+         "width": 0.08987,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.20411,
+         "top": 0.24053,
+         "width": 0.02688,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "transition,",
+        "box": {
+         "left": 0.23771,
+         "top": 0.24053,
+         "width": 0.10247,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "one",
+        "box": {
+         "left": 0.3427,
+         "top": 0.24053,
+         "width": 0.03528,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "grid",
+        "box": {
+         "left": 0.3847,
+         "top": 0.24053,
+         "width": 0.03528,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "at",
+        "box": {
+         "left": 0.42753,
+         "top": 0.24053,
+         "width": 0.01848,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.45273,
+         "top": 0.24053,
+         "width": 0.01008,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "time",
+        "box": {
+         "left": 0.46533,
+         "top": 0.24053,
+         "width": 0.04368,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Highlights",
+        "box": {
+         "left": 0.10751,
+         "top": 0.32308,
+         "width": 0.09659,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Revenue",
+        "box": {
+         "left": 0.13355,
+         "top": 0.34684,
+         "width": 0.06216,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "up",
+        "box": {
+         "left": 0.20327,
+         "top": 0.34684,
+         "width": 0.01428,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "9.8%",
+        "box": {
+         "left": 0.22511,
+         "top": 0.34684,
+         "width": 0.02856,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.26458,
+         "top": 0.34684,
+         "width": 0.01092,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "GBP",
+        "box": {
+         "left": 0.28306,
+         "top": 0.34684,
+         "width": 0.0294,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "1,301.3",
+        "box": {
+         "left": 0.31918,
+         "top": 0.34684,
+         "width": 0.0546,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "million,",
+        "box": {
+         "left": 0.37798,
+         "top": 0.34684,
+         "width": 0.0504,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "driven",
+        "box": {
+         "left": 0.43257,
+         "top": 0.34684,
+         "width": 0.03948,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.47961,
+         "top": 0.34684,
+         "width": 0.01848,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "new",
+        "box": {
+         "left": 0.50145,
+         "top": 0.34684,
+         "width": 0.0252,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "grid",
+        "box": {
+         "left": 0.53757,
+         "top": 0.34684,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "storage",
+        "box": {
+         "left": 0.56696,
+         "top": 0.34684,
+         "width": 0.05124,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "contracts.",
+        "box": {
+         "left": 0.62492,
+         "top": 0.34684,
+         "width": 0.06972,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Operating",
+        "box": {
+         "left": 0.13523,
+         "top": 0.37059,
+         "width": 0.06804,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "profit",
+        "box": {
+         "left": 0.20915,
+         "top": 0.37059,
+         "width": 0.03444,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.24862,
+         "top": 0.37059,
+         "width": 0.01344,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "GBP",
+        "box": {
+         "left": 0.2671,
+         "top": 0.37059,
+         "width": 0.02856,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "128.8",
+        "box": {
+         "left": 0.30406,
+         "top": 0.37059,
+         "width": 0.0378,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "million,",
+        "box": {
+         "left": 0.35026,
+         "top": 0.37059,
+         "width": 0.04704,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "with",
+        "box": {
+         "left": 0.40317,
+         "top": 0.37059,
+         "width": 0.0252,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "margin",
+        "box": {
+         "left": 0.43677,
+         "top": 0.37059,
+         "width": 0.04368,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "improving",
+        "box": {
+         "left": 0.48633,
+         "top": 0.37059,
+         "width": 0.06804,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.56276,
+         "top": 0.37059,
+         "width": 0.01344,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "1.1",
+        "box": {
+         "left": 0.5846,
+         "top": 0.37059,
+         "width": 0.01932,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "points.",
+        "box": {
+         "left": 0.60896,
+         "top": 0.37059,
+         "width": 0.04704,
+         "height": 0.01307
+        }
+       }
+      ],
+      [
+       {
+        "text": "1.4",
+        "box": {
+         "left": 0.13439,
+         "top": 0.39198,
+         "width": 0.02016,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "GW",
+        "box": {
+         "left": 0.16295,
+         "top": 0.39198,
+         "width": 0.0168,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.19235,
+         "top": 0.39198,
+         "width": 0.01344,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "battery",
+        "box": {
+         "left": 0.20831,
+         "top": 0.39198,
+         "width": 0.04872,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "storage",
+        "box": {
+         "left": 0.2629,
+         "top": 0.39198,
+         "width": 0.05208,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "commissioned",
+        "box": {
+         "left": 0.32086,
+         "top": 0.39198,
+         "width": 0.10079,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "across",
+        "box": {
+         "left": 0.42669,
+         "top": 0.39198,
+         "width": 0.0462,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "four",
+        "box": {
+         "left": 0.47877,
+         "top": 0.39198,
+         "width": 0.02604,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "countries.",
+        "box": {
+         "left": 0.51069,
+         "top": 0.39198,
+         "width": 0.06804,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Lost-time",
+        "box": {
+         "left": 0.13439,
+         "top": 0.41395,
+         "width": 0.06132,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "injury",
+        "box": {
+         "left": 0.20159,
+         "top": 0.41395,
+         "width": 0.03948,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "rate",
+        "box": {
+         "left": 0.24694,
+         "top": 0.41395,
+         "width": 0.02604,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "reduced",
+        "box": {
+         "left": 0.2755,
+         "top": 0.41395,
+         "width": 0.0588,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.34018,
+         "top": 0.41395,
+         "width": 0.01008,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "0.12",
+        "box": {
+         "left": 0.3595,
+         "top": 0.41395,
+         "width": 0.02604,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "per",
+        "box": {
+         "left": 0.39478,
+         "top": 0.41395,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "200,000",
+        "box": {
+         "left": 0.42081,
+         "top": 0.41395,
+         "width": 0.05544,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "hours",
+        "box": {
+         "left": 0.48213,
+         "top": 0.41395,
+         "width": 0.03864,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "worked.",
+        "box": {
+         "left": 0.53001,
+         "top": 0.41395,
+         "width": 0.05376,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Final",
+        "box": {
+         "left": 0.13271,
+         "top": 0.43533,
+         "width": 0.0378,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "dividend",
+        "box": {
+         "left": 0.17303,
+         "top": 0.43533,
+         "width": 0.05796,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.23687,
+         "top": 0.43533,
+         "width": 0.01428,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "14.2",
+        "box": {
+         "left": 0.25366,
+         "top": 0.43533,
+         "width": 0.03108,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "pence",
+        "box": {
+         "left": 0.29062,
+         "top": 0.43533,
+         "width": 0.04116,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "per",
+        "box": {
+         "left": 0.33766,
+         "top": 0.43533,
+         "width": 0.02436,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "share",
+        "box": {
+         "left": 0.36454,
+         "top": 0.43533,
+         "width": 0.0378,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "proposed.",
+        "box": {
+         "left": 0.40821,
+         "top": 0.43533,
+         "width": 0.0714,
+         "height": 0.01485
+        }
+       }
+      ],
+      [
+       {
+        "text": "Veltrona",
+        "box": {
+         "left": 0.09659,
+         "top": 0.95381,
+         "width": 0.04872,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "Energy",
+        "box": {
+         "left": 0.15203,
+         "top": 0.95381,
+         "width": 0.03948,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "plc",
+        "box": {
+         "left": 0.19571,
+         "top": 0.95381,
+         "width": 0.01764,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.21671,
+         "top": 0.95381,
+         "width": 0.00924,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.22931,
+         "top": 0.95381,
+         "width": 0.00588,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.2419,
+         "top": 0.95381,
+         "width": 0.04536,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.29062,
+         "top": 0.95381,
+         "width": 0.05796,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "Figures",
+        "box": {
+         "left": 0.3553,
+         "top": 0.95381,
+         "width": 0.04284,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.40149,
+         "top": 0.95381,
+         "width": 0.01848,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "illustrative.",
+        "box": {
+         "left": 0.41997,
+         "top": 0.95381,
+         "width": 0.06888,
+         "height": 0.01307
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "page": 2,
+     "paragraphs": [
+      [
+       "p2-ocr-rapid-12"
+      ],
+      [
+       "p2-ocr-rapid-13"
+      ],
+      [
+       "p2-ocr-rapid-14",
+       "p2-ocr-rapid-15",
+       "p2-ocr-rapid-16",
+       "p2-ocr-rapid-17",
+       "p2-ocr-rapid-18",
+       "p2-ocr-rapid-19",
+       "p2-ocr-rapid-20",
+       "p2-ocr-rapid-21",
+       "p2-ocr-rapid-22",
+       "p2-ocr-rapid-23",
+       "p2-ocr-rapid-24",
+       "p2-ocr-rapid-25"
+      ],
+      [
+       "p2-ocr-rapid-26"
+      ],
+      [
+       "p2-ocr-rapid-27",
+       "p2-ocr-rapid-28"
+      ],
+      [
+       "p2-ocr-rapid-29"
+      ],
+      [
+       "p2-ocr-rapid-30"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "VELTRONA",
+        "box": {
+         "left": 0.09659,
+         "top": 0.03207,
+         "width": 0.0714,
+         "height": 0.0095
+        }
+       },
+       {
+        "text": "ENERGY",
+        "box": {
+         "left": 0.17303,
+         "top": 0.03207,
+         "width": 0.05544,
+         "height": 0.0095
+        }
+       },
+       {
+        "text": "PLC",
+        "box": {
+         "left": 0.23267,
+         "top": 0.03207,
+         "width": 0.02688,
+         "height": 0.0095
+        }
+       }
+      ],
+      [
+       {
+        "text": "Annual",
+        "box": {
+         "left": 0.70136,
+         "top": 0.03148,
+         "width": 0.042,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "Report",
+        "box": {
+         "left": 0.74671,
+         "top": 0.03148,
+         "width": 0.042,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.78871,
+         "top": 0.03148,
+         "width": 0.02352,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "Accounts",
+        "box": {
+         "left": 0.81811,
+         "top": 0.03148,
+         "width": 0.05292,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "2025",
+        "box": {
+         "left": 0.87438,
+         "top": 0.03148,
+         "width": 0.03108,
+         "height": 0.01128
+        }
+       }
+      ],
+      [
+       {
+        "text": "Letter",
+        "box": {
+         "left": 0.10667,
+         "top": 0.0778,
+         "width": 0.07644,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "from",
+        "box": {
+         "left": 0.18563,
+         "top": 0.0778,
+         "width": 0.05544,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.25282,
+         "top": 0.0778,
+         "width": 0.04284,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Chair",
+        "box": {
+         "left": 0.30742,
+         "top": 0.0778,
+         "width": 0.063,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Dear",
+        "box": {
+         "left": 0.10667,
+         "top": 0.10512,
+         "width": 0.03276,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "shareholders,",
+        "box": {
+         "left": 0.14615,
+         "top": 0.10512,
+         "width": 0.09743,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "2025",
+        "box": {
+         "left": 0.10583,
+         "top": 0.13125,
+         "width": 0.03276,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "was",
+        "box": {
+         "left": 0.14867,
+         "top": 0.13125,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.18479,
+         "top": 0.13125,
+         "width": 0.0084,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "year",
+        "box": {
+         "left": 0.20243,
+         "top": 0.13125,
+         "width": 0.03108,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.24022,
+         "top": 0.13125,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "disciplined",
+        "box": {
+         "left": 0.26206,
+         "top": 0.13125,
+         "width": 0.07308,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "growth",
+        "box": {
+         "left": 0.34438,
+         "top": 0.13125,
+         "width": 0.04536,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.39897,
+         "top": 0.13125,
+         "width": 0.02016,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Veltrona.",
+        "box": {
+         "left": 0.42837,
+         "top": 0.13125,
+         "width": 0.063,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "We",
+        "box": {
+         "left": 0.49725,
+         "top": 0.13125,
+         "width": 0.02352,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "commissioned",
+        "box": {
+         "left": 0.53001,
+         "top": 0.13125,
+         "width": 0.09995,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "more",
+        "box": {
+         "left": 0.6392,
+         "top": 0.13125,
+         "width": 0.03444,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "storage",
+        "box": {
+         "left": 0.68288,
+         "top": 0.13125,
+         "width": 0.05208,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "capacity",
+        "box": {
+         "left": 0.74419,
+         "top": 0.13125,
+         "width": 0.06048,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "than",
+        "box": {
+         "left": 0.80635,
+         "top": 0.13125,
+         "width": 0.03444,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.84667,
+         "top": 0.13125,
+         "width": 0.01596,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "any",
+        "box": {
+         "left": 0.86851,
+         "top": 0.13125,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "previous",
+        "box": {
+         "left": 0.10667,
+         "top": 0.14788,
+         "width": 0.0588,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "year",
+        "box": {
+         "left": 0.17051,
+         "top": 0.14788,
+         "width": 0.0336,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "while",
+        "box": {
+         "left": 0.20915,
+         "top": 0.14788,
+         "width": 0.0336,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "keeping",
+        "box": {
+         "left": 0.25114,
+         "top": 0.14788,
+         "width": 0.05292,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "capital",
+        "box": {
+         "left": 0.31246,
+         "top": 0.14788,
+         "width": 0.0462,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "expenditure",
+        "box": {
+         "left": 0.3637,
+         "top": 0.14788,
+         "width": 0.08147,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "within",
+        "box": {
+         "left": 0.45357,
+         "top": 0.14788,
+         "width": 0.03696,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.49557,
+         "top": 0.14788,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "range",
+        "box": {
+         "left": 0.52413,
+         "top": 0.14788,
+         "width": 0.04032,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "we",
+        "box": {
+         "left": 0.57284,
+         "top": 0.14788,
+         "width": 0.0168,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "set",
+        "box": {
+         "left": 0.59552,
+         "top": 0.14788,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "out",
+        "box": {
+         "left": 0.62408,
+         "top": 0.14788,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "at",
+        "box": {
+         "left": 0.65012,
+         "top": 0.14788,
+         "width": 0.01428,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.66608,
+         "top": 0.14788,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "start",
+        "box": {
+         "left": 0.69464,
+         "top": 0.14788,
+         "width": 0.0336,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.73327,
+         "top": 0.14788,
+         "width": 0.01428,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.75007,
+         "top": 0.14788,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "year.",
+        "box": {
+         "left": 0.77863,
+         "top": 0.14788,
+         "width": 0.03696,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Our",
+        "box": {
+         "left": 0.82063,
+         "top": 0.14788,
+         "width": 0.02688,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "teams",
+        "box": {
+         "left": 0.84919,
+         "top": 0.14788,
+         "width": 0.04284,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "delivered",
+        "box": {
+         "left": 0.10667,
+         "top": 0.16214,
+         "width": 0.06216,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "these",
+        "box": {
+         "left": 0.17387,
+         "top": 0.16214,
+         "width": 0.03948,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "projects",
+        "box": {
+         "left": 0.21923,
+         "top": 0.16214,
+         "width": 0.05544,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "safely,",
+        "box": {
+         "left": 0.2797,
+         "top": 0.16214,
+         "width": 0.0462,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.33178,
+         "top": 0.16214,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "our",
+        "box": {
+         "left": 0.36034,
+         "top": 0.16214,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "order",
+        "box": {
+         "left": 0.38974,
+         "top": 0.16214,
+         "width": 0.03612,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "book",
+        "box": {
+         "left": 0.43089,
+         "top": 0.16214,
+         "width": 0.0336,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "now",
+        "box": {
+         "left": 0.46953,
+         "top": 0.16214,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "stretches",
+        "box": {
+         "left": 0.50229,
+         "top": 0.16214,
+         "width": 0.06468,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "well",
+        "box": {
+         "left": 0.57284,
+         "top": 0.16214,
+         "width": 0.0294,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "into",
+        "box": {
+         "left": 0.60224,
+         "top": 0.16214,
+         "width": 0.02604,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "2027.",
+        "box": {
+         "left": 0.63416,
+         "top": 0.16214,
+         "width": 0.04116,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "The",
+        "box": {
+         "left": 0.10667,
+         "top": 0.18767,
+         "width": 0.0252,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Board",
+        "box": {
+         "left": 0.14279,
+         "top": 0.18767,
+         "width": 0.04032,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "reviewed",
+        "box": {
+         "left": 0.18563,
+         "top": 0.18767,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "our",
+        "box": {
+         "left": 0.25954,
+         "top": 0.18767,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "strategy",
+        "box": {
+         "left": 0.28726,
+         "top": 0.18767,
+         "width": 0.05628,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.34942,
+         "top": 0.18767,
+         "width": 0.01176,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "September",
+        "box": {
+         "left": 0.37126,
+         "top": 0.18767,
+         "width": 0.07728,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.45441,
+         "top": 0.18767,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "confirmed",
+        "box": {
+         "left": 0.48717,
+         "top": 0.18767,
+         "width": 0.07056,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "four",
+        "box": {
+         "left": 0.56024,
+         "top": 0.18827,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "priorities",
+        "box": {
+         "left": 0.59636,
+         "top": 0.18827,
+         "width": 0.05964,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.66188,
+         "top": 0.18827,
+         "width": 0.02268,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.68708,
+         "top": 0.18827,
+         "width": 0.02352,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "coming",
+        "box": {
+         "left": 0.71647,
+         "top": 0.18827,
+         "width": 0.05208,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "period.",
+        "box": {
+         "left": 0.77443,
+         "top": 0.18827,
+         "width": 0.05208,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "They",
+        "box": {
+         "left": 0.82903,
+         "top": 0.18827,
+         "width": 0.0378,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.87271,
+         "top": 0.18827,
+         "width": 0.01932,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "listed",
+        "box": {
+         "left": 0.10163,
+         "top": 0.20252,
+         "width": 0.03948,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "below",
+        "box": {
+         "left": 0.14699,
+         "top": 0.20252,
+         "width": 0.03948,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.19319,
+         "top": 0.20252,
+         "width": 0.01428,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.20999,
+         "top": 0.20252,
+         "width": 0.02184,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "order",
+        "box": {
+         "left": 0.23854,
+         "top": 0.20252,
+         "width": 0.03528,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.27634,
+         "top": 0.20252,
+         "width": 0.01512,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "which",
+        "box": {
+         "left": 0.29734,
+         "top": 0.20252,
+         "width": 0.03612,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "we",
+        "box": {
+         "left": 0.34354,
+         "top": 0.20252,
+         "width": 0.01764,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "will",
+        "box": {
+         "left": 0.3679,
+         "top": 0.20252,
+         "width": 0.02436,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "report",
+        "box": {
+         "left": 0.39226,
+         "top": 0.20252,
+         "width": 0.042,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "progress",
+        "box": {
+         "left": 0.43761,
+         "top": 0.20252,
+         "width": 0.063,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "against",
+        "box": {
+         "left": 0.50733,
+         "top": 0.20252,
+         "width": 0.04956,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "them.",
+        "box": {
+         "left": 0.56024,
+         "top": 0.20252,
+         "width": 0.042,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Strategic",
+        "box": {
+         "left": 0.10835,
+         "top": 0.22806,
+         "width": 0.08399,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "priorities",
+        "box": {
+         "left": 0.19991,
+         "top": 0.22806,
+         "width": 0.07979,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "1.",
+        "box": {
+         "left": 0.10835,
+         "top": 0.253,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Grow",
+        "box": {
+         "left": 0.13355,
+         "top": 0.253,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "contracted",
+        "box": {
+         "left": 0.17723,
+         "top": 0.253,
+         "width": 0.07308,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "storage",
+        "box": {
+         "left": 0.25366,
+         "top": 0.253,
+         "width": 0.05124,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "revenue",
+        "box": {
+         "left": 0.31162,
+         "top": 0.253,
+         "width": 0.0546,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.37294,
+         "top": 0.253,
+         "width": 0.01176,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "60%",
+        "box": {
+         "left": 0.39142,
+         "top": 0.253,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.42753,
+         "top": 0.253,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "group",
+        "box": {
+         "left": 0.44601,
+         "top": 0.253,
+         "width": 0.04032,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "revenue",
+        "box": {
+         "left": 0.48969,
+         "top": 0.253,
+         "width": 0.0588,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.55101,
+         "top": 0.253,
+         "width": 0.01932,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "2028.",
+        "box": {
+         "left": 0.57284,
+         "top": 0.253,
+         "width": 0.04116,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "2.",
+        "box": {
+         "left": 0.10583,
+         "top": 0.27438,
+         "width": 0.01932,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Reduce",
+        "box": {
+         "left": 0.13607,
+         "top": 0.27438,
+         "width": 0.04956,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.19235,
+         "top": 0.27438,
+         "width": 0.01932,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "cost",
+        "box": {
+         "left": 0.21923,
+         "top": 0.27438,
+         "width": 0.03024,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "per",
+        "box": {
+         "left": 0.25282,
+         "top": 0.27438,
+         "width": 0.02352,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "megawatt-hour",
+        "box": {
+         "left": 0.28306,
+         "top": 0.27438,
+         "width": 0.10247,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "installed",
+        "box": {
+         "left": 0.3889,
+         "top": 0.27379,
+         "width": 0.06132,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.45357,
+         "top": 0.27379,
+         "width": 0.01512,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "15%",
+        "box": {
+         "left": 0.47625,
+         "top": 0.27379,
+         "width": 0.02604,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "through",
+        "box": {
+         "left": 0.50985,
+         "top": 0.27379,
+         "width": 0.05292,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "standard",
+        "box": {
+         "left": 0.57032,
+         "top": 0.27379,
+         "width": 0.06048,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "designs.",
+        "box": {
+         "left": 0.63836,
+         "top": 0.27379,
+         "width": 0.0588,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "3.",
+        "box": {
+         "left": 0.10583,
+         "top": 0.29517,
+         "width": 0.02016,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "Halve",
+        "box": {
+         "left": 0.13439,
+         "top": 0.29517,
+         "width": 0.04032,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "scope",
+        "box": {
+         "left": 0.17891,
+         "top": 0.29517,
+         "width": 0.04032,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "1",
+        "box": {
+         "left": 0.22679,
+         "top": 0.29517,
+         "width": 0.0084,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.23938,
+         "top": 0.29517,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "2",
+        "box": {
+         "left": 0.27214,
+         "top": 0.29517,
+         "width": 0.00756,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "emissions",
+        "box": {
+         "left": 0.2839,
+         "top": 0.29517,
+         "width": 0.06888,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "against",
+        "box": {
+         "left": 0.35698,
+         "top": 0.29458,
+         "width": 0.05292,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.41325,
+         "top": 0.29458,
+         "width": 0.021,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "2022",
+        "box": {
+         "left": 0.44181,
+         "top": 0.29458,
+         "width": 0.03276,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "baseline",
+        "box": {
+         "left": 0.47877,
+         "top": 0.29458,
+         "width": 0.06048,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.54345,
+         "top": 0.29458,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "2030.",
+        "box": {
+         "left": 0.5678,
+         "top": 0.29458,
+         "width": 0.03948,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "4.",
+        "box": {
+         "left": 0.10667,
+         "top": 0.31893,
+         "width": 0.01848,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Maintain",
+        "box": {
+         "left": 0.13523,
+         "top": 0.31893,
+         "width": 0.05544,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "net",
+        "box": {
+         "left": 0.19739,
+         "top": 0.31893,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "debt",
+        "box": {
+         "left": 0.22679,
+         "top": 0.31893,
+         "width": 0.0294,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "below",
+        "box": {
+         "left": 0.25954,
+         "top": 0.31893,
+         "width": 0.04032,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "1.5",
+        "box": {
+         "left": 0.30658,
+         "top": 0.31893,
+         "width": 0.02184,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "times",
+        "box": {
+         "left": 0.33178,
+         "top": 0.31893,
+         "width": 0.03696,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "operating",
+        "box": {
+         "left": 0.37546,
+         "top": 0.31893,
+         "width": 0.06552,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "profit",
+        "box": {
+         "left": 0.44853,
+         "top": 0.31893,
+         "width": 0.03612,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "before",
+        "box": {
+         "left": 0.48465,
+         "top": 0.31893,
+         "width": 0.04368,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "depreciation.",
+        "box": {
+         "left": 0.53589,
+         "top": 0.31893,
+         "width": 0.09155,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "On",
+        "box": {
+         "left": 0.10751,
+         "top": 0.35218,
+         "width": 0.0168,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "behalf",
+        "box": {
+         "left": 0.13271,
+         "top": 0.35218,
+         "width": 0.04284,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.18143,
+         "top": 0.35218,
+         "width": 0.01344,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.19739,
+         "top": 0.35218,
+         "width": 0.02016,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Board,",
+        "box": {
+         "left": 0.22595,
+         "top": 0.35218,
+         "width": 0.0462,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "thank",
+        "box": {
+         "left": 0.27466,
+         "top": 0.35218,
+         "width": 0.03948,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "you",
+        "box": {
+         "left": 0.31918,
+         "top": 0.35218,
+         "width": 0.02352,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.34858,
+         "top": 0.35218,
+         "width": 0.02016,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "your",
+        "box": {
+         "left": 0.37378,
+         "top": 0.35218,
+         "width": 0.03024,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "continued",
+        "box": {
+         "left": 0.40905,
+         "top": 0.35218,
+         "width": 0.06552,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "support.",
+        "box": {
+         "left": 0.48045,
+         "top": 0.35218,
+         "width": 0.0588,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Helena",
+        "box": {
+         "left": 0.10583,
+         "top": 0.38544,
+         "width": 0.04956,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Marsh-Okoro",
+        "box": {
+         "left": 0.16379,
+         "top": 0.38544,
+         "width": 0.08819,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Chair,",
+        "box": {
+         "left": 0.10583,
+         "top": 0.3997,
+         "width": 0.04452,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Veltrona",
+        "box": {
+         "left": 0.15287,
+         "top": 0.3997,
+         "width": 0.05796,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Energy",
+        "box": {
+         "left": 0.21671,
+         "top": 0.3997,
+         "width": 0.0504,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "plc",
+        "box": {
+         "left": 0.27046,
+         "top": 0.3997,
+         "width": 0.02016,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "(fictional)",
+        "box": {
+         "left": 0.29398,
+         "top": 0.3997,
+         "width": 0.0672,
+         "height": 0.01485
+        }
+       }
+      ],
+      [
+       {
+        "text": "Veltrona",
+        "box": {
+         "left": 0.09659,
+         "top": 0.95381,
+         "width": 0.04872,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "Energy",
+        "box": {
+         "left": 0.15203,
+         "top": 0.95381,
+         "width": 0.03948,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "plc",
+        "box": {
+         "left": 0.19487,
+         "top": 0.95381,
+         "width": 0.01848,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.21671,
+         "top": 0.95381,
+         "width": 0.00924,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.22931,
+         "top": 0.95381,
+         "width": 0.00504,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.24106,
+         "top": 0.95381,
+         "width": 0.0462,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.29062,
+         "top": 0.95381,
+         "width": 0.05796,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "Figures",
+        "box": {
+         "left": 0.3553,
+         "top": 0.95381,
+         "width": 0.03948,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.40149,
+         "top": 0.95381,
+         "width": 0.01764,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "illustrative.",
+        "box": {
+         "left": 0.41997,
+         "top": 0.95381,
+         "width": 0.06804,
+         "height": 0.01307
+        }
+       }
+      ],
+      [
+       {
+        "text": "ii",
+        "box": {
+         "left": 0.89622,
+         "top": 0.95321,
+         "width": 0.01176,
+         "height": 0.01247
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "page": 3,
+     "paragraphs": [
+      [
+       "p3-ocr-rapid-31"
+      ],
+      [
+       "p3-ocr-rapid-32"
+      ],
+      [
+       "p3-ocr-rapid-33",
+       "p3-ocr-rapid-34",
+       "p3-ocr-rapid-35"
+      ],
+      [
+       "p3-ocr-rapid-36"
+      ],
+      [
+       "p3-ocr-rapid-37"
+      ],
+      [
+       "p3-ocr-rapid-38"
+      ],
+      [
+       "p3-ocr-rapid-39"
+      ],
+      [
+       "p3-ocr-rapid-40"
+      ],
+      [
+       "p3-ocr-rapid-41"
+      ],
+      [
+       "p3-ocr-rapid-42"
+      ],
+      [
+       "p3-ocr-rapid-43"
+      ],
+      [
+       "p3-ocr-rapid-44"
+      ],
+      [
+       "p3-ocr-rapid-45"
+      ],
+      [
+       "p3-ocr-rapid-46"
+      ],
+      [
+       "p3-ocr-rapid-47"
+      ],
+      [
+       "p3-ocr-rapid-48"
+      ],
+      [
+       "p3-ocr-rapid-49"
+      ],
+      [
+       "p3-ocr-rapid-50"
+      ],
+      [
+       "p3-ocr-rapid-51"
+      ],
+      [
+       "p3-ocr-rapid-52"
+      ],
+      [
+       "p3-ocr-rapid-53"
+      ],
+      [
+       "p3-ocr-rapid-54"
+      ],
+      [
+       "p3-ocr-rapid-55"
+      ],
+      [
+       "p3-ocr-rapid-56"
+      ],
+      [
+       "p3-ocr-rapid-57"
+      ],
+      [
+       "p3-ocr-rapid-58"
+      ],
+      [
+       "p3-ocr-rapid-59"
+      ],
+      [
+       "p3-ocr-rapid-60"
+      ],
+      [
+       "p3-ocr-rapid-61"
+      ],
+      [
+       "p3-ocr-rapid-62"
+      ],
+      [
+       "p3-ocr-rapid-63"
+      ],
+      [
+       "p3-ocr-rapid-64"
+      ],
+      [
+       "p3-ocr-rapid-65"
+      ],
+      [
+       "p3-ocr-rapid-66",
+       "p3-ocr-rapid-67"
+      ],
+      [
+       "p3-ocr-rapid-68"
+      ],
+      [
+       "p3-ocr-rapid-69"
+      ],
+      [
+       "p3-ocr-rapid-70"
+      ],
+      [
+       "p3-ocr-rapid-71"
+      ],
+      [
+       "p3-ocr-rapid-72"
+      ],
+      [
+       "p3-ocr-rapid-73"
+      ],
+      [
+       "p3-ocr-rapid-74"
+      ],
+      [
+       "p3-ocr-rapid-75"
+      ],
+      [
+       "p3-ocr-rapid-76"
+      ],
+      [
+       "p3-ocr-rapid-77"
+      ],
+      [
+       "p3-ocr-rapid-78"
+      ],
+      [
+       "p3-ocr-rapid-79"
+      ],
+      [
+       "p3-ocr-rapid-80"
+      ],
+      [
+       "p3-ocr-rapid-81"
+      ],
+      [
+       "p3-ocr-rapid-82"
+      ],
+      [
+       "p3-ocr-rapid-83"
+      ],
+      [
+       "p3-ocr-rapid-84"
+      ],
+      [
+       "p3-ocr-rapid-85"
+      ],
+      [
+       "p3-ocr-rapid-86"
+      ],
+      [
+       "p3-ocr-rapid-87"
+      ],
+      [
+       "p3-ocr-rapid-88"
+      ],
+      [
+       "p3-ocr-rapid-89"
+      ],
+      [
+       "p3-ocr-rapid-90"
+      ],
+      [
+       "p3-ocr-rapid-91"
+      ],
+      [
+       "p3-ocr-rapid-92"
+      ],
+      [
+       "p3-ocr-rapid-93"
+      ],
+      [
+       "p3-ocr-rapid-94"
+      ],
+      [
+       "p3-ocr-rapid-95"
+      ],
+      [
+       "p3-ocr-rapid-96"
+      ],
+      [
+       "p3-ocr-rapid-97"
+      ],
+      [
+       "p3-ocr-rapid-98"
+      ],
+      [
+       "p3-ocr-rapid-99"
+      ],
+      [
+       "p3-ocr-rapid-100"
+      ],
+      [
+       "p3-ocr-rapid-101"
+      ],
+      [
+       "p3-ocr-rapid-102"
+      ],
+      [
+       "p3-ocr-rapid-103",
+       "p3-ocr-rapid-104",
+       "p3-ocr-rapid-105",
+       "p3-ocr-rapid-106"
+      ],
+      [
+       "p3-ocr-rapid-107"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "VELTRONA",
+        "box": {
+         "left": 0.09743,
+         "top": 0.03029,
+         "width": 0.07056,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "ENERGY",
+        "box": {
+         "left": 0.17471,
+         "top": 0.03029,
+         "width": 0.0546,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "PLC",
+        "box": {
+         "left": 0.23267,
+         "top": 0.03029,
+         "width": 0.02772,
+         "height": 0.01307
+        }
+       }
+      ],
+      [
+       {
+        "text": "Annual",
+        "box": {
+         "left": 0.70052,
+         "top": 0.03029,
+         "width": 0.04452,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "Report",
+        "box": {
+         "left": 0.74671,
+         "top": 0.03029,
+         "width": 0.04116,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.79039,
+         "top": 0.03029,
+         "width": 0.02268,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "Accounts",
+        "box": {
+         "left": 0.81811,
+         "top": 0.03029,
+         "width": 0.05292,
+         "height": 0.01307
+        }
+       },
+       {
+        "text": "2025",
+        "box": {
+         "left": 0.8769,
+         "top": 0.03029,
+         "width": 0.02856,
+         "height": 0.01307
+        }
+       }
+      ],
+      [
+       {
+        "text": "Financial",
+        "box": {
+         "left": 0.10667,
+         "top": 0.07543,
+         "width": 0.11759,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "statements",
+        "box": {
+         "left": 0.23015,
+         "top": 0.07543,
+         "width": 0.13691,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Consolidated",
+        "box": {
+         "left": 0.10583,
+         "top": 0.11344,
+         "width": 0.12767,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "income",
+        "box": {
+         "left": 0.23603,
+         "top": 0.11344,
+         "width": 0.07392,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "statement",
+        "box": {
+         "left": 0.31666,
+         "top": 0.11344,
+         "width": 0.09659,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.41577,
+         "top": 0.11344,
+         "width": 0.02856,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.44685,
+         "top": 0.11344,
+         "width": 0.0336,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "year",
+        "box": {
+         "left": 0.48717,
+         "top": 0.11344,
+         "width": 0.042,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "ended",
+        "box": {
+         "left": 0.53253,
+         "top": 0.11344,
+         "width": 0.05964,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "31",
+        "box": {
+         "left": 0.59972,
+         "top": 0.11344,
+         "width": 0.01932,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "December",
+        "box": {
+         "left": 0.6266,
+         "top": 0.11344,
+         "width": 0.09575,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "2025",
+        "box": {
+         "left": 0.72991,
+         "top": 0.11344,
+         "width": 0.042,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "FY2025",
+        "box": {
+         "left": 0.50313,
+         "top": 0.14432,
+         "width": 0.04872,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "FY2024",
+        "box": {
+         "left": 0.73915,
+         "top": 0.14313,
+         "width": 0.05292,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "GBP",
+        "box": {
+         "left": 0.12599,
+         "top": 0.15382,
+         "width": 0.02604,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "million",
+        "box": {
+         "left": 0.15791,
+         "top": 0.15382,
+         "width": 0.04788,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Change",
+        "box": {
+         "left": 0.82315,
+         "top": 0.15382,
+         "width": 0.0546,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "H1",
+        "box": {
+         "left": 0.44433,
+         "top": 0.16332,
+         "width": 0.01848,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "H2",
+        "box": {
+         "left": 0.54765,
+         "top": 0.16273,
+         "width": 0.02016,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "Total",
+        "box": {
+         "left": 0.64424,
+         "top": 0.16392,
+         "width": 0.03444,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Total",
+        "box": {
+         "left": 0.75427,
+         "top": 0.16332,
+         "width": 0.03612,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "612.4",
+        "box": {
+         "left": 0.42249,
+         "top": 0.18292,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "688.9",
+        "box": {
+         "left": 0.52497,
+         "top": 0.18292,
+         "width": 0.0462,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "1,180.6",
+        "box": {
+         "left": 0.73831,
+         "top": 0.18292,
+         "width": 0.05376,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "+10.2%",
+        "box": {
+         "left": 0.82567,
+         "top": 0.18233,
+         "width": 0.04704,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Revenue",
+        "box": {
+         "left": 0.12179,
+         "top": 0.18352,
+         "width": 0.063,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "1,301.3",
+        "box": {
+         "left": 0.62576,
+         "top": 0.18352,
+         "width": 0.05292,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "(401.2)",
+        "box": {
+         "left": 0.41409,
+         "top": 0.20193,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "(436.7)",
+        "box": {
+         "left": 0.51321,
+         "top": 0.20193,
+         "width": 0.05712,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "(837.9)",
+        "box": {
+         "left": 0.62912,
+         "top": 0.20193,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "(781.5)",
+        "box": {
+         "left": 0.73999,
+         "top": 0.20193,
+         "width": 0.05124,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Cost",
+        "box": {
+         "left": 0.12263,
+         "top": 0.20311,
+         "width": 0.0336,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.15623,
+         "top": 0.20311,
+         "width": 0.0168,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "sales",
+        "box": {
+         "left": 0.17303,
+         "top": 0.20311,
+         "width": 0.0378,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "-7.2%",
+        "box": {
+         "left": 0.83827,
+         "top": 0.20252,
+         "width": 0.03444,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "211.2",
+        "box": {
+         "left": 0.42249,
+         "top": 0.22093,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "252.2",
+        "box": {
+         "left": 0.52665,
+         "top": 0.22093,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "463.4",
+        "box": {
+         "left": 0.63752,
+         "top": 0.22093,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "399.1",
+        "box": {
+         "left": 0.74839,
+         "top": 0.22093,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Gross",
+        "box": {
+         "left": 0.12431,
+         "top": 0.22212,
+         "width": 0.042,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "profit",
+        "box": {
+         "left": 0.17219,
+         "top": 0.22212,
+         "width": 0.0378,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "+16.1%",
+        "box": {
+         "left": 0.82651,
+         "top": 0.22153,
+         "width": 0.04872,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "(38.1)",
+        "box": {
+         "left": 0.41661,
+         "top": 0.23994,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(41.0)",
+        "box": {
+         "left": 0.52077,
+         "top": 0.23994,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(79.1)",
+        "box": {
+         "left": 0.63164,
+         "top": 0.23934,
+         "width": 0.05124,
+         "height": 0.02257
+        }
+       }
+      ],
+      [
+       {
+        "text": "(74.9)",
+        "box": {
+         "left": 0.74167,
+         "top": 0.23934,
+         "width": 0.05124,
+         "height": 0.02257
+        }
+       }
+      ],
+      [
+       {
+        "text": "-5.6%",
+        "box": {
+         "left": 0.83575,
+         "top": 0.23934,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Distribution",
+        "box": {
+         "left": 0.12431,
+         "top": 0.24172,
+         "width": 0.06972,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "costs",
+        "box": {
+         "left": 0.19991,
+         "top": 0.24172,
+         "width": 0.03612,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Administrative",
+        "box": {
+         "left": 0.12347,
+         "top": 0.26072,
+         "width": 0.09071,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "expenses",
+        "box": {
+         "left": 0.22007,
+         "top": 0.26132,
+         "width": 0.06132,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "(52.6)",
+        "box": {
+         "left": 0.42249,
+         "top": 0.25954,
+         "width": 0.04284,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(55.3)",
+        "box": {
+         "left": 0.52077,
+         "top": 0.25954,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(107.9)",
+        "box": {
+         "left": 0.62912,
+         "top": 0.25954,
+         "width": 0.05292,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "(101.8)",
+        "box": {
+         "left": 0.73915,
+         "top": 0.25954,
+         "width": 0.05292,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "-6.0%",
+        "box": {
+         "left": 0.83827,
+         "top": 0.26013,
+         "width": 0.03444,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Operating",
+        "box": {
+         "left": 0.12431,
+         "top": 0.28032,
+         "width": 0.06552,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "profit",
+        "box": {
+         "left": 0.19571,
+         "top": 0.28032,
+         "width": 0.04032,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "120.5",
+        "box": {
+         "left": 0.42249,
+         "top": 0.27913,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "155.9",
+        "box": {
+         "left": 0.52665,
+         "top": 0.27913,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "276.4",
+        "box": {
+         "left": 0.63668,
+         "top": 0.27913,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "222.4",
+        "box": {
+         "left": 0.74755,
+         "top": 0.27913,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "+24.3%",
+        "box": {
+         "left": 0.82735,
+         "top": 0.27973,
+         "width": 0.04704,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "(24.7)",
+        "box": {
+         "left": 0.74839,
+         "top": 0.29695,
+         "width": 0.04284,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "Net",
+        "box": {
+         "left": 0.12683,
+         "top": 0.29873,
+         "width": 0.01932,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "finance",
+        "box": {
+         "left": 0.14783,
+         "top": 0.29873,
+         "width": 0.04956,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "costs",
+        "box": {
+         "left": 0.20243,
+         "top": 0.29992,
+         "width": 0.03192,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "(11.4)",
+        "box": {
+         "left": 0.41661,
+         "top": 0.29754,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(10.9)",
+        "box": {
+         "left": 0.52665,
+         "top": 0.29754,
+         "width": 0.04284,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(22.3)",
+        "box": {
+         "left": 0.63164,
+         "top": 0.29754,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "+9.7%",
+        "box": {
+         "left": 0.83911,
+         "top": 0.29873,
+         "width": 0.03444,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Profit",
+        "box": {
+         "left": 0.12263,
+         "top": 0.31714,
+         "width": 0.04116,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "before",
+        "box": {
+         "left": 0.16967,
+         "top": 0.31714,
+         "width": 0.03696,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "tax",
+        "box": {
+         "left": 0.21335,
+         "top": 0.31774,
+         "width": 0.01932,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "109.1",
+        "box": {
+         "left": 0.42333,
+         "top": 0.31714,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "145.0",
+        "box": {
+         "left": 0.52749,
+         "top": 0.31714,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "254.1",
+        "box": {
+         "left": 0.63752,
+         "top": 0.31714,
+         "width": 0.04116,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "197.7",
+        "box": {
+         "left": 0.74839,
+         "top": 0.31774,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "+28.5%",
+        "box": {
+         "left": 0.82567,
+         "top": 0.31714,
+         "width": 0.0504,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Income",
+        "box": {
+         "left": 0.12263,
+         "top": 0.33852,
+         "width": 0.04704,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "tax",
+        "box": {
+         "left": 0.17303,
+         "top": 0.33852,
+         "width": 0.02352,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "(27.3)",
+        "box": {
+         "left": 0.42249,
+         "top": 0.33615,
+         "width": 0.04284,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(35.2)",
+        "box": {
+         "left": 0.52077,
+         "top": 0.33615,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(62.5)",
+        "box": {
+         "left": 0.63164,
+         "top": 0.33615,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "(48.6)",
+        "box": {
+         "left": 0.74251,
+         "top": 0.33615,
+         "width": 0.04956,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "-28.6%",
+        "box": {
+         "left": 0.83071,
+         "top": 0.33674,
+         "width": 0.04452,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "81.8",
+        "box": {
+         "left": 0.42753,
+         "top": 0.35397,
+         "width": 0.03696,
+         "height": 0.02376
+        }
+       }
+      ],
+      [
+       {
+        "text": "Profit",
+        "box": {
+         "left": 0.12683,
+         "top": 0.35634,
+         "width": 0.03612,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.16463,
+         "top": 0.35634,
+         "width": 0.02016,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.19067,
+         "top": 0.35694,
+         "width": 0.02016,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "year",
+        "box": {
+         "left": 0.21671,
+         "top": 0.35694,
+         "width": 0.0294,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "109.8",
+        "box": {
+         "left": 0.52749,
+         "top": 0.35634,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "191.6",
+        "box": {
+         "left": 0.63752,
+         "top": 0.35634,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "149.1",
+        "box": {
+         "left": 0.74839,
+         "top": 0.35634,
+         "width": 0.04116,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "+28.5%",
+        "box": {
+         "left": 0.82819,
+         "top": 0.35575,
+         "width": 0.04452,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Notes",
+        "box": {
+         "left": 0.11087,
+         "top": 0.39494,
+         "width": 0.0504,
+         "height": 0.02138
+        }
+       }
+      ],
+      [
+       {
+        "text": "Figures",
+        "box": {
+         "left": 0.10583,
+         "top": 0.41989,
+         "width": 0.0504,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.16127,
+         "top": 0.41989,
+         "width": 0.01596,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "brackets",
+        "box": {
+         "left": 0.18227,
+         "top": 0.41989,
+         "width": 0.05796,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.24946,
+         "top": 0.41989,
+         "width": 0.02016,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "costs",
+        "box": {
+         "left": 0.27466,
+         "top": 0.41989,
+         "width": 0.03696,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "or",
+        "box": {
+         "left": 0.31666,
+         "top": 0.41989,
+         "width": 0.01596,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "losses.",
+        "box": {
+         "left": 0.33346,
+         "top": 0.41989,
+         "width": 0.05376,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "FY2025",
+        "box": {
+         "left": 0.39226,
+         "top": 0.41989,
+         "width": 0.05376,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "totals",
+        "box": {
+         "left": 0.45105,
+         "top": 0.41989,
+         "width": 0.03696,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.49305,
+         "top": 0.41989,
+         "width": 0.02016,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.51825,
+         "top": 0.41989,
+         "width": 0.02436,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "sum",
+        "box": {
+         "left": 0.54765,
+         "top": 0.41989,
+         "width": 0.02856,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.58124,
+         "top": 0.41989,
+         "width": 0.01596,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.59804,
+         "top": 0.41989,
+         "width": 0.02436,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "unaudited",
+        "box": {
+         "left": 0.62744,
+         "top": 0.41989,
+         "width": 0.07056,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "half-year",
+        "box": {
+         "left": 0.70304,
+         "top": 0.41989,
+         "width": 0.06216,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "figures.",
+        "box": {
+         "left": 0.76603,
+         "top": 0.41989,
+         "width": 0.05796,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Prior-year",
+        "box": {
+         "left": 0.82903,
+         "top": 0.41989,
+         "width": 0.06972,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "figures",
+        "box": {
+         "left": 0.10583,
+         "top": 0.43652,
+         "width": 0.04704,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "have",
+        "box": {
+         "left": 0.16043,
+         "top": 0.43652,
+         "width": 0.03276,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "been",
+        "box": {
+         "left": 0.20075,
+         "top": 0.43652,
+         "width": 0.03276,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "restated",
+        "box": {
+         "left": 0.23687,
+         "top": 0.43652,
+         "width": 0.05796,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.30322,
+         "top": 0.43652,
+         "width": 0.01764,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.32506,
+         "top": 0.43652,
+         "width": 0.021,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "reclassification",
+        "box": {
+         "left": 0.35026,
+         "top": 0.43652,
+         "width": 0.10499,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.46281,
+         "top": 0.43652,
+         "width": 0.01092,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "grid",
+        "box": {
+         "left": 0.48129,
+         "top": 0.43652,
+         "width": 0.0252,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "connection",
+        "box": {
+         "left": 0.51069,
+         "top": 0.43652,
+         "width": 0.0756,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "costs",
+        "box": {
+         "left": 0.59468,
+         "top": 0.43652,
+         "width": 0.03528,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "from",
+        "box": {
+         "left": 0.63416,
+         "top": 0.43652,
+         "width": 0.02856,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "administrative",
+        "box": {
+         "left": 0.67448,
+         "top": 0.43652,
+         "width": 0.09407,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "expenses",
+        "box": {
+         "left": 0.77611,
+         "top": 0.43652,
+         "width": 0.06552,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.84919,
+         "top": 0.43652,
+         "width": 0.01092,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "cost",
+        "box": {
+         "left": 0.86767,
+         "top": 0.43652,
+         "width": 0.02856,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "of",
+        "box": {
+         "left": 0.10583,
+         "top": 0.44958,
+         "width": 0.0168,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "sales.",
+        "box": {
+         "left": 0.12263,
+         "top": 0.44958,
+         "width": 0.04704,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Veltrona",
+        "box": {
+         "left": 0.09659,
+         "top": 0.95143,
+         "width": 0.04872,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Energy",
+        "box": {
+         "left": 0.15119,
+         "top": 0.95143,
+         "width": 0.04116,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "plc",
+        "box": {
+         "left": 0.19823,
+         "top": 0.95143,
+         "width": 0.01344,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.21839,
+         "top": 0.95143,
+         "width": 0.00924,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.23015,
+         "top": 0.95143,
+         "width": 0.00504,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.2419,
+         "top": 0.95143,
+         "width": 0.04872,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.2923,
+         "top": 0.95143,
+         "width": 0.05712,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Figures",
+        "box": {
+         "left": 0.3553,
+         "top": 0.95143,
+         "width": 0.04116,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.40233,
+         "top": 0.95143,
+         "width": 0.01764,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "illustrative.",
+        "box": {
+         "left": 0.42249,
+         "top": 0.95143,
+         "width": 0.06804,
+         "height": 0.01663
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

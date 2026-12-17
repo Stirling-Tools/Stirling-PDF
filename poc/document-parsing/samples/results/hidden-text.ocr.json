@@ -1,0 +1,1458 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "hidden-text.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 1052.1,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9967
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-ocr-rapid-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "MEMORANDUM",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11843,
+    "top": 0.08018,
+    "width": 0.2797,
+    "height": 0.02197
+   },
+   "confidence": 0.9997
+  },
+  {
+   "id": "p1-ocr-rapid-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "To:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.13897,
+    "width": 0.03528,
+    "height": 0.01663
+   },
+   "confidence": 0.9994
+  },
+  {
+   "id": "p1-ocr-rapid-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Accounts Payable team",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21755,
+    "top": 0.14075,
+    "width": 0.18143,
+    "height": 0.01366
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "From:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11339,
+    "top": 0.15679,
+    "width": 0.05628,
+    "height": 0.01663
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Dana Whitcombe, Procurement Lead",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21671,
+    "top": 0.15798,
+    "width": 0.28054,
+    "height": 0.01366
+   },
+   "confidence": 0.9956
+  },
+  {
+   "id": "p1-ocr-rapid-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Date:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.17461,
+    "width": 0.05124,
+    "height": 0.01663
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "5 November 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21755,
+    "top": 0.17698,
+    "width": 0.13691,
+    "height": 0.01188
+   },
+   "confidence": 0.9928
+  },
+  {
+   "id": "p1-ocr-rapid-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Subject:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.19302,
+    "width": 0.07392,
+    "height": 0.01604
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Invoice HF-2026-0418 from Halberd & Finch",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.21671,
+    "top": 0.19421,
+    "width": 0.33514,
+    "height": 0.01366
+   },
+   "confidence": 0.9988
+  },
+  {
+   "id": "p1-ocr-rapid-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "The attached invoice covers transducers, thermocouples, data loggers and two days of",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.24409,
+    "width": 0.76855,
+    "height": 0.01663
+   },
+   "confidence": 0.998
+  },
+  {
+   "id": "p1-ocr-rapid-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "calibration. The goods have arrived but the calibration certificates are still outstanding.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.26191,
+    "width": 0.67616,
+    "height": 0.01604
+   },
+   "confidence": 0.9996
+  },
+  {
+   "id": "p1-ocr-rapid-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Please hold this invoice. Do not release payment until the calibration certificates for all three",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.28923,
+    "width": 0.76771,
+    "height": 0.01485
+   },
+   "confidence": 0.9887
+  },
+  {
+   "id": "p1-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "data loggers have been received and checked by the quality team.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.30586,
+    "width": 0.52329,
+    "height": 0.01544
+   },
+   "confidence": 0.9973
+  },
+  {
+   "id": "p1-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "The total of GBP 7,966.00 matches purchase order CL-77120. Once the certificates arrive I will",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.33259,
+    "width": 0.76687,
+    "height": 0.01544
+   },
+   "confidence": 0.9903
+  },
+  {
+   "id": "p1-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "confirm by email and the invoice can then go into the next payment run.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.3504,
+    "width": 0.56276,
+    "height": 0.01544
+   },
+   "confidence": 0.9939
+  },
+  {
+   "id": "p1-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "Thanks,",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.37475,
+    "width": 0.0714,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "Dana",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.39316,
+    "width": 0.05124,
+    "height": 0.01663
+   },
+   "confidence": 0.9996
+  },
+  {
+   "id": "p1-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "Internal use only. All names and companies in this memo are fictional.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.94133,
+    "width": 0.39394,
+    "height": 0.01128
+   },
+   "confidence": 0.9868
+  }
+ ],
+ "run": {
+  "mode": "ocr",
+  "runtime": "onnx cpu",
+  "engines": [
+   "ocr-rapid"
+  ],
+  "totalMs": 1052.1,
+  "timings": {
+   "ocr-rapid": 1051.5
+  },
+  "notes": [],
+  "wallMs": 1052.8,
+  "schemaValid": true
+ },
+ "extra": {
+  "ocr-rapid": {
+   "pages": [
+    {
+     "page": 1,
+     "paragraphs": [
+      [
+       "p1-ocr-rapid-0"
+      ],
+      [
+       "p1-ocr-rapid-1"
+      ],
+      [
+       "p1-ocr-rapid-2"
+      ],
+      [
+       "p1-ocr-rapid-3"
+      ],
+      [
+       "p1-ocr-rapid-4"
+      ],
+      [
+       "p1-ocr-rapid-5"
+      ],
+      [
+       "p1-ocr-rapid-6"
+      ],
+      [
+       "p1-ocr-rapid-7"
+      ],
+      [
+       "p1-ocr-rapid-8"
+      ],
+      [
+       "p1-ocr-rapid-9",
+       "p1-ocr-rapid-10",
+       "p1-ocr-rapid-11",
+       "p1-ocr-rapid-12",
+       "p1-ocr-rapid-13",
+       "p1-ocr-rapid-14",
+       "p1-ocr-rapid-15",
+       "p1-ocr-rapid-16"
+      ],
+      [
+       "p1-ocr-rapid-17"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "MEM",
+        "box": {
+         "left": 0.12347,
+         "top": 0.08018,
+         "width": 0.07728,
+         "height": 0.02197
+        }
+       },
+       {
+        "text": "OR",
+        "box": {
+         "left": 0.20579,
+         "top": 0.08018,
+         "width": 0.05208,
+         "height": 0.02197
+        }
+       },
+       {
+        "text": "ANDUM",
+        "box": {
+         "left": 0.2629,
+         "top": 0.08018,
+         "width": 0.12935,
+         "height": 0.02197
+        }
+       }
+      ],
+      [
+       {
+        "text": "To:",
+        "box": {
+         "left": 0.12347,
+         "top": 0.13897,
+         "width": 0.02352,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Accounts",
+        "box": {
+         "left": 0.22091,
+         "top": 0.14075,
+         "width": 0.06972,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Payable",
+        "box": {
+         "left": 0.29482,
+         "top": 0.14075,
+         "width": 0.05964,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "team",
+        "box": {
+         "left": 0.3595,
+         "top": 0.14075,
+         "width": 0.0336,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "From:",
+        "box": {
+         "left": 0.12095,
+         "top": 0.15679,
+         "width": 0.04872,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Dana",
+        "box": {
+         "left": 0.22259,
+         "top": 0.15798,
+         "width": 0.03864,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Whitcombe,",
+        "box": {
+         "left": 0.26794,
+         "top": 0.15798,
+         "width": 0.08987,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Procurement",
+        "box": {
+         "left": 0.35782,
+         "top": 0.15798,
+         "width": 0.09911,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Lead",
+        "box": {
+         "left": 0.45777,
+         "top": 0.15798,
+         "width": 0.0378,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "Date:",
+        "box": {
+         "left": 0.12347,
+         "top": 0.17461,
+         "width": 0.03948,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "5",
+        "box": {
+         "left": 0.21923,
+         "top": 0.17698,
+         "width": 0.00924,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "November",
+        "box": {
+         "left": 0.23603,
+         "top": 0.17698,
+         "width": 0.07644,
+         "height": 0.01188
+        }
+       },
+       {
+        "text": "2026",
+        "box": {
+         "left": 0.3175,
+         "top": 0.17698,
+         "width": 0.03696,
+         "height": 0.01188
+        }
+       }
+      ],
+      [
+       {
+        "text": "Subject:",
+        "box": {
+         "left": 0.12011,
+         "top": 0.19302,
+         "width": 0.06888,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Invoice",
+        "box": {
+         "left": 0.22007,
+         "top": 0.19421,
+         "width": 0.05292,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "HF-2026-0418",
+        "box": {
+         "left": 0.28138,
+         "top": 0.19421,
+         "width": 0.10415,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "from",
+        "box": {
+         "left": 0.39058,
+         "top": 0.19421,
+         "width": 0.03024,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Halberd",
+        "box": {
+         "left": 0.42921,
+         "top": 0.19421,
+         "width": 0.05964,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "&",
+        "box": {
+         "left": 0.49389,
+         "top": 0.19421,
+         "width": 0.00756,
+         "height": 0.01366
+        }
+       },
+       {
+        "text": "Finch",
+        "box": {
+         "left": 0.50985,
+         "top": 0.19421,
+         "width": 0.03696,
+         "height": 0.01366
+        }
+       }
+      ],
+      [
+       {
+        "text": "The",
+        "box": {
+         "left": 0.12095,
+         "top": 0.24409,
+         "width": 0.02688,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "attached",
+        "box": {
+         "left": 0.16211,
+         "top": 0.24409,
+         "width": 0.06972,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "invoice",
+        "box": {
+         "left": 0.2419,
+         "top": 0.24409,
+         "width": 0.05376,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "covers",
+        "box": {
+         "left": 0.30994,
+         "top": 0.24409,
+         "width": 0.05376,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "transducers,",
+        "box": {
+         "left": 0.37462,
+         "top": 0.24409,
+         "width": 0.09911,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "thermocouples,",
+        "box": {
+         "left": 0.48381,
+         "top": 0.24409,
+         "width": 0.12599,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "data",
+        "box": {
+         "left": 0.62072,
+         "top": 0.24409,
+         "width": 0.03108,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "loggers",
+        "box": {
+         "left": 0.66188,
+         "top": 0.24409,
+         "width": 0.06216,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.73747,
+         "top": 0.24409,
+         "width": 0.02772,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "two",
+        "box": {
+         "left": 0.77947,
+         "top": 0.24409,
+         "width": 0.02772,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "days",
+        "box": {
+         "left": 0.82063,
+         "top": 0.24409,
+         "width": 0.03528,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.87019,
+         "top": 0.24409,
+         "width": 0.01428,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "calibration.",
+        "box": {
+         "left": 0.12011,
+         "top": 0.26191,
+         "width": 0.08819,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "The",
+        "box": {
+         "left": 0.21083,
+         "top": 0.26191,
+         "width": 0.03024,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "goods",
+        "box": {
+         "left": 0.24694,
+         "top": 0.26191,
+         "width": 0.04536,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "have",
+        "box": {
+         "left": 0.29818,
+         "top": 0.26191,
+         "width": 0.0378,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "arrived",
+        "box": {
+         "left": 0.34186,
+         "top": 0.26191,
+         "width": 0.05208,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "but",
+        "box": {
+         "left": 0.40065,
+         "top": 0.26191,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.42921,
+         "top": 0.26191,
+         "width": 0.02268,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "calibration",
+        "box": {
+         "left": 0.45861,
+         "top": 0.26191,
+         "width": 0.08147,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "certificates",
+        "box": {
+         "left": 0.54597,
+         "top": 0.26191,
+         "width": 0.08147,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.63416,
+         "top": 0.26191,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "still",
+        "box": {
+         "left": 0.66692,
+         "top": 0.26191,
+         "width": 0.02856,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "outstanding.",
+        "box": {
+         "left": 0.69548,
+         "top": 0.26191,
+         "width": 0.09575,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Please",
+        "box": {
+         "left": 0.12011,
+         "top": 0.28923,
+         "width": 0.05376,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "hold",
+        "box": {
+         "left": 0.18311,
+         "top": 0.28923,
+         "width": 0.03612,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "this",
+        "box": {
+         "left": 0.22511,
+         "top": 0.28923,
+         "width": 0.03276,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "invoice.",
+        "box": {
+         "left": 0.26374,
+         "top": 0.28923,
+         "width": 0.06804,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "Do",
+        "box": {
+         "left": 0.34102,
+         "top": 0.28923,
+         "width": 0.01848,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "not",
+        "box": {
+         "left": 0.36874,
+         "top": 0.28923,
+         "width": 0.02604,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "release",
+        "box": {
+         "left": 0.40065,
+         "top": 0.28923,
+         "width": 0.05712,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "payment",
+        "box": {
+         "left": 0.46701,
+         "top": 0.28923,
+         "width": 0.06804,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "until",
+        "box": {
+         "left": 0.54093,
+         "top": 0.28923,
+         "width": 0.03276,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.57956,
+         "top": 0.28923,
+         "width": 0.02184,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "calibration",
+        "box": {
+         "left": 0.61064,
+         "top": 0.28923,
+         "width": 0.07896,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "certificates",
+        "box": {
+         "left": 0.69884,
+         "top": 0.28923,
+         "width": 0.08147,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.78955,
+         "top": 0.28923,
+         "width": 0.02268,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "all",
+        "box": {
+         "left": 0.81811,
+         "top": 0.28923,
+         "width": 0.02184,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "three",
+        "box": {
+         "left": 0.84247,
+         "top": 0.28923,
+         "width": 0.03948,
+         "height": 0.01485
+        }
+       }
+      ],
+      [
+       {
+        "text": "data",
+        "box": {
+         "left": 0.12011,
+         "top": 0.30586,
+         "width": 0.03444,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "loggers",
+        "box": {
+         "left": 0.15707,
+         "top": 0.30586,
+         "width": 0.0588,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "have",
+        "box": {
+         "left": 0.22175,
+         "top": 0.30586,
+         "width": 0.0378,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "been",
+        "box": {
+         "left": 0.26542,
+         "top": 0.30586,
+         "width": 0.0378,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "received",
+        "box": {
+         "left": 0.3091,
+         "top": 0.30586,
+         "width": 0.0672,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.38218,
+         "top": 0.30586,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "checked",
+        "box": {
+         "left": 0.41493,
+         "top": 0.30586,
+         "width": 0.063,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.48717,
+         "top": 0.30586,
+         "width": 0.01596,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.50901,
+         "top": 0.30586,
+         "width": 0.02352,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "quality",
+        "box": {
+         "left": 0.53841,
+         "top": 0.30586,
+         "width": 0.04788,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "team.",
+        "box": {
+         "left": 0.593,
+         "top": 0.30586,
+         "width": 0.04452,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "The",
+        "box": {
+         "left": 0.12095,
+         "top": 0.33259,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "total",
+        "box": {
+         "left": 0.15371,
+         "top": 0.33259,
+         "width": 0.0378,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.19823,
+         "top": 0.33259,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "GBP",
+        "box": {
+         "left": 0.22007,
+         "top": 0.33259,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "7,966.00",
+        "box": {
+         "left": 0.26374,
+         "top": 0.33259,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "matches",
+        "box": {
+         "left": 0.34018,
+         "top": 0.33259,
+         "width": 0.063,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "purchase",
+        "box": {
+         "left": 0.40905,
+         "top": 0.33259,
+         "width": 0.07056,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "order",
+        "box": {
+         "left": 0.48969,
+         "top": 0.33259,
+         "width": 0.04116,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "CL-77120.",
+        "box": {
+         "left": 0.54093,
+         "top": 0.33259,
+         "width": 0.08063,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Once",
+        "box": {
+         "left": 0.62828,
+         "top": 0.33259,
+         "width": 0.03696,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.67532,
+         "top": 0.33259,
+         "width": 0.02268,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "certificates",
+        "box": {
+         "left": 0.70472,
+         "top": 0.33259,
+         "width": 0.08483,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "arrive",
+        "box": {
+         "left": 0.79543,
+         "top": 0.33259,
+         "width": 0.04536,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "I",
+        "box": {
+         "left": 0.84667,
+         "top": 0.33259,
+         "width": 0.0084,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "will",
+        "box": {
+         "left": 0.86095,
+         "top": 0.33259,
+         "width": 0.02268,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "confirm",
+        "box": {
+         "left": 0.12095,
+         "top": 0.3504,
+         "width": 0.05208,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.18311,
+         "top": 0.3504,
+         "width": 0.01596,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "email",
+        "box": {
+         "left": 0.20915,
+         "top": 0.3504,
+         "width": 0.04032,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.25618,
+         "top": 0.3504,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.28558,
+         "top": 0.3504,
+         "width": 0.02604,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "invoice",
+        "box": {
+         "left": 0.31414,
+         "top": 0.3504,
+         "width": 0.05628,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "can",
+        "box": {
+         "left": 0.3763,
+         "top": 0.3504,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "then",
+        "box": {
+         "left": 0.40905,
+         "top": 0.3504,
+         "width": 0.03444,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "go",
+        "box": {
+         "left": 0.45273,
+         "top": 0.3504,
+         "width": 0.01596,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "into",
+        "box": {
+         "left": 0.47121,
+         "top": 0.3504,
+         "width": 0.03024,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.50817,
+         "top": 0.3504,
+         "width": 0.02268,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "next",
+        "box": {
+         "left": 0.53673,
+         "top": 0.3504,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "payment",
+        "box": {
+         "left": 0.57704,
+         "top": 0.3504,
+         "width": 0.06636,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "run.",
+        "box": {
+         "left": 0.64592,
+         "top": 0.3504,
+         "width": 0.0336,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Thanks,",
+        "box": {
+         "left": 0.11843,
+         "top": 0.37475,
+         "width": 0.0672,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Dana",
+        "box": {
+         "left": 0.12263,
+         "top": 0.39316,
+         "width": 0.04116,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Internal",
+        "box": {
+         "left": 0.11759,
+         "top": 0.94133,
+         "width": 0.04536,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "use",
+        "box": {
+         "left": 0.16547,
+         "top": 0.94133,
+         "width": 0.01932,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "only.",
+        "box": {
+         "left": 0.18899,
+         "top": 0.94133,
+         "width": 0.02772,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "All",
+        "box": {
+         "left": 0.22091,
+         "top": 0.94133,
+         "width": 0.01428,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "names",
+        "box": {
+         "left": 0.23687,
+         "top": 0.94133,
+         "width": 0.03612,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.27718,
+         "top": 0.94133,
+         "width": 0.02184,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "companies",
+        "box": {
+         "left": 0.30406,
+         "top": 0.94133,
+         "width": 0.0588,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.36538,
+         "top": 0.94133,
+         "width": 0.01092,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "this",
+        "box": {
+         "left": 0.37798,
+         "top": 0.94133,
+         "width": 0.02268,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "memo",
+        "box": {
+         "left": 0.40485,
+         "top": 0.94133,
+         "width": 0.03276,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.44265,
+         "top": 0.94133,
+         "width": 0.0168,
+         "height": 0.01128
+        }
+       },
+       {
+        "text": "fictional.",
+        "box": {
+         "left": 0.46365,
+         "top": 0.94133,
+         "width": 0.04704,
+         "height": 0.01128
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

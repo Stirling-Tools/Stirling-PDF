@@ -1,0 +1,904 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "invoice.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "table: table-slanet on 1 region(s) from fast",
+   "ms": 48.2,
+   "confidence": 0.81
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-b1",
+   "type": "title",
+   "page": 1,
+   "order": 0,
+   "text": "Halberd & Finch Instruments Ltd INVOICE",
+   "box": {
+    "left": 0.196,
+    "top": 0.0706,
+    "width": 0.7087,
+    "height": 0.0264
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "HF Unit 4, Kestrel Park, Wakefield Road Leeds LS9 0XT, United Kingdom Invoice No: HF-2026-0418 accounts@halberdfinch.example | +44 113 496 0100 Date: 3 November 2026",
+   "box": {
+    "left": 0.1132,
+    "top": 0.0871,
+    "width": 0.7606,
+    "height": 0.0454
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE"
+   ]
+  },
+  {
+   "id": "p1-b3",
+   "type": "key_value",
+   "page": 1,
+   "order": 2,
+   "text": "Due: 3 December 2026",
+   "box": {
+    "left": 0.7116,
+    "top": 0.1381,
+    "width": 0.1622,
+    "height": 0.0099
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE"
+   ]
+  },
+  {
+   "id": "p1-b4",
+   "type": "key_value",
+   "page": 1,
+   "order": 3,
+   "text": "PO Ref: CL-77120",
+   "box": {
+    "left": 0.6897,
+    "top": 0.1535,
+    "width": 0.1302,
+    "height": 0.0099
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE"
+   ]
+  },
+  {
+   "id": "p1-b5",
+   "type": "key_value",
+   "page": 1,
+   "order": 4,
+   "text": "Customer ID: C-1093",
+   "box": {
+    "left": 0.6503,
+    "top": 0.1689,
+    "width": 0.1529,
+    "height": 0.0099
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE"
+   ]
+  },
+  {
+   "id": "p1-b6",
+   "type": "heading",
+   "page": 1,
+   "order": 5,
+   "text": "BILL TO SHIP TO",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2022,
+    "width": 0.4469,
+    "height": 0.0099
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1,
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE"
+   ]
+  },
+  {
+   "id": "p1-b7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Corvane Logistics GmbH Corvane Logistics GmbH Attn: Accounts Payable Warehouse 3, Dock Gate C Hafenstrasse 112 Am Saalehafen 9 20457 Hamburg, Germany 20539 Hamburg, Germany VAT ID: DE000000000 Contact: Receiving desk",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2176,
+    "width": 0.5712,
+    "height": 0.0622
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE",
+    "BILL TO SHIP TO"
+   ]
+  },
+  {
+   "id": "p1-table-slanet-7",
+   "type": "table",
+   "page": 1,
+   "order": 7,
+   "text": "# | Item code Description |  | Qty | Unit price | Amount\n1 | PT-220 | Pressure transducer, 0-10 bar, 4-20 mA | 12 | 148.00 | 1,776.00\n2 | TC-K-500 | Type K thermocouple probe, 500 mm | 40 | 22.50 | 900.00\n3 | DL-8X | 8-channel data logger with Ethernet | 3 | 1,240.00 | 3,720.00\n4 | CAL-SVC | On-site calibration service (per day) | 2 | 680.00 | 1,360.00\n5 | SHP-EU | Freight and insurance, EU zone 2 | 1 | 210.00 | 210.00\nNote: items 3 and 4 are delivered and performed by our Hamburg service partner.\nSubtotal 7,966.00\n | VAT (0%, intra-EU reverse charge) | 0.00\nTotal due (GBP) 7,966.00",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3168,
+    "width": 0.7896,
+    "height": 0.1924
+   },
+   "confidence": 0.85,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "#",
+     "box": {
+      "left": 0.09067,
+      "top": 0.31424,
+      "width": 0.03451,
+      "height": 0.02514
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Item code Description",
+     "box": {
+      "left": 0.12103,
+      "top": 0.31574,
+      "width": 0.17955,
+      "height": 0.02012
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.22306,
+      "top": 0.31288,
+      "width": 0.35477,
+      "height": 0.02342
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Qty",
+     "box": {
+      "left": 0.6005,
+      "top": 0.31439,
+      "width": 0.07844,
+      "height": 0.02245
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Unit price",
+     "box": {
+      "left": 0.6607,
+      "top": 0.31385,
+      "width": 0.12086,
+      "height": 0.0229
+     }
+    },
+    {
+     "row": 0,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Amount",
+     "box": {
+      "left": 0.77268,
+      "top": 0.31349,
+      "width": 0.11811,
+      "height": 0.02218
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.08986,
+      "top": 0.33689,
+      "width": 0.02937,
+      "height": 0.01967
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "PT-220",
+     "box": {
+      "left": 0.12552,
+      "top": 0.33736,
+      "width": 0.12062,
+      "height": 0.01941
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Pressure transducer, 0-10 bar, 4-20 mA",
+     "box": {
+      "left": 0.2206,
+      "top": 0.3374,
+      "width": 0.37376,
+      "height": 0.01955
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "12",
+     "box": {
+      "left": 0.60246,
+      "top": 0.33854,
+      "width": 0.07196,
+      "height": 0.01889
+     }
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "148.00",
+     "box": {
+      "left": 0.66282,
+      "top": 0.33782,
+      "width": 0.11707,
+      "height": 0.01927
+     }
+    },
+    {
+     "row": 1,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,776.00",
+     "box": {
+      "left": 0.77201,
+      "top": 0.33728,
+      "width": 0.119,
+      "height": 0.01846
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2",
+     "box": {
+      "left": 0.08703,
+      "top": 0.3544,
+      "width": 0.03229,
+      "height": 0.02174
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "TC-K-500",
+     "box": {
+      "left": 0.12298,
+      "top": 0.35509,
+      "width": 0.12418,
+      "height": 0.02021
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Type K thermocouple probe, 500 mm",
+     "box": {
+      "left": 0.22019,
+      "top": 0.35519,
+      "width": 0.36187,
+      "height": 0.02041
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "40",
+     "box": {
+      "left": 0.60269,
+      "top": 0.35598,
+      "width": 0.06774,
+      "height": 0.01987
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "22.50",
+     "box": {
+      "left": 0.66168,
+      "top": 0.35556,
+      "width": 0.11897,
+      "height": 0.01959
+     }
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "900.00",
+     "box": {
+      "left": 0.77038,
+      "top": 0.35535,
+      "width": 0.12101,
+      "height": 0.0189
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3",
+     "box": {
+      "left": 0.0869,
+      "top": 0.37145,
+      "width": 0.03475,
+      "height": 0.02295
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DL-8X",
+     "box": {
+      "left": 0.12644,
+      "top": 0.37242,
+      "width": 0.11685,
+      "height": 0.02151
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "8-channel data logger with Ethernet",
+     "box": {
+      "left": 0.2203,
+      "top": 0.37255,
+      "width": 0.36116,
+      "height": 0.02097
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3",
+     "box": {
+      "left": 0.60275,
+      "top": 0.37301,
+      "width": 0.06659,
+      "height": 0.02087
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,240.00",
+     "box": {
+      "left": 0.6626,
+      "top": 0.3726,
+      "width": 0.11662,
+      "height": 0.02038
+     }
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3,720.00",
+     "box": {
+      "left": 0.7734,
+      "top": 0.37255,
+      "width": 0.11858,
+      "height": 0.01984
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "4",
+     "box": {
+      "left": 0.08718,
+      "top": 0.39194,
+      "width": 0.03341,
+      "height": 0.02308
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "CAL-SVC",
+     "box": {
+      "left": 0.12721,
+      "top": 0.39239,
+      "width": 0.11588,
+      "height": 0.02171
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "On-site calibration service (per day)",
+     "box": {
+      "left": 0.22027,
+      "top": 0.39201,
+      "width": 0.36138,
+      "height": 0.02095
+     }
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2",
+     "box": {
+      "left": 0.60302,
+      "top": 0.39293,
+      "width": 0.06683,
+      "height": 0.02124
+     }
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "680.00",
+     "box": {
+      "left": 0.66113,
+      "top": 0.39223,
+      "width": 0.11793,
+      "height": 0.02004
+     }
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,360.00",
+     "box": {
+      "left": 0.77339,
+      "top": 0.39243,
+      "width": 0.11805,
+      "height": 0.01968
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "5",
+     "box": {
+      "left": 0.0873,
+      "top": 0.41206,
+      "width": 0.03524,
+      "height": 0.02381
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "SHP-EU",
+     "box": {
+      "left": 0.12468,
+      "top": 0.41205,
+      "width": 0.11195,
+      "height": 0.02233
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Freight and insurance, EU zone 2",
+     "box": {
+      "left": 0.215,
+      "top": 0.412,
+      "width": 0.37183,
+      "height": 0.02057
+     }
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.60497,
+      "top": 0.41324,
+      "width": 0.06596,
+      "height": 0.02158
+     }
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "210.00",
+     "box": {
+      "left": 0.66118,
+      "top": 0.41225,
+      "width": 0.11661,
+      "height": 0.0204
+     }
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "210.00",
+     "box": {
+      "left": 0.77229,
+      "top": 0.41268,
+      "width": 0.11865,
+      "height": 0.01965
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 6,
+     "header": false,
+     "text": "Note: items 3 and 4 are delivered and performed by our Hamburg service partner.",
+     "box": {
+      "left": 0.08836,
+      "top": 0.43273,
+      "width": 0.71299,
+      "height": 0.01854
+     }
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 6,
+     "header": false,
+     "text": "Subtotal 7,966.00",
+     "box": {
+      "left": 0.08813,
+      "top": 0.44911,
+      "width": 0.7689,
+      "height": 0.02756
+     }
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 2,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.08796,
+      "top": 0.4616,
+      "width": 0.36738,
+      "height": 0.02698
+     }
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 3,
+     "header": false,
+     "text": "VAT (0%, intra-EU reverse charge)",
+     "box": {
+      "left": 0.46583,
+      "top": 0.46682,
+      "width": 0.33228,
+      "height": 0.0205
+     }
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.00",
+     "box": {
+      "left": 0.76715,
+      "top": 0.46181,
+      "width": 0.12332,
+      "height": 0.01892
+     }
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 6,
+     "header": false,
+     "text": "Total due (GBP) 7,966.00",
+     "box": {
+      "left": 0.10084,
+      "top": 0.48101,
+      "width": 0.73832,
+      "height": 0.0288
+     }
+    }
+   ]
+  },
+  {
+   "id": "p1-b9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Payment terms: Net 30 days. Please quote the invoice number with your payment. Payment method:Bank transfer (details on your supplier portal account).",
+   "box": {
+    "left": 0.0952,
+    "top": 0.5372,
+    "width": 0.5663,
+    "height": 0.0253
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE",
+    "BILL TO SHIP TO"
+   ]
+  },
+  {
+   "id": "p1-b10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Halberd & Finch Instruments Ltd is a fictional company. Registered in England No. 00000000. Sample document for parser testing.",
+   "box": {
+    "left": 0.1359,
+    "top": 0.9431,
+    "width": 0.7283,
+    "height": 0.0082
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Halberd & Finch Instruments Ltd INVOICE",
+    "BILL TO SHIP TO"
+   ]
+  }
+ ],
+ "run": {
+  "mode": "auto",
+  "runtime": "onnx cpu",
+  "engines": [
+   "fast",
+   "table-slanet"
+  ],
+  "totalMs": 73.3,
+  "timings": {
+   "fast": 24.8,
+   "table-slanet": 29.8
+  },
+  "notes": [],
+  "compare": {
+   "routes": {
+    "1": "table: table-slanet on 1 region(s) from fast"
+   }
+  },
+  "perPageMs": {
+   "1": 48.2
+  },
+  "wallMs": 74.3,
+  "schemaValid": true
+ },
+ "extra": {
+  "auto": {
+   "fastSource": "gateway",
+   "pageChecks": [
+    {
+     "page": 1,
+     "hasText": true,
+     "charCount": 1096,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 19,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": true,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    }
+   ]
+  }
+ },
+ "facts": {
+  "metadata": {
+   "title": "Invoice HF-2026-0418",
+   "author": "Stirling POC sample generator",
+   "subject": "Invoice",
+   "creator": "samples/generate.py",
+   "producer": "ReportLab PDF Library - (opensource)",
+   "created": "2000-01-01T00:00:00.000Z",
+   "modified": "2000-01-01T00:00:00.000Z",
+   "pdfVersion": "1.4"
+  },
+  "pageCount": 1,
+  "outline": [],
+  "pageLabels": null,
+  "formFields": [],
+  "attachments": [],
+  "links": [],
+  "annotations": [],
+  "signatures": {
+   "present": false,
+   "fields": []
+  },
+  "hiddenText": [],
+  "tagged": false
+ },
+ "fields": {
+  "Due": {
+   "value": "3 December 2026",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b3",
+     "page": 1
+    }
+   ]
+  },
+  "PO Ref": {
+   "value": "CL-77120",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b4",
+     "page": 1
+    }
+   ]
+  },
+  "Customer ID": {
+   "value": "C-1093",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b5",
+     "page": 1
+    }
+   ]
+  }
+ }
+}

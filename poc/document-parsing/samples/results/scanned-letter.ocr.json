@@ -1,0 +1,2249 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "scanned-letter.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 1023.5,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9923
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-ocr-rapid-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "AshgrovePropertyManagement",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10835,
+    "top": 0.07661,
+    "width": 0.42249,
+    "height": 0.02613
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "41 Maltings Lane, Norwich NR3 1JQ | 01603 496 0218 | lettings@ashgrove.example",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10835,
+    "top": 0.09859,
+    "width": 0.55772,
+    "height": 0.0196
+   },
+   "confidence": 0.975
+  },
+  {
+   "id": "p1-ocr-rapid-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "14 October 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.73915,
+    "top": 0.15204,
+    "width": 0.13943,
+    "height": 0.01722
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Ms Adaeze Kowalczyk",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10835,
+    "top": 0.15679,
+    "width": 0.18479,
+    "height": 0.019
+   },
+   "confidence": 0.9978
+  },
+  {
+   "id": "p1-ocr-rapid-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Our ref: APM/RC/0611",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69548,
+    "top": 0.16748,
+    "width": 0.18311,
+    "height": 0.01782
+   },
+   "confidence": 0.9995
+  },
+  {
+   "id": "p1-ocr-rapid-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Flat 6, Riverside Court",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10919,
+    "top": 0.17283,
+    "width": 0.18311,
+    "height": 0.01782
+   },
+   "confidence": 0.9902
+  },
+  {
+   "id": "p1-ocr-rapid-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Wensum Street",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.10835,
+    "top": 0.18886,
+    "width": 0.13607,
+    "height": 0.01722
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Norwich NR3 1HY",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11003,
+    "top": 0.20371,
+    "width": 0.15035,
+    "height": 0.01722
+   },
+   "confidence": 0.9711
+  },
+  {
+   "id": "p1-ocr-rapid-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Re: Renewal of tenancy at Flat 6, Riverside Court",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11087,
+    "top": 0.24112,
+    "width": 0.41829,
+    "height": 0.019
+   },
+   "confidence": 0.9974
+  },
+  {
+   "id": "p1-ocr-rapid-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Dear Ms Kowalczyk,",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11255,
+    "top": 0.2726,
+    "width": 0.16379,
+    "height": 0.01604
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Your current tenancy agreement ends on 30 November 2026.We are pleased to confirm that the",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11171,
+    "top": 0.29754,
+    "width": 0.76939,
+    "height": 0.02435
+   },
+   "confidence": 0.9931
+  },
+  {
+   "id": "p1-ocr-rapid-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "landlord would like to offer you a renewal for a further twelve months, starting on 1 December",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11171,
+    "top": 0.31536,
+    "width": 0.76939,
+    "height": 0.02316
+   },
+   "confidence": 0.9924
+  },
+  {
+   "id": "p1-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "2026.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11003,
+    "top": 0.33793,
+    "width": 0.0546,
+    "height": 0.01841
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "The monthly rent from the start of the new term will be GBP 1,085.00, an increase of 3.8% on the",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11255,
+    "top": 0.35694,
+    "width": 0.76939,
+    "height": 0.02376
+   },
+   "confidence": 0.9912
+  },
+  {
+   "id": "p1-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "current rent. All other terms remain unchanged, including the deposit already held in the approved",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11255,
+    "top": 0.37356,
+    "width": 0.77023,
+    "height": 0.02376
+   },
+   "confidence": 0.9908
+  },
+  {
+   "id": "p1-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "scheme.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11255,
+    "top": 0.39732,
+    "width": 0.07392,
+    "height": 0.01604
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "If you would like to accept, please sign and return the enclosed renewal form by 4 November",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11171,
+    "top": 0.41573,
+    "width": 0.77191,
+    "height": 0.02376
+   },
+   "confidence": 0.984
+  },
+  {
+   "id": "p1-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "2026. If you intend to leave the property instead, we need two months written notice, so please let",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11339,
+    "top": 0.43295,
+    "width": 0.77023,
+    "height": 0.02376
+   },
+   "confidence": 0.9957
+  },
+  {
+   "id": "p1-ocr-rapid-18",
+   "type": "paragraph",
+   "page": 1,
+   "order": 18,
+   "text": "us know as soon as possible.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11423,
+    "top": 0.45493,
+    "width": 0.23603,
+    "height": 0.01722
+   },
+   "confidence": 0.9934
+  },
+  {
+   "id": "p1-ocr-rapid-19",
+   "type": "paragraph",
+   "page": 1,
+   "order": 19,
+   "text": "Thank you for being a valued tenant. Please contact me directly if you have any questions.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11507,
+    "top": 0.47453,
+    "width": 0.71228,
+    "height": 0.02316
+   },
+   "confidence": 0.9968
+  },
+  {
+   "id": "p1-ocr-rapid-20",
+   "type": "paragraph",
+   "page": 1,
+   "order": 20,
+   "text": "Yours sincerely,",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.51669,
+    "width": 0.13103,
+    "height": 0.01604
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-21",
+   "type": "paragraph",
+   "page": 1,
+   "order": 21,
+   "text": "R. Castellano",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.54698,
+    "width": 0.15959,
+    "height": 0.02079
+   },
+   "confidence": 0.9953
+  },
+  {
+   "id": "p1-ocr-rapid-22",
+   "type": "paragraph",
+   "page": 1,
+   "order": 22,
+   "text": "Rafael Castellano",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.57193,
+    "width": 0.14699,
+    "height": 0.01782
+   },
+   "confidence": 0.9749
+  },
+  {
+   "id": "p1-ocr-rapid-23",
+   "type": "paragraph",
+   "page": 1,
+   "order": 23,
+   "text": "Senior Lettings Negotiator",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.58737,
+    "width": 0.21167,
+    "height": 0.019
+   },
+   "confidence": 0.9808
+  },
+  {
+   "id": "p1-ocr-rapid-24",
+   "type": "paragraph",
+   "page": 1,
+   "order": 24,
+   "text": "Ashgrove Property Management is a fictional company. Sample document for parser testing.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12347,
+    "top": 0.93896,
+    "width": 0.51993,
+    "height": 0.01782
+   },
+   "confidence": 0.988
+  }
+ ],
+ "run": {
+  "mode": "ocr",
+  "runtime": "onnx cpu",
+  "engines": [
+   "ocr-rapid"
+  ],
+  "totalMs": 1023.5,
+  "timings": {
+   "ocr-rapid": 1022.7
+  },
+  "notes": [],
+  "wallMs": 1023.9,
+  "schemaValid": true
+ },
+ "extra": {
+  "ocr-rapid": {
+   "pages": [
+    {
+     "page": 1,
+     "paragraphs": [
+      [
+       "p1-ocr-rapid-0",
+       "p1-ocr-rapid-1"
+      ],
+      [
+       "p1-ocr-rapid-2"
+      ],
+      [
+       "p1-ocr-rapid-3"
+      ],
+      [
+       "p1-ocr-rapid-4"
+      ],
+      [
+       "p1-ocr-rapid-5",
+       "p1-ocr-rapid-6",
+       "p1-ocr-rapid-7"
+      ],
+      [
+       "p1-ocr-rapid-8",
+       "p1-ocr-rapid-9",
+       "p1-ocr-rapid-10",
+       "p1-ocr-rapid-11",
+       "p1-ocr-rapid-12",
+       "p1-ocr-rapid-13",
+       "p1-ocr-rapid-14",
+       "p1-ocr-rapid-15",
+       "p1-ocr-rapid-16",
+       "p1-ocr-rapid-17",
+       "p1-ocr-rapid-18",
+       "p1-ocr-rapid-19",
+       "p1-ocr-rapid-20",
+       "p1-ocr-rapid-21",
+       "p1-ocr-rapid-22",
+       "p1-ocr-rapid-23"
+      ],
+      [
+       "p1-ocr-rapid-24"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "AshgrovePropertyManagement",
+        "box": {
+         "left": 0.11255,
+         "top": 0.07602,
+         "width": 0.41913,
+         "height": 0.02613
+        }
+       }
+      ],
+      [
+       {
+        "text": "41",
+        "box": {
+         "left": 0.11255,
+         "top": 0.10215,
+         "width": 0.01512,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Maltings",
+        "box": {
+         "left": 0.13439,
+         "top": 0.10215,
+         "width": 0.05208,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Lane,",
+        "box": {
+         "left": 0.18899,
+         "top": 0.10156,
+         "width": 0.03696,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "Norwich",
+        "box": {
+         "left": 0.22847,
+         "top": 0.10096,
+         "width": 0.05208,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "NR3",
+        "box": {
+         "left": 0.28642,
+         "top": 0.10096,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "1JQ",
+        "box": {
+         "left": 0.31582,
+         "top": 0.10096,
+         "width": 0.02688,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "|",
+        "box": {
+         "left": 0.34858,
+         "top": 0.10037,
+         "width": 0.0084,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "01603",
+        "box": {
+         "left": 0.36286,
+         "top": 0.10037,
+         "width": 0.04116,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "496",
+        "box": {
+         "left": 0.40653,
+         "top": 0.09978,
+         "width": 0.02352,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "0218",
+        "box": {
+         "left": 0.43593,
+         "top": 0.09978,
+         "width": 0.03024,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "|",
+        "box": {
+         "left": 0.47205,
+         "top": 0.09978,
+         "width": 0.0084,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "lettings@ashgrove.example",
+        "box": {
+         "left": 0.48297,
+         "top": 0.09859,
+         "width": 0.17891,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "14",
+        "box": {
+         "left": 0.74335,
+         "top": 0.15263,
+         "width": 0.021,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "October",
+        "box": {
+         "left": 0.77023,
+         "top": 0.15204,
+         "width": 0.06216,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "2026",
+        "box": {
+         "left": 0.83827,
+         "top": 0.15204,
+         "width": 0.03612,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Ms",
+        "box": {
+         "left": 0.11339,
+         "top": 0.15738,
+         "width": 0.02352,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Adaeze",
+        "box": {
+         "left": 0.14279,
+         "top": 0.15679,
+         "width": 0.06132,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "Kowalczyk",
+        "box": {
+         "left": 0.20663,
+         "top": 0.15679,
+         "width": 0.08651,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Our",
+        "box": {
+         "left": 0.70052,
+         "top": 0.16867,
+         "width": 0.02772,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "ref:",
+        "box": {
+         "left": 0.73495,
+         "top": 0.16807,
+         "width": 0.02772,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "APM/RC/0611",
+        "box": {
+         "left": 0.76519,
+         "top": 0.16748,
+         "width": 0.11171,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Flat",
+        "box": {
+         "left": 0.11423,
+         "top": 0.17401,
+         "width": 0.03108,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "6,",
+        "box": {
+         "left": 0.14867,
+         "top": 0.17401,
+         "width": 0.01512,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Riverside",
+        "box": {
+         "left": 0.17135,
+         "top": 0.17283,
+         "width": 0.06888,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Court",
+        "box": {
+         "left": 0.25198,
+         "top": 0.17283,
+         "width": 0.04032,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Wensum",
+        "box": {
+         "left": 0.11675,
+         "top": 0.18886,
+         "width": 0.06384,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Street",
+        "box": {
+         "left": 0.18899,
+         "top": 0.18886,
+         "width": 0.05124,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Norwich",
+        "box": {
+         "left": 0.11675,
+         "top": 0.2043,
+         "width": 0.063,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "NR3",
+        "box": {
+         "left": 0.18479,
+         "top": 0.20371,
+         "width": 0.0336,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "1HY",
+        "box": {
+         "left": 0.22259,
+         "top": 0.20371,
+         "width": 0.03444,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Re:",
+        "box": {
+         "left": 0.11591,
+         "top": 0.2435,
+         "width": 0.02688,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Renewal",
+        "box": {
+         "left": 0.14951,
+         "top": 0.24291,
+         "width": 0.07308,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.22511,
+         "top": 0.24291,
+         "width": 0.01596,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "tenancy",
+        "box": {
+         "left": 0.24778,
+         "top": 0.24231,
+         "width": 0.06468,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "at",
+        "box": {
+         "left": 0.31834,
+         "top": 0.24231,
+         "width": 0.0168,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Flat",
+        "box": {
+         "left": 0.34102,
+         "top": 0.24172,
+         "width": 0.02856,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "6,",
+        "box": {
+         "left": 0.37546,
+         "top": 0.24172,
+         "width": 0.0168,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Riverside",
+        "box": {
+         "left": 0.39394,
+         "top": 0.24112,
+         "width": 0.07728,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Court",
+        "box": {
+         "left": 0.48045,
+         "top": 0.24112,
+         "width": 0.04788,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Dear",
+        "box": {
+         "left": 0.11675,
+         "top": 0.2726,
+         "width": 0.04032,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Ms",
+        "box": {
+         "left": 0.16211,
+         "top": 0.2726,
+         "width": 0.02184,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "Kowalczyk,",
+        "box": {
+         "left": 0.18899,
+         "top": 0.2726,
+         "width": 0.08735,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "Your",
+        "box": {
+         "left": 0.11759,
+         "top": 0.30348,
+         "width": 0.0378,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "current",
+        "box": {
+         "left": 0.15959,
+         "top": 0.30289,
+         "width": 0.0546,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "tenancy",
+        "box": {
+         "left": 0.21839,
+         "top": 0.3023,
+         "width": 0.063,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "agreement",
+        "box": {
+         "left": 0.28894,
+         "top": 0.3017,
+         "width": 0.08483,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "ends",
+        "box": {
+         "left": 0.37714,
+         "top": 0.30111,
+         "width": 0.03864,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "on",
+        "box": {
+         "left": 0.41913,
+         "top": 0.30111,
+         "width": 0.01764,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "30",
+        "box": {
+         "left": 0.44433,
+         "top": 0.30051,
+         "width": 0.01764,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "November",
+        "box": {
+         "left": 0.46953,
+         "top": 0.29992,
+         "width": 0.08483,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "2026.We",
+        "box": {
+         "left": 0.55772,
+         "top": 0.29933,
+         "width": 0.07224,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.63752,
+         "top": 0.29933,
+         "width": 0.02604,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "pleased",
+        "box": {
+         "left": 0.66692,
+         "top": 0.29873,
+         "width": 0.063,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.73411,
+         "top": 0.29814,
+         "width": 0.0168,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "confirm",
+        "box": {
+         "left": 0.75511,
+         "top": 0.29814,
+         "width": 0.0546,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "that",
+        "box": {
+         "left": 0.81811,
+         "top": 0.29754,
+         "width": 0.0294,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.85171,
+         "top": 0.29754,
+         "width": 0.0252,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "landlord",
+        "box": {
+         "left": 0.11339,
+         "top": 0.32071,
+         "width": 0.06468,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "would",
+        "box": {
+         "left": 0.19067,
+         "top": 0.32011,
+         "width": 0.04032,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "like",
+        "box": {
+         "left": 0.23938,
+         "top": 0.32011,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.27214,
+         "top": 0.31952,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "offer",
+        "box": {
+         "left": 0.2965,
+         "top": 0.31952,
+         "width": 0.03612,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "you",
+        "box": {
+         "left": 0.34102,
+         "top": 0.31893,
+         "width": 0.02436,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.37378,
+         "top": 0.31893,
+         "width": 0.0084,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "renewal",
+        "box": {
+         "left": 0.39058,
+         "top": 0.31833,
+         "width": 0.06468,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.45945,
+         "top": 0.31833,
+         "width": 0.02016,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.48801,
+         "top": 0.31833,
+         "width": 0.00756,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "further",
+        "box": {
+         "left": 0.50397,
+         "top": 0.31774,
+         "width": 0.05292,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "twelve",
+        "box": {
+         "left": 0.56108,
+         "top": 0.31714,
+         "width": 0.04872,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "months,",
+        "box": {
+         "left": 0.6224,
+         "top": 0.31655,
+         "width": 0.06048,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "starting",
+        "box": {
+         "left": 0.69128,
+         "top": 0.31596,
+         "width": 0.05712,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "on",
+        "box": {
+         "left": 0.75679,
+         "top": 0.31596,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "1",
+        "box": {
+         "left": 0.78535,
+         "top": 0.31596,
+         "width": 0.00756,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "December",
+        "box": {
+         "left": 0.80131,
+         "top": 0.31536,
+         "width": 0.07979,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "2026.",
+        "box": {
+         "left": 0.11507,
+         "top": 0.33793,
+         "width": 0.04956,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "The",
+        "box": {
+         "left": 0.11843,
+         "top": 0.36228,
+         "width": 0.02604,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "monthly",
+        "box": {
+         "left": 0.15287,
+         "top": 0.36169,
+         "width": 0.06048,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "rent",
+        "box": {
+         "left": 0.21755,
+         "top": 0.36169,
+         "width": 0.03444,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "from",
+        "box": {
+         "left": 0.25618,
+         "top": 0.36109,
+         "width": 0.03024,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.29482,
+         "top": 0.36109,
+         "width": 0.02604,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "start",
+        "box": {
+         "left": 0.32506,
+         "top": 0.3605,
+         "width": 0.03696,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.36706,
+         "top": 0.3605,
+         "width": 0.0126,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.3847,
+         "top": 0.3605,
+         "width": 0.02436,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "new",
+        "box": {
+         "left": 0.41409,
+         "top": 0.3599,
+         "width": 0.02856,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "term",
+        "box": {
+         "left": 0.45189,
+         "top": 0.3599,
+         "width": 0.02856,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "will",
+        "box": {
+         "left": 0.49389,
+         "top": 0.35931,
+         "width": 0.02856,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "be",
+        "box": {
+         "left": 0.52329,
+         "top": 0.35931,
+         "width": 0.01596,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "GBP",
+        "box": {
+         "left": 0.54849,
+         "top": 0.35872,
+         "width": 0.03276,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "1,085.00,",
+        "box": {
+         "left": 0.59048,
+         "top": 0.35812,
+         "width": 0.07392,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "an",
+        "box": {
+         "left": 0.6686,
+         "top": 0.35812,
+         "width": 0.01596,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "increase",
+        "box": {
+         "left": 0.68876,
+         "top": 0.35753,
+         "width": 0.07056,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.76351,
+         "top": 0.35753,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "3.8%",
+        "box": {
+         "left": 0.78367,
+         "top": 0.35694,
+         "width": 0.03276,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "on",
+        "box": {
+         "left": 0.83239,
+         "top": 0.35694,
+         "width": 0.0126,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.85339,
+         "top": 0.35694,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "current",
+        "box": {
+         "left": 0.11759,
+         "top": 0.3795,
+         "width": 0.05712,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "rent.",
+        "box": {
+         "left": 0.17891,
+         "top": 0.37891,
+         "width": 0.03696,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "All",
+        "box": {
+         "left": 0.22007,
+         "top": 0.37891,
+         "width": 0.01932,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "other",
+        "box": {
+         "left": 0.24442,
+         "top": 0.37832,
+         "width": 0.03612,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "terms",
+        "box": {
+         "left": 0.28558,
+         "top": 0.37772,
+         "width": 0.04452,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "remain",
+        "box": {
+         "left": 0.33514,
+         "top": 0.37772,
+         "width": 0.05292,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "unchanged,",
+        "box": {
+         "left": 0.39729,
+         "top": 0.37653,
+         "width": 0.09155,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "including",
+        "box": {
+         "left": 0.48969,
+         "top": 0.37594,
+         "width": 0.07056,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.56528,
+         "top": 0.37594,
+         "width": 0.02436,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "deposit",
+        "box": {
+         "left": 0.59888,
+         "top": 0.37535,
+         "width": 0.0546,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "already",
+        "box": {
+         "left": 0.65852,
+         "top": 0.37475,
+         "width": 0.0546,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "held",
+        "box": {
+         "left": 0.72235,
+         "top": 0.37416,
+         "width": 0.0294,
+         "height": 0.019
+        }
+       },
+       {
+        "text": "in",
+        "box": {
+         "left": 0.75679,
+         "top": 0.37416,
+         "width": 0.0126,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.77359,
+         "top": 0.37416,
+         "width": 0.02604,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "approved",
+        "box": {
+         "left": 0.80803,
+         "top": 0.37356,
+         "width": 0.06888,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "scheme.",
+        "box": {
+         "left": 0.11675,
+         "top": 0.39732,
+         "width": 0.06972,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "If",
+        "box": {
+         "left": 0.11759,
+         "top": 0.42108,
+         "width": 0.0126,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "you",
+        "box": {
+         "left": 0.13859,
+         "top": 0.42108,
+         "width": 0.0252,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "would",
+        "box": {
+         "left": 0.17219,
+         "top": 0.42048,
+         "width": 0.0462,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "like",
+        "box": {
+         "left": 0.22259,
+         "top": 0.42048,
+         "width": 0.0294,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.25618,
+         "top": 0.41989,
+         "width": 0.0168,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "accept,",
+        "box": {
+         "left": 0.28138,
+         "top": 0.41989,
+         "width": 0.0588,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "please",
+        "box": {
+         "left": 0.34438,
+         "top": 0.41929,
+         "width": 0.0504,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "sign",
+        "box": {
+         "left": 0.40317,
+         "top": 0.4187,
+         "width": 0.0336,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.44517,
+         "top": 0.4187,
+         "width": 0.02856,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "return",
+        "box": {
+         "left": 0.47877,
+         "top": 0.41811,
+         "width": 0.04536,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.53337,
+         "top": 0.41811,
+         "width": 0.02436,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "enclosed",
+        "box": {
+         "left": 0.56612,
+         "top": 0.41751,
+         "width": 0.0672,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "renewal",
+        "box": {
+         "left": 0.64172,
+         "top": 0.41692,
+         "width": 0.0672,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "form",
+        "box": {
+         "left": 0.71312,
+         "top": 0.41633,
+         "width": 0.0294,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.75511,
+         "top": 0.41633,
+         "width": 0.0168,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "4",
+        "box": {
+         "left": 0.78031,
+         "top": 0.41633,
+         "width": 0.0084,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "November",
+        "box": {
+         "left": 0.80131,
+         "top": 0.41573,
+         "width": 0.07979,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "2026.",
+        "box": {
+         "left": 0.11927,
+         "top": 0.4383,
+         "width": 0.04284,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "If",
+        "box": {
+         "left": 0.16631,
+         "top": 0.4383,
+         "width": 0.01344,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "you",
+        "box": {
+         "left": 0.18395,
+         "top": 0.43771,
+         "width": 0.02604,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "intend",
+        "box": {
+         "left": 0.21419,
+         "top": 0.43771,
+         "width": 0.04704,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.26542,
+         "top": 0.43711,
+         "width": 0.01764,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "leave",
+        "box": {
+         "left": 0.28726,
+         "top": 0.43711,
+         "width": 0.04284,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.3343,
+         "top": 0.43652,
+         "width": 0.0252,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "property",
+        "box": {
+         "left": 0.3637,
+         "top": 0.43592,
+         "width": 0.063,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "instead,",
+        "box": {
+         "left": 0.43173,
+         "top": 0.43533,
+         "width": 0.06636,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "we",
+        "box": {
+         "left": 0.50313,
+         "top": 0.43533,
+         "width": 0.02016,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "need",
+        "box": {
+         "left": 0.52833,
+         "top": 0.43533,
+         "width": 0.03696,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "two",
+        "box": {
+         "left": 0.57452,
+         "top": 0.43474,
+         "width": 0.02436,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "months",
+        "box": {
+         "left": 0.60812,
+         "top": 0.43414,
+         "width": 0.05292,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "written",
+        "box": {
+         "left": 0.66944,
+         "top": 0.43414,
+         "width": 0.04956,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "notice,",
+        "box": {
+         "left": 0.72739,
+         "top": 0.43355,
+         "width": 0.04872,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "so",
+        "box": {
+         "left": 0.78031,
+         "top": 0.43355,
+         "width": 0.0168,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "please",
+        "box": {
+         "left": 0.80467,
+         "top": 0.43295,
+         "width": 0.04956,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "let",
+        "box": {
+         "left": 0.86179,
+         "top": 0.43295,
+         "width": 0.021,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "us",
+        "box": {
+         "left": 0.11759,
+         "top": 0.45671,
+         "width": 0.02016,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "know",
+        "box": {
+         "left": 0.14195,
+         "top": 0.45612,
+         "width": 0.0378,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "as",
+        "box": {
+         "left": 0.18899,
+         "top": 0.45612,
+         "width": 0.01596,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "soon",
+        "box": {
+         "left": 0.21083,
+         "top": 0.45552,
+         "width": 0.0378,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "as",
+        "box": {
+         "left": 0.25786,
+         "top": 0.45552,
+         "width": 0.0168,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "possible.",
+        "box": {
+         "left": 0.2797,
+         "top": 0.45434,
+         "width": 0.0714,
+         "height": 0.01663
+        }
+       }
+      ],
+      [
+       {
+        "text": "Thank",
+        "box": {
+         "left": 0.12095,
+         "top": 0.47928,
+         "width": 0.0462,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "you",
+        "box": {
+         "left": 0.17555,
+         "top": 0.47868,
+         "width": 0.0252,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.20495,
+         "top": 0.47868,
+         "width": 0.0252,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "being",
+        "box": {
+         "left": 0.23435,
+         "top": 0.47809,
+         "width": 0.042,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.28054,
+         "top": 0.47809,
+         "width": 0.0084,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "valued",
+        "box": {
+         "left": 0.29734,
+         "top": 0.47809,
+         "width": 0.0462,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "tenant.",
+        "box": {
+         "left": 0.35194,
+         "top": 0.4775,
+         "width": 0.0546,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "Please",
+        "box": {
+         "left": 0.41073,
+         "top": 0.4769,
+         "width": 0.05376,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "contact",
+        "box": {
+         "left": 0.46953,
+         "top": 0.47631,
+         "width": 0.05796,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "me",
+        "box": {
+         "left": 0.53253,
+         "top": 0.47631,
+         "width": 0.02016,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "directly",
+        "box": {
+         "left": 0.56108,
+         "top": 0.47572,
+         "width": 0.0546,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "if",
+        "box": {
+         "left": 0.61988,
+         "top": 0.47572,
+         "width": 0.0126,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "you",
+        "box": {
+         "left": 0.63668,
+         "top": 0.47572,
+         "width": 0.0252,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "have",
+        "box": {
+         "left": 0.67028,
+         "top": 0.47512,
+         "width": 0.0336,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "any",
+        "box": {
+         "left": 0.71228,
+         "top": 0.47512,
+         "width": 0.0252,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "questions.",
+        "box": {
+         "left": 0.74587,
+         "top": 0.47453,
+         "width": 0.07979,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "Yours",
+        "box": {
+         "left": 0.12179,
+         "top": 0.51669,
+         "width": 0.042,
+         "height": 0.01604
+        }
+       },
+       {
+        "text": "sincerely,",
+        "box": {
+         "left": 0.17051,
+         "top": 0.51669,
+         "width": 0.07644,
+         "height": 0.01604
+        }
+       }
+      ],
+      [
+       {
+        "text": "R.",
+        "box": {
+         "left": 0.12767,
+         "top": 0.54698,
+         "width": 0.02016,
+         "height": 0.02019
+        }
+       },
+       {
+        "text": "Castellano",
+        "box": {
+         "left": 0.16127,
+         "top": 0.54698,
+         "width": 0.11003,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Rafael",
+        "box": {
+         "left": 0.12095,
+         "top": 0.57252,
+         "width": 0.05208,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "Castellano",
+        "box": {
+         "left": 0.18059,
+         "top": 0.57193,
+         "width": 0.07979,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Senior",
+        "box": {
+         "left": 0.12179,
+         "top": 0.58796,
+         "width": 0.0504,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "Lettings",
+        "box": {
+         "left": 0.17639,
+         "top": 0.58737,
+         "width": 0.063,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "Negotiator",
+        "box": {
+         "left": 0.24778,
+         "top": 0.58737,
+         "width": 0.07896,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Ashgrove",
+        "box": {
+         "left": 0.12851,
+         "top": 0.94193,
+         "width": 0.05124,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Property",
+        "box": {
+         "left": 0.18395,
+         "top": 0.94133,
+         "width": 0.04788,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "Management",
+        "box": {
+         "left": 0.23603,
+         "top": 0.94074,
+         "width": 0.07476,
+         "height": 0.01485
+        }
+       },
+       {
+        "text": "is",
+        "box": {
+         "left": 0.31078,
+         "top": 0.94074,
+         "width": 0.01008,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.32506,
+         "top": 0.94074,
+         "width": 0.00588,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "fictional",
+        "box": {
+         "left": 0.33514,
+         "top": 0.94074,
+         "width": 0.04284,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "company.",
+        "box": {
+         "left": 0.38134,
+         "top": 0.94015,
+         "width": 0.05628,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "Sample",
+        "box": {
+         "left": 0.44181,
+         "top": 0.93955,
+         "width": 0.03948,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "document",
+        "box": {
+         "left": 0.48465,
+         "top": 0.93955,
+         "width": 0.05544,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.54429,
+         "top": 0.93896,
+         "width": 0.01596,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "parser",
+        "box": {
+         "left": 0.5636,
+         "top": 0.93896,
+         "width": 0.03528,
+         "height": 0.01425
+        }
+       },
+       {
+        "text": "testing.",
+        "box": {
+         "left": 0.60224,
+         "top": 0.93837,
+         "width": 0.04116,
+         "height": 0.01425
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

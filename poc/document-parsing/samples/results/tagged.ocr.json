@@ -1,0 +1,1272 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tagged.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "ms": 781.7,
+   "route": "solo: ocr-rapid on the rendered page",
+   "confidence": 0.9957
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-ocr-rapid-0",
+   "type": "paragraph",
+   "page": 1,
+   "order": 0,
+   "text": "Quarterly Safety Bulletin, Q3 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11843,
+    "top": 0.06474,
+    "width": 0.54597,
+    "height": 0.02554
+   },
+   "confidence": 0.9959
+  },
+  {
+   "id": "p1-ocr-rapid-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "This bulletin summarises safety performance across the three Orrin Foods (fictional)",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.1075,
+    "width": 0.66272,
+    "height": 0.01841
+   },
+   "confidence": 0.9909
+  },
+  {
+   "id": "p1-ocr-rapid-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "production sites for July to September 2026. All sites stayed below the group",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.12472,
+    "width": 0.60476,
+    "height": 0.01841
+   },
+   "confidence": 0.9993
+  },
+  {
+   "id": "p1-ocr-rapid-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "target of 0.20 recordable incidents per 100,000 hours worked.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11675,
+    "top": 0.14313,
+    "width": 0.48885,
+    "height": 0.01722
+   },
+   "confidence": 0.9977
+  },
+  {
+   "id": "p1-ocr-rapid-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Incidents by site",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.17698,
+    "width": 0.17891,
+    "height": 0.0196
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Site",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12431,
+    "top": 0.21915,
+    "width": 0.04368,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "Hours worked",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.32674,
+    "top": 0.22034,
+    "width": 0.12347,
+    "height": 0.01782
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Recordable incidents",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51237,
+    "top": 0.22093,
+    "width": 0.17807,
+    "height": 0.01544
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Rate",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.72907,
+    "top": 0.22034,
+    "width": 0.04788,
+    "height": 0.01782
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Harrowgate",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12431,
+    "top": 0.24647,
+    "width": 0.09911,
+    "height": 0.0196
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "412,300",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.3259,
+    "top": 0.24647,
+    "width": 0.07308,
+    "height": 0.019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "0",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.50985,
+    "top": 0.24588,
+    "width": 0.0252,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "0.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.72739,
+    "top": 0.24528,
+    "width": 0.04788,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "Mellbrook",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12431,
+    "top": 0.2726,
+    "width": 0.08483,
+    "height": 0.01841
+   },
+   "confidence": 0.9725
+  },
+  {
+   "id": "p1-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "388,950",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.3259,
+    "top": 0.2726,
+    "width": 0.07308,
+    "height": 0.019
+   },
+   "confidence": 0.9576
+  },
+  {
+   "id": "p1-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 1,
+   "order": 15,
+   "text": "1",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51153,
+    "top": 0.2726,
+    "width": 0.021,
+    "height": 0.019
+   },
+   "confidence": 0.9998
+  },
+  {
+   "id": "p1-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 1,
+   "order": 16,
+   "text": "0.26",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.72739,
+    "top": 0.27141,
+    "width": 0.04788,
+    "height": 0.02019
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "Stanecliffe",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12431,
+    "top": 0.29754,
+    "width": 0.09155,
+    "height": 0.02019
+   },
+   "confidence": 0.9999
+  },
+  {
+   "id": "p1-ocr-rapid-18",
+   "type": "paragraph",
+   "page": 1,
+   "order": 18,
+   "text": "295,400",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.32506,
+    "top": 0.29754,
+    "width": 0.07476,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-19",
+   "type": "paragraph",
+   "page": 1,
+   "order": 19,
+   "text": "0",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.51153,
+    "top": 0.29873,
+    "width": 0.02184,
+    "height": 0.01841
+   },
+   "confidence": 0.9997
+  },
+  {
+   "id": "p1-ocr-rapid-20",
+   "type": "paragraph",
+   "page": 1,
+   "order": 20,
+   "text": "0.00",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.72739,
+    "top": 0.29754,
+    "width": 0.04788,
+    "height": 0.02079
+   },
+   "confidence": 1.0
+  },
+  {
+   "id": "p1-ocr-rapid-21",
+   "type": "paragraph",
+   "page": 1,
+   "order": 21,
+   "text": "Mellbrook recorded one incident: a hand laceration during blade changeover on line 2.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11591,
+    "top": 0.34268,
+    "width": 0.68036,
+    "height": 0.01782
+   },
+   "confidence": 0.9941
+  },
+  {
+   "id": "p1-ocr-rapid-22",
+   "type": "paragraph",
+   "page": 1,
+   "order": 22,
+   "text": "Blade-change gloves are now mandatory and the procedure has been re-briefed.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11759,
+    "top": 0.36109,
+    "width": 0.63752,
+    "height": 0.01663
+   },
+   "confidence": 0.9939
+  }
+ ],
+ "run": {
+  "mode": "ocr",
+  "runtime": "onnx cpu",
+  "engines": [
+   "ocr-rapid"
+  ],
+  "totalMs": 781.7,
+  "timings": {
+   "ocr-rapid": 781.1
+  },
+  "notes": [],
+  "wallMs": 782.4,
+  "schemaValid": true
+ },
+ "extra": {
+  "ocr-rapid": {
+   "pages": [
+    {
+     "page": 1,
+     "paragraphs": [
+      [
+       "p1-ocr-rapid-0",
+       "p1-ocr-rapid-1",
+       "p1-ocr-rapid-2",
+       "p1-ocr-rapid-3"
+      ],
+      [
+       "p1-ocr-rapid-4"
+      ],
+      [
+       "p1-ocr-rapid-5"
+      ],
+      [
+       "p1-ocr-rapid-6"
+      ],
+      [
+       "p1-ocr-rapid-7"
+      ],
+      [
+       "p1-ocr-rapid-8"
+      ],
+      [
+       "p1-ocr-rapid-9"
+      ],
+      [
+       "p1-ocr-rapid-10"
+      ],
+      [
+       "p1-ocr-rapid-11"
+      ],
+      [
+       "p1-ocr-rapid-12"
+      ],
+      [
+       "p1-ocr-rapid-13"
+      ],
+      [
+       "p1-ocr-rapid-14"
+      ],
+      [
+       "p1-ocr-rapid-15"
+      ],
+      [
+       "p1-ocr-rapid-16"
+      ],
+      [
+       "p1-ocr-rapid-17"
+      ],
+      [
+       "p1-ocr-rapid-18"
+      ],
+      [
+       "p1-ocr-rapid-19"
+      ],
+      [
+       "p1-ocr-rapid-20"
+      ],
+      [
+       "p1-ocr-rapid-21",
+       "p1-ocr-rapid-22"
+      ]
+     ],
+     "words": [
+      [
+       {
+        "text": "Quarterly",
+        "box": {
+         "left": 0.12431,
+         "top": 0.06474,
+         "width": 0.14867,
+         "height": 0.02554
+        }
+       },
+       {
+        "text": "Safety",
+        "box": {
+         "left": 0.28054,
+         "top": 0.06474,
+         "width": 0.10079,
+         "height": 0.02554
+        }
+       },
+       {
+        "text": "Bulletin,",
+        "box": {
+         "left": 0.39478,
+         "top": 0.06474,
+         "width": 0.13019,
+         "height": 0.02554
+        }
+       },
+       {
+        "text": "Q3",
+        "box": {
+         "left": 0.53841,
+         "top": 0.06474,
+         "width": 0.03528,
+         "height": 0.02554
+        }
+       },
+       {
+        "text": "2026",
+        "box": {
+         "left": 0.58628,
+         "top": 0.06474,
+         "width": 0.0714,
+         "height": 0.02554
+        }
+       }
+      ],
+      [
+       {
+        "text": "This",
+        "box": {
+         "left": 0.12095,
+         "top": 0.1075,
+         "width": 0.03276,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "bulletin",
+        "box": {
+         "left": 0.16211,
+         "top": 0.1075,
+         "width": 0.05292,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "summarises",
+        "box": {
+         "left": 0.22007,
+         "top": 0.1075,
+         "width": 0.09491,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "safety",
+        "box": {
+         "left": 0.32338,
+         "top": 0.1075,
+         "width": 0.04536,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "performance",
+        "box": {
+         "left": 0.37294,
+         "top": 0.1075,
+         "width": 0.09659,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "across",
+        "box": {
+         "left": 0.47877,
+         "top": 0.1075,
+         "width": 0.0504,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.53337,
+         "top": 0.1075,
+         "width": 0.02604,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "three",
+        "box": {
+         "left": 0.5636,
+         "top": 0.1075,
+         "width": 0.042,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "Orrin",
+        "box": {
+         "left": 0.6098,
+         "top": 0.1075,
+         "width": 0.03864,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "Foods",
+        "box": {
+         "left": 0.65768,
+         "top": 0.1075,
+         "width": 0.04284,
+         "height": 0.01841
+        }
+       },
+       {
+        "text": "(fictional)",
+        "box": {
+         "left": 0.70556,
+         "top": 0.1075,
+         "width": 0.07308,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "production",
+        "box": {
+         "left": 0.12263,
+         "top": 0.12472,
+         "width": 0.08231,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "sites",
+        "box": {
+         "left": 0.20999,
+         "top": 0.12472,
+         "width": 0.0336,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "for",
+        "box": {
+         "left": 0.24862,
+         "top": 0.12472,
+         "width": 0.02436,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "July",
+        "box": {
+         "left": 0.27802,
+         "top": 0.12472,
+         "width": 0.0294,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "to",
+        "box": {
+         "left": 0.31246,
+         "top": 0.12472,
+         "width": 0.01176,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "September",
+        "box": {
+         "left": 0.33346,
+         "top": 0.12472,
+         "width": 0.08483,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "2026.",
+        "box": {
+         "left": 0.42753,
+         "top": 0.12531,
+         "width": 0.04032,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "All",
+        "box": {
+         "left": 0.47289,
+         "top": 0.12531,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "sites",
+        "box": {
+         "left": 0.49809,
+         "top": 0.12531,
+         "width": 0.03276,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "stayed",
+        "box": {
+         "left": 0.54009,
+         "top": 0.12531,
+         "width": 0.04956,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "below",
+        "box": {
+         "left": 0.59804,
+         "top": 0.12531,
+         "width": 0.04032,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.6476,
+         "top": 0.12531,
+         "width": 0.02352,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "group",
+        "box": {
+         "left": 0.67616,
+         "top": 0.12531,
+         "width": 0.04452,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "target",
+        "box": {
+         "left": 0.12263,
+         "top": 0.14313,
+         "width": 0.04452,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "of",
+        "box": {
+         "left": 0.17135,
+         "top": 0.14313,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "0.20",
+        "box": {
+         "left": 0.19151,
+         "top": 0.14313,
+         "width": 0.03276,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "recordable",
+        "box": {
+         "left": 0.23267,
+         "top": 0.14313,
+         "width": 0.08147,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "incidents",
+        "box": {
+         "left": 0.31834,
+         "top": 0.14313,
+         "width": 0.06888,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "per",
+        "box": {
+         "left": 0.39562,
+         "top": 0.14313,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "100,000",
+        "box": {
+         "left": 0.42753,
+         "top": 0.14313,
+         "width": 0.06132,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "hours",
+        "box": {
+         "left": 0.49305,
+         "top": 0.14313,
+         "width": 0.04536,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "worked.",
+        "box": {
+         "left": 0.54597,
+         "top": 0.14313,
+         "width": 0.05964,
+         "height": 0.01722
+        }
+       }
+      ],
+      [
+       {
+        "text": "Incidents",
+        "box": {
+         "left": 0.12179,
+         "top": 0.17698,
+         "width": 0.09323,
+         "height": 0.0196
+        }
+       },
+       {
+        "text": "by",
+        "box": {
+         "left": 0.22259,
+         "top": 0.17698,
+         "width": 0.0252,
+         "height": 0.0196
+        }
+       },
+       {
+        "text": "site",
+        "box": {
+         "left": 0.25534,
+         "top": 0.17698,
+         "width": 0.03864,
+         "height": 0.0196
+        }
+       }
+      ],
+      [
+       {
+        "text": "Site",
+        "box": {
+         "left": 0.13187,
+         "top": 0.21915,
+         "width": 0.03192,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Hours",
+        "box": {
+         "left": 0.33598,
+         "top": 0.22034,
+         "width": 0.04704,
+         "height": 0.01782
+        }
+       },
+       {
+        "text": "worked",
+        "box": {
+         "left": 0.39058,
+         "top": 0.22034,
+         "width": 0.05544,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Recordable",
+        "box": {
+         "left": 0.52077,
+         "top": 0.22093,
+         "width": 0.08819,
+         "height": 0.01544
+        }
+       },
+       {
+        "text": "incidents",
+        "box": {
+         "left": 0.61484,
+         "top": 0.22093,
+         "width": 0.07392,
+         "height": 0.01544
+        }
+       }
+      ],
+      [
+       {
+        "text": "Rate",
+        "box": {
+         "left": 0.73915,
+         "top": 0.22034,
+         "width": 0.0336,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Harrowgate",
+        "box": {
+         "left": 0.13355,
+         "top": 0.24647,
+         "width": 0.08651,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "412,300",
+        "box": {
+         "left": 0.33178,
+         "top": 0.24647,
+         "width": 0.063,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "0",
+        "box": {
+         "left": 0.50985,
+         "top": 0.24588,
+         "width": 0.02436,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "0.00",
+        "box": {
+         "left": 0.73411,
+         "top": 0.24528,
+         "width": 0.03948,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Mellbrook",
+        "box": {
+         "left": 0.13523,
+         "top": 0.2726,
+         "width": 0.06804,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "388,950",
+        "box": {
+         "left": 0.33178,
+         "top": 0.2726,
+         "width": 0.063,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "1",
+        "box": {
+         "left": 0.51153,
+         "top": 0.2726,
+         "width": 0.021,
+         "height": 0.019
+        }
+       }
+      ],
+      [
+       {
+        "text": "0.26",
+        "box": {
+         "left": 0.73411,
+         "top": 0.27141,
+         "width": 0.0378,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "Stanecliffe",
+        "box": {
+         "left": 0.13187,
+         "top": 0.29754,
+         "width": 0.08399,
+         "height": 0.02019
+        }
+       }
+      ],
+      [
+       {
+        "text": "295,400",
+        "box": {
+         "left": 0.33262,
+         "top": 0.29754,
+         "width": 0.063,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "0",
+        "box": {
+         "left": 0.51153,
+         "top": 0.29873,
+         "width": 0.021,
+         "height": 0.01841
+        }
+       }
+      ],
+      [
+       {
+        "text": "0.00",
+        "box": {
+         "left": 0.73411,
+         "top": 0.29754,
+         "width": 0.03948,
+         "height": 0.02079
+        }
+       }
+      ],
+      [
+       {
+        "text": "Mellbrook",
+        "box": {
+         "left": 0.12599,
+         "top": 0.34268,
+         "width": 0.07308,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "recorded",
+        "box": {
+         "left": 0.20327,
+         "top": 0.34268,
+         "width": 0.06888,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "one",
+        "box": {
+         "left": 0.28054,
+         "top": 0.34268,
+         "width": 0.02436,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "incident:",
+        "box": {
+         "left": 0.3133,
+         "top": 0.34268,
+         "width": 0.06888,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "a",
+        "box": {
+         "left": 0.38218,
+         "top": 0.34268,
+         "width": 0.0084,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "hand",
+        "box": {
+         "left": 0.39897,
+         "top": 0.34268,
+         "width": 0.03612,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "laceration",
+        "box": {
+         "left": 0.44349,
+         "top": 0.34268,
+         "width": 0.07308,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "during",
+        "box": {
+         "left": 0.52497,
+         "top": 0.34268,
+         "width": 0.04872,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "blade",
+        "box": {
+         "left": 0.57788,
+         "top": 0.34268,
+         "width": 0.04116,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "changeover",
+        "box": {
+         "left": 0.6266,
+         "top": 0.34268,
+         "width": 0.09407,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "on",
+        "box": {
+         "left": 0.72487,
+         "top": 0.34268,
+         "width": 0.01596,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "line",
+        "box": {
+         "left": 0.74503,
+         "top": 0.34268,
+         "width": 0.02856,
+         "height": 0.01722
+        }
+       },
+       {
+        "text": "2.",
+        "box": {
+         "left": 0.78115,
+         "top": 0.34268,
+         "width": 0.01512,
+         "height": 0.01782
+        }
+       }
+      ],
+      [
+       {
+        "text": "Blade-change",
+        "box": {
+         "left": 0.12263,
+         "top": 0.36109,
+         "width": 0.10667,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "gloves",
+        "box": {
+         "left": 0.23687,
+         "top": 0.36109,
+         "width": 0.04788,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "are",
+        "box": {
+         "left": 0.29146,
+         "top": 0.36109,
+         "width": 0.02436,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "now",
+        "box": {
+         "left": 0.32338,
+         "top": 0.36109,
+         "width": 0.02856,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "mandatory",
+        "box": {
+         "left": 0.36286,
+         "top": 0.36109,
+         "width": 0.07896,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "and",
+        "box": {
+         "left": 0.44937,
+         "top": 0.36109,
+         "width": 0.02772,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "the",
+        "box": {
+         "left": 0.48045,
+         "top": 0.36109,
+         "width": 0.02436,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "procedure",
+        "box": {
+         "left": 0.51237,
+         "top": 0.36109,
+         "width": 0.07896,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "has",
+        "box": {
+         "left": 0.59888,
+         "top": 0.36109,
+         "width": 0.02436,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "been",
+        "box": {
+         "left": 0.62996,
+         "top": 0.36109,
+         "width": 0.04032,
+         "height": 0.01663
+        }
+       },
+       {
+        "text": "re-briefed.",
+        "box": {
+         "left": 0.67364,
+         "top": 0.36109,
+         "width": 0.08147,
+         "height": 0.01663
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

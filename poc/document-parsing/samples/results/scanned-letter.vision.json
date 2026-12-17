@@ -1,0 +1,298 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "scanned-letter.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 596.0,
+   "height": 842.0,
+   "engine": "vision",
+   "route": "solo: vision granite-docling-258M (cuda)",
+   "ms": 12976.6
+  }
+ ],
+ "blocks": [
+  {
+   "id": "texts-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Ashgrove Property Management",
+   "engine": "vision",
+   "box": {
+    "left": 0.11199999999999999,
+    "top": 0.078,
+    "width": 0.41400000000000003,
+    "height": 0.022000000000000006
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "41 Maltings Lane, Norwich NR3 1JQ | 01603 496 0218 | lettings@ashgrove.example",
+   "engine": "vision",
+   "box": {
+    "left": 0.11199999999999999,
+    "top": 0.104,
+    "width": 0.55,
+    "height": 0.01200000000000001
+   },
+   "boxSource": "engine",
+   "path": [
+    "Ashgrove Property Management"
+   ]
+  },
+  {
+   "id": "texts-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Ms Adaeze Kowalczyk Flat 6, Riverside Court Wensum Street Norwich NR3 1HY",
+   "engine": "vision",
+   "box": {
+    "left": 0.11199999999999999,
+    "top": 0.158,
+    "width": 0.17799999999999994,
+    "height": 0.064
+   },
+   "boxSource": "engine",
+   "path": [
+    "Ashgrove Property Management"
+   ]
+  },
+  {
+   "id": "texts-3",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "Re: Renewal of tenancy at Flat 6, Riverside Court",
+   "engine": "vision",
+   "box": {
+    "left": 0.114,
+    "top": 0.246,
+    "width": 0.41200000000000003,
+    "height": 0.014000000000000012
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Dear Ms Kowalczyk,",
+   "engine": "vision",
+   "box": {
+    "left": 0.114,
+    "top": 0.274,
+    "width": 0.16000000000000003,
+    "height": 0.013999999999999957
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, Riverside Court"
+   ]
+  },
+  {
+   "id": "texts-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Your current tenancy agreement ends on 30 November 2026. We are pleased to confirm that the landlord would like to offer you a renewal for a further twelve months, starting on 1 December 2026.",
+   "engine": "vision",
+   "box": {
+    "left": 0.114,
+    "top": 0.306,
+    "width": 0.764,
+    "height": 0.04799999999999999
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, Riverside Court"
+   ]
+  },
+  {
+   "id": "texts-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "The monthly rent from the start of the new term will be GBP 1,085.00, an increase of 3.8% on the current rent. All other terms remain unchanged, including the deposit already held in the approved scheme.",
+   "engine": "vision",
+   "box": {
+    "left": 0.114,
+    "top": 0.364,
+    "width": 0.764,
+    "height": 0.04799999999999999
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, Riverside Court"
+   ]
+  },
+  {
+   "id": "texts-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "If you would like to accept, please sign and return the enclosed renewal form by 4 November 2026. If you intend to leave the property instead, we need two months written notice, so please let us know as soon as possible.",
+   "engine": "vision",
+   "box": {
+    "left": 0.11600000000000002,
+    "top": 0.42200000000000004,
+    "width": 0.764,
+    "height": 0.04799999999999993
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, Riverside Court"
+   ]
+  },
+  {
+   "id": "texts-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Thank you for being a valued tenant. Please contact me directly if you have any questions.",
+   "engine": "vision",
+   "box": {
+    "left": 0.11600000000000002,
+    "top": 0.48,
+    "width": 0.708,
+    "height": 0.01600000000000007
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, Riverside Court"
+   ]
+  },
+  {
+   "id": "texts-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Yours sincerely,",
+   "engine": "vision",
+   "box": {
+    "left": 0.11800000000000001,
+    "top": 0.516,
+    "width": 0.128,
+    "height": 0.014000000000000012
+   },
+   "boxSource": "engine",
+   "path": [
+    "Re: Renewal of tenancy at Flat 6, Riverside Court"
+   ]
+  },
+  {
+   "id": "texts-10",
+   "type": "heading",
+   "page": 1,
+   "order": 10,
+   "text": "R. Castellano",
+   "engine": "vision",
+   "box": {
+    "left": 0.12,
+    "top": 0.546,
+    "width": 0.15200000000000002,
+    "height": 0.019999999999999907
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "Rafael Castellano Senior Lettings Negotiator",
+   "engine": "vision",
+   "box": {
+    "left": 0.12,
+    "top": 0.572,
+    "width": 0.20400000000000007,
+    "height": 0.030000000000000027
+   },
+   "boxSource": "engine",
+   "path": [
+    "R. Castellano"
+   ]
+  },
+  {
+   "id": "texts-12",
+   "type": "page_footer",
+   "page": 1,
+   "order": 12,
+   "text": "Ashgrove Property Management is a fictional company. Sample document for parser testing.",
+   "engine": "vision",
+   "box": {
+    "left": 0.124,
+    "top": 0.942,
+    "width": 0.518,
+    "height": 0.0119999999999999
+   },
+   "boxSource": "engine",
+   "path": [
+    "R. Castellano"
+   ]
+  },
+  {
+   "id": "texts-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "14 October 2026 Our ref: APM/RC/0611",
+   "engine": "vision",
+   "box": {
+    "left": 0.698,
+    "top": 0.154,
+    "width": 0.17600000000000005,
+    "height": 0.03
+   },
+   "boxSource": "engine",
+   "path": [
+    "R. Castellano"
+   ]
+  }
+ ],
+ "extra": {
+  "vision": {
+   "docling_schema_version": "1.13.0",
+   "confidence": {
+    "parse_score": null,
+    "layout_score": null,
+    "table_score": null,
+    "ocr_score": null,
+    "pages": {},
+    "mean_grade": "unspecified",
+    "low_grade": "unspecified",
+    "mean_score": null,
+    "low_score": null
+   }
+  }
+ },
+ "run": {
+  "mode": "vision",
+  "runtime": "transformers cuda",
+  "engines": [
+   "vision"
+  ],
+  "totalMs": 13004.1,
+  "timings": {
+   "vision": 13004.0
+  },
+  "notes": [],
+  "visionBackend": "granite",
+  "device": "cuda",
+  "wallMs": 13004.6,
+  "schemaValid": true
+ }
+}

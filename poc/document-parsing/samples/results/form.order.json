@@ -1,0 +1,538 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "form.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "order-xycut",
+   "textLayer": "native",
+   "ms": 865.3,
+   "route": "solo: layout-heron boxes, order-xycut vs order-pp"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-order-xycut-0",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.77266,
+    "top": 0.06592,
+    "width": 0.13186,
+    "height": 0.00879
+   },
+   "confidence": 0.7287
+  },
+  {
+   "id": "p1-order-xycut-1",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Supplier Onboarding Form",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09482,
+    "top": 0.0583,
+    "width": 0.36222,
+    "height": 0.02029
+   },
+   "confidence": 0.7918
+  },
+  {
+   "id": "p1-order-xycut-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0947,
+    "top": 0.08235,
+    "width": 0.54822,
+    "height": 0.01075
+   },
+   "confidence": 0.9386
+  },
+  {
+   "id": "p1-order-xycut-3",
+   "type": "form_field",
+   "page": 1,
+   "order": 3,
+   "text": "1. Company details Company name Trading address City Postcode Country VAT number 2. Primary contact Full name Email Phone 3. Commercial terms Payment terms v We are a small or medium-sized enterprise (SME) We hold a current ISO 9001 certificate We accept the Corvane Supplier Code of Conduct 4. Declaration I confirm that the information above is accurate and that I am authorised to sign for the company. Signature Date (DD/MM/YYYY)",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0918,
+    "top": 0.1056,
+    "width": 0.81508,
+    "height": 0.55054
+   },
+   "confidence": 0.9674
+  },
+  {
+   "id": "p1-order-xycut-4",
+   "type": "page_footer",
+   "page": 1,
+   "order": 4,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "engine": "order-xycut",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09459,
+    "top": 0.94202,
+    "width": 0.50951,
+    "height": 0.00949
+   },
+   "confidence": 0.8941
+  }
+ ],
+ "run": {
+  "mode": "order",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut",
+   "order-pp"
+  ],
+  "totalMs": 865.7,
+  "timings": {
+   "layout-heron": 330.7,
+   "order-pp": 530.0
+  },
+  "notes": [
+   "1 heron block(s) had no PP-DocLayoutV2 box at IoU>0.5; placed last in order-pp"
+  ],
+  "compare": {
+   "orders": {
+    "order-xycut": [
+     "p1-order-xycut-0",
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-3",
+     "p1-order-xycut-4"
+    ],
+    "order-pp": [
+     "p1-order-xycut-1",
+     "p1-order-xycut-2",
+     "p1-order-xycut-0",
+     "p1-order-xycut-4",
+     "p1-order-xycut-3"
+    ]
+   },
+   "agreement": 0.6667,
+   "pairs": 6,
+   "unmatched": 1
+  },
+  "wallMs": 866.5,
+  "schemaValid": true
+ },
+ "extra": {
+  "order-pp": {
+   "boxes": [
+    {
+     "page": 1,
+     "rank": 0,
+     "label": "paragraph_title",
+     "score": 0.5064,
+     "box": {
+      "left": 0.09185,
+      "top": 0.05627,
+      "width": 0.36848,
+      "height": 0.02236
+     },
+     "block": "p1-order-xycut-1"
+    },
+    {
+     "page": 1,
+     "rank": 1,
+     "label": "header",
+     "score": 0.5646,
+     "box": {
+      "left": 0.09119,
+      "top": 0.08003,
+      "width": 0.5544,
+      "height": 0.01478
+     },
+     "block": "p1-order-xycut-2"
+    },
+    {
+     "page": 1,
+     "rank": 2,
+     "label": "header",
+     "score": 0.9058,
+     "box": {
+      "left": 0.77067,
+      "top": 0.064,
+      "width": 0.13713,
+      "height": 0.01293
+     },
+     "block": "p1-order-xycut-0"
+    },
+    {
+     "page": 1,
+     "rank": 3,
+     "label": "paragraph_title",
+     "score": 0.9417,
+     "box": {
+      "left": 0.09838,
+      "top": 0.11006,
+      "width": 0.15926,
+      "height": 0.01528
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 4,
+     "label": "text",
+     "score": 0.7818,
+     "box": {
+      "left": 0.09218,
+      "top": 0.14675,
+      "width": 0.11236,
+      "height": 0.01443
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 5,
+     "label": "text",
+     "score": 0.5846,
+     "box": {
+      "left": 0.09185,
+      "top": 0.14635,
+      "width": 0.81435,
+      "height": 0.0155
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 6,
+     "label": "text",
+     "score": 0.7714,
+     "box": {
+      "left": 0.09215,
+      "top": 0.17509,
+      "width": 0.11481,
+      "height": 0.01451
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 7,
+     "label": "text",
+     "score": 0.8044,
+     "box": {
+      "left": 0.09226,
+      "top": 0.2036,
+      "width": 0.03191,
+      "height": 0.01416
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 8,
+     "label": "text",
+     "score": 0.5774,
+     "box": {
+      "left": 0.25232,
+      "top": 0.20327,
+      "width": 0.25744,
+      "height": 0.01618
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 9,
+     "label": "text",
+     "score": 0.5968,
+     "box": {
+      "left": 0.54489,
+      "top": 0.20322,
+      "width": 0.28375,
+      "height": 0.01602
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 10,
+     "label": "text",
+     "score": 0.7537,
+     "box": {
+      "left": 0.09229,
+      "top": 0.23236,
+      "width": 0.05846,
+      "height": 0.01414
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 11,
+     "label": "text",
+     "score": 0.6145,
+     "box": {
+      "left": 0.25253,
+      "top": 0.23239,
+      "width": 0.25737,
+      "height": 0.0155
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 12,
+     "label": "text",
+     "score": 0.6947,
+     "box": {
+      "left": 0.54476,
+      "top": 0.23143,
+      "width": 0.28413,
+      "height": 0.01622
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 13,
+     "label": "paragraph_title",
+     "score": 0.9411,
+     "box": {
+      "left": 0.09793,
+      "top": 0.27173,
+      "width": 0.15217,
+      "height": 0.01488
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 14,
+     "label": "text",
+     "score": 0.8145,
+     "box": {
+      "left": 0.09227,
+      "top": 0.30819,
+      "width": 0.0716,
+      "height": 0.01376
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 15,
+     "label": "text",
+     "score": 0.5223,
+     "box": {
+      "left": 0.09207,
+      "top": 0.30783,
+      "width": 0.81403,
+      "height": 0.01556
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 16,
+     "label": "text",
+     "score": 0.8076,
+     "box": {
+      "left": 0.09243,
+      "top": 0.33644,
+      "width": 0.04392,
+      "height": 0.01376
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 17,
+     "label": "text",
+     "score": 0.6306,
+     "box": {
+      "left": 0.25182,
+      "top": 0.33606,
+      "width": 0.35909,
+      "height": 0.0165
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 18,
+     "label": "text",
+     "score": 0.7128,
+     "box": {
+      "left": 0.64691,
+      "top": 0.33671,
+      "width": 0.04857,
+      "height": 0.01347
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 19,
+     "label": "text",
+     "score": 0.5173,
+     "box": {
+      "left": 0.71376,
+      "top": 0.33696,
+      "width": 0.18128,
+      "height": 0.01571
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 20,
+     "label": "paragraph_title",
+     "score": 0.9446,
+     "box": {
+      "left": 0.09802,
+      "top": 0.37631,
+      "width": 0.17098,
+      "height": 0.01462
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 21,
+     "label": "text",
+     "score": 0.9258,
+     "box": {
+      "left": 0.09224,
+      "top": 0.41278,
+      "width": 0.10682,
+      "height": 0.01401
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 22,
+     "label": "text",
+     "score": 0.9485,
+     "box": {
+      "left": 0.09072,
+      "top": 0.44125,
+      "width": 0.37041,
+      "height": 0.01705
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 23,
+     "label": "text",
+     "score": 0.949,
+     "box": {
+      "left": 0.09056,
+      "top": 0.46567,
+      "width": 0.29349,
+      "height": 0.0161
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 24,
+     "label": "text",
+     "score": 0.9487,
+     "box": {
+      "left": 0.09036,
+      "top": 0.48921,
+      "width": 0.37198,
+      "height": 0.01667
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 25,
+     "label": "paragraph_title",
+     "score": 0.9436,
+     "box": {
+      "left": 0.09779,
+      "top": 0.53324,
+      "width": 0.11635,
+      "height": 0.01432
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 26,
+     "label": "text",
+     "score": 0.9485,
+     "box": {
+      "left": 0.09074,
+      "top": 0.56995,
+      "width": 0.61727,
+      "height": 0.01392
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 27,
+     "label": "text",
+     "score": 0.9292,
+     "box": {
+      "left": 0.09187,
+      "top": 0.60547,
+      "width": 0.07081,
+      "height": 0.01398
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 28,
+     "label": "text",
+     "score": 0.9169,
+     "box": {
+      "left": 0.62963,
+      "top": 0.60438,
+      "width": 0.27398,
+      "height": 0.01612
+     },
+     "block": null
+    },
+    {
+     "page": 1,
+     "rank": 29,
+     "label": "footer",
+     "score": 0.9408,
+     "box": {
+      "left": 0.09237,
+      "top": 0.9404,
+      "width": 0.51332,
+      "height": 0.01248
+     },
+     "block": "p1-order-xycut-4"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,7 @@
+**
+!engine/requirements.txt
+!engine/models.json
+!engine/fetch_models.py
+!engine/app/**
+!spec/stirling-document.schema.json
+**/__pycache__

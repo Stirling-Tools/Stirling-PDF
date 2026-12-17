@@ -1,0 +1,154 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "form.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 329.4,
+   "route": "solo: layout-heron + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-heron-0",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.77266,
+    "top": 0.06592,
+    "width": 0.13186,
+    "height": 0.00879
+   },
+   "confidence": 0.7287
+  },
+  {
+   "id": "p1-layout-heron-1",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Supplier Onboarding Form",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09482,
+    "top": 0.0583,
+    "width": 0.36222,
+    "height": 0.02029
+   },
+   "confidence": 0.7918
+  },
+  {
+   "id": "p1-layout-heron-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0947,
+    "top": 0.08235,
+    "width": 0.54822,
+    "height": 0.01075
+   },
+   "confidence": 0.9386
+  },
+  {
+   "id": "p1-layout-heron-3",
+   "type": "form_field",
+   "page": 1,
+   "order": 3,
+   "text": "1. Company details Company name Trading address City Postcode Country VAT number 2. Primary contact Full name Email Phone 3. Commercial terms Payment terms v We are a small or medium-sized enterprise (SME) We hold a current ISO 9001 certificate We accept the Corvane Supplier Code of Conduct 4. Declaration I confirm that the information above is accurate and that I am authorised to sign for the company. Signature Date (DD/MM/YYYY)",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0918,
+    "top": 0.1056,
+    "width": 0.81508,
+    "height": 0.55054
+   },
+   "confidence": 0.9674
+  },
+  {
+   "id": "p1-layout-heron-4",
+   "type": "page_footer",
+   "page": 1,
+   "order": 4,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09459,
+    "top": 0.94202,
+    "width": 0.50951,
+    "height": 0.00949
+   },
+   "confidence": 0.8941
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut"
+  ],
+  "totalMs": 329.4,
+  "timings": {
+   "layout-heron": 324.4
+  },
+  "notes": [],
+  "layoutModel": "heron",
+  "wallMs": 330.1,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-heron": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "page_header",
+     "score": 0.7287,
+     "block": "p1-layout-heron-0"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.7918,
+     "block": "p1-layout-heron-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9386,
+     "block": "p1-layout-heron-2"
+    },
+    {
+     "page": 1,
+     "label": "form",
+     "score": 0.9674,
+     "block": "p1-layout-heron-3"
+    },
+    {
+     "page": 1,
+     "label": "page_footer",
+     "score": 0.8941,
+     "block": "p1-layout-heron-4"
+    }
+   ]
+  }
+ }
+}

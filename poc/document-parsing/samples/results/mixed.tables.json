@@ -1,0 +1,1350 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "mixed.pdf",
+  "pageCount": 4
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 324.7,
+   "route": "solo: layout-heron found 0 table(s) + table-slanet"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "none",
+   "ms": 396.0,
+   "route": "solo: layout-heron found 1 table(s) + table-slanet"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 325.8,
+   "route": "solo: layout-heron found 1 table(s) + table-slanet"
+  },
+  {
+   "page": 4,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 343.1,
+   "route": "solo: layout-heron found 0 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p2-table-slanet-0",
+   "type": "table",
+   "page": 2,
+   "order": 0,
+   "text": " |  | \n |  | \n |  | \n |  | \n |  | \n |  | \n |  | ",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11917,
+    "top": 0.23657,
+    "width": 0.64287,
+    "height": 0.15396
+   },
+   "confidence": 0.9863,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.12028,
+      "top": 0.23788,
+      "width": 0.10201,
+      "height": 0.01741
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.21991,
+      "top": 0.2373,
+      "width": 0.35413,
+      "height": 0.01876
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.58684,
+      "top": 0.23968,
+      "width": 0.17408,
+      "height": 0.01921
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.12181,
+      "top": 0.26124,
+      "width": 0.10509,
+      "height": 0.02184
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.22289,
+      "top": 0.26191,
+      "width": 0.36574,
+      "height": 0.01762
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.58602,
+      "top": 0.26347,
+      "width": 0.17433,
+      "height": 0.01768
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.1256,
+      "top": 0.28216,
+      "width": 0.09793,
+      "height": 0.02148
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.21387,
+      "top": 0.28046,
+      "width": 0.3805,
+      "height": 0.0188
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.5882,
+      "top": 0.28192,
+      "width": 0.17504,
+      "height": 0.01905
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.11959,
+      "top": 0.30449,
+      "width": 0.10541,
+      "height": 0.02196
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.21645,
+      "top": 0.30216,
+      "width": 0.37792,
+      "height": 0.01996
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.5899,
+      "top": 0.30356,
+      "width": 0.17151,
+      "height": 0.01997
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.11723,
+      "top": 0.32604,
+      "width": 0.10773,
+      "height": 0.02159
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.2133,
+      "top": 0.32427,
+      "width": 0.38165,
+      "height": 0.0195
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.59288,
+      "top": 0.32538,
+      "width": 0.16801,
+      "height": 0.01933
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.1143,
+      "top": 0.348,
+      "width": 0.10976,
+      "height": 0.02189
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.21055,
+      "top": 0.3462,
+      "width": 0.38562,
+      "height": 0.02096
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.59256,
+      "top": 0.34677,
+      "width": 0.16935,
+      "height": 0.02001
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.11395,
+      "top": 0.36746,
+      "width": 0.10638,
+      "height": 0.0246
+     }
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.20893,
+      "top": 0.36559,
+      "width": 0.38264,
+      "height": 0.02248
+     }
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.5951,
+      "top": 0.36755,
+      "width": 0.1673,
+      "height": 0.01982
+     }
+    }
+   ]
+  },
+  {
+   "id": "p3-table-slanet-1",
+   "type": "table",
+   "page": 3,
+   "order": 1,
+   "text": "Ref | Supplier | Contents | Pallets | Weight (kg) | ETA | Status\nDN-55712 | Tolland Freight | Rack frames | 8 | 2,610 | 02 Oct | Delivered\nDN-55798 | Tolland Freight | Cable trays | 3 | 740 | 14 Oct | Delivered\nDN-55821 | Tolland Freight | Racks and PDUs | 6 | 1,940 | 21 Oct | Delivered\nKP-1043 | Kestrel Power | UPS modules | 4 | 3,120 | 28 Oct | In transit\nFS-0219 | Firewatch Systems | Suppression panels | 2 | 560 | 04 Nov | Expedited\nCW-3307 | Coldwell HVAC | CRAH units | 5 | 4,480 | 10 Nov | Booked\nDN-55904 | Tolland Freight | Spare panels | 1 | 180 | 17 Nov | Booked\nKP-1061 | Kestrel Power | Battery strings | 6 | 5,250 | 24 Nov | Booked\nTotal | 35 | 18,880 |  | ",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09345,
+    "top": 0.14005,
+    "width": 0.82613,
+    "height": 0.20118
+   },
+   "confidence": 0.9882,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Ref",
+     "box": {
+      "left": 0.08582,
+      "top": 0.13448,
+      "width": 0.12503,
+      "height": 0.02082
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Supplier",
+     "box": {
+      "left": 0.17732,
+      "top": 0.13735,
+      "width": 0.21566,
+      "height": 0.01605
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Contents",
+     "box": {
+      "left": 0.34357,
+      "top": 0.13628,
+      "width": 0.18666,
+      "height": 0.02096
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Pallets",
+     "box": {
+      "left": 0.52582,
+      "top": 0.13673,
+      "width": 0.09332,
+      "height": 0.02074
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Weight (kg)",
+     "box": {
+      "left": 0.61109,
+      "top": 0.13678,
+      "width": 0.11567,
+      "height": 0.0211
+     }
+    },
+    {
+     "row": 0,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "ETA",
+     "box": {
+      "left": 0.70854,
+      "top": 0.13703,
+      "width": 0.10042,
+      "height": 0.0211
+     }
+    },
+    {
+     "row": 0,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Status",
+     "box": {
+      "left": 0.78987,
+      "top": 0.13714,
+      "width": 0.13171,
+      "height": 0.01896
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55712",
+     "box": {
+      "left": 0.08639,
+      "top": 0.15623,
+      "width": 0.09873,
+      "height": 0.02038
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.1903,
+      "top": 0.15692,
+      "width": 0.16831,
+      "height": 0.02125
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Rack frames",
+     "box": {
+      "left": 0.34644,
+      "top": 0.15795,
+      "width": 0.19497,
+      "height": 0.021
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "8",
+     "box": {
+      "left": 0.5299,
+      "top": 0.15905,
+      "width": 0.08775,
+      "height": 0.02013
+     }
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2,610",
+     "box": {
+      "left": 0.61271,
+      "top": 0.15915,
+      "width": 0.11406,
+      "height": 0.02008
+     }
+    },
+    {
+     "row": 1,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "02 Oct",
+     "box": {
+      "left": 0.7105,
+      "top": 0.15962,
+      "width": 0.09741,
+      "height": 0.02032
+     }
+    },
+    {
+     "row": 1,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Delivered",
+     "box": {
+      "left": 0.80254,
+      "top": 0.15951,
+      "width": 0.12233,
+      "height": 0.01891
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55798",
+     "box": {
+      "left": 0.08594,
+      "top": 0.17945,
+      "width": 0.09489,
+      "height": 0.01989
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.18822,
+      "top": 0.17952,
+      "width": 0.17114,
+      "height": 0.01901
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Cable trays",
+     "box": {
+      "left": 0.34734,
+      "top": 0.18017,
+      "width": 0.19134,
+      "height": 0.01908
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3",
+     "box": {
+      "left": 0.53212,
+      "top": 0.18054,
+      "width": 0.08544,
+      "height": 0.0189
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "740",
+     "box": {
+      "left": 0.61426,
+      "top": 0.1802,
+      "width": 0.11219,
+      "height": 0.01907
+     }
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "14 Oct",
+     "box": {
+      "left": 0.71272,
+      "top": 0.18052,
+      "width": 0.09357,
+      "height": 0.01941
+     }
+    },
+    {
+     "row": 2,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Delivered",
+     "box": {
+      "left": 0.80282,
+      "top": 0.18027,
+      "width": 0.12292,
+      "height": 0.01846
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55821",
+     "box": {
+      "left": 0.08613,
+      "top": 0.19854,
+      "width": 0.10275,
+      "height": 0.02052
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.19107,
+      "top": 0.19848,
+      "width": 0.16911,
+      "height": 0.0194
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Racks and PDUs",
+     "box": {
+      "left": 0.34863,
+      "top": 0.19922,
+      "width": 0.19127,
+      "height": 0.0192
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "6",
+     "box": {
+      "left": 0.53242,
+      "top": 0.19953,
+      "width": 0.08504,
+      "height": 0.01873
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,940",
+     "box": {
+      "left": 0.61432,
+      "top": 0.19909,
+      "width": 0.11291,
+      "height": 0.01912
+     }
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "21 Oct",
+     "box": {
+      "left": 0.71195,
+      "top": 0.19945,
+      "width": 0.094,
+      "height": 0.01929
+     }
+    },
+    {
+     "row": 3,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Delivered",
+     "box": {
+      "left": 0.80303,
+      "top": 0.19919,
+      "width": 0.12269,
+      "height": 0.01859
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "KP-1043",
+     "box": {
+      "left": 0.08629,
+      "top": 0.21884,
+      "width": 0.10321,
+      "height": 0.02096
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Kestrel Power",
+     "box": {
+      "left": 0.18974,
+      "top": 0.2186,
+      "width": 0.17171,
+      "height": 0.01961
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "UPS modules",
+     "box": {
+      "left": 0.34804,
+      "top": 0.21928,
+      "width": 0.18845,
+      "height": 0.01956
+     }
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "4",
+     "box": {
+      "left": 0.53118,
+      "top": 0.2194,
+      "width": 0.08476,
+      "height": 0.01917
+     }
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3,120",
+     "box": {
+      "left": 0.61373,
+      "top": 0.21891,
+      "width": 0.11361,
+      "height": 0.01963
+     }
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "28 Oct",
+     "box": {
+      "left": 0.71115,
+      "top": 0.21929,
+      "width": 0.09416,
+      "height": 0.01985
+     }
+    },
+    {
+     "row": 4,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "In transit",
+     "box": {
+      "left": 0.80115,
+      "top": 0.21901,
+      "width": 0.12419,
+      "height": 0.01906
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "FS-0219",
+     "box": {
+      "left": 0.08622,
+      "top": 0.23968,
+      "width": 0.10739,
+      "height": 0.0211
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Firewatch Systems",
+     "box": {
+      "left": 0.19064,
+      "top": 0.23923,
+      "width": 0.1723,
+      "height": 0.01983
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Suppression panels",
+     "box": {
+      "left": 0.34857,
+      "top": 0.23993,
+      "width": 0.19051,
+      "height": 0.01983
+     }
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2",
+     "box": {
+      "left": 0.53288,
+      "top": 0.23984,
+      "width": 0.08409,
+      "height": 0.01922
+     }
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "560",
+     "box": {
+      "left": 0.61479,
+      "top": 0.23918,
+      "width": 0.11261,
+      "height": 0.01978
+     }
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "04 Nov",
+     "box": {
+      "left": 0.7107,
+      "top": 0.23953,
+      "width": 0.09419,
+      "height": 0.0201
+     }
+    },
+    {
+     "row": 5,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Expedited",
+     "box": {
+      "left": 0.8025,
+      "top": 0.23905,
+      "width": 0.12332,
+      "height": 0.01935
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "CW-3307",
+     "box": {
+      "left": 0.08614,
+      "top": 0.25872,
+      "width": 0.1045,
+      "height": 0.02185
+     }
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Coldwell HVAC",
+     "box": {
+      "left": 0.18947,
+      "top": 0.25874,
+      "width": 0.169,
+      "height": 0.02006
+     }
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "CRAH units",
+     "box": {
+      "left": 0.34804,
+      "top": 0.25925,
+      "width": 0.18454,
+      "height": 0.02007
+     }
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "5",
+     "box": {
+      "left": 0.53282,
+      "top": 0.25892,
+      "width": 0.08333,
+      "height": 0.01989
+     }
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "4,480",
+     "box": {
+      "left": 0.61261,
+      "top": 0.25835,
+      "width": 0.1151,
+      "height": 0.02033
+     }
+    },
+    {
+     "row": 6,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "10 Nov",
+     "box": {
+      "left": 0.71027,
+      "top": 0.25891,
+      "width": 0.09523,
+      "height": 0.02058
+     }
+    },
+    {
+     "row": 6,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Booked",
+     "box": {
+      "left": 0.80081,
+      "top": 0.25852,
+      "width": 0.12506,
+      "height": 0.01933
+     }
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55904",
+     "box": {
+      "left": 0.08576,
+      "top": 0.27904,
+      "width": 0.11162,
+      "height": 0.0219
+     }
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.19056,
+      "top": 0.27901,
+      "width": 0.16454,
+      "height": 0.02001
+     }
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Spare panels",
+     "box": {
+      "left": 0.34664,
+      "top": 0.27952,
+      "width": 0.18266,
+      "height": 0.01993
+     }
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.53396,
+      "top": 0.27912,
+      "width": 0.08283,
+      "height": 0.02009
+     }
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "180",
+     "box": {
+      "left": 0.61469,
+      "top": 0.27852,
+      "width": 0.11347,
+      "height": 0.02044
+     }
+    },
+    {
+     "row": 7,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "17 Nov",
+     "box": {
+      "left": 0.70949,
+      "top": 0.27905,
+      "width": 0.09541,
+      "height": 0.02086
+     }
+    },
+    {
+     "row": 7,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Booked",
+     "box": {
+      "left": 0.80288,
+      "top": 0.27883,
+      "width": 0.12319,
+      "height": 0.01933
+     }
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "KP-1061",
+     "box": {
+      "left": 0.08557,
+      "top": 0.29921,
+      "width": 0.08873,
+      "height": 0.02221
+     }
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Kestrel Power",
+     "box": {
+      "left": 0.18439,
+      "top": 0.29943,
+      "width": 0.18037,
+      "height": 0.02076
+     }
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Battery strings",
+     "box": {
+      "left": 0.34394,
+      "top": 0.29941,
+      "width": 0.18882,
+      "height": 0.02081
+     }
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "6",
+     "box": {
+      "left": 0.53361,
+      "top": 0.29955,
+      "width": 0.08303,
+      "height": 0.02124
+     }
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "5,250",
+     "box": {
+      "left": 0.61522,
+      "top": 0.29881,
+      "width": 0.11252,
+      "height": 0.02095
+     }
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "24 Nov",
+     "box": {
+      "left": 0.71026,
+      "top": 0.2995,
+      "width": 0.09603,
+      "height": 0.02132
+     }
+    },
+    {
+     "row": 8,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Booked",
+     "box": {
+      "left": 0.8029,
+      "top": 0.29936,
+      "width": 0.12272,
+      "height": 0.01908
+     }
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 3,
+     "header": false,
+     "text": "Total",
+     "box": {
+      "left": 0.08667,
+      "top": 0.31984,
+      "width": 0.31155,
+      "height": 0.02665
+     }
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "35",
+     "box": {
+      "left": 0.53493,
+      "top": 0.32018,
+      "width": 0.08783,
+      "height": 0.02648
+     }
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "18,880",
+     "box": {
+      "left": 0.61978,
+      "top": 0.32108,
+      "width": 0.11707,
+      "height": 0.01834
+     }
+    },
+    {
+     "row": 9,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.71094,
+      "top": 0.31957,
+      "width": 0.10713,
+      "height": 0.02041
+     }
+    },
+    {
+     "row": 9,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.807,
+      "top": 0.32146,
+      "width": 0.11908,
+      "height": 0.01844
+     }
+    }
+   ]
+  }
+ ],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "table-slanet"
+  ],
+  "totalMs": 1389.7,
+  "timings": {
+   "layout-heron": 1315.6,
+   "table-slanet": 55.9
+  },
+  "notes": [],
+  "wallMs": 1390.9,
+  "schemaValid": true
+ }
+}

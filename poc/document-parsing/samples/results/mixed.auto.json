@@ -1,0 +1,2487 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "mixed.pdf",
+  "pageCount": 4
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "simple: fast",
+   "ms": 6.2,
+   "confidence": 0.78
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "ocr-rapid",
+   "textLayer": "ocr",
+   "route": "scan: ocr-rapid + layout-heron",
+   "ms": 943.2,
+   "confidence": 0.9971
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "table: table-slanet on 1 region(s) from fast",
+   "ms": 41.4,
+   "confidence": 0.85
+  },
+  {
+   "page": 4,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "AcroForm with 14 widget(s): fast reads the real fields",
+   "ms": 5.2,
+   "confidence": 0.85
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-b1",
+   "type": "key_value",
+   "page": 1,
+   "order": 0,
+   "text": "Project Lantern: Q3 site pack",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0789,
+    "width": 0.4184,
+    "height": 0.0198
+   },
+   "confidence": 0.75,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b2",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Summary",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1371,
+    "width": 0.0919,
+    "height": 0.0132
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2
+  },
+  {
+   "id": "p1-b3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Lantern Systems BV is fitting out its new Rotterdam data hall. This pack contains the quarterly status note, the signed delivery note for the rack shipment, the shipment register and the access request form for contractors.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1568,
+    "width": 0.8095,
+    "height": 0.046
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Summary"
+   ]
+  },
+  {
+   "id": "p1-b4",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "Progress",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2208,
+    "width": 0.0874,
+    "height": 0.0132
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2
+  },
+  {
+   "id": "p1-b5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Rack installation is 70% complete. Power distribution units were delivered on 21 October and passed incoming inspection. Cooling commissioning has moved one week later to 18 November because the chilled-water contractor needed an extra pressure test.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2405,
+    "width": 0.8095,
+    "height": 0.046
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Progress"
+   ]
+  },
+  {
+   "id": "p1-b6",
+   "type": "heading",
+   "page": 1,
+   "order": 5,
+   "text": "Risks",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3046,
+    "width": 0.0538,
+    "height": 0.0132
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2
+  },
+  {
+   "id": "p1-b7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "The main risk is the late arrival of the fire suppression panels. A mitigation plan agreed with the supplier brings delivery forward to 4 November. No change to the go-live date is expected.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3243,
+    "width": 0.8095,
+    "height": 0.0288
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Risks"
+   ]
+  },
+  {
+   "id": "p1-b8",
+   "type": "heading",
+   "page": 1,
+   "order": 7,
+   "text": "Next steps",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3711,
+    "width": 0.1019,
+    "height": 0.0132
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2
+  },
+  {
+   "id": "p1-b9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Complete rack installation, commission cooling, and run the first full load test in the week of 30 November.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3908,
+    "width": 0.8095,
+    "height": 0.0288
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Next steps"
+   ]
+  },
+  {
+   "id": "p1-b10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Lantern Systems BV is a fictional company. Page 1 of 4",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9431,
+    "width": 0.3137,
+    "height": 0.0082
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Next steps"
+   ]
+  },
+  {
+   "id": "p2-ocr-rapid-10",
+   "type": "heading",
+   "page": 2,
+   "order": 10,
+   "text": "DELIVERY NOTEDN-55821",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12333,
+    "top": 0.08196,
+    "width": 0.39559,
+    "height": 0.01957
+   },
+   "confidence": 0.8623
+  },
+  {
+   "id": "p2-ocr-rapid-11",
+   "type": "key_value",
+   "page": 2,
+   "order": 11,
+   "text": "21 October 2026",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12117,
+    "top": 0.13853,
+    "width": 0.44079,
+    "height": 0.07308
+   },
+   "confidence": 0.9091
+  },
+  {
+   "id": "p2-ocr-rapid-12",
+   "type": "paragraph",
+   "page": 2,
+   "order": 12,
+   "text": "Carrier:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12216,
+    "top": 0.13889,
+    "width": 0.0593,
+    "height": 0.01133
+   },
+   "confidence": 0.9195
+  },
+  {
+   "id": "p2-ocr-rapid-13",
+   "type": "paragraph",
+   "page": 2,
+   "order": 13,
+   "text": "Tolland Freight Services",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30675,
+    "top": 0.14005,
+    "width": 0.19212,
+    "height": 0.01444
+   },
+   "confidence": 0.916
+  },
+  {
+   "id": "p2-ocr-rapid-14",
+   "type": "paragraph",
+   "page": 2,
+   "order": 14,
+   "text": "Consignee:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12216,
+    "top": 0.15775,
+    "width": 0.08926,
+    "height": 0.014
+   },
+   "confidence": 0.9376
+  },
+  {
+   "id": "p2-ocr-rapid-15",
+   "type": "paragraph",
+   "page": 2,
+   "order": 15,
+   "text": "Lantern Systems BV, Rotterdam",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30677,
+    "top": 0.15932,
+    "width": 0.25472,
+    "height": 0.01412
+   },
+   "confidence": 0.9173
+  },
+  {
+   "id": "p2-ocr-rapid-16",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "Date delivered:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.122,
+    "top": 0.1769,
+    "width": 0.11917,
+    "height": 0.01139
+   },
+   "confidence": 0.9193
+  },
+  {
+   "id": "p2-ocr-rapid-17",
+   "type": "paragraph",
+   "page": 2,
+   "order": 17,
+   "text": "Packages:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12201,
+    "top": 0.19594,
+    "width": 0.08244,
+    "height": 0.01396
+   },
+   "confidence": 0.9275
+  },
+  {
+   "id": "p2-ocr-rapid-18",
+   "type": "paragraph",
+   "page": 2,
+   "order": 18,
+   "text": "6 pallets, 1,940 kg",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30631,
+    "top": 0.19717,
+    "width": 0.14458,
+    "height": 0.01444
+   },
+   "confidence": 0.913
+  },
+  {
+   "id": "p2-ocr-rapid-19",
+   "type": "table",
+   "page": 2,
+   "order": 19,
+   "text": "Pallet Contents Condition P1 Rack frames Good Rack frames P2 Good P3 Cable trays Good P4 Power units Good P5 Fixings Good Spare panels P6 Good",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11917,
+    "top": 0.23657,
+    "width": 0.64287,
+    "height": 0.15396
+   },
+   "confidence": 0.9863
+  },
+  {
+   "id": "p2-ocr-rapid-20",
+   "type": "paragraph",
+   "page": 2,
+   "order": 20,
+   "text": "M. de Vries",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.37123,
+    "top": 0.42171,
+    "width": 0.12949,
+    "height": 0.01621
+   },
+   "confidence": 0.8296
+  },
+  {
+   "id": "p2-ocr-rapid-21",
+   "type": "paragraph",
+   "page": 2,
+   "order": 21,
+   "text": "Received in good order by:",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11886,
+    "top": 0.42413,
+    "width": 0.21169,
+    "height": 0.01444
+   },
+   "confidence": 0.9105
+  },
+  {
+   "id": "p2-ocr-rapid-22",
+   "type": "page_footer",
+   "page": 2,
+   "order": 22,
+   "text": "Tolland Freight Services and Lantern Systems BV are fictional companies.",
+   "engine": "ocr-rapid",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11264,
+    "top": 0.93896,
+    "width": 0.41441,
+    "height": 0.01212
+   },
+   "confidence": 0.8835
+  },
+  {
+   "id": "p3-b1",
+   "type": "heading",
+   "page": 3,
+   "order": 23,
+   "text": "Shipment register",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0806,
+    "width": 0.2285,
+    "height": 0.0176
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "p3-b2",
+   "type": "paragraph",
+   "page": 3,
+   "order": 24,
+   "text": "All shipments to the Rotterdam data hall, Q3 and Q4 2026.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1068,
+    "width": 0.3925,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register"
+   ]
+  },
+  {
+   "id": "p3-table-slanet-25",
+   "type": "table",
+   "page": 3,
+   "order": 25,
+   "text": "Ref | Supplier | Contents | Pallets | Weight (kg) | ETA | Status\nDN-55712 | Tolland Freight | Rack frames | 8 | 2,610 | 02 Oct | Delivered\nDN-55798 | Tolland Freight | Cable trays | 3 | 740 | 14 Oct | Delivered\nDN-55821 | Tolland Freight | Racks and PDUs | 6 | 1,940 | 21 Oct | Delivered\nKP-1043 | Kestrel Power | UPS modules | 4 | 3,120 | 28 Oct | In transit\nFS-0219 | Firewatch Systems | Suppression panels | 2 | 560 | 04 Nov | Expedited\nCW-3307 | Coldwell HVAC | CRAH units | 5 | 4,480 | 10 Nov | Booked\nDN-55904 | Tolland Freight | Spare panels | 1 | 180 | 17 Nov | Booked\nKP-1061 | Kestrel Power | Battery strings | 6 | 5,250 | 24 Nov | Booked\nTotal | 35 | 18,880 |  | ",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1414,
+    "width": 0.8231,
+    "height": 0.1996
+   },
+   "confidence": 0.85,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Ref",
+     "box": {
+      "left": 0.09086,
+      "top": 0.13677,
+      "width": 0.09454,
+      "height": 0.02605
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Supplier",
+     "box": {
+      "left": 0.17295,
+      "top": 0.13914,
+      "width": 0.19361,
+      "height": 0.0205
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Contents",
+     "box": {
+      "left": 0.34268,
+      "top": 0.13717,
+      "width": 0.18252,
+      "height": 0.02454
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Pallets",
+     "box": {
+      "left": 0.52711,
+      "top": 0.1372,
+      "width": 0.09234,
+      "height": 0.02376
+     }
+    },
+    {
+     "row": 0,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Weight (kg)",
+     "box": {
+      "left": 0.60862,
+      "top": 0.13713,
+      "width": 0.11784,
+      "height": 0.02352
+     }
+    },
+    {
+     "row": 0,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "ETA",
+     "box": {
+      "left": 0.70671,
+      "top": 0.13734,
+      "width": 0.10729,
+      "height": 0.02346
+     }
+    },
+    {
+     "row": 0,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Status",
+     "box": {
+      "left": 0.7937,
+      "top": 0.13775,
+      "width": 0.12628,
+      "height": 0.02197
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55712",
+     "box": {
+      "left": 0.08917,
+      "top": 0.16134,
+      "width": 0.08931,
+      "height": 0.01838
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.19079,
+      "top": 0.16183,
+      "width": 0.16968,
+      "height": 0.01827
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Rack frames",
+     "box": {
+      "left": 0.34497,
+      "top": 0.16198,
+      "width": 0.19997,
+      "height": 0.01866
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "8",
+     "box": {
+      "left": 0.53233,
+      "top": 0.16216,
+      "width": 0.08671,
+      "height": 0.01849
+     }
+    },
+    {
+     "row": 1,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2,610",
+     "box": {
+      "left": 0.61377,
+      "top": 0.16176,
+      "width": 0.11374,
+      "height": 0.01895
+     }
+    },
+    {
+     "row": 1,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "02 Oct",
+     "box": {
+      "left": 0.7083,
+      "top": 0.16197,
+      "width": 0.09972,
+      "height": 0.01973
+     }
+    },
+    {
+     "row": 1,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Delivered",
+     "box": {
+      "left": 0.80222,
+      "top": 0.16192,
+      "width": 0.12246,
+      "height": 0.01854
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55798",
+     "box": {
+      "left": 0.08705,
+      "top": 0.18127,
+      "width": 0.08031,
+      "height": 0.02
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.18561,
+      "top": 0.18163,
+      "width": 0.17009,
+      "height": 0.01864
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Cable trays",
+     "box": {
+      "left": 0.34459,
+      "top": 0.18208,
+      "width": 0.19452,
+      "height": 0.01885
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3",
+     "box": {
+      "left": 0.53291,
+      "top": 0.18211,
+      "width": 0.08505,
+      "height": 0.0185
+     }
+    },
+    {
+     "row": 2,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "740",
+     "box": {
+      "left": 0.61481,
+      "top": 0.18176,
+      "width": 0.11268,
+      "height": 0.01872
+     }
+    },
+    {
+     "row": 2,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "14 Oct",
+     "box": {
+      "left": 0.7104,
+      "top": 0.18196,
+      "width": 0.09662,
+      "height": 0.01952
+     }
+    },
+    {
+     "row": 2,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Delivered",
+     "box": {
+      "left": 0.80162,
+      "top": 0.18179,
+      "width": 0.12346,
+      "height": 0.01878
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55821",
+     "box": {
+      "left": 0.08739,
+      "top": 0.2007,
+      "width": 0.09821,
+      "height": 0.02029
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.19088,
+      "top": 0.20077,
+      "width": 0.1683,
+      "height": 0.01882
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Racks and PDUs",
+     "box": {
+      "left": 0.34629,
+      "top": 0.2013,
+      "width": 0.19427,
+      "height": 0.01866
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "6",
+     "box": {
+      "left": 0.53318,
+      "top": 0.20121,
+      "width": 0.08502,
+      "height": 0.018
+     }
+    },
+    {
+     "row": 3,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1,940",
+     "box": {
+      "left": 0.61508,
+      "top": 0.20076,
+      "width": 0.11357,
+      "height": 0.01849
+     }
+    },
+    {
+     "row": 3,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "21 Oct",
+     "box": {
+      "left": 0.70988,
+      "top": 0.20091,
+      "width": 0.09727,
+      "height": 0.01927
+     }
+    },
+    {
+     "row": 3,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Delivered",
+     "box": {
+      "left": 0.80293,
+      "top": 0.20074,
+      "width": 0.12223,
+      "height": 0.01878
+     }
+    },
+    {
+     "row": 4,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "KP-1043",
+     "box": {
+      "left": 0.08784,
+      "top": 0.22102,
+      "width": 0.09203,
+      "height": 0.02014
+     }
+    },
+    {
+     "row": 4,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Kestrel Power",
+     "box": {
+      "left": 0.18876,
+      "top": 0.22088,
+      "width": 0.17011,
+      "height": 0.019
+     }
+    },
+    {
+     "row": 4,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "UPS modules",
+     "box": {
+      "left": 0.34647,
+      "top": 0.22145,
+      "width": 0.18987,
+      "height": 0.01901
+     }
+    },
+    {
+     "row": 4,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "4",
+     "box": {
+      "left": 0.5319,
+      "top": 0.22124,
+      "width": 0.08483,
+      "height": 0.01834
+     }
+    },
+    {
+     "row": 4,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "3,120",
+     "box": {
+      "left": 0.61462,
+      "top": 0.22074,
+      "width": 0.1145,
+      "height": 0.01882
+     }
+    },
+    {
+     "row": 4,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "28 Oct",
+     "box": {
+      "left": 0.70963,
+      "top": 0.22081,
+      "width": 0.09675,
+      "height": 0.01971
+     }
+    },
+    {
+     "row": 4,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "In transit",
+     "box": {
+      "left": 0.80152,
+      "top": 0.22064,
+      "width": 0.12312,
+      "height": 0.01942
+     }
+    },
+    {
+     "row": 5,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "FS-0219",
+     "box": {
+      "left": 0.0878,
+      "top": 0.24173,
+      "width": 0.10083,
+      "height": 0.0203
+     }
+    },
+    {
+     "row": 5,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Firewatch Systems",
+     "box": {
+      "left": 0.19061,
+      "top": 0.24135,
+      "width": 0.17053,
+      "height": 0.01914
+     }
+    },
+    {
+     "row": 5,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Suppression panels",
+     "box": {
+      "left": 0.34692,
+      "top": 0.2419,
+      "width": 0.19328,
+      "height": 0.01922
+     }
+    },
+    {
+     "row": 5,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "2",
+     "box": {
+      "left": 0.53384,
+      "top": 0.24149,
+      "width": 0.0846,
+      "height": 0.01835
+     }
+    },
+    {
+     "row": 5,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "560",
+     "box": {
+      "left": 0.61553,
+      "top": 0.24075,
+      "width": 0.11394,
+      "height": 0.01888
+     }
+    },
+    {
+     "row": 5,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "04 Nov",
+     "box": {
+      "left": 0.70934,
+      "top": 0.24076,
+      "width": 0.09652,
+      "height": 0.02004
+     }
+    },
+    {
+     "row": 5,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Expedited",
+     "box": {
+      "left": 0.80372,
+      "top": 0.24046,
+      "width": 0.12159,
+      "height": 0.01974
+     }
+    },
+    {
+     "row": 6,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "CW-3307",
+     "box": {
+      "left": 0.08756,
+      "top": 0.26012,
+      "width": 0.0993,
+      "height": 0.0216
+     }
+    },
+    {
+     "row": 6,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Coldwell HVAC",
+     "box": {
+      "left": 0.18898,
+      "top": 0.26038,
+      "width": 0.1683,
+      "height": 0.01988
+     }
+    },
+    {
+     "row": 6,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "CRAH units",
+     "box": {
+      "left": 0.34783,
+      "top": 0.26082,
+      "width": 0.18377,
+      "height": 0.01987
+     }
+    },
+    {
+     "row": 6,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "5",
+     "box": {
+      "left": 0.53302,
+      "top": 0.26045,
+      "width": 0.085,
+      "height": 0.01937
+     }
+    },
+    {
+     "row": 6,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "4,480",
+     "box": {
+      "left": 0.61369,
+      "top": 0.25975,
+      "width": 0.11602,
+      "height": 0.01971
+     }
+    },
+    {
+     "row": 6,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "10 Nov",
+     "box": {
+      "left": 0.70896,
+      "top": 0.26002,
+      "width": 0.09772,
+      "height": 0.02065
+     }
+    },
+    {
+     "row": 6,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Booked",
+     "box": {
+      "left": 0.80246,
+      "top": 0.25977,
+      "width": 0.12292,
+      "height": 0.01982
+     }
+    },
+    {
+     "row": 7,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "DN-55904",
+     "box": {
+      "left": 0.0872,
+      "top": 0.28008,
+      "width": 0.10941,
+      "height": 0.02171
+     }
+    },
+    {
+     "row": 7,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Tolland Freight",
+     "box": {
+      "left": 0.19065,
+      "top": 0.28057,
+      "width": 0.16436,
+      "height": 0.0198
+     }
+    },
+    {
+     "row": 7,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Spare panels",
+     "box": {
+      "left": 0.34681,
+      "top": 0.28084,
+      "width": 0.18036,
+      "height": 0.01969
+     }
+    },
+    {
+     "row": 7,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.5346,
+      "top": 0.28039,
+      "width": 0.08429,
+      "height": 0.01956
+     }
+    },
+    {
+     "row": 7,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "180",
+     "box": {
+      "left": 0.61567,
+      "top": 0.27975,
+      "width": 0.11467,
+      "height": 0.01986
+     }
+    },
+    {
+     "row": 7,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "17 Nov",
+     "box": {
+      "left": 0.70813,
+      "top": 0.28,
+      "width": 0.09821,
+      "height": 0.02101
+     }
+    },
+    {
+     "row": 7,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Booked",
+     "box": {
+      "left": 0.80511,
+      "top": 0.27999,
+      "width": 0.12048,
+      "height": 0.01974
+     }
+    },
+    {
+     "row": 8,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "KP-1061",
+     "box": {
+      "left": 0.0872,
+      "top": 0.30053,
+      "width": 0.09474,
+      "height": 0.02248
+     }
+    },
+    {
+     "row": 8,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Kestrel Power",
+     "box": {
+      "left": 0.18642,
+      "top": 0.30106,
+      "width": 0.18049,
+      "height": 0.02051
+     }
+    },
+    {
+     "row": 8,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Battery strings",
+     "box": {
+      "left": 0.3428,
+      "top": 0.30024,
+      "width": 0.19202,
+      "height": 0.02079
+     }
+    },
+    {
+     "row": 8,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "6",
+     "box": {
+      "left": 0.53367,
+      "top": 0.30056,
+      "width": 0.08511,
+      "height": 0.02135
+     }
+    },
+    {
+     "row": 8,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "5,250",
+     "box": {
+      "left": 0.61616,
+      "top": 0.29997,
+      "width": 0.11445,
+      "height": 0.02106
+     }
+    },
+    {
+     "row": 8,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "24 Nov",
+     "box": {
+      "left": 0.70862,
+      "top": 0.30054,
+      "width": 0.09953,
+      "height": 0.02197
+     }
+    },
+    {
+     "row": 8,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Booked",
+     "box": {
+      "left": 0.80452,
+      "top": 0.30077,
+      "width": 0.12042,
+      "height": 0.01987
+     }
+    },
+    {
+     "row": 9,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 3,
+     "header": false,
+     "text": "Total",
+     "box": {
+      "left": 0.08831,
+      "top": 0.32029,
+      "width": 0.37551,
+      "height": 0.02705
+     }
+    },
+    {
+     "row": 9,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "35",
+     "box": {
+      "left": 0.53316,
+      "top": 0.32019,
+      "width": 0.09259,
+      "height": 0.02721
+     }
+    },
+    {
+     "row": 9,
+     "col": 4,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "18,880",
+     "box": {
+      "left": 0.61878,
+      "top": 0.32096,
+      "width": 0.12071,
+      "height": 0.01912
+     }
+    },
+    {
+     "row": 9,
+     "col": 5,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.70903,
+      "top": 0.31941,
+      "width": 0.12142,
+      "height": 0.02134
+     }
+    },
+    {
+     "row": 9,
+     "col": 6,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "",
+     "box": {
+      "left": 0.81106,
+      "top": 0.32197,
+      "width": 0.11456,
+      "height": 0.0196
+     }
+    }
+   ]
+  },
+  {
+   "id": "p3-b4",
+   "type": "page_number",
+   "page": 3,
+   "order": 26,
+   "text": "Page 3 of 4",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9431,
+    "width": 0.0644,
+    "height": 0.0082
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p4-b1",
+   "type": "paragraph",
+   "page": 4,
+   "order": 27,
+   "text": "Supplier Onboarding Form Form PRC-07 rev. 3 Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.0596,
+    "width": 0.8095,
+    "height": 0.0332
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register"
+   ]
+  },
+  {
+   "id": "p4-b2",
+   "type": "heading",
+   "page": 4,
+   "order": 28,
+   "text": "1. Company details",
+   "box": {
+    "left": 0.102,
+    "top": 0.1131,
+    "width": 0.1531,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Shipment register"
+   ]
+  },
+  {
+   "id": "p4-b3",
+   "type": "paragraph",
+   "page": 4,
+   "order": 29,
+   "text": "Company name",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1495,
+    "width": 0.1067,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b4",
+   "type": "form_field",
+   "page": 4,
+   "order": 30,
+   "text": "company_name: Lantern Systems BV",
+   "box": {
+    "left": 0.2548,
+    "top": 0.1418,
+    "width": 0.6499,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b5",
+   "type": "paragraph",
+   "page": 4,
+   "order": 31,
+   "text": "Trading address",
+   "box": {
+    "left": 0.0952,
+    "top": 0.1781,
+    "width": 0.1092,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b6",
+   "type": "form_field",
+   "page": 4,
+   "order": 32,
+   "text": "trading_address:",
+   "box": {
+    "left": 0.2548,
+    "top": 0.1703,
+    "width": 0.6499,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b7",
+   "type": "form_field",
+   "page": 4,
+   "order": 33,
+   "text": "city: Rotterdam",
+   "box": {
+    "left": 0.2548,
+    "top": 0.1988,
+    "width": 0.252,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b8",
+   "type": "paragraph",
+   "page": 4,
+   "order": 34,
+   "text": "City Postcode",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2066,
+    "width": 0.5166,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b9",
+   "type": "form_field",
+   "page": 4,
+   "order": 35,
+   "text": "postcode:",
+   "box": {
+    "left": 0.6412,
+    "top": 0.1988,
+    "width": 0.1848,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b10",
+   "type": "form_field",
+   "page": 4,
+   "order": 36,
+   "text": "country: Netherlands",
+   "box": {
+    "left": 0.2548,
+    "top": 0.2273,
+    "width": 0.252,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b11",
+   "type": "form_field",
+   "page": 4,
+   "order": 37,
+   "text": "vat_number:",
+   "box": {
+    "left": 0.6412,
+    "top": 0.2273,
+    "width": 0.1848,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b12",
+   "type": "paragraph",
+   "page": 4,
+   "order": 38,
+   "text": "Country VAT number",
+   "box": {
+    "left": 0.0952,
+    "top": 0.2351,
+    "width": 0.5384,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "1. Company details"
+   ]
+  },
+  {
+   "id": "p4-b13",
+   "type": "heading",
+   "page": 4,
+   "order": 39,
+   "text": "2. Primary contact",
+   "box": {
+    "left": 0.102,
+    "top": 0.2746,
+    "width": 0.1456,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Shipment register"
+   ]
+  },
+  {
+   "id": "p4-b14",
+   "type": "paragraph",
+   "page": 4,
+   "order": 40,
+   "text": "Full name",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3111,
+    "width": 0.0664,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p4-b15",
+   "type": "form_field",
+   "page": 4,
+   "order": 41,
+   "text": "contact_name:",
+   "box": {
+    "left": 0.2548,
+    "top": 0.3033,
+    "width": 0.6499,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p4-b16",
+   "type": "form_field",
+   "page": 4,
+   "order": 42,
+   "text": "contact_email:",
+   "box": {
+    "left": 0.2548,
+    "top": 0.3318,
+    "width": 0.3528,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p4-b17",
+   "type": "paragraph",
+   "page": 4,
+   "order": 43,
+   "text": "Email Phone",
+   "box": {
+    "left": 0.0952,
+    "top": 0.3396,
+    "width": 0.5981,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p4-b18",
+   "type": "form_field",
+   "page": 4,
+   "order": 44,
+   "text": "contact_phone:",
+   "box": {
+    "left": 0.7168,
+    "top": 0.3318,
+    "width": 0.1764,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "2. Primary contact"
+   ]
+  },
+  {
+   "id": "p4-b19",
+   "type": "heading",
+   "page": 4,
+   "order": 45,
+   "text": "3. Commercial terms",
+   "box": {
+    "left": 0.102,
+    "top": 0.3791,
+    "width": 0.1653,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Shipment register"
+   ]
+  },
+  {
+   "id": "p4-b20",
+   "type": "form_field",
+   "page": 4,
+   "order": 46,
+   "text": "payment_terms: Net 30",
+   "box": {
+    "left": 0.2548,
+    "top": 0.409,
+    "width": 0.2016,
+    "height": 0.019
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b21",
+   "type": "paragraph",
+   "page": 4,
+   "order": 47,
+   "text": "Payment terms v",
+   "box": {
+    "left": 0.0952,
+    "top": 0.4156,
+    "width": 0.3507,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b22",
+   "type": "checkbox",
+   "page": 4,
+   "order": 48,
+   "text": "is_sme: false",
+   "box": {
+    "left": 0.0952,
+    "top": 0.4435,
+    "width": 0.0185,
+    "height": 0.0131
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b23",
+   "type": "paragraph",
+   "page": 4,
+   "order": 49,
+   "text": "We are a small or medium-sized enterprise (SME)",
+   "box": {
+    "left": 0.1238,
+    "top": 0.4465,
+    "width": 0.3352,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b24",
+   "type": "checkbox",
+   "page": 4,
+   "order": 50,
+   "text": "iso_9001: false",
+   "box": {
+    "left": 0.0952,
+    "top": 0.4672,
+    "width": 0.0185,
+    "height": 0.0131
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b25",
+   "type": "paragraph",
+   "page": 4,
+   "order": 51,
+   "text": "We hold a current ISO 9001 certificate",
+   "box": {
+    "left": 0.1238,
+    "top": 0.4703,
+    "width": 0.2563,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b26",
+   "type": "checkbox",
+   "page": 4,
+   "order": 52,
+   "text": "accept_code: true",
+   "box": {
+    "left": 0.0952,
+    "top": 0.491,
+    "width": 0.0185,
+    "height": 0.0131
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b27",
+   "type": "paragraph",
+   "page": 4,
+   "order": 53,
+   "text": "We accept the Corvane Supplier Code of Conduct",
+   "box": {
+    "left": 0.1238,
+    "top": 0.494,
+    "width": 0.3353,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "3. Commercial terms"
+   ]
+  },
+  {
+   "id": "p4-b28",
+   "type": "heading",
+   "page": 4,
+   "order": 54,
+   "text": "4. Declaration",
+   "box": {
+    "left": 0.102,
+    "top": 0.5359,
+    "width": 0.1102,
+    "height": 0.011
+   },
+   "confidence": 0.65,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 2,
+   "path": [
+    "Shipment register"
+   ]
+  },
+  {
+   "id": "p4-b29",
+   "type": "paragraph",
+   "page": 4,
+   "order": 55,
+   "text": "I confirm that the information above is accurate and that I am authorised to sign for the company.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.5728,
+    "width": 0.6111,
+    "height": 0.0093
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p4-b30",
+   "type": "form_field",
+   "page": 4,
+   "order": 56,
+   "text": "date_signed:",
+   "box": {
+    "left": 0.784,
+    "top": 0.6003,
+    "width": 0.1176,
+    "height": 0.0166
+   },
+   "confidence": 0.95,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p4-b31",
+   "type": "paragraph",
+   "page": 4,
+   "order": 57,
+   "text": "Signature Date (DD/MM/YYYY)",
+   "box": {
+    "left": 0.0952,
+    "top": 0.608,
+    "width": 0.6795,
+    "height": 0.0099
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "4. Declaration"
+   ]
+  },
+  {
+   "id": "p4-b32",
+   "type": "paragraph",
+   "page": 4,
+   "order": 58,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "box": {
+    "left": 0.0952,
+    "top": 0.9431,
+    "width": 0.5092,
+    "height": 0.0082
+   },
+   "confidence": 0.8,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Shipment register",
+    "4. Declaration"
+   ]
+  }
+ ],
+ "run": {
+  "mode": "auto",
+  "runtime": "onnx cpu",
+  "engines": [
+   "fast",
+   "ocr-rapid",
+   "layout-heron",
+   "order-xycut",
+   "table-slanet"
+  ],
+  "totalMs": 1081.6,
+  "timings": {
+   "fast": 82.6,
+   "ocr-rapid": 609.7,
+   "layout-heron": 333.1,
+   "table-slanet": 28.7
+  },
+  "notes": [],
+  "compare": {
+   "routes": {
+    "1": "simple: fast",
+    "2": "scan: ocr-rapid + layout-heron",
+    "3": "table: table-slanet on 1 region(s) from fast",
+    "4": "AcroForm with 14 widget(s): fast reads the real fields"
+   }
+  },
+  "perPageMs": {
+   "1": 6.2,
+   "2": 943.2,
+   "3": 41.4,
+   "4": 5.2
+  },
+  "wallMs": 1082.8,
+  "schemaValid": true
+ },
+ "extra": {
+  "auto": {
+   "fastSource": "gateway",
+   "pageChecks": [
+    {
+     "page": 1,
+     "hasText": true,
+     "charCount": 750,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 0,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": false,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    },
+    {
+     "page": 2,
+     "hasText": false,
+     "charCount": 0,
+     "imageCoverage": 1,
+     "garbledRatio": 0,
+     "ruledLines": 0,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": true,
+     "likelyTable": false,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    },
+    {
+     "page": 3,
+     "hasText": true,
+     "charCount": 535,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 19,
+     "columns": 5,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": true,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": false
+    },
+    {
+     "page": 4,
+     "hasText": true,
+     "charCount": 553,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 47,
+     "columns": 1,
+     "widgets": 14,
+     "likelyScan": false,
+     "likelyTable": false,
+     "likelyForm": true,
+     "source": "fast+engine",
+     "tagged": false
+    }
+   ]
+  }
+ },
+ "facts": {
+  "metadata": {
+   "title": "Project Lantern site pack",
+   "author": "Stirling POC sample generator",
+   "subject": "Mixed page types",
+   "creator": "samples/generate.py",
+   "producer": "ReportLab PDF Library - (opensource)",
+   "created": "2000-01-01T00:00:00.000Z",
+   "modified": "2000-01-01T00:00:00.000Z",
+   "pdfVersion": "1.4"
+  },
+  "pageCount": 4,
+  "outline": [],
+  "pageLabels": null,
+  "formFields": [
+   {
+    "name": "company_name",
+    "type": "text",
+    "value": "Lantern Systems BV",
+    "page": 4,
+    "box": {
+     "left": 0.2548,
+     "top": 0.1418,
+     "width": 0.6499,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "trading_address",
+    "type": "text",
+    "value": "",
+    "page": 4,
+    "box": {
+     "left": 0.2548,
+     "top": 0.1703,
+     "width": 0.6499,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "city",
+    "type": "text",
+    "value": "Rotterdam",
+    "page": 4,
+    "box": {
+     "left": 0.2548,
+     "top": 0.1988,
+     "width": 0.252,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "postcode",
+    "type": "text",
+    "value": "",
+    "page": 4,
+    "box": {
+     "left": 0.6412,
+     "top": 0.1988,
+     "width": 0.1848,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "country",
+    "type": "text",
+    "value": "Netherlands",
+    "page": 4,
+    "box": {
+     "left": 0.2548,
+     "top": 0.2273,
+     "width": 0.252,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "vat_number",
+    "type": "text",
+    "value": "",
+    "page": 4,
+    "box": {
+     "left": 0.6412,
+     "top": 0.2273,
+     "width": 0.1848,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "contact_name",
+    "type": "text",
+    "value": "",
+    "page": 4,
+    "box": {
+     "left": 0.2548,
+     "top": 0.3033,
+     "width": 0.6499,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "contact_email",
+    "type": "text",
+    "value": "",
+    "page": 4,
+    "box": {
+     "left": 0.2548,
+     "top": 0.3318,
+     "width": 0.3528,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "contact_phone",
+    "type": "text",
+    "value": "",
+    "page": 4,
+    "box": {
+     "left": 0.7168,
+     "top": 0.3318,
+     "width": 0.1764,
+     "height": 0.0166
+    }
+   },
+   {
+    "name": "payment_terms",
+    "type": "combobox",
+    "value": [
+     "Net 30"
+    ],
+    "page": 4,
+    "box": {
+     "left": 0.2548,
+     "top": 0.409,
+     "width": 0.2016,
+     "height": 0.019
+    }
+   },
+   {
+    "name": "is_sme",
+    "type": "checkbox",
+    "value": false,
+    "page": 4,
+    "box": {
+     "left": 0.0952,
+     "top": 0.4435,
+     "width": 0.0185,
+     "height": 0.0131
+    },
+    "required": true
+   },
+   {
+    "name": "iso_9001",
+    "type": "checkbox",
+    "value": false,
+    "page": 4,
+    "box": {
+     "left": 0.0952,
+     "top": 0.4672,
+     "width": 0.0185,
+     "height": 0.0131
+    },
+    "required": true
+   },
+   {
+    "name": "accept_code",
+    "type": "checkbox",
+    "value": true,
+    "page": 4,
+    "box": {
+     "left": 0.0952,
+     "top": 0.491,
+     "width": 0.0185,
+     "height": 0.0131
+    },
+    "required": true
+   },
+   {
+    "name": "date_signed",
+    "type": "text",
+    "value": "",
+    "page": 4,
+    "box": {
+     "left": 0.784,
+     "top": 0.6003,
+     "width": 0.1176,
+     "height": 0.0166
+    }
+   }
+  ],
+  "attachments": [],
+  "links": [],
+  "annotations": [],
+  "signatures": {
+   "present": false,
+   "fields": []
+  },
+  "hiddenText": [],
+  "tagged": false
+ },
+ "fields": {
+  "Project Lantern": {
+   "value": "Q3 site pack",
+   "confidence": 0.6,
+   "citations": [
+    {
+     "block": "p1-b1",
+     "page": 1
+    }
+   ]
+  },
+  "company_name": {
+   "value": "Lantern Systems BV",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p4-b4",
+     "page": 4
+    }
+   ]
+  },
+  "city": {
+   "value": "Rotterdam",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p4-b7",
+     "page": 4
+    }
+   ]
+  },
+  "country": {
+   "value": "Netherlands",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p4-b10",
+     "page": 4
+    }
+   ]
+  },
+  "payment_terms": {
+   "value": "Net 30",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p4-b20",
+     "page": 4
+    }
+   ]
+  },
+  "is_sme": {
+   "value": "false",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p4-b22",
+     "page": 4
+    }
+   ]
+  },
+  "iso_9001": {
+   "value": "false",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p4-b24",
+     "page": 4
+    }
+   ]
+  },
+  "accept_code": {
+   "value": "true",
+   "confidence": 0.95,
+   "citations": [
+    {
+     "block": "p4-b26",
+     "page": 4
+    }
+   ]
+  }
+ }
+}

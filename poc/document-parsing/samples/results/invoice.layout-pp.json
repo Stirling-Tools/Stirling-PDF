@@ -1,0 +1,242 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "invoice.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-pp",
+   "textLayer": "native",
+   "ms": 437.8,
+   "route": "solo: layout-pp + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-pp-0",
+   "type": "page_header",
+   "page": 1,
+   "order": 0,
+   "text": "HF",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09292,
+    "top": 0.06483,
+    "width": 0.08264,
+    "height": 0.05913
+   },
+   "confidence": 0.6971
+  },
+  {
+   "id": "p1-layout-pp-1",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Halberd & Finch Instruments Ltd",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.19319,
+    "top": 0.07227,
+    "width": 0.34134,
+    "height": 0.01505
+   },
+   "confidence": 0.5324
+  },
+  {
+   "id": "p1-layout-pp-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Unit 4, Kestrel Park, Wakefield Road Leeds LS9 0XT, United Kingdom accounts@halberdfinch.example | +44 113 496 0100",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.1927,
+    "top": 0.09252,
+    "width": 0.34568,
+    "height": 0.03521
+   },
+   "confidence": 0.7209
+  },
+  {
+   "id": "p1-layout-pp-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Invoice No: HF-2026-0418 Date: 3 November 2026 Due: 3 December 2026 PO Ref: CL-77120 Customer ID: C-1093",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.64916,
+    "top": 0.10436,
+    "width": 0.22452,
+    "height": 0.07247
+   },
+   "confidence": 0.9592
+  },
+  {
+   "id": "p1-layout-pp-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "BILL TO Corvane Logistics GmbH Attn: Accounts Payable Hafenstrasse 112 20457 Hamburg, Germany VAT ID: DE000000000",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09118,
+    "top": 0.19936,
+    "width": 0.18278,
+    "height": 0.07827
+   },
+   "confidence": 0.9607
+  },
+  {
+   "id": "p1-layout-pp-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "SHIP TO Corvane Logistics GmbH Warehouse 3, Dock Gate C Am Saalehafen 9 20539 Hamburg, Germany Contact: Receiving desk",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.47856,
+    "top": 0.19901,
+    "width": 0.18751,
+    "height": 0.07949
+   },
+   "confidence": 0.9604
+  },
+  {
+   "id": "p1-layout-pp-6",
+   "type": "table",
+   "page": 1,
+   "order": 6,
+   "text": "# Item code Description Qty Unit price Amount 1 PT-220 Pressure transducer, 0-10 bar, 4-20 mA 12 148.00 1,776.00 2 TC-K-500 Type K thermocouple probe, 500 mm 40 22.50 900.00 3 DL-8X 8-channel data logger with Ethernet 3 1,240.00 3,720.00 4 CAL-SVC On-site calibration service (per day) 2 680.00 1,360.00 5 SHP-EU Freight and insurance, EU zone 2 1 210.00 210.00 Note: items 3 and 4 are delivered and performed by our Hamburg service partner. Subtotal 7,966.00 VAT (0%, intra-EU reverse charge) 0.00 Total due (GBP) 7,966.00",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09344,
+    "top": 0.3153,
+    "width": 0.79122,
+    "height": 0.19368
+   },
+   "confidence": 0.9845
+  },
+  {
+   "id": "p1-layout-pp-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Payment terms: Net 30 days. Please quote the invoice number with your payment. Payment method:Bank transfer (details on your supplier portal account).",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09125,
+    "top": 0.53482,
+    "width": 0.56841,
+    "height": 0.02711
+   },
+   "confidence": 0.9488
+  },
+  {
+   "id": "p1-layout-pp-8",
+   "type": "page_footer",
+   "page": 1,
+   "order": 8,
+   "text": "Halberd & Finch Instruments Ltd is a fictional company. Registered in England No. 00000000. Sample document for parser testing",
+   "engine": "layout-pp",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.13438,
+    "top": 0.94054,
+    "width": 0.72709,
+    "height": 0.01017
+   },
+   "confidence": 0.9218
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-pp",
+   "order-xycut"
+  ],
+  "totalMs": 437.9,
+  "timings": {
+   "layout-pp": 422.5
+  },
+  "notes": [],
+  "layoutModel": "pp",
+  "wallMs": 438.9,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-pp": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "header",
+     "score": 0.6971,
+     "block": "p1-layout-pp-0"
+    },
+    {
+     "page": 1,
+     "label": "paragraph_title",
+     "score": 0.5324,
+     "block": "p1-layout-pp-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.7209,
+     "block": "p1-layout-pp-2"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9592,
+     "block": "p1-layout-pp-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9607,
+     "block": "p1-layout-pp-4"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9604,
+     "block": "p1-layout-pp-5"
+    },
+    {
+     "page": 1,
+     "label": "table",
+     "score": 0.9845,
+     "block": "p1-layout-pp-6"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9488,
+     "block": "p1-layout-pp-7"
+    },
+    {
+     "page": 1,
+     "label": "footer",
+     "score": 0.9218,
+     "block": "p1-layout-pp-8"
+    }
+   ]
+  }
+ }
+}

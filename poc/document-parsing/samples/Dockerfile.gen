@@ -1,0 +1,9 @@
+# Sample generator image. Network is only used here at build time; generation runs with --network=none.
+FROM python:3.12.16-slim
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt \
+    && rm /tmp/requirements.txt
+
+WORKDIR /work
+CMD ["sh", "-c", "python generate.py && python check.py"]

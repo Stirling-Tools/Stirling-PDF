@@ -1,0 +1,396 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "scanned-letter.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "none",
+   "ms": 378.1,
+   "route": "solo: layout-heron + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-heron-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11074,
+    "top": 0.07925,
+    "width": 0.4168,
+    "height": 0.02202
+   },
+   "confidence": 0.8538
+  },
+  {
+   "id": "p1-layout-heron-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11071,
+    "top": 0.1016,
+    "width": 0.55281,
+    "height": 0.01412
+   },
+   "confidence": 0.8065
+  },
+  {
+   "id": "p1-layout-heron-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11173,
+    "top": 0.15975,
+    "width": 0.17943,
+    "height": 0.05942
+   },
+   "confidence": 0.9294
+  },
+  {
+   "id": "p1-layout-heron-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69658,
+    "top": 0.15444,
+    "width": 0.17902,
+    "height": 0.02842
+   },
+   "confidence": 0.6516
+  },
+  {
+   "id": "p1-layout-heron-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.69731,
+    "top": 0.17095,
+    "width": 0.06109,
+    "height": 0.01167
+   },
+   "confidence": 0.6822
+  },
+  {
+   "id": "p1-layout-heron-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.76139,
+    "top": 0.17023,
+    "width": 0.11338,
+    "height": 0.01183
+   },
+   "confidence": 0.7023
+  },
+  {
+   "id": "p1-layout-heron-6",
+   "type": "heading",
+   "page": 1,
+   "order": 6,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11357,
+    "top": 0.24352,
+    "width": 0.41287,
+    "height": 0.01549
+   },
+   "confidence": 0.8094
+  },
+  {
+   "id": "p1-layout-heron-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11468,
+    "top": 0.27382,
+    "width": 0.16012,
+    "height": 0.0137
+   },
+   "confidence": 0.8571
+  },
+  {
+   "id": "p1-layout-heron-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11431,
+    "top": 0.30124,
+    "width": 0.76536,
+    "height": 0.05294
+   },
+   "confidence": 0.9653
+  },
+  {
+   "id": "p1-layout-heron-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11496,
+    "top": 0.35966,
+    "width": 0.76644,
+    "height": 0.05316
+   },
+   "confidence": 0.9618
+  },
+  {
+   "id": "p1-layout-heron-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11628,
+    "top": 0.4179,
+    "width": 0.76543,
+    "height": 0.05396
+   },
+   "confidence": 0.9664
+  },
+  {
+   "id": "p1-layout-heron-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11669,
+    "top": 0.47762,
+    "width": 0.70835,
+    "height": 0.01872
+   },
+   "confidence": 0.9206
+  },
+  {
+   "id": "p1-layout-heron-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11805,
+    "top": 0.51722,
+    "width": 0.12682,
+    "height": 0.01439
+   },
+   "confidence": 0.8746
+  },
+  {
+   "id": "p1-layout-heron-13",
+   "type": "heading",
+   "page": 1,
+   "order": 13,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11969,
+    "top": 0.54939,
+    "width": 0.15409,
+    "height": 0.01629
+   },
+   "confidence": 0.8182
+  },
+  {
+   "id": "p1-layout-heron-14",
+   "type": "paragraph",
+   "page": 1,
+   "order": 14,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11922,
+    "top": 0.57393,
+    "width": 0.20625,
+    "height": 0.03023
+   },
+   "confidence": 0.9141
+  },
+  {
+   "id": "p1-layout-heron-15",
+   "type": "page_footer",
+   "page": 1,
+   "order": 15,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12542,
+    "top": 0.94081,
+    "width": 0.51653,
+    "height": 0.01356
+   },
+   "confidence": 0.8847
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut"
+  ],
+  "totalMs": 378.1,
+  "timings": {
+   "layout-heron": 377.7
+  },
+  "notes": [],
+  "layoutModel": "heron",
+  "wallMs": 378.5,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-heron": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.8538,
+     "block": "p1-layout-heron-0"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8065,
+     "block": "p1-layout-heron-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9294,
+     "block": "p1-layout-heron-2"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6516,
+     "block": "p1-layout-heron-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6822,
+     "block": "p1-layout-heron-4"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.7023,
+     "block": "p1-layout-heron-5"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.8094,
+     "block": "p1-layout-heron-6"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8571,
+     "block": "p1-layout-heron-7"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9653,
+     "block": "p1-layout-heron-8"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9618,
+     "block": "p1-layout-heron-9"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9664,
+     "block": "p1-layout-heron-10"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9206,
+     "block": "p1-layout-heron-11"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8746,
+     "block": "p1-layout-heron-12"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.8182,
+     "block": "p1-layout-heron-13"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9141,
+     "block": "p1-layout-heron-14"
+    },
+    {
+     "page": 1,
+     "label": "page_footer",
+     "score": 0.8847,
+     "block": "p1-layout-heron-15"
+    }
+   ]
+  }
+ }
+}

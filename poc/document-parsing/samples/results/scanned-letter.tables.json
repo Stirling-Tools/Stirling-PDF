@@ -1,0 +1,37 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "scanned-letter.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "none",
+   "ms": 322.8,
+   "route": "solo: layout-heron found 0 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron"
+  ],
+  "totalMs": 322.8,
+  "timings": {
+   "layout-heron": 322.6
+  },
+  "notes": [
+   "no table regions found by the layout model"
+  ],
+  "wallMs": 323.3,
+  "schemaValid": true
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "fonts": [
+  {
+   "page": 1,
+   "name": "Helvetica",
+   "subtype": "Type1",
+   "toUnicode": false,
+   "unicode": "standard",
+   "embedded": false,
+   "encoding": "/WinAnsiEncoding"
+  },
+  {
+   "page": 1,
+   "name": "Helvetica-Bold",
+   "subtype": "Type1",
+   "toUnicode": false,
+   "unicode": "standard",
+   "embedded": false,
+   "encoding": "/WinAnsiEncoding"
+  },
+  {
+   "page": 1,
+   "name": "Helvetica-Oblique",
+   "subtype": "Type1",
+   "toUnicode": false,
+   "unicode": "standard",
+   "embedded": false,
+   "encoding": "/WinAnsiEncoding"
+  }
+ ],
+ "attachments": [
+  {
+   "name": "factur-x.xml",
+   "size": 1765,
+   "kind": "xml",
+   "root": "CrossIndustryInvoice",
+   "preview": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100\"\n    xmlns:ram=\"urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100\"\n    xmlns:udt=\"urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100\">\n  <rsm:ExchangedDocumentContext>\n    <ram:GuidelineSpecifiedDocumentContextParameter>\n      <ram:ID>urn:factur-x.eu:1p0:minimum</ram:ID>\n    </ram:GuidelineSpecifiedDocumentContextParameter>\n  </rsm:ExchangedDocumentContext>\n  <rsm:ExchangedDocument>\n    <ram:ID>QM-2026-1187</ram:ID>\n    <ram:TypeCode>380</ram:TypeCode>\n    <ram:IssueDateTime><udt:DateTimeString format=\"102\">20261109</udt:DateTimeString></ram:IssueDateTime>\n  </rsm:ExchangedDocument>\n  <rsm:SupplyChainTradeTransaction>\n    <ram:ApplicableHeaderTradeAgreement>\n      <ram:BuyerReference>LS-PO-4471</ram:BuyerReference>\n      <ram:SellerTradeParty><ram:Name>Quillmere Software SAS</ram:Name></ram:SellerTradeParty>\n      <ram:BuyerTradeParty><ram:Name>Lantern Systems BV</ram:Name></ram:BuyerTradeParty>\n    </ram:ApplicableHeaderTradeAgreement>\n    <ram:ApplicableHeaderTradeDelivery/>\n    <ram:ApplicableHeaderTradeSettlement>\n      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>\n      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>\n        <ram:TaxBasisTotalAmount>4200.00</ram:TaxBasisTotalAmount>\n        <ram:TaxTotalAmount currencyID=\"EUR\">882.00</ram:TaxTotalAmount>\n        <ram:GrandTotalAmount>5082.00</ram:GrandTotalAmount>\n        <ram:DuePayableAmount>5082.00</ram:DuePayableAmount>\n      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>\n    </ram:ApplicableHeaderTradeSettlement>\n  </rsm:SupplyChainTradeTransaction>\n</rsm:CrossIndustryInvoice>\n"
+  }
+ ],
+ "signatures": [],
+ "encrypted": false,
+ "pages": 1
+}

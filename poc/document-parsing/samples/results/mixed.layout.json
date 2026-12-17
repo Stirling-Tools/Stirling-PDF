@@ -1,0 +1,800 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "mixed.pdf",
+  "pageCount": 4
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 318.6,
+   "route": "solo: layout-heron + order-xycut"
+  },
+  {
+   "page": 2,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "none",
+   "ms": 314.6,
+   "route": "solo: layout-heron + order-xycut"
+  },
+  {
+   "page": 3,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 345.0,
+   "route": "solo: layout-heron + order-xycut"
+  },
+  {
+   "page": 4,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 351.2,
+   "route": "solo: layout-heron + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-heron-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Project Lantern: Q3 site pack",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09547,
+    "top": 0.07743,
+    "width": 0.41902,
+    "height": 0.02159
+   },
+   "confidence": 0.85
+  },
+  {
+   "id": "p1-layout-heron-1",
+   "type": "heading",
+   "page": 1,
+   "order": 1,
+   "text": "Summary",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09516,
+    "top": 0.135,
+    "width": 0.09299,
+    "height": 0.01541
+   },
+   "confidence": 0.8963
+  },
+  {
+   "id": "p1-layout-heron-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Lantern Systems BV is fitting out its new Rotterdam data hall. This pack contains the quarterly status note, the signed delivery note for the rack shipment, the shipment register and the access request form for contractors.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09472,
+    "top": 0.15528,
+    "width": 0.81246,
+    "height": 0.04749
+   },
+   "confidence": 0.9755
+  },
+  {
+   "id": "p1-layout-heron-3",
+   "type": "heading",
+   "page": 1,
+   "order": 3,
+   "text": "Progress",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09502,
+    "top": 0.21893,
+    "width": 0.08879,
+    "height": 0.01521
+   },
+   "confidence": 0.9076
+  },
+  {
+   "id": "p1-layout-heron-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Rack installation is 70% complete. Power distribution units were delivered on 21 October and passed incoming inspection. Cooling commissioning has moved one week later to 18 November because the chilled-water contractor needed an extra pressure test.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09479,
+    "top": 0.23874,
+    "width": 0.81091,
+    "height": 0.04778
+   },
+   "confidence": 0.9768
+  },
+  {
+   "id": "p1-layout-heron-5",
+   "type": "heading",
+   "page": 1,
+   "order": 5,
+   "text": "Risks",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09489,
+    "top": 0.30256,
+    "width": 0.05451,
+    "height": 0.01535
+   },
+   "confidence": 0.881
+  },
+  {
+   "id": "p1-layout-heron-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "The main risk is the late arrival of the fire suppression panels. A mitigation plan agreed with the supplier brings delivery forward to 4 November. No change to the go-live date is expected.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09469,
+    "top": 0.32291,
+    "width": 0.81108,
+    "height": 0.03031
+   },
+   "confidence": 0.9675
+  },
+  {
+   "id": "p1-layout-heron-7",
+   "type": "heading",
+   "page": 1,
+   "order": 7,
+   "text": "Next steps",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09508,
+    "top": 0.36963,
+    "width": 0.10222,
+    "height": 0.01466
+   },
+   "confidence": 0.9109
+  },
+  {
+   "id": "p1-layout-heron-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "Complete rack installation, commission cooling, and run the first full load test in the week of 30 November.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09478,
+    "top": 0.38907,
+    "width": 0.81077,
+    "height": 0.03
+   },
+   "confidence": 0.962
+  },
+  {
+   "id": "p1-layout-heron-9",
+   "type": "page_footer",
+   "page": 1,
+   "order": 9,
+   "text": "Lantern Systems BV is a fictional company. Page 1 of 4",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09481,
+    "top": 0.94183,
+    "width": 0.31466,
+    "height": 0.00963
+   },
+   "confidence": 0.9024
+  },
+  {
+   "id": "p2-layout-heron-10",
+   "type": "heading",
+   "page": 2,
+   "order": 10,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12333,
+    "top": 0.08196,
+    "width": 0.39559,
+    "height": 0.01957
+   },
+   "confidence": 0.8623
+  },
+  {
+   "id": "p2-layout-heron-11",
+   "type": "key_value",
+   "page": 2,
+   "order": 11,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12117,
+    "top": 0.13853,
+    "width": 0.44079,
+    "height": 0.07308
+   },
+   "confidence": 0.9091
+  },
+  {
+   "id": "p2-layout-heron-12",
+   "type": "paragraph",
+   "page": 2,
+   "order": 12,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12216,
+    "top": 0.13889,
+    "width": 0.0593,
+    "height": 0.01133
+   },
+   "confidence": 0.9195
+  },
+  {
+   "id": "p2-layout-heron-13",
+   "type": "paragraph",
+   "page": 2,
+   "order": 13,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30675,
+    "top": 0.14005,
+    "width": 0.19212,
+    "height": 0.01444
+   },
+   "confidence": 0.916
+  },
+  {
+   "id": "p2-layout-heron-14",
+   "type": "paragraph",
+   "page": 2,
+   "order": 14,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12216,
+    "top": 0.15775,
+    "width": 0.08926,
+    "height": 0.014
+   },
+   "confidence": 0.9376
+  },
+  {
+   "id": "p2-layout-heron-15",
+   "type": "paragraph",
+   "page": 2,
+   "order": 15,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30677,
+    "top": 0.15932,
+    "width": 0.25472,
+    "height": 0.01412
+   },
+   "confidence": 0.9173
+  },
+  {
+   "id": "p2-layout-heron-16",
+   "type": "paragraph",
+   "page": 2,
+   "order": 16,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.122,
+    "top": 0.1769,
+    "width": 0.11917,
+    "height": 0.01139
+   },
+   "confidence": 0.9193
+  },
+  {
+   "id": "p2-layout-heron-17",
+   "type": "paragraph",
+   "page": 2,
+   "order": 17,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.12201,
+    "top": 0.19594,
+    "width": 0.08244,
+    "height": 0.01396
+   },
+   "confidence": 0.9275
+  },
+  {
+   "id": "p2-layout-heron-18",
+   "type": "paragraph",
+   "page": 2,
+   "order": 18,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.30631,
+    "top": 0.19717,
+    "width": 0.14458,
+    "height": 0.01444
+   },
+   "confidence": 0.913
+  },
+  {
+   "id": "p2-layout-heron-19",
+   "type": "table",
+   "page": 2,
+   "order": 19,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11917,
+    "top": 0.23657,
+    "width": 0.64287,
+    "height": 0.15396
+   },
+   "confidence": 0.9863
+  },
+  {
+   "id": "p2-layout-heron-20",
+   "type": "key_value",
+   "page": 2,
+   "order": 20,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11883,
+    "top": 0.42208,
+    "width": 0.38232,
+    "height": 0.01685
+   },
+   "confidence": 0.7002
+  },
+  {
+   "id": "p2-layout-heron-21",
+   "type": "paragraph",
+   "page": 2,
+   "order": 21,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.37123,
+    "top": 0.42171,
+    "width": 0.12949,
+    "height": 0.01621
+   },
+   "confidence": 0.8296
+  },
+  {
+   "id": "p2-layout-heron-22",
+   "type": "paragraph",
+   "page": 2,
+   "order": 22,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11886,
+    "top": 0.42413,
+    "width": 0.21169,
+    "height": 0.01444
+   },
+   "confidence": 0.9105
+  },
+  {
+   "id": "p2-layout-heron-23",
+   "type": "page_footer",
+   "page": 2,
+   "order": 23,
+   "text": "",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11264,
+    "top": 0.93896,
+    "width": 0.41441,
+    "height": 0.01212
+   },
+   "confidence": 0.8835
+  },
+  {
+   "id": "p3-layout-heron-24",
+   "type": "heading",
+   "page": 3,
+   "order": 24,
+   "text": "Shipment register",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0951,
+    "top": 0.07923,
+    "width": 0.22815,
+    "height": 0.01912
+   },
+   "confidence": 0.9395
+  },
+  {
+   "id": "p3-layout-heron-25",
+   "type": "paragraph",
+   "page": 3,
+   "order": 25,
+   "text": "All shipments to the Rotterdam data hall, Q3 and Q4 2026.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09422,
+    "top": 0.10561,
+    "width": 0.39246,
+    "height": 0.01117
+   },
+   "confidence": 0.9237
+  },
+  {
+   "id": "p3-layout-heron-26",
+   "type": "table",
+   "page": 3,
+   "order": 26,
+   "text": "Ref Supplier Contents Pallets Weight (kg) ETA Status DN-55712 Tolland Freight Rack frames 8 2,610 02 Oct Delivered DN-55798 Tolland Freight Cable trays 3 740 14 Oct Delivered DN-55821 Tolland Freight Racks and PDUs 6 1,940 21 Oct Delivered KP-1043 Kestrel Power UPS modules 4 3,120 28 Oct In transit FS-0219 Firewatch Systems Suppression panels 2 560 04 Nov Expedited CW-3307 Coldwell HVAC CRAH units 5 4,480 10 Nov Booked DN-55904 Tolland Freight Spare panels 1 180 17 Nov Booked KP-1061 Kestrel Power Battery strings 6 5,250 24 Nov Booked Total 35 18,880",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09345,
+    "top": 0.14005,
+    "width": 0.82613,
+    "height": 0.20118
+   },
+   "confidence": 0.9882
+  },
+  {
+   "id": "p3-layout-heron-27",
+   "type": "page_footer",
+   "page": 3,
+   "order": 27,
+   "text": "Page 3 of 4",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09465,
+    "top": 0.94205,
+    "width": 0.06493,
+    "height": 0.00936
+   },
+   "confidence": 0.9271
+  },
+  {
+   "id": "p4-layout-heron-28",
+   "type": "page_header",
+   "page": 4,
+   "order": 28,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.77266,
+    "top": 0.06592,
+    "width": 0.13186,
+    "height": 0.00879
+   },
+   "confidence": 0.7287
+  },
+  {
+   "id": "p4-layout-heron-29",
+   "type": "heading",
+   "page": 4,
+   "order": 29,
+   "text": "Supplier Onboarding Form",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09482,
+    "top": 0.0583,
+    "width": 0.36222,
+    "height": 0.02029
+   },
+   "confidence": 0.7918
+  },
+  {
+   "id": "p4-layout-heron-30",
+   "type": "paragraph",
+   "page": 4,
+   "order": 30,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0947,
+    "top": 0.08235,
+    "width": 0.54822,
+    "height": 0.01075
+   },
+   "confidence": 0.9386
+  },
+  {
+   "id": "p4-layout-heron-31",
+   "type": "form_field",
+   "page": 4,
+   "order": 31,
+   "text": "1. Company details Company name Trading address City Postcode Country VAT number 2. Primary contact Full name Email Phone 3. Commercial terms Payment terms v We are a small or medium-sized enterprise (SME) We hold a current ISO 9001 certificate We accept the Corvane Supplier Code of Conduct 4. Declaration I confirm that the information above is accurate and that I am authorised to sign for the company. Signature Date (DD/MM/YYYY)",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.0918,
+    "top": 0.1056,
+    "width": 0.81508,
+    "height": 0.55054
+   },
+   "confidence": 0.9674
+  },
+  {
+   "id": "p4-layout-heron-32",
+   "type": "page_footer",
+   "page": 4,
+   "order": 32,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.09459,
+    "top": 0.94202,
+    "width": 0.50951,
+    "height": 0.00949
+   },
+   "confidence": 0.8941
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut"
+  ],
+  "totalMs": 1329.4,
+  "timings": {
+   "layout-heron": 1312.5
+  },
+  "notes": [],
+  "layoutModel": "heron",
+  "wallMs": 1330.4,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-heron": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.85,
+     "block": "p1-layout-heron-0"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.8963,
+     "block": "p1-layout-heron-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9755,
+     "block": "p1-layout-heron-2"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.9076,
+     "block": "p1-layout-heron-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9768,
+     "block": "p1-layout-heron-4"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.881,
+     "block": "p1-layout-heron-5"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.9675,
+     "block": "p1-layout-heron-6"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.9109,
+     "block": "p1-layout-heron-7"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.962,
+     "block": "p1-layout-heron-8"
+    },
+    {
+     "page": 1,
+     "label": "page_footer",
+     "score": 0.9024,
+     "block": "p1-layout-heron-9"
+    },
+    {
+     "page": 2,
+     "label": "section_header",
+     "score": 0.8623,
+     "block": "p2-layout-heron-10"
+    },
+    {
+     "page": 2,
+     "label": "key_value_region",
+     "score": 0.9091,
+     "block": "p2-layout-heron-11"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9195,
+     "block": "p2-layout-heron-12"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.916,
+     "block": "p2-layout-heron-13"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9376,
+     "block": "p2-layout-heron-14"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9173,
+     "block": "p2-layout-heron-15"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9193,
+     "block": "p2-layout-heron-16"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9275,
+     "block": "p2-layout-heron-17"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.913,
+     "block": "p2-layout-heron-18"
+    },
+    {
+     "page": 2,
+     "label": "table",
+     "score": 0.9863,
+     "block": "p2-layout-heron-19"
+    },
+    {
+     "page": 2,
+     "label": "key_value_region",
+     "score": 0.7002,
+     "block": "p2-layout-heron-20"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.8296,
+     "block": "p2-layout-heron-21"
+    },
+    {
+     "page": 2,
+     "label": "text",
+     "score": 0.9105,
+     "block": "p2-layout-heron-22"
+    },
+    {
+     "page": 2,
+     "label": "page_footer",
+     "score": 0.8835,
+     "block": "p2-layout-heron-23"
+    },
+    {
+     "page": 3,
+     "label": "section_header",
+     "score": 0.9395,
+     "block": "p3-layout-heron-24"
+    },
+    {
+     "page": 3,
+     "label": "text",
+     "score": 0.9237,
+     "block": "p3-layout-heron-25"
+    },
+    {
+     "page": 3,
+     "label": "table",
+     "score": 0.9882,
+     "block": "p3-layout-heron-26"
+    },
+    {
+     "page": 3,
+     "label": "page_footer",
+     "score": 0.9271,
+     "block": "p3-layout-heron-27"
+    },
+    {
+     "page": 4,
+     "label": "page_header",
+     "score": 0.7287,
+     "block": "p4-layout-heron-28"
+    },
+    {
+     "page": 4,
+     "label": "section_header",
+     "score": 0.7918,
+     "block": "p4-layout-heron-29"
+    },
+    {
+     "page": 4,
+     "label": "text",
+     "score": 0.9386,
+     "block": "p4-layout-heron-30"
+    },
+    {
+     "page": 4,
+     "label": "form",
+     "score": 0.9674,
+     "block": "p4-layout-heron-31"
+    },
+    {
+     "page": 4,
+     "label": "page_footer",
+     "score": 0.8941,
+     "block": "p4-layout-heron-32"
+    }
+   ]
+  }
+ }
+}

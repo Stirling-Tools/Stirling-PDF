@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+__pycache__/
+*.pyc
+.pytest_cache/
+engine/models/

@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/out
+**/.vite
+**/coverage
+**/*.log
+.git
+engine
+samples/**/*.py
+samples/Dockerfile*
+samples/requirements.txt

@@ -1,0 +1,37 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "attachments.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "table-slanet",
+   "textLayer": "native",
+   "ms": 366.5,
+   "route": "solo: layout-heron found 0 table(s) + table-slanet"
+  }
+ ],
+ "blocks": [],
+ "run": {
+  "mode": "tables",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron"
+  ],
+  "totalMs": 366.5,
+  "timings": {
+   "layout-heron": 362.9
+  },
+  "notes": [
+   "no table regions found by the layout model"
+  ],
+  "wallMs": 367.4,
+  "schemaValid": true
+ }
+}

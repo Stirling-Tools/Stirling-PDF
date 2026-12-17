@@ -1,0 +1,198 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "attachments.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "layout-heron",
+   "textLayer": "native",
+   "ms": 379.0,
+   "route": "solo: layout-heron + order-xycut"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-layout-heron-0",
+   "type": "title",
+   "page": 1,
+   "order": 0,
+   "text": "Invoice QM-2026-1187",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11762,
+    "top": 0.07661,
+    "width": 0.76424,
+    "height": 0.02425
+   },
+   "confidence": 0.5714
+  },
+  {
+   "id": "p1-layout-heron-1",
+   "type": "title",
+   "page": 1,
+   "order": 1,
+   "text": "Quillmere Software SAS",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11859,
+    "top": 0.07738,
+    "width": 0.38481,
+    "height": 0.02372
+   },
+   "confidence": 0.5768
+  },
+  {
+   "id": "p1-layout-heron-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "12 rue des Tanneurs 69002 Lyon France (fictional)",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11914,
+    "top": 0.11005,
+    "width": 0.34732,
+    "height": 0.01082
+   },
+   "confidence": 0.6487
+  },
+  {
+   "id": "p1-layout-heron-3",
+   "type": "key_value",
+   "page": 1,
+   "order": 3,
+   "text": "Issue date: 9 November 2026 Buyer: Lantern Systems BV Buyer reference: LS-PO-4471 Net amount: EUR 4,200.00 VAT (21%): EUR 882.00 Total due: EUR 5 082.00",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11814,
+    "top": 0.17409,
+    "width": 0.32162,
+    "height": 0.10624
+   },
+   "confidence": 0.6897
+  },
+  {
+   "id": "p1-layout-heron-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Description: annual licence for Quillmere Scheduler, 25 seats, 1 January to 31 December 2027.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11829,
+    "top": 0.31118,
+    "width": 0.6733,
+    "height": 0.01147
+   },
+   "confidence": 0.7531
+  },
+  {
+   "id": "p1-layout-heron-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "this PDF carries a machine-readable invoice as the embedded file factur-x.xml (Factur-X MINIMUM profile style). Open the attachments panel to see it.",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11821,
+    "top": 0.34225,
+    "width": 0.75226,
+    "height": 0.02653
+   },
+   "confidence": 0.8015
+  },
+  {
+   "id": "p1-layout-heron-6",
+   "type": "heading",
+   "page": 1,
+   "order": 6,
+   "text": "Structured data:",
+   "engine": "layout-heron",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.11854,
+    "top": 0.34214,
+    "width": 0.12362,
+    "height": 0.01187
+   },
+   "confidence": 0.806
+  }
+ ],
+ "run": {
+  "mode": "layout",
+  "runtime": "onnx cpu",
+  "engines": [
+   "layout-heron",
+   "order-xycut"
+  ],
+  "totalMs": 379.1,
+  "timings": {
+   "layout-heron": 375.0
+  },
+  "notes": [],
+  "layoutModel": "heron",
+  "wallMs": 380.3,
+  "schemaValid": true
+ },
+ "extra": {
+  "layout-heron": {
+   "rawLabels": [
+    {
+     "page": 1,
+     "label": "title",
+     "score": 0.5714,
+     "block": "p1-layout-heron-0"
+    },
+    {
+     "page": 1,
+     "label": "title",
+     "score": 0.5768,
+     "block": "p1-layout-heron-1"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.6487,
+     "block": "p1-layout-heron-2"
+    },
+    {
+     "page": 1,
+     "label": "key_value_region",
+     "score": 0.6897,
+     "block": "p1-layout-heron-3"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.7531,
+     "block": "p1-layout-heron-4"
+    },
+    {
+     "page": 1,
+     "label": "text",
+     "score": 0.8015,
+     "block": "p1-layout-heron-5"
+    },
+    {
+     "page": 1,
+     "label": "section_header",
+     "score": 0.806,
+     "block": "p1-layout-heron-6"
+    }
+   ]
+  }
+ }
+}

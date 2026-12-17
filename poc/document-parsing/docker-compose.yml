@@ -1,0 +1,53 @@
+# Document parsing POC: `docker compose up --build`, then http://localhost:8600.
+# Models are baked in at build; at run time only VLM_BASE_URL (when set) needs outbound network.
+name: docparse
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    image: docparse-gateway:latest
+    ports:
+      - "8600:8600"
+    environment:
+      ENGINE_URL: http://engine:8601
+    volumes:
+      - ./samples:/app/samples:ro
+    depends_on:
+      - engine
+    restart: unless-stopped
+
+  engine:
+    build:
+      context: .
+      dockerfile: engine/Dockerfile
+    image: docparse-engine:latest
+    ports:
+      - "127.0.0.1:8601:8601"
+    environment:
+      GATEWAY_URL: http://gateway:8600
+      DOCLING_URL: http://docling:8602
+      ENGINE_THREADS: "4"
+      # OpenAI-compatible vision endpoint, e.g. Ollama on the host: http://host.docker.internal:11434/v1
+      VLM_BASE_URL: ${VLM_BASE_URL:-}
+      VLM_MODEL: ${VLM_MODEL:-}
+      VLM_API_KEY: ${VLM_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # Optional docling baseline + granite-docling vision: `--profile docling`.
+  # NVIDIA GPU for granite: also pass `-f docker-compose.gpu.yml`.
+  docling:
+    profiles: ["docling"]
+    build:
+      context: engine/docling
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cpu
+    image: docparse-docling:cpu
+    expose:
+      - "8602"
+    environment:
+      OMP_NUM_THREADS: "4"
+    restart: unless-stopped

@@ -1,0 +1,15 @@
+# NVIDIA override: CUDA torch in the docling sidecar so granite-docling runs on the GPU.
+# Use with: docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile docling up --build
+services:
+  docling:
+    build:
+      args:
+        TORCH_INDEX: https://download.pytorch.org/whl/cu132
+    image: docparse-docling:cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

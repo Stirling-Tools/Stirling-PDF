@@ -1,0 +1,444 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tmpw9boi5l6.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.2756,
+   "height": 841.8898,
+   "engine": "docling",
+   "confidence": 0.9469,
+   "textLayer": "native",
+   "route": "solo: docling standard pipeline (layout, tableformer, ocr where needed)",
+   "ms": 1365.8
+  }
+ ],
+ "blocks": [
+  {
+   "id": "texts-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Supplier Onboarding Form",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.05957573069539506,
+    "width": 0.3633745444967005,
+    "height": 0.018678216555183376
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "Form PRC-07 rev. 3",
+   "engine": "docling",
+   "box": {
+    "left": 0.7730515075706109,
+    "top": 0.0668248979854609,
+    "width": 0.13171042118978216,
+    "height": 0.009339108277591615
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Corvane Logistics GmbH (fictional) - Procurement. Complete all fields in block capitals.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.08345415278816785,
+    "width": 0.5483174516140086,
+    "height": 0.009339108277591615
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "1. Company details",
+   "engine": "docling",
+   "box": {
+    "left": 0.10195766465146562,
+    "top": 0.11305778974872967,
+    "width": 0.1531055531253087,
+    "height": 0.010987186208931382
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Company name",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.14954475039369766,
+    "width": 0.10671023640142482,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 5,
+   "text": "Trading address",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.1780520443411953,
+    "width": 0.10923511731372837,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-6",
+   "type": "paragraph",
+   "page": 1,
+   "order": 6,
+   "text": "City Postcode",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.20655933828869294,
+    "width": 0.5166027130962534,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-7",
+   "type": "paragraph",
+   "page": 1,
+   "order": 7,
+   "text": "Country VAT number",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.23506663223619056,
+    "width": 0.53843461751162,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-8",
+   "type": "paragraph",
+   "page": 1,
+   "order": 8,
+   "text": "2. Primary contact",
+   "engine": "docling",
+   "box": {
+    "left": 0.10195766465146562,
+    "top": 0.27459912211788295,
+    "width": 0.14564682308497112,
+    "height": 0.010987186208931354
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-9",
+   "type": "paragraph",
+   "page": 1,
+   "order": 9,
+   "text": "Full name",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.31108608276285094,
+    "width": 0.06637261799408548,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-10",
+   "type": "paragraph",
+   "page": 1,
+   "order": 10,
+   "text": "Email Phone",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.33959337671034856,
+    "width": 0.5980742197395628,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-11",
+   "type": "paragraph",
+   "page": 1,
+   "order": 11,
+   "text": "3. Commercial terms",
+   "engine": "docling",
+   "box": {
+    "left": 0.10195766465146562,
+    "top": 0.379125866592041,
+    "width": 0.16525118785315573,
+    "height": 0.01098718620893141
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-12",
+   "type": "paragraph",
+   "page": 1,
+   "order": 12,
+   "text": "Payment terms",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.415612827237009,
+    "width": 0.10166047457681784,
+    "height": 0.009888467588038241
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-13",
+   "type": "paragraph",
+   "page": 1,
+   "order": 13,
+   "text": "v",
+   "engine": "docling",
+   "box": {
+    "left": 0.44003634618989923,
+    "top": 0.4161307097437218,
+    "width": 0.005879629536302167,
+    "height": 0.007691030346252015
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-14",
+   "type": "checkbox",
+   "page": 1,
+   "order": 14,
+   "text": "We are a small or medium-sized enterprise (SME)",
+   "engine": "docling",
+   "box": {
+    "left": 0.09325361571855993,
+    "top": 0.4421860429849874,
+    "width": 0.3669140834936359,
+    "height": 0.015056582924305895
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-15",
+   "type": "checkbox",
+   "page": 1,
+   "order": 15,
+   "text": "We hold a current ISO 9001 certificate",
+   "engine": "docling",
+   "box": {
+    "left": 0.09345106470504863,
+    "top": 0.46560172400395267,
+    "width": 0.2875594644738524,
+    "height": 0.015308733507459926
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-16",
+   "type": "checkbox",
+   "page": 1,
+   "order": 16,
+   "text": "We accept the Corvane Supplier Code of Conduct",
+   "engine": "docling",
+   "box": {
+    "left": 0.09341885099475015,
+    "top": 0.48975095046670875,
+    "width": 0.36688080090004327,
+    "height": 0.014912113724298515
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-17",
+   "type": "paragraph",
+   "page": 1,
+   "order": 17,
+   "text": "4. Declaration",
+   "engine": "docling",
+   "box": {
+    "left": 0.10195766465146562,
+    "top": 0.5359159833032779,
+    "width": 0.11016745856877051,
+    "height": 0.010987186208931354
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-18",
+   "type": "paragraph",
+   "page": 1,
+   "order": 18,
+   "text": "I confirm that the information above is accurate and that I am authorised to sign for the company.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.5728293655535439,
+    "width": 0.6111312138444778,
+    "height": 0.009339108277591657
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-19",
+   "type": "paragraph",
+   "page": 1,
+   "order": 19,
+   "text": "Signature Date (DD/MM/YYYY)",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.608037061382618,
+    "width": 0.6795339671237995,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  },
+  {
+   "id": "texts-20",
+   "type": "page_footer",
+   "page": 1,
+   "order": 20,
+   "text": "Return to procurement@corvane.example. Corvane Logistics GmbH is a fictional company.",
+   "engine": "docling",
+   "box": {
+    "left": 0.09523808803854886,
+    "top": 0.9430986216960938,
+    "width": 0.5092347141391314,
+    "height": 0.008240389656698488
+   },
+   "boxSource": "engine",
+   "path": [
+    "Supplier Onboarding Form"
+   ]
+  }
+ ],
+ "extra": {
+  "docling": {
+   "docling_schema_version": "1.13.0",
+   "confidence": {
+    "parse_score": 1.0,
+    "layout_score": 0.8938483893871307,
+    "table_score": null,
+    "ocr_score": null,
+    "pages": {
+     "1": {
+      "parse_score": 1.0,
+      "layout_score": 0.8938483893871307,
+      "table_score": null,
+      "ocr_score": null,
+      "mean_grade": "excellent",
+      "low_grade": "good",
+      "mean_score": 0.9469241946935654,
+      "low_score": 0.8991559699177742
+     }
+    },
+    "mean_grade": "excellent",
+    "low_grade": "good",
+    "mean_score": 0.9469241946935654,
+    "low_score": 0.8991559699177742
+   }
+  }
+ },
+ "run": {
+  "mode": "docling",
+  "runtime": "docling torch cpu",
+  "engines": [
+   "docling"
+  ],
+  "totalMs": 1385.6,
+  "timings": {
+   "docling": 1385.5
+  },
+  "notes": [
+   "docling adapter: checkbox_state_lost=3",
+   "docling adapter: group_form_area_flattened=1",
+   "docling adapter: multi_prov_unioned=4"
+  ],
+  "device": "cpu",
+  "wallMs": 1386.3,
+  "schemaValid": true
+ }
+}

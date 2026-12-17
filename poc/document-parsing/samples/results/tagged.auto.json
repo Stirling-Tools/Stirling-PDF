@@ -1,0 +1,407 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tagged.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.276,
+   "height": 841.89,
+   "rotation": 0,
+   "engine": "fast",
+   "textLayer": "native",
+   "route": "table: table-slanet on 1 region(s) from fast",
+   "ms": 42.0,
+   "confidence": 0.87
+  }
+ ],
+ "blocks": [
+  {
+   "id": "p1-b1",
+   "type": "title",
+   "page": 1,
+   "order": 0,
+   "text": "Quarterly Safety Bulletin, Q3 2026",
+   "box": {
+    "left": 0.121,
+    "top": 0.0683,
+    "width": 0.5396,
+    "height": 0.022
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine"
+  },
+  {
+   "id": "p1-b2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "This bulletin summarises safety performance across the three Orrin Foods (fictional) production sites for July to September 2026. All sites stayed below the group target of 0.20 recordable incidents per 100,000 hours worked.",
+   "box": {
+    "left": 0.121,
+    "top": 0.1121,
+    "width": 0.6558,
+    "height": 0.046
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quarterly Safety Bulletin, Q3 2026"
+   ]
+  },
+  {
+   "id": "p1-b3",
+   "type": "heading",
+   "page": 1,
+   "order": 2,
+   "text": "Incidents by site",
+   "box": {
+    "left": 0.121,
+    "top": 0.1812,
+    "width": 0.1711,
+    "height": 0.0143
+   },
+   "confidence": 0.85,
+   "engine": "fast",
+   "boxSource": "engine",
+   "level": 1,
+   "path": [
+    "Quarterly Safety Bulletin, Q3 2026"
+   ]
+  },
+  {
+   "id": "p1-table-slanet-3",
+   "type": "table",
+   "page": 1,
+   "order": 3,
+   "text": "Site Hours | worked | Recordable incidents | Rate\nHarrowgate | 412,300 | 0 | 0.00\nMellbrook | 388,950 | 1 | 0.26\nStanecliffe | 295,400 | 0 | 0.00",
+   "engine": "table-slanet",
+   "boxSource": "engine",
+   "box": {
+    "left": 0.121,
+    "top": 0.216,
+    "width": 0.7056,
+    "height": 0.1045
+   },
+   "confidence": 0.85,
+   "cells": [
+    {
+     "row": 0,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Site Hours",
+     "box": {
+      "left": 0.11603,
+      "top": 0.21356,
+      "width": 0.26403,
+      "height": 0.02756
+     }
+    },
+    {
+     "row": 0,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "worked",
+     "box": {
+      "left": 0.32904,
+      "top": 0.21289,
+      "width": 0.17897,
+      "height": 0.02667
+     }
+    },
+    {
+     "row": 0,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Recordable incidents",
+     "box": {
+      "left": 0.51327,
+      "top": 0.21376,
+      "width": 0.21013,
+      "height": 0.02663
+     }
+    },
+    {
+     "row": 0,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Rate",
+     "box": {
+      "left": 0.72273,
+      "top": 0.2145,
+      "width": 0.10223,
+      "height": 0.02723
+     }
+    },
+    {
+     "row": 1,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Harrowgate",
+     "box": {
+      "left": 0.11387,
+      "top": 0.24499,
+      "width": 0.2133,
+      "height": 0.02522
+     }
+    },
+    {
+     "row": 1,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "412,300",
+     "box": {
+      "left": 0.32222,
+      "top": 0.24514,
+      "width": 0.18598,
+      "height": 0.02342
+     }
+    },
+    {
+     "row": 1,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0",
+     "box": {
+      "left": 0.50449,
+      "top": 0.24416,
+      "width": 0.21792,
+      "height": 0.02484
+     }
+    },
+    {
+     "row": 1,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.00",
+     "box": {
+      "left": 0.723,
+      "top": 0.24448,
+      "width": 0.10626,
+      "height": 0.0251
+     }
+    },
+    {
+     "row": 2,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Mellbrook",
+     "box": {
+      "left": 0.11384,
+      "top": 0.27216,
+      "width": 0.20972,
+      "height": 0.02551
+     }
+    },
+    {
+     "row": 2,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "388,950",
+     "box": {
+      "left": 0.32328,
+      "top": 0.27155,
+      "width": 0.18595,
+      "height": 0.02397
+     }
+    },
+    {
+     "row": 2,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "1",
+     "box": {
+      "left": 0.50461,
+      "top": 0.27145,
+      "width": 0.22145,
+      "height": 0.024
+     }
+    },
+    {
+     "row": 2,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.26",
+     "box": {
+      "left": 0.72159,
+      "top": 0.27205,
+      "width": 0.10694,
+      "height": 0.0233
+     }
+    },
+    {
+     "row": 3,
+     "col": 0,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "Stanecliffe",
+     "box": {
+      "left": 0.11351,
+      "top": 0.29773,
+      "width": 0.21282,
+      "height": 0.02641
+     }
+    },
+    {
+     "row": 3,
+     "col": 1,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "295,400",
+     "box": {
+      "left": 0.32404,
+      "top": 0.29735,
+      "width": 0.18567,
+      "height": 0.02481
+     }
+    },
+    {
+     "row": 3,
+     "col": 2,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0",
+     "box": {
+      "left": 0.50733,
+      "top": 0.29733,
+      "width": 0.22049,
+      "height": 0.0242
+     }
+    },
+    {
+     "row": 3,
+     "col": 3,
+     "rowSpan": 1,
+     "colSpan": 1,
+     "header": false,
+     "text": "0.00",
+     "box": {
+      "left": 0.72354,
+      "top": 0.29849,
+      "width": 0.10553,
+      "height": 0.02167
+     }
+    }
+   ]
+  },
+  {
+   "id": "p1-b5",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Mellbrook recorded one incident: a hand laceration during blade changeover on line 2. Blade-change gloves are now mandatory and the procedure has been re-briefed.",
+   "box": {
+    "left": 0.121,
+    "top": 0.3473,
+    "width": 0.6716,
+    "height": 0.0288
+   },
+   "confidence": 0.9,
+   "engine": "fast",
+   "boxSource": "engine",
+   "path": [
+    "Quarterly Safety Bulletin, Q3 2026",
+    "Incidents by site"
+   ]
+  }
+ ],
+ "run": {
+  "mode": "auto",
+  "runtime": "onnx cpu",
+  "engines": [
+   "fast",
+   "table-slanet"
+  ],
+  "totalMs": 68.2,
+  "timings": {
+   "fast": 25.5,
+   "table-slanet": 29.1
+  },
+  "notes": [],
+  "compare": {
+   "routes": {
+    "1": "table: table-slanet on 1 region(s) from fast"
+   }
+  },
+  "perPageMs": {
+   "1": 42.0
+  },
+  "wallMs": 68.9,
+  "schemaValid": true
+ },
+ "extra": {
+  "auto": {
+   "fastSource": "gateway",
+   "pageChecks": [
+    {
+     "page": 1,
+     "hasText": true,
+     "charCount": 480,
+     "imageCoverage": 0,
+     "garbledRatio": 0,
+     "ruledLines": 10,
+     "columns": 1,
+     "widgets": 0,
+     "likelyScan": false,
+     "likelyTable": true,
+     "likelyForm": false,
+     "source": "fast+engine",
+     "tagged": true
+    }
+   ]
+  }
+ },
+ "facts": {
+  "metadata": {
+   "title": "Quarterly Safety Bulletin Q3 2026",
+   "author": "Orrin Foods Health and Safety (fictional)",
+   "creator": "samples/generate.py (pikepdf structure tree)",
+   "pdfVersion": "1.3"
+  },
+  "pageCount": 1,
+  "outline": [],
+  "pageLabels": null,
+  "formFields": [],
+  "attachments": [],
+  "links": [],
+  "annotations": [],
+  "signatures": {
+   "present": false,
+   "fields": []
+  },
+  "hiddenText": [],
+  "tagged": true
+ }
+}

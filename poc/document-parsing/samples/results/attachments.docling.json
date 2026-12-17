@@ -1,0 +1,152 @@
+{
+ "schema": "stirling.document",
+ "version": "1.0",
+ "source": {
+  "file": "tmpzx3jl012.pdf",
+  "pageCount": 1
+ },
+ "pages": [
+  {
+   "page": 1,
+   "width": 595.2756,
+   "height": 841.8898,
+   "engine": "docling",
+   "confidence": 0.8562,
+   "textLayer": "native",
+   "route": "solo: docling standard pipeline (layout, tableformer, ocr where needed)",
+   "ms": 561.0
+  }
+ ],
+ "blocks": [
+  {
+   "id": "texts-0",
+   "type": "heading",
+   "page": 1,
+   "order": 0,
+   "text": "Quillmere Software SAS Invoice QM-2026-1187",
+   "engine": "docling",
+   "box": {
+    "left": 0.11904761424792146,
+    "top": 0.08395326799303185,
+    "width": 0.7619046707105077,
+    "height": 0.021974372417862764
+   },
+   "boxSource": "engine",
+   "level": 1
+  },
+  {
+   "id": "texts-1",
+   "type": "paragraph",
+   "page": 1,
+   "order": 1,
+   "text": "12 rue des Tanneurs, 69002 Lyon, France (fictional)",
+   "engine": "docling",
+   "box": {
+    "left": 0.11904761424792146,
+    "top": 0.11353659350665618,
+    "width": 0.3479043992396128,
+    "height": 0.009888467588038297
+   },
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "texts-2",
+   "type": "paragraph",
+   "page": 1,
+   "order": 2,
+   "text": "Issue date: 9 November 2026 Buyer: Lantern Systems BV Buyer reference: LS-PO-4471 Net amount: EUR 4,200.00 VAT (21%): EUR 882.00 Total due: EUR 5,082.00",
+   "engine": "docling",
+   "box": {
+    "left": 0.11904761424792146,
+    "top": 0.17665673108285682,
+    "width": 0.32111170019399415,
+    "height": 0.10601149936725687
+   },
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "texts-3",
+   "type": "paragraph",
+   "page": 1,
+   "order": 3,
+   "text": "Description: annual licence for Quillmere Scheduler, 25 seats, 1 January to 31 December 2027.",
+   "engine": "docling",
+   "box": {
+    "left": 0.11904761424792146,
+    "top": 0.31427450481048713,
+    "width": 0.6732301811127482,
+    "height": 0.010437826898484825
+   },
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  },
+  {
+   "id": "texts-4",
+   "type": "paragraph",
+   "page": 1,
+   "order": 4,
+   "text": "Structured data: this PDF carries a machine-readable invoice as the embedded file factur-x.xml (Factur-X MINIMUM profile style). Open the attachments panel to see it.",
+   "engine": "docling",
+   "box": {
+    "left": 0.11904761424792146,
+    "top": 0.3457513085441824,
+    "width": 0.7511739100342766,
+    "height": 0.02528537582947321
+   },
+   "boxSource": "engine",
+   "path": [
+    "Quillmere Software SAS Invoice QM-2026-1187"
+   ]
+  }
+ ],
+ "extra": {
+  "docling": {
+   "docling_schema_version": "1.13.0",
+   "confidence": {
+    "parse_score": 1.0,
+    "layout_score": 0.7123011946678162,
+    "table_score": null,
+    "ocr_score": null,
+    "pages": {
+     "1": {
+      "parse_score": 1.0,
+      "layout_score": 0.7123011946678162,
+      "table_score": null,
+      "ocr_score": null,
+      "mean_grade": "good",
+      "low_grade": "fair",
+      "mean_score": 0.8561505973339081,
+      "low_score": 0.7266861349344254
+     }
+    },
+    "mean_grade": "good",
+    "low_grade": "fair",
+    "mean_score": 0.8561505973339081,
+    "low_score": 0.7266861349344254
+   }
+  }
+ },
+ "run": {
+  "mode": "docling",
+  "runtime": "docling torch cpu",
+  "engines": [
+   "docling"
+  ],
+  "totalMs": 578.1,
+  "timings": {
+   "docling": 578.0
+  },
+  "notes": [],
+  "device": "cpu",
+  "wallMs": 579.0,
+  "schemaValid": true
+ }
+}

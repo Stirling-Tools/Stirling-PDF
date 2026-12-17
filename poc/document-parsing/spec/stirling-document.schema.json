@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stirlingpdf.com/schemas/stirling-document/1.0.json",
+  "title": "Stirling parsed document v1 (draft)",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "pages",
+    "blocks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "stirling.document"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "pageCount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "page",
+          "width",
+          "height",
+          "engine"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "PDF points"
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "PDF points"
+          },
+          "rotation": {
+            "enum": [
+              0,
+              90,
+              180,
+              270
+            ]
+          },
+          "engine": {
+            "type": "string"
+          },
+          "textLayer": {
+            "enum": [
+              "native",
+              "ocr",
+              "none"
+            ]
+          },
+          "confidence": {
+            "$ref": "#/$defs/score"
+          },
+          "route": {
+            "type": "string",
+            "description": "Engine the router picked for this page and why"
+          },
+          "ms": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "extra": {
+      "type": "object",
+      "description": "Engine-specific data, keyed by engine id"
+    },
+    "facts": {
+      "type": "object",
+      "description": "PDF-native facts read without models: metadata, outline, form fields, attachments, page labels, signatures, hidden text"
+    },
+    "fields": {
+      "type": "object",
+      "description": "Extracted values keyed by name: {value, confidence, citations:[{block, cell?, page}]}"
+    },
+    "run": {
+      "type": "object",
+      "description": "How it was produced: mode, runtime, engines, per-page route, timings in ms, compare data"
+    }
+  },
+  "$defs": {
+    "score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "box": {
+      "type": "object",
+      "description": "0-1 of the page, top-left origin",
+      "required": [
+        "left",
+        "top",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "top": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "blockType": {
+      "enum": [
+        "title",
+        "heading",
+        "paragraph",
+        "list_item",
+        "table",
+        "figure",
+        "caption",
+        "page_header",
+        "page_footer",
+        "page_number",
+        "footnote",
+        "formula",
+        "code",
+        "key_value",
+        "signature",
+        "checkbox",
+        "form_field",
+        "other"
+      ]
+    },
+    "cell": {
+      "type": "object",
+      "required": [
+        "row",
+        "col",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rowSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "colSpan": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "header": {
+          "type": "boolean",
+          "default": false
+        },
+        "text": {
+          "type": "string"
+        },
+        "box": {
+          "$ref": "#/$defs/box"
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "page",
+        "order",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "$ref": "#/$defs/blockType"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Reading order across the document"
+        },
+        "text": {
+          "type": "string"
+        },
+        "box": {
+          "$ref": "#/$defs/box",
+          "description": "Optional: an engine without geometry omits it"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Heading breadcrumb"
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cell"
+          }
+        },
+        "confidence": {
+          "$ref": "#/$defs/score"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "boxSource": {
+          "enum": [
+            "engine",
+            "matched",
+            "none"
+          ],
+          "description": "matched = box recovered by aligning text to the PDF text layer"
+        }
+      }
+    }
+  }
+}
