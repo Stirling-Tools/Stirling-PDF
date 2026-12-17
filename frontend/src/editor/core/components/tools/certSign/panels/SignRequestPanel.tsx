@@ -880,14 +880,6 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
             )}
           </p>
         )}
-        {canSign && !approving && !needsCertificate && (
-          <p className="signing-detail__hint">
-            {t(
-              "signingDetail.sealedHint",
-              "No certificate needed from you. The finished document is sealed with the organization's certificate.",
-            )}
-          </p>
-        )}
         {canSign && needsCertificate && (
           <div
             className="signing-detail__tabpanel signing-detail__tabpanel--certificate"
