@@ -54,6 +54,22 @@
         "department": ["IT"],
         "employeeId": ["ADM001"]
       }
+    },
+    {
+      "username": "samllocaluser",
+      "email": "samllocaluser@example.com",
+      "emailVerified": true,
+      "firstName": "SAML",
+      "lastName": "LocalUser",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "samllocalpassword",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["user"]
     }
   ],
   "roles": {
