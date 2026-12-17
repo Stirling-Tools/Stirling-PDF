@@ -126,7 +126,7 @@ class AddPasswordParams(ApiModel):
     key_length: KeyLength = Field(KeyLength.integer_256, description="The length of the encryption key")
     owner_password: SecretStr | None = Field(
         None,
-        description="A second, separate password that only guards the prevent* restrictions; the file still opens without it. Must differ from password for the restrictions to hold.",
+        description="A second, separate password for the prevent* restrictions: opening the PDF with it lifts them, but the file still opens without it. Must differ from password for the restrictions to hold.",
     )
     password: SecretStr | None = Field(
         None,
