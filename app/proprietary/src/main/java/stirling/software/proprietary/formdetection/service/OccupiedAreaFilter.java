@@ -7,11 +7,13 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.apache.pdfbox.util.Matrix;
+import org.apache.pdfbox.util.Vector;
 
 import lombok.experimental.UtilityClass;
 
@@ -131,15 +133,30 @@ public class OccupiedAreaFilter {
                 return;
             }
             Matrix m = text.getTextMatrix();
-            float size = Math.abs(text.getFontSizeInPt());
-            double dx = Math.max(text.getWidth(), 0) / 2;
-            double x = m.getTranslateX() + cropLlx;
-            double y = m.getTranslateY() + cropLly;
-            double unit = Math.hypot(m.getScaleX(), m.getShearY());
-            double cos = unit == 0 ? 1 : m.getScaleX() / unit;
-            double sin = unit == 0 ? 0 : m.getShearY() / unit;
-            double up = size * 0.35;
-            centres.add(new Point(x + dx * cos - up * sin, y + dx * sin + up * cos));
+            Vector advance = advance(text);
+            double along = advance.getX() / 2;
+            double up = advance.getY() / 2 + 0.35;
+            double x = m.getTranslateX() + along * m.getScaleX() + up * m.getShearX() + cropLlx;
+            double y = m.getTranslateY() + along * m.getShearY() + up * m.getScaleY() + cropLly;
+            centres.add(new Point(x, y));
+        }
+
+        private Vector advance(TextPosition text) {
+            PDFont font = text.getFont();
+            float ax = 0;
+            float ay = 0;
+            if (font != null) {
+                for (int code : text.getCharacterCodes()) {
+                    try {
+                        Vector displacement = font.getDisplacement(code);
+                        ax += displacement.getX();
+                        ay += displacement.getY();
+                    } catch (IOException e) {
+                        return new Vector(0, 0);
+                    }
+                }
+            }
+            return new Vector(ax, ay);
         }
     }
 

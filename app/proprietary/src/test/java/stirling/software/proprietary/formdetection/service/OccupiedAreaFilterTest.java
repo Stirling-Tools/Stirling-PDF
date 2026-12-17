@@ -12,6 +12,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
+import org.apache.pdfbox.util.Matrix;
 import org.junit.jupiter.api.Test;
 
 import stirling.software.proprietary.formdetection.model.DetectedField;
@@ -100,6 +101,38 @@ class OccupiedAreaFilterTest {
             assertEquals(
                     List.of(empty),
                     OccupiedAreaFilter.dropOccupied(doc, List.of(overValue, empty)));
+        }
+    }
+
+    @Test
+    void placesScaledDownTextByItsRenderedSize() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.LETTER);
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.transform(Matrix.getScaleInstance(0.25f, 0.25f));
+                cs.beginText();
+                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 48);
+                cs.newLineAtOffset(420, 2420);
+                cs.showText("dfadf");
+                cs.endText();
+            }
+            DetectedField emptyAbove = field("text", 100, 618, 200, 12);
+            DetectedField overValue = field("text", 100, 602, 200, 12);
+
+            assertEquals(
+                    List.of(emptyAbove),
+                    OccupiedAreaFilter.dropOccupied(doc, List.of(emptyAbove, overValue)));
+        }
+    }
+
+    @Test
+    void measuresTheAdvanceAlongTheTextOnARotatedPage() throws IOException {
+        try (PDDocument doc = docWithText(PDRectangle.LETTER, "I", 105, 605)) {
+            doc.getPage(0).setRotation(90);
+            DetectedField overGlyph = field("text", 106, 604, 10, 12);
+
+            assertEquals(List.of(), OccupiedAreaFilter.dropOccupied(doc, List.of(overGlyph)));
         }
     }
 }
