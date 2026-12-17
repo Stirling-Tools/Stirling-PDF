@@ -13729,9 +13729,6 @@ personalSigs = "Personal Signatures"
 previous = "Previous page"
 redo = "Redo"
 save = "Save Signature"
-sharedSigningOpen = "Open shared signing"
-sharedSigningRequest = "Request signatures"
-sharedSigningStepDesc = "Send this document to others to sign instead of signing it yourself."
 sharedSigs = "Shared Signatures"
 submit = "Sign Document"
 tags = "signature,autograph,e-sign,electronic signature,digital signature,sign document,approval,signoff,authorize,endorse,ink signature,handwriting"
@@ -13866,6 +13863,11 @@ applyAndCertify = "Apply and sign with certificate"
 certifyOnly = "Sign with certificate"
 mockBody = "This design preview applies your marks only. The certificate step is not sent yet."
 mockTitle = "Certificate signing not connected"
+
+[sign.more]
+pending = "{{count}} requests waiting for you"
+request = "Ask others to sign"
+requestDesc = "Send this document to people to sign instead of signing it yourself."
 
 [sign.wallet]
 apply_one = "Apply {{count}} signature"

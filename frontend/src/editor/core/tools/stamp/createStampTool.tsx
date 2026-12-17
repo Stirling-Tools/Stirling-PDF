@@ -1,3 +1,4 @@
+import { Stack } from "@mantine/core";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createToolFlow } from "@editor/components/tools/shared/createToolFlow";
@@ -20,9 +21,12 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { flattenSignatures } from "@editor/utils/signatureFlattening";
 import { SignatureWallet } from "@editor/components/tools/sign/wallet/SignatureWallet";
 import { SignAndCertifyPanel } from "@editor/components/tools/sign/SignAndCertifyPanel";
+import {
+  useToolPanelSize,
+  type ToolPanelSize,
+} from "@editor/hooks/useToolPanelSize";
 import SharedSigningLauncher from "@editor/components/shared/signing/SharedSigningLauncher";
 import { SuggestedToolsSection } from "@editor/components/tools/shared/SuggestedToolsSection";
-import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
 import { alert } from "@editor/components/toast";
 import {
   getPdfAccess,
@@ -44,6 +48,8 @@ export type StampToolConfig = {
   settingsPanel?: "stamp" | "wallet";
   /** Adds a tab for signing with a digital certificate over the placed marks. */
   certificateTab?: boolean;
+  /** Desktop tool panel width while the tool is open. */
+  panelSize?: ToolPanelSize;
 };
 
 const STAMP_TOOL_DEFAULT_SOURCES: SignatureSource[] = [
@@ -64,6 +70,7 @@ export const createStampTool = (config: StampToolConfig) => {
     enableSharedSigning = false,
     settingsPanel = "stamp",
     certificateTab = false,
+    panelSize = "sm",
   } = config;
 
   const StampTool = (props: BaseToolProps) => {
@@ -97,7 +104,7 @@ export const createStampTool = (config: StampToolConfig) => {
       activeFileIndex,
       setActiveFileIndex,
     } = useViewer();
-    const groupSigningEnabled = useGroupSigningEnabled();
+    useToolPanelSize(panelSize);
     const base = useBaseTool(
       toolId,
       useSignParameters,
@@ -340,18 +347,15 @@ export const createStampTool = (config: StampToolConfig) => {
           title: translateTool("steps.configure", "Configure Stamp"),
           isCollapsed: false,
           onCollapsedClick: undefined,
-          content: renderSettings(),
+          content: enableSharedSigning ? (
+            <Stack gap="md">
+              {renderSettings()}
+              <SharedSigningLauncher />
+            </Stack>
+          ) : (
+            renderSettings()
+          ),
         });
-
-        // Optional step: send the document to others to sign instead.
-        if (enableSharedSigning && groupSigningEnabled) {
-          steps.push({
-            title: translateTool("sharedSigningRequest", "Request signatures"),
-            isCollapsed: false,
-            onCollapsedClick: undefined,
-            content: <SharedSigningLauncher />,
-          });
-        }
       }
 
       return steps;
