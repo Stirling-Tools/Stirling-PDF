@@ -211,6 +211,17 @@ describe("useDocumentFontCompletion", () => {
     expect(loadedBeforeRanking).toBe(true);
   });
 
+  test("keeps a font whose name holds a line break as one font", async () => {
+    vi.mocked(matchableSample).mockReturnValue(sampleWith("Invoice total"));
+    const fontId = "pdf:11:Acme\npdf:99:Other";
+    setupWithFonts([fontId]);
+    await waitFor(() =>
+      expect(setClosestFont).toHaveBeenCalledWith(fontId, "Noto Sans JP"),
+    );
+    const asked = vi.mocked(fontCanBeCompleted).mock.calls.map(([, id]) => id);
+    expect(new Set(asked)).toEqual(new Set([fontId]));
+  });
+
   test("matches a font again when a matcher stopped before ranking lets it go", async () => {
     vi.mocked(matchableSample).mockReturnValue(sampleWith("Invoice total"));
     const held = deferred();
