@@ -63,6 +63,7 @@ class RepairControllerMoreTest {
     @org.mockito.Mock private EndpointConfiguration endpointConfiguration;
 
     private RepairController repairController;
+    private TempFileRegistry registry;
     private MockedStatic<PdfOptimizer> optimizer;
     private MockedStatic<PdfRepair> jpdfium;
     private MockedStatic<ProcessExecutor> processes;
@@ -70,8 +71,9 @@ class RepairControllerMoreTest {
 
     @BeforeEach
     void setUp() {
+        registry = new TempFileRegistry();
         TempFileManager tempFileManager =
-                new TempFileManager(new TempFileRegistry(), new ApplicationProperties());
+                new TempFileManager(registry, new ApplicationProperties());
         repairController =
                 new RepairController(pdfDocumentFactory, tempFileManager, endpointConfiguration);
         optimizer = mockStatic(PdfOptimizer.class);
@@ -247,6 +249,7 @@ class RepairControllerMoreTest {
                         PdfUnrepairableException.class, () -> repairController.repairPdf(input()));
         assertEquals(ExceptionUtils.ErrorCode.PDF_UNREPAIRABLE.getCode(), thrown.getErrorCode());
         processes.verify(() -> ProcessExecutor.getInstance(any()), never());
+        assertTrue(registry.getAllRegisteredFiles().isEmpty());
     }
 
     @Test

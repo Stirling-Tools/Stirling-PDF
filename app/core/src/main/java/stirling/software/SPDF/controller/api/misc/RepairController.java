@@ -88,7 +88,7 @@ public class RepairController {
                             this::repairWithGhostscript);
             boolean repaired = false;
             for (RepairStep step : steps) {
-                Files.deleteIfExists(output);
+                Files.write(output, new byte[0]);
                 if (step.repair(input, output) && Files.size(output) > 0) {
                     repaired = true;
                     break;
