@@ -627,18 +627,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             hidden={needsDrawn && tab !== "certificate"}
           >
             {certificate.fields}
-            <PlaceholderAction
-              label={t(
-                "signWorkspace.placeholder.remember",
-                "Remember this certificate",
-              )}
-              icon="key"
-              variant="secondary"
-              description={t(
-                "signWorkspace.placeholder.rememberBody",
-                "On desktop, keeps this certificate's password in the system keyring, only if you choose to, with a Forget option. Nothing is stored on the server or in the browser.",
-              )}
-            />
           </div>
         )}
       </div>
