@@ -1173,17 +1173,30 @@ function readTextObjString(
 /** 6-letter "ABCDEF+" subset tag PDFium prefixes onto subset font names. */
 const SUBSET_TAG_RE = /^[A-Z]{6}\+/;
 
-/** Read a UTF-8 font name via an FPDFFont_Get*Name accessor (null if empty). */
+/**
+ * Read a UTF-8 font name via an FPDFFont_Get*Name accessor (null if empty).
+ * `strict` also gives null for bytes that are not UTF-8, such as a name
+ * written in GBK, which otherwise decode to unrelated characters.
+ */
 function readFontNameVia(
   m: WrappedPdfiumModule,
   fontPtr: number,
   getName: (font: number, buf: number, len: number) => number,
+  strict = false,
 ): string | null {
   const len = getName(fontPtr, 0, 0);
   if (len <= 1) return null;
   const buf = scratchPtr(m, SCRATCH.readerReadTextB, len);
   getName(fontPtr, buf, len);
-  return m.pdfium.UTF8ToString(buf);
+  if (!strict) return m.pdfium.UTF8ToString(buf);
+  const { HEAPU8 } = m.pdfium as typeof m.pdfium & { HEAPU8: Uint8Array };
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(
+      HEAPU8.slice(buf, buf + len - 1),
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** The face's /BaseFont without its subset tag ("Georgia-Bold"), or null when the font has none. */
@@ -1207,8 +1220,13 @@ function readFontFamily(
   // Plenty of embedded fonts expose no name-table family at all. /BaseFont
   // still names the face, and that name is what decides the fallback's
   // serif/sans class - calling it "Unknown" silently substituted Helvetica
-  // into serif documents.
-  const nameRaw = familyRaw ?? baseRaw ?? null;
+  // into serif documents. A font the PDF does not embed is drawn by a PDFium
+  // stand-in, whose family ("Chrom Fixed OTF") is not the font the PDF names.
+  const namedOnly =
+    m.FPDFFont_GetIsEmbedded(fontPtr) === 1
+      ? null
+      : readFontNameVia(m, fontPtr, m.FPDFFont_GetBaseFontName, true);
+  const nameRaw = namedOnly ?? familyRaw ?? baseRaw ?? null;
   if (nameRaw == null) {
     const described = unnamedFontName(fontPtr);
     return described

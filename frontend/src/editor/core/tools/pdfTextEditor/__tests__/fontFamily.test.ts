@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  deviceFontId,
+  familyOf,
   flipBold,
   flipItalic,
   nearestStandardFont,
@@ -37,6 +39,20 @@ describe("fontFamily base-14 style flips", () => {
   });
 });
 
+describe("familyOf", () => {
+  it.each([
+    ["pdf:7:Garamond", "Garamond"],
+    ["pdf:7:Acme:Helvetica", "Acme:Helvetica"],
+    ["pdf:unknown-r1:Garamond", "Garamond"],
+    ["pdf:7:", ""],
+    ["pdf:7", "7"],
+    [deviceFontId("Noto Sans"), "Noto Sans"],
+    ["Helvetica", "Helvetica"],
+  ])("reads %s as %j", (fontId, family) => {
+    expect(familyOf(fontId)).toBe(family);
+  });
+});
+
 /** An unknown family must be substituted, not dropped along with the text. */
 describe("nearestStandardFont", () => {
   it("passes a standard font through untouched", () => {
@@ -55,6 +71,12 @@ describe("nearestStandardFont", () => {
     expect(nearestStandardFont("Garamond")).toBe("Times-Roman");
     expect(nearestStandardFont("Consolas")).toBe("Courier");
     expect(nearestStandardFont("JetBrains Mono")).toBe("Courier");
+  });
+
+  it("reads Roman as the upright weight of a sans family, not a serif", () => {
+    expect(nearestStandardFont("HelveticaNeue-Roman")).toBe("Helvetica");
+    expect(nearestStandardFont("MicrosoftSansSerif")).toBe("Helvetica");
+    expect(nearestStandardFont("TimesNewRomanPSMT")).toBe("Times-Roman");
   });
 
   it("carries weight and slant across the substitution", () => {

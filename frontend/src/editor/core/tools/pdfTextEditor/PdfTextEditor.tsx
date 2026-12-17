@@ -55,6 +55,7 @@ import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/u
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
 import { useReviewDocumentTitleBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewDocumentTitleBridge";
 import { useReviewTabOrderBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewTabOrderBridge";
+import { useReviewFontEmbeddingBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewFontEmbeddingBridge";
 import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
@@ -71,8 +72,6 @@ import {
   reviewMode,
   useReviewMode,
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
-import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
-import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import { REVIEW_COLUMN_REM } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
 import { MobileEditorSheets } from "@editor/tools/pdfTextEditor/components/MobileEditorSheets";
 import { EditorFileInputs } from "@editor/tools/pdfTextEditor/components/EditorFileInputs";
@@ -325,9 +324,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
   );
 
-  const applyOcrResult = useCallback(
-    async (file: File, isCurrent: () => boolean) => {
-      const stored = await applyToWorkbench(file, file.name, "ocr", isCurrent);
+  const reopenRewritten = useCallback(
+    async (toolId: ToolId, file: File, isCurrent: () => boolean) => {
+      const stored = await applyToWorkbench(file, file.name, toolId, isCurrent);
       if (!stored || !isCurrent()) return;
       setOpenedFileName(stored.name);
       const loading = load(stored);
@@ -336,6 +335,16 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       if (mountedRef.current && store.isCurrentLoad(token)) pinWorkbench();
     },
     [applyToWorkbench, load, pinWorkbench, setOpenedFileName, store],
+  );
+  const applyOcrResult = useCallback(
+    (file: File, isCurrent: () => boolean) =>
+      reopenRewritten("ocr", file, isCurrent),
+    [reopenRewritten],
+  );
+  const applyEmbeddedFonts = useCallback(
+    (file: File, isCurrent: () => boolean) =>
+      reopenRewritten("checkAccessibility", file, isCurrent),
+    [reopenRewritten],
   );
   const ocr = useEditorOcr({
     store,
@@ -470,6 +479,14 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
   useReviewDocumentTitleBridge(store, state, sourceFileId, reviewing);
   useReviewTabOrderBridge(store, state, sourceFileId, reviewing);
+  useReviewFontEmbeddingBridge({
+    store,
+    state,
+    sourceFileId,
+    fileName: openedFileName,
+    reviewing,
+    onComplete: applyEmbeddedFonts,
+  });
 
   const pageLayout = useMemo(() => editorPageLayout(store), [store]);
   useRegisterViewerPageTool(
@@ -885,9 +902,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   );
 
   const handleCancelPassword = useCallback(() => {
-    // A fix or a language waiting on the cancelled file would apply to it later.
-    reviewMode.set({ startAt: null });
-    reviewLanguage.set({ requested: null });
+    reviewMode.dropRequests();
     const file = store.pendingPasswordFile;
     if (file) cancelAutoLoad(file);
     store.clearPasswordPrompt();
@@ -1058,10 +1073,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         incomingFileName={pendingSwitch?.name ?? null}
         onConfirm={confirmSwitch}
         onCancel={() => {
-          // A fix, language or title waiting on the declined file would apply to it later.
-          reviewMode.set({ startAt: null });
-          reviewLanguage.set({ requested: null });
-          reviewDocumentTitle.set({ requested: null });
+          reviewMode.dropRequests();
           cancelSwitch();
         }}
       />
