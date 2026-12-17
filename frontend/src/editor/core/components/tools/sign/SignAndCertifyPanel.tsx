@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Tabs } from "@editor/ui/Tabs";
 import { Button } from "@editor/ui/Button";
-import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
 import { alert } from "@editor/components/toast";
 import { useCertSignSuite } from "@editor/components/tools/certSign/panels/useCertSignSuite";
 import "@editor/components/shared/signing/signingDetail.css";
@@ -34,12 +33,13 @@ export function SignAndCertifyPanel({
 }: SignAndCertifyPanelProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SignTab>("sign");
-  const [certify, setCertify] = useState(false);
-  const certificate = useCertSignSuite({ disabled: disabled || applying });
-
-  const certificateReady = !certify || certificate.canSubmit;
-  const ready =
-    (placedCount > 0 || certify) && certificateReady && !disabled && !applying;
+  const certificate = useCertSignSuite({
+    disabled: disabled || applying,
+    startUnchosen: true,
+  });
+  // A certificate is optional here, so choosing one is what turns it on.
+  const certify = certificate.canSubmit;
+  const ready = (placedCount > 0 || certify) && !disabled && !applying;
   const label = certify
     ? placedCount > 0
       ? t("sign.certify.applyAndCertify", "Apply and sign with certificate")
@@ -71,8 +71,6 @@ export function SignAndCertifyPanel({
           {
             key: "certificate",
             label: t("signingDetail.tabCertificate", "Digital certificate"),
-            // Marks a chosen certificate that still holds back the button.
-            dotColor: certificateReady ? undefined : "var(--c-warning)",
           },
         ]}
         activeKey={tab}
@@ -86,17 +84,13 @@ export function SignAndCertifyPanel({
         {wallet}
       </div>
       <div className="sign-certify__panel" hidden={tab !== "certificate"}>
-        <ToggleSwitch
-          checked={certify}
-          onChange={setCertify}
-          disabled={disabled || applying}
-          label={t("sign.certify.toggle", "Sign with a digital certificate")}
-          description={t(
-            "sign.certify.toggleBody",
-            "Proves who signed and shows if the PDF changes afterwards.",
+        <p className="sign-certify__hint">
+          {t(
+            "sign.certify.hint",
+            "Optional. Choose a certificate to prove who signed and show if the PDF changes afterwards.",
           )}
-        />
-        {certify && certificate.fields}
+        </p>
+        {certificate.fields}
       </div>
       <Button
         fullWidth

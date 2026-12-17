@@ -1,6 +1,7 @@
 .cert-formats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Three across where there is room, fewer in a narrow tool panel. */
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: 6px;
 }
 .cert-formats__option {

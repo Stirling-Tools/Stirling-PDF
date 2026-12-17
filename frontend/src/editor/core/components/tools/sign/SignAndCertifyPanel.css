@@ -4,3 +4,8 @@
   flex-direction: column;
   gap: 16px;
 }
+.sign-certify__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}

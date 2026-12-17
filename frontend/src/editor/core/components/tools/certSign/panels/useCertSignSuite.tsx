@@ -40,6 +40,8 @@ interface CertSignSuiteOptions {
   disabled?: boolean;
   defaultReason?: string;
   defaultLocation?: string;
+  /** Start on an upload with nothing chosen, for when a certificate is optional. */
+  startUnchosen?: boolean;
 }
 
 /**
@@ -51,12 +53,14 @@ export function useCertSignSuite({
   disabled = false,
   defaultReason = "",
   defaultLocation = "",
+  startUnchosen = false,
 }: CertSignSuiteOptions) {
   const { t } = useTranslation();
   const { config } = useAppConfig();
   const [parameters, setParameters] = useState<CertSignParameters>(() => ({
     ...defaultParameters,
-    signMode: config?.serverCertificateEnabled ? "AUTO" : "MANUAL",
+    signMode:
+      config?.serverCertificateEnabled && !startUnchosen ? "AUTO" : "MANUAL",
     reason: defaultReason,
     location: defaultLocation,
   }));
