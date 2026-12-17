@@ -113,7 +113,9 @@ function makeDoc(): { doc: FakeDoc; page: Page } {
     },
     FPDFPageObj_GetType: (ptr: number) => {
       const kind = objs.get(ptr)?.kind;
-      return kind === "text" ? 1 : kind === "form" ? 5 : 2;
+      if (kind === "text") return 1;
+      if (kind === "form") return 5;
+      return 2;
     },
     FPDFPage_CountObjects: () => order.length,
     FPDFPage_GetObject: (_p: number, i: number) => order[i] ?? 0,

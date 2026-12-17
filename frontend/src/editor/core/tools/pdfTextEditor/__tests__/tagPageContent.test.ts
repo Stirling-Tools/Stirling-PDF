@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so a saved object stream would not inflate.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -34,7 +33,10 @@ import { scanEditOf } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import { setTextTagCommand } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { matchingRuns } from "@editor/tools/pdfTextEditor/util/pageFurniture";
-import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
+import {
+  textTag,
+  type TextTag,
+} from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import { imageAccessibility } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
 import {
   buildClassicPdf,
@@ -128,6 +130,66 @@ function partlyTaggedPdf(): Uint8Array {
   );
 }
 
+/** A tagged two-row table, with untagged text drawn after it between its rows and below it. */
+function tableWithTextAroundPdf(): Uint8Array {
+  const cell = (mcid: number, y: number, text: string) =>
+    `/TD <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${text}) Tj ET EMC\n`;
+  const text = (y: number, text: string) =>
+    `BT /F1 12 Tf 72 ${y} Td (${text}) Tj ET\n`;
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R /MarkInfo << /Marked true >> >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          cell(0, 700, "Row one") +
+            cell(1, 600, "Row two") +
+            text(650, "Between the rows.") +
+            text(550, "Below the table."),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [11 0 R 13 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R] >>",
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [10 0 R 12 0 R] >>",
+      },
+      { num: 10, body: "<< /Type /StructElem /S /TR /P 9 0 R /K [11 0 R] >>" },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /TD /P 10 0 R /Pg 3 0 R /K 0 >>",
+      },
+      { num: 12, body: "<< /Type /StructElem /S /TR /P 9 0 R /K [13 0 R] >>" },
+      {
+        num: 13,
+        body: "<< /Type /StructElem /S /TD /P 12 0 R /Pg 3 0 R /K 1 >>",
+      },
+    ],
+    1,
+  );
+}
+
 const opened: EditorDocument[] = [];
 
 async function open(bytes: Uint8Array): Promise<EditorDocument> {
@@ -199,7 +261,7 @@ afterAll(() => {
 });
 
 describe("TagPageContentCommand", () => {
-  test("tags text as P and images as Figure in content order, and the rest as artifacts", async () => {
+  test("tags text as P and images as Figure in layout order, not drawing order, and the rest as artifacts", async () => {
     const doc = await open(pagePdf(COLUMNS));
     expect(hasUntaggedContent(doc, 0)).toBe(true);
     new HistoryStack().execute(
@@ -210,8 +272,8 @@ describe("TagPageContentCommand", () => {
 
     const bytes = await savedBytes(doc);
     expect(await savedReading(bytes)).toEqual([
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
     ]);
     const reopened = await open(bytes);
@@ -221,7 +283,7 @@ describe("TagPageContentCommand", () => {
     }
   });
 
-  test("puts the new elements around the page's tagged content as its content orders them", async () => {
+  test("puts the new elements around the page's tagged content as its layout orders them", async () => {
     const doc = await open(partlyTaggedPdf());
     new HistoryStack().execute(
       new TagPageContentCommand({ pageIndex: 0 }),
@@ -229,9 +291,49 @@ describe("TagPageContentCommand", () => {
     );
     expect(await savedReading(await savedBytes(doc))).toEqual([
       "H1: Report",
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
+    ]);
+  });
+
+  test("keeps new elements in layout order when each reads after a cell of one table", async () => {
+    const doc = await open(tableWithTextAroundPdf());
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    const reading = await savedReading(await savedBytes(doc));
+    expect(reading.slice(-2)).toEqual([
+      "P: Between the rows.",
+      "P: Below the table.",
+    ]);
+  });
+
+  test("reads a table drawn row by row by its rows, not its columns", async () => {
+    const cell = (x: number, y: number, text: string) =>
+      `BT /F1 12 Tf ${x} ${y} Td (${text}) Tj ET\n`;
+    const doc = await open(
+      pagePdf(
+        cell(72, 700, "Item") +
+          cell(300, 700, "Qty") +
+          cell(72, 670, "Widget") +
+          cell(300, 670, "5") +
+          cell(72, 640, "Gadget") +
+          cell(300, 640, "3"),
+      ),
+    );
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(await savedReading(await savedBytes(doc))).toEqual([
+      "P: Item",
+      "P: Qty",
+      "P: Widget",
+      "P: 5",
+      "P: Gadget",
+      "P: 3",
     ]);
   });
 
@@ -248,8 +350,8 @@ describe("TagPageContentCommand", () => {
 
     const bytes = await savedBytes(doc);
     expect(await savedReading(bytes)).toEqual([
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
     ]);
     const reopened = await open(bytes);
@@ -401,7 +503,7 @@ describe("tagAllPages", () => {
     store.dispose();
   });
 
-  test("never skips a heading level in the order the structure tree reads, which is drawing order", async () => {
+  test("never skips a heading level in the order the structure tree reads, which is layout order", async () => {
     const show = (font: string, size: number, y: number, text: string) =>
       `BT /${font} ${size} Tf 72 ${y} Td (${text}) Tj ET`;
     const body =
@@ -446,7 +548,7 @@ describe("tagAllPages", () => {
     const shown = tagsShown(store.document!, 0);
     expect(
       ["Results", "Quarterly report", "Outlook"].map((text) => shown.get(text)),
-    ).toEqual(["H1", "H1", "H2"]);
+    ).toEqual(["H2", "H1", "H2"]);
     store.dispose();
   });
 
@@ -666,16 +768,17 @@ function linesPdf(pages: readonly string[][]): Uint8Array {
   );
 }
 
+function shownTag(tag: TextTag) {
+  if (tag.kind === "artifact") return tag.furniture ?? "artifact";
+  if (tag.kind === "tagged") return tag.block.type;
+  return tag.kind;
+}
+
 function tagsShown(doc: EditorDocument, pageIndex: number) {
   return new Map(
     doc.page(pageIndex).runs.map((run) => {
       const tag = textTag(doc, run.snapshot());
-      const shown =
-        tag.kind === "artifact"
-          ? (tag.furniture ?? "artifact")
-          : tag.kind === "tagged"
-            ? tag.block.type
-            : tag.kind;
+      const shown = shownTag(tag);
       return [run.text.trim(), shown];
     }),
   );

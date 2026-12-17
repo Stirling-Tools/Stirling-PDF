@@ -307,8 +307,11 @@ function resolveLevels(
   resolveNeutrals(classes, embedding);
   // I1, I2.
   const levels = classes.map((cls) => {
-    if (base % 2 === 0)
-      return cls === "R" ? base + 1 : cls === "L" ? base : base + 2;
+    if (base % 2 === 0) {
+      if (cls === "R") return base + 1;
+      if (cls === "L") return base;
+      return base + 2;
+    }
     return cls === "R" ? base : base + 1;
   });
   // L1: white space ending the line sits at the paragraph level.

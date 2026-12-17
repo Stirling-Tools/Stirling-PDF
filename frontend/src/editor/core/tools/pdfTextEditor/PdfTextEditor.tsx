@@ -51,6 +51,8 @@ import { useReviewConformanceClaimBridge } from "@editor/tools/pdfTextEditor/hoo
 import { ReopenLostDocumentButton } from "@editor/tools/pdfTextEditor/components/ReopenLostDocumentButton";
 import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewMarkedTaggedBridge";
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
+import { useReviewDocumentTitleBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewDocumentTitleBridge";
+import { useReviewTabOrderBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewTabOrderBridge";
 import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
@@ -68,6 +70,7 @@ import {
   useReviewMode,
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import { REVIEW_COLUMN_REM } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
 import { MobileEditorSheets } from "@editor/tools/pdfTextEditor/components/MobileEditorSheets";
 import { EditorFileInputs } from "@editor/tools/pdfTextEditor/components/EditorFileInputs";
@@ -113,7 +116,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const { activeFileId, setActiveFileId, scrollActions } = useViewer();
 
   const selection = useEditorSelection(store);
-  const { reviewing, startAt } = useReviewMode();
+  const { reviewing, startAt, editingReadingOrder } = useReviewMode();
   // A remount over a document still open carries on with its file, while the
   // viewer still shows it.
   const [initialSource] = useState(() =>
@@ -173,6 +176,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       // The old document goes first: if the new file fails to open, a save
       // must not write the old one over it.
       store.clearDocument();
+      // The reading order belongs to the old document. Left showing, it would
+      // hide the report from a file that fails to open or cannot be ordered.
+      reviewMode.set({ editingReadingOrder: false });
       setOpenedFileName(name);
       setSourceFile(fileId ?? null);
       pinWorkbench();
@@ -418,6 +424,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   useReviewLanguageBridge(store, state, sourceFileId, reviewing);
   useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
   useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
+  useReviewDocumentTitleBridge(store, state, sourceFileId, reviewing);
+  useReviewTabOrderBridge(store, state, sourceFileId, reviewing);
 
   useRegisterViewerPageTool(
     useMemo(
@@ -432,12 +440,17 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         onDiscard: discardEdits,
         onSave: saveBeforeLeaving,
         onToggleFind: reviewing ? undefined : toggleFind,
-        rightInsetRem: reviewing && !isMobile ? REVIEW_COLUMN_REM : undefined,
+        // The column is the quick-tag card's, which the reading order view hides.
+        rightInsetRem:
+          reviewing && !editingReadingOrder && !isMobile
+            ? REVIEW_COLUMN_REM
+            : undefined,
         hidesFormNotice: reviewing,
       }),
       [
         isMobile,
         reviewing,
+        editingReadingOrder,
         state.hasDocument,
         sourceFileId,
         discardEdits,
@@ -465,14 +478,20 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     else void doSave(pendingDownloadRef.current);
   }, [store, doSave]);
 
-  const handleInsertImage = useCallback(
-    async (file: File) => {
+  /**
+   * Inserts `file` selected, centred on `at` when given, else on `pageIndex`:
+   * by default the page in view when called, not once the image has decoded.
+   */
+  const insertImageFile = useCallback(
+    async (
+      file: File,
+      at: PagePoint | null,
+      pageIndex = at?.pageIndex ?? visiblePageNumber(),
+    ) => {
       const doc = store.document;
       if (!doc) return;
-      // Onto the point the picker was opened for, else the page in view. Read
-      // now: another pick may set a new point while this image decodes.
-      const at = imagePlacementRef.current;
-      imagePlacementRef.current = null;
+      // An image replaces any armed text or table insert.
+      store.setMode("select");
       // Decode via an <img> element rather than createImageBitmap: the latter
       // lacks codec support in some environments.
       let decoded: { data: ImageData; width: number; height: number };
@@ -506,8 +525,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       // rather than insert against geometry from the wrong document.
       if (store.document !== doc) return;
       const pages = store.getState().pages;
-      const targetIndex = at?.pageIndex ?? visiblePageNumber();
-      const page = pages.find((p) => p.pageIndex === targetIndex) ?? pages[0];
+      const page = pages.find((p) => p.pageIndex === pageIndex) ?? pages[0];
       if (!page) return;
       const sized = centredImageRect(
         page.display,
@@ -557,6 +575,21 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       }
     },
     [store, t],
+  );
+
+  const handleInsertImage = useCallback(
+    (file: File) => {
+      // Read now: another pick may set a new point while this image decodes.
+      const at = imagePlacementRef.current;
+      imagePlacementRef.current = null;
+      return insertImageFile(file, at);
+    },
+    [insertImageFile],
+  );
+
+  const insertPastedImage = useCallback(
+    (file: File) => void insertImageFile(file, null),
+    [insertImageFile],
   );
 
   /** Text of the object-level selection, or null when it carries none. */
@@ -731,6 +764,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     getSelectedText,
     deleteSelection: reviewing ? noop : sel.deleteSelection,
     insertPastedText: reviewing ? noop : insertPastedText,
+    insertPastedImage: reviewing ? noop : insertPastedImage,
   });
 
   const openImagePicker = useCallback(
@@ -841,6 +875,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       save: handleSave,
       download: handleDownload,
       pickImage: openImagePicker,
+      insertImage: reviewing
+        ? noop
+        : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
       // The viewer mounts only the pages near the viewport.
@@ -855,6 +892,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     handleSave,
     handleDownload,
     openImagePicker,
+    insertImageFile,
+    reviewing,
     handleMergeSelection,
     handleUngroupSelection,
   ]);
@@ -914,9 +953,10 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         incomingFileName={pendingSwitch?.name ?? null}
         onConfirm={confirmSwitch}
         onCancel={() => {
-          // A fix or a language waiting on the declined file would apply to it later.
+          // A fix, language or title waiting on the declined file would apply to it later.
           reviewMode.set({ startAt: null });
           reviewLanguage.set({ requested: null });
+          reviewDocumentTitle.set({ requested: null });
           cancelSwitch();
         }}
       />

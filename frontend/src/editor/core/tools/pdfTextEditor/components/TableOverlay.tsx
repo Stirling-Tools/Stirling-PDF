@@ -13,7 +13,10 @@ import type {
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import { overlaps } from "@editor/tools/pdfTextEditor/util/tableAdoption";
 import { detectTables } from "@editor/tools/pdfTextEditor/util/tableDetection";
-import { ModifyTableCommand } from "@editor/tools/pdfTextEditor/commands/ModifyTableCommand";
+import {
+  ModifyTableCommand,
+  type TableOp,
+} from "@editor/tools/pdfTextEditor/commands/ModifyTableCommand";
 import { FillTableCellCommand } from "@editor/tools/pdfTextEditor/commands/FillTableCellCommand";
 import { cellTextDrawable } from "@editor/tools/pdfTextEditor/commands/tableHelpers";
 import { alert } from "@editor/components/toast";
@@ -435,6 +438,13 @@ function placeToolbar(
     : { placement: "below", top: below, left: lefts[0] };
 }
 
+function modifyTableIndex(op: TableOp, table: TableSnapshot): number {
+  if (op === "add-row") return table.rows;
+  if (op === "delete-row") return table.rows - 1;
+  if (op === "add-col") return table.cols;
+  return table.cols - 1;
+}
+
 // An inserted table with tracked geometry: supports add/remove row & column and
 // click-to-type empty cells.
 function EditableTable({
@@ -518,14 +528,7 @@ function EditableTable({
   });
 
   const modify = (op: "add-row" | "delete-row" | "add-col" | "delete-col") => {
-    const index =
-      op === "add-row"
-        ? table.rows
-        : op === "delete-row"
-          ? table.rows - 1
-          : op === "add-col"
-            ? table.cols
-            : table.cols - 1;
+    const index = modifyTableIndex(op, table);
     if ((op === "delete-row" || op === "delete-col") && index < 1) return;
     mutate(new ModifyTableCommand({ tableId: table.id, op, index }));
   };

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Popover } from "@mantine/core";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Tooltip, type TooltipProps } from "@editor/components/shared/Tooltip";
@@ -19,6 +20,15 @@ interface RulerScaleSettingsButtonProps {
   isCalibrationActive?: boolean;
 }
 
+function scaleSummary(
+  t: TFunction,
+  currentScale: MeasureScale | null | undefined,
+): string {
+  if (!currentScale) return t("workbenchBar.rulerScaleUnset", "Not set");
+  if (currentScale.ratio) return `1:${currentScale.ratio}`;
+  return currentScale.unit;
+}
+
 /** A small chevron beside the ruler that opens its scale settings. */
 export function RulerScaleSettingsButton({
   disabled,
@@ -33,11 +43,7 @@ export function RulerScaleSettingsButton({
 }: RulerScaleSettingsButtonProps) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
-  const scale = currentScale
-    ? currentScale.ratio
-      ? `1:${currentScale.ratio}`
-      : currentScale.unit
-    : t("workbenchBar.rulerScaleUnset", "Not set");
+  const scale = scaleSummary(t, currentScale);
   // The chevron has no room for the scale, so its name carries it.
   const name = `${label}: ${scale}`;
 

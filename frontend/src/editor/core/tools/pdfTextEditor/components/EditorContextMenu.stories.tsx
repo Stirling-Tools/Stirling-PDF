@@ -61,25 +61,23 @@ function requestFor(target: Target, x: number, y: number): ContextMenuRequest {
   }
 }
 
+function selectionFor(target: Target): {
+  runIds?: string[];
+  imageIds?: string[];
+} {
+  if (target === "text" || target === "paragraph") return { runIds: ["r2"] };
+  if (target === "twoText") return { runIds: ["r1", "r2"] };
+  if (target === "image") return { imageIds: ["i1"] };
+  return {};
+}
+
 /**
  * The editor's right-click menu, opened as a right-click on the mock page
  * would open it. Every target shares the same group order: clipboard,
  * Duplicate, what suits the target, then Unlock.
  */
 function ContextMenuDemo({ target }: { target: Target }) {
-  const store = useMemo(
-    () =>
-      storyStore(
-        target === "text" || target === "paragraph"
-          ? { runIds: ["r2"] }
-          : target === "twoText"
-            ? { runIds: ["r1", "r2"] }
-            : target === "image"
-              ? { imageIds: ["i1"] }
-              : {},
-      ),
-    [target],
-  );
+  const store = useMemo(() => storyStore(selectionFor(target)), [target]);
   const state = storyState(store, {
     table: target === "table",
     lockedImage: target === "locked",

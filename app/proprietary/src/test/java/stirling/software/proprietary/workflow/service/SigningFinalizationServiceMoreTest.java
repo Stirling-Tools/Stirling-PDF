@@ -373,12 +373,25 @@ class SigningFinalizationServiceMoreTest {
     class ParticipantSkipping {
 
         @Test
+        @DisplayName("draws marks only for participants whose status is SIGNED")
+        void ignoresMarksOfNonSignedParticipant() throws Exception {
+            WorkflowParticipant pending = participant(1L, ParticipantStatus.PENDING);
+            pending.setParticipantMetadata(
+                    wetSignatureMetadata("data:image/png;base64,iVBORw0KGgo=", 0));
+            WorkflowSession session = sessionOf(pending);
+
+            byte[] original = singlePagePdf();
+            byte[] result = service.finalizeDocument(session, original);
+
+            assertThat(result).isEqualTo(original);
+            verify(participantRepository, never()).findById(1L);
+        }
+
+        @Test
         @DisplayName("skips digital signing for participants whose status is not SIGNED")
         void skipsNonSignedParticipant() throws Exception {
             WorkflowParticipant pending = participant(1L, ParticipantStatus.PENDING);
             WorkflowSession session = sessionOf(pending);
-            // wet-sig extraction reloads every participant; no wetSignatures key -> skipped
-            when(participantRepository.findById(1L)).thenReturn(Optional.of(pending));
 
             byte[] original = singlePagePdf();
             byte[] result = service.finalizeDocument(session, original);
