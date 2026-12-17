@@ -237,23 +237,28 @@ describe("operationRouter — OCR language catalogue", () => {
     vi.unstubAllGlobals();
   });
 
-  test.each(["local", "saas"] as const)(
-    "goes to the bundled backend in %s mode under the OCR key",
-    async (mode) => {
-      vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue(mode);
-      for (const url of urls) {
-        await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).resolves.toBe(
-          "http://localhost:62994",
-        );
-      }
-    },
-  );
+  test("goes to the bundled backend once signed in under the OCR key", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("saas");
+    for (const url of urls) {
+      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).resolves.toBe(
+        "http://localhost:62994",
+      );
+    }
+  });
 
-  test("is refused in local mode and sent to the cloud when signed in without the key", async () => {
+  test("is refused in local mode with or without the OCR key", async () => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
-    await expect(operationRouter.getBaseUrl(urls[0])).rejects.toThrow(
-      /requires an account/,
-    );
+    for (const url of urls) {
+      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).rejects.toThrow(
+        /requires an account/,
+      );
+      await expect(operationRouter.getBaseUrl(url)).rejects.toThrow(
+        /requires an account/,
+      );
+    }
+  });
+
+  test("is sent to the cloud when signed in without the key", async () => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("saas");
     await expect(operationRouter.getBaseUrl(urls[1])).resolves.toBe(SAAS_URL);
   });
@@ -276,6 +281,7 @@ describe("operationRouter — tools that need an account in local mode", () => {
     ["/api/v1/convert/pdf/word", undefined],
     ["/api/v1/convert/pdf/text", "pdf-to-rtf"],
     ["/api/v1/misc/extract-image-scans", undefined],
+    ["/api/v1/misc/ocr-pdf", undefined],
   ])("refuses %s (%s) in local mode and opens sign-in", async (url, key) => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
     await expect(operationRouter.getBaseUrl(url, key)).rejects.toThrow(
@@ -306,6 +312,9 @@ describe("operationRouter — tools that need an account in local mode", () => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
     await expect(
       operationRouter.willRouteToSaaS("/api/v1/misc/extract-image-scans"),
+    ).resolves.toBe(true);
+    await expect(
+      operationRouter.willRouteToSaaS("/api/v1/misc/ocr-pdf"),
     ).resolves.toBe(true);
     await expect(
       operationRouter.willRouteToSaaS("/api/v1/misc/compress-pdf"),

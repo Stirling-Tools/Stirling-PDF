@@ -10,7 +10,10 @@ describe("requiresSignIn", () => {
     },
   );
 
-  test("a tool that needed an external service still needs sign-in", () => {
-    expect(requiresSignIn("pdf-to-word")).toBe(true);
-  });
+  test.each(["pdf-to-word", "ocr-pdf"])(
+    "%s needed an external service and still needs sign-in",
+    (endpoint) => {
+      expect(requiresSignIn(endpoint)).toBe(true);
+    },
+  );
 });
