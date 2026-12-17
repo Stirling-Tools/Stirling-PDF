@@ -11,6 +11,25 @@ ext {
 bootRun {
     enabled = false
 }
+
+apply from: rootProject.file('gradle/tools-core-native.gradle')
+toolsCoreNative('stirling-tools-proprietary')
+toolsCoreWasm('stirling-tools-proprietary')
+
+// A test that runs the wasm module keeps it loaded (around 45 MB), enough to push the heaviest
+// tests sharing its fork past the default heap, so those tests get a JVM of their own.
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'wasm' }
+    finalizedBy 'wasmTest'
+}
+tasks.register('wasmTest', Test) {
+    description = 'Runs the tests that load the tools-core wasm module, in their own JVM'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'wasm' }
+}
+
 dependencies {
     implementation project(':common')
     implementation 'org.apache.httpcomponents.client5:httpclient5'

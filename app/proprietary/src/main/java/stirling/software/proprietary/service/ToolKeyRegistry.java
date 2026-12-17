@@ -47,6 +47,7 @@ public class ToolKeyRegistry {
                     "pageLayout",
                     "scalePages",
                     "adjustContrast",
+                    "adjustColorsRust",
                     "crop",
                     "pdfToSinglePage",
                     "repair",
@@ -85,6 +86,8 @@ public class ToolKeyRegistry {
                     "devFolderScanning",
                     "devSsoGuide",
                     "devAirgapped",
+                    // PROPRIETARY_REGULAR_TOOL_IDS
+                    "classifyRust",
                     // PROPRIETARY_SUPER_TOOL_IDS
                     "ai-workflow");
 
