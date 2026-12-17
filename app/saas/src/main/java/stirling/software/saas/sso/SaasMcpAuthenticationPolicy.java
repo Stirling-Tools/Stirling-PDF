@@ -44,9 +44,11 @@ public class SaasMcpAuthenticationPolicy implements McpAuthenticationPolicy {
             // MCP may trust another issuer; only the application's Supabase decoder can authorize
             // a SaaS identity, regardless of configurable username claims or account-binding flags.
             Jwt jwt = supabaseDecoder.decode(authentication.getToken().getTokenValue());
+            boolean saml = CompanySsoClaims.isSaml(jwt);
             if (!"authenticated".equals(jwt.getClaimAsString("role"))
                     || jwt.getAudience() == null
-                    || !jwt.getAudience().contains("authenticated")
+                    || jwt.getAudience().isEmpty()
+                    || (saml && !jwt.getAudience().contains("authenticated"))
                     || Boolean.TRUE.equals(jwt.getClaimAsBoolean("is_anonymous"))
                     || jwt.getSubject() == null
                     || jwt.getClaimAsString("session_id") == null) {
@@ -65,7 +67,7 @@ public class SaasMcpAuthenticationPolicy implements McpAuthenticationPolicy {
             if (!user.isEnabled()) throw denied();
             companySso.assertAccess(user, jwt);
             String clientId = jwt.getClaimAsString("client_id");
-            if (!CompanySsoClaims.isSaml(jwt) || (clientId != null && !clientId.isBlank())) {
+            if (!saml || (clientId != null && !clientId.isBlank())) {
                 // Ordinary MCP clients use the bound user's own key. Only a web SAML session
                 // carries company admission proof that the tool endpoint must verify again.
                 companySso.assertAccess(user, null);

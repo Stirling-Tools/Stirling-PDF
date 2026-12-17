@@ -333,6 +333,39 @@ class SaasMcpSecurityTest {
     }
 
     @Test
+    void customMcpAudienceAppliesOnlyToOrdinarySessions() throws Exception {
+        properties.getMcp().getAuth().setAcceptedAudiences(List.of("tools"));
+        String company = token(companyAuth, claims -> claims.audience("tools"));
+        String ordinary =
+                token(
+                        originalAuth,
+                        claims ->
+                                claims.audience("tools")
+                                        .claim("amr", List.of(Map.of("method", "password"))));
+        String other =
+                token(
+                        originalAuth,
+                        claims ->
+                                claims.audience("elsewhere")
+                                        .claim("amr", List.of(Map.of("method", "password"))));
+        runner.run(
+                context -> {
+                    var mvc = mvc(context.getBean("springSecurityFilterChain", Filter.class));
+                    mvc.perform(post("/mcp").header("Authorization", "Bearer " + company))
+                            .andExpect(status().isForbidden());
+                    mvc.perform(post("/mcp").header("Authorization", "Bearer " + ordinary))
+                            .andExpect(status().isForbidden());
+                    when(store.team(7)).thenReturn(Optional.empty());
+                    when(store.userBinding(4)).thenReturn(Optional.empty());
+                    mvc.perform(post("/mcp").header("Authorization", "Bearer " + other))
+                            .andExpect(status().isUnauthorized());
+                    mvc.perform(post("/mcp").header("Authorization", "Bearer " + ordinary))
+                            .andExpect(status().isOk())
+                            .andExpect(content().string(user.getUsername()));
+                });
+    }
+
+    @Test
     void connectedAppCannotUsePersonalKeyWhenCompanySsoIsRequired() throws Exception {
         String token = token(companyAuth, claims -> claims.claim("client_id", "connector"));
         runner.run(
