@@ -14295,6 +14295,13 @@ overdue = "Overdue"
 waitingForOthers = "Waiting for others"
 sampleBody = "Nothing is sent or saved for a sample."
 sampleTitle = "Sample session"
+from = "From"
+noneReceived = "Nothing sent to you here."
+noneSent = "Nothing you've sent here."
+received = "Received"
+sent = "Sent"
+sentByYou = "Sent by you"
+sentToYou = "Sent to you"
 you = "You"
 
 [sizes]

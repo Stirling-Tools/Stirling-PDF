@@ -955,3 +955,25 @@
     padding: 8px 12px;
   }
 }
+.signing-workspace__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 1.5rem;
+}
+.signing-workspace__group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.signing-workspace__group h2 span {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--c-surface-raised);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-text-muted);
+}
