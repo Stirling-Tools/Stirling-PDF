@@ -3520,6 +3520,9 @@ annotation = "Opisz adnotacje"
 annotationOnPage = "Opisz adnotację na stronie {{page}}"
 documentTitle = "Napraw tytuł"
 documentTitleDone = "Naprawiono tytuł"
+embeddingFonts = "Osadzanie czcionek..."
+embedFonts = "Osadź czcionki"
+embedFontsSaveFirst = "Najpierw zapisz zmiany"
 formField = "Otaguj pola formularza"
 formFieldOnPage = "Otaguj pole formularza na stronie {{page}}"
 heading = "Napraw nagłówki"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Scalanie wymaga co najmniej 2 plików. Przejdź do edytora pli
 [merge.error]
 failed = "Wystąpił błąd podczas scalania plików PDF."
 
-[merge.generateTableOfContents]
-label = "Wygenerować spis treści w scalonym pliku?"
+[merge.generateBookmarks]
+label = "Dodaj zakładkę dla każdego pliku"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automatycznie tworzy klikalny spis treści w scalonym PDF na podstawie oryginalnych nazw plików i numerów stron."
-title = "Wygeneruj spis treści"
+[merge.generateBookmarks.tooltip]
+description = "Dodaje zakładkę dla każdego scalonego pliku do panelu zakładek PDF, aby można było przejść do początku każdego pliku."
+title = "Zakładki"
+
+[merge.generateTableOfContentsPage]
+label = "Dodaj stronę spisu treści z listą każdego pliku"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Wstawia stronę na początku scalonego PDF, która zawiera listę każdego pliku i strony, od której się zaczyna."
+title = "Strona spisu treści"
 
 [merge.removeDigitalSignature]
 label = "Usunąć podpis cyfrowy w scalonym pliku?"
@@ -7885,6 +7895,7 @@ markTagged = "Oznacz jako w pełni otagowany"
 matchScanFont = "Dopasuj zeskanowany tekst do {{face}}"
 mergeRuns_one = "Połącz {{count}} fragment w akapit"
 mergeRuns_other = "Połącz {{count}} fragmentów w akapit"
+readingOrder = "Zmień kolejność odczytu"
 setColour = "Ustaw kolor dla {{run}}"
 setDocumentTitle = "Ustaw tytuł"
 setOutline = "Ustaw kontur dla {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Zawiera wszystkie litery i cyfry."
 coverageUnknown = "Nie udało się sprawdzić, które litery zawiera."
+embedding = "Osadzanie czcionek..."
 missing = "Brakujące: {{glyphs}}"
 title = "Czcionki"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Spis treści ({{count}} pozycji)"
 asList_one = "Lista ({{count}} element)"
 asList_other = "Lista ({{count}} elementów)"
 cannotEdit = "Nie można zmieniać znaczników tej listy."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Działania kolejności odczytu"
+allByLayout = "Uporządkuj wszystkie strony według układu"
+earlier = "Przenieś wiersz {{position}} wcześniej: {{text}}"
+formField = "Pole formularza"
+graphic = "Grafika"
+image = "Obraz"
+later = "Przenieś wiersz {{position}} później: {{text}}"
+moved = "Przeniesiono na pozycję {{position}} z {{count}}"
+none = "Żaden element na tej stronie nie został jeszcze oznaczony tagami"
+noText = "Brak tekstu"
+ordering = "Porządkowanie stron"
+page = "Strona {{page}}"
+pageByLayout = "Uporządkuj stronę według układu"
+title = "Kolejność odczytu"
 
 [pdfTextEditor.review.summary]
 progress = "Postęp oznaczania"
@@ -12006,9 +12034,6 @@ resets = "Resetuje się {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Sesja Twojego konta Stirling wygasła. Zaloguj się ponownie, aby zobaczyć rozliczenia — Twoja instancja pozostaje połączona."
-
-[portal.users]
-title = "Użytkownicy"
 
 [portal.users.roles.admin]
 label = "Admin (właściciel organizacji)"

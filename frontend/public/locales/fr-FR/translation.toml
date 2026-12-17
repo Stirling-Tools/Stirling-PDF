@@ -3520,6 +3520,9 @@ annotation = "Décrire les annotations"
 annotationOnPage = "Décrire l’annotation sur la page {{page}}"
 documentTitle = "Corriger le titre"
 documentTitleDone = "Titre corrigé"
+embeddingFonts = "Incorporation des polices..."
+embedFonts = "Incorporer les polices"
+embedFontsSaveFirst = "Enregistrez d’abord vos modifications"
 formField = "Baliser les champs de formulaire"
 formFieldOnPage = "Baliser le champ de formulaire sur la page {{page}}"
 heading = "Corriger les titres"
@@ -6656,12 +6659,19 @@ viewerModeHint = "La fusion nécessite au moins 2 fichiers. Accédez à l’édi
 [merge.error]
 failed = "Une erreur est survenue lors de la fusion des PDF."
 
-[merge.generateTableOfContents]
-label = "Générer une table des matières dans le fichier fusionné ?"
+[merge.generateBookmarks]
+label = "Ajouter un signet pour chaque fichier"
 
-[merge.generateTableOfContents.tooltip]
-description = "Crée automatiquement une table des matières cliquable dans le PDF fusionné à partir des noms de fichiers d’origine et des numéros de page."
-title = "Générer une table des matières"
+[merge.generateBookmarks.tooltip]
+description = "Ajoute un signet pour chaque fichier fusionné dans le panneau des signets du PDF, afin que vous puissiez accéder au début de chaque fichier."
+title = "Signets"
+
+[merge.generateTableOfContentsPage]
+label = "Ajouter une page de sommaire listant chaque fichier"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Insère une page au début du PDF fusionné qui liste chaque fichier et la page où il commence."
+title = "Page de sommaire"
 
 [merge.removeDigitalSignature]
 label = "Supprimer la signature numérique dans le fichier fusionné ?"
@@ -7885,6 +7895,7 @@ markTagged = "Marquer comme entièrement balisé"
 matchScanFont = "Faire correspondre le texte numérisé à {{face}}"
 mergeRuns_one = "Fusionner {{count}} segment en paragraphe"
 mergeRuns_other = "Fusionner {{count}} segments en paragraphe"
+readingOrder = "Modifier l’ordre de lecture"
 setColour = "Définir la couleur sur {{run}}"
 setDocumentTitle = "Définir le titre"
 setOutline = "Définir le contour sur {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Fin"
 [pdfTextEditor.fonts]
 allPresent = "Contient toutes les lettres et chiffres."
 coverageUnknown = "Impossible de vérifier quelles lettres elle contient."
+embedding = "Incorporation des polices..."
 missing = "Manquants : {{glyphs}}"
 title = "Polices"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Table des matières ({{count}} entrées)"
 asList_one = "Liste ({{count}} élément)"
 asList_other = "Liste ({{count}} éléments)"
 cannotEdit = "Les balises de cette liste ne peuvent pas être modifiées."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Actions de l’ordre de lecture"
+allByLayout = "Ordonner toutes les pages selon la mise en page"
+earlier = "Déplacer la ligne {{position}} plus tôt : {{text}}"
+formField = "Champ de formulaire"
+graphic = "Élément graphique"
+image = "Image"
+later = "Déplacer la ligne {{position}} plus tard : {{text}}"
+moved = "Déplacé à la position {{position}} sur {{count}}"
+none = "Aucun élément de cette page n’est encore balisé"
+noText = "Aucun texte"
+ordering = "Ordonnancement des pages"
+page = "Page {{page}}"
+pageByLayout = "Ordonner la page selon la mise en page"
+title = "Ordre de lecture"
 
 [pdfTextEditor.review.summary]
 progress = "Progression du balisage"
@@ -12006,9 +12034,6 @@ resets = "Réinitialisation le {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Votre session de compte Stirling a expiré. Reconnectez-vous pour voir la facturation — votre instance reste liée."
-
-[portal.users]
-title = "Utilisateurs"
 
 [portal.users.roles.admin]
 label = "Admin (propriétaire de l’organisation)"

@@ -3520,6 +3520,9 @@ annotation = "Descrie adnotările"
 annotationOnPage = "Descrie adnotarea de pe pagina {{page}}"
 documentTitle = "Corectează titlul"
 documentTitleDone = "Titlul a fost corectat"
+embeddingFonts = "Se încorporează fonturile..."
+embedFonts = "Încorporează fonturile"
+embedFontsSaveFirst = "Salvați mai întâi modificările"
 formField = "Etichetează câmpurile formularului"
 formFieldOnPage = "Etichetează câmpul formularului de pe pagina {{page}}"
 heading = "Corectează titlurile"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Îmbinarea necesită 2 sau mai multe fișiere. Accesează edit
 [merge.error]
 failed = "A apărut o eroare la îmbinarea PDF-urilor."
 
-[merge.generateTableOfContents]
-label = "Generați cuprins în fișierul îmbinat?"
+[merge.generateBookmarks]
+label = "Adaugă un marcaj pentru fiecare fișier"
 
-[merge.generateTableOfContents.tooltip]
-description = "Creează automat un cuprins clicabil în PDF-ul îmbinat pe baza numelor de fișiere originale și a numerelor de pagină."
-title = "Generare cuprins"
+[merge.generateBookmarks.tooltip]
+description = "Adaugă un marcaj pentru fiecare fișier îmbinat în panoul de marcaje al PDF-ului, astfel încât să puteți trece la începutul fiecărui fișier."
+title = "Marcaje"
+
+[merge.generateTableOfContentsPage]
+label = "Adaugă o pagină de cuprins care listează fiecare fișier"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Inserează o pagină la începutul PDF-ului îmbinat care listează fiecare fișier și pagina de la care începe."
+title = "Pagină de cuprins"
 
 [merge.removeDigitalSignature]
 label = "Eliminați semnătura digitală în fișierul îmbinat?"
@@ -7885,6 +7895,7 @@ markTagged = "Marcați ca complet etichetat"
 matchScanFont = "Potriviți textul scanat cu {{face}}"
 mergeRuns_one = "Îmbină {{count}} segment într-un paragraf"
 mergeRuns_other = "Îmbină {{count}} segmente într-un paragraf"
+readingOrder = "Schimbați ordinea de citire"
 setColour = "Setează culoarea pentru {{run}}"
 setDocumentTitle = "Setează titlul"
 setOutline = "Setează conturul pentru {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Foarte subțire"
 [pdfTextEditor.fonts]
 allPresent = "Are toate literele și cifrele."
 coverageUnknown = "Nu s-a putut verifica ce litere are."
+embedding = "Se încorporează fonturile..."
 missing = "Lipsesc: {{glyphs}}"
 title = "Fonturi"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Cuprins ({{count}} intrări)"
 asList_one = "Listă ({{count}} element)"
 asList_other = "Listă ({{count}} elemente)"
 cannotEdit = "Etichetele acestei liste nu pot fi modificate."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Acțiuni pentru ordinea de citire"
+allByLayout = "Ordonează toate paginile după aspect"
+earlier = "Mutați rândul {{position}} mai devreme: {{text}}"
+formField = "Câmp de formular"
+graphic = "Grafică"
+image = "Imagine"
+later = "Mutați rândul {{position}} mai târziu: {{text}}"
+moved = "Mutat la {{position}} din {{count}}"
+none = "Nimic de pe această pagină nu este etichetat încă"
+noText = "Fără text"
+ordering = "Se ordonează paginile"
+page = "Pagina {{page}}"
+pageByLayout = "Ordonează pagina după aspect"
+title = "Ordinea de citire"
 
 [pdfTextEditor.review.summary]
 progress = "Progresul etichetării"
@@ -12006,9 +12034,6 @@ resets = "Se resetează {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Sesiunea contului tău Stirling a expirat. Autentifică-te din nou pentru a vedea facturarea — instanța ta rămâne conectată."
-
-[portal.users]
-title = "Utilizatori"
 
 [portal.users.roles.admin]
 label = "Admin (proprietar org)"

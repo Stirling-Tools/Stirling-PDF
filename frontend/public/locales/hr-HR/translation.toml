@@ -3520,6 +3520,9 @@ annotation = "Opišite bilješke"
 annotationOnPage = "Opišite bilješku na stranici {{page}}"
 documentTitle = "Ispravi naslov"
 documentTitleDone = "Naslov ispravljen"
+embeddingFonts = "Ugrađivanje fontova..."
+embedFonts = "Ugradi fontove"
+embedFontsSaveFirst = "Najprije spremite promjene"
 formField = "Označite polja obrasca"
 formFieldOnPage = "Označite polje obrasca na stranici {{page}}"
 heading = "Popravite naslove"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Spajanje zahtijeva 2 ili više datoteka. Otvorite uređivač d
 [merge.error]
 failed = "Došlo je do pogreške pri spajanju PDF-ova."
 
-[merge.generateTableOfContents]
-label = "Generirati sadržaj u spojenoj datoteci?"
+[merge.generateBookmarks]
+label = "Dodaj knjižnu oznaku za svaku datoteku"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automatski stvara klikabilni sadržaj u spojenom PDF-u na temelju izvornih naziva datoteka i brojeva stranica."
-title = "Generiraj sadržaj"
+[merge.generateBookmarks.tooltip]
+description = "Dodaje knjižnu oznaku za svaku spojenu datoteku u ploču knjižnih oznaka PDF-a, kako biste mogli skočiti na početak svake datoteke."
+title = "Knjižne oznake"
+
+[merge.generateTableOfContentsPage]
+label = "Dodaj stranicu sadržaja s popisom svake datoteke"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Umeće stranicu na početak spojenog PDF-a koja navodi svaku datoteku i stranicu na kojoj počinje."
+title = "Stranica sadržaja"
 
 [merge.removeDigitalSignature]
 label = "Ukloniti digitalni potpis u spojenoj datoteci?"
@@ -7885,6 +7895,7 @@ markTagged = "Označi kao potpuno označeno"
 matchScanFont = "Uskladi skenirani tekst s {{face}}"
 mergeRuns_one = "Spoji {{count}} niz u odlomak"
 mergeRuns_other = "Spoji {{count}} nizova u odlomak"
+readingOrder = "Promijeni redoslijed čitanja"
 setColour = "Postavi boju na {{run}}"
 setDocumentTitle = "Postavi naslov"
 setOutline = "Postavi outline na {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Sadrži svako slovo i broj."
 coverageUnknown = "Nije moguće provjeriti koja slova sadrži."
+embedding = "Ugrađivanje fontova..."
 missing = "Nedostaje: {{glyphs}}"
 title = "Fontovi"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Sadržaj ({{count}} stavki)"
 asList_one = "Popis ({{count}} stavka)"
 asList_other = "Popis ({{count}} stavki)"
 cannotEdit = "Oznake ovog popisa nije moguće mijenjati."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Radnje redoslijeda čitanja"
+allByLayout = "Poredaj sve stranice prema rasporedu"
+earlier = "Pomakni redak {{position}} ranije: {{text}}"
+formField = "Polje obrasca"
+graphic = "Grafika"
+image = "Slika"
+later = "Pomakni redak {{position}} kasnije: {{text}}"
+moved = "Premješteno na {{position}} od {{count}}"
+none = "Ništa na ovoj stranici još nije tagirano"
+noText = "Nema teksta"
+ordering = "Poredavanje stranica"
+page = "Stranica {{page}}"
+pageByLayout = "Poredaj stranicu prema rasporedu"
+title = "Redoslijed čitanja"
 
 [pdfTextEditor.review.summary]
 progress = "Napredak označavanja"
@@ -12006,9 +12034,6 @@ resets = "Ponovno se postavlja {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Sesija vašeg Stirling računa je istekla. Ponovno se prijavite za prikaz naplate — vaša instanca ostaje povezana."
-
-[portal.users]
-title = "Korisnici"
 
 [portal.users.roles.admin]
 label = "Admin (vlasnik organizacije)"
