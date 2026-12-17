@@ -101,6 +101,26 @@ pub fn run() {
     }
 
     tauri::Builder::default()
+    // Registered first, as upstream requires, so a second launch exits before other plugins start
+    .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+      // Runs in the existing instance when a second launch is attempted
+      // (e.g. "open with" / double-click while the app is running).
+      add_log(format!("📂 Second instance detected with args: {:?}", args));
+
+      let files = parse_launch_files(&args);
+      // Route to the window the user is in (focused -> main -> any) so opens
+      // consolidate into one window instead of spawning a new one.
+      let label = target_window_label(app).unwrap_or_else(|| MAIN_WINDOW_LABEL.to_string());
+
+      if !files.is_empty() {
+        add_log(format!("📂 Forwarding {} file(s) to existing window '{}'", files.len(), label));
+        forward_files_to_window(app, &label, files);
+      } else if let Some(window) = app.get_webview_window(&label) {
+        // No files: just bring the app to the front.
+        let _ = window.set_focus();
+        let _ = window.unminimize();
+      }
+    }))
     .plugin(
       // Dropping a file outside a dropzone makes WebKit navigate the webview to
       // that file, killing the app UI and its close handler (window becomes
@@ -136,25 +156,6 @@ pub fn run() {
         .build()
     )
     .manage(AppConnectionState::default())
-    .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-      // Runs in the existing instance when a second launch is attempted
-      // (e.g. "open with" / double-click while the app is running).
-      add_log(format!("📂 Second instance detected with args: {:?}", args));
-
-      let files = parse_launch_files(&args);
-      // Route to the window the user is in (focused -> main -> any) so opens
-      // consolidate into one window instead of spawning a new one.
-      let label = target_window_label(app).unwrap_or_else(|| MAIN_WINDOW_LABEL.to_string());
-
-      if !files.is_empty() {
-        add_log(format!("📂 Forwarding {} file(s) to existing window '{}'", files.len(), label));
-        forward_files_to_window(app, &label, files);
-      } else if let Some(window) = app.get_webview_window(&label) {
-        // No files: just bring the app to the front.
-        let _ = window.set_focus();
-        let _ = window.unminimize();
-      }
-    }))
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
       // Drag-and-drop behaviour differs between WebView2 releases.
@@ -295,6 +296,10 @@ pub fn run() {
           cleanup_backend();
           // Use Tauri's built-in cleanup
           app_handle.cleanup_before_exit();
+        }
+        // Logoff and Restart Manager exit without ExitRequested (tao exits on WM_ENDSESSION)
+        RunEvent::Exit => {
+          cleanup_backend();
         }
         RunEvent::WindowEvent { event: WindowEvent::CloseRequested {.. }, label, .. } => {
           add_log("🔄 Window close requested (will cleanup on actual exit)...".to_string());

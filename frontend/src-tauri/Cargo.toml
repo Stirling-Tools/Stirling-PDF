@@ -6,7 +6,7 @@ authors = ["Stirling-PDF Contributors"]
 license = ""
 repository = ""
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.90"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -27,7 +27,7 @@ tauri-build = { version = "2.5.3", features = [] }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.10.3", features = [ "devtools"] }
+tauri = { version = "2.12.7", features = [ "devtools"] }
 tauri-plugin-log = "2.8.0"
 tauri-plugin-shell = "2.3.4"
 tauri-plugin-fs = "2.5.0"
@@ -63,8 +63,8 @@ objc2-foundation = { version = "0.3.2", features = ["NSObject", "NSString", "NSU
 objc2-pdf-kit = { version = "0.3.2", features = ["PDFDocument", "objc2-app-kit"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-webview2-com = "0.38.2"
-webview2-core = { package = "windows-core", version = "0.61" }
+webview2-com = "0.39.1"
+webview2-core = { package = "windows-core", version = "0.62" }
 windows-registry = "0.6"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
