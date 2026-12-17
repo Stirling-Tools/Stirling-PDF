@@ -3520,6 +3520,9 @@ annotation = "མཆན་འགྲེལ་འགྲེལ་བཤད་བྱ
 annotationOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་མཆན་འགྲེལ་འགྲེལ་བཤད"
 documentTitle = "ཁ་བྱང་བཅོས་བྱེད་"
 documentTitleDone = "ཁ་བྱང་བཅོས་ཚར་"
+embeddingFonts = "ཡིག་གཟུགས་ནང་འཇུག་བྱེད་བཞིན..."
+embedFonts = "ཡིག་གཟུགས་ནང་འཇུག་བྱེད།"
+embedFontsSaveFirst = "སྔོན་ལ་ཁྱེད་ཀྱི་བཟོ་བཅོས་ཉར་ཚགས་བྱོས།"
 formField = "འཛུགས་ཤོག་ས་སྟོང་ལ་མཚོན་རྟགས་བཀོད"
 formFieldOnPage = "ཤོག་ངོས་ {{page}} ནང་གི་འཛུགས་ཤོག་ས་སྟོང་ལ་མཚོན་རྟགས"
 heading = "ཁ་བྱང་གོམ་སྒྲིག"
@@ -6656,12 +6659,19 @@ viewerModeHint = "མཉམ་སྒྲིལ་ལ་ཡིག་ཆ 2 ཡང�
 [merge.error]
 failed = "PDFs མཉམ་བསྲེས་བྱེད་སྐབས་ནོར་འཁྲུལ་བྱུང་ཡོད།"
 
-[merge.generateTableOfContents]
-label = "མཉམ་སྡེབ་བྱས་པའི་ཡིག་ཆའི་ནང་ནང་དོན་ཐིག་ཁྲམ་བཟོས་ཡོད་དམ།"
+[merge.generateBookmarks]
+label = "ཡིག་ཆ་རེ་རེར་དེབ་རྟགས་ཤིག་སྣོན།"
 
-[merge.generateTableOfContents.tooltip]
-description = "རང་འགུལ་གྱིས་ཡིག་ཆའི་མིང་དང་ཤོག་ངོས་ཨང་གྲངས་ལ་གཞི་བཅོལ་ནས་མཉམ་སྡེབ་བྱས་པའི་PDFནང་དུ་ནང་དོན་གྱི་སྣུན་ཐུབ་པའི་ཐིག་ཁྲམ་གསར་འཛུགས་བྱེད།"
-title = "ནང་དོན་གྱི་རེའུ་མིག་བསྐྲུན་པ།"
+[merge.generateBookmarks.tooltip]
+description = "ཟླ་སྒྲིལ་ནང་གི་ཡིག་ཆ་རེ་རེར་ PDF ཡི་དེབ་རྟགས་པང་ལེབ་ཏུ་དེབ་རྟགས་ཤིག་སྣོན་པས། ཁྱེད་ཀྱིས་ཡིག་ཆ་རེ་རེའི་འགོ་ལ་མཆོང་ཐུབ།"
+title = "དེབ་རྟགས།"
+
+[merge.generateTableOfContentsPage]
+label = "ཡིག་ཆ་རེ་རེ་ཐོ་འགོད་བྱས་པའི་དཀར་ཆག་ཤོག་ངོས་ཤིག་སྣོན།"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "ཟླ་སྒྲིལ་བྱས་པའི PDF ཡི་འགོར་ཡིག་ཆ་ཚང་མ་དང་དེ་འགོ་འཛུགས་སའི་ཤོག་ངོས་ཐོ་འགོད་བྱས་པའི་ཤོག་ངོས་ཤིག་འཇུག"
+title = "དཀར་ཆག་ཤོག་ངོས།"
 
 [merge.removeDigitalSignature]
 label = "མཉམ་སྡེབ་བྱས་པའི་ཡིག་ཆའི་ནང་དུ་དྲ་རྒྱའི་མིང་རྟགས་བཏོན་དགོས་སམ།"
@@ -7885,6 +7895,7 @@ markTagged = "ཡོངས་རྫོགས་ངོ་རྟགས་བཀོ
 matchScanFont = "སྔོན་བཤར་ཡིག་ཚིག {{face}} ལ་མཐུན"
 mergeRuns_one = "run {{count}} དུམ་མཚམས་ཤིག་ཏུ་ཟླ་སྒྲིལ"
 mergeRuns_other = "runs {{count}} དུམ་མཚམས་ཤིག་ཏུ་ཟླ་སྒྲིལ"
+readingOrder = "ཀློག་པའི་གོ་རིམ་བསྒྱུར།"
 setColour = "{{run}} ལ་ཚོན་སྒྲིག"
 setDocumentTitle = "ཁ་བྱང་གཏན་འཁེལ་"
 setOutline = "{{run}} ལ་ཕྱི་ཐིག་སྒྲིག"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "ཡི་གེ་དང་ཨང་ཀི་ཚང་མ་ཡོད།"
 coverageUnknown = "ཡི་གེ་ག་རེ་ཡོད་པ་ལ་ཞིབ་བཤེར་མི་ཐུབ།"
+embedding = "ཡིག་གཟུགས་ནང་འཇུག་བྱེད་བཞིན..."
 missing = "མེད་པ། {{glyphs}}"
 title = "ཡིག་གཟུགས"
 
@@ -8330,6 +8342,22 @@ asContents_other = "དཀར་ཆག (ཐོ་བཀོད {{count}})"
 asList_one = "ཐོ་འགོད (རྣམ་གྲངས {{count}})"
 asList_other = "ཐོ་འགོད (རྣམ་གྲངས {{count}})"
 cannotEdit = "ཐོ་འདིའི་མཚོན་རྟགས་བསྒྱུར་མི་ཐུབ།"
+
+[pdfTextEditor.review.readingOrder]
+actions = "ཀློག་པའི་གོ་རིམ་བྱ་སྤྱོད།"
+allByLayout = "ཤོག་ངོས་ཚང་མ་པར་སྒྲིག་ལྟར་གོ་རིམ་སྒྲིག"
+earlier = "ཕྲེང་ {{position}} སྔོན་དུ་སྤོར: {{text}}"
+formField = "འགེངས་ཤོག་ས་ཁོངས།"
+graphic = "རིས་དབྱིབས།"
+image = "པར་རིས།"
+later = "ཕྲེང་ {{position}} རྗེས་སུ་སྤོར: {{text}}"
+moved = "{{count}} ནང་གི་ {{position}} ལ་སྤོས་ཟིན།"
+none = "ཤོག་ངོས་འདིའི་སྟེང་ད་དུང་མཚོན་རྟགས་བཏགས་པ་མེད།"
+noText = "ཡི་གེ་མེད།"
+ordering = "ཤོག་ངོས་གོ་རིམ་སྒྲིག་བཞིན།"
+page = "ཤོག་ངོས་ {{page}}"
+pageByLayout = "ཤོག་ངོས་པར་སྒྲིག་ལྟར་གོ་རིམ་སྒྲིག"
+title = "ཀློག་པའི་གོ་རིམ།"
 
 [pdfTextEditor.review.summary]
 progress = "མཚོན་རྟགས་ཡར་འགོད"
@@ -12006,9 +12034,6 @@ resets = "{{date}} ལ་བསྐྱར་སྒྲིག"
 
 [portal.usage.sessionExpired]
 body = "ཁྱེད་ཀྱི Stirling རྩིས་ཁྲའི session དུས་ཡོལ་ཟིན། རིན་བསྡུ་ལྟ་བར་ཡང་བསྐྱར་ནང་འཛུལ་བྱེད — ཁྱེད་ཀྱི instance འབྲེལ་མཐུད་རང་སོར་གནས།"
-
-[portal.users]
-title = "སྤྱོད་མཁན"
 
 [portal.users.roles.admin]
 label = "དོ་དམ་པ (Org owner)"
