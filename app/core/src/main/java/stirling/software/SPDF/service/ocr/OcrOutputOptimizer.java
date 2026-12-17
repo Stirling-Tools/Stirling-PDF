@@ -4,20 +4,28 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
 import java.util.zip.Deflater;
 
+import org.apache.pdfbox.contentstream.PDContentStream;
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.contentstream.operator.OperatorName;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSNull;
 import org.apache.pdfbox.cos.COSStream;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
+import org.apache.pdfbox.pdfwriter.ContentStreamWriter;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.common.PDStream;
 import org.apache.pdfbox.pdmodel.graphics.PDXObject;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
@@ -99,15 +107,23 @@ public final class OcrOutputOptimizer {
     }
 
     /**
-     * Swaps every image XObject for an empty form, as Ghostscript's FILTERIMAGE does for the server
-     * path. Inline images in content streams are left alone.
+     * Drops every image, as Ghostscript's FILTERIMAGE does for the server path: image XObjects
+     * become an empty form, and inline images are cut from page and form content streams.
      */
     public static void removeImages(PDDocument document) throws IOException {
         Set<COSStream> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         PDFormXObject empty = new PDFormXObject(document);
         empty.setBBox(new PDRectangle(0, 0, 0, 0));
         empty.setResources(new PDResources());
+        // Pages that share resources meet the empty form again, and it has no content to read.
+        seen.add(empty.getCOSObject());
         for (PDPage page : document.getPages()) {
+            List<Object> tokens = withoutInlineImages(page);
+            if (tokens != null) {
+                PDStream contents = new PDStream(document);
+                write(tokens, contents.getCOSObject());
+                page.setContents(contents);
+            }
             removeImages(page.getResources(), empty, seen);
         }
     }
@@ -120,8 +136,29 @@ public final class OcrOutputOptimizer {
             if (xobject instanceof PDImageXObject) {
                 resources.put(name, empty);
             } else if (xobject instanceof PDFormXObject form && seen.add(form.getCOSObject())) {
+                List<Object> tokens = withoutInlineImages(form);
+                if (tokens != null) write(tokens, form.getCOSObject());
                 removeImages(form.getResources(), empty, seen);
             }
+        }
+    }
+
+    /** The content's tokens without its inline images, or null when it has none. */
+    private static List<Object> withoutInlineImages(PDContentStream content) throws IOException {
+        List<Object> tokens = new PDFStreamParser(content).parse();
+        List<Object> kept = new ArrayList<>(tokens.size());
+        for (Object token : tokens) {
+            if (!(token instanceof Operator op
+                    && OperatorName.BEGIN_INLINE_IMAGE.equals(op.getName()))) {
+                kept.add(token);
+            }
+        }
+        return kept.size() == tokens.size() ? null : kept;
+    }
+
+    private static void write(List<Object> tokens, COSStream stream) throws IOException {
+        try (OutputStream out = stream.createOutputStream(COSName.FLATE_DECODE)) {
+            new ContentStreamWriter(out).writeTokens(tokens);
         }
     }
 }

@@ -14,14 +14,26 @@ import java.io.IOException;
 import java.util.Random;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.contentstream.PDContentStream;
+import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDFormContentStream;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.PDResources;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.pdmodel.graphics.image.PDInlineImage;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
 class OcrOutputOptimizerTest {
@@ -66,6 +78,58 @@ class OcrOutputOptimizerTest {
                 assertNull(firstImage(reread));
             }
         }
+    }
+
+    @Test
+    void removeImagesDropsInlineImagesInPagesAndForms() throws IOException {
+        PDDocument doc = new PDDocument();
+        PDPage page = new PDPage();
+        doc.addPage(page);
+        PDFormXObject form = new PDFormXObject(doc);
+        form.setBBox(new PDRectangle(0, 0, 100, 100));
+        form.setResources(new PDResources());
+        try (PDFormContentStream content = new PDFormContentStream(form)) {
+            content.drawImage(inlineGrey(form.getResources()), 0, 0, 100, 100);
+        }
+        try (PDPageContentStream content = new PDPageContentStream(doc, page)) {
+            content.drawImage(inlineGrey(page.getResources()), 50, 500, 200, 200);
+            content.drawForm(form);
+            content.beginText();
+            content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+            content.newLineAtOffset(50, 50);
+            content.showText("text layer stays");
+            content.endText();
+        }
+
+        try (PDDocument before = reload(doc)) {
+            OcrOutputOptimizer.removeImages(before);
+            try (PDDocument after = reload(before)) {
+                PDPage reread = after.getPage(0);
+                assertEquals(0, inlineImages(reread));
+                for (COSName name : reread.getResources().getXObjectNames()) {
+                    if (reread.getResources().getXObject(name) instanceof PDFormXObject f)
+                        assertEquals(0, inlineImages(f));
+                }
+                assertTrue(new PDFTextStripper().getText(after).contains("text layer stays"));
+            }
+        }
+        doc.close();
+    }
+
+    private static PDInlineImage inlineGrey(PDResources resources) throws IOException {
+        COSDictionary params = new COSDictionary();
+        params.setInt(COSName.W, 4);
+        params.setInt(COSName.H, 4);
+        params.setInt(COSName.BPC, 8);
+        params.setItem(COSName.CS, COSName.DEVICEGRAY);
+        return new PDInlineImage(params, new byte[16], resources);
+    }
+
+    private static long inlineImages(PDContentStream content) throws IOException {
+        return new PDFStreamParser(content)
+                .parse().stream()
+                        .filter(t -> t instanceof Operator op && "BI".equals(op.getName()))
+                        .count();
     }
 
     @Test
