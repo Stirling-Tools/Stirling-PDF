@@ -119,6 +119,16 @@ export function useDesktopUpdatePopup() {
         )
           return;
 
+        const licenseBlock = await desktopUpdateService.getLicenseUpdateBlock(
+          summary.latest_version,
+        );
+        if (licenseBlock) {
+          console.warn(
+            `[DesktopUpdatePopup] ${summary.latest_version} not offered: ${licenseBlock}`,
+          );
+          return;
+        }
+
         // Ask the Tauri updater whether it can provide an in-app install.
         // This may fail (placeholder pubkey, 404 on latest.json, signature
         // mismatch, …) — that's fine, it just means we show "Download

@@ -27,7 +27,7 @@ pub use default_app::{is_default_pdf_handler, set_as_default_pdf_handler};
 pub use files::{
     add_opened_file, clear_opened_files, file_disk_state, get_opened_files, pop_opened_files,
 };
-pub use license::get_desktop_license;
+pub use license::{get_desktop_license, get_license_update_block};
 pub use local_proxy::proxy_local_pdf_request;
 pub use platform::get_desktop_os;
 pub use print::print_pdf_file_native;

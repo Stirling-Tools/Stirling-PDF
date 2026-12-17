@@ -231,6 +231,11 @@ pub fn license_blocks_update(app_handle: &AppHandle, target: &str) -> Option<Str
     )
 }
 
+#[tauri::command]
+pub fn get_license_update_block(app_handle: AppHandle, version: String) -> Option<String> {
+    license_blocks_update(&app_handle, &version)
+}
+
 /// Verifies the provisioned key; the frontend caches the result for the session.
 #[tauri::command]
 pub async fn get_desktop_license(app_handle: AppHandle) -> Result<DesktopLicense, String> {
