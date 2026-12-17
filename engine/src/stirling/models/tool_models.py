@@ -104,7 +104,7 @@ class AddPageNumbersParams(ApiModel):
     )
     starting_number: int = Field(1, description="Starting number for page numbering", ge=1)
     zero_pad: int = Field(
-        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0
+        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0, le=32
     )
 
 
@@ -562,6 +562,12 @@ class EditTableOfContentsParams(ApiModel):
         description="Ignored: existing bookmarks are always replaced. To add to them, read them with extract-bookmarks and send the full list.",
         examples=[True],
     )
+
+
+class EmbedFontsParams(ApiModel):
+    """
+    Embeds every font the document uses but does not include, drawn from an installed font at the original character widths, so the layout does not move. Page content and tags are left untouched. Fails without changing anything if no installed font has every character a font uses. Input:PDF Output:PDF Type:SISO
+    """
 
 
 class EmlToPdfParams(ApiModel):
@@ -1934,6 +1940,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -2011,6 +2018,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -2089,6 +2097,7 @@ type ParamToolModel = (
     | CompressPdfParams
     | CreatePortfolioParams
     | DeleteAttachmentParams
+    | EmbedFontsParams
     | ExtractAttachmentsParams
     | ExtractImageScansParams
     | ExtractImagesParams
@@ -2168,6 +2177,7 @@ class ToolEndpoint(StrEnum):
     COMPRESS_PDF = "/api/v1/misc/compress-pdf"
     CREATE_PORTFOLIO = "/api/v1/misc/create-portfolio"
     DELETE_ATTACHMENT = "/api/v1/misc/delete-attachment"
+    EMBED_FONTS = "/api/v1/misc/embed-fonts"
     EXTRACT_ATTACHMENTS = "/api/v1/misc/extract-attachments"
     EXTRACT_IMAGE_SCANS = "/api/v1/misc/extract-image-scans"
     EXTRACT_IMAGES = "/api/v1/misc/extract-images"
@@ -2245,6 +2255,7 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.COMPRESS_PDF: CompressPdfParams,
     ToolEndpoint.CREATE_PORTFOLIO: CreatePortfolioParams,
     ToolEndpoint.DELETE_ATTACHMENT: DeleteAttachmentParams,
+    ToolEndpoint.EMBED_FONTS: EmbedFontsParams,
     ToolEndpoint.EXTRACT_ATTACHMENTS: ExtractAttachmentsParams,
     ToolEndpoint.EXTRACT_IMAGE_SCANS: ExtractImageScansParams,
     ToolEndpoint.EXTRACT_IMAGES: ExtractImagesParams,

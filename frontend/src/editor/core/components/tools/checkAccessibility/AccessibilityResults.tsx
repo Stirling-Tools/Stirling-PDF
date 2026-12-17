@@ -33,6 +33,11 @@ import {
   type CheckedFileTitle,
 } from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
 import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
+import {
+  FontEmbeddingContext,
+  type CheckedFileFonts,
+} from "@editor/hooks/tools/checkAccessibility/useFontEmbeddingFix";
+import { reviewFontEmbedding } from "@editor/tools/pdfTextEditor/store/reviewFontEmbedding";
 import type { CheckAccessibilityOperationHook } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { createAccessibilityReportPdf } from "@editor/hooks/tools/checkAccessibility/accessibilityReportPdf";
 import { assessAccessibilityReport } from "@editor/utils/accessibilityAssessment";
@@ -59,7 +64,10 @@ import {
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
-import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  reviewMode,
+  useReviewMode,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import { reviewPanelSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
 
@@ -82,6 +90,7 @@ export function AccessibilityResults({
   const { setActiveFileId } = useViewer();
   const { actions: navigationActions } = useNavigationActions();
   const reviewAvailable = useReviewAvailable();
+  const { reviewing, editingReadingOrder } = useReviewMode();
 
   const options = useMemo(
     () =>
@@ -151,6 +160,16 @@ export function AccessibilityResults({
     selected?.report ?? null,
     onSelectFile,
   );
+
+  const liveSlot = <div ref={reviewPanelSlot.attach} className="a11y-live" />;
+  // The review's reading order takes the whole panel, and outlasts the re-check a save starts.
+  if (reviewing && editingReadingOrder) {
+    return (
+      <div className="a11y-results" data-testid="a11y-results">
+        {liveSlot}
+      </div>
+    );
+  }
 
   if (!selected) {
     return isLoading ? (
@@ -222,6 +241,17 @@ export function AccessibilityResults({
           request: requestTitle,
         }
       : null;
+  const fonts: CheckedFileFonts | null =
+    reviewAvailable && selected.report
+      ? {
+          fileId: selected.fileId,
+          editable: !selected.report.summary.encrypted,
+          request: () => {
+            reviewFontEmbedding.set({ requested: selected.fileId });
+            openInReview(null);
+          },
+        }
+      : null;
   const reportFixes = (report: AccessibilityReport) => {
     const part = profilePart(report.profile);
     return {
@@ -267,6 +297,7 @@ export function AccessibilityResults({
       markedTagged={markedTagged}
       tabOrder={tabOrder}
       documentTitle={documentTitle}
+      fonts={fonts}
       claim={reviewAvailable ? claim : null}
     >
       <div className="a11y-results" data-testid="a11y-results">
@@ -298,7 +329,7 @@ export function AccessibilityResults({
             report={selected.report}
             manualTicked={manualTicks[selected.fileId] ?? NO_TICKS}
             fixes={reviewAvailable ? reportFixes(selected.report) : undefined}
-            live={<div ref={reviewPanelSlot.attach} className="a11y-live" />}
+            live={liveSlot}
             onToggleManual={(index) => toggleManual(selected.fileId, index)}
             onSetAllManual={(done) =>
               setManualTicks((current) => ({
@@ -383,6 +414,7 @@ function ReportFixProviders({
   markedTagged,
   tabOrder,
   documentTitle,
+  fonts,
   claim,
   children,
 }: {
@@ -391,6 +423,7 @@ function ReportFixProviders({
   markedTagged: CheckedFileMarkedTagged | null;
   tabOrder: CheckedFileTabOrder | null;
   documentTitle: CheckedFileTitle | null;
+  fonts: CheckedFileFonts | null;
   claim: CheckedFileClaim | null;
   children: ReactNode;
 }) {
@@ -400,9 +433,11 @@ function ReportFixProviders({
         <MarkedTaggedContext.Provider value={markedTagged}>
           <TabOrderContext.Provider value={tabOrder}>
             <DocumentTitleContext.Provider value={documentTitle}>
-              <ConformanceClaimContext.Provider value={claim}>
-                {children}
-              </ConformanceClaimContext.Provider>
+              <FontEmbeddingContext.Provider value={fonts}>
+                <ConformanceClaimContext.Provider value={claim}>
+                  {children}
+                </ConformanceClaimContext.Provider>
+              </FontEmbeddingContext.Provider>
             </DocumentTitleContext.Provider>
           </TabOrderContext.Provider>
         </MarkedTaggedContext.Provider>
