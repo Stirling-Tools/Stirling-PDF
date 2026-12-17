@@ -37,53 +37,53 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
   return (
     <>
       {!session.finalized && (
-        <div className="signing-detail__section">
+        <div className="signing-session__manage">
           <h3>{t("signWorkspace.placeholder.manage", "Manage request")}</h3>
-          <div className="signing-detail__placeholders">
-            <PlaceholderAction
-              label={t(
-                "signWorkspace.placeholder.progress",
-                "Signing progress",
-              )}
-              icon="users"
-              description={t(
-                "signWorkspace.placeholder.progressBody",
-                "Who has signed, who is next in the signing order, and when each person opened the request.",
-              )}
-            />
-            <PlaceholderAction
-              label={t("signWorkspace.placeholder.remind", "Send reminder")}
-              icon="bell"
-              description={t(
-                "signWorkspace.placeholder.remindBody",
-                "Emails everyone who hasn't signed yet. Automatic reminders follow the schedule set when the request was sent.",
-              )}
-            />
-            <PlaceholderAction
-              label={t("signWorkspace.placeholder.extend", "Extend expiry")}
-              icon="clock"
-              description={t(
-                "signWorkspace.placeholder.extendBody",
-                "Gives signers more time before the request expires.",
-              )}
-            />
-            <PlaceholderAction
-              label={t("signWorkspace.placeholder.void", "Void request")}
-              icon="circle-x"
-              description={t(
-                "signWorkspace.placeholder.voidBody",
-                "Cancels the request for everyone, with a reason they can see. Signatures already given are discarded.",
-              )}
-            />
-            <PlaceholderAction
-              label={t("signWorkspace.placeholder.audit", "Audit trail")}
-              icon="file-text"
-              description={t(
-                "signWorkspace.placeholder.auditBody",
-                "Every event on the request: sent, opened, identity checked, consent given, signed, declined, with times and addresses.",
-              )}
-            />
-          </div>
+          <PlaceholderAction
+            iconOnly
+            label={t("signWorkspace.placeholder.remind", "Send reminder")}
+            icon="bell"
+            description={t(
+              "signWorkspace.placeholder.remindBody",
+              "Emails everyone who hasn't signed yet. Automatic reminders follow the schedule set when the request was sent.",
+            )}
+          />
+          <PlaceholderAction
+            iconOnly
+            label={t("signWorkspace.placeholder.extend", "Extend expiry")}
+            icon="clock"
+            description={t(
+              "signWorkspace.placeholder.extendBody",
+              "Gives signers more time before the request expires.",
+            )}
+          />
+          <PlaceholderAction
+            iconOnly
+            label={t("signWorkspace.placeholder.seal", "Choose the seal")}
+            icon="shield-check"
+            description={t(
+              "signWorkspace.placeholder.sealBody",
+              "Picks what seals the finished document: the organization's server certificate or its hardware security module.",
+            )}
+          />
+          <PlaceholderAction
+            iconOnly
+            label={t("signWorkspace.placeholder.audit", "Audit trail")}
+            icon="file-text"
+            description={t(
+              "signWorkspace.placeholder.auditBody",
+              "Every event on the request: sent, opened, identity checked, consent given, signed, declined, with times and addresses.",
+            )}
+          />
+          <PlaceholderAction
+            iconOnly
+            label={t("signWorkspace.placeholder.void", "Void request")}
+            icon="circle-x"
+            description={t(
+              "signWorkspace.placeholder.voidBody",
+              "Cancels the request for everyone, with a reason they can see. Signatures already given are discarded.",
+            )}
+          />
         </div>
       )}
       <div className="signing-detail__section">
@@ -142,16 +142,6 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
           </>
         ) : (
           <>
-            <PlaceholderAction
-              label={t("signWorkspace.placeholder.seal", "Choose the seal")}
-              icon="shield-check"
-              variant="secondary"
-              fullWidth
-              description={t(
-                "signWorkspace.placeholder.sealBody",
-                "Picks what seals the finished document: the organization's server certificate or its hardware security module.",
-              )}
-            />
             <Button
               leftSection={<Icon name="circle-check" size={18} />}
               fullWidth

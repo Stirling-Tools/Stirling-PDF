@@ -153,6 +153,29 @@ export function loadSigningRequirements(
   return stored ? migrate(stored) : null;
 }
 
+/** When the request stops accepting signatures, if the requester set a limit. */
+export function expiresAt(
+  requirements: SigningRequirements,
+  createdAt: string | undefined,
+): Date | null {
+  const days = requirements.options.expiresInDays;
+  if (days === null || !createdAt) return null;
+  return new Date(new Date(createdAt).getTime() + days * 86_400_000);
+}
+
+/** The recipient the requester set up for a participant, matched by account, email or name. */
+export function recipientForParticipant(
+  requirements: SigningRequirements,
+  participant: { userId?: number; email?: string; name: string },
+): RequestRecipient | undefined {
+  return requirements.recipients.find(
+    (r) =>
+      (r.userId !== undefined && r.userId === participant.userId) ||
+      (r.email !== undefined && r.email === participant.email) ||
+      (r.label !== "" && r.label === participant.name),
+  );
+}
+
 /** Picks the recipient matching this user, or the first signer when none does. */
 export function requirementsFor(
   requirements: SigningRequirements | null,
@@ -182,11 +205,7 @@ export function requirementsFor(
       .map((p) => p.name),
   );
   const before = recipients.slice(0, recipients.indexOf(recipient));
-  const expiresAt =
-    options.expiresInDays !== null && request.createdAt
-      ? new Date(request.createdAt).getTime() +
-        options.expiresInDays * 86_400_000
-      : null;
+  const expiry = expiresAt(requirements, request.createdAt);
   return {
     role: recipient.role,
     level: recipient.level,
@@ -197,7 +216,7 @@ export function requirementsFor(
           .filter((r) => r.role !== "copy" && !signed.has(r.label))
           .map((r) => r.label)
       : [],
-    expired: expiresAt !== null && Date.now() > expiresAt,
+    expired: expiry !== null && Date.now() > expiry.getTime(),
     accessCode: Boolean(recipient.email) && options.accessCode,
     consent: options.consent,
     message: options.message,

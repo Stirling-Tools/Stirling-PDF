@@ -1,6 +1,3 @@
-import { useState } from "react";
-import { Button } from "@editor/ui/Button";
-import { Icon } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
 import type {
@@ -10,7 +7,10 @@ import type {
   RequestField,
   SignatureLevel,
 } from "@editor/utils/signingRequirements";
-import "@editor/components/shared/signing/SignerDebugPanel.css";
+import {
+  DebugRow,
+  SigningDebugPanel,
+} from "@editor/components/shared/signing/SigningDebugPanel";
 
 /** Server-side request states the signer can land in. */
 export type DebugStatus = "live" | "submitted" | "declined" | "finalized";
@@ -84,44 +84,16 @@ export function SignerDebugPanel({
   onStatusChange,
   onReset,
 }: SignerDebugPanelProps) {
-  const [open, setOpen] = useState(false);
   const set = (patch: Partial<MyRequirements>) =>
     onChange({ ...requirements, ...patch });
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className="signer-debug__toggle"
-        data-overridden={overridden || undefined}
-        onClick={() => setOpen(true)}
-      >
-        <Icon name="bug" size={16} />
-        Signer states
-      </button>
-    );
-  }
-
   return (
-    <section className="signer-debug" aria-label="Signer states">
-      <header className="signer-debug__header">
-        <Icon name="bug" size={16} />
-        <h2>Signer states</h2>
-        <button
-          type="button"
-          className="signer-debug__close"
-          aria-label="Close"
-          onClick={() => setOpen(false)}
-        >
-          <Icon name="x" size={16} />
-        </button>
-      </header>
-      <p className="signer-debug__note">
-        {overridden
-          ? "Showing these switches, not what the sender set."
-          : "Showing what the sender set. Change anything to override it."}
-      </p>
-      <Row label="Request">
+    <SigningDebugPanel
+      title="Signer states"
+      overridden={overridden || status !== "live"}
+      onReset={onReset}
+    >
+      <DebugRow label="Request">
         <SegmentedControl<DebugStatus>
           size="xs"
           fullWidth
@@ -134,8 +106,8 @@ export function SignerDebugPanel({
             { value: "finalized", label: "Final" },
           ]}
         />
-      </Row>
-      <Row label="Role">
+      </DebugRow>
+      <DebugRow label="Role">
         <SegmentedControl<RecipientRole>
           size="xs"
           fullWidth
@@ -147,8 +119,8 @@ export function SignerDebugPanel({
             { value: "copy", label: "Copy" },
           ]}
         />
-      </Row>
-      <Row label="Level">
+      </DebugRow>
+      <DebugRow label="Level">
         <SegmentedControl<SignatureLevel>
           size="xs"
           fullWidth
@@ -160,8 +132,8 @@ export function SignerDebugPanel({
             { value: "both", label: "Both" },
           ]}
         />
-      </Row>
-      <Row label="Boxes">
+      </DebugRow>
+      <DebugRow label="Boxes">
         <SegmentedControl<BoxPreset>
           size="xs"
           fullWidth
@@ -173,8 +145,8 @@ export function SignerDebugPanel({
             { value: "both", label: "+ Initials" },
           ]}
         />
-      </Row>
-      <Row label="Fields">
+      </DebugRow>
+      <DebugRow label="Fields">
         <SegmentedControl<FieldPreset>
           size="xs"
           fullWidth
@@ -186,8 +158,8 @@ export function SignerDebugPanel({
             { value: "text", label: "+ Text" },
           ]}
         />
-      </Row>
-      <div className="signer-debug__switches">
+      </DebugRow>
+      <div className="signing-debug__switches">
         <ToggleSwitch
           size="sm"
           label="Waiting for others"
@@ -227,29 +199,6 @@ export function SignerDebugPanel({
           }
         />
       </div>
-      <Button
-        variant="tertiary"
-        size="sm"
-        disabled={!overridden && status === "live"}
-        onClick={onReset}
-      >
-        Back to what the sender set
-      </Button>
-    </section>
-  );
-}
-
-function Row({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="signer-debug__row">
-      <span>{label}</span>
-      {children}
-    </div>
+    </SigningDebugPanel>
   );
 }
