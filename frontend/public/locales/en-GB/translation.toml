@@ -7168,7 +7168,7 @@ resizeTable = "Drag to resize the whole table"
 row = "Row"
 
 [pdfTextEditor.toolbar]
-addTextTooltip = "Add a text box, then click the page"
+addTextTooltip = "Add a text box - then click the page"
 advancedColour = "Advanced colour"
 advancedColourTooltip = "Advanced colour (glyph outline)"
 alignBottom = "Align bottom"
