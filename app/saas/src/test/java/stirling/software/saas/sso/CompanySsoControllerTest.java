@@ -44,6 +44,7 @@ class CompanySsoControllerTest {
                         Jwt.withTokenValue("test")
                                 .header("alg", "RS256")
                                 .audience(List.of("other"))
+                                .claim("session_id", UUID.randomUUID().toString())
                                 .subject(UUID.randomUUID().toString())
                                 .claim("role", "authenticated")
                                 .build(),

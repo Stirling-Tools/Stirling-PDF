@@ -301,15 +301,17 @@ class SaasMcpSecurityTest {
                 });
     }
 
-    @Test
-    void connectedAppUsesTheBoundUsersToolPathWithoutForwardingItsToken() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void ordinaryMcpUsesTheBoundUsersToolPathWithoutForwardingItsToken(boolean connectedApp)
+            throws Exception {
         when(store.userBinding(4)).thenReturn(Optional.empty());
         when(store.team(7)).thenReturn(Optional.empty());
         String token =
                 token(
                         originalAuth,
                         claims ->
-                                claims.claim("client_id", "connector")
+                                claims.claim("client_id", connectedApp ? "connector" : null)
                                         .claim("amr", List.of(Map.of("method", "password"))));
         runner.run(
                 context -> {

@@ -22,14 +22,12 @@ public interface SaasTeamExtensionsRepositoryCustom {
 
     int incrementSeatsUsed(Long teamId);
 
-    /** SSO never consumes ordinary free capacity. Recheck expiry after acquiring the seat lock. */
     String CLAIM_ENTERPRISE_SEAT_SQL =
-            "WITH seat AS MATERIALIZED (SELECT team_id FROM stirling_pdf.saas_team_extensions"
-                    + " WHERE team_id = :teamId FOR UPDATE)"
-                    + " UPDATE stirling_pdf.saas_team_extensions e SET seats_used = seats_used + 1"
-                    + " FROM seat WHERE e.team_id = seat.team_id AND "
+            "UPDATE stirling_pdf.saas_team_extensions e SET seats_used = seats_used + 1"
+                    + " WHERE team_id = :teamId AND "
                     + SaasTeamExtensionsRepository.ENTERPRISE_ACCESS.replace(
                             "CURRENT_TIMESTAMP", "clock_timestamp()");
 
+    /** Requires a transaction. An SSO join cannot consume ordinary free capacity. */
     int claimEnterpriseSeat(Long teamId);
 }

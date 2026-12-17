@@ -121,6 +121,20 @@ class SupabaseAuthenticationFilterTest {
     }
 
     @Test
+    void mixedCredentialsCannotInstallADifferentBearerIdentity() throws Exception {
+        request.setRequestURI("/api/v1/something");
+        request.setMethod("POST");
+        request.addHeader("X-API-KEY", "api-key-123");
+        request.addHeader("Authorization", "bEaReR token");
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(401);
+        verify(apiKeyAuthenticationService, never()).authenticate(any());
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
     void invalidApiKeyTriggers401() throws Exception {
         when(apiKeyAuthenticationService.authenticate("nope")).thenReturn(Optional.empty());
 

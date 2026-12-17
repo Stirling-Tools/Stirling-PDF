@@ -127,6 +127,10 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
+            if (!isBlank(request.getHeader("X-API-KEY"))
+                    && hasBearer(request.getHeader("Authorization"))) {
+                throw new InvalidBearerTokenException("Use either a bearer token or an API key.");
+            }
             if (apiKeyAuthenticated(request)) {
                 filterChain.doFilter(request, response);
                 return;
@@ -185,12 +189,16 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
+    private static boolean hasBearer(String header) {
+        return header != null
+                && header.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length());
+    }
+
     private void processJwtAuthentication(HttpServletRequest request)
             throws AuthenticationException {
 
         String authHeader = request.getHeader("Authorization");
-        if (authHeader == null
-                || !authHeader.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+        if (!hasBearer(authHeader)) {
             return;
         }
 

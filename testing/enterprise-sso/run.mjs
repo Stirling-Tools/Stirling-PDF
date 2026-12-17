@@ -89,6 +89,7 @@ async function main() {
 
   /** A new browser context forces a fresh SAML ceremony; no auth responses or API calls are mocked. */
   async function companyLogin(username, connect = false) {
+    const settingsUrl = new URL(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
     const contextOptions = { locale: "en-US" };
     if (connect) {
       contextOptions.storageState = {
@@ -117,7 +118,7 @@ async function main() {
     try {
       if (connect) {
         step = "SAML-01: leader settings and metadata upload";
-        await page.goto(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
+        await page.goto(settingsUrl.href);
         await expect(page.getByRole("heading", { name: "Single Sign On", level: 1, exact: true })).toBeVisible();
         await expect(page.getByLabel("Identifier (Entity ID)", { exact: true })).toHaveValue(sp.entityId);
         await expect(page.getByLabel("Reply URL (ACS)", { exact: true })).toHaveValue(sp.acsUrl);
@@ -179,7 +180,7 @@ async function main() {
         await expect(page.getByText(/^Work account verified/)).toBeVisible({ timeout });
         const tested = await api("company-sso/settings", original.access_token);
         assert.ok(tested.tested && !tested.active && !tested.connectedUserIds.length);
-        assert.equal(new URL(page.url()).pathname, "/settings/identity");
+        assert.equal(new URL(page.url()).pathname, settingsUrl.pathname);
         session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
         assert.equal(session.user.id, checkpoint.originalAuthId);
         assert.equal(await page.evaluate(() => sessionStorage.getItem("company-sso-session")), null);
@@ -232,7 +233,7 @@ async function main() {
         pass("SAML-01: Enabling links the tested leader and keeps ordinary sign-in available");
       } else if (username === "owner" && !settings.required) {
         step = "SAML-04: require SSO after the leader has signed in through the live connection";
-        await page.goto(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
+        await page.goto(settingsUrl.href);
         const enforce = page.getByRole("switch", { name: "Require company SSO", exact: true });
         for (const mustRequire of [true, false, true]) {
           await expect(enforce).toBeEnabled();

@@ -1,7 +1,35 @@
+// @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
+import {
+  resetPendingDestinationForTests,
+  takePendingDestination,
+} from "@editor/services/pendingDestination";
 import { reportCompanySsoRequired } from "@editor/services/companySsoRequired";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetPendingDestinationForTests();
+  localStorage.clear();
+});
+
+it.each([
+  ["/oauth/consent", "/oauth/consent?authorization_id=test#permissions"],
+  ["//untrusted.example", null],
+  ["/company-sso", null],
+  ["/auth/callback", null],
+])("remembers only safe return paths from %s", (pathname, expected) => {
+  vi.stubGlobal("window", {
+    localStorage,
+    location: {
+      pathname,
+      search: "?authorization_id=test",
+      hash: "#permissions",
+      assign: vi.fn(),
+    },
+  });
+  reportCompanySsoRequired(403, { code: "COMPANY_SSO_REQUIRED" });
+  expect(takePendingDestination()).toBe(expected);
+});
 
 it("redirects enforced company access to a local ceremony with the connection ID", () => {
   const assign = vi.fn();

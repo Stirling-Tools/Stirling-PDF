@@ -208,6 +208,8 @@ public class CompanySsoService {
         Long originalId = attempt.originalUserId();
         if (!connection.active() && (originalId == null || originalJwt == null))
             throw error("SIGN_IN_REQUIRED", "Return to settings and test SSO as the team leader.");
+        if (originalId != null && originalJwt == null)
+            throw error("REAUTHENTICATE", "Sign in to your existing account again, then retry.");
         if (originalJwt != null) {
             User original = originalOrAdmitted(originalJwt, connection.active());
             requireMember(team.getId(), original);
@@ -223,6 +225,14 @@ public class CompanySsoService {
                         "ACCOUNT_MISMATCH",
                         "This company identity is already connected to another account.");
             user = users.findById(binding.userId()).orElseThrow();
+            // A former employer can authorize rejoining, but cannot move someone out of another
+            // workspace.
+            if (user.getTeam() == null
+                    || (!team.getId().equals(user.getTeam().getId())
+                            && !teamExtensions.isPersonal(user.getTeam())))
+                throw error(
+                        "WRONG_TEAM",
+                        "Your Stirling account is active in another team. Resolve that membership before rejoining.");
         } else if (originalId != null) {
             user = users.findById(originalId).orElseThrow();
             requireMember(team.getId(), user);

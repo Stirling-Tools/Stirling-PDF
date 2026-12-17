@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, access } from "node:fs/promises";
+import { chmod, mkdir, readFile, access } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import {
@@ -149,6 +149,12 @@ try {
   if (command === "init") await init();
   else if (command === "up") {
     await init();
+    if (process.platform !== "win32") {
+      // Only the import file is bind-mounted. Keep its parent private on the host while
+      // allowing Keycloak's container UID to read the mount on native Linux.
+      await chmod(stateDir, 0o700);
+      await chmod(path.join(stateDir, "realm.json"), 0o644);
+    }
     await compose(["up", "-d", "--wait", "--wait-timeout", "240"]);
     console.log(`Keycloak: ${idpUrl}/admin/`);
   } else if (command === "down") await compose(["down"]);

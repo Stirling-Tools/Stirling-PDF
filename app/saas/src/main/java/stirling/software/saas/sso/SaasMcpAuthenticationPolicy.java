@@ -65,8 +65,9 @@ public class SaasMcpAuthenticationPolicy implements McpAuthenticationPolicy {
             if (!user.isEnabled()) throw denied();
             companySso.assertAccess(user, jwt);
             String clientId = jwt.getClaimAsString("client_id");
-            if (clientId != null && !clientId.isBlank()) {
-                // Connected-app tokens are MCP-only. Local tools must use this user's own API key.
+            if (!CompanySsoClaims.isSaml(jwt) || (clientId != null && !clientId.isBlank())) {
+                // Ordinary MCP clients use the bound user's own key. Only a web SAML session
+                // carries company admission proof that the tool endpoint must verify again.
                 companySso.assertAccess(user, null);
                 String username = user.getUsername();
                 if (username == null

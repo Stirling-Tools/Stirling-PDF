@@ -57,6 +57,7 @@ class CompanySsoServiceTest {
     CompanySsoProperties properties = new CompanySsoProperties();
     SupabaseConfigurationProperties supabase = new SupabaseConfigurationProperties();
     CompanySsoPolicy policy = mock(CompanySsoPolicy.class);
+    SaasTeamExtensionService teamExtensions = mock(SaasTeamExtensionService.class);
     CompanySsoService service =
             new CompanySsoService(
                     properties,
@@ -69,7 +70,7 @@ class CompanySsoServiceTest {
                     teams,
                     memberships,
                     seats,
-                    mock(SaasTeamExtensionService.class),
+                    teamExtensions,
                     new EnterpriseEntitlementService(deals, quotes));
     UUID connectionId = UUID.randomUUID();
     UUID provider = UUID.randomUUID();
@@ -109,6 +110,16 @@ class CompanySsoServiceTest {
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.of(membership));
         connection(true, 1);
         attempt(null, 1, now.plusSeconds(600));
+    }
+
+    @Test
+    void metadataLimitCountsUtf8BytesBeforeContactingSupabase() {
+        var localAdmin = new SupabaseSamlAdmin(properties, supabase);
+        String atLimit = "é".repeat(65536);
+        assertThatThrownBy(() -> localAdmin.save(null, "draft", atLimit))
+                .hasMessageContaining("not been configured");
+        assertThatThrownBy(() -> localAdmin.save(null, "draft", atLimit + "a"))
+                .hasMessageContaining("128 KB");
     }
 
     @Test
@@ -308,6 +319,10 @@ class CompanySsoServiceTest {
 
     @Test
     void activeMemberLinkingStillRequiresFreshProof() {
+        attempt(4L, 1, now.plusSeconds(600));
+        user.setEmail("company@example.com");
+        assertThatThrownBy(() -> service.complete(token, saml(provider), null))
+                .hasMessageContaining("again");
         var oldLogin = originalAt(now.minusSeconds(3600));
         assertThatThrownBy(() -> service.start(connectionId, oldLogin))
                 .hasMessageContaining("again");
@@ -335,13 +350,32 @@ class CompanySsoServiceTest {
     void removalDuringConversionInvalidatesOriginalAccountProof() {
         attempt(4L, 1, now.plusSeconds(600));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.complete(token, saml(provider), null))
+        assertThatThrownBy(() -> service.complete(token, saml(provider), original()))
                 .hasMessageContaining("belongs to this team");
         verify(store, never()).bind(any(), anyLong(), anyLong());
     }
 
     @Test
+    void formerCompanyCannotDisplaceAnotherTeamsMembership() {
+        Team other = new Team();
+        other.setId(9L);
+        user.setTeam(other);
+        when(store.binding(auth)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
+        when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.complete(token, saml(provider), null))
+                .hasMessageContaining("another team");
+        assertThat(user.getTeam()).isSameAs(other);
+        verify(seats, never()).claimEnterpriseSeat(anyLong());
+        verify(store, never()).admit(any(), anyLong(), anyLong(), anyLong());
+    }
+
+    @Test
     void rejoiningRequiresANewSessionAndDoesNotRestoreLeadership() {
+        Team home = new Team();
+        home.setId(9L);
+        user.setTeam(home);
+        when(teamExtensions.isPersonal(home)).thenReturn(true);
         user.addAuthority(new Authority(Role.USER.getRoleId(), user));
         when(store.binding(auth)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());

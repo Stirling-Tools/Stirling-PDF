@@ -1,4 +1,5 @@
-import { withBasePath } from "@editor/constants/app";
+import { stripBasePath, withBasePath } from "@editor/constants/app";
+import { rememberPendingDestination } from "@editor/services/pendingDestination";
 
 /** Sends an enforced-company response to the local sign-in ceremony from either app surface. */
 export function reportCompanySsoRequired(
@@ -21,5 +22,10 @@ export function reportCompanySsoRequired(
     )
       ? `?connection=${encodeURIComponent(connection)}`
       : "";
+  const { pathname, search, hash } = window.location;
+  const path = stripBasePath(pathname);
+  if (path && path !== "/company-sso") {
+    rememberPendingDestination(`${path}${search}${hash}`);
+  }
   window.location.assign(withBasePath(`/company-sso${query}`));
 }

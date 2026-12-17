@@ -175,7 +175,9 @@ public class CompanySsoStore {
             throw new CompanySsoException("CONNECTION_CHANGED", "Reload settings and try again.");
     }
 
-    /** A lost create response can be recovered only by the private key reserved for this team. */
+    /**
+     * Only the team's reserved resource ID can identify a provider after a lost create response.
+     */
     public Optional<UUID> createdProvider(String resourceId) {
         return jdbc
                 .queryForList(

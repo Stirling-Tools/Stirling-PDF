@@ -17,6 +17,14 @@ class SaasTeamExtensionsRepositoryCustomImpl implements SaasTeamExtensionsReposi
 
     @Override
     public int claimEnterpriseSeat(Long teamId) {
+        // READ COMMITTED takes a new snapshot per statement. Read entitlement only after any
+        // wait on the seat row, so a cancellation committed during that wait is visible.
+        if (entityManager
+                .createNativeQuery(
+                        "SELECT team_id FROM stirling_pdf.saas_team_extensions WHERE team_id = :teamId FOR UPDATE")
+                .setParameter("teamId", teamId)
+                .getResultList()
+                .isEmpty()) return 0;
         return claim(teamId, CLAIM_ENTERPRISE_SEAT_SQL);
     }
 

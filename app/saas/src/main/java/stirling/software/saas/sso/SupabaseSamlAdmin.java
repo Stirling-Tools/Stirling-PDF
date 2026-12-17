@@ -1,6 +1,7 @@
 package stirling.software.saas.sso;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -34,9 +35,11 @@ public class SupabaseSamlAdmin {
 
     /** Saves metadata on a draft provider; active connections must not call this operation. */
     public UUID save(UUID provider, String resourceId, String metadataXml) {
-        if (metadataXml == null || metadataXml.isBlank() || metadataXml.length() > 131072) {
+        if (metadataXml == null
+                || metadataXml.isBlank()
+                || metadataXml.getBytes(StandardCharsets.UTF_8).length > 131072) {
             throw new CompanySsoException(
-                    "INVALID_METADATA", "Upload a SAML metadata XML file smaller than 128 KB.");
+                    "INVALID_METADATA", "Upload a SAML metadata XML file of at most 128 KB.");
         }
         String issuer = supabase.getIssuer();
         if (issuer == null
