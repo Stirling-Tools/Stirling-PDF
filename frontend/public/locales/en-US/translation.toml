@@ -14293,6 +14293,8 @@ noDueDateShort = "None"
 noneCompleted = "Nothing completed yet."
 overdue = "Overdue"
 waitingForOthers = "Waiting for others"
+sampleBody = "Nothing is sent or saved for a sample."
+sampleTitle = "Sample session"
 you = "You"
 
 [sizes]

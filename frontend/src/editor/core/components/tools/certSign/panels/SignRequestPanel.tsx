@@ -40,6 +40,8 @@ import { Input } from "@editor/ui/Input";
 
 interface SignRequestPanelProps {
   data: SigningRequestData;
+  /** Signer states to open in, on top of what the sender set. */
+  initialDebug?: Partial<MyRequirements>;
 }
 
 /** Controls for a sign request: drives viewer placement via the overlay context and reads placed signatures via the overlay API ref. */
@@ -59,7 +61,7 @@ const BLOCKED_ICONS: Record<"expired" | "copy" | "waiting", IconName> = {
   waiting: "users",
 };
 
-const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
+const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
   const { t } = useTranslation();
   const {
     signRequest: liveRequest,
@@ -73,6 +75,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   const [debugStatus, setDebugStatus] = useState<DebugStatus>("live");
   const [debugRequirements, setDebugRequirements] =
     useState<MyRequirements | null>(null);
+  const [debugStart, setDebugStart] = useState(initialDebug);
   const signRequest = useMemo(
     () =>
       debugStatus === "live"
@@ -148,7 +151,11 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
       ),
     [liveRequest, user?.id, user?.username, user?.email],
   );
-  const requirements = debugRequirements ?? senderRequirements;
+  const requirements =
+    debugRequirements ??
+    (debugStart
+      ? { ...senderRequirements, ...debugStart }
+      : senderRequirements);
   const [unlocked, setUnlocked] = useState(false);
   const [accessCode, setAccessCode] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -914,7 +921,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
         <SignerDebugPanel
           requirements={requirements}
           status={debugStatus}
-          overridden={debugRequirements !== null}
+          overridden={debugRequirements !== null || debugStart !== undefined}
           onChange={(next) => {
             setDebugRequirements(next);
             setUnlocked(false);
@@ -922,6 +929,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
           onStatusChange={setDebugStatus}
           onReset={() => {
             setDebugRequirements(null);
+            setDebugStart(undefined);
             setDebugStatus("live");
             setUnlocked(false);
           }}

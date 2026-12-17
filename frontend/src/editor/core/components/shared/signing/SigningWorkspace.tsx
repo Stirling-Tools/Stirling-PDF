@@ -38,6 +38,9 @@ import {
   usePendingSigningIntent,
 } from "@editor/utils/pendingSigningIntent";
 import "@editor/components/shared/signing/signing.css";
+import { BASE_PATH } from "@editor/constants/app";
+import { alert } from "@editor/components/toast";
+import { samplePage } from "@editor/components/shared/signing/sampleSigningPages";
 
 const Viewer = lazy(() => import("@editor/components/viewer/Viewer"));
 
@@ -77,7 +80,7 @@ export default function SigningWorkspace() {
   const controller = useSigningSessionController(enabled, () =>
     navigate(EDITOR_BASENAME),
   );
-  const { overlay } = useSigningOverlay();
+  const { overlay, setOverlay } = useSigningOverlay();
   const { files } = useAllFiles();
   const { activeFileIndex } = useViewer();
   const pdfs = files.filter((file) => file.name.toLowerCase().endsWith(".pdf"));
@@ -92,6 +95,45 @@ export default function SigningWorkspace() {
   const [opening, setOpening] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A development sample opened from the list, with the PDF it shows.
+  const [sample, setSample] = useState<{
+    item: SigningItem;
+    pdf: File;
+  } | null>(null);
+  const openSample = async (item: SigningItem) => {
+    const bytes = await (await fetch(`${BASE_PATH}/samples/Sample.pdf`)).blob();
+    setSample({
+      item,
+      pdf: new File([bytes], item.documentName, { type: "application/pdf" }),
+    });
+  };
+  // The owner's page shows its document through the overlay, as the session
+  // controller does for real sessions; signer pages set their own.
+  useEffect(() => {
+    if (!sample) return;
+    if (sample.item.kind === "session") setOverlay({ file: sample.pdf });
+    return () => setOverlay(null);
+  }, [sample, setOverlay]);
+  // Built once per opened sample: the pages treat new data as a new request.
+  const samplePanel = useMemo(
+    () =>
+      sample &&
+      samplePage(sample.item, sample.pdf, {
+        onBack: () => setSample(null),
+        onAction: async () => {
+          alert({
+            alertType: "neutral",
+            title: t("signWorkspace.sampleTitle", "Sample session"),
+            body: t(
+              "signWorkspace.sampleBody",
+              "Nothing is sent or saved for a sample.",
+            ),
+            durationMs: 2500,
+          });
+        },
+      }),
+    [sample, t],
+  );
   const pendingIntent = usePendingSigningIntent();
   const sessions = useMemo(
     () => collectSigningItems(controller.signRequests, controller.mySessions),
@@ -139,17 +181,18 @@ export default function SigningWorkspace() {
     controller.backToList,
   ]);
 
-  const detail = controller.view !== "list" && !showCreate;
+  const detail = (controller.view !== "list" || sample !== null) && !showCreate;
   const currentLocation = showCreate
     ? t("signMenu.request", "Request signatures")
     : detail
-      ? (controller.detailData?.session.documentName ??
+      ? (sample?.item.documentName ??
+        controller.detailData?.session.documentName ??
         controller.requestData?.signRequest.documentName)
       : null;
 
   const sectionTitle = showCreate
     ? t("signMenu.request", "Request signatures")
-    : controller.view === "request"
+    : (samplePanel?.kind ?? controller.view) === "request"
       ? t("signingDetail.requestTitle", "Signature request")
       : t("signingDetail.sessionTitle", "Signing session");
 
@@ -161,7 +204,9 @@ export default function SigningWorkspace() {
       icon={<Icon name="pen-tool" size={16} />}
       title={sectionTitle}
       onClose={() => {
-        if (!controller.creating && !uploading && !opening) setLeaving(true);
+        if (sample) setSample(null);
+        else if (!controller.creating && !uploading && !opening)
+          setLeaving(true);
       }}
       closeLabel={t("signWorkspace.leave", "Leave signing")}
     />
@@ -249,12 +294,27 @@ export default function SigningWorkspace() {
                 }}
               />
             )}
-            {!showCreate &&
+            {samplePanel?.kind === "detail" && (
+              <SessionDetailPanel
+                key={sample?.item.sessionId}
+                data={samplePanel.data}
+              />
+            )}
+            {samplePanel?.kind === "request" && (
+              <SignRequestPanel
+                key={sample?.item.sessionId}
+                data={samplePanel.data}
+                initialDebug={samplePanel.debug}
+              />
+            )}
+            {!samplePanel &&
+              !showCreate &&
               controller.view === "detail" &&
               controller.detailData && (
                 <SessionDetailPanel data={controller.detailData} />
               )}
-            {!showCreate &&
+            {!samplePanel &&
+              !showCreate &&
               controller.view === "request" &&
               controller.requestData && (
                 <SignRequestPanel data={controller.requestData} />
@@ -287,6 +347,9 @@ export default function SigningWorkspace() {
             onCreate={() => setShowCreate(true)}
             onOpen={(item) => {
               void openItem(item);
+            }}
+            onOpenSample={(item) => {
+              void openSample(item);
             }}
             onRefresh={() => {
               void controller.refetch();

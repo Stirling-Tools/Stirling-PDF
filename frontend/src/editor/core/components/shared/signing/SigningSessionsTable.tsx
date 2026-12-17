@@ -30,6 +30,8 @@ interface SigningSessionsTableProps {
   items: SessionRow[];
   loading: boolean;
   onOpen: (item: SigningItem) => void;
+  /** Opens a sample session's page with sample data, in development. */
+  onOpenSample?: (item: SigningItem) => void;
   onRefresh: () => void;
   onCreate: () => void;
 }
@@ -66,6 +68,7 @@ export function SigningSessionsTable({
   items: realItems,
   loading,
   onOpen,
+  onOpenSample,
   onRefresh,
   onCreate,
 }: SigningSessionsTableProps) {
@@ -294,8 +297,7 @@ export function SigningSessionsTable({
         columns={columns}
         rows={filters.rows}
         rowKey={(item) => `${item.kind}:${item.sessionId}`}
-        // Sample sessions have nothing behind them to open.
-        onRowClick={preset === "real" ? onOpen : () => {}}
+        onRowClick={preset === "real" ? onOpen : (item) => onOpenSample?.(item)}
         rowAffordance="chevron"
         defaultSort={{ key: "created", direction: "desc" }}
         loading={loading && items.length === 0}
