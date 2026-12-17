@@ -86,6 +86,7 @@ type PassthroughProps = Omit<
     | "defaultValue"
     | "searchable"
     | "onSearchChange"
+    | "searchValue"
     | "filter"
     | "allowDeselect"
     | "clearable"
@@ -123,6 +124,7 @@ export function Select({
   defaultValue,
   searchable,
   onSearchChange,
+  searchValue,
   filter,
   allowDeselect,
   clearable,
@@ -149,6 +151,7 @@ export function Select({
     defaultValue,
     searchable,
     onSearchChange,
+    searchValue,
     filter,
     allowDeselect,
     clearable,

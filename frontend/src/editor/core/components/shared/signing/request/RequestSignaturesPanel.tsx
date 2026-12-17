@@ -10,6 +10,7 @@ import { Select } from "@editor/ui/Select";
 import { FormField } from "@editor/ui/FormField";
 import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { fetchUsers } from "@editor/api/users";
 import { useAuth } from "@editor/auth/UseSession";
 import { qk } from "@editor/query/keys";
@@ -289,9 +290,12 @@ export function RequestSignaturesPanel({
         <section className="request-signatures__document">
           <Icon name="file-text" size={18} />
           {document ? (
-            <PrivateContent className="request-signatures__document-name">
+            <span
+              className={`request-signatures__document-name ${privateContentClassName}`}
+              title={document.name}
+            >
               {document.name}
-            </PrivateContent>
+            </span>
           ) : (
             <span className="request-signatures__document-name">
               {t("signWorkspace.request.noDocument", "Choose a PDF to start")}
@@ -488,6 +492,7 @@ export function RequestSignaturesPanel({
           <Select
             searchable
             value={null}
+            searchValue={search}
             onSearchChange={setSearch}
             onChange={addRecipient}
             disabled={creating}
@@ -599,9 +604,11 @@ export function RequestSignaturesPanel({
                       >
                         <Icon name={FIELD_ICONS[field.kind]} size={16} />
                         <span>{fieldLabel(field.kind)}</span>
-                        <PrivateContent className="request-signatures__field-owner">
+                        <span
+                          className={`request-signatures__field-owner ${privateContentClassName}`}
+                        >
                           {owner?.label}
-                        </PrivateContent>
+                        </span>
                         <span className="request-signatures__field-page">
                           {t("signWorkspace.requirements.page", "Page {{n}}", {
                             n: field.pageIndex + 1,
