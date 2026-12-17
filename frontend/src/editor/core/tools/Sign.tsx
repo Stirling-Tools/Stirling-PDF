@@ -9,6 +9,7 @@ const Sign = createStampTool({
   enableApplyAction: true,
   enableSharedSigning: true,
   settingsPanel: "wallet",
+  certificateTab: true,
 });
 
 export default Sign;

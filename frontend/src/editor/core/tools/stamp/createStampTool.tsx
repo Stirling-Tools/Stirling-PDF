@@ -19,6 +19,7 @@ import { useFileContext } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { flattenSignatures } from "@editor/utils/signatureFlattening";
 import { SignatureWallet } from "@editor/components/tools/sign/wallet/SignatureWallet";
+import { SignAndCertifyPanel } from "@editor/components/tools/sign/SignAndCertifyPanel";
 import SharedSigningLauncher from "@editor/components/shared/signing/SharedSigningLauncher";
 import { SuggestedToolsSection } from "@editor/components/tools/shared/SuggestedToolsSection";
 import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
@@ -41,6 +42,8 @@ export type StampToolConfig = {
   enableApplyAction?: boolean;
   enableSharedSigning?: boolean;
   settingsPanel?: "stamp" | "wallet";
+  /** Adds a tab for signing with a digital certificate over the placed marks. */
+  certificateTab?: boolean;
 };
 
 const STAMP_TOOL_DEFAULT_SOURCES: SignatureSource[] = [
@@ -60,6 +63,7 @@ export const createStampTool = (config: StampToolConfig) => {
     enableApplyAction = false,
     enableSharedSigning = false,
     settingsPanel = "stamp",
+    certificateTab = false,
   } = config;
 
   const StampTool = (props: BaseToolProps) => {
@@ -282,7 +286,7 @@ export const createStampTool = (config: StampToolConfig) => {
     const renderSettings = () => {
       const onSave = enableApplyAction ? handleSaveToSystem : undefined;
       if (settingsPanel === "wallet") {
-        return (
+        const wallet = (
           <SignatureWallet
             onParameterChange={base.params.updateParameter}
             disabled={base.endpointLoading || isApplying}
@@ -291,8 +295,22 @@ export const createStampTool = (config: StampToolConfig) => {
             onDeactivateSignature={handleDeactivateSignature}
             onUndo={undo}
             onRedo={redo}
-            onSave={onSave}
+            onSave={certificateTab ? undefined : onSave}
           />
+        );
+        return certificateTab ? (
+          <SignAndCertifyPanel
+            wallet={wallet}
+            placedCount={placedSignatures.length}
+            applying={isApplying}
+            disabled={base.endpointLoading}
+            onApply={() => {
+              handleDeactivateSignature();
+              return handleSaveToSystem();
+            }}
+          />
+        ) : (
+          wallet
         );
       }
       return (
