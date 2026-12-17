@@ -51,6 +51,27 @@ const TAB_ORDER_REPORT: AccessibilityReport = {
   },
 };
 
+/** Fails only on a font the file does not embed, whose fix the report shows under its issue. */
+const FONT_REPORT: AccessibilityReport = {
+  ...TAB_ORDER_REPORT,
+  issues: [
+    {
+      specification: "PDF/UA-1",
+      clause: "7.21.4.1",
+      testNumber: "1",
+      message: "The font program is not embedded",
+      severity: "error",
+      occurrences: 1,
+      autoFixable: false,
+    },
+  ],
+  summary: {
+    ...TAB_ORDER_REPORT.summary,
+    allFontsEmbedded: false,
+    unembeddedFonts: 1,
+  },
+};
+
 interface EditorWindow {
   __editor_store?: {
     document: {
@@ -134,5 +155,18 @@ test("focuses the tab order fix under its issue from a search result", async ({
 
   await expect(
     page.locator('[data-testid="a11y-fix-issue"][data-fix="tabOrder"]'),
+  ).toBeFocused({ timeout: 30_000 });
+});
+
+test("focuses the embed fonts fix under its issue from a search result", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await viewFile(page, TAGGED, FONT_REPORT);
+
+  await selectSearchResult(page, "embed fonts", /Embed fonts/);
+
+  await expect(
+    page.locator('[data-testid="a11y-fix-issue"][data-fix="embedFonts"]'),
   ).toBeFocused({ timeout: 30_000 });
 });

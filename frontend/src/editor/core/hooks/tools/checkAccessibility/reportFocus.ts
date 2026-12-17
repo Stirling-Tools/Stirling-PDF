@@ -10,12 +10,18 @@ export type ReportField =
   | "markedTagged";
 
 /** An issue's fix button the report can be asked for; it shows only while the issue does. */
-export type ReportIssueFix = Extract<AccessibilityFixTarget, "tabOrder">;
+export type ReportIssueFix = Extract<
+  AccessibilityFixTarget,
+  "tabOrder" | "embedFonts"
+>;
 
 /** A control in the accessibility report that can be asked for. */
 export type ReportControl = ReportField | ReportIssueFix;
 
-const ISSUE_FIXES: ReadonlySet<string> = new Set<ReportIssueFix>(["tabOrder"]);
+const ISSUE_FIXES: ReadonlySet<string> = new Set<ReportIssueFix>([
+  "tabOrder",
+  "embedFonts",
+]);
 
 export function isIssueFix(name: string): name is ReportIssueFix {
   return ISSUE_FIXES.has(name);

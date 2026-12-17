@@ -148,4 +148,12 @@ export const ACCESSIBILITY_SEARCH_INDEX: AccessibilitySearchEntry[] = [
     iconName: "keyboard",
     opens: { kind: "report", control: "tabOrder" },
   },
+  {
+    id: "embedFonts",
+    labelKey: "checkAccessibility.fix.embedFonts",
+    labelFallback: "Embed fonts",
+    keywords: ["font", "embedded fonts", "missing fonts", "font embedding"],
+    iconName: "type",
+    opens: { kind: "report", control: "embedFonts" },
+  },
 ];
