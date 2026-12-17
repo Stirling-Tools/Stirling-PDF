@@ -72,6 +72,12 @@ export interface MyRequirements {
   boxes: RequestField[] | null;
   /** Fields filled in for them, such as the date signed. */
   autoFields: RequestField[];
+  /** Who still signs before them when the request is in order. */
+  waitingFor: string[];
+  expired: boolean;
+  accessCode: boolean;
+  consent: boolean;
+  message: string;
 }
 
 const ANYWHERE: MyRequirements = {
@@ -79,6 +85,11 @@ const ANYWHERE: MyRequirements = {
   level: "both",
   boxes: null,
   autoFields: [],
+  waitingFor: [],
+  expired: false,
+  accessCode: false,
+  consent: false,
+  message: "",
 };
 
 /*
@@ -112,7 +123,8 @@ function migrate(
       ...box,
       recipientKey: "everyone",
     })),
-    options: DEFAULT_OPTIONS,
+    // That shape predates asking for consent.
+    options: { ...DEFAULT_OPTIONS, consent: false },
   };
 }
 
@@ -145,6 +157,10 @@ export function loadSigningRequirements(
 export function requirementsFor(
   requirements: SigningRequirements | null,
   me: { userId?: number; username?: string; email?: string },
+  request: {
+    createdAt?: string;
+    participants?: { name: string; status: string }[];
+  } = {},
 ): MyRequirements {
   if (!requirements) return ANYWHERE;
   const { recipients, fields } = requirements;
@@ -159,11 +175,32 @@ export function requirementsFor(
   if (!recipient) return ANYWHERE;
   const mine = fields.filter((field) => field.recipientKey === recipient.key);
   const boxes = mine.filter((field) => PLACED_KINDS.includes(field.kind));
+  const { options } = requirements;
+  const signed = new Set(
+    (request.participants ?? [])
+      .filter((p) => p.status === "SIGNED")
+      .map((p) => p.name),
+  );
+  const before = recipients.slice(0, recipients.indexOf(recipient));
+  const expiresAt =
+    options.expiresInDays !== null && request.createdAt
+      ? new Date(request.createdAt).getTime() +
+        options.expiresInDays * 86_400_000
+      : null;
   return {
     role: recipient.role,
     level: recipient.level,
     boxes: boxes.length > 0 ? boxes : null,
     autoFields: mine.filter((field) => !PLACED_KINDS.includes(field.kind)),
+    waitingFor: requirements.ordered
+      ? before
+          .filter((r) => r.role !== "copy" && !signed.has(r.label))
+          .map((r) => r.label)
+      : [],
+    expired: expiresAt !== null && Date.now() > expiresAt,
+    accessCode: Boolean(recipient.email) && options.accessCode,
+    consent: options.consent,
+    message: options.message,
   };
 }
 

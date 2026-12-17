@@ -178,7 +178,7 @@ function askedFor(
       width: 0.26,
       height: 0.09,
     })),
-    options: DEFAULT_OPTIONS,
+    options: { ...DEFAULT_OPTIONS, consent: false },
   };
 }
 

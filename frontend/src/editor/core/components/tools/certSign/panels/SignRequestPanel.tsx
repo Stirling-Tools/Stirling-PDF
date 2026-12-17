@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
-import { Icon } from "@editor/ui/Icon";
+import { Icon, type IconName } from "@editor/ui/Icon";
 import { StatusBadge } from "@editor/ui/StatusBadge";
 import { SigningSessionHeader } from "@editor/components/shared/signing/SigningSessionHeader";
 import { alert } from "@editor/components/toast";
@@ -28,8 +28,15 @@ import {
   signBoxImage,
   requirementsFor,
   type FieldKind,
+  type MyRequirements,
 } from "@editor/utils/signingRequirements";
 import { SigningProgress } from "@editor/components/shared/signing/SigningProgress";
+import {
+  SignerDebugPanel,
+  type DebugStatus,
+} from "@editor/components/shared/signing/SignerDebugPanel";
+import { Checkbox } from "@editor/ui/Checkbox";
+import { Input } from "@editor/ui/Input";
 
 interface SignRequestPanelProps {
   data: SigningRequestData;
@@ -38,17 +45,48 @@ interface SignRequestPanelProps {
 /** Controls for a sign request: drives viewer placement via the overlay context and reads placed signatures via the overlay API ref. */
 type SignTab = "sign" | "certificate";
 
+const FIELD_ICONS: Record<FieldKind, IconName> = {
+  signature: "signature",
+  initials: "signature",
+  date: "calendar",
+  name: "user",
+  text: "type",
+};
+
+const BLOCKED_ICONS: Record<"expired" | "copy" | "waiting", IconName> = {
+  expired: "clock",
+  copy: "copy",
+  waiting: "users",
+};
+
 const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   const { t } = useTranslation();
   const {
-    signRequest,
+    signRequest: liveRequest,
     pdfFile,
     onSign,
     onDecline,
     onRefresh,
     onBack,
-    canSign,
+    canSign: canSignRequest,
   } = data;
+  const [debugStatus, setDebugStatus] = useState<DebugStatus>("live");
+  const [debugRequirements, setDebugRequirements] =
+    useState<MyRequirements | null>(null);
+  const signRequest = useMemo(
+    () =>
+      debugStatus === "live"
+        ? liveRequest
+        : {
+            ...liveRequest,
+            finalized: debugStatus === "finalized",
+            myStatus:
+              debugStatus === "declined"
+                ? ("DECLINED" as const)
+                : ("SIGNED" as const),
+          },
+    [liveRequest, debugStatus],
+  );
   const { actions: fileActions } = useFileActions();
   const { scrollActions } = useViewer();
   const { setOverlay } = useSigningOverlay();
@@ -57,7 +95,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   const overlayApiRef = useRef<SignatureOverlayAPI | null>(null);
 
   const [signatureConfig, setSignatureConfig] = useState<SignParameters | null>(
-    canSign
+    canSignRequest
       ? {
           signatureType: "canvas",
           signerName: "",
@@ -97,15 +135,41 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
   };
 
   const { user } = useAuth();
-  const requirements = useMemo(
+  const senderRequirements = useMemo(
     () =>
-      requirementsFor(loadSigningRequirements(signRequest.documentName), {
-        userId: user?.id ? Number(user.id) : undefined,
-        username: user?.username,
-        email: user?.email,
-      }),
-    [signRequest.documentName, user?.id, user?.username, user?.email],
+      requirementsFor(
+        loadSigningRequirements(liveRequest.documentName),
+        {
+          userId: user?.id ? Number(user.id) : undefined,
+          username: user?.username,
+          email: user?.email,
+        },
+        liveRequest,
+      ),
+    [liveRequest, user?.id, user?.username, user?.email],
   );
+  const requirements = debugRequirements ?? senderRequirements;
+  const [unlocked, setUnlocked] = useState(false);
+  const [accessCode, setAccessCode] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const gated = (requirements.accessCode || requirements.consent) && !unlocked;
+  // Why an open request still can't be acted on yet, if it can't.
+  const blocked =
+    !canSignRequest || debugStatus !== "live"
+      ? null
+      : requirements.expired
+        ? "expired"
+        : requirements.role === "copy"
+          ? "copy"
+          : requirements.waitingFor.length > 0
+            ? "waiting"
+            : gated
+              ? "gate"
+              : null;
+  const canSign = canSignRequest && debugStatus === "live" && !blocked;
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  const textFields = requirements.autoFields.filter((f) => f.kind === "text");
+  const fieldsReady = textFields.every((f) => fieldValues[f.id]?.trim());
   const approving = requirements.role === "approver";
   const needsDrawn = !approving && requirements.level !== "certificate";
   const needsCertificate = !approving && requirements.level !== "drawn";
@@ -373,13 +437,15 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
           owner={signRequest.ownerUsername}
           createdAt={signRequest.createdAt}
           dueDate={signRequest.dueDate}
-          message={signRequest.message}
+          message={requirements.message || signRequest.message}
           status={
             <StatusBadge
               tone={
                 signRequest.finalized || signRequest.myStatus === "SIGNED"
                   ? "success"
-                  : signRequest.myStatus === "DECLINED"
+                  : signRequest.myStatus === "DECLINED" ||
+                      blocked === "expired" ||
+                      blocked === "copy"
                     ? "neutral"
                     : "info"
               }
@@ -390,7 +456,16 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
                   ? t("signMenu.submitted", "Submitted · awaiting finalization")
                   : signRequest.myStatus === "DECLINED"
                     ? t("certSign.declined", "Declined")
-                    : t("signWorkspace.needsYou", "Needs your signature")}
+                    : blocked === "expired"
+                      ? t("signingDetail.statusExpired", "Expired")
+                      : blocked === "copy"
+                        ? t("signingDetail.statusCopy", "Copy only")
+                        : blocked === "waiting"
+                          ? t(
+                              "signingDetail.statusWaiting",
+                              "Not your turn yet",
+                            )
+                          : t("signWorkspace.needsYou", "Needs your signature")}
             </StatusBadge>
           }
         />
@@ -422,24 +497,137 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
           </p>
         )}
         {canSign && requirements.autoFields.length > 0 && (
-          <div className="signing-detail__placeholders">
-            <PlaceholderAction
-              label={t(
-                "signWorkspace.placeholder.fields",
-                "Fill in your fields ({{count}})",
-                {
-                  count: requirements.autoFields.length,
-                },
-              )}
-              icon="type"
-              description={t(
-                "signWorkspace.placeholder.fieldsBody",
-                "Date signed and name fill themselves in when you sign. Text fields ask you to type an answer.",
-              )}
-            />
+          <section
+            className="signing-detail__boxes signing-detail__fields"
+            aria-labelledby="sign-request-fields"
+          >
+            <h3 id="sign-request-fields">
+              {t("signingDetail.yourFields", "Your fields")}
+            </h3>
+            <ul>
+              {requirements.autoFields.map((field, index) => (
+                <li key={field.id}>
+                  <Icon name={FIELD_ICONS[field.kind]} size={16} />
+                  {field.kind === "text" ? (
+                    <Input
+                      inputSize="sm"
+                      aria-label={t(
+                        "signingDetail.textField",
+                        "Text field {{n}}",
+                        { n: index + 1 },
+                      )}
+                      placeholder={t(
+                        "signingDetail.textFieldPlaceholder",
+                        "Type your answer",
+                      )}
+                      value={fieldValues[field.id] ?? ""}
+                      onChange={(event) =>
+                        setFieldValues((values) => ({
+                          ...values,
+                          [field.id]: event.target.value,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <span>
+                      {field.kind === "date"
+                        ? new Date().toLocaleDateString()
+                        : user?.username ||
+                          t("signingDetail.yourName", "Your name")}
+                    </span>
+                  )}
+                  <span className="signing-detail__box-page">
+                    {field.kind === "text"
+                      ? t("signWorkspace.requirements.page", "Page {{n}}", {
+                          n: field.pageIndex + 1,
+                        })
+                      : t("signingDetail.filledForYou", "Filled for you")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {blocked === "gate" && (
+          <form
+            className="signing-detail__summary signing-detail__gate"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setUnlocked(true);
+            }}
+          >
+            <Icon name="lock" size={24} />
+            <h3>
+              {t("signingDetail.gateTitle", "Before you open this request")}
+            </h3>
+            {requirements.accessCode && (
+              <label className="signing-detail__gate-code">
+                {t(
+                  "signingDetail.accessCodeLabel",
+                  "Enter the access code {{owner}} gave you",
+                  { owner: signRequest.ownerUsername },
+                )}
+                <Input
+                  value={accessCode}
+                  onChange={(event) => setAccessCode(event.target.value)}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                />
+              </label>
+            )}
+            {requirements.consent && (
+              <Checkbox
+                checked={agreed}
+                onChange={(event) => setAgreed(event.target.checked)}
+                label={t(
+                  "signingDetail.consentLabel",
+                  "I agree to sign this document electronically",
+                )}
+              />
+            )}
+            <Button
+              type="submit"
+              disabled={
+                (requirements.accessCode && accessCode.trim().length < 4) ||
+                (requirements.consent && !agreed)
+              }
+            >
+              {t("signingDetail.gateContinue", "Continue")}
+            </Button>
+          </form>
+        )}
+        {blocked && blocked !== "gate" && (
+          <div className="signing-detail__summary" role="status">
+            <Icon name={BLOCKED_ICONS[blocked]} size={24} />
+            <h3>
+              {blocked === "expired"
+                ? t("signingDetail.expiredTitle", "This request has expired")
+                : blocked === "copy"
+                  ? t("signingDetail.copyTitle", "You get a copy")
+                  : t("signingDetail.waitingTitle", "Waiting for {{names}}", {
+                      names: requirements.waitingFor.join(", "),
+                    })}
+            </h3>
+            <p>
+              {blocked === "expired"
+                ? t(
+                    "signingDetail.expiredBody",
+                    "It can no longer be signed. Ask {{owner}} to send it again.",
+                    { owner: signRequest.ownerUsername },
+                  )
+                : blocked === "copy"
+                  ? t(
+                      "signingDetail.copyBody",
+                      "Nothing is needed from you. You'll get the finished document once everyone has signed.",
+                    )
+                  : t(
+                      "signingDetail.waitingBody",
+                      "This request is signed in order. It opens for you once they've signed.",
+                    )}
+            </p>
           </div>
         )}
-        {!signRequest.finalized && !canSign && (
+        {!signRequest.finalized && !canSign && !blocked && (
           <p className="signing-detail__hint">
             {t(
               "signingDetail.inProgressPreview",
@@ -447,7 +635,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             )}
           </p>
         )}
-        {!canSign && (
+        {!canSign && !blocked && (
           <div className="signing-detail__summary" role="status">
             <Icon
               name={
@@ -648,7 +836,9 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
                 setPlacementMode(false);
                 void completeAndSign();
               }}
-              disabled={busy || !drawnReady || !certificateReady}
+              disabled={
+                busy || !drawnReady || !certificateReady || !fieldsReady
+              }
               loading={signing}
               fullWidth
               data-testid="complete-and-sign"
@@ -720,6 +910,23 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
           </div>
         )}
       </footer>
+      {import.meta.env.DEV && (
+        <SignerDebugPanel
+          requirements={requirements}
+          status={debugStatus}
+          overridden={debugRequirements !== null}
+          onChange={(next) => {
+            setDebugRequirements(next);
+            setUnlocked(false);
+          }}
+          onStatusChange={setDebugStatus}
+          onReset={() => {
+            setDebugRequirements(null);
+            setDebugStatus("live");
+            setUnlocked(false);
+          }}
+        />
+      )}
     </div>
   );
 };

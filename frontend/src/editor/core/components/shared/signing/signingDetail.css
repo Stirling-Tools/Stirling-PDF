@@ -280,6 +280,20 @@
 .signing-detail__boxes li[data-done] svg:first-child {
   color: var(--c-success);
 }
+.signing-detail__fields li {
+  border-style: solid;
+  border-color: var(--c-border);
+}
+.signing-detail__fields li > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.signing-detail__gate-code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
 .signing-detail__box-page {
   margin-left: auto;
   font-size: 12px;
