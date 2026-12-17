@@ -26,6 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -56,6 +57,7 @@ import stirling.software.proprietary.security.database.repository.UserRepository
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.TeamMembershipRepository;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.security.EnhancedJwtAuthenticationToken;
 
 import okhttp3.mockwebserver.Dispatcher;
@@ -71,6 +73,7 @@ class SaasMcpSecurityTest {
     private final UUID provider = UUID.randomUUID();
     private final CompanySsoStore store = mock(CompanySsoStore.class);
     private final UserRepository users = mock(UserRepository.class);
+    private final SupabaseUserRepository supabaseUsers = mock(SupabaseUserRepository.class);
     private final UserService userService = mock(UserService.class);
     private final TeamMembershipRepository memberships = mock(TeamMembershipRepository.class);
     private final ApplicationProperties properties = new ApplicationProperties();
@@ -125,13 +128,16 @@ class SaasMcpSecurityTest {
                                 McpSecurityConfig.class,
                                 SaasMcpAuthenticationPolicy.class,
                                 CompanySsoPolicy.class,
+                                CompanySsoRateLimiter.class,
                                 CompanySsoController.class)
                         .withBean(CompanySsoService.class, () -> mock(CompanySsoService.class))
                         .withBean(UserService.class, () -> userService)
                         .withBean(UserRepository.class, () -> users)
+                        .withBean(SupabaseUserRepository.class, () -> supabaseUsers)
                         .withBean(CompanySsoStore.class, () -> store)
                         .withBean(TeamMembershipRepository.class, () -> memberships)
-                        .withBean("jwtDecoder", JwtDecoder.class, () -> trusted);
+                        .withBean("supabaseMcpDecoder", JwtDecoder.class, () -> trusted)
+                        .withBean("jwtDecoder", JwtDecoder.class, () -> mock(JwtDecoder.class));
         Team team = new Team();
         team.setId(7L);
         user.setId(4L);
@@ -143,7 +149,7 @@ class SaasMcpSecurityTest {
         membership.setUser(user);
         var binding = new CompanySsoStore.Binding(companyAuth, 4, 7);
         when(users.findById(4L)).thenReturn(Optional.of(user));
-        when(users.findBySupabaseId(originalAuth)).thenReturn(Optional.of(user));
+        when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.of(user));
         when(store.binding(companyAuth)).thenReturn(Optional.of(binding));
         when(store.userBinding(4)).thenReturn(Optional.of(binding));
         when(store.team(7))
@@ -293,6 +299,46 @@ class SaasMcpSecurityTest {
                             .andExpect(status().isForbidden());
                     assertThat(probe.authentication).isNull();
                 });
+    }
+
+    @Test
+    void connectedAppUsesTheBoundUsersToolPathWithoutForwardingItsToken() throws Exception {
+        when(store.userBinding(4)).thenReturn(Optional.empty());
+        when(store.team(7)).thenReturn(Optional.empty());
+        String token =
+                token(
+                        originalAuth,
+                        claims ->
+                                claims.claim("client_id", "connector")
+                                        .claim("amr", List.of(Map.of("method", "password"))));
+        runner.run(
+                context -> {
+                    var mvc = mvc(context.getBean("springSecurityFilterChain", Filter.class));
+                    var request = post("/mcp").header("Authorization", "Bearer " + token);
+                    mvc.perform(request)
+                            .andExpect(status().isOk())
+                            .andExpect(content().string(user.getUsername()));
+                    assertThat(probe.authentication)
+                            .isInstanceOf(UsernamePasswordAuthenticationToken.class);
+                    assertThat(probe.authentication.getCredentials()).isNull();
+                    assertThat(probe.authentication.getAuthorities())
+                            .extracting("authority")
+                            .contains("SCOPE_mcp.tools.read")
+                            .doesNotContain("SCOPE_mcp.tools.write");
+                    when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.empty());
+                    mvc.perform(request).andExpect(status().isForbidden());
+                });
+    }
+
+    @Test
+    void connectedAppCannotUsePersonalKeyWhenCompanySsoIsRequired() throws Exception {
+        String token = token(companyAuth, claims -> claims.claim("client_id", "connector"));
+        runner.run(
+                context ->
+                        mvc(context.getBean("springSecurityFilterChain", Filter.class))
+                                .perform(post("/mcp").header("Authorization", "Bearer " + token))
+                                .andExpect(status().isForbidden()));
+        assertThat(probe.authentication).isNull();
     }
 
     @Test

@@ -12,8 +12,17 @@ class SaasTeamExtensionsRepositoryCustomImpl implements SaasTeamExtensionsReposi
 
     @Override
     public int incrementSeatsUsed(Long teamId) {
+        return claim(teamId, INCREMENT_SEATS_SQL);
+    }
+
+    @Override
+    public int claimEnterpriseSeat(Long teamId) {
+        return claim(teamId, CLAIM_ENTERPRISE_SEAT_SQL);
+    }
+
+    private int claim(Long teamId, String sql) {
         return entityManager
-                .createNativeQuery(INCREMENT_SEATS_SQL)
+                .createNativeQuery(sql)
                 .setParameter("teamId", teamId)
                 .unwrap(NativeQuery.class)
                 // The claim writes only saas_team_extensions; declaring it keeps the commit from

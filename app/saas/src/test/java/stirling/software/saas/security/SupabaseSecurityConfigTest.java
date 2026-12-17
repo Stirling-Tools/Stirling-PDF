@@ -173,16 +173,17 @@ class SupabaseSecurityConfigTest {
 
     @Test
     void validatorRejectsAppTokensOutsideMcp() {
-        Jwt base =
-                jwtForValidator(ISSUER, Instant.now().plusSeconds(600), List.of("authenticated"));
         Jwt appToken =
                 Jwt.withTokenValue("t")
-                        .headers(h -> h.putAll(base.getHeaders()))
-                        .claims(c -> c.putAll(base.getClaims()))
+                        .header("alg", "RS256")
+                        .issuer(ISSUER)
+                        .expiresAt(Instant.now().plusSeconds(600))
+                        .audience(List.of("authenticated"))
                         .claim("client_id", "claude-connector")
                         .build();
-        OAuth2TokenValidatorResult result =
-                new SupabaseTokenValidator(ISSUER, null, SKEW).validate(appToken);
+        var validator = new SupabaseTokenValidator(ISSUER, "authenticated", SKEW);
+        assertThat(validator.validateProjectClaims(appToken).hasErrors()).isFalse();
+        OAuth2TokenValidatorResult result = validator.validate(appToken);
         assertThat(result.hasErrors()).isTrue();
         assertThat(result.getErrors())
                 .anyMatch(e -> e.getDescription().contains("only valid for MCP"));

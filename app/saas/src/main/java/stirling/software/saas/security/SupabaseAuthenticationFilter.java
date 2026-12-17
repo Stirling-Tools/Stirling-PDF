@@ -189,7 +189,8 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
             throws AuthenticationException {
 
         String authHeader = request.getHeader("Authorization");
-        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+        if (authHeader == null
+                || !authHeader.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
             return;
         }
 

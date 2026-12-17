@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { createBoundaryChecks } from "./boundaries.mjs";
+import { createBoundaryChecks, releaseEmployee } from "./boundaries.mjs";
 import {
   assertSaml,
   browserTools,
@@ -142,6 +142,15 @@ async function main() {
         await page.goto(`${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`);
       }
       step = `SAML-03: ${username} starts company sign-in`;
+      const held = Promise.withResolvers();
+      const roster = username === "employee" ? await members(owner.session.access_token) : null;
+      if (username === "employee") {
+        assert.ok(Array.isArray(roster), "Cannot verify the employee without the team roster.");
+        await page.route("**/api/v1/company-sso/complete", (route) => {
+          if (route.request().method() !== "POST") return route.continue();
+          held.resolve(route);
+        });
+      }
       const startResponse = page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/company-sso/start") && response.request().method() === "POST",
       );
@@ -150,18 +159,6 @@ async function main() {
       assert.equal(started.status(), 200, "The company sign-in attempt was rejected.");
       const start = await started.json();
       const timeout = c.idp === "entra" ? 300_000 : 120_000;
-      // Hold the real admission request until we have checked the unadmitted SAML session.
-      let denied;
-      if (username === "employee") {
-        await page.route("**/api/v1/company-sso/complete", async (route) => {
-          if (route.request().method() === "POST") {
-            const token = route.request().headers().authorization.slice("Bearer ".length);
-            denied = Promise.all([required(token), ownerBoundaries.denied(token)]);
-            await denied.catch(() => {});
-          }
-          await route.continue();
-        });
-      }
       const loaded = () => page.waitForResponse(
         (response) => response.url().endsWith("/api/v1/team/my") && response.request().method() === "GET",
         { timeout },
@@ -191,11 +188,18 @@ async function main() {
         await page.reload();
       }
       step = `SAML-03: ${username} enters the application with the admitted session`;
-      const loadedTeams = await teamResponse;
       if (username === "employee") {
-        assert.ok(denied, "SAML-04: missing pre-admission check");
-        await denied;
+        const route = await Promise.race([held.promise, teamResponse.then(() => null)]);
+        assert.ok(route, "SAML-04: missing pre-admission check");
+        await releaseEmployee(route, {
+          provider: start.providerId,
+          ownerAuthId: owner.session.user.id,
+          checkpoint,
+          roster,
+          denied: (token) => Promise.all([required(token), ownerBoundaries.denied(token)]),
+        });
       }
+      const loadedTeams = await teamResponse;
       if (!connect) {
         session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
         assertSaml(session, start.providerId);
@@ -275,22 +279,16 @@ async function main() {
   pass("SAML-04: Required SSO blocks the original password session across Java, Data API, Storage and billing");
 
   step = "new employee admission";
-  const membersBeforeAdmission = await members(owner.session.access_token);
   const employee = await companyLogin("employee");
   const employeeMe = await me(employee.session.access_token);
   assert.equal(employeeMe.team?.id, c.expectedTeamId);
   assert.notEqual(employeeMe.id, checkpoint.ownerId);
   if (checkpoint.employeeId) assert.equal(employeeMe.id, checkpoint.employeeId);
-  else {
-    assert.ok(
-      !membersBeforeAdmission.some((row) => row.id === employeeMe.id),
-      "Use a new test employee; the suite will not remove a pre-existing team member.",
-    );
-  }
-  checkpoint.employeeId = employeeMe.id;
-  await save("checkpoint.json", checkpoint);
   const member = (await members(owner.session.access_token)).find((row) => row.id === employeeMe.id);
   assert.equal(member?.role, "MEMBER");
+  assert.equal(member.supabaseId, checkpoint.employeeAuthId);
+  checkpoint.employeeId = employeeMe.id;
+  await save("checkpoint.json", checkpoint);
   pass("Unadmitted SAML session is denied; admitted employee joins the correct team as Member");
 
   step = "SAML-04: admitted employee Data API, Storage and billing access";

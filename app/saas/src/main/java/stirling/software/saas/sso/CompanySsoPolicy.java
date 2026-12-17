@@ -63,12 +63,11 @@ public class CompanySsoPolicy {
             }
             return;
         }
-        if (connection.filter(CompanySsoStore.Connection::required).isPresent()
-                || (jwt != null
-                        && binding.filter(b -> b.authId().toString().equals(jwt.getSubject()))
-                                .isPresent())) {
-            throw required(connection.orElseThrow().id());
-        }
+        // A retained binding prevents an SSO identity from being used as an ordinary login.
+        // Only current memberships can impose policy on the original account after removal.
+        if (jwt != null
+                && binding.filter(b -> b.authId().toString().equals(jwt.getSubject())).isPresent())
+            throw required(connection.map(CompanySsoStore.Connection::id).orElse(null));
         for (var membership : memberships.findByUserId(user.getId())) {
             var managed =
                     store.team(membership.getTeam().getId())
@@ -98,7 +97,6 @@ public class CompanySsoPolicy {
         for (var membership : memberships.findByUserId(user.getId())) {
             assertCanLeave(membership.getTeam().getId());
         }
-        store.userBinding(user.getId()).ifPresent(b -> assertCanLeave(b.teamId()));
     }
 
     private static CompanySsoException required(UUID connection) {

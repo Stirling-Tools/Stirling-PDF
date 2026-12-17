@@ -4,6 +4,7 @@ import { supabase } from "@editor/auth/supabase";
 import { handleHttpError } from "@editor/services/httpErrorHandler";
 import {
   classifyPaygError,
+  decodeDownloadError,
   normalizePaygError,
   handlePaygError,
 } from "@editor/services/paygErrorInterceptor";
@@ -124,7 +125,12 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config || {};
     const status = error.response?.status;
-    reportCompanySsoRequired(status, error.response?.data);
+    if (status === 403) {
+      reportCompanySsoRequired(
+        status,
+        await decodeDownloadError(error.response.data),
+      );
+    }
     const isPublicEndpoint = publicEndpoints.some((endpoint) =>
       originalRequest.url?.includes(endpoint),
     );

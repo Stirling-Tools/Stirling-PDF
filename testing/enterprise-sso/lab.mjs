@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { mkdir, readFile, access } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import {
@@ -15,6 +15,7 @@ import {
   spMetadata,
   stateDir,
   validateTarget,
+  writeAtomic,
 } from "./lib.mjs";
 
 async function init() {
@@ -57,7 +58,7 @@ async function init() {
     resetPasswordAllowed: false,
     users,
   });
-  await writeFile(path.join(stateDir, "compose.env"), `LAB_ADMIN_PASSWORD=${c.keycloak.adminPassword}\n`, { mode: 0o600 });
+  await writeAtomic(path.join(stateDir, "compose.env"), `LAB_ADMIN_PASSWORD=${c.keycloak.adminPassword}\n`);
   await save("config.json", c);
   console.log(`Initialized ${configPath}. Generated credentials stay in that ignored file.`);
 }
@@ -90,10 +91,10 @@ async function configure() {
   const authUrl = `${c.supabaseUrl}/auth/v1`;
   const metadata = await request(`${authUrl}/sso/saml/metadata`, { key: c.publishableKey });
   const sp = spMetadata(metadata, authUrl);
-  await writeFile(path.join(stateDir, "supabase-sp.xml"), metadata);
+  await writeAtomic(path.join(stateDir, "supabase-sp.xml"), metadata);
   if (c.idp === "entra") {
     assert.ok(c.entraMetadataPath, "Set entraMetadataPath to the downloaded test application XML.");
-    await writeFile(path.join(stateDir, "idp.xml"), await readFile(c.entraMetadataPath));
+    await writeAtomic(path.join(stateDir, "idp.xml"), await readFile(c.entraMetadataPath));
   } else {
     const form = new URLSearchParams({
       client_id: "admin-cli",
@@ -137,7 +138,7 @@ async function configure() {
     else await request(clientsUrl, { token, body: client, expected: [201] });
     const metadataXml = await request(metadataUrl);
     assert.ok(metadataXml.includes("EntityDescriptor"), "Keycloak did not return SAML metadata.");
-    await writeFile(path.join(stateDir, "idp.xml"), metadataXml);
+    await writeAtomic(path.join(stateDir, "idp.xml"), metadataXml);
   }
   console.log(`SP Entity ID: ${sp.entityId}\nACS: ${sp.acsUrl}`);
   console.log(`Metadata ready: ${path.join(stateDir, "idp.xml")}. Run doctor before the live test.`);

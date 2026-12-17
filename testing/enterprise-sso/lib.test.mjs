@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm, rmdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
-import { assertSaml, request, spMetadata, validateTarget } from "./lib.mjs";
+import { assertBillingAdmission, releaseEmployee } from "./boundaries.mjs";
+import { assertSaml, request, spMetadata, validateTarget, writeAtomic } from "./lib.mjs";
 
 const target = {
   disposable: true,
@@ -53,6 +57,65 @@ test("SAML evidence requires the exact provider even when MFA is first", () => {
   assert.throws(() => assertSaml({ access_token: token({ ...jwt, amr: [{ method: "password" }] }) }, "company"));
 });
 
+test("interrupted writes preserve the previous checkpoint without leaving a partial file", async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "sso-"));
+  const file = path.join(dir, "checkpoint.json");
+  t.after(async () => {
+    await rm(file, { force: true });
+    await rmdir(dir);
+  });
+  async function* interrupted() {
+    yield "partial";
+    throw new Error("interrupted");
+  }
+  await assert.rejects(writeAtomic(file, interrupted()), /interrupted/);
+  assert.deepEqual(await readdir(dir), []);
+  await writeAtomic(file, "saved");
+  await assert.rejects(writeAtomic(file, interrupted()), /interrupted/);
+  assert.equal(await readFile(file, "utf8"), "saved");
+  assert.deepEqual(await readdir(dir), ["checkpoint.json"]);
+});
+
+test("billing requires usage on 200 or an explicit Stripe outcome on 404", () => {
+  const usage = { meterUsage: { currentPeriodCredits: 0, estimatedCost: 0 } };
+  const missing = { error: "No Stripe customer found" };
+  assertBillingAdmission({ status: 200, data: usage });
+  assertBillingAdmission({ status: 404, data: missing });
+  assert.throws(() => assertBillingAdmission({ status: 404, data: usage }));
+  assert.throws(() => assertBillingAdmission({ status: 404, data: { message: "Not found" } }));
+  assert.throws(() => assertBillingAdmission({ status: 200, data: missing }));
+});
+
+test("employee admission checks identity and denial before forwarding, including after interruption", async () => {
+  const events = [];
+  const jwt = token({
+    role: "authenticated", session_id: "fresh", sub: "employee",
+    amr: [{ method: "sso/saml", provider: "company", timestamp: 123 }],
+  });
+  const route = {
+    request: () => ({ headers: () => ({ authorization: `Bearer ${jwt}` }) }),
+    continue: async () => events.push("forward"),
+    abort: async () => events.push("abort"),
+  };
+  const roster = [{ id: 7, role: "MEMBER", supabaseId: "employee" }];
+  const options = {
+    provider: "company", ownerAuthId: "owner", checkpoint: {}, roster: [],
+    denied: async () => events.push("denied"),
+    persist: async (_, checkpoint) => events.push(checkpoint.employeeAuthId),
+  };
+  const fail = async () => { throw new Error("blocked"); };
+  await assert.rejects(releaseEmployee(route, { ...options, denied: fail }), /blocked/);
+  await assert.rejects(releaseEmployee(route, { ...options, persist: fail }), /blocked/);
+  await assert.rejects(releaseEmployee(route, { ...options, roster }), /pre-existing/);
+  await assert.rejects(releaseEmployee(route, { ...options, checkpoint: { employeeAuthId: "other" } }), /recorded/);
+  assert.deepEqual(events.splice(0), ["abort", "denied", "abort", "abort", "abort"]);
+
+  await releaseEmployee(route, options);
+  assert.deepEqual(events.splice(0), ["denied", "employee", "forward"]);
+  await releaseEmployee(route, { ...options, roster });
+  assert.deepEqual(events, ["denied", "forward"]);
+});
+
 test("HTTP helper sends forms correctly and never follows credential-bearing redirects", async (t) => {
   let hits = 0;
   let received;
@@ -81,6 +144,7 @@ test("HTTP helper sends forms correctly and never follows credential-bearing red
   const base = `http://127.0.0.1:${server.address().port}`;
   await request(base, { form: new URLSearchParams({ grant_type: "password", password: "a+b&c" }) });
   assert.equal(new URLSearchParams(received).get("password"), "a+b&c");
+  assert.deepEqual(await request(base, { withStatus: true }), { status: 200, data: {} });
   const before = hits;
   await assert.rejects(request(`${base}/redirect`, { token: "example" }));
   assert.equal(hits, before + 1);

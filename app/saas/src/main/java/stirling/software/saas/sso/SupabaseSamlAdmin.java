@@ -33,7 +33,7 @@ public class SupabaseSamlAdmin {
     public record Provider(UUID id) {}
 
     /** Saves metadata on a draft provider; active connections must not call this operation. */
-    public UUID save(UUID provider, String metadataXml) {
+    public UUID save(UUID provider, String resourceId, String metadataXml) {
         if (metadataXml == null || metadataXml.isBlank() || metadataXml.length() > 131072) {
             throw new CompanySsoException(
                     "INVALID_METADATA", "Upload a SAML metadata XML file smaller than 128 KB.");
@@ -63,10 +63,21 @@ public class SupabaseSamlAdmin {
                                     ? client.post().uri("/admin/sso/providers")
                                     : client.put().uri("/admin/sso/providers/{id}", provider))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .body(Map.of("type", "saml", "metadata_xml", metadataXml))
+                            .body(
+                                    provider == null
+                                            ? Map.of(
+                                                    "type",
+                                                    "saml",
+                                                    "metadata_xml",
+                                                    metadataXml,
+                                                    "resource_id",
+                                                    resourceId)
+                                            : Map.of("type", "saml", "metadata_xml", metadataXml))
                             .retrieve()
                             .body(Provider.class);
-            if (result == null || result.id() == null)
+            if (result == null
+                    || result.id() == null
+                    || (provider != null && !provider.equals(result.id())))
                 throw new RestClientException("Missing provider ID");
             return result.id();
         } catch (RestClientException e) {

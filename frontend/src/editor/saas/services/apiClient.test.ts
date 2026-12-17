@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { Blob as NodeBlob } from "node:buffer";
 import type { Session, AuthError } from "@supabase/supabase-js";
 import { supabase } from "@editor/auth/supabase";
 import { expectConsole } from "@editor/tests/failOnConsole";
@@ -29,6 +30,37 @@ describe("apiClient", () => {
     // Reset modules to get fresh instance of apiClient
     vi.resetModules();
   });
+
+  it.each([0, 65_536])(
+    "reports bounded SSO download errors without replacing the rejected Blob (padding %i)",
+    async (padding) => {
+      expectConsole.error(/\[API Client\] HTTP Error/);
+      const { default: apiClient } = await import("@editor/services/apiClient");
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      const assign = vi.fn();
+      const data = new NodeBlob([
+        '{"code":"COMPANY_SSO_REQUIRED"}',
+        " ".repeat(padding),
+      ]);
+      const error = { response: { status: 403, data } };
+      apiClient.defaults.adapter = () => Promise.reject(error);
+      vi.stubGlobal("Blob", NodeBlob);
+      vi.stubGlobal("location", { assign });
+      try {
+        await expect(
+          apiClient.get("/api/v1/test", { responseType: "blob" }),
+        ).rejects.toBe(error);
+        expect(error.response.data).toBe(data);
+        if (padding) expect(assign).not.toHaveBeenCalled();
+        else expect(assign).toHaveBeenCalledWith("/company-sso");
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 
   it("should add JWT token to request headers when session exists", async () => {
     const mockToken = "test-jwt-token-12345";

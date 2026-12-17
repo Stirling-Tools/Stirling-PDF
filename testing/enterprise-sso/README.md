@@ -23,7 +23,7 @@ node testing/enterprise-sso/lab.mjs init
 
 ## Prepare the test SaaS project
 
-1. Use an isolated Supabase project or the companion PR's preview. Apply the complete SaaS schema and `20261007160000_company_sso.sql`; deploy the companion functions according to [the deployment notes](../../docs/developer/ENTERPRISE_SSO.md). Do not use the minimal SQL unit-test fixture as an application database.
+1. Use an isolated Supabase project or the companion PR's preview. Apply the complete SaaS migration history, including `20261217000000_company_sso.sql`, before starting the backend. Deploy the companion functions according to [the deployment notes](../../docs/developer/ENTERPRISE_SSO.md). Do not use the minimal SQL unit-test fixture as an application database.
 2. Enable SAML in Supabase Authentication providers. Set the disposable project's Site URL to the running web app root so failed SAML responses return to the correct port. Allow `http://localhost:5173/company-sso**` as a redirect URL for this local test; use the actual app origin/base path if different. Keep email/password sign-in available for original-account proof. Use an ES256 or RS256 project signing key published in its JWKS, with the matching issuer/audience in Java and MCP. Legacy HS256 tokens are not accepted by these verifiers.
 3. Prepare the preview with the companion repository's `dev:prepare` command below, or fill `app/.env.saas.local` with this project's `SAAS_DEV_PROJECT_REF`, `SAAS_DEV_PUBLISHABLE_KEY`, `SAAS_DEV_DB_PASSWORD` and any required DB URL/username. Add `APP_COMPANYSSO_ENABLED=true` and `APP_COMPANYSSO_SERVICEROLEKEY=<test project's service-role key>` there (Spring removes hyphens when mapping these property names to environment variables). The secret belongs only in the backend environment, never in a Vite variable or the browser test configuration.
 4. Start `task dev:saas`. It may choose free ports: copy the actual app and backend URLs into the lab configuration. Create an ordinary password account, create a disposable company team, and activate its Enterprise trial through the normal UI. Record its numeric team ID. The account must be a team leader. An account email different from the Keycloak owner's email exercises explicit conversion without email matching.
@@ -57,7 +57,7 @@ The live test saves metadata, enables SSO and then requires it on the configured
 2. Verify that returning from the provider leaves the original session intact with no link. Confirm the issuer and select **Enable company SSO**. Verify that ordinary access still works.
 3. Sign in through the company link as the same leader. Verify the original user ID, leadership, team and canonical billing UUID.
 4. Turn on **Require company SSO** and confirm. The original password session must receive `COMPANY_SSO_REQUIRED`. Turn the switch off, confirm **Make SSO optional** and verify that the original session works again. Require SSO once more before testing the employee.
-5. Sign in as the employee. The harness pauses the admission request to verify that the pending session has no access. It then forwards the real request and checks that the app opens directly in the expected team as a Member.
+5. Sign in as a new test employee. The harness pauses admission to verify the employee's identity and check that the pending session has no access. It records the employee's Supabase UUID in the checkpoint before forwarding the request. If any check fails, the harness aborts admission.
 6. Verifies that leaving is rejected without changing membership.
 7. Refreshes the employee session, removes it as the leader, and rejects both old tokens and a new refresh after removal.
 8. Performs a fresh SAML login, checks rejoining as Member, and verifies the old session is still rejected.
@@ -71,6 +71,8 @@ Set `testMcp` to `true` in the ignored lab configuration to include MCP admissio
 No tokens, assertions, passwords, screenshots, videos, browser storage dumps or traces are included in the report. `result.json` contains only pass/fail steps, time and test identifiers. Console failure messages identify the stage; inspect the test environment when diagnosing a failure, keeping credentials out of shared logs.
 
 The suite can be rerun against its own active connection using `checkpoint.json`. It refuses an unrelated active connection. Keep the checkpoint together with the IdP data and project. The employee ends as a Member; future runs remove and rejoin that same test employee. Do not assign real employees to the lab realm. Active reruns skip setup and activation; use a fresh disposable team/project to cover first-time setup.
+
+If interrupted during employee admission, rerun with the same employee. The harness checks the saved UUID before allowing another admission and confirms it against the membership before removal. For an older checkpoint with only a local employee ID, the employee must still be in the test team so the harness can verify their UUID.
 
 ## Manual UI walkthrough
 
@@ -96,6 +98,6 @@ Stop the IdP with `task e2e:company-sso:down`. This preserves its data and does 
 task e2e:company-sso:check
 ```
 
-These offline checks cover targeting guards, metadata validation, SAML provider assertions, HTTP redirect refusal and form encoding. They are separate from the live test; passing them does not mean a SAML login succeeded.
+These offline checks cover targeting guards, metadata validation, SAML provider assertions, HTTP requests, billing responses, interrupted writes and employee admission. Verify live SAML login separately.
 
 References: [Supabase SAML](https://supabase.com/docs/guides/auth/enterprise-sso/auth-sso-saml), [Auth SAML routes](https://github.com/supabase/auth/blob/v2.196.0/internal/api/api.go), [Keycloak container configuration](https://www.keycloak.org/server/containers).

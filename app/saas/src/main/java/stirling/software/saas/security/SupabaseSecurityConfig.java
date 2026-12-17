@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -198,6 +199,16 @@ public class SupabaseSecurityConfig {
 
     @Bean
     JwtDecoder jwtDecoder() {
+        return supabaseDecoder(false);
+    }
+
+    @Bean(defaultCandidate = false)
+    @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
+    JwtDecoder supabaseMcpDecoder() {
+        return supabaseDecoder(true);
+    }
+
+    private JwtDecoder supabaseDecoder(boolean mcp) {
         String issuerError = validateIssuer(issuer);
         if (issuerError != null) {
             log.warn(
@@ -221,9 +232,10 @@ public class SupabaseSecurityConfig {
         // Defence-in-depth: signature verification already binds the token to this Supabase
         // project's JWKS, but enforcing iss/exp/aud explicitly catches tokens that smuggle
         // through (e.g. JWKS reuse across projects, clock-skew abuse, missing aud).
-        decoder.setJwtValidator(
+        var validator =
                 new SupabaseTokenValidator(
-                        issuer, expectedAud, Duration.ofSeconds(clockSkewSeconds)));
+                        issuer, expectedAud, Duration.ofSeconds(clockSkewSeconds));
+        decoder.setJwtValidator(mcp ? validator::validateProjectClaims : validator);
         if (expectedAud == null || expectedAud.isBlank()) {
             log.info(
                     "JWT validation: enforcing issuer='{}' and exp (skew={}s); aud check disabled",
@@ -281,6 +293,18 @@ public class SupabaseSecurityConfig {
 
         @Override
         public OAuth2TokenValidatorResult validate(Jwt token) {
+            String clientId = token.getClaimAsString("client_id");
+            if (clientId != null && !clientId.isBlank()) {
+                return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error(
+                                "invalid_token",
+                                "App tokens are only valid for MCP; use an API key or sign in",
+                                null));
+            }
+            return validateProjectClaims(token);
+        }
+
+        OAuth2TokenValidatorResult validateProjectClaims(Jwt token) {
             List<OAuth2Error> errors = new ArrayList<>();
 
             String iss = token.getIssuer() != null ? token.getIssuer().toString() : null;
@@ -304,17 +328,6 @@ public class SupabaseSecurityConfig {
                                     "Missing/invalid audience: " + expectedAudienceOrNull,
                                     null));
                 }
-            }
-
-            // Tokens Supabase issues to connected apps (Claude, ChatGPT) are for /mcp only, which
-            // has its own decoder; API callers use API keys and the web app user sessions.
-            String clientId = token.getClaimAsString("client_id");
-            if (clientId != null && !clientId.isBlank()) {
-                errors.add(
-                        new OAuth2Error(
-                                "invalid_token",
-                                "App tokens are only valid for MCP; use an API key or sign in",
-                                null));
             }
 
             return errors.isEmpty()

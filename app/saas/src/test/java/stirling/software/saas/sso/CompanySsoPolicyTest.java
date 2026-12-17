@@ -102,7 +102,27 @@ class CompanySsoPolicyTest {
     }
 
     @Test
+    void removedCompanyCannotControlTheOriginalPersonalAccount() {
+        Team personal = new Team();
+        personal.setId(9L);
+        user.setTeam(personal);
+        when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
+        when(memberships.findByUserId(4L)).thenReturn(List.of());
+        policy.assertAccess(user, null);
+        policy.assertAccess(
+                user,
+                Jwt.withTokenValue("original")
+                        .header("alg", "RS256")
+                        .subject(UUID.randomUUID().toString())
+                        .build());
+        policy.assertCanAcceptInvitation(user, 8);
+        assertThatThrownBy(() -> policy.resolve(saml(provider)))
+                .isInstanceOf(CompanySsoException.class);
+    }
+
+    @Test
     void ordinaryLoginApiKeyAndInvitationCannotBypassCompanyPolicy() {
+        when(memberships.findByUserId(4L)).thenReturn(List.of(membership));
         assertThatThrownBy(() -> policy.assertAccess(user, null))
                 .isInstanceOf(CompanySsoException.class);
         assertThatThrownBy(
@@ -116,7 +136,6 @@ class CompanySsoPolicyTest {
                 .isInstanceOf(CompanySsoException.class);
         assertThatThrownBy(() -> policy.assertCanLeave(7))
                 .isInstanceOf(IllegalStateException.class);
-        when(memberships.findByUserId(4L)).thenReturn(List.of(membership));
         assertThatThrownBy(() -> policy.assertCanAcceptInvitation(user, 8))
                 .isInstanceOf(IllegalStateException.class);
     }

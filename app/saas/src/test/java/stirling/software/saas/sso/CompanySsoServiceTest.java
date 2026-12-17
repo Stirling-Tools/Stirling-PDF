@@ -41,11 +41,13 @@ import stirling.software.saas.procurement.repository.ProcurementDealRepository;
 import stirling.software.saas.procurement.repository.ProcurementQuoteRepository;
 import stirling.software.saas.procurement.service.EnterpriseEntitlementService;
 import stirling.software.saas.repository.SaasTeamExtensionsRepository;
+import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.service.SaasTeamExtensionService;
 
 class CompanySsoServiceTest {
     CompanySsoStore store = mock(CompanySsoStore.class);
     UserRepository users = mock(UserRepository.class);
+    SupabaseUserRepository supabaseUsers = mock(SupabaseUserRepository.class);
     TeamRepository teams = mock(TeamRepository.class);
     TeamMembershipRepository memberships = mock(TeamMembershipRepository.class);
     SaasTeamExtensionsRepository seats = mock(SaasTeamExtensionsRepository.class);
@@ -63,6 +65,7 @@ class CompanySsoServiceTest {
                     policy,
                     admin,
                     users,
+                    supabaseUsers,
                     teams,
                     memberships,
                     seats,
@@ -102,7 +105,7 @@ class CompanySsoServiceTest {
         when(teams.lockById(7L)).thenReturn(Optional.of(team));
         when(teams.findById(7L)).thenReturn(Optional.of(team));
         when(users.findById(4L)).thenReturn(Optional.of(user));
-        when(users.findBySupabaseId(originalAuth)).thenReturn(Optional.of(user));
+        when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.of(user));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.of(membership));
         connection(true, 1);
         attempt(null, 1, now.plusSeconds(600));
@@ -150,10 +153,52 @@ class CompanySsoServiceTest {
 
     @Test
     void evenALeaderCannotReplaceAnActiveConnection() {
+        when(store.reserveDraft(7L))
+                .thenThrow(new CompanySsoException("CONNECTION_ACTIVE", "active SSO connection"));
         assertThatThrownBy(() -> service.save(original(), "metadata"))
                 .hasMessageContaining("active SSO connection");
-        verify(admin, never()).save(any(), any());
-        verify(store, never()).save(any(), anyLong(), any());
+        verify(admin, never()).save(any(), any(), any());
+        verify(store, never()).save(any(), any());
+    }
+
+    @Test
+    void deletedOriginalAccountCannotManageSso() {
+        when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.settings(original())).hasMessageContaining("existing");
+        assertThatThrownBy(() -> service.save(original(), "metadata"))
+                .hasMessageContaining("existing");
+        verify(store, never()).reserveDraft(anyLong());
+    }
+
+    @Test
+    void retryAfterLostCreateResponseReusesOnlyTheReservedProvider() {
+        var draft = new CompanySsoStore.Connection(connectionId, 7, null, false, 1, false, null);
+        String key = "stirling-" + connectionId;
+        when(store.reserveDraft(7L)).thenReturn(draft);
+        when(admin.save(null, key, "metadata"))
+                .thenThrow(new CompanySsoException("PROVIDER_SAVE_FAILED", "lost response"));
+        assertThatThrownBy(() -> service.save(original(), "metadata"))
+                .hasMessageContaining("lost response");
+        verify(store, never()).save(any(), any());
+
+        when(store.createdProvider(key)).thenReturn(Optional.of(provider));
+        when(admin.save(provider, key, "metadata")).thenReturn(provider);
+        service.save(original(), "metadata");
+        verify(store).save(draft, provider);
+        verify(admin).save(null, key, "metadata");
+    }
+
+    @Test
+    void changedDraftCannotWriteRemoteMetadata() {
+        connection(false, 1);
+        var draft = store.team(7L).orElseThrow();
+        when(store.reserveDraft(7L)).thenReturn(draft);
+        org.mockito.Mockito.doThrow(new CompanySsoException("CONNECTION_CHANGED", "changed"))
+                .when(store)
+                .lockDraft(draft);
+        assertThatThrownBy(() -> service.save(original(), "metadata"))
+                .hasMessageContaining("changed");
+        verify(admin, never()).save(any(), any(), any());
     }
 
     @Test
@@ -162,7 +207,7 @@ class CompanySsoServiceTest {
         assertThatThrownBy(() -> service.complete(token, saml(provider), null))
                 .hasMessageContaining("persistent NameID");
         verify(users, never()).saveAndFlush(any());
-        verify(seats, never()).incrementSeatsUsed(anyLong());
+        verify(seats, never()).claimEnterpriseSeat(anyLong());
         verify(store, never()).bind(any(), anyLong(), anyLong());
     }
 
@@ -202,16 +247,18 @@ class CompanySsoServiceTest {
         verify(store, never()).bind(any(), anyLong(), anyLong());
         verify(store, never()).admit(any(), anyLong(), anyLong(), anyLong());
         verify(store).consume(any());
-        verify(seats, never()).incrementSeatsUsed(anyLong());
+        verify(seats, never()).claimEnterpriseSeat(anyLong());
     }
 
     @Test
     void signedInLeaderCanSetUpSsoWithoutRepeatingPrimaryLogin() {
         var signedIn = originalAt(now.minusSeconds(3600));
         connection(false, 1);
-        when(admin.save(provider, "metadata")).thenReturn(provider);
+        var draft = store.team(7L).orElseThrow();
+        when(store.reserveDraft(7L)).thenReturn(draft);
+        when(admin.save(provider, "stirling-" + connectionId, "metadata")).thenReturn(provider);
         service.save(signedIn, "metadata");
-        verify(store).save(any(), anyLong(), any());
+        verify(store).save(any(), any());
         service.start(connectionId, signedIn);
         attempt(4L, 1, now.plusSeconds(600));
         service.complete(token, saml(provider), signedIn);
@@ -256,7 +303,7 @@ class CompanySsoServiceTest {
         assertThat(service.complete(token, saml(provider), original()).active()).isTrue();
         verify(store).bind(auth, 4, 7);
         verify(store).admit(session, 4, 7, 10);
-        verify(seats, never()).incrementSeatsUsed(anyLong());
+        verify(seats, never()).claimEnterpriseSeat(anyLong());
     }
 
     @Test
@@ -298,7 +345,7 @@ class CompanySsoServiceTest {
         user.addAuthority(new Authority(Role.USER.getRoleId(), user));
         when(store.binding(auth)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
-        when(seats.incrementSeatsUsed(7L)).thenReturn(1);
+        when(seats.claimEnterpriseSeat(7L)).thenReturn(1);
         when(memberships.saveAndFlush(any()))
                 .thenAnswer(
                         call -> {
@@ -317,7 +364,7 @@ class CompanySsoServiceTest {
 
     @Test
     void onlyTheLeaderWhoTestedThisRevisionCanActivate() {
-        when(users.findBySupabaseId(originalAuth)).thenReturn(Optional.of(user));
+        when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.of(user));
         testedBy(4L);
         assertThatThrownBy(() -> service.activate(original(), connectionId, 2))
                 .hasMessageContaining("Reload");
@@ -370,7 +417,7 @@ class CompanySsoServiceTest {
 
     @Test
     void membersCannotConfigureOrActivateCompanySso() {
-        when(users.findBySupabaseId(originalAuth)).thenReturn(Optional.of(user));
+        when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.of(user));
         membership.setRole(TeamRole.MEMBER);
         assertThatThrownBy(() -> service.settings(original()))
                 .hasMessageContaining("Only a team leader");
@@ -380,12 +427,12 @@ class CompanySsoServiceTest {
         assertThatThrownBy(() -> service.save(original(), "metadata"))
                 .hasMessageContaining("Only a team leader");
         verify(store, never()).activate(any());
-        verify(store, never()).save(any(), anyLong(), any());
+        verify(store, never()).save(any(), any());
     }
 
     @Test
     void freshProofFromAnotherTeamCannotConnectAnAccount() {
-        when(users.findBySupabaseId(originalAuth)).thenReturn(Optional.of(user));
+        when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.of(user));
         Team other = new Team();
         other.setId(8L);
         user.setTeam(other);
@@ -409,11 +456,11 @@ class CompanySsoServiceTest {
     }
 
     @Test
-    void noSeatMeansNoSessionAdmission() {
+    void expiryAtSeatClaimBlocksAdmissionEvenWhenFreeSeatsRemain() {
         when(store.binding(auth)).thenReturn(Optional.of(new CompanySsoStore.Binding(auth, 4, 7)));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.complete(token, saml(provider), null))
-                .hasMessageContaining("no available seats");
+                .hasMessageContaining("Enterprise access");
         verify(store, never()).admit(any(), anyLong(), anyLong(), anyLong());
     }
 
@@ -435,9 +482,11 @@ class CompanySsoServiceTest {
             when(quotes.findById(9L)).thenReturn(Optional.of(quote));
         }
         assertThat(service.settings(original()).eligible()).isTrue();
-        when(admin.save(provider, "metadata")).thenReturn(provider);
+        var draft = store.team(7L).orElseThrow();
+        when(store.reserveDraft(7L)).thenReturn(draft);
+        when(admin.save(provider, "stirling-" + connectionId, "metadata")).thenReturn(provider);
         service.save(original(), "metadata");
-        verify(store).save(any(), anyLong(), any());
+        verify(store).save(any(), any());
         testedBy(4L);
         service.activate(original(), connectionId, 1);
         verify(store).activate(any());
@@ -460,7 +509,7 @@ class CompanySsoServiceTest {
                 .hasMessageContaining("active Enterprise");
         assertThatThrownBy(() -> service.activate(original(), connectionId, 1))
                 .hasMessageContaining("active Enterprise");
-        verify(admin, never()).save(any(), any());
+        verify(admin, never()).save(any(), any(), any());
         verify(store, never()).start(any(), any(), any(), any());
         verify(store, never()).activate(any());
     }
@@ -495,7 +544,7 @@ class CompanySsoServiceTest {
         assertThat(service.complete(token, saml(provider), connected ? null : original()).active())
                 .isTrue();
         verify(store).admit(session, 4, 7, 10);
-        verify(seats, never()).incrementSeatsUsed(anyLong());
+        verify(seats, never()).claimEnterpriseSeat(anyLong());
     }
 
     @Test
@@ -505,7 +554,7 @@ class CompanySsoServiceTest {
         assertThatThrownBy(() -> service.complete(token, saml(provider), null))
                 .hasMessageContaining("active Enterprise");
         verify(users, never()).saveAndFlush(any());
-        verify(seats, never()).incrementSeatsUsed(anyLong());
+        verify(seats, never()).claimEnterpriseSeat(anyLong());
         verify(store, never()).admit(any(), anyLong(), anyLong(), anyLong());
     }
 
@@ -518,7 +567,7 @@ class CompanySsoServiceTest {
                             created.setId(5L);
                             return created;
                         });
-        when(seats.incrementSeatsUsed(7L)).thenReturn(1);
+        when(seats.claimEnterpriseSeat(7L)).thenReturn(1);
         when(memberships.saveAndFlush(any()))
                 .thenAnswer(
                         call -> {
@@ -540,10 +589,10 @@ class CompanySsoServiceTest {
         expireEnterprise();
         assertThatThrownBy(() -> service.complete(token, saml(provider), null))
                 .hasMessageContaining("active Enterprise");
-        verify(seats, never()).incrementSeatsUsed(anyLong());
+        verify(seats, never()).claimEnterpriseSeat(anyLong());
         verify(store, never()).admit(any(), anyLong(), anyLong(), anyLong());
         deal.setTrialEndsAt(LocalDateTime.ofInstant(now.plusSeconds(3600), ZoneOffset.UTC));
-        when(seats.incrementSeatsUsed(7L)).thenReturn(1);
+        when(seats.claimEnterpriseSeat(7L)).thenReturn(1);
         when(memberships.saveAndFlush(any()))
                 .thenAnswer(
                         call -> {
@@ -566,7 +615,7 @@ class CompanySsoServiceTest {
                 .hasMessageContaining("unavailable");
         assertThatThrownBy(() -> service.activate(original(), connectionId, 1))
                 .hasMessageContaining("unavailable");
-        verify(admin, never()).save(any(), any());
+        verify(admin, never()).save(any(), any(), any());
         verify(store, never()).activate(any());
     }
 

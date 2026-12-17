@@ -29,6 +29,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -90,6 +91,20 @@ class McpOperationExecutorTest {
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void boundConnectedAppUsesTheCallersToolKeyWithoutForwardingABearer() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated(
+                                "alice", null, List.of()));
+        assertFalse(
+                executor.execute(compressOp(), base64Args(), context)
+                        .path("isError")
+                        .asBoolean(false));
+        verify(api).post(eq("/api/v1/misc/compress-pdf"), any());
+        verify(api, never()).post(anyString(), any(), any());
     }
 
     @Test

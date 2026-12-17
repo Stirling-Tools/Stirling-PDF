@@ -9,7 +9,10 @@ import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
@@ -69,7 +72,7 @@ public class CompanySsoStore {
     public Optional<Connection> connection(UUID id) {
         return jdbc
                 .query(
-                        "select * from stirling_pdf.company_sso_connections where id = ?",
+                        "select * from stirling_pdf.company_sso_connections where id = ? and provider_id is not null",
                         CONNECTION,
                         id)
                 .stream()
@@ -79,7 +82,7 @@ public class CompanySsoStore {
     public Optional<Connection> team(long id) {
         return jdbc
                 .query(
-                        "select * from stirling_pdf.company_sso_connections where team_id = ?",
+                        "select * from stirling_pdf.company_sso_connections where team_id = ? and provider_id is not null",
                         CONNECTION,
                         id)
                 .stream()
@@ -103,8 +106,9 @@ public class CompanySsoStore {
                 jdbc.queryForObject(
                         """
                         select exists (
-                            select 1 from auth.identities
-                            where user_id = ? and provider = ?
+                            select 1 from auth.identities i
+                            join auth.users u on u.id=i.user_id and u.deleted_at is null
+                            where i.user_id = ? and provider = ?
                               and btrim(provider_id) <> ''
                               and btrim(provider_id) !~ '^[^@[:space:]]+@[^@[:space:]]+$'
                         )
@@ -134,16 +138,79 @@ public class CompanySsoStore {
                 .findFirst();
     }
 
-    public void save(UUID id, long teamId, UUID providerId) {
+    /** Commit the recovery key and retire all prior tests before contacting Supabase. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public Connection reserveDraft(long teamId) {
+        return jdbc
+                .query(
+                        """
+                        insert into stirling_pdf.company_sso_connections as c (id,team_id,revision)
+                        values (?,?,1) on conflict (team_id) do update set
+                            revision=c.revision+1, tested_by=null, tested_auth_id=null, tested_email=null
+                        where not c.active returning *
+                        """,
+                        CONNECTION,
+                        UUID.randomUUID(),
+                        teamId)
+                .stream()
+                .findFirst()
+                .orElseThrow(
+                        () ->
+                                new CompanySsoException(
+                                        "CONNECTION_ACTIVE",
+                                        "Contact support to change an active SSO connection."));
+    }
+
+    /** Blocks newer tests and saves until this revision's provider write completes. */
+    public void lockDraft(Connection draft) {
+        if (jdbc.queryForList(
+                        """
+                        select id from stirling_pdf.company_sso_connections
+                        where id=? and revision=? and not active for update
+                        """,
+                        UUID.class,
+                        draft.id(),
+                        draft.revision())
+                .isEmpty())
+            throw new CompanySsoException("CONNECTION_CHANGED", "Reload settings and try again.");
+    }
+
+    /** A lost create response can be recovered only by the private key reserved for this team. */
+    public Optional<UUID> createdProvider(String resourceId) {
+        return jdbc
+                .queryForList(
+                        """
+                        select p.id from auth.sso_providers p where p.resource_id=?
+                        and not exists (select 1 from stirling_pdf.company_sso_connections c where c.provider_id=p.id)
+                        """,
+                        UUID.class,
+                        resourceId)
+                .stream()
+                .findFirst();
+    }
+
+    public void save(Connection draft, UUID providerId) {
+        if (jdbc.update(
+                        """
+                        update stirling_pdf.company_sso_connections set provider_id=?, revision=revision+1
+                        where id=? and revision=? and not active
+                        """,
+                        providerId,
+                        draft.id(),
+                        draft.revision())
+                != 1)
+            throw new CompanySsoException("CONNECTION_CHANGED", "Reload settings and try again.");
+    }
+
+    @Scheduled(fixedDelay = 60000)
+    public void deleteExpiredAttempts() {
         jdbc.update(
                 """
-                insert into stirling_pdf.company_sso_connections as existing (id,team_id,provider_id,revision)
-                values (?,?,?,1) on conflict (team_id) do update set provider_id=excluded.provider_id,
-                revision=existing.revision+1, tested_by=null, tested_auth_id=null, tested_email=null
-                """,
-                id,
-                teamId,
-                providerId);
+                delete from stirling_pdf.company_sso_attempts where token_hash in (
+                    select token_hash from stirling_pdf.company_sso_attempts
+                    where expires_at <= now() order by expires_at limit 1000 for update skip locked
+                )
+                """);
     }
 
     public void start(String hash, Connection c, Long originalUserId, Instant now) {
@@ -159,9 +226,6 @@ public class CompanySsoStore {
                                 c.revision())
                         != 1)
             throw new CompanySsoException("ATTEMPT_EXPIRED", "Reload settings and test again.");
-        jdbc.update(
-                "delete from stirling_pdf.company_sso_attempts where expires_at < ?",
-                Timestamp.from(now));
         jdbc.update(
                 """
                 insert into stirling_pdf.company_sso_attempts
@@ -227,7 +291,12 @@ public class CompanySsoStore {
     public boolean admitted(UUID sessionId, long userId, long membershipId) {
         return Boolean.TRUE.equals(
                 jdbc.queryForObject(
-                        "select exists(select 1 from stirling_pdf.company_sso_sessions where session_id=? and user_id=? and membership_id=?)",
+                        """
+                        select exists(select 1 from stirling_pdf.company_sso_sessions s
+                            join stirling_pdf.company_sso_bindings b using (team_id, user_id)
+                            join auth.users u on u.id=b.auth_id and u.deleted_at is null
+                            where s.session_id=? and s.user_id=? and s.membership_id=?)
+                        """,
                         Boolean.class,
                         sessionId,
                         userId,

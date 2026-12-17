@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -16,9 +17,21 @@ export async function config() {
   return JSON.parse(await readFile(configPath, "utf8"));
 }
 
+/** Keep the previous file readable if writing credentials, metadata or a checkpoint fails. */
+export async function writeAtomic(destination, data) {
+  const temporary = `${destination}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, data, { flag: "wx", mode: 0o600 });
+    await rename(temporary, destination);
+  } catch (error) {
+    if (error.code !== "EEXIST") await rm(temporary, { force: true });
+    throw error;
+  }
+}
+
 /** Stores generated test credentials and reports under the gitignored lab directory. */
 export async function save(name, value) {
-  await writeFile(path.join(stateDir, name), `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+  await writeAtomic(path.join(stateDir, name), `${JSON.stringify(value, null, 2)}\n`);
 }
 
 /** Rejects incomplete targeting before account or provider mutations can begin. */
@@ -58,6 +71,7 @@ export async function request(
     form,
     method = body === undefined && form === undefined ? "GET" : "POST",
     expected = [200],
+    withStatus = false,
     ...options
   } = {},
 ) {
@@ -82,7 +96,8 @@ export async function request(
     `${method} ${new URL(url).pathname}: expected ${expected.join("/")}, got ${response.status}.`,
   );
   const raw = await response.text();
-  return raw ? (response.headers.get("content-type")?.includes("json") ? JSON.parse(raw) : raw) : null;
+  const data = raw ? (response.headers.get("content-type")?.includes("json") ? JSON.parse(raw) : raw) : null;
+  return withStatus ? { status: response.status, data } : data;
 }
 
 /** Decoding is for test assertions only; the live API validates signature and session admission. */
@@ -99,6 +114,7 @@ export function assertSaml(session, provider) {
     jwt.amr?.some((entry) => entry.method === "sso/saml" && entry.provider === provider && Number.isFinite(entry.timestamp)),
     "Supabase token lacks signed SAML provider evidence.",
   );
+  return jwt;
 }
 
 /** Extracts the live SP identifiers, rejecting metadata that cannot safely configure the lab. */

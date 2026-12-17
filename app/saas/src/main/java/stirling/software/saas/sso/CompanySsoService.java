@@ -32,6 +32,7 @@ import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.saas.config.SupabaseConfigurationProperties;
 import stirling.software.saas.procurement.service.EnterpriseEntitlementService;
 import stirling.software.saas.repository.SaasTeamExtensionsRepository;
+import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.service.SaasTeamExtensionService;
 
 /** Owns the explicit two-login conversion and atomic SSO admission; never merges by email alone. */
@@ -45,6 +46,7 @@ public class CompanySsoService {
     private final CompanySsoPolicy policy;
     private final SupabaseSamlAdmin admin;
     private final UserRepository users;
+    private final SupabaseUserRepository supabaseUsers;
     private final TeamRepository teams;
     private final TeamMembershipRepository memberships;
     private final SaasTeamExtensionsRepository seats;
@@ -104,15 +106,20 @@ public class CompanySsoService {
     @Transactional
     public void save(Jwt jwt, String metadataXml) {
         User user = originalOrAdmitted(jwt, false);
-        Team team = teams.lockById(user.getTeam().getId()).orElseThrow();
-        requireEligible(team.getId());
-        requireLeader(team.getId(), user);
-        var previous = store.team(team.getId()).orElse(null);
-        if (previous != null && previous.active()) {
-            throw error("CONNECTION_ACTIVE", "Contact support to change an active SSO connection.");
-        }
-        UUID provider = admin.save(previous == null ? null : previous.providerId(), metadataXml);
-        store.save(previous == null ? UUID.randomUUID() : previous.id(), team.getId(), provider);
+        long teamId = user.getTeam().getId();
+        requireEligible(teamId);
+        requireLeader(teamId, user);
+        var draft = store.reserveDraft(teamId);
+        teams.lockById(teamId).orElseThrow();
+        store.lockDraft(draft);
+        requireEligible(teamId);
+        requireLeader(teamId, user);
+        String resourceId = "stirling-" + draft.id();
+        UUID provider =
+                draft.providerId() == null
+                        ? store.createdProvider(resourceId).orElse(null)
+                        : draft.providerId();
+        store.save(draft, admin.save(provider, resourceId, metadataXml));
     }
 
     /**
@@ -274,9 +281,10 @@ public class CompanySsoService {
                 memberships.findByTeamIdAndUserId(team.getId(), user.getId()).orElse(null);
         if (membership == null) {
             requireEnterprise(team.getId());
-            if (seats.incrementSeatsUsed(team.getId()) != 1)
+            if (seats.claimEnterpriseSeat(team.getId()) != 1)
                 throw error(
-                        "TEAM_FULL", "Your team has no available seats. Contact your team leader.");
+                        "ENTERPRISE_REQUIRED",
+                        "Active Enterprise access is required to join this team.");
             membership = new TeamMembership();
             membership.setTeam(team);
             membership.setUser(user);
@@ -361,7 +369,8 @@ public class CompanySsoService {
         User user =
                 CompanySsoClaims.isSaml(jwt)
                         ? policy.resolve(jwt).orElseThrow()
-                        : users.findBySupabaseId(UUID.fromString(jwt.getSubject()))
+                        : supabaseUsers
+                                .findLinkedUser(UUID.fromString(jwt.getSubject()))
                                 .orElseThrow(
                                         () ->
                                                 error(

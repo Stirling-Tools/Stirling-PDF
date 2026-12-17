@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockFilterChain;
@@ -369,8 +371,10 @@ class SupabaseAuthenticationFilterTest {
         org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService, supabaseUserService);
     }
 
-    @Test
-    void unadmittedCompanyIdentityIsRedirectedBeforeAnyUserCreation() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"Bearer", "bearer", "bEaReR"})
+    void unadmittedCompanyIdentityIsRedirectedBeforeAnyUserCreation(String scheme)
+            throws Exception {
         var policy = org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class);
         filter.withCompanySsoPolicy(policy);
         Jwt jwt = jwtFor(UUID.randomUUID(), "company@example.com", false, "sso:provider");
@@ -381,7 +385,7 @@ class SupabaseAuthenticationFilterTest {
                                 "COMPANY_SSO_REQUIRED", "Sign in"));
         request.setRequestURI("/api/v1/team/my");
         request.setMethod("GET");
-        request.addHeader("Authorization", "Bearer token");
+        request.addHeader("Authorization", scheme + " token");
         filter.doFilter(request, response, chain);
         assertThat(response.getStatus()).isEqualTo(403);
         assertThat(response.getContentAsString()).contains("COMPANY_SSO_REQUIRED");

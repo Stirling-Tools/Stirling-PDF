@@ -126,89 +126,59 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
     setCropperOpen(true);
   };
 
-  const handleCropComplete = async (croppedBlob: Blob) => {
-    if (!user || !profilePath) {
-      return;
-    }
+  const changeProfilePicture = async (picture: Blob | null) => {
+    if (!user || !profilePath) return;
 
-    // Validate cropped size (2MB limit)
-    if (croppedBlob.size > 2 * 1024 * 1024) {
+    setProfileUploading(true);
+    setProfileError(null);
+    try {
+      if (picture && picture.size > 2 * 1024 * 1024) {
+        setProfileError(
+          t(
+            "config.account.profilePicture.sizeError",
+            "Please select an image smaller than 2MB.",
+          ),
+        );
+        return;
+      }
+
+      const storage = supabase.storage.from(PROFILE_BUCKET);
+      const { error } = picture
+        ? await storage.upload(profilePath, picture, {
+            upsert: true,
+            cacheControl: "3600",
+            contentType: "image/png",
+          })
+        : await storage.remove([profilePath]);
+      if (error) throw error;
+
+      try {
+        await updateProfilePictureMetadata(user.id, {
+          source: "upload",
+          provider: null,
+        });
+        await refreshProfilePictureMetadata();
+      } finally {
+        // Storage already changed, even if the metadata write failed.
+        await refreshProfilePicture();
+      }
+    } catch {
       setProfileError(
-        t(
-          "config.account.profilePicture.sizeError",
-          "Please select an image smaller than 2MB.",
-        ),
+        picture
+          ? t(
+              "config.account.profilePicture.uploadFailed",
+              "Failed to upload profile picture",
+            )
+          : t(
+              "config.account.profilePicture.removeFailed",
+              "Failed to remove profile picture",
+            ),
       );
+    } finally {
+      setProfileUploading(false);
       setCropperOpen(false);
       setCropperFile(null);
-      return;
     }
-
-    setProfileUploading(true);
-    setProfileError(null);
-
-    const { error } = await supabase.storage
-      .from(PROFILE_BUCKET)
-      .upload(profilePath, croppedBlob, {
-        upsert: true,
-        cacheControl: "3600",
-        contentType: "image/png",
-      });
-
-    if (error) {
-      setProfileError(
-        error.message ||
-          t(
-            "config.account.profilePicture.uploadFailed",
-            "Failed to upload profile picture",
-          ),
-      );
-    } else {
-      // Mark as manual upload in metadata
-      await updateProfilePictureMetadata(user.id, {
-        source: "upload",
-        provider: null,
-      });
-      await refreshProfilePictureMetadata();
-      await refreshProfilePicture();
-    }
-
-    setProfileUploading(false);
-    setCropperOpen(false);
-    setCropperFile(null);
-  };
-
-  const handleProfileRemove = async () => {
-    if (!user || !profilePath) {
-      return;
-    }
-
-    setProfileUploading(true);
-    setProfileError(null);
-
-    const { error } = await supabase.storage
-      .from(PROFILE_BUCKET)
-      .remove([profilePath]);
-
-    if (error) {
-      setProfileError(
-        error.message ||
-          t(
-            "config.account.profilePicture.removeFailed",
-            "Failed to remove profile picture",
-          ),
-      );
-    } else {
-      // Clear metadata when removing picture
-      await updateProfilePictureMetadata(user.id, {
-        source: "upload",
-        provider: null,
-      });
-      await refreshProfilePictureMetadata();
-      await refreshProfilePicture();
-    }
-
-    setProfileUploading(false);
   };
 
   const handleUseCustomPicture = async () => {
@@ -530,7 +500,7 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
                 </FilePicker>
                 <DSButton
                   variant="secondary"
-                  onClick={handleProfileRemove}
+                  onClick={() => void changeProfilePicture(null)}
                   disabled={
                     !profilePictureUrl || !profilePath || profileUploading
                   }
@@ -550,7 +520,7 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
           setCropperOpen(false);
           setCropperFile(null);
         }}
-        onCropComplete={handleCropComplete}
+        onCropComplete={changeProfilePicture}
       />
 
       {isAnonymous && <Divider />}

@@ -16,7 +16,9 @@ class CompanySsoControllerTest {
     @Test
     void activationAndBothPolicyChangesRequireExplicitConfirmation() {
         var service = mock(CompanySsoService.class);
-        var controller = new CompanySsoController(service, mock(JwtDecoder.class));
+        var controller =
+                new CompanySsoController(
+                        service, mock(JwtDecoder.class), mock(CompanySsoRateLimiter.class));
         var request = new CompanySsoController.ConfirmRequest(UUID.randomUUID(), 1, false);
         assertThatThrownBy(() -> controller.activate("Bearer test", request))
                 .hasMessageContaining("Confirm");
@@ -31,7 +33,8 @@ class CompanySsoControllerTest {
     void incompleteOrWrongAudienceTokensNeverReachTheCeremony() {
         var service = mock(CompanySsoService.class);
         var decoder = mock(JwtDecoder.class);
-        var controller = new CompanySsoController(service, decoder);
+        var controller =
+                new CompanySsoController(service, decoder, mock(CompanySsoRateLimiter.class));
         for (var token :
                 List.of(
                         Jwt.withTokenValue("test")

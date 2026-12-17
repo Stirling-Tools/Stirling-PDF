@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -13,9 +14,10 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 
+import stirling.software.common.model.enumeration.Role;
 import stirling.software.proprietary.mcp.security.McpAuthenticationPolicy;
-import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.security.EnhancedJwtAuthenticationToken;
 
 /** SaaS MCP binds a trusted Supabase subject and enforces the same company policy as the API. */
@@ -24,12 +26,12 @@ import stirling.software.saas.security.EnhancedJwtAuthenticationToken;
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
 public class SaasMcpAuthenticationPolicy implements McpAuthenticationPolicy {
     private final JwtDecoder supabaseDecoder;
-    private final UserRepository users;
+    private final SupabaseUserRepository users;
     private final CompanySsoPolicy companySso;
 
     public SaasMcpAuthenticationPolicy(
-            @Qualifier("jwtDecoder") JwtDecoder supabaseDecoder,
-            UserRepository users,
+            @Qualifier("supabaseMcpDecoder") JwtDecoder supabaseDecoder,
+            SupabaseUserRepository users,
             CompanySsoPolicy companySso) {
         this.supabaseDecoder = supabaseDecoder;
         this.users = users;
@@ -57,11 +59,27 @@ public class SaasMcpAuthenticationPolicy implements McpAuthenticationPolicy {
                             .resolve(jwt)
                             .orElseGet(
                                     () ->
-                                            users.findBySupabaseId(authId)
+                                            users.findLinkedUser(authId)
                                                     .orElseThrow(
                                                             SaasMcpAuthenticationPolicy::denied));
             if (!user.isEnabled()) throw denied();
             companySso.assertAccess(user, jwt);
+            String clientId = jwt.getClaimAsString("client_id");
+            if (clientId != null && !clientId.isBlank()) {
+                // Connected-app tokens are MCP-only. Local tools must use this user's own API key.
+                companySso.assertAccess(user, null);
+                String username = user.getUsername();
+                if (username == null
+                        || username.isBlank()
+                        || "anonymousUser".equals(username)
+                        || Role.INTERNAL_API_USER.getRoleId().equalsIgnoreCase(username))
+                    throw denied();
+                var bound =
+                        UsernamePasswordAuthenticationToken.authenticated(
+                                username, null, authentication.getAuthorities());
+                bound.setDetails(authentication.getDetails());
+                return bound;
+            }
             var bound =
                     new EnhancedJwtAuthenticationToken(
                             jwt,

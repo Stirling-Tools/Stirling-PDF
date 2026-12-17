@@ -15,6 +15,7 @@ import axios from "axios";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { startCompanySignIn } from "@editor/services/companySsoLogin";
+import { takePendingDestination } from "@editor/services/pendingDestination";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { AuthShell } from "@editor/auth/ui/AuthShell";
 import loginHeader from "@editor/assets/brand/modern-logo/LoginLightModeHeader.svg";
@@ -238,7 +239,9 @@ export default function CompanySso() {
           ),
         );
       await installCompanySession(saml);
-      window.location.replace(withBasePath("/"));
+      window.location.replace(
+        absoluteWithBasePath(takePendingDestination() ?? "/"),
+      );
     } catch (e) {
       if (axios.isAxiosError<{ code?: string }>(e)) {
         switch (e.response?.data.code) {

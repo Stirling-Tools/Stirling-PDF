@@ -1,8 +1,15 @@
+// @vitest-environment jsdom
+
 import { beforeEach, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { StrictMode } from "react";
 import CompanySso from "@editor/routes/CompanySso";
+import * as app from "@editor/constants/app";
+import {
+  rememberPendingDestination,
+  resetPendingDestinationForTests,
+} from "@editor/services/pendingDestination";
 import { hasChosenRunLocation } from "@editor/components/runLocation/runLocationChosen";
 
 const {
@@ -55,6 +62,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   localStorage.clear();
+  resetPendingDestinationForTests();
   window.history.replaceState(null, "", "/company-sso?connection=company-1");
   companySession.mockResolvedValue({ data: { session: null } });
   originalSession.mockResolvedValue({ data: { session: null } });
@@ -133,40 +141,53 @@ it("SAML-03 lets a guest go back without signing out or offering account convers
   expect(signOut).not.toHaveBeenCalled();
 });
 
-it("SAML-03 installs the admitted company session before continuing into the browser app", async () => {
-  window.history.replaceState(
-    null,
-    "",
-    "/company-sso?connection=company-1&code=fresh",
-  );
-  sessionStorage.setItem("company-sso-attempt", "one-time-attempt");
-  sessionStorage.setItem("company-sso-connection", "company-1");
-  companySession.mockResolvedValue({
-    data: {
-      session: {
-        access_token: "company-token",
-        user: { email: "member@example.com" },
+it.each([
+  [
+    "/oauth/consent?authorization_id=test",
+    "/oauth/consent?authorization_id=test",
+  ],
+  ["//other.example", "/"],
+])(
+  "SAML-03 installs the admitted session and returns to a safe destination (%s)",
+  async (next, expected) => {
+    rememberPendingDestination(next);
+    const destination = vi.spyOn(app, "absoluteWithBasePath");
+    window.history.replaceState(
+      null,
+      "",
+      "/company-sso?connection=company-1&code=fresh",
+    );
+    sessionStorage.setItem("company-sso-attempt", "one-time-attempt");
+    sessionStorage.setItem("company-sso-connection", "company-1");
+    companySession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "company-token",
+          user: { email: "member@example.com" },
+        },
       },
-    },
-  });
-  request.mockResolvedValue({ active: true, teamName: "Company" });
-  render(
-    <MantineProvider>
-      <CompanySso />
-    </MantineProvider>,
-  );
-  await waitFor(() => expect(hasChosenRunLocation()).toBe(true));
-  expect(request).toHaveBeenCalledOnce();
-  expect(request).toHaveBeenCalledWith("complete", "company-token", {
-    attempt: "one-time-attempt",
-    originalAccessToken: undefined,
-  });
-  expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
-  expect(setSession).toHaveBeenCalledWith({
-    access_token: "company-token",
-    user: { email: "member@example.com" },
-  });
-});
+    });
+    request.mockResolvedValue({ active: true, teamName: "Company" });
+    render(
+      <MantineProvider>
+        <CompanySso />
+      </MantineProvider>,
+    );
+    await waitFor(() => expect(hasChosenRunLocation()).toBe(true));
+    expect(request).toHaveBeenCalledOnce();
+    expect(request).toHaveBeenCalledWith("complete", "company-token", {
+      attempt: "one-time-attempt",
+      originalAccessToken: undefined,
+    });
+    expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
+    expect(destination).toHaveBeenCalledWith(expected);
+    destination.mockRestore();
+    expect(setSession).toHaveBeenCalledWith({
+      access_token: "company-token",
+      user: { email: "member@example.com" },
+    });
+  },
+);
 
 it("SAML-03 returns an expired attempt to the single company sign-in action", async () => {
   window.history.replaceState(
