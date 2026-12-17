@@ -43,6 +43,8 @@ interface SignControlsPanelProps {
   onUndo?: () => void;
   onRedo?: () => void;
   disabled?: boolean;
+  /** Only choose a signature; the caller puts it on the page. */
+  pickOnly?: boolean;
 }
 
 /**
@@ -63,6 +65,7 @@ export default function SignControlsPanel({
   onUndo,
   onRedo,
   disabled = false,
+  pickOnly = false,
 }: SignControlsPanelProps) {
   const { t } = useTranslation();
   const library = useSignatureLibrary();
@@ -198,9 +201,10 @@ export default function SignControlsPanel({
           onShare={(signature) => void actions.share(signature)}
           onSaveDraft={() => void actions.saveDraft()}
           onDiscardDraft={actions.discardDraft}
+          showPlacementStatus={!pickOnly}
         />
       )}
-      {(!showIntro || placed.length > 0 || canUndo || canRedo) && (
+      {!pickOnly && (!showIntro || placed.length > 0 || canUndo || canRedo) && (
         <PlacedSignaturesList
           placed={placed}
           nameFor={(entry) =>

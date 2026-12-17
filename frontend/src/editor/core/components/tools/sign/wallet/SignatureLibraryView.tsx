@@ -29,6 +29,8 @@ interface SignatureLibraryViewProps {
   onShare: (signature: SavedSignature) => void;
   onSaveDraft: () => void;
   onDiscardDraft: () => void;
+  /** Whether to show the status line for placing on the page. */
+  showPlacementStatus?: boolean;
 }
 
 /** The signature in hand on a card; the card opens a list to switch to another. */
@@ -42,6 +44,7 @@ export function SignatureLibraryView({
   onShare,
   onSaveDraft,
   onDiscardDraft,
+  showPlacementStatus = true,
 }: SignatureLibraryViewProps) {
   const { t } = useTranslation();
   const { draft } = library;
@@ -268,13 +271,15 @@ export function SignatureLibraryView({
           <Icon name="plus" size={16} />
         </button>
       </div>
-      <PlacementStatus
-        placing={library.entryFor(placement.placingKey)?.label ?? null}
-        onStop={placement.stop}
-        onPlace={
-          current && !disabled ? () => placement.arm(current) : undefined
-        }
-      />
+      {showPlacementStatus && (
+        <PlacementStatus
+          placing={library.entryFor(placement.placingKey)?.label ?? null}
+          onStop={placement.stop}
+          onPlace={
+            current && !disabled ? () => placement.arm(current) : undefined
+          }
+        />
+      )}
     </>
   );
 }

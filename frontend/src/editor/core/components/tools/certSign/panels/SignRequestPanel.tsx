@@ -29,6 +29,7 @@ import {
   requirementsFor,
   type FieldKind,
   type MyRequirements,
+  type RequestField,
 } from "@editor/utils/signingRequirements";
 import { SigningProgress } from "@editor/components/shared/signing/SigningProgress";
 import {
@@ -209,6 +210,40 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
   );
 
   const signControlsVisible = canSign && needsDrawn && signatureConfig !== null;
+  const chosenSignature = signatureConfig?.signatureData;
+  // Puts the chosen signature into boxes, fitted and centred, as one undo step.
+  const applyToBoxes = async (targets: RequestField[]) => {
+    if (!chosenSignature || targets.length === 0) return;
+    const image = new Image();
+    image.src = chosenSignature;
+    await image.decode().catch(() => undefined);
+    const aspect =
+      image.naturalWidth && image.naturalHeight
+        ? image.naturalWidth / image.naturalHeight
+        : 3;
+    overlayApiRef.current?.add(
+      targets.map((box) => {
+        // Box sizes are page fractions, so the page's shape cancels out of the fit.
+        const width = Math.min(box.width, box.height * aspect);
+        const height = Math.min(box.height, width / aspect);
+        return {
+          id: `box-${box.id}-${Date.now()}`,
+          pageIndex: box.pageIndex,
+          x: box.x + (box.width - width) / 2,
+          y: box.y + (box.height - height) / 2,
+          width,
+          height,
+          signatureData: chosenSignature,
+          signatureType: signatureConfig?.signatureType ?? "image",
+        };
+      }),
+    );
+  };
+  const clearBox = (box: RequestField) => {
+    for (const preview of previews)
+      if (isBoxFilled(box, [preview]))
+        overlayApiRef.current?.remove(preview.id);
+  };
   const [tab, setTab] = useState<SignTab>("sign");
   const certificate = useCertSignSuite({
     disabled: signing || declining,
@@ -253,7 +288,9 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
       file: pdfFile,
       readOnlySignaturePreviews: [...submittedPreviews, ...boxPreviews],
       signaturePreviewsReadOnly: !canSign,
-      signaturePlacementMode: signControlsVisible ? placementMode : false,
+      // Boxes are filled from the panel, so the page takes no free placement.
+      signaturePlacementMode:
+        signControlsVisible && !boxes ? placementMode : false,
       signaturePlacementData: signControlsVisible ? placementData : undefined,
       signaturePlacementType: signControlsVisible ? placementType : undefined,
       onSignaturePreviewsChange: handlePreviewsChange,
@@ -263,6 +300,7 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
     pdfFile,
     submittedPreviews,
     boxPreviews,
+    boxes,
     canSign,
     signControlsVisible,
     placementMode,
@@ -729,6 +767,27 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
             className="signing-detail__tabpanel"
             hidden={needsCertificate && tab !== "sign"}
           >
+            <SignControlsPanel
+              placementMode={placementMode}
+              onPlacementModeChange={setPlacementMode}
+              onSignatureSelected={setSignatureConfig}
+              signatureConfig={signatureConfig}
+              previews={previews}
+              onShowPreview={(preview) => {
+                scrollActions.scrollToPage(preview.pageIndex + 1);
+                overlayApiRef.current?.select(preview.id);
+              }}
+              onRemovePreview={(preview) =>
+                overlayApiRef.current?.remove(preview.id)
+              }
+              onDeleteSelected={handleDeleteSelected}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={() => overlayApiRef.current?.undo()}
+              onRedo={() => overlayApiRef.current?.redo()}
+              disabled={signing || declining}
+              pickOnly={Boolean(boxes)}
+            />
             {boxes && (
               <section
                 className="signing-detail__boxes"
@@ -742,6 +801,17 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
                       total: boxes.length,
                     })}
                   </span>
+                  {openBoxes.length > 1 && (
+                    <Button
+                      variant="tertiary"
+                      size="sm"
+                      className="signing-detail__box-all"
+                      disabled={!chosenSignature || busy}
+                      onClick={() => void applyToBoxes(openBoxes)}
+                    >
+                      {t("signingDetail.applyAll", "Apply to all")}
+                    </Button>
+                  )}
                 </h3>
                 <ul>
                   {boxes.map((box) => {
@@ -758,6 +828,28 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
                             n: box.pageIndex + 1,
                           })}
                         </span>
+                        {done ? (
+                          <Button
+                            variant="tertiary"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => clearBox(box)}
+                          >
+                            {t("signingDetail.clearBox", "Clear")}
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={!chosenSignature || busy}
+                            onClick={() => {
+                              scrollActions.scrollToPage(box.pageIndex + 1);
+                              void applyToBoxes([box]);
+                            }}
+                          >
+                            {t("signingDetail.applyBox", "Apply")}
+                          </Button>
+                        )}
                         <ActionIcon
                           variant="tertiary"
                           size="sm"
@@ -778,26 +870,6 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
                 </ul>
               </section>
             )}
-            <SignControlsPanel
-              placementMode={placementMode}
-              onPlacementModeChange={setPlacementMode}
-              onSignatureSelected={setSignatureConfig}
-              signatureConfig={signatureConfig}
-              previews={previews}
-              onShowPreview={(preview) => {
-                scrollActions.scrollToPage(preview.pageIndex + 1);
-                overlayApiRef.current?.select(preview.id);
-              }}
-              onRemovePreview={(preview) =>
-                overlayApiRef.current?.remove(preview.id)
-              }
-              onDeleteSelected={handleDeleteSelected}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              onUndo={() => overlayApiRef.current?.undo()}
-              onRedo={() => overlayApiRef.current?.redo()}
-              disabled={signing || declining}
-            />
           </div>
         )}
         {canSign && approving && (

@@ -315,8 +315,13 @@
 }
 .signing-detail__boxes h3 {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
   font-size: 13px;
+}
+.signing-detail__box-all {
+  margin-left: auto;
 }
 .signing-detail__boxes h3 span {
   font-weight: 500;
