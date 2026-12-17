@@ -503,3 +503,14 @@
   font-weight: 400;
   color: var(--c-text-muted);
 }
+.signing-detail__question {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.signing-detail__question > span {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}

@@ -230,3 +230,7 @@
   overflow-y: auto;
   padding: 24px;
 }
+.request-signatures__field-question {
+  flex: 1;
+  min-width: 0;
+}

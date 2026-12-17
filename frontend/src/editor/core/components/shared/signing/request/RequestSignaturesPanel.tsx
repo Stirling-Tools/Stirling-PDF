@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Collapse, Textarea } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
+import { Input } from "@editor/ui/Input";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon, type IconName } from "@editor/ui/Icon";
@@ -125,6 +126,9 @@ export function RequestSignaturesPanel({
     signers.find((r) => r.key === fieldFor)?.key ?? signers[0]?.key ?? null;
   const recipientOf = (key: string) => recipients.find((r) => r.key === key);
 
+  const [fieldQuestions, setFieldQuestions] = useState<Record<string, string>>(
+    {},
+  );
   const fields = previews.flatMap((preview) => {
     const meta = fieldMeta.current.get(preview.id);
     return meta ? [{ ...preview, ...meta }] : [];
@@ -270,6 +274,7 @@ export function RequestSignaturesPanel({
           y,
           width,
           height,
+          label: fieldQuestions[id]?.trim() || undefined,
         }),
       ),
       options,
@@ -608,7 +613,29 @@ export function RequestSignaturesPanel({
                           }
                         >
                           <Icon name={FIELD_ICONS[field.kind]} size={16} />
-                          <span>{fieldLabel(field.kind)}</span>
+                          {field.kind === "text" ? (
+                            <Input
+                              inputSize="sm"
+                              className="request-signatures__field-question"
+                              aria-label={t(
+                                "signWorkspace.request.fieldQuestion",
+                                "What the signer fills in",
+                              )}
+                              placeholder={t(
+                                "signWorkspace.request.fieldQuestionPlaceholder",
+                                "Ask for…, e.g. Job title",
+                              )}
+                              value={fieldQuestions[field.id] ?? ""}
+                              onChange={(event) =>
+                                setFieldQuestions((questions) => ({
+                                  ...questions,
+                                  [field.id]: event.target.value,
+                                }))
+                              }
+                            />
+                          ) : (
+                            <span>{fieldLabel(field.kind)}</span>
+                          )}
                           <span
                             className={`request-signatures__field-owner ${privateContentClassName}`}
                           >

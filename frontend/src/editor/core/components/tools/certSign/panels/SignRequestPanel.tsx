@@ -554,25 +554,28 @@ const SignRequestPanel = ({ data, initialDebug }: SignRequestPanelProps) => {
                 <li key={field.id}>
                   <Icon name={FIELD_ICONS[field.kind]} size={16} />
                   {field.kind === "text" ? (
-                    <Input
-                      inputSize="sm"
-                      aria-label={t(
-                        "signingDetail.textField",
-                        "Text field {{n}}",
-                        { n: index + 1 },
-                      )}
-                      placeholder={t(
-                        "signingDetail.textFieldPlaceholder",
-                        "Type your answer",
-                      )}
-                      value={fieldValues[field.id] ?? ""}
-                      onChange={(event) =>
-                        setFieldValues((values) => ({
-                          ...values,
-                          [field.id]: event.target.value,
-                        }))
-                      }
-                    />
+                    <label className="signing-detail__question">
+                      <span>
+                        {field.label ||
+                          t("signingDetail.textField", "Text field {{n}}", {
+                            n: index + 1,
+                          })}
+                      </span>
+                      <Input
+                        inputSize="sm"
+                        placeholder={t(
+                          "signingDetail.textFieldPlaceholder",
+                          "Type here",
+                        )}
+                        value={fieldValues[field.id] ?? ""}
+                        onChange={(event) =>
+                          setFieldValues((values) => ({
+                            ...values,
+                            [field.id]: event.target.value,
+                          }))
+                        }
+                      />
+                    </label>
                   ) : (
                     <span>
                       {field.kind === "date"

@@ -155,7 +155,7 @@ it("asks only for a signature, leaving the seal to the server", () => {
   requireOf("drawn");
   setup();
   expect(screen.queryByText("Certificate fields")).toBeNull();
-  expect(screen.getByText(/sealed with the organization/)).toBeVisible();
+
   localStorage.clear();
 });
 

@@ -26,6 +26,8 @@ export interface RequestField {
   y: number;
   width: number;
   height: number;
+  /** What a text field asks the signer for. */
+  label?: string;
 }
 
 export interface RequestOptions {
