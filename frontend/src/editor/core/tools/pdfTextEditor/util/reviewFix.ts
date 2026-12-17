@@ -74,7 +74,12 @@ async function select(
       return selectLinkToFix(store, pageIndex);
     }
     case "markedTagged":
+    case "tabOrder":
       // Applied directly by useReviewStart: there is no control to go to.
+      return null;
+    case "documentTitle":
+    case "embedFonts":
+      // Applied by their bridges from the report's request.
       return null;
   }
 }

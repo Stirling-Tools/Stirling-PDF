@@ -2,6 +2,7 @@ alphabet = "Alphabet"
 apply = "Apply"
 applyAndContinue = "Save & Leave"
 back = "Back"
+batchStopped = "No files were changed because {{name}} could not be processed."
 black = "Black"
 blue = "Blue"
 cancel = "Cancel"
@@ -270,9 +271,15 @@ saved = "Saved"
 text = "Text"
 
 [addPageNumbers]
+batesDigits = "Digits"
+batesPrefix = "Prefix"
+batesSuffix = "Suffix"
 customNumberDesc = "e.g. Page {n} of {total}"
 fontName = "Font Name"
 fontSize = "Font Size"
+numberingStyle = "Style"
+numberingStyleInfo = "Bates numbering gives every page one running number across all the selected files, in the order shown, with a fixed number of digits, such as ABC000001."
+numberingStyleInfoAutomation = "Bates numbering gives every page a running number with a fixed number of digits, such as ABC000001. In an automation each file is numbered from the start number."
 numberPagesDesc = "All pages"
 pagePreviewAlt = "Page preview"
 pagesToNumberInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1. Leave blank to number every page."
@@ -287,7 +294,9 @@ zeroPad = "Zero-pad"
 zeroPadTooltip = "Zero‑pad (Bates Stamp) page numbers to this width (e.g., 3 ⇒ 001). Set 0 to disable."
 
 [addPageNumbers.error]
+batesLimit = "Bates numbers can't go past {{max}}. Choose a lower start number."
 failed = "Add page numbers operation failed"
+pageCount = "Couldn't count the pages of {{name}}."
 
 [addPageNumbers.results]
 title = "Page Number Results"
@@ -297,6 +306,10 @@ title = "Page Number Results"
 4 = "Start at"
 5 = "Pages to Number"
 6 = "Custom Text Format"
+
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Page numbers"
 
 [addPageNumbers.variables]
 filename = "File name without the extension"
@@ -3505,6 +3518,11 @@ summary_other = "{{count}} images need a description (pages {{pages}})"
 [checkAccessibility.fix]
 annotation = "Describe the annotations"
 annotationOnPage = "Describe the annotation on page {{page}}"
+documentTitle = "Fix the title"
+documentTitleDone = "Title fixed"
+embeddingFonts = "Embedding fonts..."
+embedFonts = "Embed fonts"
+embedFontsSaveFirst = "Save your changes first"
 formField = "Tag the form fields"
 formFieldOnPage = "Tag the form field on page {{page}}"
 heading = "Fix the headings"
@@ -3518,6 +3536,8 @@ markedTagged = "Mark the document as tagged"
 markedTaggedDone = "Marked as tagged"
 markedTaggedUntagged = "Some content isn't tagged yet. Once the document is marked, screen readers may skip it."
 show = "Show tagging tool"
+tabOrder = "Make the tab order follow the tags"
+tabOrderDone = "Tab order follows the tags"
 tagEverything = "Auto-tag"
 tagging = "Tagging... {{percent}}%"
 untagged = "Tag the content"
@@ -3680,6 +3700,10 @@ complete = "Check complete"
 
 [checkAccessibility.steps]
 standard = "Standard"
+
+[checkAccessibility.title]
+label = "Title"
+locked = "This document's title can't be changed here."
 
 [checkAccessibility.where]
 annotation = "Annotation {{n}}"
@@ -4666,6 +4690,9 @@ includeAttachments = "Include email attachments"
 maintainAspectRatio = "Maintain Aspect Ratio"
 maxAttachmentSize = "Maximum attachment size"
 multiple = "Multiple"
+noTablesFound = "No tables found in {{files}}"
+noTablesFoundHint = "Try Lenient table detection, or run OCR first if the pages are scanned."
+nothingToConvert = "Nothing to convert in {{files}}"
 optimizeForEbook = "Optimize PDF for ebook readers"
 optimizeForEbookInfo = "Uses Ghostscript to reduce file size and improve rendering on ebook readers."
 output = "Output"
@@ -4705,6 +4732,10 @@ title = "Convert"
 webOptions = "Web to PDF Options"
 zoomLevel = "Zoom Level"
 
+[convert.csvOptions]
+singleFile = "All tables in one file"
+singleFileDesc = "Put every table in one CSV, with a blank line between tables. When off, each table is its own CSV, zipped when there are several."
+
 [convert.ebookOptions]
 includePageNumbers = "Include page numbers"
 includeTableOfContents = "Include table of contents"
@@ -4737,6 +4768,13 @@ web = "Web"
 any = "Any"
 images = "Images"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Balanced (recommended)"
+detection = "Table detection"
+detectionDesc = "How sure a grid must look before it counts as a table. Strict leaves out more page headers, letterheads and chart labels; Lenient catches more small tables, along with more of those."
+lenient = "Lenient: finds the most tables"
+strict = "Strict: fewest false tables"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Okay"
@@ -6212,7 +6250,7 @@ title = "Add Image"
 
 [home.addPageNumbers]
 desc = "Add Page numbers throughout a document in a set location"
-tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool"
+tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool,bates,bates numbering,bates stamp"
 title = "Add Page Numbers"
 
 [home.addPassword]
@@ -6718,12 +6756,19 @@ viewerModeHint = "Merge needs 2 or more files. Head to the file editor to add th
 [merge.error]
 failed = "An error occurred while merging the PDFs."
 
-[merge.generateTableOfContents]
-label = "Generate table of contents in the merged file?"
+[merge.generateBookmarks]
+label = "Add a bookmark for each file"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automatically creates a clickable table of contents in the merged PDF based on the original file names and page numbers."
-title = "Generate Table of Contents"
+[merge.generateBookmarks.tooltip]
+description = "Adds a bookmark for every merged file to the PDF's bookmark panel, so you can jump to the start of each file."
+title = "Bookmarks"
+
+[merge.generateTableOfContentsPage]
+label = "Add a contents page listing each file"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Inserts a page at the start of the merged PDF that lists every file and the page it starts on."
+title = "Contents Page"
 
 [merge.removeDigitalSignature]
 label = "Remove digital signature in the merged file?"
@@ -7943,13 +7988,18 @@ widget = "Form field - not page text, so it can't be edited here"
 [pdfTextEditor.commands]
 conformanceClaimLocked = "This file's PDF/UA claim can't be changed."
 declareConformanceClaim = "Declare PDF/UA-{{part}}"
+documentTitleLocked = "This file's title can't be changed."
 edit = "Edit"
 markTagged = "Mark as fully tagged"
 matchScanFont = "Match scanned text to {{face}}"
 mergeRuns_one = "Merge {{count}} run into a paragraph"
 mergeRuns_other = "Merge {{count}} runs into a paragraph"
+readingOrder = "Change reading order"
 setColour = "Set colour on {{run}}"
+setDocumentTitle = "Set the title"
 setOutline = "Set outline on {{run}}"
+structureTabOrder = "Make the tab order follow the tags"
+tabOrderLocked = "This file's tab order can't be changed."
 tagComment = "Tag comment"
 tagFormField = "Tag form field"
 tagLink = "Tag link"
@@ -8076,6 +8126,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Has every letter and number."
 coverageUnknown = "Couldn't check which letters it has."
+embedding = "Embedding fonts..."
 missing = "Missing: {{glyphs}}"
 title = "Fonts"
 
@@ -8110,7 +8161,7 @@ tooltip = "Keyboard shortcuts (?)"
 copyDesc = "Copy selected text"
 cutDesc = "Cut selected (copy + delete)"
 heading = "Clipboard"
-pasteDesc = "Paste clipboard text as new run"
+pasteDesc = "Paste clipboard text or an image"
 pastePlainDesc = "Paste as plain text"
 
 [pdfTextEditor.help.document]
@@ -8390,6 +8441,22 @@ asContents_other = "Table of contents ({{count}} entries)"
 asList_one = "List ({{count}} item)"
 asList_other = "List ({{count}} items)"
 cannotEdit = "This list's tags can't be changed."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Reading order actions"
+allByLayout = "Order all pages by layout"
+earlier = "Move row {{position}} earlier: {{text}}"
+formField = "Form field"
+graphic = "Graphic"
+image = "Image"
+later = "Move row {{position}} later: {{text}}"
+moved = "Moved to {{position}} of {{count}}"
+none = "Nothing on this page is tagged yet"
+noText = "No text"
+ordering = "Ordering pages"
+page = "Page {{page}}"
+pageByLayout = "Order page by layout"
+title = "Reading order"
 
 [pdfTextEditor.review.summary]
 progress = "Tagging progress"
@@ -12077,9 +12144,6 @@ resets = "Resets {{date}}"
 [portal.usage.sessionExpired]
 body = "Your Stirling account session has expired. Sign in again to view billing — your instance stays linked."
 
-[portal.users]
-title = "Users"
-
 [portal.users.roles.admin]
 label = "Admin (Org owner)"
 summary = "Full governance over the workspace, settings and members."
@@ -13385,6 +13449,9 @@ language = "Language"
 languageDescription = "Choose the display language"
 logout = "Log out"
 managedByAdmin = "Managed by administrator"
+removeMissingRecentFiles = "Remove deleted files from recents"
+removeMissingRecentFilesDescription = "When a file is deleted from disk, remove it from recents even if you edited it here. Files with unsaved changes are kept."
+removeMissingRecentFilesLockedDescription = "Your administrator has set this on this machine. Contact them to change it."
 setAsDefault = "Set as Default"
 theme = "Theme"
 themeAccent = "Accent colour"
