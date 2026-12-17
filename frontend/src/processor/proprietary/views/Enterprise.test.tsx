@@ -450,23 +450,24 @@ describe("Enterprise page", () => {
       expectDemoForm(open, 2);
     });
 
-    it("sends a signed-in visitor with no deal to the demo form, since an account alone is no screen", async () => {
+    it("opens the calendar on the page for a signed-in visitor with no deal", async () => {
       state.controller = controller({ data: null });
       const open = spyOnOpen();
       mount();
       await screen.findByText("portal.procurement.setup.title");
 
-      for (const button of screen.getAllByRole("button", {
-        name: /scheduleCall/,
-      })) {
-        fireEvent.click(button);
-      }
+      // The trial setup's link and the footer's.
+      const buttons = screen.getAllByRole("button", { name: /scheduleCall/ });
+      expect(buttons).toHaveLength(2);
+      for (const button of buttons) fireEvent.click(button);
 
-      expectDemoForm(open, 2);
-      expect(state.controller.setExtra).not.toHaveBeenCalled();
+      expect(state.controller.setExtra).toHaveBeenCalledTimes(2);
+      expect(state.controller.setExtra).toHaveBeenNthCalledWith(1, "schedule");
+      expect(state.controller.setExtra).toHaveBeenNthCalledWith(2, "schedule");
+      expect(open).not.toHaveBeenCalled();
     });
 
-    it("opens the calendar on the page once a deal is underway", async () => {
+    it("books a deal's solutions engineer call on the engineers' calendar", async () => {
       state.controller = controller();
       const open = spyOnOpen();
       mount();
@@ -478,7 +479,9 @@ describe("Enterprise page", () => {
       expect(buttons).toHaveLength(1);
       fireEvent.click(buttons[0]);
 
-      expect(state.controller.setExtra).toHaveBeenCalledWith("schedule");
+      expect(state.controller.setExtra).toHaveBeenCalledWith(
+        "scheduleEngineer",
+      );
       expect(open).not.toHaveBeenCalled();
     });
   });
