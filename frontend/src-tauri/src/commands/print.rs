@@ -56,18 +56,25 @@ fn ensure_staging_dir(path: &std::path::Path) -> Result<(), String> {
         if metadata.uid() != current_uid() {
             return Err("Print staging directory is owned by another user".to_string());
         }
-        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700));
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
+            .map_err(|error| format!("Failed to restrict print staging directory: {error}"))?;
     }
     Ok(())
 }
 
 fn print_staging_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let cache_dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| format!("Failed to resolve app cache directory: {error}"))?;
+    std::fs::create_dir_all(&cache_dir)
+        .map_err(|error| format!("Failed to create app cache directory: {error}"))?;
     let identifier = sanitize_identifier(&app.config().identifier);
     #[cfg(unix)]
     let name = format!("{identifier}-{}", current_uid());
     #[cfg(not(unix))]
     let name = identifier;
-    let dir = std::env::temp_dir().join(format!("{PRINT_STAGING_DIR_PREFIX}{name}"));
+    let dir = cache_dir.join(format!("{PRINT_STAGING_DIR_PREFIX}{name}"));
     ensure_staging_dir(&dir)?;
     Ok(dir)
 }
