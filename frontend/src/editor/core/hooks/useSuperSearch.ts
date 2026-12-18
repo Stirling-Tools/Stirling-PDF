@@ -30,6 +30,7 @@ import {
   FUZZY_MIN_SCORE,
 } from "@editor/utils/fuzzySearch";
 import type { StirlingFileStub } from "@editor/types/fileContext";
+import type { FileId } from "@editor/types/file";
 import type { ToolId } from "@editor/types/toolId";
 import {
   isComingSoonTool,
@@ -47,6 +48,15 @@ import {
   type ProcessorSearchEntry,
 } from "@editor/data/processorSearchIndex";
 import { useProcessorEntityGroups } from "@editor/data/processorEntitySearch";
+import {
+  ACCESSIBILITY_SEARCH_INDEX,
+  type AccessibilitySearchAction,
+} from "@editor/data/accessibilitySearchIndex";
+import { reportFocus } from "@editor/hooks/tools/checkAccessibility/reportFocus";
+import {
+  useEditOrReview,
+  useReviewAvailable,
+} from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import {
   PORTAL_ENTITY_SCOPE_DEFS,
   PORTAL_DOCS_SCOPE_ID,
@@ -413,6 +423,31 @@ export function rankSettingsResults(
     .slice(0, limit);
 }
 
+export function rankAccessibilityResults(
+  trimmed: string,
+  t: TFunction,
+  openAccessibility: (action: AccessibilitySearchAction) => void,
+  limit = GROUP_RESULT_CEILING,
+): SuperSearchResult[] {
+  if (!trimmed) return [];
+  const toolName = t("home.checkAccessibility.title", "PDF accessibility");
+  return rankByFuzzy(ACCESSIBILITY_SEARCH_INDEX, trimmed, [
+    (e) => t(e.labelKey, e.labelFallback),
+    (e) => e.labelFallback,
+    (e) => e.keywords,
+  ])
+    .slice(0, limit)
+    .map(({ item, score }) => ({
+      key: `accessibility:${item.id}`,
+      group: "tools",
+      title: t(item.labelKey, item.labelFallback),
+      subtitle: toolName,
+      iconName: item.iconName,
+      score,
+      onSelect: () => openAccessibility(item.opens),
+    }));
+}
+
 export function rankProcessorResults(
   trimmed: string,
   t: TFunction,
@@ -564,6 +599,37 @@ export function useSuperSearch(
     [navigate],
   );
 
+  const { startReview } = useEditOrReview();
+  const openAccessibility = useCallback(
+    (action: AccessibilitySearchAction) => {
+      const activeFileId = viewerRef.current?.activeFileId;
+      // With no file to review, the tool asks for one.
+      if (!activeFileId) {
+        openTool("checkAccessibility");
+        return;
+      }
+      const fileId = activeFileId as FileId;
+      if (action.kind === "report") {
+        reportFocus.set({ fileId, control: action.control });
+        openTool("checkAccessibility");
+        return;
+      }
+      startReview({
+        fileId,
+        pageIndex: 0,
+        target: action.start,
+        autoTag: action.autoTag,
+      });
+    },
+    [openTool, startReview],
+  );
+  // Not while the tool is unavailable: selecting it does nothing, so a review
+  // asked for would never open.
+  const accessibilityAvailable =
+    useReviewAvailable() &&
+    !!toolRegistry.checkAccessibility &&
+    toolAvailability.checkAccessibility?.available !== false;
+
   // --- Assemble ----------------------------------------------------------
   const gates = useSuperSearchGates();
 
@@ -586,7 +652,14 @@ export function useSuperSearch(
           ? rankFileResults(stubs, trimmed, openFile)
           : [],
         tools: scopeEnabled("tools")
-          ? rankToolResults(toolRegistry, trimmed, openTool)
+          ? [
+              ...rankToolResults(toolRegistry, trimmed, openTool),
+              ...(accessibilityAvailable
+                ? rankAccessibilityResults(trimmed, t, openAccessibility)
+                : []),
+            ]
+              .sort((a, b) => b.score - a.score)
+              .slice(0, GROUP_RESULT_CEILING)
           : [],
         settings: scopeEnabled("settings")
           ? rankSettingsResults(trimmed, t, gates, openSettings)
@@ -626,6 +699,8 @@ export function useSuperSearch(
     openFile,
     toolRegistry,
     openTool,
+    accessibilityAvailable,
+    openAccessibility,
     gates,
     openSettings,
     selectProcessorEntry,

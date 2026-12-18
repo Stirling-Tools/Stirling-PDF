@@ -23,8 +23,22 @@ interface Options {
   sourceFileId: FileId | null;
   fileName: string | null;
   reviewing: boolean;
-  /** Writes the rewritten file back to the workbench and opens it in place of the document sent. */
-  onComplete: (file: File, isCurrent: () => boolean) => Promise<void>;
+  /**
+   * Writes the rewritten file back to the workbench and opens it in place of
+   * the document sent. Resolves true once it is open.
+   */
+  onComplete: (file: File, isCurrent: () => boolean) => Promise<boolean>;
+}
+
+export interface FontEmbedding {
+  /** Whether the open file can be sent; null while the endpoint lookup has not answered. */
+  available: boolean | null;
+  /**
+   * Sends the open file and reopens the result, unsaved edits or not: the
+   * caller saves first. Resolves false only when another file was opened
+   * meanwhile; a failure shows in the editor, which keeps the document sent.
+   */
+  embed: () => Promise<boolean>;
 }
 
 /**
@@ -40,9 +54,10 @@ export function useReviewFontEmbeddingBridge({
   fileName,
   reviewing,
   onComplete,
-}: Options): void {
+}: Options): FontEmbedding {
   const { t } = useTranslation();
-  const { enabled } = useEndpointEnabled("embed-fonts");
+  const { enabled, loading: endpointLoading } =
+    useEndpointEnabled("embed-fonts");
   const access = usePdfAccess(sourceFileId);
   const [running, setRunning] = useState(false);
   const runningRef = useRef(false);
@@ -70,9 +85,9 @@ export function useReviewFontEmbeddingBridge({
     };
   }, []);
 
-  const embed = useCallback(async () => {
+  const embed = useCallback(async (): Promise<boolean> => {
     const sent = store.document;
-    if (!sent || runningRef.current) return;
+    if (!sent || runningRef.current) return false;
     const token = store.currentLoadToken;
     const position = store.savedPosition();
     const ownsDocument = () =>
@@ -99,26 +114,28 @@ export function useReviewFontEmbeddingBridge({
           ),
         );
       }
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       const name = fileName?.trim() || "document.pdf";
       const form = new FormData();
       form.append(
         "fileInput",
         new File([await exportToBlob(sent)], name, { type: "application/pdf" }),
       );
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       const response = await apiClient.post<Blob>(EMBED_FONTS_ENDPOINT, form, {
         responseType: "blob",
         timeout: 0,
       });
-      if (!isCurrent()) return;
-      await onComplete(
+      if (!isCurrent()) return false;
+      return await onComplete(
         new File([response.data], name, { type: "application/pdf" }),
         isCurrent,
       );
     } catch (error) {
       const message = await resolveToolErrorMessage(error);
-      if (ownsDocument()) store.setError(message);
+      if (!ownsDocument()) return false;
+      store.setError(message);
+      return true;
     } finally {
       // Once the result opens, its own load owns the loading state.
       if (ownsDocument()) store.setLoading(false);
@@ -160,4 +177,8 @@ export function useReviewFontEmbeddingBridge({
       }
     };
   }, [ready, sourceFileId, unsaved, editable, enabled, running, embed]);
+
+  // A lookup that failed has no answer coming: the endpoint reads as off.
+  const available = enabled === null && endpointLoading ? null : editable;
+  return useMemo(() => ({ available, embed }), [available, embed]);
 }
