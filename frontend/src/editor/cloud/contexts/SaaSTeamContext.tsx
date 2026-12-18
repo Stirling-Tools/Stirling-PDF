@@ -31,7 +31,6 @@ interface Team {
   maxSeats: number | null;
   isLeader: boolean;
   companySsoManaged?: boolean;
-  companySsoRequired?: boolean;
 }
 
 interface TeamMember {

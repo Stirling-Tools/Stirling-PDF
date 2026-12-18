@@ -20,7 +20,7 @@ import stirling.software.proprietary.security.model.User;
 import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.security.EnhancedJwtAuthenticationToken;
 
-/** SaaS MCP binds a trusted Supabase subject and enforces the same company policy as the API. */
+/** Binds Supabase MCP grants and browser sessions to the canonical Stirling account. */
 @Component
 @Profile("saas")
 @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
@@ -56,21 +56,18 @@ public class SaasMcpAuthenticationPolicy implements McpAuthenticationPolicy {
             }
             UUID authId = UUID.fromString(jwt.getSubject());
             UUID.fromString(jwt.getClaimAsString("session_id"));
-            User user =
-                    companySso
-                            .resolve(jwt)
-                            .orElseGet(
-                                    () ->
-                                            users.findLinkedUser(authId)
-                                                    .orElseThrow(
-                                                            SaasMcpAuthenticationPolicy::denied));
-            if (!user.isEnabled()) throw denied();
-            companySso.assertAccess(user, jwt);
             String clientId = jwt.getClaimAsString("client_id");
-            if (!saml || (clientId != null && !clientId.isBlank())) {
-                // Ordinary MCP clients use the bound user's own key. Only a web SAML session
-                // carries company admission proof that the tool endpoint must verify again.
-                companySso.assertAccess(user, null);
+            boolean connectedApp = clientId != null && !clientId.isBlank();
+            var company = connectedApp ? companySso.resolveMcpClient(jwt) : companySso.resolve(jwt);
+            User user =
+                    company.orElseGet(
+                            () ->
+                                    users.findLinkedUser(authId)
+                                            .orElseThrow(SaasMcpAuthenticationPolicy::denied));
+            if (!user.isEnabled()) throw denied();
+            if (!connectedApp && company.isEmpty()) companySso.assertAccess(user, jwt);
+            if (!saml || connectedApp) {
+                // OAuth grants are scoped to MCP and must never be forwarded to the web API.
                 String username = user.getUsername();
                 if (username == null
                         || username.isBlank()
@@ -96,15 +93,6 @@ public class SaasMcpAuthenticationPolicy implements McpAuthenticationPolicy {
             throw new AccessDeniedException(e.getMessage(), e);
         } catch (JwtException | IllegalArgumentException e) {
             throw denied();
-        }
-    }
-
-    @Override
-    public void assertApiKeyAccess(User user) {
-        try {
-            companySso.assertAccess(user, null);
-        } catch (CompanySsoException e) {
-            throw new AccessDeniedException(e.getMessage(), e);
         }
     }
 

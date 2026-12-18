@@ -171,7 +171,7 @@ class SaasMcpSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"X-API-KEY", "Authorization"})
-    void managedPersonalKeysCannotReachMcp(String header) {
+    void requiredSsoPreservesPersonalKeyAccess(String header) {
         properties.getMcp().getAuth().setMode("apikey");
         runner.run(
                 context -> {
@@ -184,8 +184,8 @@ class SaasMcpSecurityTest {
                                                     header.equals("Authorization")
                                                             ? "Bearer personal-key"
                                                             : "personal-key"))
-                            .andExpect(status().isForbidden());
-                    assertThat(probe.authentication).isNull();
+                            .andExpect(status().isOk())
+                            .andExpect(content().string(user.getUsername()));
                 });
     }
 
@@ -203,14 +203,14 @@ class SaasMcpSecurityTest {
     }
 
     @Test
-    void companyMemberWhoHasNotConnectedSsoCannotUseAPersonalKey() {
+    void disabledUserCannotUseAPersonalKey() {
         properties.getMcp().getAuth().setMode("apikey");
-        when(store.userBinding(4)).thenReturn(Optional.empty());
+        user.setEnabled(false);
         runner.run(
                 context ->
                         mvc(context.getBean("springSecurityFilterChain", Filter.class))
                                 .perform(post("/mcp").header("X-API-KEY", "personal-key"))
-                                .andExpect(status().isForbidden()));
+                                .andExpect(status().isUnauthorized()));
         assertThat(probe.authentication).isNull();
     }
 
@@ -258,6 +258,8 @@ class SaasMcpSecurityTest {
             strings = {
                 "ordinary",
                 "wrong-provider",
+                "wrong-client-provider",
+                "unbound-client",
                 "unadmitted",
                 "disabled",
                 "anonymous",
@@ -271,7 +273,7 @@ class SaasMcpSecurityTest {
             throws Exception {
         if (scenario.equals("unadmitted")) when(store.admitted(session, 4, 10)).thenReturn(false);
         if (scenario.equals("disabled")) user.setEnabled(false);
-        if (scenario.equals("unbound"))
+        if (scenario.startsWith("unbound"))
             when(store.binding(companyAuth)).thenReturn(Optional.empty());
         if (scenario.equals("other-issuer"))
             properties.getMcp().getAuth().setIssuerUri("https://other.example.test");
@@ -282,6 +284,10 @@ class SaasMcpSecurityTest {
                             switch (scenario) {
                                 case "ordinary" ->
                                         claims.claim("amr", List.of(Map.of("method", "password")));
+                                case "wrong-client-provider" ->
+                                        claims.claim("client_id", "connector")
+                                                .claim("amr", saml(UUID.randomUUID()));
+                                case "unbound-client" -> claims.claim("client_id", "connector");
                                 case "wrong-provider" ->
                                         claims.claim("amr", saml(UUID.randomUUID()));
                                 case "anonymous" -> claims.claim("is_anonymous", true);
@@ -365,15 +371,32 @@ class SaasMcpSecurityTest {
                 });
     }
 
-    @Test
-    void connectedAppCannotUsePersonalKeyWhenCompanySsoIsRequired() throws Exception {
-        String token = token(companyAuth, claims -> claims.claim("client_id", "connector"));
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void requiredSsoPreservesMcpGrantsForEitherLinkedIdentity(boolean company) throws Exception {
+        String token =
+                token(
+                        company ? companyAuth : originalAuth,
+                        claims ->
+                                claims.claim("client_id", "connector")
+                                        .claim("session_id", UUID.randomUUID().toString())
+                                        .claim("amr", List.of(Map.of("method", "oauth"))));
         runner.run(
-                context ->
-                        mvc(context.getBean("springSecurityFilterChain", Filter.class))
-                                .perform(post("/mcp").header("Authorization", "Bearer " + token))
-                                .andExpect(status().isForbidden()));
-        assertThat(probe.authentication).isNull();
+                context -> {
+                    var mvc = mvc(context.getBean("springSecurityFilterChain", Filter.class));
+                    var request = post("/mcp").header("Authorization", "Bearer " + token);
+                    mvc.perform(request)
+                            .andExpect(status().isOk())
+                            .andExpect(content().string(user.getUsername()));
+                    assertThat(probe.authentication)
+                            .isInstanceOf(UsernamePasswordAuthenticationToken.class);
+                    assertThat(probe.authentication.getCredentials()).isNull();
+                    if (company) {
+                        when(memberships.findByTeamIdAndUserId(7L, 4L))
+                                .thenReturn(Optional.empty());
+                        mvc.perform(request).andExpect(status().isForbidden());
+                    }
+                });
     }
 
     @Test

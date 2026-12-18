@@ -6,7 +6,7 @@ The setup flow separates testing, linking the leader and requiring company sign-
 
 ## Screenshot provenance
 
-The Workspace and editor screenshots show the running SaaS app with lab accounts. The editor opened after a real Keycloak sign-in through the Supabase preview. The other screenshots use the actual React components in an isolated review host with synthetic data. The screenshots contain no customer records, credentials or SAML assertions.
+The Workspace, API keys, MCP and editor screenshots show the running SaaS app with lab accounts. The confirmation for requiring SSO uses a simulated optional policy. The editor opened after a real Keycloak sign-in through the Supabase preview. The other screenshots use the actual React components in an isolated review host with synthetic data. The screenshots contain no customer records, credentials or SAML assertions.
 
 - Most original screenshots use `62b7f772c90`. The main login comparison uses `78d65cd9f99`, the five-minute prompt uses `4fcdc5c97c8` and the empty picker after saving uses `e7e280ec7cf`.
 - Updated screenshots use the components included with this document. The Workspace view is 1,280 CSS pixels wide. Other desktop views are approximately 1,091 pixels wide and narrow views are 355 pixels wide. Click an image to inspect it at full size.
@@ -158,12 +158,12 @@ Managed accounts show why self-deletion is unavailable. Profile controls wait fo
 
 ## API keys and MCP — SAML-04, SAML-08
 
-Accounts on teams requiring SSO no longer see credential-generation controls or an MCP setup recipe that cannot complete their company sign-in. Loading and unknown team-policy states keep these controls unmounted; unmanaged accounts retain their existing experience. These are presentation guards in addition to server enforcement.
+The SSO switch controls web sign-in. Owners and members keep the usual API key controls and MCP connection guide. These screenshots show the Keycloak test workspace with a sample key and a simulated list of keys.
 
 | Before | After |
 | --- | --- |
-| ![API key creation offered despite company policy](enterprise-sso-ui/before-api-keys.jpg) | ![Explanation that personal API keys are unavailable](enterprise-sso-ui/after-api-keys.jpg) |
-| ![MCP client setup instructions without supported company login](enterprise-sso-ui/before-mcp.jpg) | ![Explicit MCP company-login limitation](enterprise-sso-ui/after-mcp.jpg) |
+| ![API key creation before SSO](enterprise-sso-ui/before-api-keys.jpg) | ![The owner can still create and manage API keys with required SSO](enterprise-sso-ui/after-api-keys.jpg) |
+| ![MCP setup before SSO](enterprise-sso-ui/before-mcp.jpg) | ![MCP client setup stays available with required SSO](enterprise-sso-ui/after-mcp.jpg) |
 
 ## Team membership — SAML-05, SAML-06, SAML-09
 
@@ -192,6 +192,6 @@ Company sign-in, account connection and setup were inspected at 355 CSS pixels o
 
 ## Validation and limits
 
-Validation results are recorded in the PR. Focused regression coverage includes activation of the tested revision by the same leader, copying exact connection values, retry after a service error, expired access, canonical profile identity, managed-account restrictions, credential guards, separate discovery email and the automatic return to Settings. Security and UX agents reviewed the earlier draft.
+Validation results are recorded in the PR. Focused regression coverage includes activation of the tested revision by the same leader, copying exact connection values, retry after a service error, expired access, canonical profile identity, managed-account restrictions, API key and MCP access, separate discovery email and the automatic return to Settings. Security and UX agents reviewed the earlier draft.
 
 The real Keycloak/Supabase lab and its evidence are documented separately in [the SAML lab](../../testing/enterprise-sso/README.md). Screenshots use fixtures deliberately: actual Entra assignment/MFA, social/email delivery, Stripe transactions and interactive MCP-client company login are not established by this document. Desktop company login and self-service rotation of an active SAML provider remain outside the MVP.

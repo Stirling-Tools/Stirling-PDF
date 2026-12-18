@@ -465,7 +465,6 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
             throw new InvalidBearerTokenException("Invalid API Key.");
         }
         User user = resolved.get().user();
-        if (companySsoPolicy != null) companySsoPolicy.assertAccess(user, null);
 
         userService.trackApiKeyFirstUse(user);
 

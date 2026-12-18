@@ -636,7 +636,7 @@ export default function CompanySsoSection() {
                       })}
                       label={t(
                         "companySso.requireImpact",
-                        "When enabled, all team members must sign in through your identity provider. Passwords and personal API keys will no longer work.",
+                        "Everyone must use company SSO to sign in to Stirling. API keys and MCP connections keep working.",
                       )}
                     />
                   </Group>
@@ -700,11 +700,11 @@ export default function CompanySsoSection() {
                   {settings.required
                     ? t(
                         "companySso.optionalConfirm",
-                        "Members can use their previous sign-in methods and personal API keys again. SSO stays enabled and accounts stay linked.",
+                        "Members can use their previous sign-in methods again. SSO stays enabled and accounts stay linked.",
                       )
                     : t(
                         "companySso.requireConfirm",
-                        "Everyone will need company SSO to access this team. Other sign-in methods and personal API keys will stop working immediately.",
+                        "Everyone must use company SSO to sign in to Stirling. Other sign-in methods stop working immediately. API keys and MCP connections keep working.",
                       )}
                 </Text>
               </Modal>

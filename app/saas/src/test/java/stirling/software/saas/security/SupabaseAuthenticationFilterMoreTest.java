@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -341,8 +342,10 @@ class SupabaseAuthenticationFilterMoreTest {
     class ApiKeyShortCircuit {
 
         @Test
-        @DisplayName("returns true and skips lookup when an api key sets an authenticated context")
+        @DisplayName("a valid API key is independent of the browser sign-in policy")
         void apiKeyValidStillAuthenticates() throws Exception {
+            var policy = mock(CompanySsoPolicy.class);
+            filter.withCompanySsoPolicy(policy);
             User user = newUser("alice");
             when(apiKeyAuthenticationService.authenticate("k1"))
                     .thenReturn(
@@ -358,6 +361,7 @@ class SupabaseAuthenticationFilterMoreTest {
             filter.doFilter(request, response, chain);
 
             assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+            verifyNoInteractions(policy);
             verify(userService).trackApiKeyFirstUse(user);
             verify(jwtDecoder, never()).decode(any());
         }

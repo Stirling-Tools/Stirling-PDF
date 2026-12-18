@@ -110,7 +110,6 @@ class CompanySsoPolicyTest {
         when(store.lockWorkspace(4L, 9L)).thenReturn(true);
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.empty());
         when(memberships.findByUserId(4L)).thenReturn(List.of());
-        policy.assertAccess(user, null);
         policy.assertAccess(
                 user,
                 Jwt.withTokenValue("original")
@@ -130,7 +129,7 @@ class CompanySsoPolicyTest {
     }
 
     @Test
-    void ordinaryLoginApiKeyAndInvitationCannotBypassCompanyPolicy() {
+    void ordinaryLoginAndInvitationCannotBypassCompanyPolicy() {
         when(memberships.findByUserId(4L)).thenReturn(List.of(membership));
         assertThatThrownBy(() -> policy.assertAccess(user, null))
                 .isInstanceOf(CompanySsoException.class);

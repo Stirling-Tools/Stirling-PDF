@@ -118,7 +118,7 @@ public class McpSecurityConfig {
             throws Exception {
         ApplicationProperties.Mcp.Auth auth = applicationProperties.getMcp().getAuth();
         if (isApiKeyMode()) {
-            return apiKeyFilterChain(http, policy);
+            return apiKeyFilterChain(http);
         }
         return oauthFilterChain(http, mcpJwtDecoder, auth, policy);
     }
@@ -142,8 +142,7 @@ public class McpSecurityConfig {
      * API-key chain: a Stirling per-user API key is validated by {@link McpApiKeyAuthFilter};
      * otherwise 401.
      */
-    private SecurityFilterChain apiKeyFilterChain(HttpSecurity http, McpAuthenticationPolicy policy)
-            throws Exception {
+    private SecurityFilterChain apiKeyFilterChain(HttpSecurity http) throws Exception {
         applyCors(http);
         // Claim the discovery paths too, or they fall through to the app chain and answer 401.
         http.securityMatcher(
@@ -187,8 +186,7 @@ public class McpSecurityConfig {
                         AuthorizationFilter.class)
                 // Authenticate before the anonymous filter sets an anonymous token.
                 .addFilterBefore(
-                        new McpApiKeyAuthFilter(userService, policy),
-                        AnonymousAuthenticationFilter.class);
+                        new McpApiKeyAuthFilter(userService), AnonymousAuthenticationFilter.class);
         return http.build();
     }
 

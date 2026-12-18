@@ -534,11 +534,8 @@ public class SaasTeamController {
                         saasTeamExtensionService.getSeatsUsed(team),
                         enterprise.isActive(team.getId()) ? null : maxSeats,
                         isLeader);
-        if (companySsoPolicy != null) {
-            var connection = companySsoPolicy.managedConnection(team.getId()).orElse(null);
-            result.setCompanySsoManaged(connection != null);
-            result.setCompanySsoRequired(connection != null && connection.required());
-        }
+        if (companySsoPolicy != null)
+            result.setCompanySsoManaged(companySsoPolicy.isManaged(team.getId()));
         return result;
     }
 
@@ -587,7 +584,6 @@ public class SaasTeamController {
         private Boolean current;
         private Long currentUserId;
         private boolean companySsoManaged;
-        private boolean companySsoRequired;
     }
 
     @Data
@@ -711,10 +707,6 @@ public class SaasTeamController {
 
             int maxSeats = saasTeamExtensionService.getMaxSeats(team);
             int seatsUsed = saasTeamExtensionService.getSeatsUsed(team);
-            var sso =
-                    companySsoPolicy == null
-                            ? null
-                            : companySsoPolicy.managedConnection(teamId).orElse(null);
             return ResponseEntity.ok(
                     Map.of(
                             "teamId",
@@ -730,9 +722,7 @@ public class SaasTeamController {
                             "availableSeats",
                             maxSeats - seatsUsed,
                             "companySsoManaged",
-                            sso != null,
-                            "companySsoRequired",
-                            sso != null && sso.required(),
+                            companySsoPolicy != null && companySsoPolicy.isManaged(teamId),
                             "isLeader",
                             isLeader,
                             "members",

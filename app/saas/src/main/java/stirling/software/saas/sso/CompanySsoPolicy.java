@@ -26,36 +26,55 @@ public class CompanySsoPolicy {
      * Resolves an admitted company identity without changing the user's original billing identity.
      */
     public Optional<User> resolve(Jwt jwt) {
+        return resolve(jwt, false);
+    }
+
+    /** A verified MCP OAuth grant has its own session, separate from browser sign-in. */
+    Optional<User> resolveMcpClient(Jwt jwt) {
+        return resolve(jwt, true);
+    }
+
+    private Optional<User> resolve(Jwt jwt, boolean mcpGrant) {
         var binding = store.binding(UUID.fromString(jwt.getSubject()));
         if (binding.isEmpty()) {
             if (CompanySsoClaims.isSaml(jwt)) throw required(null);
             return Optional.empty();
         }
         User user = users.findById(binding.get().userId()).orElseThrow(() -> required(null));
-        assertAccess(user, jwt);
+        assertAccess(user, jwt, mcpGrant);
         return Optional.of(user);
     }
 
-    /** A null JWT denotes an API key: required SSO blocks human API keys too. */
+    /** Enforces the workspace sign-in policy for a browser session. */
     public void assertAccess(User user, Jwt jwt) {
+        assertAccess(user, jwt, false);
+    }
+
+    private void assertAccess(User user, Jwt jwt, boolean mcpGrant) {
+        if (jwt == null) throw required(null);
         var binding = store.userBinding(user.getId());
         var connection = binding.flatMap(b -> store.team(b.teamId()));
-        if (!user.isEnabled()
-                && (binding.isPresent() || (jwt != null && CompanySsoClaims.isSaml(jwt))))
+        boolean saml = CompanySsoClaims.isSaml(jwt);
+        if (!user.isEnabled() && (binding.isPresent() || saml))
             throw required(connection.map(CompanySsoStore.Connection::id).orElse(null));
-        if (jwt != null && CompanySsoClaims.isSaml(jwt)) {
+        if (saml || mcpGrant) {
             var c = connection.orElseThrow(() -> required(null));
-            var login = CompanySsoClaims.saml(jwt).orElseThrow(() -> required(c.id()));
+            if (saml) {
+                var login = CompanySsoClaims.saml(jwt).orElseThrow(() -> required(c.id()));
+                if (!c.providerId().equals(login.providerId())) throw required(c.id());
+            }
             var membership =
                     memberships
                             .findByTeamIdAndUserId(c.teamId(), user.getId())
                             .orElseThrow(() -> required(c.id()));
             if (!c.active()
                     || !binding.orElseThrow().authId().toString().equals(jwt.getSubject())
-                    || !c.providerId().equals(login.providerId())
                     || user.getTeam() == null
-                    || user.getTeam().getId() != c.teamId()
-                    || !store.admitted(
+                    || user.getTeam().getId() != c.teamId()) {
+                throw required(c.id());
+            }
+            if (!mcpGrant
+                    && !store.admitted(
                             UUID.fromString(jwt.getClaimAsString("session_id")),
                             user.getId(),
                             membership.getMembershipId())) {
@@ -65,8 +84,7 @@ public class CompanySsoPolicy {
         }
         // A retained binding prevents an SSO identity from being used as an ordinary login.
         // Only current memberships can impose policy on the original account after removal.
-        if (jwt != null
-                && binding.filter(b -> b.authId().toString().equals(jwt.getSubject())).isPresent())
+        if (binding.filter(b -> b.authId().toString().equals(jwt.getSubject())).isPresent())
             throw required(connection.map(CompanySsoStore.Connection::id).orElse(null));
         for (var membership : memberships.findByUserId(user.getId())) {
             var managed =
@@ -76,12 +94,8 @@ public class CompanySsoPolicy {
         }
     }
 
-    public Optional<CompanySsoStore.Connection> managedConnection(long teamId) {
-        return store.team(teamId).filter(CompanySsoStore.Connection::active);
-    }
-
     public boolean isManaged(long teamId) {
-        return managedConnection(teamId).isPresent();
+        return store.team(teamId).filter(CompanySsoStore.Connection::active).isPresent();
     }
 
     /** Also called by self-removal through the leader API; hiding Leave alone is insufficient. */

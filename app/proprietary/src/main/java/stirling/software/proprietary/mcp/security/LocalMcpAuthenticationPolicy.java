@@ -82,9 +82,6 @@ final class LocalMcpAuthenticationPolicy implements McpAuthenticationPolicy {
         return bound;
     }
 
-    @Override
-    public void assertApiKeyAccess(User user) {}
-
     private Optional<User> bySupabaseId(String subject) {
         if (subject == null) return Optional.empty();
         try {

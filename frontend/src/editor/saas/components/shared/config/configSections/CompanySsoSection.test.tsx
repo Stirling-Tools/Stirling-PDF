@@ -154,7 +154,7 @@ it("SAML-04 explains the policy without sign-in instructions on the info icon", 
     await screen.findByRole("button", { name: "About Require company SSO" }),
   );
   expect((await screen.findByRole("tooltip")).textContent).toBe(
-    "When enabled, all team members must sign in through your identity provider. Passwords and personal API keys will no longer work.",
+    "Everyone must use company SSO to sign in to Stirling. API keys and MCP connections keep working.",
   );
 });
 
@@ -202,7 +202,9 @@ it.each([false, true])(
     ).toBeNull();
     fireEvent.click(control);
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      required ? /API keys again/ : /stop working immediately/,
+      required
+        ? /previous sign-in methods again/
+        : /API keys and MCP connections keep working/,
     );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(request).toHaveBeenCalledTimes(1);
