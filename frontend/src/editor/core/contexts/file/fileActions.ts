@@ -252,8 +252,12 @@ export function createChildStub(
     // Set fresh processedFile metadata (no inheritance from parent)
     processedFile: processedFileMetadata,
 
-    // Mark as dirty if parent has a localFilePath (modified file not yet saved to disk)
-    isDirty: parentStub.localFilePath ? true : undefined,
+    // A change to a file from disk is unsaved until written back. That holds
+    // after the original is deleted too: the edit then exists nowhere else.
+    isDirty:
+      parentStub.localFilePath || parentStub.orphanedFilePath
+        ? true
+        : undefined,
 
     // Disk markers describe the parent's relationship with disk at conflict
     // time; inheriting diskConflictAt also suppresses the child's own prompt.

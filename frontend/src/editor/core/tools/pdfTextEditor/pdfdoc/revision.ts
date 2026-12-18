@@ -49,7 +49,10 @@ export function unusedObjectNumber(
 }
 
 /**
- * Serialise `objects` as a new revision appended to `pdf`.
+ * Serialise `objects` as a new revision appended to `pdf`, whose trailer names
+ * `info` as the document's /Info, or else the file's own /Info: readers take it
+ * from the newest trailer only, so a revision without it drops the metadata
+ * (ISO 32000-1 7.5.6).
  *
  * Returns null when the file's structure is not one this can extend safely -
  * the caller then keeps the original bytes, which is always a valid outcome.
@@ -57,6 +60,7 @@ export function unusedObjectNumber(
 export function appendRevision(
   pdf: RawPdf,
   objects: RevisionObject[],
+  info?: number,
 ): Uint8Array | null {
   if (objects.length === 0) return pdf.bytes;
   if (pdf.startXref < 0) return null;
@@ -101,6 +105,10 @@ export function appendRevision(
     xrefStreamNum >= 0 ? xrefStreamNum + 1 : 0,
   );
   const idPart = pdf.trailerId ? ` /ID ${pdf.trailerId}` : "";
+  const infoNum = info ?? pdf.infoNum;
+  const infoPart =
+    infoNum === null ? "" : ` /Info ${infoNum} ${pdf.generationOf(infoNum)} R`;
+  const rootRef = `${pdf.rootNum} ${pdf.generationOf(pdf.rootNum)} R`;
 
   if (xrefStreamNum < 0) {
     const xrefAt = at;
@@ -113,8 +121,8 @@ export function appendRevision(
       }
     }
     table +=
-      `trailer\n<< /Size ${size} /Root ${pdf.rootNum} 0 R ` +
-      `/Prev ${pdf.startXref}${idPart} >>\n` +
+      `trailer\n<< /Size ${size} /Root ${rootRef} ` +
+      `/Prev ${pdf.startXref}${idPart}${infoPart} >>\n` +
       `startxref\n${xrefAt}\n%%EOF\n`;
     parts.push(fromLatin1(table));
     return concatBytes(parts);
@@ -149,7 +157,7 @@ export function appendRevision(
   });
   const dict =
     `<< /Type /XRef /W [1 4 2] /Index [${index.join(" ")}] ` +
-    `/Size ${size} /Root ${pdf.rootNum} 0 R /Prev ${pdf.startXref}${idPart} >>`;
+    `/Size ${size} /Root ${rootRef} /Prev ${pdf.startXref}${idPart}${infoPart} >>`;
   const xrefBody = streamObject(dict, data);
   const header = fromLatin1(`${xrefStreamNum} 0 obj\n`);
   parts.push(header, xrefBody, fromLatin1("\nendobj\n"));

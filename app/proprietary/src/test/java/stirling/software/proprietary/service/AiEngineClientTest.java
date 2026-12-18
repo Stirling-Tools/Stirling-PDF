@@ -216,4 +216,15 @@ class AiEngineClientTest {
                 captor.getAllValues().get(1).timeout(),
                 "the two-argument get keeps the configured timeout");
     }
+
+    @Test
+    void userIdHeaderKeepsAsciiAndEncodesOtherScripts() {
+        assertEquals("ops@example.com", AiEngineClient.engineUserId("ops@example.com"));
+        assertEquals("%E7%8E%8B%E4%BC%9F", AiEngineClient.engineUserId("王伟"));
+        // Builder throws on header values outside ASCII
+        java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://engine/health"))
+                .header("X-User-Id", AiEngineClient.engineUserId("Иван"))
+                .build();
+        assertEquals("%E7%8E%8B%E4%BC%9F", AiEngineClient.engineUserId("%E7%8E%8B%E4%BC%9F"));
+    }
 }

@@ -31,6 +31,7 @@ import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.util.KeystoreLimits;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.workflow.model.CertificateType;
@@ -174,6 +175,10 @@ public class UserServerCertificateService {
         if (keystoreBytes.length > 10 * 1024 * 1024) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Keystore file exceeds maximum allowed size of 10 MB");
+        }
+        if (!KeystoreLimits.allows(keystoreBytes, password.toCharArray())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Unsupported keystore encryption parameters");
         }
         KeyStore keyStore = KeyStore.getInstance("PKCS12");
         keyStore.load(new ByteArrayInputStream(keystoreBytes), password.toCharArray());

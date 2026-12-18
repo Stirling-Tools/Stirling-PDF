@@ -8,7 +8,17 @@ import type { AccessibilityIssue } from "@editor/types/checkAccessibility";
 import {
   MarkedTaggedCaution,
   useMarkedTagged,
+  type MarkedTaggedControl,
 } from "@editor/components/tools/checkAccessibility/MarkedTaggedFix";
+import {
+  useTabOrderControl,
+  type TabOrderControl,
+} from "@editor/hooks/tools/checkAccessibility/useTabOrderControl";
+import {
+  useDocumentTitleFix,
+  type DocumentTitleFix,
+} from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import { useFontEmbeddingFix } from "@editor/hooks/tools/checkAccessibility/useFontEmbeddingFix";
 import {
   reviewMode,
   useReviewMode,
@@ -137,28 +147,31 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
   const fix = useContext(AccessibilityFixContext);
   const untaggedLeft = useContext(UntaggedContentContext);
   const markedTagged = useMarkedTagged();
+  const tabOrder = useTabOrderControl();
+  const documentTitle = useDocumentTitleFix();
   const cautionId = useId();
   const target = fixTargetFor(issue);
   if (!fix || !target) return null;
+  if (target === "embedFonts") return <EmbedFontsButton />;
   const page = PAGE_SCOPED_TARGETS.has(target) ? issue.pages?.[0] : undefined;
-  const flag = target === "markedTagged" ? markedTagged : null;
+  const setting = settingFix(target, markedTagged, tabOrder, documentTitle);
+  // A file with no title at all is fixed by typing one into the title field.
+  if (target === "documentTitle" && !setting) return null;
   const caution = target === "markedTagged" && untaggedLeft;
   const button = (
     <Button
       size="sm"
       variant="secondary"
       leftSection={
-        <Icon name={flag?.marked ? "check" : "locate-fixed"} size={14} />
+        <Icon name={setting?.done ? "check" : "locate-fixed"} size={14} />
       }
-      disabled={flag ? flag.marked || !flag.editable : false}
-      onClick={() => (flag ? flag.set(true) : fix(target, page))}
+      disabled={setting ? setting.done || !setting.editable : false}
+      onClick={() => (setting ? setting.apply() : fix(target, page))}
       aria-describedby={caution ? cautionId : undefined}
       data-testid="a11y-fix-issue"
       data-fix={target}
     >
-      {flag?.marked
-        ? t("checkAccessibility.fix.markedTaggedDone", "Marked as tagged")
-        : fixLabel(t, target, page)}
+      {setting?.done ? doneLabel(t, target) : fixLabel(t, target, page)}
     </Button>
   );
   if (!caution) return button;
@@ -168,6 +181,101 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
       <MarkedTaggedCaution id={cautionId} testId="a11y-fix-caution" />
     </div>
   );
+}
+
+/**
+ * Embeds the fonts through the review. It replaces the file, so it waits until
+ * the review has nothing unsaved; the report's re-check then clears the issue.
+ */
+function EmbedFontsButton() {
+  const { t } = useTranslation();
+  const fonts = useFontEmbeddingFix();
+  const reasonId = useId();
+  if (!fonts) return null;
+  // A disabled button takes no focus, so its reason would reach only a mouse:
+  // waiting on a save, the button stays focusable and ignores the click.
+  const saveFirst = fonts.unsaved && fonts.editable && !fonts.running;
+  const button = (
+    <Button
+      size="sm"
+      variant="secondary"
+      leftSection={<Icon name="locate-fixed" size={14} />}
+      loading={fonts.running}
+      disabled={!fonts.editable || fonts.running}
+      data-disabled={saveFirst || undefined}
+      aria-disabled={saveFirst || undefined}
+      aria-describedby={saveFirst ? reasonId : undefined}
+      onClick={saveFirst ? undefined : fonts.apply}
+      data-testid="a11y-fix-issue"
+      data-fix="embedFonts"
+    >
+      {fonts.running
+        ? t("checkAccessibility.fix.embeddingFonts", "Embedding fonts...")
+        : t("checkAccessibility.fix.embedFonts", "Embed fonts")}
+    </Button>
+  );
+  if (!saveFirst) return button;
+  const reason = t(
+    "checkAccessibility.fix.embedFontsSaveFirst",
+    "Save your changes first",
+  );
+  return (
+    <>
+      <Tooltip
+        label={reason}
+        events={{ hover: true, focus: true, touch: true }}
+      >
+        {button}
+      </Tooltip>
+      <span id={reasonId} className="sr-only">
+        {reason}
+      </span>
+    </>
+  );
+}
+
+/** A document-wide setting an issue's fix turns on, as the review or the report has it. */
+interface SettingFix {
+  done: boolean;
+  editable: boolean;
+  apply: () => void;
+}
+
+function settingFix(
+  target: AccessibilityFixTarget,
+  markedTagged: MarkedTaggedControl | null,
+  tabOrder: TabOrderControl | null,
+  documentTitle: DocumentTitleFix | null,
+): SettingFix | null {
+  if (target === "markedTagged" && markedTagged) {
+    return {
+      done: markedTagged.marked,
+      editable: markedTagged.editable,
+      apply: () => markedTagged.set(true),
+    };
+  }
+  if (target === "tabOrder" && tabOrder) {
+    return {
+      done: tabOrder.followsStructure,
+      editable: tabOrder.editable,
+      apply: tabOrder.set,
+    };
+  }
+  if (target === "documentTitle") return documentTitle;
+  return null;
+}
+
+function doneLabel(t: TFunction, target: AccessibilityFixTarget): string {
+  if (target === "documentTitle") {
+    return t("checkAccessibility.fix.documentTitleDone", "Title fixed");
+  }
+  if (target === "tabOrder") {
+    return t(
+      "checkAccessibility.fix.tabOrderDone",
+      "Tab order follows the tags",
+    );
+  }
+  return t("checkAccessibility.fix.markedTaggedDone", "Marked as tagged");
 }
 
 function fixLabel(
@@ -209,10 +317,35 @@ function fixLabel(
             { page },
           )
         : t("checkAccessibility.fix.link", "Tag the links");
+    case "formField":
+      return onPage
+        ? t(
+            "checkAccessibility.fix.formFieldOnPage",
+            "Tag the form field on page {{page}}",
+            { page },
+          )
+        : t("checkAccessibility.fix.formField", "Tag the form fields");
+    case "annotation":
+      return onPage
+        ? t(
+            "checkAccessibility.fix.annotationOnPage",
+            "Describe the annotation on page {{page}}",
+            { page },
+          )
+        : t("checkAccessibility.fix.annotation", "Describe the annotations");
     case "markedTagged":
       return t(
         "checkAccessibility.fix.markedTagged",
         "Mark the document as tagged",
       );
+    case "tabOrder":
+      return t(
+        "checkAccessibility.fix.tabOrder",
+        "Make the tab order follow the tags",
+      );
+    case "documentTitle":
+      return t("checkAccessibility.fix.documentTitle", "Fix the title");
+    case "embedFonts":
+      return t("checkAccessibility.fix.embedFonts", "Embed fonts");
   }
 }

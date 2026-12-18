@@ -447,7 +447,7 @@ export async function armPlacement(
 ): Promise<PanelQueries> {
   await findPageElement(context);
   const panel = within(await waitForToolPanel(context));
-  // The panel arms itself on a short timer after a settings change, and React
+  // The panel arms itself a render after a settings change, and React
   // keeps the same button node, so a click on "Resume placement" can land
   // after it has become "Pause placement" and pause again: re-read and retry.
   await waitFor(async () => {
