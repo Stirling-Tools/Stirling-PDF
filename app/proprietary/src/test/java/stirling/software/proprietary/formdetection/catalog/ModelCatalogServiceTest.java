@@ -57,6 +57,17 @@ class ModelCatalogServiceTest {
         // RF-DETR expects ImageNet normalisation over RGB, unlike the FFDNet entries' /255 BGR.
         assertEquals("rgb", ffdetr.getChannelOrder());
         assertEquals(0.485f, ffdetr.getNormMean()[0], 1e-6);
+        assertEquals("classAgnostic", ffdetr.getNms());
+        assertEquals(
+                0.1f,
+                ffdetr.getIou(),
+                1e-6f,
+                "upstream CommonForms suppresses overlapping queries down to 0.1 IoU");
+        assertEquals(
+                0.4f,
+                ffdetr.getScoreThreshold(),
+                1e-6f,
+                "upstream CommonForms keeps FFDetr detections scoring 0.4 or more");
 
         // The FFDNet entries keep the anchor-grid decoder; a wrong default here would silently
         // decode one family with the other's maths.

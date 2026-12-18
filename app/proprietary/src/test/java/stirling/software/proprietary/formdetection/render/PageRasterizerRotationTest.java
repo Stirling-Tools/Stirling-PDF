@@ -44,8 +44,12 @@ class PageRasterizerRotationTest {
 
     /** Gather the streamed pages; these fixtures are one page, so holding them all is fine. */
     private List<PageRasterizer.RasterPage> collect(byte[] pdf) {
+        return collect(pdf, 1216);
+    }
+
+    private List<PageRasterizer.RasterPage> collect(byte[] pdf, int inputSize) {
         List<PageRasterizer.RasterPage> pages = new ArrayList<>();
-        rasterizer().rasterize(pdf, 1216, 100, pages::add);
+        rasterizer().rasterize(pdf, inputSize, 100, pages::add);
         return pages;
     }
 
@@ -159,6 +163,25 @@ class PageRasterizerRotationTest {
     }
 
     @Test
+    void rendersLetterPageAtTheModelsInputResolution() throws Exception {
+        assumeTrue(pdfiumAvailable(), "JPDFium native not available on this platform");
+
+        byte[] pdf = pdfWithPages(1, PDRectangle.LETTER);
+        PageRasterizer.RasterPage page = collect(pdf, 1024).getFirst();
+
+        // The integer render DPI lands one pixel under 1024 on a Letter page; the model's own
+        // pre-processing stretches that last pixel, so anything further off means the page was
+        // rendered at the wrong resolution and the detector is seeing less detail than trained.
+        int longest = Math.max(page.widthPx(), page.heightPx());
+        assertTrue(
+                Math.abs(longest - 1024) <= 2,
+                "expected a Letter page rendered near 1024 px, got "
+                        + page.widthPx()
+                        + "x"
+                        + page.heightPx());
+    }
+
+    @Test
     void rejectsAnOverLongDocumentWithoutRenderingAnyPage() throws Exception {
         assumeTrue(pdfiumAvailable(), "JPDFium native not available on this platform");
 
@@ -194,9 +217,13 @@ class PageRasterizerRotationTest {
     }
 
     private static byte[] pdfWithPages(int count) throws Exception {
+        return pdfWithPages(count, PDRectangle.A6);
+    }
+
+    private static byte[] pdfWithPages(int count, PDRectangle size) throws Exception {
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < count; i++) {
-                doc.addPage(new PDPage(PDRectangle.A6));
+                doc.addPage(new PDPage(size));
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             doc.save(out);

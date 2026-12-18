@@ -15,7 +15,7 @@ export const SENSITIVITY_CONFIDENCE: Record<
   DetectionSensitivity,
   number | undefined
 > = {
-  low: 0.45,
+  low: 0.5,
   balanced: undefined,
   high: 0.18,
 };

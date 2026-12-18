@@ -22,8 +22,9 @@ REPO = "jbarrow/FFDetr"
 REVISION = "56f4e4235e28dcb2953513dc020bb191a2f54cfe"
 CHECKPOINT_SHA256 = "f852e1bac18c8f435b82270fc8ff8e2ca4a2cd8869c411fa8f473f16e69585ef"
 
-# Must match model-catalog.json. 1024 is RF-DETR's native resolution and has to stay divisible
-# by 32 (patch_size 16 x num_windows 2).
+# Must match model-catalog.json. 1024 is what the FFDetr checkpoint was trained at; rfdetr's
+# RFDETRMedium default of 576 costs a large share of recall. It also has to stay divisible by
+# 32 (patch_size 16 x num_windows 2).
 INPUT_SIZE = 1024
 NUM_CLASSES = 3
 OPSET = 17

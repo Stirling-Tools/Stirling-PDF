@@ -69,7 +69,7 @@ describe("processAutoFormDetection", () => {
     await process({ ...defaultParameters, sensitivity: "low" }, [pdfFile()]);
 
     const body = (apiClient.post as Mock).mock.calls[0][1] as FormData;
-    expect(body.get("confThreshold")).toBe("0.45");
+    expect(body.get("confThreshold")).toBe("0.5");
   });
 
   it("publishes the summary the server reported", async () => {
