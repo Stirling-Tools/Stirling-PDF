@@ -33,6 +33,7 @@ type LoadedPortfolio = {
   doc: PDFDocument;
   specs: Map<string, PDFDict>;
   isPortfolio: boolean;
+  isAcrobatSign: boolean;
 };
 
 // One entry is enough: the reader works through a single portfolio at a time,
@@ -101,7 +102,18 @@ const load = async (file: File): Promise<LoadedPortfolio | null> => {
         ?.lookupMaybe(KEY_EMBEDDED_FILES, PDFDict),
       specs,
     );
-    return { doc, specs, isPortfolio: doc.catalog.get(KEY_COLLECTION) != null };
+    const memberNames = [...specs.keys()];
+    return {
+      doc,
+      specs,
+      isPortfolio: doc.catalog.get(KEY_COLLECTION) != null,
+      isAcrobatSign:
+        /acrobat\s*sign/i.test(
+          `${doc.getCreator() ?? ""} ${doc.getProducer() ?? ""}`,
+        ) ||
+        (memberNames.some((name) => /^agreement/i.test(name)) &&
+          memberNames.some((name) => /^audit\.pdf$/i.test(name))),
+    };
   } catch {
     return null;
   }
@@ -195,4 +207,71 @@ export async function readPortfolioMemberBytes(
   } catch {
     return null;
   }
+}
+
+// /Collection is a plain PDF name and stays readable even when the file is
+// encrypted, so it tells the common case (most uploads) apart before parsing.
+const COLLECTION_MARKER = "/Collection";
+const MARKER_OVERLAP = COLLECTION_MARKER.length - 1;
+const MARKER_CHUNK_BYTES = 1024 * 1024;
+const latin1 = new TextDecoder("latin1");
+
+export const hasCollectionMarker = async (file: File): Promise<boolean> => {
+  let tail = "";
+  for (let offset = 0; offset < file.size; offset += MARKER_CHUNK_BYTES) {
+    const chunk = new Uint8Array(
+      await file.slice(offset, offset + MARKER_CHUNK_BYTES).arrayBuffer(),
+    );
+    const text = tail + latin1.decode(chunk);
+    if (text.includes(COLLECTION_MARKER)) return true;
+    tail = text.slice(-MARKER_OVERLAP);
+  }
+  return false;
+};
+
+/**
+ * Acrobat Sign ships an agreement and its audit trail as PDF members behind a
+ * cover page. Returns the members' pages merged in order, without the cover.
+ */
+export async function flattenAcrobatSignPortfolio(
+  file: File,
+): Promise<File | null> {
+  const loaded = await open(file);
+  if (!loaded) {
+    if (cache?.file === file) cache = null;
+    return null;
+  }
+  if (!loaded.isPortfolio) {
+    if (cache?.file === file) cache = null;
+    answers.set(file, null);
+    return null;
+  }
+  if (!loaded.isAcrobatSign) return null;
+
+  const merged = await PDFDocument.create();
+  for (const spec of loaded.specs.values()) {
+    const stream = streamOf(loaded, spec);
+    if (!stream) continue;
+    try {
+      const bytes = decodePDFRawStream(stream).decode();
+      const member = await PDFDocument.load(bytes, {
+        ignoreEncryption: true,
+        throwOnInvalidObject: false,
+        updateMetadata: false,
+        password: "",
+      });
+      const pages = await merged.copyPages(member, member.getPageIndices());
+      for (const page of pages) merged.addPage(page);
+    } catch {
+      // Not a PDF member (or one that needs its own password): skip it.
+    }
+  }
+  if (merged.getPageCount() === 0) return null;
+
+  const bytes = await merged.save();
+  if (cache?.file === file) cache = null;
+  return new File([bytes as BlobPart], file.name, {
+    type: file.type || "application/pdf",
+    lastModified: file.lastModified,
+  });
 }

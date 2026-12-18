@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
 
 import {
+  flattenAcrobatSignPortfolio,
   readPortfolioMemberBytes,
   readPortfolioMembers,
 } from "@editor/utils/portfolioMembers";
@@ -12,17 +13,27 @@ const EMPTY_PASSWORD_PORTFOLIO = path.join(
   import.meta.dirname,
   "../tests/test-fixtures/portfolio-aes-empty-password.pdf",
 );
+const ACROBAT_SIGN_PORTFOLIO = path.join(
+  import.meta.dirname,
+  "../tests/test-fixtures/acrobat-sign-portfolio-aes.pdf",
+);
 
 const buildPdf = async (options: {
   collection: boolean;
-  members?: { name: string; mimeType: string; body: string }[];
+  creator?: string;
+  producer?: string;
+  members?: { name: string; mimeType: string; body: string | Uint8Array }[];
 }): Promise<File> => {
   const doc = await PDFDocument.create();
   doc.addPage();
+  if (options.creator) doc.setCreator(options.creator);
+  if (options.producer) doc.setProducer(options.producer);
   for (const member of options.members ?? []) {
-    await doc.attach(new TextEncoder().encode(member.body), member.name, {
-      mimeType: member.mimeType,
-    });
+    const body =
+      typeof member.body === "string"
+        ? new TextEncoder().encode(member.body)
+        : member.body;
+    await doc.attach(body, member.name, { mimeType: member.mimeType });
   }
   if (options.collection) {
     doc.catalog.set(PDFName.of("Collection"), doc.context.obj({}));
@@ -38,6 +49,24 @@ const buildPdf = async (options: {
     value: async () => bytes.buffer.slice(0),
   });
   return file;
+};
+
+const memberPdf = async (
+  pages: { width: number; height: number }[],
+): Promise<Uint8Array> => {
+  const doc = await PDFDocument.create();
+  for (const page of pages) {
+    doc.addPage([page.width, page.height]);
+  }
+  return doc.save();
+};
+
+const pageSizes = async (file: File): Promise<[number, number][]> => {
+  const doc = await PDFDocument.load(await file.arrayBuffer());
+  return doc.getPages().map((page) => {
+    const { width, height } = page.getSize();
+    return [width, height];
+  });
 };
 
 describe("readPortfolioMembers", () => {
@@ -105,5 +134,75 @@ describe("readPortfolioMembers", () => {
 
     expect(new TextDecoder().decode(bytes ?? new Uint8Array())).toBe("hello");
     expect(arrayBuffer).not.toHaveBeenCalled();
+  });
+});
+
+describe("flattenAcrobatSignPortfolio", () => {
+  it("drops the cover and appends the embedded PDFs in order", async () => {
+    const agreement = await memberPdf([
+      { width: 200, height: 300 },
+      { width: 200, height: 300 },
+    ]);
+    const audit = await memberPdf([{ width: 220, height: 400 }]);
+    const file = await buildPdf({
+      collection: true,
+      creator: "Acrobat Sign",
+      producer: "Acrobat Sign",
+      members: [
+        {
+          name: "agreementWithAttachments.pdf",
+          mimeType: "application/pdf",
+          body: agreement,
+        },
+        {
+          name: "audit.pdf",
+          mimeType: "application/pdf",
+          body: audit,
+        },
+        { name: "note.txt", mimeType: "text/plain", body: "ignored" },
+      ],
+    });
+
+    const flattened = await flattenAcrobatSignPortfolio(file);
+
+    expect(flattened).not.toBeNull();
+    expect(await pageSizes(flattened!)).toEqual([
+      [200, 300],
+      [200, 300],
+      [220, 400],
+    ]);
+  });
+
+  it("flattens an encrypted Acrobat Sign portfolio with an encrypted member", async () => {
+    const bytes = new Uint8Array(await readFile(ACROBAT_SIGN_PORTFOLIO));
+    const file = new File([bytes], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    const flattened = await flattenAcrobatSignPortfolio(file);
+
+    expect(flattened).not.toBeNull();
+    expect(await pageSizes(flattened!)).toEqual([
+      [200, 300],
+      [200, 300],
+      [220, 400],
+    ]);
+  });
+
+  it("leaves other portfolios for the portfolio panel", async () => {
+    const member = await memberPdf([{ width: 200, height: 300 }]);
+    const file = await buildPdf({
+      collection: true,
+      creator: "Someone else",
+      producer: "Someone else",
+      members: [
+        {
+          name: "file.pdf",
+          mimeType: "application/pdf",
+          body: member,
+        },
+      ],
+    });
+
+    expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
   });
 });
