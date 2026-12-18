@@ -395,7 +395,7 @@ export default function CompanySsoSection() {
               )
             : t(
                 "companySso.enterpriseOnly",
-                "Company SSO setup requires an active Enterprise plan or trial.",
+                "Company SSO setup requires an active Enterprise plan.",
               )}
         </Alert>
       )}

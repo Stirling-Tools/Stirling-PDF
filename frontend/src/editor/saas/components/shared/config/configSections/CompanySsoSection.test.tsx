@@ -541,7 +541,7 @@ it("hides draft setup and activation when Enterprise access ends", async () => {
   renderSettings({ eligible: false });
   expect(
     await screen.findByText(
-      "Company SSO setup requires an active Enterprise plan or trial.",
+      "Company SSO setup requires an active Enterprise plan.",
     ),
   ).toBeVisible();
   expect(

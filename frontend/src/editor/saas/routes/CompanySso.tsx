@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Accordion,
   Group,
   Loader,
   PasswordInput,
@@ -72,7 +71,9 @@ export default function CompanySso() {
   );
   const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [method, setMethod] = useState<"password" | "email" | "code">(
+    "password",
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -152,11 +153,18 @@ export default function CompanySso() {
         window.location.replace(withBasePath("/settings/identity"));
         return;
       }
-      setOriginal(originalData.session ?? appSession);
       if (!matches || !companyData.session) return;
+      const workAddress = companyData.session.user.email;
+      setEmail(workAddress ?? "");
       if (params.get("proof") === "original" && originalData.session) {
+        setOriginal(originalData.session);
         setCompany(companyData.session);
       } else if (code && !params.has("proof")) {
+        if (
+          workAddress &&
+          appSession?.user.email?.toLowerCase() === workAddress.toLowerCase()
+        )
+          setOriginal(appSession);
         await finish(companyData.session);
       }
     };
@@ -247,6 +255,13 @@ export default function CompanySso() {
         switch (e.response?.data.code) {
           case "ACCOUNT_CONNECTION_REQUIRED":
             setCompany(saml);
+            return;
+          case "REAUTHENTICATE":
+          case "ACCOUNT_MISMATCH":
+          case "ACCOUNT_NOT_FOUND":
+          case "WRONG_TEAM":
+          case "SIGN_IN_REQUIRED":
+            setOriginal(null);
             break;
           case "ATTEMPT_EXPIRED":
           case "SESSION_ALREADY_USED":
@@ -279,6 +294,39 @@ export default function CompanySso() {
   const redirectTo = absoluteWithBasePath(
     `/company-sso?connection=${encodeURIComponent(connection)}&proof=original`,
   );
+  const verificationLabels = {
+    password: t("companySso.verifyPassword", "Verify existing account"),
+    email: t("companySso.emailCode", "Email me a verification code"),
+    code: t("companySso.verifyCode", "Verify code"),
+  };
+
+  async function sendCode() {
+    const { error } = await originalAuth.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
+    });
+    if (error) throw error;
+    setOtp("");
+    setMethod("code");
+  }
+
+  async function verifyOriginal() {
+    if (method === "email") return sendCode();
+    const { data, error } =
+      method === "password"
+        ? await originalAuth.auth.signInWithPassword({ email, password })
+        : await originalAuth.auth.verifyOtp({
+            email,
+            token: otp,
+            type: "email",
+          });
+    if (error) throw error;
+    setPassword("");
+    setOtp("");
+    setMethod("password");
+    setOriginal(data.session);
+  }
+
   return (
     <AuthShell size={company ? "wide" : "medium"}>
       <Stack gap="md">
@@ -312,12 +360,11 @@ export default function CompanySso() {
             {error}
           </Alert>
         )}
-        {notice && <Alert>{notice}</Alert>}
         {returning ? (
           <Loader role="status" />
         ) : (
           <>
-            {company && (
+            {company && !original && (
               <Stack gap="sm">
                 <Group gap="xs" wrap="nowrap">
                   <Title order={2} size="h4">
@@ -333,15 +380,6 @@ export default function CompanySso() {
                     )}
                   />
                 </Group>
-                {original && (
-                  <Text size="sm" c="dimmed">
-                    {t(
-                      "companySso.originalIdentity",
-                      "Existing account: {{email}}",
-                      { email: original.user.email },
-                    )}
-                  </Text>
-                )}
                 <Group grow>
                   {(["google", "github"] as const).map((provider) => (
                     <Button
@@ -371,117 +409,80 @@ export default function CompanySso() {
                   size="md"
                   autoComplete="email"
                   value={email}
+                  disabled={busy}
                   onChange={(e) => {
                     setEmail(e.currentTarget.value);
-                    setNotice("");
+                    setError("");
                     setOtp("");
+                    if (method === "code") setMethod("email");
                   }}
                 />
-                <PasswordInput
-                  label={t("companySso.password", "Password")}
-                  size="md"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.currentTarget.value)}
-                />
+                {method === "password" && (
+                  <PasswordInput
+                    label={t("companySso.password", "Password")}
+                    size="md"
+                    autoComplete="current-password"
+                    disabled={busy}
+                    value={password}
+                    onChange={(e) => setPassword(e.currentTarget.value)}
+                  />
+                )}
+                {method === "code" && (
+                  <TextInput
+                    label={t("companySso.code", "Email verification code")}
+                    description={t(
+                      "companySso.emailSent",
+                      "Enter the verification code from your email below. Keep this tab open.",
+                    )}
+                    size="md"
+                    disabled={busy}
+                    value={otp}
+                    onChange={(e) => setOtp(e.currentTarget.value)}
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                  />
+                )}
                 <Button
-                  variant="secondary"
                   fullWidth
                   fat
-                  disabled={busy || !email || !password}
-                  onClick={() =>
-                    void run(async () => {
-                      const { data, error: loginError } =
-                        await originalAuth.auth.signInWithPassword({
-                          email,
-                          password,
-                        });
-                      if (loginError) throw loginError;
-                      setPassword("");
-                      setOriginal(data.session);
-                    })
+                  loading={busy}
+                  disabled={
+                    !email ||
+                    (method === "password" && !password) ||
+                    (method === "code" && !otp)
                   }
+                  onClick={() => void run(verifyOriginal)}
                 >
-                  {t("companySso.verifyPassword", "Verify existing account")}
+                  {verificationLabels[method]}
                 </Button>
-                <Accordion variant="contained">
-                  <Accordion.Item value="email-code">
-                    <Accordion.Control>
-                      {t(
-                        "companySso.useEmailCode",
-                        "Use an email verification code",
-                      )}
-                    </Accordion.Control>
-                    <Accordion.Panel>
-                      <Stack gap="sm">
-                        <Button
-                          variant="tertiary"
-                          disabled={busy || !email}
-                          onClick={() =>
-                            void run(async () => {
-                              const { error: loginError } =
-                                await originalAuth.auth.signInWithOtp({
-                                  email,
-                                  options: {
-                                    shouldCreateUser: false,
-                                    emailRedirectTo: redirectTo,
-                                  },
-                                });
-                              if (loginError) throw loginError;
-                              setNotice(
-                                t(
-                                  "companySso.emailSent",
-                                  "Enter the verification code from your email below. Keep this tab open.",
-                                ),
-                              );
-                            })
-                          }
-                        >
-                          {t(
-                            "companySso.emailCode",
-                            "Email me a verification code",
-                          )}
-                        </Button>
-                        {notice && (
-                          <TextInput
-                            label={t(
-                              "companySso.code",
-                              "Email verification code",
-                            )}
-                            value={otp}
-                            onChange={(e) => setOtp(e.currentTarget.value)}
-                            autoComplete="one-time-code"
-                            inputMode="numeric"
-                          />
-                        )}
-                        {notice && (
-                          <Button
-                            variant="secondary"
-                            fullWidth
-                            fat
-                            disabled={busy || !email || !otp}
-                            onClick={() =>
-                              void run(async () => {
-                                const { data, error: loginError } =
-                                  await originalAuth.auth.verifyOtp({
-                                    email,
-                                    token: otp,
-                                    type: "email",
-                                  });
-                                if (loginError) throw loginError;
-                                setOtp("");
-                                setOriginal(data.session);
-                                setNotice("");
-                              })
-                            }
-                          >
-                            {t("companySso.verifyCode", "Verify code")}
-                          </Button>
-                        )}
-                      </Stack>
-                    </Accordion.Panel>
-                  </Accordion.Item>
-                </Accordion>
+                <Group justify="center">
+                  {method === "code" && (
+                    <Button
+                      variant="tertiary"
+                      disabled={busy}
+                      onClick={() => void run(sendCode)}
+                    >
+                      {t("companySso.resend", "Resend code")}
+                    </Button>
+                  )}
+                  <Button
+                    variant="tertiary"
+                    disabled={busy}
+                    onClick={() => {
+                      setMethod(method === "password" ? "email" : "password");
+                      setPassword("");
+                      setOtp("");
+                      setError("");
+                    }}
+                  >
+                    {method === "password"
+                      ? t(
+                          "companySso.useEmailCode",
+                          "Use an email verification code",
+                        )
+                      : t("companySso.usePassword", "Use a password instead")}
+                  </Button>
+                </Group>
               </Stack>
             )}
             {!company && (
@@ -505,9 +506,16 @@ export default function CompanySso() {
                 </Button>
               </>
             )}
-            {company && (
+            {company && original && (
               <>
-                <Text size="sm" c="dimmed">
+                <Text size="sm">
+                  {t(
+                    "companySso.originalIdentity",
+                    "Existing account: {{email}}",
+                    { email: original.user.email },
+                  )}
+                </Text>
+                <Text size="sm">
                   {t("companySso.signedInAs", "Company identity: {{email}}", {
                     email: company.user.email,
                   })}
@@ -522,9 +530,8 @@ export default function CompanySso() {
                   fullWidth
                   fat
                   loading={busy}
-                  disabled={!original}
                   onClick={() =>
-                    void run(() => finish(company, original?.access_token))
+                    void run(() => finish(company, original.access_token))
                   }
                 >
                   {t(
@@ -534,7 +541,7 @@ export default function CompanySso() {
                 </Button>
               </>
             )}
-            {company && (
+            {company ? (
               <Button
                 variant="tertiary"
                 fullWidth
@@ -544,19 +551,23 @@ export default function CompanySso() {
               >
                 {t("companySso.cancelLinking", "Cancel linking")}
               </Button>
+            ) : (
+              <Button
+                disabled={busy}
+                onClick={() => void run(backToLogin)}
+                variant="quiet"
+                fullWidth
+                size="md"
+                leftSection={<Icon name="arrow-left" size={16} />}
+              >
+                {signedIn
+                  ? t(
+                      "companySso.switchAccount",
+                      "Sign out and switch accounts",
+                    )
+                  : t("companySso.backToLogin", "Back to sign in")}
+              </Button>
             )}
-            <Button
-              disabled={busy}
-              onClick={() => void run(backToLogin)}
-              variant="quiet"
-              fullWidth
-              size="md"
-              leftSection={<Icon name="arrow-left" size={16} />}
-            >
-              {signedIn
-                ? t("companySso.switchAccount", "Sign out and switch accounts")
-                : t("companySso.backToLogin", "Back to sign in")}
-            </Button>
           </>
         )}
       </Stack>

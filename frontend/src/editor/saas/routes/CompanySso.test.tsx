@@ -428,7 +428,7 @@ it("SAML-08 explains a missing email claim and returns the leader to settings", 
   expect(setSession).not.toHaveBeenCalled();
 });
 
-it("SAML-02 pauses for verification when an existing email needs account linking", async () => {
+async function openVerification() {
   window.history.replaceState(
     null,
     "",
@@ -437,7 +437,9 @@ it("SAML-02 pauses for verification when an existing email needs account linking
   sessionStorage.setItem("company-sso-attempt", "pending");
   sessionStorage.setItem("company-sso-connection", "company-1");
   companySession.mockResolvedValue({
-    data: { session: { access_token: "saml", user: {} } },
+    data: {
+      session: { access_token: "saml", user: { email: "alex@example.com" } },
+    },
   });
   request.mockRejectedValueOnce({
     isAxiosError: true,
@@ -451,9 +453,17 @@ it("SAML-02 pauses for verification when an existing email needs account linking
       </MantineProvider>
     </StrictMode>,
   );
-  expect(
-    await screen.findByRole("button", { name: "Connect my existing account" }),
-  ).toBeDisabled();
+  await screen.findByRole("button", { name: "Cancel linking" });
+}
+
+it("SAML-02 treats account proof as a normal step with a single cancel action", async () => {
+  await openVerification();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText("Back to sign in")).toBeNull();
+  expect(screen.getByLabelText("Existing account email")).toHaveValue(
+    "alex@example.com",
+  );
+  expect(screen.queryByText("Connect my existing account")).toBeNull();
   expect(request).toHaveBeenCalledOnce();
   expect(setSession).not.toHaveBeenCalled();
   sessionStorage.setItem("company-original-session", "proof");
@@ -461,6 +471,99 @@ it("SAML-02 pauses for verification when an existing email needs account linking
   expect(sessionStorage.getItem("company-sso-attempt")).toBeNull();
   expect(sessionStorage.getItem("company-original-session")).toBeNull();
   expect(signOut).not.toHaveBeenCalled();
+});
+
+it("SAML-02 verifies an email code instead of a password before explicit confirmation", async () => {
+  signInWithOtp.mockResolvedValue({ error: null });
+  verifyOtp.mockResolvedValue({
+    data: {
+      session: { access_token: "proof", user: { email: "alex@example.com" } },
+    },
+    error: null,
+  });
+  await openVerification();
+  fireEvent.click(screen.getByText("Use an email verification code"));
+  expect(screen.queryByLabelText("Password")).toBeNull();
+  fireEvent.click(screen.getByText("Email me a verification code"));
+  const code = await screen.findByLabelText("Email verification code");
+  expect(signInWithOtp).toHaveBeenCalledWith({
+    email: "alex@example.com",
+    options: expect.objectContaining({ shouldCreateUser: false }),
+  });
+  expect(screen.queryByText("Back to sign in")).toBeNull();
+  fireEvent.change(code, { target: { value: "123456" } });
+  fireEvent.click(screen.getByText("Verify code"));
+  const confirm = await screen.findByRole("button", {
+    name: "Connect my existing account",
+  });
+  expect(verifyOtp).toHaveBeenCalledWith({
+    email: "alex@example.com",
+    token: "123456",
+    type: "email",
+  });
+  expect(signInWithPassword).not.toHaveBeenCalled();
+  expect(request).toHaveBeenCalledOnce();
+  expect(screen.queryByLabelText("Email verification code")).toBeNull();
+  request.mockResolvedValueOnce({ active: true });
+  fireEvent.click(confirm);
+  await waitFor(() => expect(setSession).toHaveBeenCalledOnce());
+  expect(request).toHaveBeenLastCalledWith("complete", "saml", {
+    attempt: "pending",
+    originalAccessToken: "proof",
+  });
+});
+
+it("SAML-02 clears a pending code when switching to password and allows retry after a real error", async () => {
+  signInWithOtp.mockResolvedValue({ error: null });
+  signInWithPassword
+    .mockResolvedValueOnce({ error: new Error("Incorrect password") })
+    .mockResolvedValueOnce({
+      data: {
+        session: { access_token: "proof", user: { email: "alex@example.com" } },
+      },
+      error: null,
+    });
+  await openVerification();
+  fireEvent.click(screen.getByText("Use an email verification code"));
+  fireEvent.click(screen.getByText("Email me a verification code"));
+  fireEvent.change(await screen.findByLabelText("Email verification code"), {
+    target: { value: "123456" },
+  });
+  fireEvent.click(screen.getByText("Use a password instead"));
+  expect(screen.queryByLabelText("Email verification code")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "incorrect" },
+  });
+  fireEvent.click(screen.getByText("Verify existing account"));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Incorrect password",
+  );
+  fireEvent.change(screen.getByLabelText("Password"), {
+    target: { value: "correct" },
+  });
+  fireEvent.click(screen.getByText("Verify existing account"));
+  expect(await screen.findByText("Connect my existing account")).toBeEnabled();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(verifyOtp).not.toHaveBeenCalled();
+  expect(setSession).not.toHaveBeenCalled();
+});
+
+it("SAML-02 returns to verification if the current account proof is stale", async () => {
+  const user = { email: "alex@example.com" };
+  appSession.mockResolvedValue({
+    data: { session: { access_token: "old", user } },
+  });
+  await openVerification();
+  request.mockRejectedValueOnce({
+    isAxiosError: true,
+    message: "Sign in again",
+    response: { data: { code: "REAUTHENTICATE" } },
+  });
+  fireEvent.click(await screen.findByText("Connect my existing account"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Sign in again");
+  expect(screen.getByLabelText("Password")).toBeVisible();
+  expect(screen.queryByText("Sign out and switch accounts")).toBeNull();
+  expect(setSession).not.toHaveBeenCalled();
 });
 
 it("shows failed callbacks without provisioning an application account", async () => {
