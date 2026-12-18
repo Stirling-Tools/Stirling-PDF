@@ -10,6 +10,10 @@ import {
   decodePDFRawStream,
 } from "@cantoo/pdf-lib";
 import type { PdfAttachmentObject } from "@embedpdf/models";
+import {
+  ALL_PDF_PERMISSIONS,
+  normalisePdfPermissions,
+} from "@editor/services/pdfPermissions";
 
 // Reads a portfolio's members from the file's own bytes. The viewer's attachment
 // capability only covers the open document, which stops being the portfolio.
@@ -150,10 +154,14 @@ const streamOf = (
   loaded: LoadedPortfolio,
   spec: PDFDict,
 ): PDFRawStream | undefined => {
-  const ef = spec.lookupMaybe(KEY_EF, PDFDict);
-  const ref = ef?.get(KEY_F) ?? ef?.get(KEY_UF);
-  const stream = ref ? loaded.doc.context.lookup(ref) : undefined;
-  return stream instanceof PDFRawStream ? stream : undefined;
+  try {
+    const ef = spec.lookupMaybe(KEY_EF, PDFDict);
+    const ref = ef?.get(KEY_F) ?? ef?.get(KEY_UF);
+    const stream = ref ? loaded.doc.context.lookup(ref) : undefined;
+    return stream instanceof PDFRawStream ? stream : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /** Members shaped like the viewer's attachment objects; null when not a portfolio. */
@@ -209,6 +217,42 @@ export async function readPortfolioMemberBytes(
   }
 }
 
+export interface AcrobatSignPortfolioPreview {
+  file: File;
+  /** False when a member could not be included and the panel still needs a route. */
+  complete: boolean;
+  /** Effective permissions shared by all included members. */
+  permissions: number;
+  encrypted: boolean;
+}
+
+const readMemberAccess = async (
+  bytes: Uint8Array,
+): Promise<{ permissions: number; encrypted: boolean }> => {
+  try {
+    const doc = await PDFDocument.load(bytes, {
+      ignoreEncryption: true,
+      throwOnInvalidObject: false,
+      updateMetadata: false,
+    });
+    const encrypt = doc.context.lookup(doc.context.trailerInfo.Encrypt);
+    if (!(encrypt instanceof PDFDict)) {
+      return { permissions: ALL_PDF_PERMISSIONS, encrypted: false };
+    }
+    const permissions = encrypt.lookup(PDFName.of("P"), PDFNumber)?.asNumber();
+    const revision = encrypt.lookup(PDFName.of("R"), PDFNumber)?.asNumber();
+    if (permissions === undefined) {
+      return { permissions: 0, encrypted: true };
+    }
+    return {
+      permissions: normalisePdfPermissions(permissions, revision),
+      encrypted: true,
+    };
+  } catch {
+    return { permissions: 0, encrypted: true };
+  }
+};
+
 /**
  * Acrobat Sign ships an agreement and its audit trail as PDF members behind a
  * cover page. Returns the members' pages merged in order, without the cover,
@@ -216,7 +260,7 @@ export async function readPortfolioMemberBytes(
  */
 export async function flattenAcrobatSignPortfolio(
   file: File,
-): Promise<File | null> {
+): Promise<AcrobatSignPortfolioPreview | null> {
   const loaded = await open(file);
   if (!loaded) {
     if (cache?.file === file) cache = null;
@@ -230,11 +274,19 @@ export async function flattenAcrobatSignPortfolio(
   if (!loaded.isAcrobatSign) return null;
 
   const merged = await PDFDocument.create();
+  let permissions = ALL_PDF_PERMISSIONS;
+  let encrypted = false;
+  let included = 0;
+  let omitted = false;
   for (const spec of loaded.specs.values()) {
     const stream = streamOf(loaded, spec);
-    if (!stream) continue;
+    if (!stream) {
+      omitted = true;
+      continue;
+    }
     try {
       const bytes = decodePDFRawStream(stream).decode();
+      const memberAccess = await readMemberAccess(bytes);
       const member = await PDFDocument.load(bytes, {
         ignoreEncryption: true,
         throwOnInvalidObject: false,
@@ -242,17 +294,30 @@ export async function flattenAcrobatSignPortfolio(
         password: "",
       });
       const pages = await merged.copyPages(member, member.getPageIndices());
+      if (pages.length === 0) {
+        omitted = true;
+        continue;
+      }
       for (const page of pages) merged.addPage(page);
+      permissions &= memberAccess.permissions;
+      encrypted ||= memberAccess.encrypted;
+      included += 1;
     } catch {
       // Not a PDF member (or one that needs its own password): skip it.
+      omitted = true;
     }
   }
-  if (merged.getPageCount() === 0) return null;
+  if (included === 0) return null;
 
   const bytes = await merged.save();
   if (cache?.file === file) cache = null;
-  return new File([bytes as BlobPart], file.name, {
-    type: file.type || "application/pdf",
-    lastModified: file.lastModified,
-  });
+  return {
+    file: new File([bytes as BlobPart], file.name, {
+      type: file.type || "application/pdf",
+      lastModified: file.lastModified,
+    }),
+    complete: !omitted && included === loaded.specs.size,
+    permissions,
+    encrypted,
+  };
 }

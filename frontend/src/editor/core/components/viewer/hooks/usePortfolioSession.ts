@@ -4,6 +4,7 @@ import type { PdfAttachmentObject } from "@embedpdf/models";
 import {
   flattenAcrobatSignPortfolio,
   readPortfolioMembers,
+  type AcrobatSignPortfolioPreview,
 } from "@editor/utils/portfolioMembers";
 import { isPdfFile } from "@editor/utils/fileUtils";
 
@@ -15,12 +16,15 @@ export interface PortfolioSession {
   members: PdfAttachmentObject[];
 }
 
-export function usePortfolioSession(activeFile: File | null) {
+export function usePortfolioSession(
+  activeFile: File | null,
+  allowPreview = true,
+) {
   const [session, setSession] = useState<PortfolioSession | null>(null);
   const [activeMemberName, setActiveMemberName] = useState<string | null>(null);
   const [rendered, setRendered] = useState<{
     source: File;
-    file: File;
+    preview: AcrobatSignPortfolioPreview;
   } | null>(null);
   const [checkedFile, setCheckedFile] = useState<File | null>(null);
 
@@ -67,7 +71,7 @@ export function usePortfolioSession(activeFile: File | null) {
 
     let cancelled = false;
     void (async () => {
-      const members = await readPortfolioMembers(activeFile);
+      const members = await readPortfolioMembers(activeFile).catch(() => null);
       if (cancelled) return;
       if (!members) {
         if (session) endSession();
@@ -78,13 +82,19 @@ export function usePortfolioSession(activeFile: File | null) {
 
       // Acrobat Sign's cover page asks for Acrobat; show its embedded PDFs as
       // a read-only preview instead of the portfolio panel.
-      const flattened = await flattenAcrobatSignPortfolio(activeFile).catch(
-        () => null,
-      );
+      const flattened = allowPreview
+        ? await flattenAcrobatSignPortfolio(activeFile).catch(() => null)
+        : null;
       if (cancelled) return;
       if (flattened) {
-        if (session) endSession();
-        setRendered({ source: activeFile, file: flattened });
+        if (flattened.complete) {
+          if (session) endSession();
+        } else {
+          // Keep a route to the original member list when the preview omits a member.
+          setSession({ file: activeFile, members });
+          setActiveMemberName(null);
+        }
+        setRendered({ source: activeFile, preview: flattened });
         setCheckedFile(activeFile);
         return;
       }
@@ -98,10 +108,10 @@ export function usePortfolioSession(activeFile: File | null) {
     return () => {
       cancelled = true;
     };
-  }, [activeFile, session, endSession, rendered?.source]);
+  }, [activeFile, session, endSession, rendered?.source, allowPreview]);
 
-  const renderedFile =
-    rendered && activeFile === rendered.source ? rendered.file : null;
+  const renderedPreview =
+    rendered && activeFile === rendered.source ? rendered.preview : null;
   const inActiveSession =
     !!session &&
     (activeFile === session.file ||
@@ -109,9 +119,17 @@ export function usePortfolioSession(activeFile: File | null) {
   const preparing =
     !!activeFile &&
     isPdfFile(activeFile) &&
-    renderedFile === null &&
+    renderedPreview === null &&
     !inActiveSession &&
     checkedFile !== activeFile;
 
-  return { session, activeMemberName, endSession, renderedFile, preparing };
+  return {
+    session,
+    activeMemberName,
+    endSession,
+    renderedFile: renderedPreview?.file ?? null,
+    renderedPermissions: renderedPreview?.permissions,
+    renderedMembersEncrypted: renderedPreview?.encrypted,
+    preparing,
+  };
 }

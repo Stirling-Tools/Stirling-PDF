@@ -88,11 +88,48 @@ describe("usePortfolioSession", () => {
     const flattened = new File(["%PDF-1.7 merged"], "portfolio.pdf", {
       type: "application/pdf",
     });
-    flattenAcrobatSignPortfolio.mockResolvedValue(flattened);
+    flattenAcrobatSignPortfolio.mockResolvedValue({
+      file: flattened,
+      complete: true,
+      permissions: 0,
+      encrypted: false,
+    });
 
     const { result } = renderHook(() => usePortfolioSession(portfolio));
 
     await waitFor(() => expect(result.current.renderedFile).toBe(flattened));
+    expect(result.current.session).toBeNull();
+  });
+
+  it("keeps the portfolio panel when the preview omits a member", async () => {
+    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    const flattened = new File(["%PDF-1.7 merged"], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    flattenAcrobatSignPortfolio.mockResolvedValue({
+      file: flattened,
+      complete: false,
+      permissions: 0,
+      encrypted: false,
+    });
+
+    const { result } = renderHook(() => usePortfolioSession(portfolio));
+
+    await waitFor(() => expect(result.current.renderedFile).toBe(flattened));
+    expect(result.current.session?.members).toEqual([member]);
+  });
+
+  it("clears preparing when reading members rejects", async () => {
+    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    readPortfolioMembers.mockRejectedValue(new Error("malformed portfolio"));
+
+    const { result } = renderHook(() => usePortfolioSession(portfolio));
+
+    await waitFor(() => expect(result.current.preparing).toBe(false));
     expect(result.current.session).toBeNull();
   });
 });

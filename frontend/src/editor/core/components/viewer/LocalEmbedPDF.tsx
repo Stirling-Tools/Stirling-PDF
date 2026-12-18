@@ -170,6 +170,8 @@ interface LocalEmbedPDFProps {
   fileName?: string;
   /** Source whose access policy applies when `file` is a derived view. */
   accessSource?: File | Blob;
+  /** Combined access policy for a derived view, when narrower than accessSource. */
+  accessOverride?: PdfAccess;
   /** Source bytes to export when `file` is a derived view. */
   exportSource?: File | Blob;
   enableAnnotations?: boolean;
@@ -1065,6 +1067,7 @@ export function LocalEmbedPDF({
   url,
   fileName,
   accessSource,
+  accessOverride,
   exportSource,
   enableAnnotations = false,
   enableRedaction = false,
@@ -1113,7 +1116,10 @@ export function LocalEmbedPDF({
     stage: stageUrlSource,
     settle: settleUrlSource,
   } = useActiveUrlSource();
-  const pdfAccess = usePdfAccess(accessSource ?? file ?? urlSource ?? fileId);
+  const livePdfAccess = usePdfAccess(
+    accessSource ?? file ?? urlSource ?? fileId,
+  );
+  const pdfAccess = accessOverride ?? livePdfAccess;
   const permissionOverride =
     pdfAccess?.ownerAuthenticated === true ||
     (pdfAccess?.honorOwnerPasswords ?? config?.honorOwnerPasswords) === false;

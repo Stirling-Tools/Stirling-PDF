@@ -17,6 +17,10 @@ const ACROBAT_SIGN_PORTFOLIO = path.join(
   import.meta.dirname,
   "../tests/test-fixtures/acrobat-sign-portfolio-aes.pdf",
 );
+const RESTRICTED_MEMBER = path.join(
+  import.meta.dirname,
+  "../tests/test-fixtures/portfolio-member-restricted-aes.pdf",
+);
 
 const buildPdf = async (options: {
   collection: boolean;
@@ -166,7 +170,8 @@ describe("flattenAcrobatSignPortfolio", () => {
     const flattened = await flattenAcrobatSignPortfolio(file);
 
     expect(flattened).not.toBeNull();
-    expect(await pageSizes(flattened!)).toEqual([
+    expect(flattened!.complete).toBe(false);
+    expect(await pageSizes(flattened!.file)).toEqual([
       [200, 300],
       [200, 300],
       [220, 400],
@@ -181,11 +186,44 @@ describe("flattenAcrobatSignPortfolio", () => {
     const flattened = await flattenAcrobatSignPortfolio(file);
 
     expect(flattened).not.toBeNull();
-    expect(await pageSizes(flattened!)).toEqual([
+    expect(flattened!.complete).toBe(true);
+    expect(flattened!.encrypted).toBe(true);
+    expect(await pageSizes(flattened!.file)).toEqual([
       [200, 300],
       [200, 300],
       [220, 400],
     ]);
+  });
+
+  it("intersects the permissions of included members", async () => {
+    const agreement = await memberPdf([{ width: 200, height: 300 }]);
+    const restricted = new Uint8Array(await readFile(RESTRICTED_MEMBER));
+    const file = await buildPdf({
+      collection: true,
+      creator: "Acrobat Sign",
+      producer: "Acrobat Sign",
+      members: [
+        {
+          name: "agreementWithAttachments.pdf",
+          mimeType: "application/pdf",
+          body: agreement,
+        },
+        {
+          name: "audit.pdf",
+          mimeType: "application/pdf",
+          body: restricted,
+        },
+      ],
+    });
+
+    const flattened = await flattenAcrobatSignPortfolio(file);
+
+    expect(flattened).not.toBeNull();
+    expect(flattened!.complete).toBe(true);
+    expect(flattened!.encrypted).toBe(true);
+    expect(flattened!.permissions & 4).toBe(0);
+    expect(flattened!.permissions & 16).toBe(0);
+    expect(flattened!.permissions & 2048).toBe(0);
   });
 
   it("leaves other portfolios for the portfolio panel", async () => {

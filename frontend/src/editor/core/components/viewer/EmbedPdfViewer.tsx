@@ -28,7 +28,12 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { LocalEmbedPDF } from "@editor/components/viewer/LocalEmbedPDF";
 import { PdfProtectionStatus } from "@editor/components/viewer/PdfProtectionStatus";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
-import { canPrintPdf, pdfEditingLocked } from "@editor/services/pdfPermissions";
+import {
+  ALL_PDF_PERMISSIONS,
+  canPrintPdf,
+  combinePreviewPdfAccess,
+  pdfEditingLocked,
+} from "@editor/services/pdfPermissions";
 import { PdfPreviewUnlockGate } from "@editor/components/viewer/PdfPreviewUnlockGate";
 import { PdfViewerToolbar } from "@editor/components/viewer/PdfViewerToolbar";
 import {
@@ -114,6 +119,10 @@ export interface EmbedPdfViewerProps {
   renderedFile?: File | null;
   /** True while the rendered portfolio preview is being prepared; locks editing. */
   renderedFilePending?: boolean;
+  /** Effective member permissions to preserve in a rendered portfolio preview. */
+  renderedPermissions?: number;
+  /** Whether any included member PDF is encrypted. */
+  renderedMembersEncrypted?: boolean;
   // ── Signature overlay pass-through (opt-in; all default off) ──────────────
   signaturePreviews?: SignaturePreview[];
   /** Submitted marks rendered separately from editable previews and excluded from submission. */
@@ -210,6 +219,8 @@ const EmbedPdfViewerContent = ({
   previewFile,
   renderedFile,
   renderedFilePending = false,
+  renderedPermissions,
+  renderedMembersEncrypted,
   signaturePreviews,
   readOnlySignaturePreviews,
   signaturePreviewsReadOnly,
@@ -874,10 +885,21 @@ const EmbedPdfViewerContent = ({
       : false,
   );
   const pdfAccess = usePdfAccess(previewFile ?? currentFile);
+  const previewPdfAccess = React.useMemo(
+    () =>
+      renderedPreview
+        ? combinePreviewPdfAccess(pdfAccess, {
+            permissions: renderedPermissions ?? ALL_PDF_PERMISSIONS,
+            encrypted: renderedMembersEncrypted ?? false,
+          })
+        : undefined,
+    [renderedPreview, pdfAccess, renderedPermissions, renderedMembersEncrypted],
+  );
+  const effectivePdfAccess = previewPdfAccess ?? pdfAccess;
   const isCurrentFileEncrypted =
     isStoredFileEncrypted || Boolean(pdfAccess?.encrypted);
   const isCurrentFileLocked = isCurrentFileEncrypted && !pdfAccess;
-  const canPrint = !isCurrentFileLocked && canPrintPdf(pdfAccess);
+  const canPrint = !isCurrentFileLocked && canPrintPdf(effectivePdfAccess);
 
   const bookmarkCacheKey = React.useMemo(() => {
     if (renderedPreview) {
@@ -2014,6 +2036,14 @@ const EmbedPdfViewerContent = ({
 
   // Generate a unique identifier for the current file to detect file changes
   useEffect(() => {
+    const canFetch =
+      !!currentFile &&
+      !renderedFile &&
+      !renderedFilePending &&
+      !isCurrentFileEncrypted &&
+      !formApplyInProgressRef.current;
+    if (!canFetch) return;
+
     const fileChanged = currentFileId !== formFillFileIdRef.current;
     const providerChanged =
       formFillProviderRef.current !== isFormFillToolActive;
@@ -2033,14 +2063,7 @@ const EmbedPdfViewerContent = ({
       // the effect re-fires before the async fetch completes.
     }
 
-    if (
-      currentFile &&
-      !renderedFile &&
-      !renderedFilePending &&
-      !isCurrentFileEncrypted &&
-      !formApplyInProgressRef.current &&
-      (fileChanged || providerChanged)
-    ) {
+    if (fileChanged || providerChanged) {
       console.log("[FormFill] Fetching form fields for:", currentFileId);
       fetchFormFields(currentFile, currentFileId ?? undefined);
     }
@@ -2200,25 +2223,26 @@ const EmbedPdfViewerContent = ({
               accessSource={
                 renderedPreview ? (currentFile ?? undefined) : undefined
               }
+              accessOverride={previewPdfAccess}
               exportSource={
                 renderedPreview ? (currentFile ?? undefined) : undefined
               }
               enableAnnotations={
                 shouldEnableAnnotations &&
                 !editingLockedPreview &&
-                !pdfEditingLocked(pdfAccess)
+                !pdfEditingLocked(effectivePdfAccess)
               }
               isSignMode={selectedTool === "sign"}
               showBakedAnnotations={isAnnotationsVisible}
               enableRedaction={
                 shouldEnableRedaction &&
                 !editingLockedPreview &&
-                !pdfEditingLocked(pdfAccess)
+                !pdfEditingLocked(effectivePdfAccess)
               }
               enableFormFill={
                 shouldEnableFormFill &&
                 !editingLockedPreview &&
-                !pdfEditingLocked(pdfAccess)
+                !pdfEditingLocked(effectivePdfAccess)
               }
               pdfAccessPending={!pdfAccess}
               formEditingActive={isFormFillToolActive}
@@ -2253,7 +2277,7 @@ const EmbedPdfViewerContent = ({
             <FormSaveBar
               file={currentFile ?? null}
               isFormFillToolActive={isFormFillToolActive}
-              hidden={!!pageTool?.hidesFormNotice}
+              hidden={editingLockedPreview || !!pageTool?.hidesFormNotice}
               onApply={handleFormApply}
               policyEnforcing={policyEnforcing}
             />
@@ -2353,7 +2377,7 @@ const EmbedPdfViewerContent = ({
         documentCacheKey={bookmarkCacheKey}
         onApplyLayers={handleLayerApply}
         onLayersDetected={setHasLayers}
-        readOnly={editingLockedPreview || pdfEditingLocked(pdfAccess)}
+        readOnly={editingLockedPreview || pdfEditingLocked(effectivePdfAccess)}
       />
     </Box>
   );

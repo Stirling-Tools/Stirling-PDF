@@ -28,7 +28,13 @@ type SignatureOverlayPassThrough = Pick<
   | "signatureOverlayApiRef"
 >;
 
-const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
+type ViewerComponentProps = ViewerProps &
+  SignatureOverlayPassThrough & {
+    /** Signing coordinates belong to the source document's pages; never swap them for a preview. */
+    preserveSourcePages?: boolean;
+  };
+
+const Viewer = (props: ViewerComponentProps) => {
   const { files: activeFiles } = useAllFiles();
   const {
     activeFileId,
@@ -48,8 +54,17 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
 
   // A portfolio stays pinned while its members are read, so the panel below
   // outlives the viewer swap that opening a non-PDF member causes.
-  const { session, activeMemberName, renderedFile, preparing } =
-    usePortfolioSession(activeFile instanceof File ? activeFile : null);
+  const {
+    session,
+    activeMemberName,
+    renderedFile,
+    renderedPermissions,
+    renderedMembersEncrypted,
+    preparing,
+  } = usePortfolioSession(
+    activeFile instanceof File ? activeFile : null,
+    !props.preserveSourcePages,
+  );
 
   const hadSession = useRef(false);
   useEffect(() => {
@@ -90,6 +105,8 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
         {...props}
         renderedFile={renderedFile}
         renderedFilePending={props.previewFile ? false : preparing}
+        renderedPermissions={renderedPermissions}
+        renderedMembersEncrypted={renderedMembersEncrypted}
         portfolioPinned={portfolio !== null}
       />
     );

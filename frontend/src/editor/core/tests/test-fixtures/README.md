@@ -24,7 +24,7 @@ without asking for a password. Regenerate it with:
 # pdf-lib's PDFDocument.attach() and doc.catalog.set(PDFName.of("Collection"), ...)
 qpdf --encrypt "" owner 128 --use-aes=y -- portfolio.pdf portfolio-aes-empty-password.pdf
 ```
-## Acrobat Sign portfolio fixture
+## Acrobat Sign portfolio fixtures
 
 `acrobat-sign-portfolio-aes.pdf` is a one-page cover with two embedded PDFs
 (`agreementWithAttachments.pdf`, two pages; `audit.pdf`, one page, itself
@@ -37,6 +37,11 @@ the PDFs with pdf-lib, setting Creator/Producer to `Acrobat Sign` and a
 ```sh
 qpdf --encrypt "" owner 128 --use-aes=y -- in.pdf out.pdf
 ```
+
+`portfolio-member-restricted-aes.pdf` is a one-page PDF encrypted with an empty
+user password and printing, extraction and modification denied. It checks that
+the merged preview keeps the embedded member's permission restrictions. It
+uses the same `qpdf --encrypt` command with `--print=none --extract=n --modify=none`.
 
 ## Restricted encrypted fixture
 
