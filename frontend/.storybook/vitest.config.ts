@@ -2,7 +2,6 @@ import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
-import { playwright } from "@vitest/browser-playwright";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { brokenInFlavorTag, flavorBuild, notInFlavorTag } from "./flavor";
 
