@@ -1,6 +1,7 @@
 import { Popover, Stack, Text } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { GeometryFields } from "@editor/tools/pdfTextEditor/components/inspector/SelectionInspector";
@@ -87,6 +88,25 @@ export function GeometryMenu({
   );
 }
 
+function scanFontLabel(
+  scanFontMatch: ScanFontMatch | null,
+  t: TFunction,
+): string {
+  if (scanFontMatch?.approximate) {
+    return t(
+      "pdfTextEditor.scanFont.approximateHint",
+      "The closest font found may not match the scan.",
+    );
+  }
+  if (scanFontMatch?.undrawable) {
+    return t(
+      "pdfTextEditor.scanFont.chooseMissing",
+      "Choose a font for this text…",
+    );
+  }
+  return t("pdfTextEditor.scanFont.change", "Font not looking right?");
+}
+
 /**
  * What the selection needs the user to know: why typing will not come out as
  * expected, or that a scanned block's font can be picked by eye.
@@ -99,17 +119,7 @@ export function SelectionNotices({
   scanFontMatch: ScanFontMatch | null;
 }) {
   const { t } = useTranslation();
-  const scanLabel = scanFontMatch?.approximate
-    ? t(
-        "pdfTextEditor.scanFont.approximateHint",
-        "The closest font found may not match the scan.",
-      )
-    : scanFontMatch?.undrawable
-      ? t(
-          "pdfTextEditor.scanFont.chooseMissing",
-          "Choose a font for this text…",
-        )
-      : t("pdfTextEditor.scanFont.change", "Font not looking right?");
+  const scanLabel = scanFontLabel(scanFontMatch, t);
   return (
     <>
       {note && (

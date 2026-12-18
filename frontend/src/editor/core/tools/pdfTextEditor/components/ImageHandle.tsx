@@ -111,6 +111,22 @@ interface ImageHandleProps {
   pageRevision?: number;
 }
 
+function imageOutline(
+  selected: boolean,
+  hovered: boolean,
+  dragging: boolean,
+): string {
+  if (selected) return "1px solid #2c7be5";
+  if (hovered || dragging) return "1px dashed rgba(0,0,0,0.45)";
+  return "none";
+}
+
+function imageCursor(locked: boolean, fixed: boolean): string {
+  if (locked) return "default";
+  if (fixed) return "pointer";
+  return "move";
+}
+
 /** Draggable + resizable affordance for an image object. */
 export function ImageHandle({
   image,
@@ -379,14 +395,10 @@ export function ImageHandle({
         finishGesture(changed ? next : null);
       }}
       style={{
-        outline: selected
-          ? "1px solid #2c7be5"
-          : hovered || dragging
-            ? "1px dashed rgba(0,0,0,0.45)"
-            : "none",
+        outline: imageOutline(selected, hovered, dragging),
         backgroundColor:
           selected || dragging ? "rgba(44,123,229,0.08)" : "transparent",
-        cursor: locked ? "default" : fixed ? "pointer" : "move",
+        cursor: imageCursor(locked, fixed),
         // No explicit zIndex - text overlays paint on top via DOM order.
         pointerEvents: "auto",
       }}

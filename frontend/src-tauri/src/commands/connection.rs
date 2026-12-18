@@ -1,3 +1,4 @@
+use crate::commands::license::LICENSE_KEY_KEY;
 use crate::state::connection_state::{AppConnectionState, ConnectionMode, ServerConfig};
 use crate::utils::{add_log, app_data_dir, system_provisioning_dir};
 use serde::{Deserialize, Serialize};
@@ -24,6 +25,10 @@ pub(crate) const UPDATE_MODE_KEY: &str = "update_mode";
 /// an admin may want to lock updates without locking the connection URL,
 /// or vice versa.
 pub(crate) const UPDATE_MODE_LOCKED_KEY: &str = "update_mode_locked";
+const REMOVE_MISSING_RECENTS_KEY: &str = "remove_missing_recent_files";
+/// Set when an admin-owned provisioning file chose the value, so Settings
+/// shows it as managed and refuses changes.
+const REMOVE_MISSING_RECENTS_LOCKED_KEY: &str = "remove_missing_recent_files_locked";
 const PROVISIONING_FILE_NAME: &str = "stirling-provisioning.json";
 
 /// How the desktop auto-updater should behave on startup.
@@ -216,6 +221,9 @@ struct ProvisioningConfig {
     local_processing_only: Option<bool>,
     login_agreement_enabled: Option<bool>,
     block_signed_pdf_edits: Option<bool>,
+    /// Offline Keygen licence key; verified at read time, so storing an invalid one unlocks nothing.
+    license_key: Option<String>,
+    remove_missing_recent_files: Option<bool>,
     /// Optional headless-install update policy (`"prompt"`, `"auto"`, `"disabled"`).
     /// When omitted the existing stored mode is left unchanged.
     update_mode: Option<UpdateMode>,
@@ -306,13 +314,46 @@ fn load_provisioning(
 }
 
 /// Reapplies machine policy before startup. Invalid per-user input is backed up before any settings change; machine or persistence errors abort startup.
+/// The setting is locked only while a machine-wide file sets it. A user-writable
+/// file must not leave a lock the user can never lift, and withdrawing the
+/// policy hands the setting back to the user at the next start.
+fn missing_recents_locked(policy: Option<bool>, admin_owned: bool) -> bool {
+    policy.is_some() && admin_owned
+}
+
+fn set_missing_recents_lock<R: tauri::Runtime>(store: &tauri_plugin_store::Store<R>, locked: bool) {
+    let current = store
+        .get(REMOVE_MISSING_RECENTS_LOCKED_KEY)
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    if current == locked {
+        return;
+    }
+    store.set(REMOVE_MISSING_RECENTS_LOCKED_KEY, serde_json::json!(locked));
+    if let Err(err) = store.save() {
+        add_log(format!(
+            "⚠️ Failed to save remove-missing-recent-files lock: {}",
+            err
+        ));
+    }
+    add_log(format!(
+        "🧩 Remove-missing-recent-files lock set to {}",
+        locked
+    ));
+}
+
 pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), String> {
     let provisioning_paths = provisioning_file_paths();
     let provisioning_path = provisioning_paths.into_iter().find(|path| path.exists());
 
     let provisioning_path = match provisioning_path {
         Some(path) => path,
-        None => return Ok(()),
+        None => {
+            if let Ok(store) = app_handle.store(STORE_FILE) {
+                set_missing_recents_lock(&store, false);
+            }
+            return Ok(());
+        }
     };
 
     add_log(format!(
@@ -338,6 +379,8 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
     )? {
         ProvisioningLoad::Ready(config) => config,
         ProvisioningLoad::Quarantined { backup, reason } => {
+            // Only a per-user file is quarantined, so no machine-wide policy is in force.
+            set_missing_recents_lock(&store, false);
             let message = format!(
                 "Your per-user provisioning file could not be applied. Existing settings have been kept.\n\n{reason}\n\nA recovery copy is saved at:\n{}\n\nCorrect that copy and save it as:\n{}\nThen restart Stirling PDF to apply it.",
                 backup.display(), provisioning_path.display()
@@ -353,6 +396,16 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         }
     };
     let cloud_only = parsed.cloud_only.unwrap_or(stored_cloud_only);
+    set_missing_recents_lock(
+        &store,
+        missing_recents_locked(
+            parsed.remove_missing_recent_files,
+            provisioning_path_is_admin_owned(
+                &provisioning_path,
+                system_provisioning_dir().as_deref(),
+            ),
+        ),
+    );
 
     // Login agreement can be provisioned independently of a server URL so it also applies to
     // local, no-login desktop installs. Persist it before the server-URL handling below, which
@@ -385,6 +438,16 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         ));
     }
 
+    let license_key = parsed
+        .license_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(key) = license_key {
+        store.set(LICENSE_KEY_KEY, serde_json::json!(key));
+        add_log("🧩 Provisioned licence key".to_string());
+    }
+
     let server_url = parsed
         .server_url
         .map(|value| value.trim().to_string())
@@ -400,6 +463,8 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         && parsed.cloud_only.is_none()
         && parsed.local_processing_only.is_none()
         && parsed.block_signed_pdf_edits.is_none()
+        && license_key.is_none()
+        && parsed.remove_missing_recent_files.is_none()
     {
         add_log(
             "⚠️ Provisioning file has no actionable fields (serverUrl/updateMode/loginAgreement); skipping apply"
@@ -477,6 +542,14 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         add_log(format!(
             "🧩 Provisioning set update mode to {:?} (locked={})",
             mode, locked
+        ));
+    }
+
+    if let Some(enabled) = parsed.remove_missing_recent_files {
+        store.set(REMOVE_MISSING_RECENTS_KEY, serde_json::json!(enabled));
+        add_log(format!(
+            "🧩 Provisioning set remove-missing-recent-files to {}",
+            enabled
         ));
     }
 
@@ -639,6 +712,71 @@ pub async fn set_update_mode(app_handle: AppHandle, mode: UpdateMode) -> Result<
     Ok(())
 }
 
+/// Whether recents drop files whose original was deleted, even after edits,
+/// and whether provisioning has locked that choice.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoveMissingRecentFilesInfo {
+    pub enabled: bool,
+    pub locked: bool,
+}
+
+/// Windows can read and write the setting together. A failed save is rolled
+/// back, so neither a read nor another write may land between the write and
+/// its rollback.
+fn lock_missing_recents_setting() -> std::sync::MutexGuard<'static, ()> {
+    static SETTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SETTING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+#[tauri::command]
+pub async fn get_remove_missing_recent_files(
+    app_handle: AppHandle,
+) -> Result<RemoveMissingRecentFilesInfo, String> {
+    let _guard = lock_missing_recents_setting();
+    let store = app_handle
+        .store(STORE_FILE)
+        .map_err(|e| format!("Failed to access store: {}", e))?;
+    let flag = |key: &str| store.get(key).and_then(|v| v.as_bool()).unwrap_or(false);
+    Ok(RemoveMissingRecentFilesInfo {
+        enabled: flag(REMOVE_MISSING_RECENTS_KEY),
+        locked: flag(REMOVE_MISSING_RECENTS_LOCKED_KEY),
+    })
+}
+
+#[tauri::command]
+pub async fn set_remove_missing_recent_files(
+    app_handle: AppHandle,
+    enabled: bool,
+) -> Result<(), String> {
+    let _guard = lock_missing_recents_setting();
+    let store = app_handle
+        .store(STORE_FILE)
+        .map_err(|e| format!("Failed to access store: {}", e))?;
+    if store
+        .get(REMOVE_MISSING_RECENTS_LOCKED_KEY)
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        return Err("This setting is managed by your administrator".to_string());
+    }
+    let previous = store.get(REMOVE_MISSING_RECENTS_KEY);
+    store.set(REMOVE_MISSING_RECENTS_KEY, serde_json::json!(enabled));
+    store.save().map_err(|e| {
+        // The cache is what pruning reads, so it must not run ahead of the
+        // file the Settings switch falls back to.
+        match previous {
+            Some(value) => store.set(REMOVE_MISSING_RECENTS_KEY, value),
+            None => {
+                store.delete(REMOVE_MISSING_RECENTS_KEY);
+            }
+        }
+        format!("Failed to save store: {}", e)
+    })
+}
+
 #[tauri::command]
 pub async fn reset_setup_completion(app_handle: AppHandle) -> Result<(), String> {
     log::info!("Resetting setup completion flag");
@@ -783,6 +921,24 @@ mod tests {
             serde_json::from_str::<ProvisioningConfig>(r#"{"localProcessingOnly":"true"}"#)
                 .is_err()
         );
+    }
+
+    #[test]
+    fn provisioning_reads_the_missing_recent_files_policy() {
+        let config: ProvisioningConfig =
+            serde_json::from_str(r#"{"removeMissingRecentFiles":true}"#).unwrap();
+        assert_eq!(config.remove_missing_recent_files, Some(true));
+        let other: ProvisioningConfig = serde_json::from_str(r#"{"requireSignIn":true}"#).unwrap();
+        assert!(other.remove_missing_recent_files.is_none());
+    }
+
+    #[test]
+    fn missing_recent_files_lock_holds_only_while_a_machine_policy_sets_it() {
+        assert!(missing_recents_locked(Some(true), true));
+        assert!(missing_recents_locked(Some(false), true));
+        // Withdrawn from the machine-wide file: the user gets the setting back.
+        assert!(!missing_recents_locked(None, true));
+        assert!(!missing_recents_locked(Some(true), false));
     }
 
     #[test]

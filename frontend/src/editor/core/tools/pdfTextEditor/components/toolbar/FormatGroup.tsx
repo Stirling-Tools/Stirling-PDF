@@ -77,6 +77,28 @@ const NO_BOLD_ITALIC: TranslatedText = [
   "No bold italic version of this font",
 ];
 
+function toggleTooltipText(
+  texts: ToggleTexts,
+  can: boolean,
+  needsBoldItalic: boolean,
+  on: boolean,
+): TranslatedText {
+  if (can) return texts.name;
+  if (needsBoldItalic) return NO_BOLD_ITALIC;
+  if (on) return texts.only;
+  return texts.unavailable;
+}
+
+function fillInputWidth(
+  compact: boolean,
+  touch: boolean,
+  pickerOpen: boolean,
+): number | undefined {
+  if (compact) return undefined;
+  if (touch) return pickerOpen ? 150 : 96;
+  return pickerOpen ? 116 : 74;
+}
+
 /** A style toggle's look: filled when the whole selection has the style, outlined when only some of it does. */
 function toggleLook(on: boolean, mixed: boolean) {
   if (mixed) return { variant: "secondary", accent: "default" } as const;
@@ -172,17 +194,7 @@ export function FormatGroup({
     can: boolean,
     needsBoldItalic: boolean,
     on: boolean,
-  ) =>
-    readOnlyNote ??
-    t(
-      ...(can
-        ? texts.name
-        : needsBoldItalic
-          ? NO_BOLD_ITALIC
-          : on
-            ? texts.only
-            : texts.unavailable),
-    );
+  ) => readOnlyNote ?? t(...toggleTooltipText(texts, can, needsBoldItalic, on));
 
   const fontPicker = (
     <FontFamilySelect
@@ -262,17 +274,7 @@ export function FormatGroup({
   const fillInput = (
     <ColorInput
       size={inputSize}
-      w={
-        compact
-          ? undefined
-          : touch
-            ? fillPickerOpen
-              ? 150
-              : 96
-            : fillPickerOpen
-              ? 116
-              : 74
-      }
+      w={fillInputWidth(compact, touch, fillPickerOpen)}
       withEyeDropper={false}
       // The compact layout shows its own picker above this field.
       withPicker={!compact}
