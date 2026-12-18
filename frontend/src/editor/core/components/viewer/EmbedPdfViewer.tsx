@@ -1492,14 +1492,14 @@ const EmbedPdfViewerContent = ({
   );
 
   useEffect(() => {
-    if (readOnlyPreview) return;
+    if (editingLockedPreview) return;
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<FormApplyDetail>).detail;
       detail.complete(handleFormApply(detail.blob));
     };
     window.addEventListener(FORM_APPLY_EVENT, handler);
     return () => window.removeEventListener(FORM_APPLY_EVENT, handler);
-  }, [handleFormApply, previewFile, readOnlyPreview]);
+  }, [handleFormApply, editingLockedPreview]);
 
   // Apply layer visibility changes - reload the modified PDF into the viewer
   const layerApplyInProgressRef = useRef(false);

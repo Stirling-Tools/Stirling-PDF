@@ -104,7 +104,7 @@ const Viewer = (props: ViewerComponentProps) => {
       <EmbedPdfViewer
         {...props}
         renderedFile={renderedFile}
-        renderedFilePending={props.previewFile ? false : preparing}
+        renderedFilePending={preparing}
         renderedPermissions={renderedPermissions}
         renderedMembersEncrypted={renderedMembersEncrypted}
         portfolioPinned={portfolio !== null}
