@@ -1,6 +1,7 @@
 package stirling.software.proprietary.formdetection.inference;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +33,18 @@ public final class RfDetr {
             ModelCatalogEntry spec,
             Yolo.Preprocessed pre,
             float scoreThreshold) {
+        int numClasses = spec.getClassNames() == null ? 0 : spec.getClassNames().size();
+        float[] thresholds = new float[Math.max(numClasses, 1)];
+        Arrays.fill(thresholds, scoreThreshold);
+        return decode(outputs, spec, pre, thresholds);
+    }
+
+    /** Decode with a per-class score floor; each query picks the best class clearing its floor. */
+    public static List<Yolo.Detection> decode(
+            Map<String, Yolo.RawOutput> outputs,
+            ModelCatalogEntry spec,
+            Yolo.Preprocessed pre,
+            float[] thresholds) {
 
         int numClasses = spec.getClassNames() == null ? 0 : spec.getClassNames().size();
         if (numClasses == 0) {
@@ -69,15 +82,21 @@ public final class RfDetr {
         for (int q = 0; q < queries; q++) {
             int bestClass = -1;
             float bestScore = 0f;
-            // Deliberately stops at numClasses, dropping the trailing no-object column.
+            // Deliberately stops at numClasses, dropping the trailing no-object column. Each
+            // class is compared to its own floor before choosing the winner, so a query whose
+            // top class misses a high floor can still land in a low-floor class.
             for (int c = 0; c < numClasses; c++) {
                 float score = sigmoid(logits.data()[q * logits.d2() + c]);
+                float floor = c < thresholds.length ? thresholds[c] : 0f;
+                if (score < floor) {
+                    continue;
+                }
                 if (score > bestScore) {
                     bestScore = score;
                     bestClass = c;
                 }
             }
-            if (bestClass < 0 || bestScore < scoreThreshold) {
+            if (bestClass < 0) {
                 continue;
             }
 

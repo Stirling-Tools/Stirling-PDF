@@ -64,10 +64,9 @@ class ModelCatalogServiceTest {
                 1e-6f,
                 "upstream CommonForms suppresses overlapping queries down to 0.1 IoU");
         assertEquals(
-                0.4f,
-                ffdetr.getScoreThreshold(),
-                1e-6f,
-                "upstream CommonForms keeps FFDetr detections scoring 0.4 or more");
+                java.util.List.of(0.35f, 0.45f, 0.25f),
+                ffdetr.getClassScoreThresholds(),
+                "per-class floors keep choice precise and signature recall");
 
         // The FFDNet entries keep the anchor-grid decoder; a wrong default here would silently
         // decode one family with the other's maths.

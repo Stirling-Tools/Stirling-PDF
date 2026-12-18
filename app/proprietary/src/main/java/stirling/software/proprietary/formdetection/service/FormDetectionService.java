@@ -2,6 +2,7 @@ package stirling.software.proprietary.formdetection.service;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -75,10 +76,14 @@ public class FormDetectionService {
                                                 "Active model spec unavailable"));
 
         // An out-of-range or NaN threshold would keep essentially every anchor.
-        float score =
-                confThreshold != null && !confThreshold.isNaN()
-                        ? Math.clamp(confThreshold, MIN_SCORE_THRESHOLD, 1f)
-                        : spec.getScoreThreshold();
+        float[] thresholds = spec.scoreThresholds();
+        if (confThreshold != null && !confThreshold.isNaN()) {
+            Arrays.fill(thresholds, Math.clamp(confThreshold, MIN_SCORE_THRESHOLD, 1f));
+        } else {
+            for (int i = 0; i < thresholds.length; i++) {
+                thresholds[i] = Math.clamp(thresholds[i], MIN_SCORE_THRESHOLD, 1f);
+            }
+        }
 
         // Pages are consumed as they are rendered, so only one page of RGBA is ever live.
         List<DetectedField> collected = new ArrayList<>();
@@ -91,7 +96,7 @@ public class FormDetectionService {
                             Yolo.preprocess(page.rgba(), page.widthPx(), page.heightPx(), spec);
                     Map<String, Yolo.RawOutput> out =
                             detector.infer(pre.chw(), spec.getInputSize());
-                    for (Yolo.Detection d : decodeFor(spec, out, pre, score)) {
+                    for (Yolo.Detection d : decodeFor(spec, out, pre, thresholds)) {
                         DetectedField.RectPt rect = CoordinateMapper.toPdfPoints(d, page);
                         if (rect.w() <= 0 || rect.h() <= 0) {
                             continue;
@@ -121,12 +126,12 @@ public class FormDetectionService {
             ModelCatalogEntry spec,
             Map<String, Yolo.RawOutput> outputs,
             Yolo.Preprocessed pre,
-            float score) {
+            float[] thresholds) {
         if ("rfdetr".equalsIgnoreCase(spec.getDecoder())) {
-            return RfDetr.decode(outputs, spec, pre, score);
+            return RfDetr.decode(outputs, spec, pre, thresholds);
         }
         // Single-output head: take the sole tensor whatever the graph happens to call it.
-        return Yolo.decode(outputs.values().iterator().next(), spec, pre, score);
+        return Yolo.decode(outputs.values().iterator().next(), spec, pre, thresholds[0]);
     }
 
     private static String fieldType(ModelCatalogEntry spec, int classId) {

@@ -67,8 +67,28 @@ public class ModelCatalogEntry {
 
     private float scoreThreshold = 0.25f;
 
+    /**
+     * Optional per-class score floors in {@link #classNames} order; absent entries fall back to
+     * {@link #scoreThreshold}. Lets a noisy class (choice) sit higher than a rare one (signature).
+     */
+    private List<Float> classScoreThresholds;
+
     /** "none", "classAgnostic" or "perClass". */
     private String nms = "perClass";
 
     private float iou = 0.45f;
+
+    /** Per-class score floors, falling back to {@link #scoreThreshold} for unset entries. */
+    public float[] scoreThresholds() {
+        int count = classNames == null || classNames.isEmpty() ? 1 : classNames.size();
+        float[] thresholds = new float[count];
+        for (int i = 0; i < count; i++) {
+            Float override =
+                    classScoreThresholds != null && i < classScoreThresholds.size()
+                            ? classScoreThresholds.get(i)
+                            : null;
+            thresholds[i] = override == null ? scoreThreshold : override;
+        }
+        return thresholds;
+    }
 }

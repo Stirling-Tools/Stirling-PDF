@@ -36,9 +36,14 @@
       "checkbox",
       "signature"
     ],
-    "scoreThreshold": 0.4,
+    "scoreThreshold": 0.35,
     "nms": "classAgnostic",
-    "iou": 0.1
+    "iou": 0.1,
+    "classScoreThresholds": [
+      0.35,
+      0.45,
+      0.25
+    ]
   },
   {
     "id": "ffdnet-s",

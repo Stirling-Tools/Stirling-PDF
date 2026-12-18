@@ -174,6 +174,28 @@ class RfDetrTest {
     }
 
     @Test
+    void perClassFloorsCanKeepAQueryWhoseArgmaxClassMissesItsOwnFloor() {
+        // Simulate text 0.34 (below 0.35), choice near zero, signature 0.30 (above 0.25).
+        float textLogit = (float) Math.log(0.34 / 0.66);
+        float sigLogit = (float) Math.log(0.30 / 0.70);
+        float[] logits = {textLogit, -8.0f, sigLogit, -10.0f};
+        float[] boxes = {0.5f, 0.5f, 0.2f, 0.1f};
+        Map<String, Yolo.RawOutput> outputs = new LinkedHashMap<>();
+        outputs.put("dets", new Yolo.RawOutput(boxes, 1, 4));
+        outputs.put("labels", new Yolo.RawOutput(logits, 1, 4));
+
+        List<Yolo.Detection> got =
+                RfDetr.decode(
+                        outputs, spec(), identityPre(1024), new float[] {0.35f, 0.45f, 0.25f});
+
+        assertEquals(1, got.size());
+        assertEquals(
+                2,
+                got.getFirst().classId(),
+                "signature should win because only it clears its floor");
+    }
+
+    @Test
     void returnsNothingWhenAnExpectedOutputIsAbsent() throws Exception {
         Fixture f = load();
         Map<String, Yolo.RawOutput> onlyBoxes = Map.of("dets", f.outputs().get("dets"));
