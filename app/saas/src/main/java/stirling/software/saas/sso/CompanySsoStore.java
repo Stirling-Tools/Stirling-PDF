@@ -399,10 +399,11 @@ public class CompanySsoStore {
         jdbc.update("delete from stirling_pdf.company_sso_attempts where token_hash=?", hash);
     }
 
-    public List<Long> connectedUsers(long teamId) {
-        return jdbc.queryForList(
+    /** A binding survives removal, so only current members count as connected. */
+    public long countConnectedUsers(long teamId) {
+        return jdbc.queryForObject(
                 """
-                select b.user_id from stirling_pdf.company_sso_bindings b
+                select count(*) from stirling_pdf.company_sso_bindings b
                 join stirling_pdf.team_memberships m using (team_id, user_id)
                 where b.team_id=?
                 """,

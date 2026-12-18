@@ -60,7 +60,7 @@ export interface CompanySsoSettings {
   tested: boolean;
   testedEmail?: string | null;
   discoveryDomains?: string[];
-  connectedUserIds: number[];
+  connectedUserCount: number;
   entityId: string;
   acsUrl: string;
 }

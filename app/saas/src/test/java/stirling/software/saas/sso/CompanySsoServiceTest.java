@@ -89,7 +89,6 @@ class CompanySsoServiceTest {
         supabase.setIssuer("https://project.supabase.co/auth/v1");
         properties.setEnabled(true);
         team.setId(7L);
-        team.setName("Company");
         user.setId(4L);
         user.setSupabaseId(originalAuth);
         user.setTeam(team);
@@ -105,7 +104,6 @@ class CompanySsoServiceTest {
         when(store.lockWorkspace(4L, 7L)).thenReturn(true);
         when(store.hasNonEmailSubject(auth, provider)).thenReturn(true);
         when(teams.lockById(7L)).thenReturn(Optional.of(team));
-        when(teams.findById(7L)).thenReturn(Optional.of(team));
         when(users.findById(4L)).thenReturn(Optional.of(user));
         when(supabaseUsers.findLinkedUser(originalAuth)).thenReturn(Optional.of(user));
         when(memberships.findByTeamIdAndUserId(7L, 4L)).thenReturn(Optional.of(membership));
@@ -147,13 +145,18 @@ class CompanySsoServiceTest {
     }
 
     @Test
-    void settingsShowStaffAssignedDomainsOnlyAfterActivation() {
+    void settingsShowAssignedDomainsAndConnectedCountOnlyAfterActivation() {
         when(store.discoveryDomains(provider)).thenReturn(List.of("example.com", "other.org"));
-        assertThat(service.settings(original()).discoveryDomains())
-                .containsExactly("example.com", "other.org");
+        when(store.countConnectedUsers(7L)).thenReturn(2L);
+        var active = service.settings(original());
+        assertThat(active.discoveryDomains()).containsExactly("example.com", "other.org");
+        assertThat(active.connectedUserCount()).isEqualTo(2);
         connection(false, 1);
-        assertThat(service.settings(original()).discoveryDomains()).isEmpty();
+        var draft = service.settings(original());
+        assertThat(draft.discoveryDomains()).isEmpty();
+        assertThat(draft.connectedUserCount()).isZero();
         verify(store).discoveryDomains(provider);
+        verify(store).countConnectedUsers(7L);
     }
 
     @Test
@@ -179,7 +182,6 @@ class CompanySsoServiceTest {
         var settings = service.settings(original());
         assertThat(settings.tested()).isTrue();
         assertThat(settings.testedEmail()).isEqualTo("company@example.com");
-        assertThat(settings.connectedUserIds()).isEmpty();
         assertThat(settings.active()).isFalse();
     }
 

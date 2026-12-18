@@ -4458,6 +4458,7 @@ deleteWarning = "This action is permanent and cannot be undone. All your data wi
 enterEmailConfirm = "To confirm deletion, please type your email address ({{email}}) below:"
 guestDescription = "You are signed in as a guest. Consider upgrading your account above."
 label = "Overview"
+manageAccountPreferences = "Manage your account preferences"
 signedInAs = "Account"
 title = "Account Settings"
 

@@ -191,7 +191,7 @@ async function main() {
         step = "SAML-01/02: return directly to Settings after the leader test";
         await expect(page.getByText(/^Work account verified/)).toBeVisible({ timeout });
         const tested = await api("company-sso/settings", original.access_token);
-        assert.ok(tested.tested && !tested.active && !tested.connectedUserIds.length);
+        assert.ok(tested.tested && !tested.active && tested.connectedUserCount === 0);
         assert.equal(new URL(page.url()).pathname, settingsUrl.pathname);
         session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), `sb-${c.projectRef}-auth-token`);
         assert.equal(session.user.id, checkpoint.originalAuthId);
@@ -241,7 +241,7 @@ async function main() {
         );
         await expect(page.getByRole("switch", { name: "Require company SSO", exact: true })).toBeDisabled();
         settings = await api("company-sso/settings", original.access_token);
-        assert.ok(settings.active && !settings.required && settings.connectedUserIds.includes(checkpoint.ownerId));
+        assert.ok(settings.active && !settings.required && settings.connectedUserCount === 1);
         assert.equal((await me(original.access_token)).id, checkpoint.ownerId);
         await ownerBoundaries.admitted(original.access_token);
         pass("SAML-01: Enabling links the tested leader and keeps ordinary sign-in available");
@@ -323,7 +323,10 @@ async function main() {
   assertSaml(refreshed, employee.provider);
   assert.equal((await me(refreshed.access_token)).id, employeeMe.id);
   await employeeBoundaries.admitted(refreshed.access_token);
+  const connectedCount = async () => (await api("company-sso/settings", owner.session.access_token)).connectedUserCount;
+  const beforeRemoval = await connectedCount();
   await api(`team/${c.expectedTeamId}/members/${employeeMe.id}`, owner.session.access_token, undefined, { method: "DELETE" });
+  assert.equal(await connectedCount(), beforeRemoval - 1);
   await required(employee.session.access_token);
   await required(refreshed.access_token);
   await employeeBoundaries.denied(employee.session.access_token);
@@ -335,6 +338,7 @@ async function main() {
 
   step = "fresh SAML rejoin";
   const rejoined = await companyLogin("employee");
+  assert.equal(await connectedCount(), beforeRemoval);
   assert.equal((await me(rejoined.session.access_token)).id, employeeMe.id);
   assert.equal((await members(owner.session.access_token)).find((row) => row.id === employeeMe.id)?.role, "MEMBER");
   await employeeBoundaries.admitted(rejoined.session.access_token);

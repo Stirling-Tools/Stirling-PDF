@@ -69,7 +69,7 @@ function settings(
     canChangePolicy: false,
     revision: 3,
     testedEmail: "owner@example.com",
-    connectedUserIds: [],
+    connectedUserCount: 0,
     entityId: "https://example.com/saml/metadata",
     acsUrl: "https://example.com/saml/acs",
     ...overrides,
@@ -134,7 +134,7 @@ it("SAML-01 enables the tested revision only after confirming the provider", asy
   request
     .mockResolvedValueOnce(undefined)
     .mockResolvedValue(
-      settings({ active: true, revision: 4, connectedUserIds: [1, 2] }),
+      settings({ active: true, revision: 4, connectedUserCount: 2 }),
     );
   fireEvent.click(enable);
   expect(await screen.findByLabelText("Company sign-in link")).toBeVisible();

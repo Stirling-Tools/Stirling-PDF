@@ -48,7 +48,7 @@ export function CompanySsoPolicy({
       <Stack gap="md">
         <Title order={2} size="h5">
           {t("companySso.connectedCount", "{{count}} accounts connected", {
-            count: settings.connectedUserIds.length,
+            count: settings.connectedUserCount,
           })}
         </Title>
         <ConnectionValue

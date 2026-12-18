@@ -65,13 +65,13 @@ public class CompanySsoService {
             boolean tested,
             String testedEmail,
             List<String> discoveryDomains,
-            List<Long> connectedUserIds,
+            long connectedUserCount,
             String entityId,
             String acsUrl) {}
 
-    public record LoginStart(String attempt, UUID providerId, String teamName) {}
+    public record LoginStart(String attempt, UUID providerId) {}
 
-    public record Completed(boolean active, String teamName) {}
+    public record Completed(boolean active) {}
 
     /**
      * Reads the current team's setup eligibility without hiding an enforced connection on expiry.
@@ -99,7 +99,7 @@ public class CompanySsoService {
                 tested,
                 tested ? test.email() : null,
                 active ? store.discoveryDomains(connection.providerId()) : List.of(),
-                active ? store.connectedUsers(teamId) : List.of(),
+                active ? store.countConnectedUsers(teamId) : 0,
                 supabase.getIssuer() + "/sso/saml/metadata",
                 supabase.getIssuer() + "/sso/saml/acs");
     }
@@ -159,10 +159,7 @@ public class CompanySsoService {
                 connection,
                 original == null ? null : original.getId(),
                 Instant.now());
-        return new LoginStart(
-                attempt,
-                connection.providerId(),
-                teams.findById(connection.teamId()).orElseThrow().getName());
+        return new LoginStart(attempt, connection.providerId());
     }
 
     /**
@@ -279,7 +276,7 @@ public class CompanySsoService {
                     new CompanySsoStore.TestResult(
                             user.getId(), authId, company.getClaimAsString("email")));
             store.consume(hash(token));
-            return new Completed(false, team.getName());
+            return new Completed(false);
         }
         TeamMembership membership =
                 memberships.findByTeamIdAndUserId(team.getId(), user.getId()).orElse(null);
@@ -307,7 +304,7 @@ public class CompanySsoService {
         if (binding == null) store.bind(authId, user.getId(), team.getId());
         store.admit(sessionId, user.getId(), team.getId(), membership.getMembershipId());
         store.consume(hash(token));
-        return new Completed(true, team.getName());
+        return new Completed(true);
     }
 
     /**

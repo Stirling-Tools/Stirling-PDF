@@ -4,19 +4,17 @@ Enterprise SaaS teams can set up SAML with Microsoft Entra ID or another SAML 2.
 
 ## Acceptance requirements
 
-These IDs define the enterprise SAML MVP and connect review findings and test evidence to the agreed behavior. A passing unit test is not evidence of a completed live-provider scenario.
-
-| ID | Required behavior | Acceptance evidence |
-| --- | --- | --- |
-| SAML-01 | Only eligible leaders can configure SSO under **Settings → Workspace → Single Sign On**. Testing must leave the original session intact. Only the leader who tested the current revision may confirm and enable it. | UI and service tests cover pending identity, stale revisions, leadership, confirmation and enabling without an extra Stirling login. |
-| SAML-02 | After SSO, members verify the account on this team with the same email and confirm the link. Proof of both accounts preserves the original user, role, billing and data ownership. The setup leader links the tested identity at activation. | Member email and proof tests, owner ID, role and canonical UUID assertions. |
-| SAML-03 | Staff can assign exact email domains to an active SAML provider. The company link works without a domain. New employees join as Members after SSO without creating a personal team. | Live Keycloak sign-in by email, domain removal, link fallback and authenticated team assertions. |
-| SAML-04 | Only a leader signed in through the team's live SAML connection with active Enterprise access can change enforcement. Both directions need confirmation and the current revision. Requiring SSO blocks ordinary browser sessions across Java, Data API, Storage, billing and MCP. API keys and MCP OAuth grants keep working under their existing rules. Making it optional preserves the provider and all identity links. | Policy and API tests plus browser checks for cancellation, denial and restoration. Cached Storage bytes retain the limits below. |
-| SAML-05 | Managed members cannot leave, remove themselves, delete their account or escape through an invitation. | Team/deletion tests; live rejected leave with membership preserved. |
-| SAML-06 | Leader removal denies old/refreshed sessions at authorization boundaries, including new Storage operations. A fresh IdP-authorized login may rejoin as a Member while Enterprise is active. Previously fetched bytes cannot be immediately revoked. | Live Java/Data API/uncached Storage/signing/billing/MCP denial passed for old and refreshed sessions, including after fresh rejoining. Cached authenticated avatars remained downloadable as documented below. |
-| SAML-07 | Enterprise expiry blocks setup and new joins/rejoins, including an in-flight callback, while preserving current members' required SSO and conversion. Renewal restores joining. | Live mid-ceremony rejoin denial, existing-owner fresh SSO, ordinary-login/activation denial and renewal passed. A live trial expiry blocked a new employee during sign-in and renewal restored admission. First-time existing-member conversion across expiry has service-test coverage only. |
-| SAML-08 | Both setup guides cover provider values, stable identity and email claims, access and metadata export, then the company link and optional staff-assisted email routing. Active settings show assigned domains or how to request one. Switching providers or closing the guide leaves the draft intact. | Guide and domain status tests, real Keycloak browser flow, then Entra assignment and MFA acceptance before release. |
-| SAML-09 | Creating a team must reserve its owner's seat. Unlimited teams show seats in use without a purchase button. | Team creation and portal tests, plus a fresh account before and after trial activation. |
+| ID | Expected behavior |
+| --- | --- |
+| SAML-01 | An eligible team leader can test SAML in **Settings → Workspace → Single Sign On** without linking an account or replacing their session. Only that leader can confirm and enable the tested revision. |
+| SAML-02 | Activation links the leader. Existing members with matching emails must prove both identities and confirm the link. Preserve the original account, role, billing and data ownership. |
+| SAML-03 | The company link works immediately. Stirling staff can assign exact work email domains. New employees join the mapped team as Members without creating a personal team. |
+| SAML-04 | Only a leader signed in with the team's SSO can change policy while Enterprise is active. Both directions require confirmation of the current revision. Requiring SSO blocks ordinary browser sessions across Java, Data API, Storage, billing and MCP. API keys and MCP OAuth grants keep working. Making SSO optional preserves the provider and links. |
+| SAML-05 | Managed members cannot leave, remove themselves, delete their account or switch teams through an invitation. |
+| SAML-06 | Leader removal blocks old and refreshed sessions, including after rejoining. A fresh IdP login may rejoin as a Member while Enterprise is active. See the Storage cache limits below. |
+| SAML-07 | Expiry blocks setup and new joins or rejoins, even during a login. Existing members keep their sign-in policy and can still link accounts. Renewal restores joining. |
+| SAML-08 | Both setup guides cover provider values, a stable identity and email, assignment, XML export, the company link and optional work email routing. Switching or closing a guide preserves the draft. Active settings show assigned domains or how to request one. |
+| SAML-09 | A new team counts its owner's seat. Unlimited teams show seats in use without a purchase button. |
 
 Directory sync, a revoked-user list, desktop company login and enterprise OAuth2/OIDC are outside this MVP. Leaders must remove IdP application access when removing a member. Certificate rotation and recovery remain support-assisted.
 
@@ -42,7 +40,7 @@ Membership removal does not cancel a sign-in already authenticated at the IdP bu
 
 Java resolves the canonical user before provisioning or authorizing requests. Supabase's PostgREST pre-request hook validates admission and maps the transaction's subject to the canonical UUID for existing RPCs and RLS. The signed token itself is unchanged. Storage has separate restrictive admission and canonical avatar policies because PostgREST hooks do not cover Storage. Billing edge functions call a user-scoped admission RPC before service-role queries. This repository has no company Realtime integration: any future Realtime publication must enforce equivalent RLS rather than relying on the pre-request hook.
 
-The live removal test exposed a Storage limitation: a previously fetched authenticated avatar remained downloadable from the CDN after Java/Data/MCP denied access. Supabase caches authenticated downloads until JWT expiry; a CDN purge can take up to 60 seconds and does not clear browser caches. Signed-URL caches can also outlive token expiry. This MVP denies new origin authorization and signing, but does not promise immediate revocation of cached avatars or downloaded copies. Sensitive files requiring immediate revocation need a separate download path that checks current membership before serving bytes. See [Supabase Smart CDN](https://supabase.com/docs/guides/storage/cdn/smart-cdn) and [private-file access after removal](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout).
+Previously fetched avatars can remain available after removal. Supabase caches authenticated downloads until JWT expiry. A CDN purge can take up to 60 seconds and does not clear browser caches. Signed-URL caches can also outlive token expiry. This MVP denies new origin authorization and signing, but does not promise immediate revocation of cached avatars or downloaded copies. Sensitive files requiring immediate revocation need a separate download path that checks current membership before serving bytes. See [Supabase Smart CDN](https://supabase.com/docs/guides/storage/cdn/smart-cdn) and [private-file access after removal](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout).
 
 ## Deployment and review
 
@@ -96,7 +94,7 @@ To undo just the mapping, repeat the command with `--remove-domains example.com`
 
 The rollout switch stops new ceremonies. It cannot enforce SSO on an older backend. Before requiring SSO, retain a known-good build that enforces the browser session policy across web and MCP. Remove older replicas from every route, including direct and internal tool URLs.
 
-If a deployment fails, drain the affected replicas and route traffic only to a build with enforcement. If none is available, close those routes until a compatible build is restored. Preserve the migration, pre-request hook, Storage rules, edge functions and policy records. Before reopening, verify that an ordinary session and personal key for a required team are denied and that an admitted SAML session works on every replica.
+If a deployment fails, drain the affected replicas and route traffic only to a build with enforcement. If none is available, close those routes until a compatible build is restored. Preserve the migration, pre-request hook, Storage rules, edge functions and policy records. Before reopening, check every replica with a team that requires SSO. Verify that an ordinary browser session is denied, an admitted SAML session works, and valid personal API keys and MCP OAuth grants retain their usual access.
 
 ### Certificate rotation
 

@@ -167,7 +167,7 @@ it.each([
         },
       },
     });
-    request.mockResolvedValue({ active: true, teamName: "Company" });
+    request.mockResolvedValue({ active: true });
     render(
       <MantineProvider>
         <CompanySso />
@@ -269,7 +269,7 @@ it("SAML-02 restores both identities after verification with a social provider",
   companySession.mockResolvedValue({
     data: { session: { access_token: "company-token", user } },
   });
-  request.mockResolvedValueOnce({ active: true, teamName: "Company" });
+  request.mockResolvedValueOnce({ active: true });
   render(
     <MantineProvider>
       <CompanySso />
@@ -362,7 +362,7 @@ it("SAML-01 completes the leader test once with the current app session and no l
   appSession.mockResolvedValue({
     data: { session: { access_token: "owner", user: {} } },
   });
-  request.mockResolvedValueOnce({ active: false, teamName: "Company" });
+  request.mockResolvedValueOnce({ active: false });
   render(
     <StrictMode>
       <MantineProvider>

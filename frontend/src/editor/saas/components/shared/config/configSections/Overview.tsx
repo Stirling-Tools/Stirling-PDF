@@ -13,7 +13,6 @@ import {
 import { Avatar } from "@editor/ui/Avatar";
 import { Button as DSButton } from "@editor/ui/Button";
 import { FilePicker } from "@editor/ui/FilePicker";
-import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@editor/auth/UseSession";
 import { useAccountIdentity } from "@editor/hooks/useAccountIdentity";
@@ -363,20 +362,23 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
             >
               {t("config.account.overview.title", "Account Settings")}
             </h3>
-            {isAnonymous && (
-              <p
-                style={{
-                  margin: "0.25rem 0 0 0",
-                  color: "var(--mantine-color-dimmed)",
-                  fontSize: "0.875rem",
-                }}
-              >
-                {t(
-                  "config.account.overview.guestDescription",
-                  "You are signed in as a guest. Consider upgrading your account below.",
-                )}
-              </p>
-            )}
+            <p
+              style={{
+                margin: "0.25rem 0 0 0",
+                color: "var(--mantine-color-dimmed)",
+                fontSize: "0.875rem",
+              }}
+            >
+              {isAnonymous
+                ? t(
+                    "config.account.overview.guestDescription",
+                    "You are signed in as a guest. Consider upgrading your account below.",
+                  )
+                : t(
+                    "config.account.overview.manageAccountPreferences",
+                    "Manage your account preferences",
+                  )}
+            </p>
             {user?.email && (
               <p
                 style={{
@@ -399,30 +401,27 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
       <Divider />
 
       <div>
-        <Group gap="xs" mb="md">
-          <h3
-            style={{
-              margin: 0,
-              color: "var(--mantine-color-text)",
-              fontSize: "1rem",
-            }}
-          >
-            {t("config.account.profilePicture.title", "Profile picture")}
-          </h3>
-          <ToolInfoTooltip
-            label={
-              t(
-                "config.account.profilePicture.description",
-                "Upload an image to personalize your account.",
-              ) +
-              " " +
-              t(
-                "config.account.profilePicture.help",
-                "PNG, JPG, or WebP up to 2MB.",
-              )
-            }
-          />
-        </Group>
+        <h3
+          style={{
+            margin: 0,
+            color: "var(--mantine-color-text)",
+            fontSize: "1rem",
+          }}
+        >
+          {t("config.account.profilePicture.title", "Profile picture")}
+        </h3>
+        <p
+          style={{
+            margin: "0.25rem 0 1rem 0",
+            color: "var(--mantine-color-dimmed)",
+            fontSize: "0.875rem",
+          }}
+        >
+          {t(
+            "config.account.profilePicture.description",
+            "Upload an image to personalize your account.",
+          )}
+        </p>
 
         {profileError && (
           <Alert color="red" mb="md">
@@ -508,6 +507,12 @@ const Overview: React.FC<OverviewProps> = ({ onLogoutClick }) => {
                   {t("config.account.profilePicture.remove", "Remove")}
                 </DSButton>
               </Group>
+              <Text size="xs" c="var(--mantine-color-dimmed)">
+                {t(
+                  "config.account.profilePicture.help",
+                  "PNG, JPG, or WebP up to 2MB.",
+                )}
+              </Text>
             </div>
           </Group>
         )}
