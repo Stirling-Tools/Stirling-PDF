@@ -269,7 +269,9 @@ class PdfUaServicesTest {
             assertFalse(report.getSummary().isAllFontsEmbedded());
             assertTrue(report.getSummary().getUnembeddedFonts() > 0);
             assertFalse(report.getSummary().isHasLanguage());
+            assertNull(report.getSummary().getLanguage());
             assertFalse(report.getSummary().isHasTitle());
+            assertNull(report.getSummary().getTitle());
         }
 
         @Test
@@ -314,7 +316,9 @@ class PdfUaServicesTest {
             AccessibilityReport report = audit.audit(outcome.pdfBytes(), PdfUaProfile.UA1);
             assertTrue(report.isTagged());
             assertTrue(report.getSummary().isHasTitle());
+            assertEquals("Converted", report.getSummary().getTitle());
             assertTrue(report.getSummary().isHasLanguage());
+            assertEquals("en-GB", report.getSummary().getLanguage());
             assertTrue(report.getSummary().isDisplaysDocTitle());
         }
     }

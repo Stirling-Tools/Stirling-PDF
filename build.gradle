@@ -24,31 +24,29 @@ import stirling.software.gradle.PreferredLicenseFilter
 ext {
     springBootVersion = "4.1.2"
     pdfboxVersion = "3.0.8"
-    officeConvertVersion = "0.5.0"
+    officeConvertVersion = "0.6.1"
     imageioVersion = "3.15.3"
     lombokVersion = "1.18.46"
     bouncycastleVersion = "1.85"
-    springSecuritySamlVersion = "7.1.1"
-    openSamlVersion = "5.2.1"
-    commonmarkVersion = "0.30.0"
+    commonmarkVersion = "0.33.0"
     googleJavaFormatVersion = "1.35.0"
     logback = "1.6.5"
     commonsIoVersion = "2.22.0"
     commonsLang3 = "3.20.0"
     rhinoVersion = "1.9.1"
     okhttpBomVersion = "5.4.0"
-    gsonVersion = "2.14.0"
+    gsonVersion = "2.15.0"
     guavaVersion = "33.7.2-jre"
     jinjavaVersion = "2.8.5"
     jsoupVersion = "1.23.2"
     jackson2Version = "2.22.4"
     bucket4jVersion = "8.20.0"
     archunitVersion = "1.5.1"
-    batikVersion = "1.19"
-    jpdfiumVersion = "1.3.2"
+    batikVersion = "1.20"
+    jpdfiumVersion = "1.3.3"
     jwtVersion = "0.13.0"
     awsSdkVersion = "2.55.14"
-    jschVersion = "2.28.7"
+    jschVersion = "2.28.8"
     commonsNetVersion = "3.13.0"
     smbjVersion = "0.15.0"
     tinkVersion = "1.23.0"
@@ -124,7 +122,7 @@ springBoot {
 
 allprojects {
     group = 'stirling.software'
-    version = '3.5.0'
+    version = '3.6.2'
 
     configurations.configureEach {
         exclude group: "org.springframework.boot", module: "spring-boot-starter-tomcat"
@@ -251,9 +249,9 @@ subprojects {
 
         // Security CVE fixes - hardcoded resolution strategy to ensure safe versions
         // Primary fixes via explicit dependencies in app/core/build.gradle:
-        // - CVE-2022-25647: gson 2.8.9+ (explicit dependency overrides tabula 2.8.7)
         // - CVE-2025-66453: rhino 1.7.15 (explicit dependency overrides verapdf 1.7.13)
         // Fallback strategy force declarations for additional safety:
+        // CVE-2022-25647: gson 2.8.9+ prevents unsafe deserialization
         resolutionStrategy.force "com.google.code.gson:gson:${gsonVersion}"
         resolutionStrategy.force "org.mozilla:rhino:${rhinoVersion}"
         // CVE-2025-48924: commons-lang3 3.20.0 DoS prevention
@@ -281,10 +279,6 @@ subprojects {
             mavenBom "org.springframework.boot:spring-boot-dependencies:$springBootVersion"
             mavenBom "com.fasterxml.jackson:jackson-bom:${jackson2Version}"
         }
-        dependencies {
-            // Override BOM-managed commons-lang3 for CVE-2025-48924 fix
-            dependency "org.apache.commons:commons-lang3:$commonsLang3"
-        }
     }
 
     dependencies {
@@ -301,7 +295,6 @@ subprojects {
 
         testImplementation 'org.springframework.boot:spring-boot-starter-test'
         testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-        testRuntimeOnly 'org.mockito:mockito-inline:5.2.0'
         testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
         testImplementation platform("com.squareup.okhttp3:okhttp-bom:${okhttpBomVersion}")
@@ -325,6 +318,9 @@ subprojects {
 
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
+        // Half the cores per module: org.gradle.parallel runs the modules' test
+        // tasks side by side, and --max-workers caps the forks across all of them.
+        maxParallelForks = Math.max(1, (Runtime.runtime.availableProcessors().intdiv(2)) as int)
         jvmArgs '--enable-native-access=ALL-UNNAMED'
         systemProperty 'java.awt.headless', 'true'
         systemProperty 'apple.awt.UIElement', 'true'
@@ -484,7 +480,7 @@ subprojects {
             customBootRun { args = ["--server.port=${openApiPort}"] }
             outputDir = file("$projectDir")
             outputFileName = "SwaggerDoc.json"
-            waitTimeInSeconds = 60 // Increase the wait time to 60 seconds
+            waitTimeInSeconds = 120
         }
 
         tasks.named("forkedSpringBootRun") {
@@ -698,12 +694,6 @@ dependencies {
         implementation project(':proprietary')
     }
     rootProject.ext.getEnv()
-
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-
-    testImplementation platform("com.squareup.okhttp3:okhttp-bom:${okhttpBomVersion}")
-    testImplementation "com.squareup.okhttp3:mockwebserver"
 }
 
 tasks.named("test") {
@@ -775,12 +765,6 @@ tasks.register('buildRestartHelper', Jar) {
     doLast {
         println "restart-helper.jar created at: ${destinationDirectory.get()}/restart-helper.jar"
     }
-}
-
-tasks.withType(Test).configureEach {
-    // maxParallelForks: parallelise JUnit across cores
-    // Half of available CPUs is a safe default; bump if your tests are I/O-bound.
-    maxParallelForks = Math.max(1, (Runtime.runtime.availableProcessors().intdiv(2)) as int)
 }
 
 // ----------------------------------------------------------------------------

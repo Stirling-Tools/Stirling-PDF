@@ -7,7 +7,7 @@
  * - PdfBoxFormProvider: Backend API, uses PDFBox via REST endpoints
  *   (used in the dedicated formFill tool for full-fidelity form handling)
  *
- * The UI components (FormFieldOverlay, FormFill, FormFieldSidebar) consume
+ * The UI components (FormFieldOverlay, FormFill) consume
  * data through FormFillContext, which delegates to whichever provider is active.
  */
 import type { FormField } from "@editor/tools/formFill/types";

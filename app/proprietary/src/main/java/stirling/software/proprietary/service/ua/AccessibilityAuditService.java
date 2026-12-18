@@ -133,10 +133,15 @@ public class AccessibilityAuditService {
 
         summary.setPages(document.getNumberOfPages());
         summary.setEncrypted(document.isEncrypted());
-        summary.setHasLanguage(catalog.getLanguage() != null && !catalog.getLanguage().isBlank());
+        String language = catalog.getLanguage();
+        boolean hasLanguage = language != null && !language.isBlank();
+        summary.setHasLanguage(hasLanguage);
+        summary.setLanguage(hasLanguage ? language.strip() : null);
 
         String title = document.getDocumentInformation().getTitle();
-        summary.setHasTitle(title != null && !title.isBlank());
+        boolean hasTitle = title != null && !title.isBlank();
+        summary.setHasTitle(hasTitle);
+        summary.setTitle(hasTitle ? title.strip() : null);
 
         PDViewerPreferences preferences = catalog.getViewerPreferences();
         summary.setDisplaysDocTitle(preferences != null && preferences.displayDocTitle());
