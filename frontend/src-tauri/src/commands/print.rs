@@ -17,14 +17,57 @@ fn sanitize_identifier(identifier: &str) -> String {
         .collect()
 }
 
+#[cfg(unix)]
+fn current_uid() -> u32 {
+    extern "C" {
+        fn geteuid() -> u32;
+    }
+    unsafe { geteuid() }
+}
+
+fn ensure_staging_dir(path: &std::path::Path) -> Result<(), String> {
+    #[cfg(unix)]
+    let builder = {
+        use std::os::unix::fs::DirBuilderExt;
+        let mut builder = std::fs::DirBuilder::new();
+        builder.mode(0o700);
+        builder
+    };
+    #[cfg(not(unix))]
+    let builder = std::fs::DirBuilder::new();
+    match builder.create(path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(error) => {
+            return Err(format!(
+                "Failed to create print staging directory: {error}"
+            ))
+        }
+    }
+
+    let metadata = std::fs::symlink_metadata(path)
+        .map_err(|error| format!("Failed to inspect print staging directory: {error}"))?;
+    if metadata.file_type().is_symlink() || !metadata.file_type().is_dir() {
+        return Err("Print staging path is not a real directory".to_string());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        if metadata.uid() != current_uid() {
+            return Err("Print staging directory is owned by another user".to_string());
+        }
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700));
+    }
+    Ok(())
+}
+
 fn print_staging_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = std::env::temp_dir().join(format!(
         "{}{}",
         PRINT_STAGING_DIR_PREFIX,
         sanitize_identifier(&app.config().identifier)
     ));
-    std::fs::create_dir_all(&dir)
-        .map_err(|error| format!("Failed to create print staging directory: {error}"))?;
+    ensure_staging_dir(&dir)?;
     Ok(dir)
 }
 
