@@ -18,6 +18,7 @@ describe("requiresSignIn", () => {
     const { requiresSignIn } = await load();
     expect(await requiresSignIn("pdf-to-word")).toBe(true);
     expect(await requiresSignIn("file-to-pdf")).toBe(true);
+    expect(await requiresSignIn("ocr-pdf")).toBe(true);
     expect(await requiresSignIn("merge-pdfs")).toBe(false);
   });
 
@@ -26,6 +27,7 @@ describe("requiresSignIn", () => {
     const { requiresSignIn } = await load();
     expect(await requiresSignIn("pdf-to-word")).toBe(false);
     expect(await requiresSignIn("file-to-pdf")).toBe(false);
+    expect(await requiresSignIn("ocr-pdf")).toBe(false);
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
