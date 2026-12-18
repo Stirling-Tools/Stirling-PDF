@@ -38,11 +38,12 @@ export async function printPdfNatively(
     throw new Error("No PDF source available for native print");
   }
 
-  const { tempDir, join } = await import("@tauri-apps/api/path");
+  const { join } = await import("@tauri-apps/api/path");
   const { remove, writeFile } = await import("@tauri-apps/plugin-fs");
+  const stagingDir = await invoke<string>("get_print_staging_dir");
 
   const tempPath = await join(
-    await tempDir(),
+    stagingDir,
     `${PRINT_TEMP_PREFIX}${generateId()}-${sanitizeFileName(fileName)}`,
   );
 

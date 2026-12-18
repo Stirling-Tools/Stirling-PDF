@@ -1,20 +1,52 @@
-/// Removes native-print staging files left behind by an interrupted process.
-/// Keep the prefix in sync with PRINT_TEMP_PREFIX in nativePrintService.ts.
-pub fn cleanup_stale_print_files() {
-    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
+use std::path::PathBuf;
+
+use tauri::{AppHandle, Manager};
+
+const PRINT_STAGING_DIR_PREFIX: &str = "stirling-pdf-print-";
+
+fn sanitize_identifier(identifier: &str) -> String {
+    identifier
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+fn print_staging_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let dir = std::env::temp_dir().join(format!(
+        "{}{}",
+        PRINT_STAGING_DIR_PREFIX,
+        sanitize_identifier(&app.config().identifier)
+    ));
+    std::fs::create_dir_all(&dir)
+        .map_err(|error| format!("Failed to create print staging directory: {error}"))?;
+    Ok(dir)
+}
+
+/// Removes print files left behind by an interrupted process. Each app identifier
+/// has its own directory, so another running build cannot own files here.
+pub fn cleanup_stale_print_files(app: &AppHandle) {
+    let Ok(dir) = print_staging_dir(app) else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
-        let name = entry.file_name();
-        let Some(name) = name.to_str() else {
-            continue;
-        };
-        if name.starts_with("stirling-print-")
-            && entry.file_type().map(|kind| kind.is_file()).unwrap_or(false)
-        {
+        if entry.file_type().map(|kind| kind.is_file()).unwrap_or(false) {
             let _ = std::fs::remove_file(entry.path());
         }
     }
+}
+
+#[tauri::command]
+pub fn get_print_staging_dir(app: AppHandle) -> Result<String, String> {
+    print_staging_dir(&app).map(|dir| dir.to_string_lossy().into_owned())
 }
 
 #[cfg(target_os = "macos")]
