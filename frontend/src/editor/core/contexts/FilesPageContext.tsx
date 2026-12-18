@@ -216,6 +216,7 @@ export function FilesPageProvider({ children }: { children: React.ReactNode }) {
         localStubs.filter((s) => s.isLeaf !== false),
         {
           openFileIds: new Set(openFileIdsRef.current),
+          currentOpenFileIds: () => new Set(openFileIdsRef.current),
           onOpenFilesDetached,
         },
       );

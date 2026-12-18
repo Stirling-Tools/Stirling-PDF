@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runPolicyOnFile } from "@editor/services/policyDispatch";
 import { runStoredPolicy } from "@editor/services/policyApi";
