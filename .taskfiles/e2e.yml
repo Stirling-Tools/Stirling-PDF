@@ -4,41 +4,40 @@ tasks:
   company-sso:up:
     desc: "Start the enterprise SaaS SAML identity provider"
     cmds:
-      - node testing/enterprise-sso/lab.mjs up
+      - node testing/enterprise-sso/lab.mts up
 
   company-sso:configure:
     desc: "Configure the enterprise SAML test connection"
     cmds:
-      - node testing/enterprise-sso/lab.mjs configure
+      - node testing/enterprise-sso/lab.mts configure
 
   company-sso:doctor:
     desc: "Check prerequisites for enterprise SAML acceptance"
     cmds:
-      - node testing/enterprise-sso/run.mjs doctor
+      - node testing/enterprise-sso/run.mts doctor
 
   company-sso:test:
     desc: "Test live enterprise SAML login and team membership"
     cmds:
-      - node testing/enterprise-sso/run.mjs run {{.CLI_ARGS}}
+      - node testing/enterprise-sso/run.mts run {{.CLI_ARGS}}
 
   company-sso:down:
     desc: "Stop the enterprise SAML identity provider"
     cmds:
-      - node testing/enterprise-sso/lab.mjs down
+      - node testing/enterprise-sso/lab.mts down
 
   company-sso:logs:
     desc: "Show enterprise SAML identity-provider logs"
     cmds:
-      - node testing/enterprise-sso/lab.mjs logs
+      - node testing/enterprise-sso/lab.mts logs
 
   company-sso:check:
     desc: "Check the enterprise SAML test harness"
+    dir: frontend
+    deps: [ ':frontend:install' ]
     cmds:
-      - node --check testing/enterprise-sso/lab.mjs
-      - node --check testing/enterprise-sso/run.mjs
-      - node --check testing/enterprise-sso/boundaries.mjs
-      - node --check testing/enterprise-sso/mcp.mjs
-      - node --test testing/enterprise-sso/lib.test.mjs
+      - npx tsc -p ../testing/enterprise-sso
+      - node --test ../testing/enterprise-sso/lib.test.mts
 
   install:
     desc: "Install Playwright browsers"

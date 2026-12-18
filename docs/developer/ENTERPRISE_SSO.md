@@ -1,4 +1,4 @@
-# Enterprise company SSO — draft implementation
+# Enterprise SAML sign-in
 
 Enterprise SaaS teams can set up SAML with Microsoft Entra ID or another SAML 2.0 provider. Deploy the [companion migration and edge functions](https://github.com/Stirling-Tools/Stirling-PDF-SaaS/pull/351) before this backend. Real Entra assignment and MFA still need acceptance testing.
 
@@ -15,34 +15,12 @@ These IDs define the enterprise SAML MVP and connect review findings and test ev
 | SAML-05 | Managed members cannot leave, remove themselves, delete their account or escape through an invitation. | Team/deletion tests; live rejected leave with membership preserved. |
 | SAML-06 | Leader removal denies old/refreshed sessions at authorization boundaries, including new Storage operations. A fresh IdP-authorized login may rejoin as a Member while Enterprise is active. Previously fetched bytes cannot be immediately revoked. | Live Java/Data API/uncached Storage/signing/billing/MCP denial passed for old and refreshed sessions, including after fresh rejoining. Cached authenticated avatars remained downloadable as documented below. |
 | SAML-07 | Enterprise expiry blocks setup and new joins/rejoins, including an in-flight callback, while preserving current members' required SSO and conversion. Renewal restores joining. | Live mid-ceremony rejoin denial, existing-owner fresh SSO, ordinary-login/activation denial and renewal passed. A live trial expiry blocked a new employee during sign-in and renewal restored admission. First-time existing-member conversion across expiry has service-test coverage only. |
-| SAML-08 | The setup uses standard enterprise SAML compatible with Entra, documents prerequisites and gives actionable setup/callback errors. | Real Keycloak browser flow plus Entra assignment/MFA acceptance before release. |
+| SAML-08 | The three-page setup guide covers provider values, stable identity and email claims, then access and metadata export. Switching providers or closing the guide leaves the draft intact. Setup and callback errors give a recovery action. | Real Keycloak browser flow plus Entra assignment/MFA acceptance before release. |
 | SAML-09 | Creating a team must reserve its owner's seat. Unlimited teams show seats in use without a purchase button. | Team creation and portal tests, plus a fresh account before and after trial activation. |
 
 Directory sync, a revoked-user list, desktop company login and enterprise OAuth2/OIDC are outside this MVP. Leaders must remove IdP application access when removing a member. Certificate rotation and recovery remain support-assisted.
 
-## User stories and surfaces
-
-| User story | Surface and intended result |
-| --- | --- |
-| A leader creates an ordinary account, then configures SSO | Settings → Workspace → Single Sign On. An active Enterprise trial or commercial access period unlocks setup automatically. Copy the Entity ID and ACS URL into Entra, upload metadata XML, save a draft. |
-| The leader tests a draft | **Test connection** verifies the work identity without binding it, admitting its session or replacing the Stirling session. Sign out of the identity provider before using **Test again** with another account. Starting another test or uploading replacement XML for processing invalidates prior confirmation, even if the provider update fails. Retry the save and test again. |
-| The leader enables SSO | Confirm the provider, then select **Enable company SSO**. The server binds the tested identity to the leader and enables company login atomically. Existing sign-ins keep working. Membership becomes managed. |
-| A leader changes the sign-in policy | Sign in with company SSO, toggle **Require company SSO** and confirm. Cancelling keeps the current policy. Making it optional restores previous sign-in methods without creating passwords for SSO-only users. |
-| A new employee joins | Open the company link and authenticate with its assigned SAML application. Successful admission opens the mapped team directly as a Member while Enterprise access is active. Admission and seat consumption commit together; active Enterprise teams have no seat cap. No personal team is created during this ceremony. |
-| An existing team member converts | Sign in with SSO first. A matching email prompts verification of the existing team account and explicit confirmation. Cancelling discards the attempt. Different-email migration is deferred. An unrecognised work email can create a separate member, so check addresses before rollout. |
-| An employee uses ordinary login after SSO becomes required | Editor and portal API responses send them to company sign-in. **Sign out and switch accounts** ends this browser session and returns to ordinary login. The team's SSO policy still applies. |
-| A leader removes a member | Users explains that the leader must also remove IdP application access. Removal invalidates admitted SAML sessions through the membership ID. The former team no longer controls ordinary access to the original account. A later fresh company login can rejoin from a personal workspace as a Member. If another team is active, resolve that membership first. A former employer cannot switch the account out of that team. |
-| An employee tries to leave | Leave is hidden; leave and self-removal APIs reject the action. Invitations cannot move managed accounts out of the company. Managed account self-deletion is rejected by the edge function. |
-| A company needs certificate maintenance or recovery | [Supabase checks the issuer on updates](https://github.com/supabase/auth/blob/9d6c7e76c4e3c4606ade700d8024a392bbb77884/internal/api/ssoadmin.go#L298-L306). A draft can only accept replacement metadata with the same Entity ID. Once SSO is enabled, Stirling blocks changes to the connection. Contact support before changing the provider or rotating a live certificate. |
-| Enterprise access expires | Setup, policy changes and new joins are blocked. Existing members can still sign in or connect their original account. The current sign-in policy stays in effect. |
-
-Only the SaaS web application has the sign-in ceremony. Desktop company login, directory sync, group-based roles, SCIM, IdP-initiated login without a browser attempt, multiple connections per team and self-service active-provider rotation are outside this draft.
-
-SSO uses `EnterpriseEntitlementService`, the same uncached access check as Enterprise processing and seat admission. Active trials, paid access and valid payment-pending access periods qualify; a procurement stage or quote alone does not. New membership admission rechecks entitlement when the callback completes, including when a removed member tries to rejoin. Expiry does not disable an active connection or fall back to ordinary authentication. The global rollout switch remains operator-owned; there is no per-team SSO eligibility list.
-
-### Proposed follow-up for SAML-02 and SAML-04
-
-**Undo setup** could return an optional connection to the start of setup after the leader proves they can still sign in independently. The server would need to verify that the leader owns the only binding and no other employee has used the connection, then invalidate outstanding attempts and SSO sessions while preserving the original account, team, roles and data. The displayed count alone cannot establish those conditions. Required SSO and connections used by other members would remain support-assisted. This draft provides no self-service reset.
+See the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/bf45c22608d606acc7f4f4c249552808ba8ed19c/docs/Cloud/Company-SSO.md) for provider setup, sign-in and rollout.
 
 ## Identity and session contract
 
@@ -65,34 +43,6 @@ Membership removal does not cancel a sign-in already authenticated at the IdP bu
 Java resolves the canonical user before provisioning or authorizing requests. Supabase's PostgREST pre-request hook validates admission and maps the transaction's subject to the canonical UUID for existing RPCs and RLS. The signed token itself is unchanged. Storage has separate restrictive admission and canonical avatar policies because PostgREST hooks do not cover Storage. Billing edge functions call a user-scoped admission RPC before service-role queries. This repository has no company Realtime integration: any future Realtime publication must enforce equivalent RLS rather than relying on the pre-request hook.
 
 The live removal test exposed a Storage limitation: a previously fetched authenticated avatar remained downloadable from the CDN after Java/Data/MCP denied access. Supabase caches authenticated downloads until JWT expiry; a CDN purge can take up to 60 seconds and does not clear browser caches. Signed-URL caches can also outlive token expiry. This MVP denies new origin authorization and signing, but does not promise immediate revocation of cached avatars or downloaded copies. Sensitive files requiring immediate revocation need a separate download path that checks current membership before serving bytes. See [Supabase Smart CDN](https://supabase.com/docs/guides/storage/cdn/smart-cdn) and [private-file access after removal](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout).
-
-## OAuth2 / OIDC findings (7 October 2026)
-
-Supabase supports custom OAuth2 and OIDC providers. The same settings, conversion and team-admission experience is feasible, but the secure backend is not the same as SAML:
-
-| Question | Finding |
-| --- | --- |
-| Can Supabase register a custom provider? | Yes. Its custom-provider admin interface supports OAuth2 and OIDC configuration. OAuth2 alone is not a standardized identity assertion; prefer OIDC for enterprise authentication. |
-| Does the resulting session identify the provider used? | Current Auth source adds the provider UUID to SAML AMR. OAuth AMR records `oauth` without equivalent per-session provider evidence. Account metadata and linked identities cannot fill this gap. |
-| Could server-owned PKCE establish the provider? | Potentially. Auth's internal `auth.flow_state` records provider type, user and PKCE challenge before exchange. A server-owned verifier plus an atomic, verified exchange could bind a session. This is an internal schema dependency, not a documented hosted integration contract. It is not implemented here. |
-| Is custom-provider email linking isolated by company? | The source defaults OAuth providers to a shared email-linking domain. An arbitrary customer issuer must not be allowed to claim another customer's email and obtain its account before our conversion checks run. |
-| Is there a Supabase isolation mechanism? | Auth source has experimental `ProviderLinkingDomains` configuration. No documented hosted Management API or custom-provider field was found to configure that isolation. Hosted availability remains unconfirmed. |
-
-Consequently, this draft enables SAML only. Before enabling arbitrary enterprise OIDC, establish provider-isolated account linking on the actual hosted project, a supported way to prove the provider for each admitted session, and tests for cross-tenant email assertions, code replay, refresh, removal and original-account preservation. A generic Microsoft social-login button does not establish these company boundaries.
-
-Primary references:
-
-- [Supabase custom OAuth2/OIDC providers](https://supabase.com/docs/guides/auth/custom-oauth-providers)
-- [Supabase SAML SSO](https://supabase.com/docs/guides/auth/enterprise-sso/auth-sso-saml)
-- [Supabase identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
-- [Auth session/AMR source](https://github.com/supabase/auth/blob/master/internal/models/sessions.go)
-- [Auth linking-domain source](https://github.com/supabase/auth/blob/master/internal/models/linking.go)
-- [Auth experimental configuration](https://github.com/supabase/auth/blob/master/internal/conf/configuration.go)
-- [Auth flow state](https://github.com/supabase/auth/blob/master/internal/models/flow_state.go) and [PKCE exchange](https://github.com/supabase/auth/blob/master/internal/api/token.go)
-- [Hosted Auth configuration API](https://supabase.com/docs/reference/api/v1-update-auth-service-config)
-- [Data API protection and hook scope](https://supabase.com/docs/guides/api/securing-your-api)
-
-Source-level findings are observations of current code, not promises of a stable Supabase API.
 
 ## Deployment and review
 
@@ -130,24 +80,6 @@ If a deployment fails, drain the affected replicas and route traffic only to a b
 
 Before enabling this for customers, define operator recovery and certificate rotation. A follow-up should compare the provider issuer, endpoints and trust settings, validate replacement keys independently and verify a login signed by the new key before retiring the old one. Treat a different provider as a separate migration that preserves users, roles and billing.
 
-Earlier single-step acceptance runs used a disposable Keycloak tenant and hosted Supabase. The current [SAML lab](../../testing/enterprise-sso/README.md) checks draft testing, optional SSO and enforcement separately.
+### Release checks
 
-On 18 December 2026, a Keycloak owner on a team requiring SSO created a temporary personal API key, rotated a PDF and revoked the key. Reuse returned HTTP 401. A temporary OAuth client completed Stirling consent and the PKCE exchange on the hosted preview. Both the initial and refreshed grants rotated and downloaded a PDF through MCP. The web API rejected both grants. The test revoked the grant and deleted the client. An admitted SAML browser session also passed MCP, while a password session was denied.
-
-On 16 December 2026, a fresh Keycloak realm passed setup through automatic admission, policy changes, removal and rejoining with the MCP checks enabled. In two additional realms, changing the email preserved the same member and seat with a persistent NameID. A new email-shaped subject was rejected before provisioning. The original linked identity could still sign in. A missing email claim returned to the running app with guidance. Chromium and Firefox picked up a leader's second-tab sign-in without a reload. Mobile WebKit kept explicit proof for linking.
-
-On 15 December 2026, a separate Keycloak team passed both policy changes and both cancellation paths. The original session regained access when SSO became optional and lost access when enforcement resumed. The connection and account links stayed intact. The local demo also reproduced a missing owner seat before SSO setup. New accounts reserve that seat before membership is saved. Existing counts need a separate reconciliation against memberships, invitations and linked instances.
-
-On 11 December 2026, the real Keycloak → hosted Supabase preview → local SaaS flow passed owner conversion, mapped-team access, employee joining, rejected leave, removal, refresh denial and fresh rejoining without reviving the old session. A separate settings UI replay passed metadata upload/save, connection test, activation and company-link display; it updated an existing draft whose initial provider registration used the API. No production project was changed.
-
-The expanded live boundary suite passed canonical Data API identity and avatar access, new Storage authorization/signing, read-only billing admission, and MCP PDF rotation/download. Ordinary, unadmitted and removed sessions were denied, including tokens refreshed before/after removal and old sessions retried after rejoining. Cached-avatar access is an explicit limitation, not a passing immediate-revocation check.
-
-A separate live expiry check expired the disposable team's trial after its removed employee authenticated at Keycloak but before admission. Completion returned `ENTERPRISE_REQUIRED` without creating membership. The existing owner could freshly sign in while expired; ordinary login and activation remained denied, and SSO stayed required. Restoring the exact trial allowed a fresh rejoin as Member without reviving the old session. This covered rejoining, not a brand-new employee or first-time conversion during expiry; it is not part of the standard committed harness.
-
-Local validation passed 1,680 SaaS backend tests, the full frontend gate (10,546 tests), SaaS frontend typecheck and 411 companion edge tests. Eight repository-wide backend Windows path/process and symlink failures are recorded in the draft PR separately from SSO results.
-
-The preview billing worker uses a deliberately nonfunctional Stripe test-key placeholder solely to start its authorization handler. The no-customer fixture checks admitted versus rejected sessions, not Stripe payments or subscriptions. Full billing acceptance needs a valid Stripe test key and test customer/subscription.
-
-Release acceptance still requires an actual Entra tenant with application assignment and MFA; Keycloak does not validate those policies. Password proof was tested live; Google/GitHub and email-code proof were not. Also test a second existing member, brand-new admission and first-time conversion across expiry, another provider, simultaneous/expired/cancelled attempts, preserved wallets and team resources, and the intended desktop MCP client’s consent and refresh experience.
-
-See the [customer guide](enterprise-sso-user-guide.md) and [documentation site PR](https://github.com/Stirling-Tools/Stirling-Tools.github.io/pull/164).
+Run the [SAML lab](../../testing/enterprise-sso/README.md) against the disposable preview before rollout. Also verify Entra application assignment and MFA with a real tenant, account proof by social sign-in and email code, and the intended desktop MCP client's consent and refresh flow. A Keycloak test cannot establish an Entra tenant's policies.

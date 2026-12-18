@@ -5,8 +5,8 @@ import { once } from "node:events";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { assertBillingAdmission, releaseEmployee } from "./boundaries.mjs";
-import { assertSaml, request, spMetadata, validateTarget, writeAtomic } from "./lib.mjs";
+import { assertBillingAdmission, releaseEmployee } from "./boundaries.mts";
+import { assertSaml, request, spMetadata, validateTarget, writeAtomic } from "./lib.mts";
 
 const target = {
   disposable: true,
@@ -16,10 +16,10 @@ const target = {
   appUrl: "http://localhost:5173",
   apiUrl: "http://localhost:8080",
   expectedTeamId: 7,
-  idp: "keycloak",
+  idp: "keycloak" as const,
   leader: { email: "test@example.com", password: "example-only" },
 };
-const token = (payload) => `header.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.signature`;
+const token = (payload: unknown) => `header.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.signature`;
 
 test("targeting requires an explicit disposable project, exact host and team", () => {
   validateTarget(target);
@@ -87,7 +87,7 @@ test("billing requires usage on 200 or an explicit Stripe outcome on 404", () =>
 });
 
 test("employee admission checks identity and denial before forwarding, including after interruption", async () => {
-  const events = [];
+  const events: string[] = [];
   const jwt = token({
     role: "authenticated", session_id: "fresh", sub: "employee",
     amr: [{ method: "sso/saml", provider: "company", timestamp: 123 }],
@@ -101,7 +101,7 @@ test("employee admission checks identity and denial before forwarding, including
   const options = {
     provider: "company", ownerAuthId: "owner", checkpoint: {}, roster: [],
     denied: async () => events.push("denied"),
-    persist: async (_, checkpoint) => events.push(checkpoint.employeeAuthId),
+    persist: async (_: string, checkpoint: {employeeAuthId?:string}) => events.push(checkpoint.employeeAuthId ?? ""),
   };
   const fail = async () => { throw new Error("blocked"); };
   await assert.rejects(releaseEmployee(route, { ...options, denied: fail }), /blocked/);
@@ -141,12 +141,14 @@ test("HTTP helper sends forms correctly and never follows credential-bearing red
     server.closeAllConnections();
     server.close();
   });
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = `http://127.0.0.1:${address.port}`;
   await request(base, { form: new URLSearchParams({ grant_type: "password", password: "a+b&c" }) });
   assert.equal(new URLSearchParams(received).get("password"), "a+b&c");
   assert.deepEqual(await request(base, { withStatus: true }), { status: 200, data: {} });
   const before = hits;
   await assert.rejects(request(`${base}/redirect`, { token: "example" }));
   assert.equal(hits, before + 1);
-  await assert.rejects(request(`${base}/deny`), (error) => !error.message.includes("sensitive-response"));
+  await assert.rejects(request(`${base}/deny`), (error: Error) => !error.message.includes("sensitive-response"));
 });

@@ -6,7 +6,7 @@ The local container is only the identity provider. The application runs locally 
 
 ## Start the identity provider
 
-Requirements: Node 22+, Docker with Compose v2, the repository frontend dependencies, and Playwright Chromium. From the repository root:
+Requirements: Node 22.18+, Docker with Compose v2, the repository frontend dependencies, and Playwright Chromium. From the repository root:
 
 ```sh
 task e2e:company-sso:up
@@ -18,7 +18,7 @@ task e2e:install -- chromium
 To initialize the files without starting Docker:
 
 ```sh
-node testing/enterprise-sso/lab.mjs init
+node testing/enterprise-sso/lab.mts init
 ```
 
 ## Prepare the test SaaS project
@@ -76,7 +76,7 @@ If interrupted during employee admission, rerun with the same employee. The harn
 
 ## Manual UI walkthrough
 
-For a manual run, open **Settings → Workspace → Single Sign On**, save `.test-state/enterprise-sso/idp.xml`, and test as Keycloak `owner`. Confirm the issuer and enable SSO. In a private window, use the company link to sign in as `owner`. Return to Settings to require SSO. Try the same link as `employee` in another private window. Generated passwords are in `config.json`. See the [customer guide](../../docs/developer/enterprise-sso-user-guide.md).
+For a manual run, open **Settings → Workspace → Single Sign On**, save `.test-state/enterprise-sso/idp.xml`, and test as Keycloak `owner`. Confirm the issuer and enable SSO. In a private window, use the company link to sign in as `owner`. Return to Settings to require SSO. Try the same link as `employee` in another private window. Generated passwords are in `config.json`. See the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/bf45c22608d606acc7f4f4c249552808ba8ed19c/docs/Cloud/Company-SSO.md).
 
 For Entra, set `idp` to `entra`, configure a **test enterprise application** with the Entity ID/ACS from Supabase, assign distinct owner and employee test accounts, and download its federation metadata. Set `entraMetadataPath` to that file's absolute path, then run `configure`, `doctor` and `test`. The browser opens visibly and waits up to five minutes at each company-login step for you to complete Entra sign-in/MFA. It never asks for or stores an Entra password. The lab signs in to Stirling once with the leader's ordinary password before setup. Use a fresh test project/team when switching providers; an active connection cannot be overwritten.
 
@@ -98,6 +98,6 @@ Stop the IdP with `task e2e:company-sso:down`. This preserves its data and does 
 task e2e:company-sso:check
 ```
 
-These offline checks cover targeting guards, metadata validation, SAML provider assertions, HTTP requests, billing responses, interrupted writes and employee admission. Verify live SAML login separately.
+The check type-checks the harness and runs offline tests for targeting guards, metadata validation, SAML provider assertions, HTTP requests, billing responses, interrupted writes and employee admission. Verify live SAML login separately.
 
 References: [Supabase SAML](https://supabase.com/docs/guides/auth/enterprise-sso/auth-sso-saml), [Auth SAML routes](https://github.com/supabase/auth/blob/v2.196.0/internal/api/api.go), [Keycloak container configuration](https://www.keycloak.org/server/containers).

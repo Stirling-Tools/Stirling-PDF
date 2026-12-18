@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
 import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import CompanySsoSection from "@editor/components/shared/config/configSections/CompanySsoSection";
 import type { CompanySsoSettings } from "@editor/services/companySso";
@@ -238,18 +244,37 @@ it("SAML-08 keeps provider instructions optional and specific to the chosen guid
   renderSettings({ connectionId: null, tested: false });
   const guide = await screen.findByRole("button", { name: "Setup guide" });
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(guide).toHaveAttribute("aria-expanded", "false");
-  expect(screen.queryByText(/Basic SAML Configuration/)).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(guide);
-  expect(screen.getByText(/Basic SAML Configuration/)).toBeVisible();
-  expect(screen.getByText(/user.mail/)).toHaveTextContent("Persistent");
-  fireEvent.click(screen.getByLabelText("Other SAML"));
-  expect(screen.getByText(/Sign the assertion/)).toHaveTextContent(
+  const modal = within(screen.getByRole("dialog", { name: "Setup guide" }));
+  expect(modal.getByText(/Basic SAML Configuration/)).toBeVisible();
+  expect(modal.getByLabelText("Identifier (Entity ID)")).toHaveValue(
+    settings().entityId,
+  );
+  expect(modal.getByLabelText("Reply URL (ACS)")).toHaveValue(
+    settings().acsUrl,
+  );
+  const next = () =>
+    fireEvent.click(modal.getByRole("button", { name: "Next" }));
+  next();
+  expect(modal.getByText(/user.objectid/)).toHaveTextContent("Persistent");
+  expect(modal.getByText(/user.mail/)).toBeVisible();
+  fireEvent.click(modal.getByLabelText("Other SAML"));
+  expect(modal.getByText(/Sign the assertion/)).toHaveTextContent(
     "persistent NameID",
   );
-  expect(screen.queryByText(/Basic SAML Configuration/)).toBeNull();
+  expect(modal.queryByText(/user.mail/)).toBeNull();
+  next();
+  expect(modal.getByText(/Export the identity provider/)).toBeVisible();
+  fireEvent.click(modal.getByRole("button", { name: "Back" }));
+  expect(modal.getByText(/persistent NameID/)).toBeVisible();
+  next();
+  fireEvent.click(modal.getByRole("button", { name: "Done" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(guide);
-  expect(screen.queryByText(/Sign the assertion/)).toBeNull();
+  expect(screen.getByText(/Create a SAML 2.0 application/)).toBeVisible();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(request).toHaveBeenCalledTimes(1);
 });
 

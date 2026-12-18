@@ -16,7 +16,7 @@ import {
   stateDir,
   validateTarget,
   writeAtomic,
-} from "./lib.mjs";
+} from "./lib.mts";
 
 async function init() {
   await mkdir(stateDir, { recursive: true });
@@ -25,7 +25,7 @@ async function init() {
     console.log(`Lab already initialized: ${configPath}`);
     return;
   } catch (error) {
-    if (error.code !== "ENOENT") throw error;
+    if (!(error instanceof Error && "code" in error) || error.code !== "ENOENT") throw error;
   }
   const password = () => randomBytes(24).toString("base64url");
   const c = {
@@ -63,7 +63,7 @@ async function init() {
   console.log(`Initialized ${configPath}. Generated credentials stay in that ignored file.`);
 }
 
-async function compose(args) {
+async function compose(args: string[]) {
   await access(configPath);
   const child = spawn(
     "docker",
@@ -77,7 +77,7 @@ async function compose(args) {
     ],
     { stdio: "inherit", windowsHide: true },
   );
-  await new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     child.on("error", reject);
     child.on("exit", (code) =>
       code === 0 ? resolve() : reject(new Error(`Docker Compose exited ${code}. Check Docker Desktop is running.`)),
@@ -160,8 +160,8 @@ try {
   } else if (command === "down") await compose(["down"]);
   else if (command === "configure") await configure();
   else if (command === "logs") await compose(["logs", "--tail", "80"]);
-  else throw new Error("Usage: node testing/enterprise-sso/lab.mjs init|up|configure|down|logs");
+  else throw new Error("Usage: node testing/enterprise-sso/lab.mts init|up|configure|down|logs");
 } catch (error) {
-  console.error(error.message);
+  console.error(error instanceof Error ? error.message : "Lab configuration failed.");
   process.exitCode = 1;
 }

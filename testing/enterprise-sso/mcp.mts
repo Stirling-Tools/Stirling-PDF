@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { request, root } from "./lib.mjs";
+import { type Target, request, root } from "./lib.mts";
 
 /** Checks admitted PDF dispatch or membership denial on the lab's optional MCP endpoint. */
-export async function checkMcp(c, token, denied = false) {
+export async function checkMcp(c: Target, token: string, denied = false) {
   if (!c.testMcp) return;
-  const rpc = (method, params, expected = [200]) =>
+  const rpc = (method: string, params: {name?: string; arguments?: object}, expected = [200]) =>
     request(`${c.apiUrl.replace(/\/$/, "")}/mcp`, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -51,7 +51,7 @@ export async function checkMcp(c, token, denied = false) {
     name: "stirling_download",
     arguments: { fileId: rotated.result.structuredContent.fileId },
   });
-  const blob = downloaded.result?.content?.find((entry) => entry.type === "resource")?.resource?.blob;
+  const blob = downloaded.result?.content?.find((entry: {type: string}) => entry.type === "resource")?.resource?.blob;
   assert.ok(blob, "SAML-04: MCP did not return the processed PDF.");
   const { PDFDocument } = createRequire(path.join(root, "frontend/package.json"))("@cantoo/pdf-lib");
   const [before, after] = await Promise.all([PDFDocument.load(input), PDFDocument.load(Buffer.from(blob, "base64"))]);

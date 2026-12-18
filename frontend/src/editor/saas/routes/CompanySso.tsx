@@ -182,7 +182,6 @@ export default function CompanySso() {
       cancelled = true;
     };
     // The callback code is single-use; changing form state must not exchange it again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function run(action: () => Promise<void>) {

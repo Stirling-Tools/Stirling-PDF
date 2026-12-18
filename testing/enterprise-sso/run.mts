@@ -1,7 +1,10 @@
+import type { Browser, BrowserContextOptions, Route } from "@playwright/test";
+import type { RequestOptions } from "./lib.mts";
+import type { EmployeeCheckpoint, Member } from "./boundaries.mts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { createBoundaryChecks, releaseEmployee } from "./boundaries.mjs";
+import { createBoundaryChecks, releaseEmployee } from "./boundaries.mts";
 import {
   assertSaml,
   browserTools,
@@ -13,29 +16,37 @@ import {
   spMetadata,
   stateDir,
   validateTarget,
-} from "./lib.mjs";
+} from "./lib.mts";
 
 const mode = process.argv[2];
 let step = "configuration";
-let browser;
-const passed = [];
+interface Checkpoint extends EmployeeCheckpoint {
+  projectRef: string;
+  teamId: number;
+  originalAuthId: string;
+  ownerId: number;
+  connectionId?: string;
+}
+interface Session { access_token:string; refresh_token:string; user:{id:string} }
+let browser: Browser | undefined;
+const passed: string[] = [];
 
-function pass(name) {
+function pass(name: string) {
   passed.push(name);
   console.log(`PASS ${name}`);
 }
 
 async function main() {
-  assert.ok(["doctor", "run"].includes(mode), "Usage: node testing/enterprise-sso/run.mjs doctor|run [--headed]");
+  assert.ok(["doctor", "run"].includes(mode), "Usage: node testing/enterprise-sso/run.mts doctor|run [--headed]");
   const c = await config();
   validateTarget(c);
   const authUrl = `${c.supabaseUrl}/auth/v1`;
-  const api = (route, token, body, options = {}) =>
+  const api = (route: string, token: string, body?: unknown, options: RequestOptions = {}) =>
     request(`${c.apiUrl.replace(/\/$/, "")}/api/v1/${route}`, { token, body, ...options });
-  const auth = (route, body) => request(`${authUrl}/${route}`, { key: c.publishableKey, body });
-  const members = (token) => api(`team/${c.expectedTeamId}/members`, token);
-  const me = async (token) => (await api("auth/me", token)).user;
-  const required = async (token) => {
+  const auth = (route: string, body: unknown): Promise<Session> => request(`${authUrl}/${route}`, { key: c.publishableKey, body });
+  const members = (token: string): Promise<Member[]> => api(`team/${c.expectedTeamId}/members`, token);
+  const me = async (token: string) => (await api("auth/me", token)).user;
+  const required = async (token: string) => {
     const denied = await api("auth/me", token, undefined, { expected: [403] });
     assert.equal(denied.code, "COMPANY_SSO_REQUIRED");
   };
@@ -51,7 +62,7 @@ async function main() {
   assert.equal(settings.eligible, true, "Start an Enterprise trial for the disposable team.");
   pass("Live Supabase metadata agrees with Stirling; SSO and Enterprise access are enabled");
 
-  let checkpoint;
+  let checkpoint: Checkpoint;
   if (settings.active) {
     checkpoint = JSON.parse(await readFile(path.join(stateDir, "checkpoint.json"), "utf8"));
     assert.equal(checkpoint.projectRef, c.projectRef);
@@ -76,7 +87,7 @@ async function main() {
     return;
   }
 
-  let ownerBoundaries;
+  let ownerBoundaries: Awaited<ReturnType<typeof createBoundaryChecks>>;
   if (!settings.active) {
     step = "SAML-02/04: original owner avatar fixture";
     ownerBoundaries = await createBoundaryChecks(c, original.access_token, checkpoint.originalAuthId);
@@ -88,9 +99,9 @@ async function main() {
   browser = await chromium.launch({ headless: c.idp !== "entra" && !process.argv.includes("--headed") });
 
   /** A new browser context forces a fresh SAML ceremony; no auth responses or API calls are mocked. */
-  async function companyLogin(username, connect = false) {
+  async function companyLogin(username: "owner" | "employee", connect = false): Promise<{session: Session; provider: string}> {
     const settingsUrl = new URL(`${c.appUrl.replace(/\/$/, "")}/settings/identity`);
-    const contextOptions = { locale: "en-US" };
+    const contextOptions: BrowserContextOptions = { locale: "en-US" };
     if (connect) {
       contextOptions.storageState = {
         cookies: [],
@@ -105,6 +116,7 @@ async function main() {
         ],
       };
     }
+    assert.ok(browser);
     const context = await browser.newContext(contextOptions);
     await context.addCookies([
       {
@@ -143,7 +155,7 @@ async function main() {
         await page.goto(`${c.appUrl.replace(/\/$/, "")}/company-sso?connection=${settings.connectionId}`);
       }
       step = `SAML-03: ${username} starts company sign-in`;
-      const held = Promise.withResolvers();
+      const held = Promise.withResolvers<Route>();
       const roster = username === "employee" ? await members(owner.session.access_token) : null;
       if (username === "employee") {
         assert.ok(Array.isArray(roster), "Cannot verify the employee without the team roster.");
@@ -181,7 +193,7 @@ async function main() {
         const tested = await api("company-sso/settings", original.access_token);
         assert.ok(tested.tested && !tested.active && !tested.connectedUserIds.length);
         assert.equal(new URL(page.url()).pathname, settingsUrl.pathname);
-        session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
+        session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), `sb-${c.projectRef}-auth-token`);
         assert.equal(session.user.id, checkpoint.originalAuthId);
         assert.equal(await page.evaluate(() => sessionStorage.getItem("company-sso-session")), null);
         pass("SAML-01: Testing preserves the ordinary session and creates no account link");
@@ -189,7 +201,9 @@ async function main() {
         await page.reload();
       }
       step = `SAML-03: ${username} enters the application with the admitted session`;
+      assert.ok(teamResponse);
       if (username === "employee") {
+        assert.ok(roster);
         const route = await Promise.race([held.promise, teamResponse.then(() => null)]);
         assert.ok(route, "SAML-04: missing pre-admission check");
         await releaseEmployee(route, {
@@ -202,11 +216,11 @@ async function main() {
       }
       const loadedTeams = await teamResponse;
       if (!connect) {
-        session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), `sb-${c.projectRef}-auth-token`);
+        session = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), `sb-${c.projectRef}-auth-token`);
         assertSaml(session, start.providerId);
       }
       assert.equal(loadedTeams.status(), 200, "SAML-03: The application could not load the admitted user's teams.");
-      const currentTeam = (await loadedTeams.json()).find((team) => team.current);
+      const currentTeam = (await loadedTeams.json()).find((team: {current: boolean}) => team.current);
       assert.equal(currentTeam?.teamId, c.expectedTeamId, "SAML-03: The application opened a different team.");
       assert.equal(currentTeam.isLeader, username === "owner", "SAML-02/03: The application has the wrong team role.");
       await expect(page.getByRole("heading", { name: "Your account is connected", exact: true })).not.toBeVisible();
@@ -258,6 +272,7 @@ async function main() {
   assert.equal(ownerMe.id, checkpoint.ownerId);
   assert.equal(ownerMe.team?.id, c.expectedTeamId);
   let ownerMember = (await members(owner.session.access_token)).find((row) => row.id === checkpoint.ownerId);
+  assert.ok(ownerMember);
   assert.equal(ownerMember.role, "LEADER");
   assert.equal(ownerMember.supabaseId, checkpoint.originalAuthId);
   assert.notEqual(
@@ -349,9 +364,9 @@ try {
   console.error(
     `FAIL ${step}. Check the prerequisites in testing/enterprise-sso/README.md; no credential-bearing browser traces are saved.`,
   );
-  const location = error.stack?.match(/(?:run|mcp|boundaries|lib)\.mjs:\d+:\d+/)?.[0];
+  const location = error instanceof Error && error.stack?.match(/(?:run|mcp|boundaries|lib)\.mts:\d+:\d+/)?.[0];
   if (location) console.error(`Failing harness assertion: ${location}`);
-  if (error.code === "ERR_ASSERTION" && !error.generatedMessage) {
+  if (error instanceof assert.AssertionError && !error.generatedMessage) {
     console.error(error.message.split("\n")[0]);
   }
   await save("result.json", { status: "failed", at: new Date().toISOString(), failedStep: step, checks: passed }).catch(

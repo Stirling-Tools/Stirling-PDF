@@ -1,20 +1,39 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { assertSaml, request, save, validateTarget } from "./lib.mjs";
-import { checkMcp } from "./mcp.mjs";
+import { type Target, assertSaml, request, save, validateTarget } from "./lib.mts";
+import { checkMcp } from "./mcp.mts";
 
 /** A missing function and a signed-in test user without a Stripe customer can both return 404. */
-export function assertBillingAdmission({ status, data }) {
+export function assertBillingAdmission({ status, data }: {
+  status: number;
+  data: {error?: string; message?: string; meterUsage?: {currentPeriodCredits: number; estimatedCost:number}};
+}) {
   const usage = data?.meterUsage;
   assert.ok(
-    (status === 200 && !data?.error && Number.isFinite(usage?.currentPeriodCredits) && Number.isFinite(usage.estimatedCost)) ||
-      (status === 404 && ["No Stripe customer found", "No active subscription found"].includes(data?.error)),
+    (status === 200 && !data?.error && Number.isFinite(usage?.currentPeriodCredits) && Number.isFinite(usage?.estimatedCost)) ||
+      (status === 404 && ["No Stripe customer found", "No active subscription found"].includes(data?.error ?? "")),
     "SAML-04: The admitted account could not reach billing.",
   );
 }
 
+export interface Member {id: number; supabaseId: string; role: string}
+export interface EmployeeCheckpoint {originalAuthId?: string; employeeId?: number; employeeAuthId?: string}
+interface Admission {
+  provider: string;
+  ownerAuthId: string;
+  checkpoint: EmployeeCheckpoint;
+  roster: Member[];
+  denied: (token: string) => Promise<unknown>;
+  persist?: (name: string, data: EmployeeCheckpoint) => Promise<unknown>;
+}
+interface HeldRequest {
+  request(): {headers(): Record<string, string>};
+  continue(): Promise<unknown>;
+  abort(): Promise<unknown>;
+}
+
 /** Persist the pending test subject before the server can create a membership, including on retries. */
-export async function releaseEmployee(route, { provider, ownerAuthId, checkpoint, roster, denied, persist = save }) {
+export async function releaseEmployee(route: HeldRequest, { provider, ownerAuthId, checkpoint, roster, denied, persist = save }: Admission) {
   try {
     const token = route.request().headers().authorization?.match(/^Bearer (\S+)$/)?.[1];
     assert.ok(token, "Missing company admission token.");
@@ -45,15 +64,15 @@ export async function releaseEmployee(route, { provider, ownerAuthId, checkpoint
 }
 
 /** Creates one disposable avatar for real Storage RLS checks; cleanup removes only that object. */
-export async function createBoundaryChecks(c, fixtureToken, canonicalAuthId) {
+export async function createBoundaryChecks(c: Target, fixtureToken: string, canonicalAuthId: string) {
   validateTarget(c);
   const object = `${canonicalAuthId}/company-sso-${randomUUID()}.png`;
   const storage = `${c.supabaseUrl}/storage/v1/object`;
-  const limitations = new Set();
-  const options = (token) => ({ token, key: c.publishableKey });
-  const actor = (token, expected = [200]) =>
+  const limitations = new Set<string>();
+  const options = (token: string) => ({ token, key: c.publishableKey });
+  const actor = (token: string, expected = [200]) =>
     request(`${c.supabaseUrl}/rest/v1/rpc/company_sso_actor`, { ...options(token), body: {}, expected });
-  const billing = (token, expected) =>
+  const billing = (token: string, expected: number[]) =>
     request(`${c.supabaseUrl}/functions/v1/get-usage-billing`, { ...options(token), expected, withStatus: true });
   await request(`${storage}/profile-pictures/${object}`, {
     form: Buffer.from(
@@ -64,13 +83,13 @@ export async function createBoundaryChecks(c, fixtureToken, canonicalAuthId) {
   });
   return {
     limitations,
-    cleanup: (token) =>
+    cleanup: (token: string) =>
       request(storage + "/profile-pictures", {
         ...options(token),
         method: "DELETE",
         body: { prefixes: [object] },
       }),
-    async admitted(token) {
+    async admitted(token: string) {
       await checkMcp(c, token);
       const identity = await actor(token);
       assert.ok(
@@ -80,7 +99,7 @@ export async function createBoundaryChecks(c, fixtureToken, canonicalAuthId) {
       await request(`${storage}/authenticated/profile-pictures/${object}`, options(token));
       assertBillingAdmission(await billing(token, [200, 404]));
     },
-    async denied(token) {
+    async denied(token: string) {
       await checkMcp(c, token, true);
       const data = await actor(token, [403]);
       assert.ok(
