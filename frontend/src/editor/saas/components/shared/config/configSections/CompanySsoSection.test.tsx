@@ -155,12 +155,22 @@ it("SAML-01 enables the tested revision only after confirming the provider", asy
 });
 
 it.each([
-  [[], "ask your Stirling contact to add your domain"],
-  [["example.com", "example.org"], "example.com, example.org"],
+  [
+    [],
+    "Ask your Stirling contact to add a domain",
+    "send your Stirling contact the link",
+  ],
+  [
+    ["example.com", "example.org"],
+    "example.com, example.org",
+    "example.com, example.org",
+  ],
 ] as const)(
   "SAML-03 explains email discovery for %s",
-  async (domains, hint) => {
+  async (domains, status, hint) => {
     renderSettings({ active: true, discoveryDomains: [...domains] });
+    expect(await screen.findByText("Work email sign-in")).toBeVisible();
+    expect(screen.getByText(status)).toBeVisible();
     fireEvent.focus(
       await screen.findByRole("button", { name: "About Company sign-in link" }),
     );
@@ -283,6 +293,20 @@ it("SAML-08 keeps provider instructions optional and specific to the chosen guid
   fireEvent.click(modal.getByRole("button", { name: "Back" }));
   expect(modal.getByText(/persistent NameID/)).toBeVisible();
   next();
+  next();
+  for (const provider of ["Other SAML", "Microsoft Entra ID"]) {
+    fireEvent.click(modal.getByLabelText(provider));
+    expect(modal.getByText("How employees sign in")).toBeVisible();
+    expect(
+      modal.getByText(
+        /company sign-in link with assigned employees right away/,
+      ),
+    ).toBeVisible();
+    expect(
+      modal.getByText(/Send your Stirling contact the link/),
+    ).toHaveTextContent("Continue with company SSO");
+  }
+  fireEvent.click(modal.getByLabelText("Other SAML"));
   fireEvent.click(modal.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(guide);

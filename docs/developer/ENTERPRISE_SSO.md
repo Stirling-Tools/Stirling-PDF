@@ -15,12 +15,12 @@ These IDs define the enterprise SAML MVP and connect review findings and test ev
 | SAML-05 | Managed members cannot leave, remove themselves, delete their account or escape through an invitation. | Team/deletion tests; live rejected leave with membership preserved. |
 | SAML-06 | Leader removal denies old/refreshed sessions at authorization boundaries, including new Storage operations. A fresh IdP-authorized login may rejoin as a Member while Enterprise is active. Previously fetched bytes cannot be immediately revoked. | Live Java/Data API/uncached Storage/signing/billing/MCP denial passed for old and refreshed sessions, including after fresh rejoining. Cached authenticated avatars remained downloadable as documented below. |
 | SAML-07 | Enterprise expiry blocks setup and new joins/rejoins, including an in-flight callback, while preserving current members' required SSO and conversion. Renewal restores joining. | Live mid-ceremony rejoin denial, existing-owner fresh SSO, ordinary-login/activation denial and renewal passed. A live trial expiry blocked a new employee during sign-in and renewal restored admission. First-time existing-member conversion across expiry has service-test coverage only. |
-| SAML-08 | The three-page setup guide covers provider values, stable identity and email claims, then access and metadata export. Switching providers or closing the guide leaves the draft intact. Setup and callback errors give a recovery action. | Real Keycloak browser flow plus Entra assignment/MFA acceptance before release. |
+| SAML-08 | Both setup guides cover provider values, stable identity and email claims, access and metadata export, then the company link and optional staff-assisted email routing. Active settings show assigned domains or how to request one. Switching providers or closing the guide leaves the draft intact. | Guide and domain status tests, real Keycloak browser flow, then Entra assignment and MFA acceptance before release. |
 | SAML-09 | Creating a team must reserve its owner's seat. Unlimited teams show seats in use without a purchase button. | Team creation and portal tests, plus a fresh account before and after trial activation. |
 
 Directory sync, a revoked-user list, desktop company login and enterprise OAuth2/OIDC are outside this MVP. Leaders must remove IdP application access when removing a member. Certificate rotation and recovery remain support-assisted.
 
-See the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/993043f27e5c42b45191ae012d9a0aa523b9fbd5/docs/Cloud/Company-SSO.md) for provider setup, sign-in and rollout.
+See the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/436fd9a7fbf43bcb72a267b80a150b40df822dbd/docs/Cloud/Company-SSO.md) for provider setup, sign-in and rollout.
 
 ## Identity and session contract
 
@@ -88,7 +88,7 @@ where c.id = '<connection-uuid>' and c.active;
 npx supabase@3.7.0 sso update <provider-id> --add-domains example.com --remote=<project-ref>
 ```
 
-4. Refresh **Workspace → Single Sign On** and check the info icon beside **Company sign-in link**. From a signed-out browser, select **Continue with company SSO**, enter a work email and check the intended sign-in page opens. The domain only routes sign-in. Membership still requires authentication with the mapped provider.
+4. Refresh **Workspace → Single Sign On** and check the list under **Work email sign-in**. From a signed-out browser, select **Continue with company SSO**, enter a work email and check the intended sign-in page opens. The domain only routes sign-in. Membership still requires authentication with the mapped provider.
 
 To undo just the mapping, repeat the command with `--remove-domains example.com`. Verify the email lookup falls back to the company link. The connection, existing accounts and sign-in policy remain intact.
 

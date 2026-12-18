@@ -24,6 +24,7 @@ export function CompanySsoGuide({
     t("companySso.guideCreate", "Set up the SAML application"),
     t("companySso.guideIdentify", "Identify each user"),
     t("companySso.guideExport", "Assign access and download metadata"),
+    t("companySso.guideShare", "How employees sign in"),
   ];
   const close = () => {
     setPage(null);
@@ -160,13 +161,31 @@ export function CompanySsoGuide({
                       entra
                         ? t(
                             "companySso.entraFile",
-                            "In Single sign-on → SAML Certificates, download Federation Metadata XML. Close this guide and upload the file to Stirling.",
+                            "In Single sign-on → SAML Certificates, download Federation Metadata XML for this application.",
                           )
                         : t(
                             "companySso.samlFile",
-                            "Export the identity provider’s metadata XML for this application. Close this guide and upload the file to Stirling.",
+                            "Export the identity provider’s metadata XML for this application.",
                           )
                     }
+                  />
+                </>
+              )}
+              {page === 3 && (
+                <>
+                  <Instruction
+                    label={t("companySso.companyLink", "Company sign-in link")}
+                    text={t(
+                      "companySso.guideLink",
+                      "Upload the XML in Stirling, test the connection and enable SSO. You can share the company sign-in link with assigned employees right away.",
+                    )}
+                  />
+                  <Instruction
+                    label={t("companySso.guideDomain", "Work email (optional)")}
+                    text={t(
+                      "companySso.guideDomainHelp",
+                      "Send your Stirling contact the link and each email domain you use, such as example.com and uk.example.com. Once Stirling adds a domain, employees can select Continue with company SSO and enter their work email.",
+                    )}
                   />
                 </>
               )}

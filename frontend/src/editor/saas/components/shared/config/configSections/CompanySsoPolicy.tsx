@@ -62,13 +62,26 @@ export function CompanySsoPolicy({
                 )
               : t(
                   "companySso.linkOnly",
-                  "Share this link with employees. To let them find your SSO provider by work email, ask your Stirling contact to add your domain.",
+                  "Employees can use this link right away. For work email sign-in, send your Stirling contact the link and each email domain you use.",
                 )
           }
           value={absoluteWithBasePath(
             `/company-sso?connection=${settings.connectionId}`,
           )}
         />
+        <Group justify="space-between" gap="xs">
+          <Text fw={500}>
+            {t("companySso.domainLabel", "Work email sign-in")}
+          </Text>
+          <Text size="sm" style={{ overflowWrap: "anywhere" }}>
+            {settings.discoveryDomains?.length
+              ? settings.discoveryDomains.join(", ")
+              : t(
+                  "companySso.domainRequest",
+                  "Ask your Stirling contact to add a domain",
+                )}
+          </Text>
+        </Group>
         <Group justify="space-between" wrap="nowrap">
           <Group gap="xs" wrap="nowrap">
             <Text fw={500}>{policyLabel}</Text>
