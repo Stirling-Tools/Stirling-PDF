@@ -361,11 +361,7 @@ pub fn run() {
             forward_files_to_window(app_handle, &label, file_paths);
           }
         }
-        _ => {
-          // Only log unhandled events in debug mode to reduce noise
-          // #[cfg(debug_assertions)]
-          // add_log(format!("🔍 DEBUG: Unhandled event: {:?}", event));
-        }
+        _ => {}
       }
     });
 }
