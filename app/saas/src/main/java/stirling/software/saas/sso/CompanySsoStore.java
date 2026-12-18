@@ -79,6 +79,34 @@ public class CompanySsoStore {
                 .findFirst();
     }
 
+    /** Exact matches only. Supabase enforces uniqueness on lower(domain) across providers. */
+    public Optional<UUID> discover(String domain) {
+        return jdbc
+                .queryForList(
+                        """
+                select c.id from auth.sso_domains d
+                join auth.sso_providers p on p.id=d.sso_provider_id
+                join stirling_pdf.company_sso_connections c on c.provider_id=p.id
+                where lower(d.domain)=? and c.active and p.disabled is not true
+                """,
+                        UUID.class,
+                        domain)
+                .stream()
+                .findFirst();
+    }
+
+    /** Only settings for an active connection expose its configured email domains to leaders. */
+    public List<String> discoveryDomains(UUID providerId) {
+        return jdbc.queryForList(
+                """
+                select lower(d.domain) from auth.sso_domains d
+                join auth.sso_providers p on p.id=d.sso_provider_id
+                where p.id=? and p.disabled is not true order by lower(d.domain)
+                """,
+                String.class,
+                providerId);
+    }
+
     /**
      * Call after locking the teams. PostgreSQL rechecks the workspace after any wait on a
      * concurrent move, even if Hibernate still holds the earlier user snapshot.

@@ -64,6 +64,7 @@ public class CompanySsoService {
             int revision,
             boolean tested,
             String testedEmail,
+            List<String> discoveryDomains,
             List<Long> connectedUserIds,
             String entityId,
             String acsUrl) {}
@@ -97,6 +98,7 @@ public class CompanySsoService {
                 connection == null ? 0 : connection.revision(),
                 tested,
                 tested ? test.email() : null,
+                active ? store.discoveryDomains(connection.providerId()) : List.of(),
                 active ? store.connectedUsers(teamId) : List.of(),
                 supabase.getIssuer() + "/sso/saml/metadata",
                 supabase.getIssuer() + "/sso/saml/acs");
@@ -122,27 +124,18 @@ public class CompanySsoService {
         store.save(draft, admin.save(provider, resourceId, metadataXml));
     }
 
-    /**
-     * Only verified company domains participate in discovery; email is a routing hint, not proof.
-     */
+    /** Staff assign domains in Supabase. A match selects a provider but grants no membership. */
     public UUID discover(String email) {
         if (!properties.isEnabled() || email == null || email.length() > 254)
-            throw error("COMPANY_NOT_FOUND", "Use the sign-in link from your team leader.");
-        int at = email.lastIndexOf('@');
-        Long teamId =
-                properties
-                        .getVerifiedDomains()
-                        .get(email.substring(at + 1).trim().toLowerCase(Locale.ROOT));
-        if (at < 1 || teamId == null)
-            throw error("COMPANY_NOT_FOUND", "Use the sign-in link from your team leader.");
-        return store.team(teamId)
-                .filter(CompanySsoStore.Connection::active)
-                .orElseThrow(
-                        () ->
-                                error(
-                                        "COMPANY_NOT_FOUND",
-                                        "Use the sign-in link from your team leader."))
-                .id();
+            throw companyNotFound();
+        String address = email.strip();
+        if (!address.matches("[^@\\s\\p{Cntrl}]+@[^@\\s\\p{Cntrl}]+")) throw companyNotFound();
+        String domain = address.substring(address.indexOf('@') + 1).toLowerCase(Locale.ROOT);
+        return store.discover(domain).orElseThrow(CompanySsoService::companyNotFound);
+    }
+
+    private static CompanySsoException companyNotFound() {
+        return error("COMPANY_NOT_FOUND", "Use the sign-in link from your team leader.");
     }
 
     /** The unguessable attempt is kept in this browser tab and expires after ten minutes. */
@@ -394,12 +387,7 @@ public class CompanySsoService {
 
     private CompanySsoStore.Connection connection(UUID id) {
         if (!properties.isEnabled()) throw error("SSO_UNAVAILABLE", "Company SSO is unavailable.");
-        return store.connection(id)
-                .orElseThrow(
-                        () ->
-                                error(
-                                        "COMPANY_NOT_FOUND",
-                                        "Use the sign-in link from your team leader."));
+        return store.connection(id).orElseThrow(CompanySsoService::companyNotFound);
     }
 
     private void requireEligible(long teamId) {

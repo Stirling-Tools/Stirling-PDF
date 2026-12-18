@@ -154,6 +154,20 @@ it("SAML-01 enables the tested revision only after confirming the provider", asy
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
+it.each([
+  [[], "ask your Stirling contact to add your domain"],
+  [["example.com", "example.org"], "example.com, example.org"],
+] as const)(
+  "SAML-03 explains email discovery for %s",
+  async (domains, hint) => {
+    renderSettings({ active: true, discoveryDomains: [...domains] });
+    fireEvent.focus(
+      await screen.findByRole("button", { name: "About Company sign-in link" }),
+    );
+    expect((await screen.findByRole("tooltip")).textContent).toContain(hint);
+  },
+);
+
 it("SAML-04 explains the policy without sign-in instructions on the info icon", async () => {
   renderSettings({ active: true });
   fireEvent.focus(

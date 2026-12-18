@@ -1,8 +1,5 @@
 package stirling.software.saas.sso;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -10,7 +7,7 @@ import org.springframework.stereotype.Component;
 import lombok.Getter;
 import lombok.Setter;
 
-/** Server-only provider credentials, rollout control and verified discovery domains. */
+/** Server-only provider credentials and rollout control. */
 @Component
 @Profile("saas")
 @ConfigurationProperties("app.company-sso")
@@ -19,5 +16,4 @@ import lombok.Setter;
 public class CompanySsoProperties {
     private boolean enabled;
     private String serviceRoleKey = "";
-    private Map<String, Long> verifiedDomains = new HashMap<>();
 }

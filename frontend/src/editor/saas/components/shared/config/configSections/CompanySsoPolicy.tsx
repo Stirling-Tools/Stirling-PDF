@@ -53,6 +53,18 @@ export function CompanySsoPolicy({
         </Title>
         <ConnectionValue
           label={t("companySso.companyLink", "Company sign-in link")}
+          help={
+            settings.discoveryDomains?.length
+              ? t(
+                  "companySso.linkDomains",
+                  "Employees can also sign in with a work email at {{domains}}.",
+                  { domains: settings.discoveryDomains.join(", ") },
+                )
+              : t(
+                  "companySso.linkOnly",
+                  "Share this link with employees. To let them find your SSO provider by work email, ask your Stirling contact to add your domain.",
+                )
+          }
           value={absoluteWithBasePath(
             `/company-sso?connection=${settings.connectionId}`,
           )}

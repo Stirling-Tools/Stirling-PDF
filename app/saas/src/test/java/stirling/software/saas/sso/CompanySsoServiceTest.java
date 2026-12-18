@@ -124,6 +124,39 @@ class CompanySsoServiceTest {
     }
 
     @Test
+    void discoveryUsesOnlyTheExactStaffAssignedDomain() {
+        when(store.discover("example.com")).thenReturn(Optional.of(connectionId));
+        assertThat(service.discover(" User+test@EXAMPLE.Com ")).isEqualTo(connectionId);
+        assertThatThrownBy(() -> service.discover("user@sub.example.com"))
+                .isInstanceOf(CompanySsoException.class)
+                .hasMessageContaining("sign-in link");
+
+        properties.setEnabled(false);
+        assertThatThrownBy(() -> service.discover("user@example.com"))
+                .isInstanceOf(CompanySsoException.class)
+                .hasMessageContaining("sign-in link");
+        verify(store).discover("example.com");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"example.com", "@example.com", "me@", "me@@example.com", "me@ example.com"})
+    void malformedEmailNeverReachesDiscovery(String address) {
+        assertThatThrownBy(() -> service.discover(address)).isInstanceOf(CompanySsoException.class);
+        verify(store, never()).discover(any());
+    }
+
+    @Test
+    void settingsShowStaffAssignedDomainsOnlyAfterActivation() {
+        when(store.discoveryDomains(provider)).thenReturn(List.of("example.com", "other.org"));
+        assertThat(service.settings(original()).discoveryDomains())
+                .containsExactly("example.com", "other.org");
+        connection(false, 1);
+        assertThat(service.settings(original()).discoveryDomains()).isEmpty();
+        verify(store).discoveryDomains(provider);
+    }
+
+    @Test
     void settingsUseTheSupabaseSsoMetadataAndAssertionEndpoints() {
         when(store.team(7))
                 .thenReturn(

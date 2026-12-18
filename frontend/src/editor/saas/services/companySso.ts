@@ -59,6 +59,7 @@ export interface CompanySsoSettings {
   revision: number;
   tested: boolean;
   testedEmail?: string | null;
+  discoveryDomains?: string[];
   connectedUserIds: number[];
   entityId: string;
   acsUrl: string;

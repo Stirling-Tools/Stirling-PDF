@@ -10,7 +10,7 @@ These IDs define the enterprise SAML MVP and connect review findings and test ev
 | --- | --- | --- |
 | SAML-01 | Only eligible leaders can configure SSO under **Settings → Workspace → Single Sign On**. Testing must leave the original session intact. Only the leader who tested the current revision may confirm and enable it. | UI and service tests cover pending identity, stale revisions, leadership, confirmation and enabling without an extra Stirling login. |
 | SAML-02 | After SSO, members verify the account on this team with the same email and confirm the link. Proof of both accounts preserves the original user, role, billing and data ownership. The setup leader links the tested identity at activation. | Member email and proof tests, owner ID, role and canonical UUID assertions. |
-| SAML-03 | Company sign-in admits employees to the mapped team as Members and continues into a usable authenticated app without creating a personal team. | Automatic callback admission, session installation and authenticated team assertions. |
+| SAML-03 | Staff can assign exact email domains to an active SAML provider. The company link works without a domain. New employees join as Members after SSO without creating a personal team. | Live Keycloak sign-in by email, domain removal, link fallback and authenticated team assertions. |
 | SAML-04 | Only a leader signed in through the team's live SAML connection with active Enterprise access can change enforcement. Both directions need confirmation and the current revision. Requiring SSO blocks ordinary browser sessions across Java, Data API, Storage, billing and MCP. API keys and MCP OAuth grants keep working under their existing rules. Making it optional preserves the provider and all identity links. | Policy and API tests plus browser checks for cancellation, denial and restoration. Cached Storage bytes retain the limits below. |
 | SAML-05 | Managed members cannot leave, remove themselves, delete their account or escape through an invitation. | Team/deletion tests; live rejected leave with membership preserved. |
 | SAML-06 | Leader removal denies old/refreshed sessions at authorization boundaries, including new Storage operations. A fresh IdP-authorized login may rejoin as a Member while Enterprise is active. Previously fetched bytes cannot be immediately revoked. | Live Java/Data API/uncached Storage/signing/billing/MCP denial passed for old and refreshed sessions, including after fresh rejoining. Cached authenticated avatars remained downloadable as documented below. |
@@ -20,7 +20,7 @@ These IDs define the enterprise SAML MVP and connect review findings and test ev
 
 Directory sync, a revoked-user list, desktop company login and enterprise OAuth2/OIDC are outside this MVP. Leaders must remove IdP application access when removing a member. Certificate rotation and recovery remain support-assisted.
 
-See the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/bf45c22608d606acc7f4f4c249552808ba8ed19c/docs/Cloud/Company-SSO.md) for provider setup, sign-in and rollout.
+See the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/993043f27e5c42b45191ae012d9a0aa523b9fbd5/docs/Cloud/Company-SSO.md) for provider setup, sign-in and rollout.
 
 ## Identity and session contract
 
@@ -52,10 +52,10 @@ The sign-in switch leaves API keys and MCP OAuth grants unchanged. A key still r
 
 For SaaS MCP, configure the Supabase issuer and JWKS. All tokens must satisfy both the MCP audience check and any configured `app.supabase.expected-aud` restriction. For ordinary sign-in, a custom audience accepted by both is sufficient. Company SAML sessions must also include `authenticated` in the audience. Test the intended client's OAuth consent and renewal flow in staging. A connected app has its own OAuth session and does not need the browser's SAML session ID.
 
-1. Apply `20261217000000_company_sso.sql` from the companion PR **before deploying this backend**, even while setup is disabled: enforcement queries the tables on ordinary authenticated requests. The migration refuses to replace a different PostgREST pre-request hook; compose existing policy explicitly if present. Preserve its grants and search-path restrictions. The backend database role reads `auth.saml_providers` for the issuer, `auth.sso_providers` (`id`, `resource_id`) to recover a provider after an interrupted save, and `auth.users` (`id`, `deleted_at`) and `auth.identities` to verify accounts. Rebuild disposable previews using the earlier two migrations or reconcile their schema before testing. The settings API never returns the metadata XML.
+1. Apply `20261217000000_company_sso.sql` from the companion PR **before deploying this backend**, even while setup is disabled: enforcement queries the tables on ordinary authenticated requests. The migration refuses to replace a different PostgREST pre-request hook; compose existing policy explicitly if present. Preserve its grants and search-path restrictions. The backend database role reads `auth.saml_providers` for the issuer, `auth.sso_providers` (`id`, `resource_id`, `disabled`), `auth.sso_domains` (`domain`, `sso_provider_id`) for email routing, and `auth.users` (`id`, `deleted_at`) and `auth.identities` to verify accounts. Rebuild disposable previews using the earlier two migrations or reconcile their schema before testing. The settings API never returns the metadata XML.
 2. Deploy the companion billing/procurement/deletion edge functions. Shared dependency changes require redeploying every function that imports them. Follow the companion deployment note.
 3. Enable SAML on the Supabase project, set the Site URL to the web app root for provider errors, configure allowed `/company-sso` redirect URLs for the actual application origin/base path, and keep default social/email sign-in available for conversion proof. Use an ES256 or RS256 project signing key published by that project's JWKS; the Java and MCP verifiers must use the matching issuer and audience. The email template used for existing-account verification must include `{{ .Token }}` so users can enter a code in the same tab.
-4. Supply a server-only Supabase service-role credential and enable the company SSO rollout switch. Teams qualify through their existing Enterprise trial or commercial access period; no team-ID list is needed. Never expose the credential through `VITE_*`. Optional discovery domains must be verified by the operator before adding them. Without discovery, the company link still works.
+4. Supply a server-only Supabase service-role credential and enable the company SSO rollout switch. Teams qualify through their existing Enterprise trial or commercial access period; no team-ID list is needed. Never expose the credential through `VITE_*`. Staff can [assign a work email domain](#assign-a-work-email-domain-saml-03) without a server restart.
 5. Configure ingress rate limits for `/api/v1/company-sso/discover`, `/start`, `/complete` and provider administration. Public start creates a ten-minute attempt; upstream Supabase limits alone do not bound application database writes. Keep request bodies and bearer credentials out of request logging.
 6. Run the staging acceptance cases below with a pilot Enterprise team before enabling setup in production.
 
@@ -66,9 +66,31 @@ app:
   company-sso:
     enabled: true
     service-role-key: ${SUPABASE_SERVICE_ROLE_KEY}
-    verified-domains:
-      "[example.com]": 123
 ```
+
+### Assign a work email domain (SAML-03)
+
+The company link works immediately for every SAML provider. Uploading XML, testing and enabling SSO never register a domain. This also applies to self-service Enterprise trials.
+
+1. Confirm the exact work domain and workspace with the known sales contact. Ask for the **Company sign-in link**. Never assign shared mail domains. Each subdomain needs its own entry.
+2. In the intended project's Supabase SQL editor, look up the `connection` UUID from the link. Check the team against the deal and the issuer against the customer's provider. Stop if either differs or the query returns no row.
+
+```sql
+select c.team_id, c.provider_id, s.entity_id
+from stirling_pdf.company_sso_connections c
+join auth.saml_providers s on s.sso_provider_id = c.provider_id
+where c.id = '<connection-uuid>' and c.active;
+```
+
+3. With an authorized staff Supabase login, substitute the **provider_id** from the query and the target project reference below. Check the confirmation prompt. [Adding a domain](https://supabase.com/docs/reference/cli/supabase-sso-update) preserves any others. If another provider already has the domain, stop and verify both workspaces before making any changes.
+
+```sh
+npx supabase@3.7.0 sso update <provider-id> --add-domains example.com --remote=<project-ref>
+```
+
+4. Refresh **Workspace → Single Sign On** and check the info icon beside **Company sign-in link**. From a signed-out browser, select **Continue with company SSO**, enter a work email and check the intended sign-in page opens. The domain only routes sign-in. Membership still requires authentication with the mapped provider.
+
+To undo just the mapping, repeat the command with `--remove-domains example.com`. Verify the email lookup falls back to the company link. The connection, existing accounts and sign-in policy remain intact.
 
 ### Rollback after a team requires SSO
 
