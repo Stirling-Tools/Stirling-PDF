@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { generateId } from "@editor/utils/generateId";
 
+const PRINT_TEMP_PREFIX = "stirling-print-";
+
 function sanitizeFileName(fileName: string) {
   const cleaned = fileName.replace(/[^A-Za-z0-9._-]+/g, "_");
   if (!cleaned.toLowerCase().endsWith(".pdf")) {
@@ -36,12 +38,13 @@ export async function printPdfNatively(
     throw new Error("No PDF source available for native print");
   }
 
-  const { tempDir, join } = await import("@tauri-apps/api/path");
+  const { join } = await import("@tauri-apps/api/path");
   const { remove, writeFile } = await import("@tauri-apps/plugin-fs");
+  const stagingDir = await invoke<string>("get_print_staging_dir");
 
   const tempPath = await join(
-    await tempDir(),
-    `stirling-print-${generateId()}-${sanitizeFileName(fileName)}`,
+    stagingDir,
+    `${PRINT_TEMP_PREFIX}${generateId()}-${sanitizeFileName(fileName)}`,
   );
 
   await writeFile(tempPath, new Uint8Array(await source.arrayBuffer()));

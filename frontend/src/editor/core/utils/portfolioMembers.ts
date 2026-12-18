@@ -10,6 +10,10 @@ import {
   decodePDFRawStream,
 } from "@cantoo/pdf-lib";
 import type { PdfAttachmentObject } from "@embedpdf/models";
+import {
+  ALL_PDF_PERMISSIONS,
+  normalisePdfPermissions,
+} from "@editor/services/pdfPermissions";
 
 // Reads a portfolio's members from the file's own bytes. The viewer's attachment
 // capability only covers the open document, which stops being the portfolio.
@@ -33,6 +37,7 @@ type LoadedPortfolio = {
   doc: PDFDocument;
   specs: Map<string, PDFDict>;
   isPortfolio: boolean;
+  isAcrobatSign: boolean;
 };
 
 // One entry is enough: the reader works through a single portfolio at a time,
@@ -101,7 +106,18 @@ const load = async (file: File): Promise<LoadedPortfolio | null> => {
         ?.lookupMaybe(KEY_EMBEDDED_FILES, PDFDict),
       specs,
     );
-    return { doc, specs, isPortfolio: doc.catalog.get(KEY_COLLECTION) != null };
+    const memberNames = [...specs.keys()];
+    return {
+      doc,
+      specs,
+      isPortfolio: doc.catalog.get(KEY_COLLECTION) != null,
+      isAcrobatSign:
+        /acrobat\s*sign/i.test(
+          `${doc.getCreator() ?? ""} ${doc.getProducer() ?? ""}`,
+        ) ||
+        (memberNames.some((name) => /^agreement.*\.pdf$/i.test(name)) &&
+          memberNames.some((name) => /^audit\.pdf$/i.test(name))),
+    };
   } catch {
     return null;
   }
@@ -138,10 +154,14 @@ const streamOf = (
   loaded: LoadedPortfolio,
   spec: PDFDict,
 ): PDFRawStream | undefined => {
-  const ef = spec.lookupMaybe(KEY_EF, PDFDict);
-  const ref = ef?.get(KEY_F) ?? ef?.get(KEY_UF);
-  const stream = ref ? loaded.doc.context.lookup(ref) : undefined;
-  return stream instanceof PDFRawStream ? stream : undefined;
+  try {
+    const ef = spec.lookupMaybe(KEY_EF, PDFDict);
+    const ref = ef?.get(KEY_F) ?? ef?.get(KEY_UF);
+    const stream = ref ? loaded.doc.context.lookup(ref) : undefined;
+    return stream instanceof PDFRawStream ? stream : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /** Members shaped like the viewer's attachment objects; null when not a portfolio. */
@@ -195,4 +215,184 @@ export async function readPortfolioMemberBytes(
   } catch {
     return null;
   }
+}
+
+export interface AcrobatSignPortfolioPreview {
+  file: File;
+  /** False when a member could not be included and the panel still needs a route. */
+  complete: boolean;
+  /** Effective permissions shared by all included members. */
+  permissions: number;
+  encrypted: boolean;
+}
+
+const readMemberAccess = async (
+  bytes: Uint8Array,
+): Promise<{ permissions: number; encrypted: boolean }> => {
+  try {
+    const doc = await PDFDocument.load(bytes, {
+      ignoreEncryption: true,
+      throwOnInvalidObject: false,
+      updateMetadata: false,
+    });
+    const encrypt = doc.context.lookup(doc.context.trailerInfo.Encrypt);
+    if (!(encrypt instanceof PDFDict)) {
+      return { permissions: ALL_PDF_PERMISSIONS, encrypted: false };
+    }
+    const permissions = encrypt.lookup(PDFName.of("P"), PDFNumber)?.asNumber();
+    const revision = encrypt.lookup(PDFName.of("R"), PDFNumber)?.asNumber();
+    if (permissions === undefined) {
+      return { permissions: 0, encrypted: true };
+    }
+    return {
+      permissions: normalisePdfPermissions(permissions, revision),
+      encrypted: true,
+    };
+  } catch {
+    return { permissions: 0, encrypted: true };
+  }
+};
+
+// Bound automatic preview work; anything larger falls back to the member panel.
+const MAX_PREVIEW_PAGES = 1000;
+const MAX_PREVIEW_BYTES = 100 * 1024 * 1024;
+const previewCache = new WeakMap<
+  File,
+  Promise<AcrobatSignPortfolioPreview | null>
+>();
+
+const abortError = () => new DOMException("Operation cancelled", "AbortError");
+const throwIfAborted = (signal?: AbortSignal) => {
+  if (signal?.aborted) throw abortError();
+};
+
+const decodeWithBudget = (
+  raw: PDFRawStream,
+  maxBytes: number,
+): Uint8Array | null => {
+  const stream = decodePDFRawStream(raw);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const chunkBytes = 64 * 1024;
+  while (true) {
+    const request = Math.min(chunkBytes, maxBytes - total + 1);
+    const rawChunk = stream.getBytes(request);
+    const chunk =
+      rawChunk instanceof Uint8ClampedArray
+        ? new Uint8Array(rawChunk)
+        : rawChunk.slice();
+    if (chunk.length === 0) break;
+    total += chunk.length;
+    if (total > maxBytes) return null;
+    chunks.push(chunk);
+    if (chunk.length < request) break;
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+};
+
+async function buildPreview(
+  file: File,
+  signal?: AbortSignal,
+): Promise<AcrobatSignPortfolioPreview | null> {
+  throwIfAborted(signal);
+  const loaded = await open(file);
+  if (!loaded) {
+    if (cache?.file === file) cache = null;
+    return null;
+  }
+  if (!loaded.isPortfolio) {
+    if (cache?.file === file) cache = null;
+    answers.set(file, null);
+    return null;
+  }
+  if (!loaded.isAcrobatSign) return null;
+
+  const merged = await PDFDocument.create();
+  let permissions = ALL_PDF_PERMISSIONS;
+  let encrypted = false;
+  let included = 0;
+  let omitted = false;
+  let totalBytes = 0;
+  for (const spec of loaded.specs.values()) {
+    throwIfAborted(signal);
+    const stream = streamOf(loaded, spec);
+    if (!stream) {
+      omitted = true;
+      continue;
+    }
+    if (stream.getContentsSize() > MAX_PREVIEW_BYTES - totalBytes) return null;
+    try {
+      const bytes = decodeWithBudget(stream, MAX_PREVIEW_BYTES - totalBytes);
+      if (!bytes) return null;
+      totalBytes += bytes.length;
+      throwIfAborted(signal);
+      const memberAccess = await readMemberAccess(bytes);
+      throwIfAborted(signal);
+      const member = await PDFDocument.load(bytes, {
+        ignoreEncryption: true,
+        throwOnInvalidObject: false,
+        updateMetadata: false,
+        password: "",
+      });
+      const pageCount = member.getPageCount();
+      if (pageCount > MAX_PREVIEW_PAGES - merged.getPageCount()) return null;
+      const pages = await merged.copyPages(member, member.getPageIndices());
+      throwIfAborted(signal);
+      if (pageCount === 0) {
+        omitted = true;
+        continue;
+      }
+      for (const page of pages) merged.addPage(page);
+      permissions &= memberAccess.permissions;
+      encrypted ||= memberAccess.encrypted;
+      included += 1;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError")
+        throw error;
+      // Not a PDF member (or one that needs its own password): skip it.
+      omitted = true;
+    }
+  }
+  if (included === 0) return null;
+
+  const bytes = await merged.save();
+  throwIfAborted(signal);
+  if (cache?.file === file) cache = null;
+  return {
+    file: new File([bytes as BlobPart], file.name, {
+      type: file.type || "application/pdf",
+      lastModified: file.lastModified,
+    }),
+    complete: !omitted && included === loaded.specs.size,
+    permissions,
+    encrypted,
+  };
+}
+
+/**
+ * Acrobat Sign ships an agreement and its audit trail as PDF members behind a
+ * cover page. Returns the members' pages merged in order, without the cover,
+ * for a view-only preview; the original file stays untouched.
+ */
+export function flattenAcrobatSignPortfolio(
+  file: File,
+  signal?: AbortSignal,
+): Promise<AcrobatSignPortfolioPreview | null> {
+  const cached = previewCache.get(file);
+  if (cached) return cached;
+  const promise = buildPreview(file, signal);
+  void promise.then(
+    (result) => {
+      previewCache.set(file, promise);
+      return result;
+    },
+    () => undefined,
+  );
+  return promise;
 }

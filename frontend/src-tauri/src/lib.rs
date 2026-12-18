@@ -157,6 +157,8 @@ pub fn run() {
     }))
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
+      #[cfg(target_os = "macos")]
+      commands::print::cleanup_stale_print_files(app.handle());
       // Drag-and-drop behaviour differs between WebView2 releases.
       match tauri::webview_version() {
         Ok(version) => add_log(format!("🌐 WebView version {}", version)),
@@ -276,6 +278,7 @@ pub fn run() {
       start_oauth_login,
       get_desktop_os,
       print_pdf_file_native,
+      commands::print::get_print_staging_dir,
       can_install_updates,
       check_for_update,
       download_and_install_update,

@@ -23,7 +23,10 @@ type SignatureOverlayPassThrough = Pick<
   | "signatureOverlayApiRef"
 >;
 
-const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
+const Viewer = (
+  props: ViewerProps &
+    SignatureOverlayPassThrough & { preserveSourcePages?: boolean },
+) => {
   const { activeFileId } = useViewer();
   const allRuns = usePolicyRuns();
 
