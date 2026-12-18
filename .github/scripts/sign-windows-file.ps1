@@ -74,17 +74,76 @@ function Get-AuthenticodeDigest([byte[]]$bytes) {
   }
 }
 
-function Get-PeChecksum([byte[]]$bytes, [int]$checksumOffset) {
-  [uint64]$sum = 0
-  for ($i = 0; $i -lt $bytes.Length; $i += 2) {
-    if ($i -eq $checksumOffset -or $i -eq $checksumOffset + 2) { continue }
-    $word = $bytes[$i]
-    if ($i + 1 -lt $bytes.Length) { $word = $word -bor ([uint32]$bytes[$i + 1] -shl 8) }
-    $sum += $word
-    $sum = ($sum -band 0xffff) + ($sum -shr 16)
+if (-not ("StirlingPeChecksum" -as [type])) {
+  Add-Type -TypeDefinition @"
+public static class StirlingPeChecksum {
+  public static uint Compute(byte[] bytes, int checksumOffset) {
+    ulong sum = 0;
+    for (int i = 0; i < bytes.Length; i += 2) {
+      if (i == checksumOffset || i == checksumOffset + 2) continue;
+      uint word = bytes[i];
+      if (i + 1 < bytes.Length) word |= (uint)bytes[i + 1] << 8;
+      sum += word;
+      sum = (sum & 0xffff) + (sum >> 16);
+    }
+    sum = (sum & 0xffff) + (sum >> 16);
+    return (uint)(sum + (ulong)bytes.Length);
   }
-  $sum = ($sum -band 0xffff) + ($sum -shr 16)
-  [uint32]($sum + $bytes.Length)
+}
+"@
+}
+
+function Get-PeChecksum([byte[]]$bytes, [int]$checksumOffset) {
+  [StirlingPeChecksum]::Compute($bytes, $checksumOffset)
+}
+
+function Get-DerSequenceLength([byte[]]$bytes, [int]$at) {
+  if ($bytes.Length -lt $at + 2 -or $bytes[$at] -ne 0x30) { return -1 }
+  $first = $bytes[$at + 1]
+  if ($first -lt 0x80) { return 2 + $first }
+  $count = $first -band 0x7f
+  if ($count -lt 1 -or $count -gt 4 -or $bytes.Length -lt $at + 2 + $count) { return -1 }
+  [long]$length = 0
+  for ($i = 0; $i -lt $count; $i++) { $length = ($length -shl 8) -bor $bytes[$at + 2 + $i] }
+  2 + $count + $length
+}
+
+$allowedUnsignedAttributes = @("1.3.6.1.4.1.311.3.3.1", "1.2.840.113549.1.9.6")
+
+function Get-SignatureBlobProblem([byte[]]$blob) {
+  if ($blob.Length -lt 12) { return "it is too short" }
+  $declared = [BitConverter]::ToUInt32($blob, 0)
+  if ([BitConverter]::ToUInt16($blob, 4) -ne 0x0200 -or [BitConverter]::ToUInt16($blob, 6) -ne 0x0002) {
+    return "it is not a single PKCS#7 WIN_CERTIFICATE"
+  }
+  $der = Get-DerSequenceLength $blob 8
+  if ($der -lt 0) { return "its PKCS#7 data is not a DER sequence" }
+  $used = 8 + $der
+  $padded = $used + (8 - ($used % 8)) % 8
+  if ($blob.Length -ne $padded -or $declared -notin @($used, $padded)) {
+    return "its length ($($blob.Length), declared $declared) does not match its PKCS#7 data ($used)"
+  }
+  for ($i = $used; $i -lt $blob.Length; $i++) {
+    if ($blob[$i] -ne 0) { return "it has non-zero padding" }
+  }
+  try {
+    Add-Type -AssemblyName System.Security.Cryptography.Pkcs -ErrorAction SilentlyContinue
+    $cms = [Security.Cryptography.Pkcs.SignedCms]::new()
+    $cms.Decode([byte[]]$blob[8..($used - 1)])
+  } catch {
+    return "its PKCS#7 data does not decode: $($_.Exception.Message)"
+  }
+  if ($cms.SignerInfos.Count -ne 1) { return "it has $($cms.SignerInfos.Count) signers" }
+  foreach ($attribute in $cms.SignerInfos[0].UnsignedAttributes) {
+    if ($attribute.Oid.Value -notin $allowedUnsignedAttributes) {
+      return "it carries an unsigned attribute other than a timestamp ($($attribute.Oid.Value))"
+    }
+  }
+  $null
+}
+
+function Write-StoreWarning([string]$message) {
+  Write-Host "::warning title=Windows signature store::$message"
 }
 
 function Join-Signature([byte[]]$unsigned, [byte[]]$blob) {
@@ -106,15 +165,18 @@ function Get-SignatureBlob([byte[]]$signed) {
   $blob
 }
 
-function Test-OurSignature([string]$file, [string]$thumbprint) {
+function Get-OurSignatureProblem([string]$file, [string]$thumbprint) {
   try {
     $signature = Get-AuthenticodeSignature -LiteralPath $file
-    $signature.Status -eq "Valid" -and
-      $signature.SignerCertificate.Thumbprint -eq $thumbprint -and
-      $null -ne $signature.TimeStamperCertificate
   } catch {
-    $false
+    return "Windows could not read its signature: $($_.Exception.Message)"
   }
+  if ($signature.Status -ne "Valid") { return "its signature is $($signature.Status)" }
+  if ($signature.SignerCertificate.Thumbprint -ne $thumbprint) {
+    return "it is signed by $($signature.SignerCertificate.Thumbprint), not the expected $thumbprint"
+  }
+  if ($null -eq $signature.TimeStamperCertificate) { return "its signature has no timestamp" }
+  $null
 }
 
 if (Test-Signed $Path) {
@@ -132,7 +194,10 @@ try {
   Copy-Item -LiteralPath $Path -Destination $temp -Force
   Clear-DanglingCertificateTable $temp
   $store = $env:WINDOWS_SIGNATURE_STORE
-  $thumbprint = $env:SM_CODE_SIGNING_CERT_SHA1_HASH
+  $thumbprint = ($env:SM_CODE_SIGNING_CERT_SHA1_HASH -replace '[^0-9A-Fa-f]', '').ToUpperInvariant()
+  if ($store -and -not $thumbprint) {
+    Write-StoreWarning "SM_CODE_SIGNING_CERT_SHA1_HASH is not set, so no signature is reused or saved"
+  }
   $isPe = (Get-SignableExtension $Path) -ne ".msi"
   $reused = $false
   $digest = $null
@@ -141,13 +206,18 @@ try {
     $digest = Get-AuthenticodeDigest $unsigned
     $saved = Join-Path $store "$digest.sig"
     if (Test-Path -LiteralPath $saved) {
-      [IO.File]::WriteAllBytes($temp, (Join-Signature $unsigned ([IO.File]::ReadAllBytes($saved))))
-      if (Test-OurSignature $temp $thumbprint) {
+      $savedBlob = [IO.File]::ReadAllBytes($saved)
+      $problem = Get-SignatureBlobProblem $savedBlob
+      if (-not $problem) {
+        [IO.File]::WriteAllBytes($temp, (Join-Signature $unsigned $savedBlob))
+        $problem = Get-OurSignatureProblem $temp $thumbprint
+      }
+      if ($problem) {
+        Write-StoreWarning "Not reusing the saved signature for ${Path}: $problem. Signing afresh"
+        [IO.File]::WriteAllBytes($temp, $unsigned)
+      } else {
         Write-Host "Reusing the saved signature for $Path"
         $reused = $true
-      } else {
-        Write-Host "Saved signature for $Path does not verify, signing afresh"
-        [IO.File]::WriteAllBytes($temp, $unsigned)
       }
     }
   }
@@ -156,8 +226,13 @@ try {
     & smctl sign --keypair-alias $alias --input $temp --verbose
     if ($LASTEXITCODE -ne 0) { throw "smctl sign exited $LASTEXITCODE for $Path" }
     if (-not (Test-Signed $temp)) { throw "smctl reported success but $Path is not signed" }
-    if ($digest -and (Test-OurSignature $temp $thumbprint)) {
+    $problem = $null
+    if ($digest) {
       $blob = Get-SignatureBlob ([IO.File]::ReadAllBytes($temp))
+      $problem = (Get-OurSignatureProblem $temp $thumbprint) ?? (Get-SignatureBlobProblem $blob)
+      if ($problem) { Write-StoreWarning "Not saving the new signature for ${Path}: $problem" }
+    }
+    if ($digest -and -not $problem) {
       New-Item -ItemType Directory -Force -Path $store | Out-Null
       [IO.File]::WriteAllBytes((Join-Path $store "$digest.sig"), $blob)
       if ($env:WINDOWS_SIGNATURE_STORE_NEW) {

@@ -136,7 +136,21 @@ $third = New-Unsigned "reuse\third\jpdfium.dll"
 $callsBefore = Get-Calls
 $thirdExit = Invoke-Sign $third
 Check "does not reuse a signature from a different certificate" ($thirdExit -eq 0 -and (Status $third) -eq "Valid" -and (Get-Calls) -eq $callsBefore + 1)
+$env:SM_CODE_SIGNING_CERT_SHA1_HASH = ($cert.Thumbprint.ToLowerInvariant() -replace '(..)', '$1 ').Trim()
+$spaced = New-Unsigned "reuse\spaced\jpdfium.dll"
+$callsBefore = Get-Calls
+$spacedExit = Invoke-Sign $spaced
+Check "reuses when the thumbprint secret is lower case with spaces" ($spacedExit -eq 0 -and (Status $spaced) -eq "Valid" -and (Get-Calls) -eq $callsBefore)
 $env:SM_CODE_SIGNING_CERT_SHA1_HASH = $cert.Thumbprint
+
+$storedPath = Join-Path $env:WINDOWS_SIGNATURE_STORE $storedBefore[0]
+$storedBlob = [IO.File]::ReadAllBytes($storedPath)
+[IO.File]::WriteAllBytes($storedPath, [byte[]]($storedBlob + [byte[]]::new(8)))
+$padded = New-Unsigned "reuse\padded\jpdfium.dll"
+$callsBefore = Get-Calls
+$paddedExit = Invoke-Sign $padded
+Check "rejects a saved signature with bytes added after it and signs afresh" ($paddedExit -eq 0 -and (Status $padded) -eq "Valid" -and (Get-Calls) -eq $callsBefore + 1)
+Check "replaces the padded signature with the fresh one" ([IO.File]::ReadAllBytes($storedPath).Length -eq $storedBlob.Length)
 
 function New-Dangling([string]$relative) {
   $path = New-Unsigned $relative

@@ -212,7 +212,13 @@ jobs:
         run: |
           mkdir -p signature-store
           if gh release view windows-signature-store --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release download windows-signature-store --repo "$GITHUB_REPOSITORY" --pattern '*.sig' --dir signature-store --clobber || true
+            for attempt in 1 2 3; do
+              gh release download windows-signature-store --repo "$GITHUB_REPOSITORY" --pattern '*.sig' --dir signature-store --clobber && break
+              if [ "$attempt" -eq 3 ]; then
+                echo "::warning title=Windows signature store::Could not download saved signatures, so every Windows file is signed afresh"
+              fi
+              sleep 10
+            done
           fi
           echo "$(find signature-store -name '*.sig' | wc -l) saved signatures"
 
@@ -817,6 +823,9 @@ jobs:
     needs: build
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: windows-signature-store
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
