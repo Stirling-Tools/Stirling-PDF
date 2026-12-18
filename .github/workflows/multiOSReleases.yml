@@ -581,6 +581,19 @@ jobs:
       # target/.../release/stirling-pdf.exe - that's Tauri's intermediate build
       # artifact. Tauri signs a COPY when bundling into the MSI and leaves the raw
       # cargo output unsigned, so checking it produces false negatives.
+      - name: Install the NSIS installer and check what it installs
+        if: ${{ matrix.platform == 'windows-11-arm' }}
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          REQUIRE_SIGNED: ${{ env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
+        run: |
+          $setupExes = @(Get-ChildItem -Path "./frontend/src-tauri/target" -Filter "*-setup.exe" -Recurse -File)
+          if ($setupExes.Count -eq 0) { throw "No NSIS installer found under target/" }
+          foreach ($exe in $setupExes) {
+            ./.github/scripts/verify-nsis-installer.ps1 -Installer $exe.FullName -RequireSigned:($env:REQUIRE_SIGNED -eq 'true')
+          }
+
       - name: Verify Windows Code Signature
         if: ${{ startsWith(matrix.platform, 'windows') && env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
         timeout-minutes: 15
