@@ -15,7 +15,6 @@ vi.mock("@editor/services/apiClient", () => ({ default: { get: mocks.get } }));
 vi.mock("@editor/hooks/walletDevPreview", () => ({
   getWalletDevPreview: () => null,
 }));
-vi.mock("@editor/services/billing", () => ({ createPortalSession: vi.fn() }));
 vi.mock("@editor/platform/openExternal", () => ({ openExternal: vi.fn() }));
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {

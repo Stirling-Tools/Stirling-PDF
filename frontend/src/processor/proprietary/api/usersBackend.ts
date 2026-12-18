@@ -49,4 +49,9 @@ export interface UsersBackend {
    * (gated off by `manageInvitations`); the proprietary impl rejects it.
    */
   cancelInvitation(invitationId: number): Promise<void>;
+  /**
+   * Take the signed-in user out of a shared team (SaaS). Never called on
+   * self-hosted (gated off by `leaveTeam`); the proprietary impl rejects it.
+   */
+  leaveTeam(teamId: number): Promise<void>;
 }

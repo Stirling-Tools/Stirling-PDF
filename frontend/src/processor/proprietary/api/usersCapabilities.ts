@@ -60,6 +60,11 @@ export interface UsersCapabilities {
   /** Offer the remove action at all. Off for viewers who may only read. */
   removeMember: boolean;
   /**
+   * Let the viewer leave their own shared team. SaaS members choose their
+   * team; self-hosted membership is set by an admin.
+   */
+  leaveTeam: boolean;
+  /**
    * Listing the roster needs the org-admin role. Self-hosted reads the
    * admin-only endpoints (`@PreAuthorize(hasRole('ADMIN'))`), which refuse
    * the non-admin sessions portal access also admits (team owners, ACL

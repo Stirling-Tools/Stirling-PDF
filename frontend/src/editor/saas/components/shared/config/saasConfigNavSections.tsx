@@ -11,15 +11,14 @@ import ApiKeys from "@editor/components/shared/config/configSections/ApiKeys";
 import McpSection from "@editor/components/shared/config/configSections/McpSection";
 import HelpSection from "@editor/components/shared/config/configSections/HelpSection";
 import LegalSection from "@editor/components/shared/config/configSections/LegalSection";
-import {
-  createCloudBillingSection,
-  createCloudTeamNavItem,
-} from "@editor/components/shared/config/cloudConfigNavSections";
 
 type OverviewComponent = React.ComponentType<{ onLogoutClick: () => void }>;
 
+/**
+ * The account-owned SaaS sections. The workspace pages (Users, Usage & Billing)
+ * are the processor's and are merged in by `useSettingsNav`.
+ */
 interface CreateSaasConfigNavSectionsOptions {
-  isAnonymous?: boolean;
   t: TFunction<"translation", undefined>;
   /** Leaves settings; the Help tours need the page out of the way to run. */
   onRequestClose?: () => void;
@@ -55,23 +54,6 @@ function appendDeveloperSection(
       ],
     },
   ];
-}
-
-function appendBillingSection(
-  sections: ConfigNavSection[],
-  t: TFunction<"translation", undefined>,
-): ConfigNavSection[] {
-  const hasPlan = sections.some((section) =>
-    section.items.some((item) => item.key === "plan"),
-  );
-
-  if (hasPlan) {
-    return sections;
-  }
-
-  // The Plan/Billing section is the shared cloud surface (wallet-driven PAYG
-  // dashboard + spend cap), so both saas and desktop reference one source.
-  return [...sections, createCloudBillingSection(t)];
 }
 
 // Add an "MCP Server" tab in the Developer section. Always shown in SaaS;
@@ -189,7 +171,6 @@ export function createSaasConfigNavSections(
   Overview: OverviewComponent,
   onLogoutClick: () => void,
   {
-    isAnonymous = false,
     t,
     onRequestClose = () => {},
     feedbackAvailable = false,
@@ -214,11 +195,6 @@ export function createSaasConfigNavSections(
     ],
   };
 
-  if (!isAnonymous) {
-    // Shared cloud team item — same management UI on saas and desktop.
-    accountSection.items.push(createCloudTeamNavItem(t));
-  }
-
   // Login is always on and there is no local binary to update, so the setup
   // banner and the update card stay off. Account lives in its own group above.
   let sections = [
@@ -230,14 +206,6 @@ export function createSaasConfigNavSections(
   ];
   sections = appendDeveloperSection(sections, t);
   sections = appendMcpSection(sections, t);
-
-  if (!isAnonymous) {
-    // The Plan tab is now the single billing surface — it internally branches
-    // free vs subscribed × leader vs member via useWallet(). The old separate
-    // "Pay-as-you-go" tab and paygEnabled / isLeader options were removed.
-    sections = appendBillingSection(sections, t);
-  }
-
   sections = appendHelpSection(sections, t, onRequestClose, feedbackAvailable);
   sections = appendLegalSection(sections, t);
 

@@ -30,7 +30,6 @@ vi.mock("@editor/services/tauriLocalProxy", () => ({
 vi.mock("@editor/services/localFolderContents", () => ({
   readDiskFile: vi.fn(),
 }));
-vi.mock("@editor/services/billing", () => ({ createPortalSession: vi.fn() }));
 vi.mock("@editor/platform/openExternal", () => ({ openExternal: vi.fn() }));
 vi.mock("@editor/hooks/walletDevPreview", () => ({
   getWalletDevPreview: () => null,

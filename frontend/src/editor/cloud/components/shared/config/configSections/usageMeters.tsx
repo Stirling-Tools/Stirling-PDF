@@ -1,8 +1,6 @@
 /**
- * Compact usage meters shared by the Plan section and the usage-limit warning
- * modals. Kept in their own module (rather than inside Payg/PaygFree) so the
- * modals can render a meter without pulling in the upgrade-checkout subtree
- * (UpgradeModal, useWallet, etc.). Only depends on i18n + the co-located CSS.
+ * Compact usage meters for the usage-limit warning modals and the onboarding
+ * usage slide. Only depends on i18n, the wallet read and the co-located CSS.
  */
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";

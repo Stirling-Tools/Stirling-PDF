@@ -4329,12 +4329,6 @@ title = "Quality Adjustment"
 [compressPdfs]
 tags = "squish,small,tiny"
 
-[config]
-plan = "Plan"
-planDescription = "Your plan, credits and spend limit, and the invoices behind them."
-team = "Team"
-teamDescription = "Who shares this workspace, and invitations still waiting on an answer."
-
 [config.account.overview]
 confirmDelete = "Delete My Account"
 deleteAccount = "Delete Account"
@@ -7500,128 +7494,20 @@ rename = "Rename file"
 [pageTracks.wrap]
 label = "Wrap pages"
 
-[payg.activity]
-docs = "docs"
-empty = "No billable activity yet this period."
-subtitle = "Only AI and automation draw from your budget. Everyday tools are free and aren't listed here."
-title = "Recent billable activity"
-
 [payg.cap]
-amount = "Cap amount"
-custom = "Custom"
-docsEstimate = "≈ {{docs}} credits / month"
-docsRate = "at {{rate}} / credit"
-noCapDesc = "Usage is billed without an upper limit. You can re-enable a cap at any time."
 noCapLabel = "No cap"
-noneShort = "No cap"
-perMonth = "/ month"
-save = "Update cap"
-subtitle = "Set your maximum spend. We convert this to PDFs using the current price tier."
-title = "Monthly spending cap"
-
-[payg.checkout]
-connecting = "Connecting to Stripe…"
-errorTitle = "Stripe error"
-
-[payg.checkout.error]
-startFailed = "Couldn't start checkout session"
-
-[payg.checkout.mock]
-backend = "Backend is in mock mode; no real Stripe session was created."
-continue = "Continue with mock subscription"
-noKey = "VITE_STRIPE_PUBLISHABLE_KEY is unset. Real iframe mounts here once configured."
-title = "Stripe Embedded Checkout (mock mode)"
-
-[payg.confirm]
-bodyWithAllowance = "Your team can now run automation, AI, and API operations beyond your {{limit}} free PDFs."
-capValue = "{{symbol}}{{amount}} / month"
-noCap = "No cap"
-note = "You can change your cap, cancel, or open the Stripe customer portal any time from this page."
-summaryLabel = "Monthly ceiling"
-title = "Welcome to the Processor plan"
-
-[payg.docHelp]
-billable = "Only automation runs, AI tools, and API calls count. Manual tools in the editor are always free."
-chains = "Running the same file through several steps of one automation counts it once, not once per step."
-perFile = "Each file you process counts as one PDF. Very long or very large files can count as more than one."
-refunds = "If a job fails on its first step, the PDF is credited back automatically."
-toggle = "What counts as a PDF?"
-
-[payg.error]
-body = "We couldn't reach the billing service. Refresh the page to try again."
-title = "Couldn't load your plan"
-
-[payg.free.cta]
-benefit1Body = "chain tools, schedule runs, batch process"
-benefit1Title = "Automation pipelines"
-benefit2Body = "summarize, classify, redact, AI-OCR"
-benefit2Title = "AI tools"
-benefit3Body = "call any Stirling endpoint programmatically"
-benefit3Title = "API access"
-button = "Turn on Processor →"
-reassurance = "No minimum · Set a $0 cap to test · Cancel anytime"
-subtitleWithAllowance = "Keep going past your {{limit}} free PDFs with automation, AI, and the API. Set a monthly ceiling, so you stay in control."
-title = "Turn on the Processor plan"
-
-[payg.free.editor]
-eyebrow = "Editor plan · Always free"
-
-[payg.free.header]
-freeBody = "View, edit, merge, split, sign, watermark, compress, convert and manual OCR — as much as you want, no matter where you trigger it."
-freeTitle = "Unlimited PDF editing"
 
 [payg.free.hero]
 barAria = "Free PDFs remaining"
 capSuffix = "of {{limit}} free PDFs left this month"
 metaCategories = "Automation · AI · API requests"
 
-[payg.free.member]
-ownerOnly = "Only your team owner can turn on Processor. Manual tools stay free for you to use as much as you like."
-
-[payg.free.proc]
-eyebrow = "Processor plan · metered"
-
 [payg.free.state]
 approachingLimit = "Approaching limit"
 limitReached = "Limit reached"
 plentyLeft = "Plenty left"
 
-[payg.gates]
-ai = "AI tools (AI Create, suggestions, AI-OCR)"
-automation = "Automations & pipelines"
-client = "Browser-only tools (viewer, page editor, file management)"
-offsite = "Server tools (compress, OCR, convert, watermark…)"
-pauses = "pauses at cap"
-title = "What happens when the cap is reached"
-
-[payg.header]
-eyebrow = "Processor plan · {{start}} – {{end}}"
-freeBody = "View, edit, merge, split, sign, watermark, compress, convert and manual OCR — as much as you want, no matter where you trigger it."
-freeLabel = "Always free"
-freeTitle = "Unlimited PDF editing"
-meterBody = "{{limit}} free PDFs to start, then billed per PDF up to your cap."
-meterLabel = "Metered"
-meterTitle = "Automation · AI · API"
-
-[payg.member]
-askLeader = "Only your team owner can change the cap."
-
-[payg.members]
-docs = "PDFs"
-subtitle = "Billable PDFs each teammate has processed this period."
-title = "Team member usage"
-
-[payg.prepaid]
-chip = "Prepaid year"
-
-[payg.prepaid.banner]
-exhausted = "Your prepaid capacity is used up; metered billing has resumed. Top up to keep the discount."
-expiring_one = "Your prepaid year ends in {{count}} day. Unused capacity expires — top up to start a fresh year."
-expiring_other = "Your prepaid year ends in {{count}} days. Unused capacity expires — top up to start a fresh year."
-low = "You're down to {{pct}}% of your prepaid capacity. Top up any time to keep processing uninterrupted."
-
 [payg.prepaid.card]
-subtitle = "Used before metered billing and outside your spend cap."
 title = "Prepaid capacity"
 
 [payg.prepaid.meter]
@@ -7632,10 +7518,6 @@ expires = "Expires {{date}}"
 exhausted = "Used up"
 healthy = "Plenty left"
 low = "Running low"
-
-[payg.role]
-leader = "Team owner"
-member = "Member"
 
 [payg.signupRequired]
 aiPromo = "Create, edit and ask about PDFs with AI"
@@ -7659,71 +7541,6 @@ resets = "Resets each billing period"
 degraded = "Cap reached"
 full = "Healthy"
 warned = "Approaching cap"
-
-[payg.stripe]
-open = "Open billing portal"
-subtitle = "Receipts, invoices, payment method, billing currency."
-title = "Manage billing in Stripe"
-
-[payg.stripe.toast.unavailable]
-body = "Billing portal isn't available right now. Try again in a moment."
-title = "Billing portal unavailable"
-
-[payg.upgrade]
-backAria = "Back"
-closeAria = "Close"
-
-[payg.upgrade.button]
-cancel = "Cancel"
-continue = "Continue →"
-finish = "Finish"
-
-[payg.upgrade.cap]
-help = "We'll never charge above this. Set $0 if you want to keep everything free while testing."
-title = "Set your monthly spend ceiling"
-usdNote = "Estimated in USD. You can adjust your cap any time after subscribing, in your own currency."
-
-[payg.upgrade.checkout]
-capValue = "{{symbol}}{{amount}} / month"
-edit = "Edit"
-help = "Stripe handles your card details. Stirling never sees them."
-loading = "Loading checkout…"
-noCap = "No cap"
-title = "Add your payment method"
-
-[payg.upgrade.help]
-aiBody = "summarize, classify, redact, AI-OCR"
-aiTitle = "AI tools"
-apiBody = "programmatic access to any Stirling endpoint"
-apiTitle = "API calls"
-automationBody = "chained tools or scheduled runs that don't need clicks"
-automationTitle = "Automation pipelines"
-footnoteUnlimited = "Manual tools (viewing, editing, merging, splitting, watermarking, compressing, manual OCR) are always free, even after your included credits are used. The distinction is the type of work, not where you click."
-title = "What we count toward billing"
-
-[payg.upgrade.promise]
-body = "You only pay for automation pipelines, AI tools, and API calls, the work that goes beyond a single click. Edit, merge, split, sign, compress as much as you want, no charge."
-highlight = "Manual tools stay free, always."
-
-[payg.upgrade.steps]
-cap = "Set monthly ceiling"
-payment = "Add payment method"
-
-[payg.upgrade.title]
-confirm = "You're subscribed"
-default = "Upgrade to Processor plan"
-
-[payg.usage]
-breakdown = "AI {{ai}} • Automation {{automation}} • API {{api}}"
-capLine = "{{cap}}/mo cap"
-estBill = "≈ {{amount}} so far this period"
-firstFree = "First {{free}} free"
-noCap = "No monthly cap"
-ofLimitProcessed = "/ {{limit}} PDFs processed"
-processed = "PDFs processed"
-resetsIn = "Resets in {{days}} days"
-resetsTomorrow = "Resets tomorrow"
-thisPeriod = "This billing period"
 
 [payment]
 annually = "Annually"
@@ -7771,8 +7588,6 @@ upgradeCompleteMessage = "Your subscription has been upgraded successfully. Your
 upgradeSuccess = "Payment successful! Your subscription has been upgraded. The license has been updated on your server. You will receive a confirmation email shortly."
 upgradeTitle = "Upgrade to {{planName}}"
 yearly = "Yearly"
-
-[payment.addCapacity]
 
 [payment.adjustTeam]
 title = "Adjust Team plan"
@@ -9292,8 +9107,6 @@ rateUnknown = "We'll show the exact price at checkout."
 [portal.billing.prepaid.consent]
 label = "I understand that when my prepaid capacity is used up or expires after 12 months, processing automatically continues at the standard metered pay-as-you-go rate (up to my spend limit) unless I cancel, and that I can cancel anytime from the billing portal."
 
-[portal.billing.prepaid.deploy]
-
 [portal.billing.prepaid.offer]
 title = "Get 12 months for the price of 10"
 
@@ -9307,15 +9120,9 @@ payOnline = "Pay online"
 poNumber = "PO number (optional)"
 poNumberPlaceholder = "e.g. PO-2026-0142"
 
-[portal.billing.prepaid.pipelines]
-
-[portal.billing.prepaid.posture]
-
 [portal.billing.prepaid.review]
 download = "Download quote (PDF)"
 downloading = "Preparing…"
-
-[portal.billing.prepaid.size]
 
 [portal.billing.processor]
 activate = "Switch on the Processor"
@@ -9411,8 +9218,6 @@ useSuggested = "Use suggested · {{amount}} / month"
 body_one = "At {{rate}}/day you reach the cap in ~{{count}} day (~{{monthEnd}} month-end). Suggested limit ~{{suggested}}."
 body_other = "At {{rate}}/day you reach the cap in ~{{count}} days (~{{monthEnd}} month-end). Suggested limit ~{{suggested}}."
 label = "Projected to exceed."
-
-[portal.billing.spendLimitModal]
 
 [portal.billing.subscribedPlan.capWarn]
 approachingBody = "Raise it now so automated processing never pauses."
@@ -14577,39 +14382,13 @@ title = "API Documentation"
 tags = "CSV,Table Extraction,extract,convert"
 
 [team]
-cancelInviteError = "Failed to cancel invitation"
-confirmCancelInvite = "Are you sure you want to cancel this invitation?"
-confirmLeave = "Are you sure you want to leave this team?"
-confirmLeaveLeader = "As a team leader, leaving will remove you from the team. Are you sure?"
-confirmRemove = "Are you sure you want to remove this member?"
-currentUnavailable = "We couldn't identify your current team. Try again, or contact support if this continues."
-editName = "Edit team name"
-inviteCancelled = "Invitation canceled"
 inviteError = "Failed to send invitation"
 inviteSent = "Invitation sent successfully"
-leader = "Leader"
-leaveButton = "Leave Team"
-leaveError = "Failed to leave team"
-leaveSuccess = "Successfully left team"
-loading = "Loading team information..."
-makeOwner = "Make owner"
 memberCount_one = "{{count}} member"
 memberCount_other = "{{count}} members"
 memberCount_zero = "no members"
-memberRemoved = "Member removed successfully"
-namePlaceholder = "Enter team name"
-noOwner = "This team has no owner"
-personal = "Personal"
 recoverBody = "An existing member can recover ownership to manage the team and its billing settings."
 recoverOwner = "Become team owner"
-recoverSuccess = "You are now the team owner."
-removeError = "Failed to remove member"
-renameCancel = "Cancel rename"
-renameError = "Failed to rename team"
-renameSubmit = "Save team name"
-renameSuccess = "Team renamed successfully"
-transferError = "Ownership could not be transferred. Refresh the team and try again."
-transferSuccess = "Team ownership transferred. Your role is now member."
 
 [team.invitationBanner]
 acceptButton = "Accept"
@@ -14617,21 +14396,11 @@ message = "has invited you to join"
 rejectButton = "Decline"
 
 [team.invite]
-cancelLabel = "Cancel"
 invalidEmail = "Invalid email address"
 placeholder = "Enter email address"
-sendButton = "Send Invitation"
-title = "Invite Team Member"
 
 [team.members]
-actions = "Member actions"
-emailColumn = "Email"
-empty = "No team members yet"
-nameColumn = "Name"
 pending = "Pending"
-remove = "Remove"
-roleColumn = "Role"
-title = "Team Members"
 
 [teamWelcome]
 invite = "Invite people"
@@ -14923,6 +14692,7 @@ cancelInvite = "Cancel invitation"
 createFromDefault = "Create team from Default"
 deleteTeam = "Delete team"
 disableMfa = "Reset MFA"
+leaveTeam = "Leave team"
 move = "Move to team"
 reinstate = "Reinstate"
 remove = "Remove from org"
@@ -14966,6 +14736,8 @@ deleteTeamBody = "Delete the {{name}} team? The team must be empty first - move 
 deleteTeamTitle = "Delete team"
 disableMfaBody = "Remove {{name}}'s MFA enrolment? They'll set it up again on next login if required."
 disableMfaTitle = "Reset MFA"
+leaveTeamBody = "Leave {{name}}? You keep your account but lose access to this team's resources and plan."
+leaveTeamTitle = "Leave team"
 removeBody = "Permanently remove {{name}} from the organization? This cannot be undone."
 removeTeamBody = "Remove {{name}} from the team? They keep their account but lose access to this team's resources."
 removeTitle = "Remove member"
@@ -15024,6 +14796,9 @@ title = "Pending invitations"
 [users.invites.columns]
 expires = "Expires"
 invitee = "Invitee"
+
+[users.leaveTeam]
+lastOwner = "You're this team's only owner. Make another member the owner before you leave."
 
 [users.loadError]
 description = "Something went wrong reaching the backend, or you don't have access. Try again."

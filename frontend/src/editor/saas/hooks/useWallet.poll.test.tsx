@@ -16,7 +16,6 @@ vi.mock("@editor/services/apiClient", () => ({
 vi.mock("@editor/hooks/walletDevPreview", () => ({
   getWalletDevPreview: () => null,
 }));
-vi.mock("@editor/services/billing", () => ({ createPortalSession: vi.fn() }));
 vi.mock("@editor/platform/openExternal", () => ({ openExternal: vi.fn() }));
 
 const { useWallet } = await import("@editor/hooks/useWallet");
