@@ -1,14 +1,14 @@
-import { useState } from "react";
+// @vitest-environment jsdom
+import { useState, type ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi, type Mock } from "vitest";
 import { CreateSessionFlow } from "@editor/components/shared/signing/CreateSessionFlow";
 import UserSelector from "@editor/components/shared/UserSelector";
 import { qk } from "@editor/query/keys";
-import type { SignatureSettings } from "@editor/components/tools/certSign/SignatureSettingsInput";
 
 const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock("@editor/hooks/useIsMobile", () => ({
@@ -77,7 +77,7 @@ function Harness({
   initialIds = [],
   initialFileSelected = true,
 }: {
-  onSubmit: ReturnType<typeof vi.fn<(settings: SignatureSettings) => void>>;
+  onSubmit: Mock<ComponentProps<typeof CreateSessionFlow>["onSubmit"]>;
   creating?: boolean;
   initialIds?: number[];
   initialFileSelected?: boolean;
@@ -125,7 +125,7 @@ function show({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(qk.users(), availableUsers);
-  const onSubmit = vi.fn<(settings: SignatureSettings) => void>();
+  const onSubmit = vi.fn();
   const content = () => (
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -211,7 +211,7 @@ it("guides mobile creation through three pages and retains the draft when going 
   expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ includeSummaryPage: true }),
   );
-}, 60000);
+}, 15000);
 
 it("preserves the mobile page and signature settings across desktop resizing", async () => {
   const { user, resize } = show({ mobile: true, initialIds: [2] });

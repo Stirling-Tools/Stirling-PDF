@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { beforeAll, expect, test, vi } from "vitest";
@@ -10,6 +11,7 @@ import { StyleTextRangeCommand } from "@editor/tools/pdfTextEditor/commands/Styl
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import {
   editorStores,
@@ -37,6 +39,7 @@ async function styledLine(): Promise<{ store: EditorStore; run: TextRun }> {
       shapes: [],
       annotations: [],
       rules: [],
+      display: DisplayTransform.identity(612, 792).toData(),
     } as unknown as PageSnapshot,
   ]);
   const run = store
@@ -64,12 +67,12 @@ function select(store: EditorStore, run: TextRun, part: string | null): void {
 }
 
 async function toolbar(store: EditorStore) {
-  const hook = await act(async () =>
-    renderHook(() =>
-      useToolbarController(store, store.getState(), store.selection.value),
-    ),
+  const { result } = renderHook(() =>
+    useToolbarController(store, store.getState(), store.selection.value),
   );
-  return hook.result.current.state;
+  // Lets the rejected server-font fetch settle inside act.
+  await act(async () => {});
+  return result.current.state;
 }
 
 test("Bold reads on for a selected bold word inside a regular box", async () => {
@@ -99,11 +102,10 @@ test("Bold reads mixed for a selection of bold and regular words of one family, 
 test("the family reads as the selected words' own, and as mixed when they differ", async () => {
   const { store, run } = await styledLine();
   select(store, run, "region");
-  const singleFamily = await toolbar(store);
-  expect(singleFamily.fontFamily).toMatch(/Times-Roman$/);
-  expect(singleFamily.mixed.fontFamily).toBe(false);
+  expect((await toolbar(store)).fontFamily).toMatch(/Times-Roman$/);
+  expect((await toolbar(store)).mixed.fontFamily).toBe(false);
 
-  await act(async () => select(store, run, "every region"));
+  select(store, run, "every region");
   expect((await toolbar(store)).mixed.fontFamily).toBe(true);
 });
 
@@ -127,14 +129,14 @@ function Toolbar({ store }: { store: EditorStore }) {
   return <FormatGroup controller={controller} />;
 }
 
-function renderToolbar(store: EditorStore) {
-  return act(async () =>
-    render(
-      <MantineProvider env="test">
-        <Toolbar store={store} />
-      </MantineProvider>,
-    ),
+async function renderToolbar(store: EditorStore) {
+  const view = render(
+    <MantineProvider env="test">
+      <Toolbar store={store} />
+    </MantineProvider>,
   );
+  await act(async () => {});
+  return view;
 }
 
 test("the Bold toggle and family field show a selection of mixed words as mixed", async () => {

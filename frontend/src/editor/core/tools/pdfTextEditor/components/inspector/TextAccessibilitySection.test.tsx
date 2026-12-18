@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import { TextAccessibilitySection } from "@editor/tools/pdfTextEditor/components/inspector/TextAccessibilitySection";
 import { structureRole } from "@editor/tools/pdfTextEditor/model/structureTypes";
 import type {
@@ -577,11 +578,8 @@ describe("TextAccessibilitySection links", () => {
 function languageControl(
   inherited: string | null,
   own: string | null,
-): TextLanguageControl & { onSet: ReturnType<typeof vi.fn> } {
-  return {
-    language: { own, inherited },
-    onSet: vi.fn<(lang: string | null) => void>(),
-  };
+): TextLanguageControl & { onSet: Mock<(lang: string | null) => void> } {
+  return { language: { own, inherited }, onSet: vi.fn() };
 }
 
 function innerControl(
@@ -623,7 +621,7 @@ function innerControl(
     onSet: vi.fn(),
     newTagTypes: null,
     onTagSelection: vi.fn(),
-    onSetLanguage: vi.fn<(index: number, lang: string | null) => void>(),
+    onSetLanguage: vi.fn(),
     onLanguageSelection: null,
     onSetLinkDescription: vi.fn(),
     ...overrides,
