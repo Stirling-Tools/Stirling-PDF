@@ -62,6 +62,25 @@ describe("usePortfolioSession", () => {
     expect(result.current.session?.file).toBe(portfolio);
   });
 
+  it("locks editing while a PDF portfolio is being checked", async () => {
+    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    let finish!: (members: (typeof member)[]) => void;
+    readPortfolioMembers.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    const { result } = renderHook(() => usePortfolioSession(portfolio));
+
+    expect(result.current.preparing).toBe(true);
+    finish([member]);
+    await waitFor(() => expect(result.current.session?.file).toBe(portfolio));
+    expect(result.current.preparing).toBe(false);
+  });
+
   it("renders an Acrobat Sign portfolio as a merged preview without the portfolio panel", async () => {
     const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
       type: "application/pdf",

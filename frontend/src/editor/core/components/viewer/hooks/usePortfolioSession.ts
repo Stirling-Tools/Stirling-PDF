@@ -22,6 +22,7 @@ export function usePortfolioSession(activeFile: File | null) {
     source: File;
     file: File;
   } | null>(null);
+  const [checkedFile, setCheckedFile] = useState<File | null>(null);
 
   const endSession = useCallback(() => {
     setSession(null);
@@ -32,19 +33,25 @@ export function usePortfolioSession(activeFile: File | null) {
     if (!activeFile) {
       if (session) endSession();
       setRendered((current) => (current ? null : current));
+      setCheckedFile(null);
       return;
     }
 
-    if (!session && rendered?.source === activeFile) return;
+    if (!session && rendered?.source === activeFile) {
+      setCheckedFile(activeFile);
+      return;
+    }
 
     if (session) {
       if (activeFile === session.file) {
         setActiveMemberName(null);
+        setCheckedFile(activeFile);
         return;
       }
       const member = session.members.find((m) => m.name === activeFile.name);
       if (member) {
         setActiveMemberName(member.name);
+        setCheckedFile(activeFile);
         return;
       }
     }
@@ -54,6 +61,7 @@ export function usePortfolioSession(activeFile: File | null) {
     if (!isPdfFile(activeFile)) {
       if (session) endSession();
       setRendered((current) => (current ? null : current));
+      setCheckedFile(activeFile);
       return;
     }
 
@@ -64,6 +72,7 @@ export function usePortfolioSession(activeFile: File | null) {
       if (!members) {
         if (session) endSession();
         setRendered((current) => (current ? null : current));
+        setCheckedFile(activeFile);
         return;
       }
 
@@ -76,12 +85,14 @@ export function usePortfolioSession(activeFile: File | null) {
       if (flattened) {
         if (session) endSession();
         setRendered({ source: activeFile, file: flattened });
+        setCheckedFile(activeFile);
         return;
       }
 
       setRendered((current) => (current ? null : current));
       setSession({ file: activeFile, members });
       setActiveMemberName(null);
+      setCheckedFile(activeFile);
     })();
 
     return () => {
@@ -91,6 +102,16 @@ export function usePortfolioSession(activeFile: File | null) {
 
   const renderedFile =
     rendered && activeFile === rendered.source ? rendered.file : null;
+  const inActiveSession =
+    !!session &&
+    (activeFile === session.file ||
+      session.members.some((member) => member.name === activeFile?.name));
+  const preparing =
+    !!activeFile &&
+    isPdfFile(activeFile) &&
+    renderedFile === null &&
+    !inActiveSession &&
+    checkedFile !== activeFile;
 
-  return { session, activeMemberName, endSession, renderedFile };
+  return { session, activeMemberName, endSession, renderedFile, preparing };
 }

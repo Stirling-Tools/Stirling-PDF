@@ -48,9 +48,8 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
 
   // A portfolio stays pinned while its members are read, so the panel below
   // outlives the viewer swap that opening a non-PDF member causes.
-  const { session, activeMemberName, renderedFile } = usePortfolioSession(
-    activeFile instanceof File ? activeFile : null,
-  );
+  const { session, activeMemberName, renderedFile, preparing } =
+    usePortfolioSession(activeFile instanceof File ? activeFile : null);
 
   const hadSession = useRef(false);
   useEffect(() => {
@@ -89,7 +88,8 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
     ) : (
       <EmbedPdfViewer
         {...props}
-        renderedFile={props.previewFile ? null : renderedFile}
+        renderedFile={renderedFile}
+        renderedFilePending={props.previewFile ? false : preparing}
         portfolioPinned={portfolio !== null}
       />
     );
