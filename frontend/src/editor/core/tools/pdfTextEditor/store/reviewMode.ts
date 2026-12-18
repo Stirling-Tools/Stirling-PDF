@@ -3,6 +3,8 @@ import type { FileId } from "@editor/types/file";
 import type { AccessibilityFixTarget } from "@editor/utils/accessibilityFixes";
 import { currentEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
 import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
+import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
+import { reviewFontEmbedding } from "@editor/tools/pdfTextEditor/store/reviewFontEmbedding";
 
 export interface ReviewModeState {
   /** The editor is in accessibility review: tags on show, quick-tag card on. */
@@ -11,6 +13,8 @@ export interface ReviewModeState {
   autoAdvance: boolean;
   /** Every item shows its outline and tag on the page; off, only the selected one does. */
   showAllTags: boolean;
+  /** The panel shows the reading order in place of the report, and the pages show its numbers instead of their tags. */
+  editingReadingOrder: boolean;
   /** Where the editor should open the review, once that file is open: `target` on or after the page. */
   startAt: {
     fileId: FileId;
@@ -31,6 +35,7 @@ let state: ReviewModeState = {
   reviewing: false,
   autoAdvance: true,
   showAllTags: true,
+  editingReadingOrder: false,
   startAt: null,
   closeRequested: false,
   autoTagProgress: null,
@@ -48,14 +53,23 @@ export const reviewMode = {
     listeners.forEach((listener) => listener());
   },
   close(): void {
-    // A language the report picked for a file the review never opened would
-    // otherwise apply, unasked, the next time that file is reviewed.
-    reviewLanguage.set({ requested: null });
+    reviewMode.dropRequests();
     reviewMode.set({
       reviewing: false,
-      startAt: null,
       closeRequested: false,
+      editingReadingOrder: false,
     });
+  },
+  /**
+   * Drops everything the report asked of a file (where to start, its language,
+   * title, font embedding). Call it when that file won't open: a request left
+   * pending applies, unasked, the next time the file is reviewed.
+   */
+  dropRequests(): void {
+    reviewLanguage.set({ requested: null });
+    reviewDocumentTitle.set({ requested: null });
+    reviewFontEmbedding.set({ requested: null });
+    reviewMode.set({ startAt: null });
   },
   /** Closes now when no editor is open, else leaves it to the editor's prompt. */
   requestClose(): void {
@@ -78,4 +92,12 @@ export function useReviewMode(): ReviewModeState {
  */
 export function useReviewing(): boolean {
   return useSyncExternalStore(reviewMode.subscribe, () => state.reviewing);
+}
+
+/** Whether the review is showing the reading order, re-rendering only when that flips. */
+export function useEditingReadingOrder(): boolean {
+  return useSyncExternalStore(
+    reviewMode.subscribe,
+    () => state.reviewing && state.editingReadingOrder,
+  );
 }

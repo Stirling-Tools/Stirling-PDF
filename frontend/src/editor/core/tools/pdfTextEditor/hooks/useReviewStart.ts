@@ -8,7 +8,7 @@ import {
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { goToFix } from "@editor/tools/pdfTextEditor/util/reviewFix";
 import { SetMarkedTaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetMarkedTaggedCommand";
-import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
+import { SetStructureTabOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetStructureTabOrderCommand";
 import { tagAllPages } from "@editor/tools/pdfTextEditor/hooks/useBulkTagging";
 import { useEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
 
@@ -46,13 +46,10 @@ export function useReviewStart({
     const doc = store.document;
     if (!ready || !doc || !session) return;
     reviewMode.set({ startAt: null });
-    if (startAt.target === "markedTagged") {
+    if (startAt.target === "markedTagged" || startAt.target === "tabOrder") {
       // A document-wide setting with no control to go to. Like a tag, it waits
       // for Save, so a save never carries tag edits the user has not chosen to keep.
-      const marked = startAt.marked ?? true;
-      if (doc.canSetMarkedTagged() && doc.markedTagged() !== marked) {
-        store.dispatch(new SetMarkedTaggedCommand(marked));
-      }
+      applyDocumentSetting(store, startAt);
       return;
     }
     if (startAt.autoTag) {
@@ -73,12 +70,27 @@ export function useReviewStart({
     let loadStarted = store.getState().loading;
     return store.subscribe((s) => {
       if (s.loading) loadStarted = true;
-      else if (loadStarted && s.error) {
-        reviewMode.set({ startAt: null });
-        reviewLanguage.set({ requested: null });
-      }
+      else if (loadStarted && s.error) reviewMode.dropRequests();
     });
   }, [waiting, store]);
+}
+
+function applyDocumentSetting(
+  store: EditorStore,
+  startAt: NonNullable<ReviewModeState["startAt"]>,
+): void {
+  const doc = store.document;
+  if (!doc) return;
+  if (startAt.target === "tabOrder") {
+    if (doc.canSetStructureTabOrder() && !doc.tabOrderFollowsStructure()) {
+      store.dispatch(new SetStructureTabOrderCommand());
+    }
+    return;
+  }
+  const marked = startAt.marked ?? true;
+  if (doc.canSetMarkedTagged() && doc.markedTagged() !== marked) {
+    store.dispatch(new SetMarkedTaggedCommand(marked));
+  }
 }
 
 /**

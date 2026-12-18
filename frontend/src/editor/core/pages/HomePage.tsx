@@ -46,6 +46,7 @@ import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavH
 import type { QuickNavToolReasons } from "@editor/contexts/QuickNavHostContext";
 import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
 import { SignMenu } from "@editor/components/shared/signing/SignMenu";
+import { useSignMenuEmpty } from "@editor/components/shared/signing/useSignMenuEmpty";
 import { useOpenSigning } from "@editor/hooks/signing/useOpenSigning";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
 import {
@@ -158,6 +159,7 @@ export default function HomePage() {
   const navigationState = useNavigationState();
   const { requestNavigation } = useNavigationGuard();
   const quickNavHost = useQuickNavHost();
+  const signMenuEmpty = useSignMenuEmpty(quickNavHost?.hiddenTools);
   const openSigning = useOpenSigning();
   const [mobileSignOpen, setMobileSignOpen] = useState(false);
 
@@ -568,42 +570,45 @@ export default function HomePage() {
 
   const mobileNavigation = (
     <div className="mobile-bottom-bar">
-      <SignMenu
-        opened={mobileSignOpen}
-        onClose={() => setMobileSignOpen(false)}
-        reasons={quickNavHost?.toolReasons ?? {}}
-        items={quickNavHost?.signingItems ?? []}
-        onOpenSigning={openSigning}
-        onSelect={(tool) => {
-          handleToolSelect(tool);
-          setActiveMobileView("tools");
-        }}
-      >
-        <Button
-          variant="tertiary"
-          className="mobile-bottom-button"
-          aria-label={
-            quickNavHost?.signingBadge
-              ? t(
-                  "signMenu.triggerUnreadCount",
-                  "Sign · {{count}} unread sessions",
-                  { count: quickNavHost.signingBadge },
-                )
-              : t("signMenu.title", "Sign")
-          }
-          onClick={() => setMobileSignOpen((open) => !open)}
+      {!signMenuEmpty && (
+        <SignMenu
+          opened={mobileSignOpen}
+          onClose={() => setMobileSignOpen(false)}
+          reasons={quickNavHost?.toolReasons ?? {}}
+          hidden={quickNavHost?.hiddenTools}
+          items={quickNavHost?.signingItems ?? []}
+          onOpenSigning={openSigning}
+          onSelect={(tool) => {
+            handleToolSelect(tool);
+            setActiveMobileView("tools");
+          }}
         >
-          <Icon name="pen-tool" size="1.5rem" />
-          {quickNavHost && quickNavHost.signingBadge > 0 && (
-            <span className="sign-menu__trigger-badge" aria-hidden>
-              {quickNavHost.signingBadge}
+          <Button
+            variant="tertiary"
+            className="mobile-bottom-button"
+            aria-label={
+              quickNavHost?.signingBadge
+                ? t(
+                    "signMenu.triggerUnreadCount",
+                    "Sign · {{count}} unread sessions",
+                    { count: quickNavHost.signingBadge },
+                  )
+                : t("signMenu.title", "Sign")
+            }
+            onClick={() => setMobileSignOpen((open) => !open)}
+          >
+            <Icon name="pen-tool" size="1.5rem" />
+            {quickNavHost && quickNavHost.signingBadge > 0 && (
+              <span className="sign-menu__trigger-badge" aria-hidden>
+                {quickNavHost.signingBadge}
+              </span>
+            )}
+            <span className="mobile-bottom-button-label">
+              {t("signMenu.title", "Sign")}
             </span>
-          )}
-          <span className="mobile-bottom-button-label">
-            {t("signMenu.title", "Sign")}
-          </span>
-        </Button>
-      </SignMenu>
+          </Button>
+        </SignMenu>
+      )}
       <Button
         variant="tertiary"
         className="mobile-bottom-button"
