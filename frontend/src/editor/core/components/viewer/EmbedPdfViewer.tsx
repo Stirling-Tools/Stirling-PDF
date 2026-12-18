@@ -53,6 +53,10 @@ import {
 } from "@editor/contexts/NavigationContext";
 import { useSignature } from "@editor/contexts/SignatureContext";
 import { useRedaction } from "@editor/contexts/RedactionContext";
+import {
+  RedactionSaveCancelledError,
+  useConfirmRedactionSave,
+} from "@editor/components/viewer/useConfirmRedactionSave";
 import type { RedactionPendingTrackerAPI } from "@editor/components/viewer/RedactionPendingTracker";
 import type {
   SignaturePreview,
@@ -620,6 +624,9 @@ const EmbedPdfViewerContent = ({
     redactionsAppliedRef.current = redactionsApplied;
   }, [redactionsApplied]);
 
+  const { confirmRedactionSave, redactionSaveWarning } =
+    useConfirmRedactionSave();
+
   // Ref for redaction pending tracker API
   const redactionTrackerRef = useRef<RedactionPendingTrackerAPI>(null);
 
@@ -1070,7 +1077,8 @@ const EmbedPdfViewerContent = ({
             if (!event.shiftKey) {
               event.preventDefault();
               if (viewerApplyChanges && hasUnsavedWork()) {
-                viewerApplyChanges();
+                // The viewer reports its own save failures.
+                viewerApplyChanges().catch(() => {});
               }
             }
             return;
@@ -1292,13 +1300,19 @@ const EmbedPdfViewerContent = ({
     const applySignatures = applySignaturesRef.current;
 
     const saveChanges = async () => {
-      console.log(
-        "[Viewer] Applying changes - exporting PDF with annotations/redactions",
-      );
-
       // Step 0: Commit any pending redactions before export
       const hadPendingRedactions =
         (redactionTrackerRef.current?.getPendingCount() ?? 0) > 0;
+
+      // Asked here rather than in the redact panel, because the toolbar, the
+      // shortcut and Save & Leave all commit redactions through this save too.
+      if (hadPendingRedactions || redactionsAppliedRef.current) {
+        await confirmRedactionSave();
+      }
+
+      console.log(
+        "[Viewer] Applying changes - exporting PDF with annotations/redactions",
+      );
 
       // Mark redactions as applied BEFORE committing, so the button stays enabled during the save process
       // This ensures the button doesn't become disabled when pendingCount becomes 0
@@ -1374,6 +1388,7 @@ const EmbedPdfViewerContent = ({
 
     const savePromise = saveChanges()
       .catch((error) => {
+        if (error instanceof RedactionSaveCancelledError) throw error;
         suppressHistoryDirtyRef.current = false;
         console.error("Apply changes failed:", error);
         alert({
@@ -1405,6 +1420,7 @@ const EmbedPdfViewerContent = ({
     historyApiRef,
     setHasUnsavedChanges,
     setRedactionsApplied,
+    confirmRedactionSave,
     rotationState.rotation,
     t,
   ]);
@@ -2151,6 +2167,7 @@ const EmbedPdfViewerContent = ({
         pointerEvents: isApplyingSignatures ? "none" : undefined,
       }}
     >
+      {redactionSaveWarning}
       {/* Close Button - Only show in preview mode */}
       {onClose && previewFile && (
         <ActionIcon
