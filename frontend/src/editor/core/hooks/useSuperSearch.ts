@@ -623,8 +623,12 @@ export function useSuperSearch(
     },
     [openTool, startReview],
   );
+  // Not while the tool is unavailable: selecting it does nothing, so a review
+  // asked for would never open.
   const accessibilityAvailable =
-    useReviewAvailable() && !!toolRegistry.checkAccessibility;
+    useReviewAvailable() &&
+    !!toolRegistry.checkAccessibility &&
+    toolAvailability.checkAccessibility?.available !== false;
 
   // --- Assemble ----------------------------------------------------------
   const gates = useSuperSearchGates();

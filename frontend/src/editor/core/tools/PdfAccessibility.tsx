@@ -60,7 +60,10 @@ const PdfAccessibility = (props: BaseToolProps) => {
     results: operation.results,
     isLoading: operation.isLoading,
     errorMessage: operation.errorMessage,
-    endpointEnabled: base.endpointEnabled,
+    // A failed lookup never runs the check either, so it settles the same way.
+    endpointEnabled: base.endpointLoading
+      ? null
+      : base.endpointEnabled === true,
   });
 
   return (

@@ -305,8 +305,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       setOpenedFileName(stored.name);
       const loading = load(stored);
       const token = store.currentLoadToken;
-      await loading;
-      const opened = mountedRef.current && store.isCurrentLoad(token);
+      const installed = await loading;
+      const opened =
+        installed && mountedRef.current && store.isCurrentLoad(token);
       if (opened) pinWorkbench();
       return opened;
     },
@@ -464,17 +465,22 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   }, []);
   const { embed: embedFonts } = fontEmbedding;
   const embedFontsFirst = useCallback(async (): Promise<boolean> => {
+    // embedFonts sends whatever document is open when called, so a file switch
+    // confirmed during the save would otherwise be embedded and tagged instead.
+    // Compared by document: a save swaps the file id.
+    const doc = store.document;
     const agreed = await new Promise<boolean>((resolve) => {
       embedFontsAnswerRef.current = resolve;
       setAskingToEmbedFonts(true);
     });
-    if (!agreed) return false;
+    if (!agreed || store.document !== doc) return false;
     if (store.getState().dirty) {
       try {
         await saveBeforeLeaving();
       } catch {
         return false;
       }
+      if (store.document !== doc) return false;
     }
     return embedFonts();
   }, [store, saveBeforeLeaving, embedFonts]);

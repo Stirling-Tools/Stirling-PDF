@@ -1,5 +1,8 @@
 import { useCallback, useEffect } from "react";
-import { useNavigationState } from "@editor/contexts/NavigationContext";
+import {
+  useNavigationActions,
+  useNavigationState,
+} from "@editor/contexts/NavigationContext";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
 import {
@@ -14,6 +17,7 @@ import {
 export function useEditOrReview() {
   const { selectedTool } = useNavigationState();
   const { handleToolSelect, handleToolSelectForced } = useToolWorkflowActions();
+  const { requestNavigation } = useNavigationActions().actions;
 
   /** Opens the review at `startAt`, or where the editor is when null. */
   const startReview = useCallback(
@@ -24,14 +28,20 @@ export function useEditOrReview() {
         // Set first, so the review takes over the editor in the commit the tool leaves.
         reviewMode.set({ reviewing: true, startAt });
         handleToolSelectForced("checkAccessibility");
+      } else if (startAt) {
+        // The tool opens the review itself but at no start, so one asked for is
+        // set before it opens; only once the switch goes ahead, or a cancelled
+        // one would leave it to run the next time the tool opens.
+        requestNavigation(() => {
+          reviewMode.set({ reviewing: true, startAt });
+          handleToolSelect("checkAccessibility");
+        });
       } else {
-        // The accessibility tool opens the review itself once it shows a file,
-        // but at no start: one asked for has to be set before it opens.
-        if (startAt) reviewMode.set({ reviewing: true, startAt });
+        // The accessibility tool opens the review itself once it shows a file.
         handleToolSelect("checkAccessibility");
       }
     },
-    [selectedTool, handleToolSelect, handleToolSelectForced],
+    [selectedTool, handleToolSelect, handleToolSelectForced, requestNavigation],
   );
 
   const startEditing = useCallback(() => {

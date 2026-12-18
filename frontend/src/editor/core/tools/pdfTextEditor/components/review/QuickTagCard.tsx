@@ -503,7 +503,7 @@ function MoreTypesChip({
           <Icon name="chevron-down" size={14} />
         </button>
       </Dropdown.Trigger>
-      <Dropdown.Menu className="review-card__menu">
+      <Dropdown.Menu className="review-card__menu" autoFocus>
         {choices.map((choice) => (
           <Dropdown.Item
             key={choice.type}

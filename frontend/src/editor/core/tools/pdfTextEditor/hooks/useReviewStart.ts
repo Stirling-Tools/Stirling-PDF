@@ -148,6 +148,10 @@ async function autoTag(
   embedFirst: (() => Promise<boolean>) | null,
 ): Promise<boolean> {
   if (embedFirst && !(await embedFirst())) return false;
+  // Tagging starts a load, which clears the editor's error; one left by a
+  // failed embedding has to outlast it, or the fonts look embedded.
+  const doc = store.document;
+  const embedError = embedFirst ? store.getState().error : null;
   reviewMode.set({ autoTagProgress: { current: 0, total: 1 } });
   const stop = store.subscribe(({ progress }) => {
     if (progress) {
@@ -161,6 +165,8 @@ async function autoTag(
   } finally {
     stop();
     reviewMode.set({ autoTagProgress: null });
+    if (embedError && store.document === doc && !store.getState().error)
+      store.setError(embedError);
   }
   return true;
 }
