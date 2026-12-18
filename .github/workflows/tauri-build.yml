@@ -589,6 +589,19 @@ jobs:
 
       # Verify the MSI AND the inner exe extracted from it are signed.
       # The inner exe is what gets installed on users' machines and what AV scans.
+      - name: Install the NSIS installer and check what it installs
+        if: ${{ matrix.platform == 'windows-11-arm' }}
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          REQUIRE_SIGNED: ${{ inputs.sign && env.SM_API_KEY != '' && github.ref == 'refs/heads/main' }}
+        run: |
+          $setupExes = @(Get-ChildItem -Path "./frontend/src-tauri/target" -Filter "*-setup.exe" -Recurse -File)
+          if ($setupExes.Count -eq 0) { throw "No NSIS installer found under target/" }
+          foreach ($exe in $setupExes) {
+            ./.github/scripts/verify-nsis-installer.ps1 -Installer $exe.FullName -RequireSigned:($env:REQUIRE_SIGNED -eq 'true')
+          }
+
       - name: Verify Windows Code Signature
         if: inputs.sign && startsWith(matrix.platform, 'windows') && env.SM_API_KEY != '' && github.ref == 'refs/heads/main'
         shell: pwsh
