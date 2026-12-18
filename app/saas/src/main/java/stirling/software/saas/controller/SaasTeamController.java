@@ -1,8 +1,10 @@
 package stirling.software.saas.controller;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -29,6 +31,7 @@ import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.saas.model.TeamInvitation;
+import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.repository.TeamInvitationRepository;
 import stirling.software.saas.security.TeamSecurityExpressions;
 import stirling.software.saas.service.SaasTeamExtensionService;
@@ -49,6 +52,7 @@ public class SaasTeamController {
     private final SaasTeamExtensionService saasTeamExtensionService;
     private final TeamMembershipRepository membershipRepository;
     private final TeamInvitationRepository invitationRepository;
+    private final SupabaseUserRepository supabaseUserRepository;
     private final UserService userService;
     private final TeamSecurityExpressions teamSecurityExpressions;
     private final stirling.software.saas.procurement.service.EnterpriseEntitlementService
@@ -314,7 +318,9 @@ public class SaasTeamController {
     public ResponseEntity<?> getTeamMembers(@PathVariable Long teamId) {
         try {
             List<TeamMembership> memberships = membershipRepository.findByTeamId(teamId);
-            return ResponseEntity.ok(toTeamMemberDTOs(memberships));
+            return ResponseEntity.ok(
+                    toTeamMemberDTOs(
+                            memberships, teamSecurityExpressions.canSeeMemberActivity(teamId)));
         } catch (Exception e) {
             log.error("Error fetching team members", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -500,11 +506,38 @@ public class SaasTeamController {
                 .orElseThrow(() -> new SecurityException("User not found: " + username));
     }
 
-    private List<TeamMemberDTO> toTeamMemberDTOs(List<TeamMembership> memberships) {
-        return memberships.stream().map(this::toTeamMemberDTO).collect(Collectors.toList());
+    /**
+     * Sign-in times come from {@code auth.users} in one query for the whole roster, and only when
+     * {@code withActivity} is set; otherwise that table is not read at all.
+     */
+    private List<TeamMemberDTO> toTeamMemberDTOs(
+            List<TeamMembership> memberships, boolean withActivity) {
+        Map<UUID, Instant> lastSignIns = withActivity ? lastSignIns(memberships) : Map.of();
+        return memberships.stream()
+                .map(m -> toTeamMemberDTO(m, lastSignIns))
+                .collect(Collectors.toList());
     }
 
-    private TeamMemberDTO toTeamMemberDTO(TeamMembership membership) {
+    private Map<UUID, Instant> lastSignIns(List<TeamMembership> memberships) {
+        List<UUID> ids =
+                memberships.stream()
+                        .map(m -> m.getUser().getSupabaseId())
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return supabaseUserRepository.findLastSignIns(ids).stream()
+                .filter(s -> s.getLastSignInAt() != null)
+                .collect(
+                        Collectors.toMap(
+                                SupabaseUserRepository.LastSignIn::getId,
+                                SupabaseUserRepository.LastSignIn::getLastSignInAt));
+    }
+
+    private TeamMemberDTO toTeamMemberDTO(
+            TeamMembership membership, Map<UUID, Instant> lastSignIns) {
         User user = membership.getUser();
         UUID supabaseId = user.getSupabaseId();
         return new TeamMemberDTO(
@@ -513,7 +546,8 @@ public class SaasTeamController {
                 user.getEmail(),
                 membership.getRole().name(),
                 membership.getAcceptedAt(),
-                supabaseId == null ? null : supabaseId.toString());
+                supabaseId == null ? null : supabaseId.toString(),
+                supabaseId == null ? null : lastSignIns.get(supabaseId));
     }
 
     private TeamDetailsDTO toTeamDetailsDTO(Team team, boolean isLeader) {
@@ -561,6 +595,9 @@ public class SaasTeamController {
 
         /** Also the member's avatar storage path prefix. Null without a Supabase identity. */
         private final String supabaseId;
+
+        /** Null unless the caller leads the team or is a server admin. */
+        private final Instant lastSignInAt;
     }
 
     @Data
@@ -683,7 +720,9 @@ public class SaasTeamController {
                             .orElseThrow(() -> new IllegalArgumentException("Team not found"));
 
             List<TeamMembership> memberships = membershipRepository.findByTeamId(teamId);
-            List<TeamMemberDTO> members = toTeamMemberDTOs(memberships);
+            List<TeamMemberDTO> members =
+                    toTeamMemberDTOs(
+                            memberships, teamSecurityExpressions.canSeeMemberActivity(teamId));
 
             // Check if current user is team leader
             User currentUser = getCurrentUser();
