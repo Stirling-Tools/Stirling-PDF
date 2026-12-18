@@ -14673,6 +14673,7 @@ cancelInvite = "Cancel invitation"
 createFromDefault = "Create team from Default"
 deleteTeam = "Delete team"
 disableMfa = "Reset MFA"
+leaveTeam = "Leave team"
 move = "Move to team"
 reinstate = "Reinstate"
 remove = "Remove from org"
@@ -14716,6 +14717,8 @@ deleteTeamBody = "Delete the {{name}} team? The team must be empty first - move 
 deleteTeamTitle = "Delete team"
 disableMfaBody = "Remove {{name}}'s MFA enrolment? They'll set it up again on next login if required."
 disableMfaTitle = "Reset MFA"
+leaveTeamBody = "Leave {{name}}? You keep your account but lose access to this team's resources and plan."
+leaveTeamTitle = "Leave team"
 removeBody = "Permanently remove {{name}} from the organization? This cannot be undone."
 removeTeamBody = "Remove {{name}} from the team? They keep their account but lose access to this team's resources."
 removeTitle = "Remove member"
@@ -14774,6 +14777,9 @@ title = "Pending invitations"
 [users.invites.columns]
 expires = "Expires"
 invitee = "Invitee"
+
+[users.leaveTeam]
+lastOwner = "You're this team's only owner. Make another member the owner before you leave."
 
 [users.loadError]
 description = "Something went wrong reaching the backend, or you don't have access. Try again."

@@ -24,5 +24,6 @@ export const usersCapabilities: UsersCapabilities = {
   manageGrants: true,
   removeScope: "org",
   removeMember: true,
+  leaveTeam: false,
   listingRequiresAdmin: true,
 };

@@ -25,6 +25,7 @@ const FULL_CAPS: UsersCapabilities = {
   manageGrants: true,
   removeScope: "org",
   removeMember: true,
+  leaveTeam: false,
   listingRequiresAdmin: true,
 };
 
@@ -49,6 +50,7 @@ const SAAS_CAPS: UsersCapabilities = {
   manageGrants: false,
   removeScope: "team",
   removeMember: true,
+  leaveTeam: true,
   listingRequiresAdmin: false,
 };
 

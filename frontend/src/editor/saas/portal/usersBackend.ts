@@ -274,4 +274,11 @@ export const usersBackend: UsersBackend = {
     });
     await refreshWalletCache().catch(() => {});
   },
+
+  async leaveTeam(teamId: number): Promise<void> {
+    await apiClient.local.json(`/api/v1/team/${teamId}/leave`, {
+      method: "POST",
+    });
+    await refreshWalletCache().catch(() => {});
+  },
 };

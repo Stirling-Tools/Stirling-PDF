@@ -206,6 +206,17 @@ export function Users() {
   );
 
   const teams = teamsState.data ?? [];
+  // A personal team can't be left, and the last owner must hand the team on
+  // first (the server refuses otherwise), so the button says why up front.
+  const leavableTeam =
+    caps.leaveTeam && viewer?.teamId != null
+      ? teams.find(
+          (team) => team.id === viewer.teamId && team.isPersonal === false,
+        )
+      : undefined;
+  const viewerIsLastOwner =
+    viewer?.teamLead === true &&
+    members.filter((m) => m.teamLead && m.teamId === viewer.teamId).length <= 1;
   // Pending invites ride along with the roster fetch (SaaS); empty on self-hosted.
   const invitations = usersState.data?.invitations ?? [];
   const mailEnabled = usersState.data?.mailEnabled ?? false;
@@ -359,6 +370,22 @@ export function Users() {
       action: () => usersBackend.cancelInvitation(invitation.id),
     });
   }
+  function leaveTeam(team: Team) {
+    setConfirm({
+      title: t("users.confirm.leaveTeamTitle", "Leave team"),
+      body: t(
+        "users.confirm.leaveTeamBody",
+        "Leave {{name}}? You keep your account but lose access to this team's resources and plan.",
+        { name: team.name },
+      ),
+      confirmLabel: t("users.action.leaveTeam", "Leave team"),
+      danger: true,
+      action: async () => {
+        await usersBackend.leaveTeam(team.id);
+        await refreshSession();
+      },
+    });
+  }
   function deleteTeamAction(team: Team) {
     setConfirm({
       title: t("users.confirm.deleteTeamTitle", "Delete team"),
@@ -406,6 +433,34 @@ export function Users() {
                 {t("users.seats.add", "Add seats")}
               </Button>
             )}
+          {leavableTeam &&
+            (viewerIsLastOwner ? (
+              <Tooltip
+                content={t(
+                  "users.leaveTeam.lastOwner",
+                  "You're this team's only owner. Make another member the owner before you leave.",
+                )}
+                placement="bottom"
+              >
+                <Button
+                  fat
+                  variant="secondary"
+                  disabled
+                  className="portal-users__blocked"
+                >
+                  {t("users.action.leaveTeam", "Leave team")}
+                </Button>
+              </Tooltip>
+            ) : (
+              <Button
+                fat
+                variant="secondary"
+                disabled={actionBusy}
+                onClick={() => leaveTeam(leavableTeam)}
+              >
+                {t("users.action.leaveTeam", "Leave team")}
+              </Button>
+            ))}
           {caps.createTeam && (
             <Button fat variant="secondary" onClick={openNewTeam}>
               {t("users.newTeam.action", "+ New team")}
