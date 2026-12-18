@@ -5,14 +5,15 @@ export type { SettingsSectionEntry };
 /**
  * SaaS web settings sections. The SaaS nav is composed differently from
  * self-hosted (see `saasConfigNavSections`): an Account area (Overview,
- * Passwords & Security, Team), Preferences, a Developer area (API Keys, MCP),
- * cloud Billing (Plan) and Legal. It deliberately does NOT list the self-hosted
- * admin sections, so search never deep-links to a tab the SaaS nav can't show.
+ * Passwords & Security), a Workspace area (Users, Usage & Billing),
+ * Preferences, a Developer area (API Keys, MCP) and Legal. It deliberately does
+ * NOT list the self-hosted admin sections, so search never deep-links to a tab
+ * the SaaS nav can't show.
  *
  * The local backend's login/admin flags don't reflect SaaS auth, so entries
  * avoid `requiresLogin`/`adminArea`. Sections the SaaS nav only mounts for a
- * signed-in account (Team, Plan) carry `requiresAccount`, which the search
- * gates on the auth seam's `isAnonymous` — the signal the nav itself uses.
+ * signed-in account (Users, Usage & Billing) carry `requiresAccount`, which the
+ * search gates on the auth seam's `isAnonymous` — the signal the nav itself uses.
  */
 export const SETTINGS_SECTION_REGISTRY: SettingsSectionEntry[] = [
   {
@@ -33,12 +34,29 @@ export const SETTINGS_SECTION_REGISTRY: SettingsSectionEntry[] = [
   },
   {
     key: "users",
-    labelKey: "config.team",
-    labelFallback: "Team",
+    labelKey: "portal.nav.users",
+    labelFallback: "Users",
     keywords: ["team", "members", "invite", "seats"],
     requiresAccount: true,
-    groupLabelKey: "config.account.overview.title",
-    groupLabelFallback: "Account Settings",
+    groupLabelKey: "settings.workspace.title",
+    groupLabelFallback: "Workspace",
+  },
+  {
+    key: "billing",
+    labelKey: "portal.nav.usage",
+    labelFallback: "Usage & Billing",
+    keywords: [
+      "plan",
+      "billing",
+      "subscription",
+      "upgrade",
+      "payment",
+      "invoice",
+      "wallet",
+    ],
+    requiresAccount: true,
+    groupLabelKey: "settings.workspace.title",
+    groupLabelFallback: "Workspace",
   },
   {
     key: "general",
@@ -82,22 +100,6 @@ export const SETTINGS_SECTION_REGISTRY: SettingsSectionEntry[] = [
     keywords: ["mcp", "server", "ai", "model context protocol"],
     groupLabelKey: "settings.developer.title",
     groupLabelFallback: "Developer",
-  },
-  {
-    key: "plan",
-    labelKey: "config.plan",
-    labelFallback: "Plan",
-    keywords: [
-      "billing",
-      "subscription",
-      "upgrade",
-      "payment",
-      "invoice",
-      "wallet",
-    ],
-    requiresAccount: true,
-    groupLabelKey: "settings.planBilling.title",
-    groupLabelFallback: "Plan & Billing",
   },
   {
     key: "legal",

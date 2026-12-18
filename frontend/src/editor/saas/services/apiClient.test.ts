@@ -18,7 +18,6 @@ vi.mock("@editor/auth/supabase", () => ({
 // exercised here (toast, plan settings and handleHttpError paths aren't hit),
 // and re-importing the real toast graph per test made these tests time out.
 vi.mock("@editor/components/toast", () => ({ alert: vi.fn() }));
-vi.mock("@editor/utils/appSettings", () => ({ openPlanSettings: vi.fn() }));
 vi.mock("@editor/services/httpErrorHandler", () => ({
   handleHttpError: vi.fn().mockResolvedValue(undefined),
 }));

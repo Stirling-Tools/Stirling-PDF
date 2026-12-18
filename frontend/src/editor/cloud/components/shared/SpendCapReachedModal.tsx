@@ -70,7 +70,7 @@ export function SpendCapReachedModal({ onClose }: SpendCapReachedModalProps) {
 
   const handleRaiseCap = () => {
     onClose();
-    navigateToSettings("plan");
+    navigateToSettings("billing");
   };
 
   return (

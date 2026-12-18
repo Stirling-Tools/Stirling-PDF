@@ -7,7 +7,6 @@ import {
 } from "@editor-core/components/shared/config/configNavSections";
 import { ConnectionSettings } from "@editor/components/ConnectionSettings";
 import DesktopGeneralSection from "@editor/components/shared/config/configSections/GeneralSection";
-import { createCloudTeamNavItem } from "@editor/components/shared/config/cloudConfigNavSections";
 import { BillingSettingsSection } from "@editor/components/settings/BillingSettingsSection";
 import { connectionModeService } from "@editor/services/connectionModeService";
 import { authService } from "@editor/services/authService";
@@ -174,12 +173,6 @@ export const useConfigNavSections = (
     } else {
       result.push(billingSection);
     }
-  }
-  if (isSaasMode && isAuthenticated) {
-    result.push({
-      title: t("settings.team.title", "Team"),
-      items: [createCloudTeamNavItem(t)],
-    });
   }
 
   // Append remaining proprietary sections, skipping self-hosted admin sections in SaaS mode.

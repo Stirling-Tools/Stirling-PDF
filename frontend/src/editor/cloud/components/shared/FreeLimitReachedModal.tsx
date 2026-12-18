@@ -70,7 +70,7 @@ export function FreeLimitReachedModal({ onClose }: FreeLimitReachedModalProps) {
 
   const handleUpgrade = () => {
     onClose();
-    navigateToSettings("plan");
+    navigateToSettings("billing");
   };
 
   return (

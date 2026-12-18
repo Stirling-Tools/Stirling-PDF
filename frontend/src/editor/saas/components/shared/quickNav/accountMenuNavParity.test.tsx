@@ -5,17 +5,11 @@ import { renderHook } from "@testing-library/react";
 vi.setConfig({ testTimeout: 30_000 });
 
 const state = vi.hoisted(() => ({
-  hasPortal: true,
   anonymous: false,
   leader: false,
   portalAccess: false,
 }));
 
-vi.mock("@editor/routes/hasPortal", () => ({
-  get HAS_PORTAL() {
-    return state.hasPortal;
-  },
-}));
 vi.mock("@editor/auth/UseSession", () => ({
   useAuth: () => ({
     user: { id: "u1", is_anonymous: state.anonymous },
@@ -68,31 +62,23 @@ type Role = "guest" | "member" | "leader";
 
 describe("SaaS avatar menu links only to live settings pages", () => {
   beforeEach(() => {
-    state.hasPortal = true;
     state.portalAccess = false;
   });
 
-  for (const hasPortal of [true, false]) {
-    for (const portalAccess of [false, true]) {
-      for (const role of ["guest", "member", "leader"] as Role[]) {
-        it(`${role}, processor build=${hasPortal}, processor access=${portalAccess}`, async () => {
-          state.hasPortal = hasPortal;
-          state.portalAccess = portalAccess;
-          state.anonymous = role === "guest";
-          state.leader = role === "leader";
-          const { ids, dead } = await render();
-          expect(dead).toEqual([]);
-          expect(ids).toEqual(
-            role === "guest"
-              ? ["appearance", "hotkeys"]
-              : [
-                  "users",
-                  ...(hasPortal && portalAccess ? ["billing"] : []),
-                  "api-keys",
-                ],
-          );
-        });
-      }
+  for (const portalAccess of [false, true]) {
+    for (const role of ["guest", "member", "leader"] as Role[]) {
+      it(`${role}, processor access=${portalAccess}`, async () => {
+        state.portalAccess = portalAccess;
+        state.anonymous = role === "guest";
+        state.leader = role === "leader";
+        const { ids, dead } = await render();
+        expect(dead).toEqual([]);
+        expect(ids).toEqual(
+          role === "guest"
+            ? ["appearance", "hotkeys"]
+            : ["users", "billing", "api-keys"],
+        );
+      });
     }
   }
 });

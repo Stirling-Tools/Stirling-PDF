@@ -4,20 +4,13 @@ import { renderHook } from "@testing-library/react";
 import type { TFunction } from "i18next";
 import { useAccountMenuShortcuts } from "@editor/components/shared/quickNav/useAccountMenuShortcuts";
 import { createSaasConfigNavSections } from "@editor/components/shared/config/saasConfigNavSections";
+import { buildPortalSettingsSections } from "@editor/components/settings/portalSettingsNav";
 
 const auth = vi.hoisted(() => ({
   user: { id: "u1" } as { id: string } | null,
   isAnonymous: false,
 }));
-const access = vi.hoisted(() => ({ granted: false, settled: true }));
 vi.mock("@editor/auth/UseSession", () => ({ useAuth: () => auth }));
-vi.mock("@editor/hooks/usePortalAccess", () => ({
-  usePortalAccessState: () => ({
-    granted: access.granted,
-    settled: access.settled,
-  }),
-}));
-vi.mock("@editor/routes/hasPortal", () => ({ HAS_PORTAL: true }));
 
 const t = ((_key: string, fallback: string) => fallback) as TFunction<
   "translation",
@@ -34,23 +27,10 @@ describe("SaaS account menu shortcuts", () => {
   beforeEach(() => {
     auth.user = { id: "u1" };
     auth.isAnonymous = false;
-    access.granted = false;
-    access.settled = true;
   });
 
-  it("offers team and keys, never Plan, to a signed-in user without processor access", () => {
-    expect(shortcutIds()).toEqual(["users", "api-keys"]);
-  });
-
-  it("adds Usage & Billing once processor access is confirmed", () => {
-    access.granted = true;
+  it("offers users, billing and keys to any signed-in user", () => {
     expect(shortcutIds()).toEqual(["users", "billing", "api-keys"]);
-  });
-
-  it("holds Usage & Billing back while processor access is only a cached guess", () => {
-    access.granted = true;
-    access.settled = false;
-    expect(shortcutIds()).toEqual(["users", "api-keys"]);
   });
 
   it("offers a guest only their own preferences", () => {
@@ -59,8 +39,15 @@ describe("SaaS account menu shortcuts", () => {
   });
 
   it("points every shortcut at a section the SaaS settings page really has", () => {
+    // The page's own sections plus the processor's, as useSettingsNav merges them.
     const keys = new Set(
-      createSaasConfigNavSections(() => null, vi.fn(), { t })
+      [
+        ...createSaasConfigNavSections(() => null, vi.fn(), { t }),
+        ...buildPortalSettingsSections(t, {
+          includeAccountLink: false,
+          includeApiKeys: false,
+        }),
+      ]
         .flatMap((s) => s.items)
         .map((i) => i.key as string),
     );
