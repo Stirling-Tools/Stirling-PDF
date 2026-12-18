@@ -253,14 +253,24 @@ const readMemberAccess = async (
   }
 };
 
-/**
- * Acrobat Sign ships an agreement and its audit trail as PDF members behind a
- * cover page. Returns the members' pages merged in order, without the cover,
- * for a view-only preview; the original file stays untouched.
- */
-export async function flattenAcrobatSignPortfolio(
+// Bound automatic preview work; anything larger falls back to the member panel.
+const MAX_PREVIEW_PAGES = 1000;
+const MAX_PREVIEW_BYTES = 100 * 1024 * 1024;
+const previewCache = new WeakMap<
+  File,
+  Promise<AcrobatSignPortfolioPreview | null>
+>();
+
+const abortError = () => new DOMException("Operation cancelled", "AbortError");
+const throwIfAborted = (signal?: AbortSignal) => {
+  if (signal?.aborted) throw abortError();
+};
+
+async function buildPreview(
   file: File,
+  signal?: AbortSignal,
 ): Promise<AcrobatSignPortfolioPreview | null> {
+  throwIfAborted(signal);
   const loaded = await open(file);
   if (!loaded) {
     if (cache?.file === file) cache = null;
@@ -278,15 +288,22 @@ export async function flattenAcrobatSignPortfolio(
   let encrypted = false;
   let included = 0;
   let omitted = false;
+  let totalBytes = 0;
   for (const spec of loaded.specs.values()) {
+    throwIfAborted(signal);
     const stream = streamOf(loaded, spec);
     if (!stream) {
       omitted = true;
       continue;
     }
+    if (stream.getContentsSize() > MAX_PREVIEW_BYTES - totalBytes) return null;
     try {
       const bytes = decodePDFRawStream(stream).decode();
+      totalBytes += bytes.length;
+      if (totalBytes > MAX_PREVIEW_BYTES) return null;
+      throwIfAborted(signal);
       const memberAccess = await readMemberAccess(bytes);
+      throwIfAborted(signal);
       const member = await PDFDocument.load(bytes, {
         ignoreEncryption: true,
         throwOnInvalidObject: false,
@@ -294,6 +311,8 @@ export async function flattenAcrobatSignPortfolio(
         password: "",
       });
       const pages = await merged.copyPages(member, member.getPageIndices());
+      throwIfAborted(signal);
+      if (merged.getPageCount() + pages.length > MAX_PREVIEW_PAGES) return null;
       if (pages.length === 0) {
         omitted = true;
         continue;
@@ -302,7 +321,9 @@ export async function flattenAcrobatSignPortfolio(
       permissions &= memberAccess.permissions;
       encrypted ||= memberAccess.encrypted;
       included += 1;
-    } catch {
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError")
+        throw error;
       // Not a PDF member (or one that needs its own password): skip it.
       omitted = true;
     }
@@ -310,6 +331,7 @@ export async function flattenAcrobatSignPortfolio(
   if (included === 0) return null;
 
   const bytes = await merged.save();
+  throwIfAborted(signal);
   if (cache?.file === file) cache = null;
   return {
     file: new File([bytes as BlobPart], file.name, {
@@ -320,4 +342,23 @@ export async function flattenAcrobatSignPortfolio(
     permissions,
     encrypted,
   };
+}
+
+/**
+ * Acrobat Sign ships an agreement and its audit trail as PDF members behind a
+ * cover page. Returns the members' pages merged in order, without the cover,
+ * for a view-only preview; the original file stays untouched.
+ */
+export function flattenAcrobatSignPortfolio(
+  file: File,
+  signal?: AbortSignal,
+): Promise<AcrobatSignPortfolioPreview | null> {
+  const cached = previewCache.get(file);
+  if (cached) return cached;
+  const tracked = buildPreview(file, signal).catch((error) => {
+    if (previewCache.get(file) === tracked) previewCache.delete(file);
+    throw error;
+  });
+  previewCache.set(file, tracked);
+  return tracked;
 }

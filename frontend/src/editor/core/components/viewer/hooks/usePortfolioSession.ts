@@ -70,6 +70,7 @@ export function usePortfolioSession(
     }
 
     let cancelled = false;
+    const controller = new AbortController();
     void (async () => {
       const members = await readPortfolioMembers(activeFile).catch(() => null);
       if (cancelled) return;
@@ -83,7 +84,10 @@ export function usePortfolioSession(
       // Acrobat Sign's cover page asks for Acrobat; show its embedded PDFs as
       // a read-only preview instead of the portfolio panel.
       const flattened = allowPreview
-        ? await flattenAcrobatSignPortfolio(activeFile).catch(() => null)
+        ? await flattenAcrobatSignPortfolio(
+            activeFile,
+            controller.signal,
+          ).catch(() => null)
         : null;
       if (cancelled) return;
       if (flattened) {
@@ -107,6 +111,7 @@ export function usePortfolioSession(
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [activeFile, session, endSession, rendered?.source, allowPreview]);
 

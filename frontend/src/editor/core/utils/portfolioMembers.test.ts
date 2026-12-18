@@ -244,6 +244,46 @@ describe("flattenAcrobatSignPortfolio", () => {
     expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
   });
 
+  it("caches a completed preview and aborts cleanly", async () => {
+    const bytes = new Uint8Array(await readFile(ACROBAT_SIGN_PORTFOLIO));
+    const file = new File([bytes], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    const first = await flattenAcrobatSignPortfolio(file);
+    expect(first).not.toBeNull();
+    expect(await flattenAcrobatSignPortfolio(file)).toBe(first);
+
+    const abortedFile = new File([bytes], "aborted.pdf", {
+      type: "application/pdf",
+    });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      flattenAcrobatSignPortfolio(abortedFile, controller.signal),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(await flattenAcrobatSignPortfolio(abortedFile)).not.toBeNull();
+  });
+
+  it("falls back when the preview budget is exceeded", async () => {
+    const large = await memberPdf(
+      Array.from({ length: 1001 }, () => ({ width: 200, height: 300 })),
+    );
+    const file = await buildPdf({
+      collection: true,
+      creator: "Acrobat Sign",
+      producer: "Acrobat Sign",
+      members: [
+        {
+          name: "agreementWithAttachments.pdf",
+          mimeType: "application/pdf",
+          body: large,
+        },
+      ],
+    });
+
+    expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
+  });
+
   it("does not classify non-PDF agreement attachments as Acrobat Sign", async () => {
     const audit = await memberPdf([{ width: 200, height: 300 }]);
     const file = await buildPdf({

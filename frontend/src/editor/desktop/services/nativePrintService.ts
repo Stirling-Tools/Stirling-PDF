@@ -1,12 +1,40 @@
 import { invoke } from "@tauri-apps/api/core";
 import { generateId } from "@editor/utils/generateId";
 
+const PRINT_TEMP_PREFIX = "stirling-print-";
+
 function sanitizeFileName(fileName: string) {
   const cleaned = fileName.replace(/[^A-Za-z0-9._-]+/g, "_");
   if (!cleaned.toLowerCase().endsWith(".pdf")) {
     return `${cleaned || "document"}.pdf`;
   }
   return cleaned || "document.pdf";
+}
+
+/** Removes print files left behind when a previous process stopped before finally. */
+export async function cleanupNativePrintFiles(): Promise<void> {
+  try {
+    const { join, tempDir } = await import("@tauri-apps/api/path");
+    const { readDir, remove } = await import("@tauri-apps/plugin-fs");
+    const directory = await tempDir();
+    const entries = await readDir(directory);
+    await Promise.all(
+      entries
+        .filter(
+          (entry) => entry.isFile && entry.name.startsWith(PRINT_TEMP_PREFIX),
+        )
+        .map(async (entry) =>
+          remove(await join(directory, entry.name)).catch((error) => {
+            console.warn(
+              "[Desktop Print] Failed to remove stale print file",
+              error,
+            );
+          }),
+        ),
+    );
+  } catch (error) {
+    console.warn("[Desktop Print] Failed to scan stale print files", error);
+  }
 }
 
 async function resolvePdfSource(file?: File | Blob, url?: string | null) {
@@ -41,7 +69,7 @@ export async function printPdfNatively(
 
   const tempPath = await join(
     await tempDir(),
-    `stirling-print-${generateId()}-${sanitizeFileName(fileName)}`,
+    `${PRINT_TEMP_PREFIX}${generateId()}-${sanitizeFileName(fileName)}`,
   );
 
   await writeFile(tempPath, new Uint8Array(await source.arrayBuffer()));

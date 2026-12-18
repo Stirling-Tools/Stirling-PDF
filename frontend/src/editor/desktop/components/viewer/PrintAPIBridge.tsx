@@ -2,7 +2,10 @@ import { useEffect, useRef } from "react";
 import { usePrintCapability } from "@embedpdf/plugin-print/react";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useDocumentReady } from "@editor/components/viewer/hooks/useDocumentReady";
-import { printPdfNatively } from "@editor/services/nativePrintService";
+import {
+  cleanupNativePrintFiles,
+  printPdfNatively,
+} from "@editor/services/nativePrintService";
 import { DesktopOs, getDesktopOs } from "@editor/services/platformService";
 import { PrintAPIBridgeProps } from "@editor-core/components/viewer/PrintAPIBridge";
 
@@ -17,6 +20,10 @@ export function PrintAPIBridge({
   const documentReady = useDocumentReady();
   const allowed = useRef(canPrint);
   allowed.current = canPrint;
+
+  useEffect(() => {
+    void cleanupNativePrintFiles();
+  }, []);
 
   useEffect(() => {
     if (documentReady && canPrint) {
