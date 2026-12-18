@@ -108,24 +108,30 @@ test.describe("PDF text editor - font capability gating", () => {
     await page
       .locator(`[data-testid="pdf-editor-run-${embedded!.id}"]`)
       .click();
-    await page.waitForTimeout(400);
 
     const italic = page.getByTestId("pdf-editor-italic");
     await expect(italic).toBeDisabled();
     // Chromium drops events aimed AT a disabled button, so the tooltip only
     // survives because the pointer lands on the icon child and bubbles.
-    await italic.hover();
-    await page.waitForTimeout(1000);
-
-    const tips = await page.evaluate(() =>
-      [...document.querySelectorAll('[role="tooltip"]')]
-        .map((n) => (n as HTMLElement).innerText)
-        .join(" | "),
-    );
-    expect(
-      tips,
-      "a disabled control with no explanation just looks broken",
-    ).toContain("no italic version");
+    // Re-entered on every poll: the floating selection bar can still be
+    // settling, sliding the button out from under a single hover.
+    await expect
+      .poll(
+        async () => {
+          await page.mouse.move(0, 0);
+          await italic.hover();
+          return page.evaluate(() =>
+            [...document.querySelectorAll('[role="tooltip"]')]
+              .map((n) => (n as HTMLElement).innerText)
+              .join(" | "),
+          );
+        },
+        {
+          message: "a disabled control with no explanation just looks broken",
+          timeout: 15_000,
+        },
+      )
+      .toContain("no italic version");
   });
 
   test("italic never swaps an embedded font for Helvetica", async ({
