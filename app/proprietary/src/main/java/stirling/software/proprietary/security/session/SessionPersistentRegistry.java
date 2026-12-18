@@ -38,8 +38,8 @@ public class SessionPersistentRegistry implements SessionRegistry {
 
     static final String ACTIVITY_SESSION_PREFIX = "activity:";
 
-    // Short enough that the roster stays accurate, long enough that busy users cost one write.
-    static final Duration ACTIVITY_WRITE_INTERVAL = Duration.ofMinutes(1);
+    // Keep well under the session timeout, or an active user expires between writes.
+    static final Duration ACTIVITY_WRITE_INTERVAL = Duration.ofMinutes(5);
 
     private final SessionRepository sessionRepository;
 
