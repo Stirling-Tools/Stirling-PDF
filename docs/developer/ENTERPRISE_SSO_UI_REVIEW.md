@@ -1,6 +1,6 @@
 # Enterprise SSO UI review
 
-Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 16 December 2026. The implementation follows [SAML-01–09](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](enterprise-sso-user-guide.md).
+Visual review for [PR #8401](https://github.com/Stirling-Tools/Stirling-PDF/pull/8401), updated 18 December 2026. The implementation follows [SAML-01–09](ENTERPRISE_SSO.md#acceptance-requirements) and the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/bf45c22608d606acc7f4f4c249552808ba8ed19c/docs/Cloud/Company-SSO.md).
 
 The setup flow separates testing, linking the leader and requiring company sign-in. Stirling tooltips explain each decision. Errors and membership restrictions stay visible.
 
@@ -63,7 +63,7 @@ Team leaders open **Settings → Workspace → Single Sign On**. The page has on
 
 ![Single Sign On under Workspace with the issuer and right-aligned controls](enterprise-sso-ui/after-settings-workspace.jpg)
 
-The setup guide opens on demand with separate instructions for Microsoft Entra ID and other SAML providers. Each field has a Stirling tooltip. After saving, the provider’s issuer and **Replace XML** appear in place of the empty picker. The issuer comes from the provider registered in Supabase and survives a refresh.
+The setup guide opens as a three-page dialog. The owner can copy the live service provider values, move between steps and switch providers without changing the draft. The guide screenshots use a simulated draft in the test workspace. Each field has a Stirling tooltip. After saving, the provider’s issuer and **Replace XML** appear in place of the empty picker. The issuer comes from the provider registered in Supabase and survives a refresh.
 
 | Previous draft | Saved draft |
 | --- | --- |
@@ -86,7 +86,13 @@ The setup guide opens on demand with separate instructions for Microsoft Entra I
 | --- | --- |
 | ![Completed checks and provider confirmation in dark mode](enterprise-sso-ui/after-settings-tested-dark.jpg) | ![Tooltip explaining the next sign-in](enterprise-sso-ui/after-settings-activation-tip.jpg) |
 
-![Expanded Microsoft Entra ID instructions](enterprise-sso-ui/after-settings-guide.jpg)
+| Microsoft Entra ID | Other SAML providers |
+| --- | --- |
+| ![Entra application and copyable values](enterprise-sso-ui/after-settings-guide.jpg) | ![SAML application with entity ID and ACS](enterprise-sso-ui/other-1.jpg) |
+| ![Entra persistent NameID and work email](enterprise-sso-ui/entra-2.jpg) | ![SAML signing and NameID](enterprise-sso-ui/other-2.jpg) |
+| ![Entra assignments and metadata export](enterprise-sso-ui/entra-3.jpg) | ![SAML assignments and metadata export](enterprise-sso-ui/other-3.jpg) |
+
+[View the guide at 355 pixels wide](enterprise-sso-ui/mobile-1.jpg).
 
 ![Testing leaves the account unlinked](enterprise-sso-ui/after-settings-link-tip.jpg)
 
