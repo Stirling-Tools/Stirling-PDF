@@ -48,7 +48,7 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
 
   // A portfolio stays pinned while its members are read, so the panel below
   // outlives the viewer swap that opening a non-PDF member causes.
-  const { session, activeMemberName } = usePortfolioSession(
+  const { session, activeMemberName, renderedFile } = usePortfolioSession(
     activeFile instanceof File ? activeFile : null,
   );
 
@@ -87,7 +87,11 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
     activeFile && !isPdfFile(activeFile) ? (
       <NonPdfViewerWrapper {...props} />
     ) : (
-      <EmbedPdfViewer {...props} portfolioPinned={portfolio !== null} />
+      <EmbedPdfViewer
+        {...props}
+        renderedFile={props.previewFile ? null : renderedFile}
+        portfolioPinned={portfolio !== null}
+      />
     );
 
   if (!portfolio) return viewer;

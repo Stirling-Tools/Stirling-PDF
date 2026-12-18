@@ -33,10 +33,6 @@ import { FileAnalyzer } from "@editor/services/fileAnalyzer";
 import { trackPdfUploaded } from "@editor/services/analytics";
 import { cloudOriginOf } from "@editor/services/cloudOrigin";
 import {
-  flattenAcrobatSignPortfolio,
-  hasCollectionMarker,
-} from "@editor/utils/portfolioMembers";
-import {
   reportBulkAddProgress,
   clearBulkAddProgress,
 } from "@editor/services/bulkAddProgress";
@@ -493,28 +489,12 @@ export async function addFiles(
     reportBulkAddProgress(0, filesToProcess.length);
     let scannedCount = 0;
 
-    for (const queuedFile of filesToProcess) {
+    for (const file of filesToProcess) {
       const isPdf =
-        queuedFile.type === "application/pdf" ||
-        /\.pdf$/i.test(queuedFile.name);
-      let file = queuedFile;
-      let isEncrypted = isPdf
+        file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+      const isEncrypted = isPdf
         ? await FileAnalyzer.isPDFEncrypted(file).catch(() => true)
         : false;
-      if (
-        isPdf &&
-        (isEncrypted || (await hasCollectionMarker(file).catch(() => false)))
-      ) {
-        // Acrobat Sign portfolios only carry a cover page; show the embedded
-        // PDFs directly, merged in order, instead of the cover and panel.
-        const flattened = await flattenAcrobatSignPortfolio(file).catch(
-          () => null,
-        );
-        if (flattened) {
-          file = flattened;
-          isEncrypted = false;
-        }
-      }
       const quickKey = createQuickKey(file);
       // A failed library read must not discard a valid upload of the same file.
       // Wait outside the lock so other imports can still publish.
@@ -1117,7 +1097,7 @@ export async function addStirlingFileStubs(
           return;
         }
         // Bytes the reconciler holds win over the stored copy.
-        let stirlingFile = await (
+        const stirlingFile = await (
           decision.file
             ? Promise.resolve(createStirlingFile(decision.file, fileId))
             : fileStorage.getStirlingFile(fileId)
@@ -1130,28 +1110,6 @@ export async function addStirlingFileStubs(
           );
           lifecycleManager.removeFiles([fileId], stateRef);
           return;
-        }
-        if (
-          stirlingFile.type === "application/pdf" ||
-          /\.pdf$/i.test(stirlingFile.name)
-        ) {
-          const isEncrypted =
-            record.processedFile?.isEncrypted ??
-            (await FileAnalyzer.isPDFEncrypted(stirlingFile).catch(
-              () => false,
-            ));
-          if (
-            isEncrypted ||
-            (await hasCollectionMarker(stirlingFile).catch(() => false))
-          ) {
-            const flattened = await flattenAcrobatSignPortfolio(
-              stirlingFile,
-            ).catch(() => null);
-            if (flattened) {
-              stirlingFile = createStirlingFile(flattened, fileId);
-              record.processedFile = { pages: [], isEncrypted: false };
-            }
-          }
         }
 
         filesRef.current.set(fileId, stirlingFile);

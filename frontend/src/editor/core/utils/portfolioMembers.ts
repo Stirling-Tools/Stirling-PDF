@@ -111,7 +111,7 @@ const load = async (file: File): Promise<LoadedPortfolio | null> => {
         /acrobat\s*sign/i.test(
           `${doc.getCreator() ?? ""} ${doc.getProducer() ?? ""}`,
         ) ||
-        (memberNames.some((name) => /^agreement/i.test(name)) &&
+        (memberNames.some((name) => /^agreement.*\.pdf$/i.test(name)) &&
           memberNames.some((name) => /^audit\.pdf$/i.test(name))),
     };
   } catch {
@@ -209,29 +209,10 @@ export async function readPortfolioMemberBytes(
   }
 }
 
-// /Collection is a plain PDF name and stays readable even when the file is
-// encrypted, so it tells the common case (most uploads) apart before parsing.
-const COLLECTION_MARKER = "/Collection";
-const MARKER_OVERLAP = COLLECTION_MARKER.length - 1;
-const MARKER_CHUNK_BYTES = 1024 * 1024;
-const latin1 = new TextDecoder("latin1");
-
-export const hasCollectionMarker = async (file: File): Promise<boolean> => {
-  let tail = "";
-  for (let offset = 0; offset < file.size; offset += MARKER_CHUNK_BYTES) {
-    const chunk = new Uint8Array(
-      await file.slice(offset, offset + MARKER_CHUNK_BYTES).arrayBuffer(),
-    );
-    const text = tail + latin1.decode(chunk);
-    if (text.includes(COLLECTION_MARKER)) return true;
-    tail = text.slice(-MARKER_OVERLAP);
-  }
-  return false;
-};
-
 /**
  * Acrobat Sign ships an agreement and its audit trail as PDF members behind a
- * cover page. Returns the members' pages merged in order, without the cover.
+ * cover page. Returns the members' pages merged in order, without the cover,
+ * for a view-only preview; the original file stays untouched.
  */
 export async function flattenAcrobatSignPortfolio(
   file: File,

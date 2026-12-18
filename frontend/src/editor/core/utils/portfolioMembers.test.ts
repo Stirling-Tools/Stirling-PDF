@@ -205,4 +205,23 @@ describe("flattenAcrobatSignPortfolio", () => {
 
     expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
   });
+
+  it("does not classify non-PDF agreement attachments as Acrobat Sign", async () => {
+    const audit = await memberPdf([{ width: 200, height: 300 }]);
+    const file = await buildPdf({
+      collection: true,
+      creator: "Someone else",
+      producer: "Someone else",
+      members: [
+        { name: "agreement.txt", mimeType: "text/plain", body: "terms" },
+        {
+          name: "audit.pdf",
+          mimeType: "application/pdf",
+          body: audit,
+        },
+      ],
+    });
+
+    expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
+  });
 });

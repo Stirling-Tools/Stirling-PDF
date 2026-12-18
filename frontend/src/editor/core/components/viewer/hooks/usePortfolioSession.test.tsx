@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePortfolioSession } from "@editor/components/viewer/hooks/usePortfolioSession";
 
 const readPortfolioMembers = vi.hoisted(() => vi.fn());
+const flattenAcrobatSignPortfolio = vi.hoisted(() => vi.fn());
 
 vi.mock("@editor/utils/portfolioMembers", () => ({
   readPortfolioMembers,
+  flattenAcrobatSignPortfolio,
 }));
 
 const member = { index: 0, name: "note.txt" };
@@ -16,6 +18,8 @@ describe("usePortfolioSession", () => {
   beforeEach(() => {
     readPortfolioMembers.mockReset();
     readPortfolioMembers.mockResolvedValue([member]);
+    flattenAcrobatSignPortfolio.mockReset();
+    flattenAcrobatSignPortfolio.mockResolvedValue(null);
   });
 
   it("reads members from a PDF", async () => {
@@ -56,5 +60,20 @@ describe("usePortfolioSession", () => {
       expect(result.current.activeMemberName).toBe("note.txt"),
     );
     expect(result.current.session?.file).toBe(portfolio);
+  });
+
+  it("renders an Acrobat Sign portfolio as a merged preview without the portfolio panel", async () => {
+    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    const flattened = new File(["%PDF-1.7 merged"], "portfolio.pdf", {
+      type: "application/pdf",
+    });
+    flattenAcrobatSignPortfolio.mockResolvedValue(flattened);
+
+    const { result } = renderHook(() => usePortfolioSession(portfolio));
+
+    await waitFor(() => expect(result.current.renderedFile).toBe(flattened));
+    expect(result.current.session).toBeNull();
   });
 });
