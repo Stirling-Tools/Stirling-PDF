@@ -36,12 +36,6 @@ const FONT_SIZE = 24;
 const baseline = (line: number) => 780 - line * 50;
 
 const openCanvas = (page: Page) => openForAnnotating(page, CANVAS_PDF);
-const chooseTool = chooseAnnotationTool;
-const toScreen = (page: Page, point: PagePoint) => pageToScreen(page, point);
-const drag = (page: Page, from: PagePoint, to: PagePoint) =>
-  dragOnPage(page, from, to);
-const clickAt = (page: Page, point: PagePoint, clickCount = 1) =>
-  clickOnPage(page, point, clickCount);
 
 /** Saves the edits and returns the annotations of the downloaded file. */
 async function saveAndRead(
@@ -62,7 +56,7 @@ async function drawnColourBetween(
   a: PagePoint,
   b: PagePoint,
 ): Promise<number[]> {
-  const middle = await toScreen(page, {
+  const middle = await pageToScreen(page, {
     x: (a.x + b.x) / 2,
     y: (a.y + b.y) / 2,
   });
@@ -105,9 +99,9 @@ test.describe("Annotation tools save what was drawn", () => {
       page,
     }, testInfo) => {
       await openCanvas(page);
-      await chooseTool(page, tool);
+      await chooseAnnotationTool(page, tool);
       const y = baseline(line) + FONT_SIZE * 0.35;
-      await drag(page, { x: TEXT_LEFT + 2, y }, { x: 300, y });
+      await dragOnPage(page, { x: TEXT_LEFT + 2, y }, { x: 300, y });
 
       const annotations = await saveAndRead(page, testInfo);
       expect(annotations.map((a) => a.subtype)).toEqual([subtype]);
@@ -136,10 +130,10 @@ test.describe("Annotation tools save what was drawn", () => {
   ]) {
     test(`${tool} saves the stroke it drew`, async ({ page }, testInfo) => {
       await openCanvas(page);
-      await chooseTool(page, tool);
+      await chooseAnnotationTool(page, tool);
       const from = { x: 120, y: 300 };
       const to = { x: 420, y: 200 };
-      await drag(page, from, to);
+      await dragOnPage(page, from, to);
 
       const annotations = await saveAndRead(page, testInfo);
       expect(annotations.map((a) => a.subtype)).toEqual(["Ink"]);
@@ -158,10 +152,10 @@ test.describe("Annotation tools save what was drawn", () => {
       page,
     }, testInfo) => {
       await openCanvas(page);
-      await chooseTool(page, shape);
+      await chooseAnnotationTool(page, shape);
       const from = { x: 100, y: 400 };
       const to = { x: 300, y: 250 };
-      await drag(page, from, to);
+      await dragOnPage(page, from, to);
 
       const annotations = await saveAndRead(page, testInfo);
       expect(annotations.map((a) => a.subtype)).toEqual([shape]);
@@ -175,10 +169,10 @@ test.describe("Annotation tools save what was drawn", () => {
     page,
   }, testInfo) => {
     await openCanvas(page);
-    await chooseTool(page, "Line");
+    await chooseAnnotationTool(page, "Line");
     const from = { x: 100, y: 420 };
     const to = { x: 400, y: 300 };
-    await drag(page, from, to);
+    await dragOnPage(page, from, to);
     const drawn = await drawnColourBetween(page, from, to);
 
     const annotations = await saveAndRead(page, testInfo);
@@ -196,11 +190,11 @@ test.describe("Annotation tools save what was drawn", () => {
     page,
   }, testInfo) => {
     await openCanvas(page);
-    await chooseTool(page, "Arrow");
+    await chooseAnnotationTool(page, "Arrow");
     const from = { x: 100, y: 420 };
     const to = { x: 400, y: 300 };
-    await clickAt(page, from);
-    await clickAt(page, to);
+    await clickOnPage(page, from);
+    await clickOnPage(page, to);
     const drawn = await drawnColourBetween(page, from, to);
 
     const annotations = await saveAndRead(page, testInfo);
@@ -220,15 +214,15 @@ test.describe("Annotation tools save what was drawn", () => {
   ]) {
     test(`${tool} keeps the points clicked`, async ({ page }, testInfo) => {
       await openCanvas(page);
-      await chooseTool(page, tool);
+      await chooseAnnotationTool(page, tool);
       const points = [
         { x: 120, y: 420 },
         { x: 320, y: 400 },
         { x: 260, y: 220 },
       ];
-      await clickAt(page, points[0]);
-      await clickAt(page, points[1]);
-      await clickAt(page, points[2], 2);
+      await clickOnPage(page, points[0]);
+      await clickOnPage(page, points[1]);
+      await clickOnPage(page, points[2], 2);
 
       const annotations = await saveAndRead(page, testInfo);
       expect(annotations.map((a) => a.subtype)).toEqual([subtype]);
@@ -242,11 +236,11 @@ test.describe("Annotation tools save what was drawn", () => {
 
   test("Text box saves the text typed into it", async ({ page }, testInfo) => {
     await openCanvas(page);
-    await chooseTool(page, "Text box");
+    await chooseAnnotationTool(page, "Text box");
     const from = { x: 150, y: 320 };
     const to = { x: 400, y: 260 };
-    await drag(page, from, to);
-    await clickAt(page, { x: from.x + 30, y: from.y - 20 }, 2);
+    await dragOnPage(page, from, to);
+    await clickOnPage(page, { x: from.x + 30, y: from.y - 20 }, 2);
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("Text box words");
     await page.keyboard.press("Escape");
@@ -259,10 +253,10 @@ test.describe("Annotation tools save what was drawn", () => {
 
   test("Note keeps its text after being edited", async ({ page }, testInfo) => {
     await openCanvas(page);
-    await chooseTool(page, "Note");
+    await chooseAnnotationTool(page, "Note");
     const at = { x: 150, y: 300 };
-    await clickAt(page, at);
-    await clickAt(page, { x: at.x + 20, y: at.y - 20 }, 2);
+    await clickOnPage(page, at);
+    await clickOnPage(page, { x: at.x + 20, y: at.y - 20 }, 2);
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("Note words");
     await page.keyboard.press("Escape");
@@ -279,9 +273,9 @@ test.describe("Annotation tools save what was drawn", () => {
     page,
   }, testInfo) => {
     await openCanvas(page);
-    await chooseTool(page, "Comment");
+    await chooseAnnotationTool(page, "Comment");
     const at = { x: TEXT_LEFT + 20, y: baseline(4) + FONT_SIZE * 0.35 };
-    await clickAt(page, at);
+    await clickOnPage(page, at);
     const composer = page.getByPlaceholder("Add comment...");
     await expect(composer).toBeFocused();
     await page.keyboard.type("Comment words");
@@ -298,13 +292,39 @@ test.describe("Annotation tools save what was drawn", () => {
     expect(Math.max(y1, y2)).toBeGreaterThanOrEqual(at.y - SLACK);
   });
 
+  test("Add Image stamps the picture centred on the click", async ({
+    page,
+  }, testInfo) => {
+    await openCanvas(page);
+    await chooseAnnotationTool(page, "Add Image");
+    await page
+      .locator('input[type="file"][accept="image/*,.svg"]')
+      .setInputFiles(path.join(FIXTURES, "sample.png"));
+    const at = { x: 300, y: 300 };
+    const screen = await pageToScreen(page, at);
+    await page.mouse.move(screen.x, screen.y);
+    // The picture follows the pointer once the tool is ready to place it.
+    await expect(page.locator('[style*="data:image"]').first()).toBeVisible();
+    await page.mouse.click(screen.x, screen.y);
+
+    const annotations = await saveAndRead(page, testInfo);
+    expect(annotations.map((a) => a.subtype)).toEqual(["Stamp"]);
+    const [x1, y1, x2, y2] = annotations[0].rect;
+    expectPointNear({ x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, at, "centre");
+    // sample.png is 400 by 300; the stamp keeps that shape.
+    const width = Math.abs(x2 - x1);
+    const height = Math.abs(y2 - y1);
+    expect(width).toBeGreaterThan(50);
+    expect(width / height).toBeCloseTo(4 / 3, 1);
+  });
+
   test("Insert Text puts a caret where the selection ends", async ({
     page,
   }, testInfo) => {
     await openCanvas(page);
-    await chooseTool(page, "Insert Text");
+    await chooseAnnotationTool(page, "Insert Text");
     const y = baseline(4) + FONT_SIZE * 0.35;
-    await drag(page, { x: TEXT_LEFT + 2, y }, { x: 200, y });
+    await dragOnPage(page, { x: TEXT_LEFT + 2, y }, { x: 200, y });
 
     const annotations = await saveAndRead(page, testInfo);
     expect(annotations.map((a) => a.subtype)).toEqual(["Caret"]);
@@ -318,9 +338,9 @@ test.describe("Annotation tools save what was drawn", () => {
     page,
   }, testInfo) => {
     await openCanvas(page);
-    await chooseTool(page, "Replace Text");
+    await chooseAnnotationTool(page, "Replace Text");
     const y = baseline(4) + FONT_SIZE * 0.35;
-    await drag(page, { x: TEXT_LEFT + 2, y }, { x: 200, y });
+    await dragOnPage(page, { x: TEXT_LEFT + 2, y }, { x: 200, y });
 
     const annotations = await saveAndRead(page, testInfo);
     expect(annotations.map((a) => a.subtype).sort()).toEqual([

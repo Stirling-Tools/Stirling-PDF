@@ -11,7 +11,8 @@ import { dirname, join } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-// Kept in step with TEXT_LINES in stubbed/viewer-annotation-roundtrip.spec.ts.
+// Kept in step with TEXT_LEFT, FONT_SIZE and baseline() in
+// stubbed/viewer-annotation-roundtrip.spec.ts.
 const LINES = [
   "Highlight this line of text",
   "Underline this line of text",
