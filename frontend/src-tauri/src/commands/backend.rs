@@ -377,6 +377,9 @@ fn run_stirling_pdf_jar(
         "-Dserver.forward-headers-strategy=none",
         "-Dsecurity.enableLogin=false", // Disable login for desktop mode
         "-Dsecurity.csrfDisabled=true", // Disable CSRF for desktop mode
+        // Backend outbound calls follow the OS proxy settings (static proxy, PAC, WPAD).
+        // DesktopProxySelector adds the loopback bypass and the *_PROXY variables reqwest reads.
+        "-Djava.net.useSystemProxies=true",
     ];
 
     // Enable the login agreement on local desktop installs when it has been provisioned.
