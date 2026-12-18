@@ -62,11 +62,12 @@ fn ensure_staging_dir(path: &std::path::Path) -> Result<(), String> {
 }
 
 fn print_staging_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = std::env::temp_dir().join(format!(
-        "{}{}",
-        PRINT_STAGING_DIR_PREFIX,
-        sanitize_identifier(&app.config().identifier)
-    ));
+    let identifier = sanitize_identifier(&app.config().identifier);
+    #[cfg(unix)]
+    let name = format!("{identifier}-{}", current_uid());
+    #[cfg(not(unix))]
+    let name = identifier;
+    let dir = std::env::temp_dir().join(format!("{PRINT_STAGING_DIR_PREFIX}{name}"));
     ensure_staging_dir(&dir)?;
     Ok(dir)
 }
