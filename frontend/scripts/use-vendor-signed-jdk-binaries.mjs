@@ -52,8 +52,14 @@ function binaries(dir) {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
+if (!existsSync(join(jdkHome, "bin", "java.exe"))) {
+  console.error(`${jdkHome} is not a Windows JDK: bin/java.exe is missing`);
+  process.exit(1);
+}
+
 let replaced = 0;
 let unsigned = 0;
+let mismatched = 0;
 for (const file of binaries(jreDir)) {
   const bytes = readFileSync(file);
   if (hasSignature(bytes)) continue;
@@ -68,6 +74,7 @@ for (const file of binaries(jreDir)) {
       replaced++;
       continue;
     }
+    if (hasSignature(vendorBytes)) mismatched++;
   }
   unsigned++;
 }
@@ -75,3 +82,10 @@ for (const file of binaries(jreDir)) {
 console.log(
   `Replaced ${replaced} unsigned runtime binaries with the JDK's signed copies; ${unsigned} remain unsigned`,
 );
+
+if (replaced === 0 && mismatched > 0) {
+  console.error(
+    `None of the ${mismatched} unsigned runtime binaries with a signed JDK copy match it`,
+  );
+  process.exit(1);
+}

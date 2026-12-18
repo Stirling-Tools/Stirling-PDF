@@ -174,6 +174,10 @@ tasks:
     # a stale, too-old JRE slips through.
     cmds:
       - task: jlink:verify
+      - cmd: |
+          JDK_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(command -v jlink)")")}"
+          node scripts/use-vendor-signed-jdk-binaries.mjs src-tauri/runtime/jre "$JDK_HOME"
+        platforms: [windows]
       - task: jlink:natives
 
   jlink:natives:
@@ -265,10 +269,6 @@ tasks:
       # set the command PowerShell actually received was
       # `ForEach-Object { .IsReadOnly = }`, which fails on every file.
       - cmd: powershell -NoProfile -Command 'Get-ChildItem -Recurse -File runtime/jre | ForEach-Object { $_.IsReadOnly = $false }'
-        platforms: [windows]
-      - cmd: |
-          JDK_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(command -v jlink)")")}"
-          node ../scripts/use-vendor-signed-jdk-binaries.mjs runtime/jre "$JDK_HOME"
         platforms: [windows]
     status:
       - test -f runtime/jre/release
