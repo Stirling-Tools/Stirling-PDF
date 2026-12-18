@@ -57,6 +57,7 @@ const Viewer = (props: ViewerComponentProps) => {
   const {
     session,
     activeMemberName,
+    autoOpen,
     renderedFile,
     renderedPermissions,
     renderedMembersEncrypted,
@@ -68,7 +69,12 @@ const Viewer = (props: ViewerComponentProps) => {
 
   const hadSession = useRef(false);
   useEffect(() => {
-    if (session && !isAttachmentSidebarVisible && !activeMemberName) {
+    if (
+      session &&
+      autoOpen &&
+      !isAttachmentSidebarVisible &&
+      !activeMemberName
+    ) {
       toggleAttachmentSidebar();
     }
     // Don't carry the portfolio panel over to the next file.
@@ -78,7 +84,7 @@ const Viewer = (props: ViewerComponentProps) => {
     hadSession.current = session !== null;
     // Keyed on the portfolio alone: opening a member must not reopen a panel the
     // reader has closed, and switching portfolios should offer it again.
-  }, [session?.file]);
+  }, [session?.file, autoOpen]);
 
   // Closing the preview unmounts Viewer mid-portfolio, before the effect above sees it end.
   const sessionActive = useRef(false);

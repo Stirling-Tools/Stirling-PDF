@@ -81,7 +81,7 @@ describe("usePortfolioSession", () => {
     expect(result.current.preparing).toBe(false);
   });
 
-  it("renders an Acrobat Sign portfolio as a merged preview without the portfolio panel", async () => {
+  it("renders an Acrobat Sign portfolio as a merged preview and keeps the member list reachable", async () => {
     const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
       type: "application/pdf",
     });
@@ -98,10 +98,11 @@ describe("usePortfolioSession", () => {
     const { result } = renderHook(() => usePortfolioSession(portfolio));
 
     await waitFor(() => expect(result.current.renderedFile).toBe(flattened));
-    expect(result.current.session).toBeNull();
+    expect(result.current.session?.members).toEqual([member]);
+    expect(result.current.autoOpen).toBe(false);
   });
 
-  it("keeps the portfolio panel when the preview omits a member", async () => {
+  it("auto-opens the portfolio panel when the preview omits a member", async () => {
     const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
       type: "application/pdf",
     });
@@ -119,6 +120,7 @@ describe("usePortfolioSession", () => {
 
     await waitFor(() => expect(result.current.renderedFile).toBe(flattened));
     expect(result.current.session?.members).toEqual([member]);
+    expect(result.current.autoOpen).toBe(true);
   });
 
   it("clears preparing when reading members rejects", async () => {

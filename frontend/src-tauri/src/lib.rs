@@ -157,6 +157,7 @@ pub fn run() {
     }))
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
+      commands::print::cleanup_stale_print_files();
       // Drag-and-drop behaviour differs between WebView2 releases.
       match tauri::webview_version() {
         Ok(version) => add_log(format!("🌐 WebView version {}", version)),

@@ -1,3 +1,22 @@
+/// Removes native-print staging files left behind by an interrupted process.
+/// Keep the prefix in sync with PRINT_TEMP_PREFIX in nativePrintService.ts.
+pub fn cleanup_stale_print_files() {
+    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        if name.starts_with("stirling-print-")
+            && entry.file_type().map(|kind| kind.is_file()).unwrap_or(false)
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 mod macos {
     use std::path::Path;

@@ -27,6 +27,7 @@ export function usePortfolioSession(
     preview: AcrobatSignPortfolioPreview;
   } | null>(null);
   const [checkedFile, setCheckedFile] = useState<File | null>(null);
+  const [autoOpen, setAutoOpen] = useState(false);
 
   const endSession = useCallback(() => {
     setSession(null);
@@ -38,6 +39,7 @@ export function usePortfolioSession(
       if (session) endSession();
       setRendered((current) => (current ? null : current));
       setCheckedFile(null);
+      setAutoOpen(false);
       return;
     }
 
@@ -66,6 +68,7 @@ export function usePortfolioSession(
       if (session) endSession();
       setRendered((current) => (current ? null : current));
       setCheckedFile(activeFile);
+      setAutoOpen(false);
       return;
     }
 
@@ -91,13 +94,11 @@ export function usePortfolioSession(
         : null;
       if (cancelled) return;
       if (flattened) {
-        if (flattened.complete) {
-          if (session) endSession();
-        } else {
-          // Keep a route to the original member list when the preview omits a member.
-          setSession({ file: activeFile, members });
-          setActiveMemberName(null);
-        }
+        // Keep the member list reachable through Attachments; auto-open it only
+        // when the preview had to omit a member.
+        setSession({ file: activeFile, members });
+        setActiveMemberName(null);
+        setAutoOpen(!flattened.complete);
         setRendered({ source: activeFile, preview: flattened });
         setCheckedFile(activeFile);
         return;
@@ -106,6 +107,7 @@ export function usePortfolioSession(
       setRendered((current) => (current ? null : current));
       setSession({ file: activeFile, members });
       setActiveMemberName(null);
+      setAutoOpen(true);
       setCheckedFile(activeFile);
     })();
 
@@ -132,6 +134,7 @@ export function usePortfolioSession(
     session,
     activeMemberName,
     endSession,
+    autoOpen,
     renderedFile: renderedPreview?.file ?? null,
     renderedPermissions: renderedPreview?.permissions,
     renderedMembersEncrypted: renderedPreview?.encrypted,

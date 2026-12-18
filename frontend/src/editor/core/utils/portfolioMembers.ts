@@ -266,6 +266,36 @@ const throwIfAborted = (signal?: AbortSignal) => {
   if (signal?.aborted) throw abortError();
 };
 
+const decodeWithBudget = (
+  raw: PDFRawStream,
+  maxBytes: number,
+): Uint8Array | null => {
+  const stream = decodePDFRawStream(raw);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const chunkBytes = 64 * 1024;
+  while (true) {
+    const request = Math.min(chunkBytes, maxBytes - total + 1);
+    const rawChunk = stream.getBytes(request);
+    const chunk =
+      rawChunk instanceof Uint8ClampedArray
+        ? new Uint8Array(rawChunk)
+        : rawChunk.slice();
+    if (chunk.length === 0) break;
+    total += chunk.length;
+    if (total > maxBytes) return null;
+    chunks.push(chunk);
+    if (chunk.length < request) break;
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+};
+
 async function buildPreview(
   file: File,
   signal?: AbortSignal,
@@ -298,9 +328,9 @@ async function buildPreview(
     }
     if (stream.getContentsSize() > MAX_PREVIEW_BYTES - totalBytes) return null;
     try {
-      const bytes = decodePDFRawStream(stream).decode();
+      const bytes = decodeWithBudget(stream, MAX_PREVIEW_BYTES - totalBytes);
+      if (!bytes) return null;
       totalBytes += bytes.length;
-      if (totalBytes > MAX_PREVIEW_BYTES) return null;
       throwIfAborted(signal);
       const memberAccess = await readMemberAccess(bytes);
       throwIfAborted(signal);
@@ -310,10 +340,11 @@ async function buildPreview(
         updateMetadata: false,
         password: "",
       });
+      const pageCount = member.getPageCount();
+      if (pageCount > MAX_PREVIEW_PAGES - merged.getPageCount()) return null;
       const pages = await merged.copyPages(member, member.getPageIndices());
       throwIfAborted(signal);
-      if (merged.getPageCount() + pages.length > MAX_PREVIEW_PAGES) return null;
-      if (pages.length === 0) {
+      if (pageCount === 0) {
         omitted = true;
         continue;
       }
@@ -355,10 +386,13 @@ export function flattenAcrobatSignPortfolio(
 ): Promise<AcrobatSignPortfolioPreview | null> {
   const cached = previewCache.get(file);
   if (cached) return cached;
-  const tracked = buildPreview(file, signal).catch((error) => {
-    if (previewCache.get(file) === tracked) previewCache.delete(file);
-    throw error;
-  });
-  previewCache.set(file, tracked);
-  return tracked;
+  const promise = buildPreview(file, signal);
+  void promise.then(
+    (result) => {
+      previewCache.set(file, promise);
+      return result;
+    },
+    () => undefined,
+  );
+  return promise;
 }
