@@ -61,6 +61,13 @@ export function useLocalPdfiumEngine({
     setError(null);
     setIsLoading(true);
 
+    // The caller is still resolving the font base (desktop backend
+    // discovery); the worker clones its config at creation, so creating the
+    // engine now would freeze the wrong base into it.
+    if (fontFallback === null) {
+      return;
+    }
+
     (async () => {
       try {
         startEagerWasmCompilation();
