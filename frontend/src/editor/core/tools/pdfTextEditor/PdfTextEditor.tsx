@@ -1,3 +1,4 @@
+import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import {
   assertFilesNotBlocked,
   policySourceIds,
@@ -38,6 +39,7 @@ import { useDeferredPanelView } from "@editor/tools/pdfTextEditor/hooks/useDefer
 import { useEditorTestGlobal } from "@editor/tools/pdfTextEditor/hooks/useEditorTestGlobal";
 import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useFontChangeWarning } from "@editor/tools/pdfTextEditor/components/fontPickFailure";
+import { newTextFontWarning } from "@editor/tools/pdfTextEditor/util/newTextStyle";
 import { useEditorKeyboardShortcuts } from "@editor/tools/pdfTextEditor/hooks/useEditorKeyboardShortcuts";
 import { useEditorClipboard } from "@editor/tools/pdfTextEditor/hooks/useEditorClipboard";
 import { useOpenAtViewerText } from "@editor/tools/pdfTextEditor/hooks/useOpenAtViewerText";
@@ -950,6 +952,17 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
+      applyNewTextFont: (
+        family: string,
+        familyPicked: boolean,
+        onRecorded: (step: Command) => void,
+      ) =>
+        warnAboutFontChange(async () =>
+          newTextFontWarning(
+            await sel.changeFontFamily(family, onRecorded),
+            familyPicked,
+          ),
+        ),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),
@@ -966,6 +979,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     reviewing,
     handleMergeSelection,
     handleUngroupSelection,
+    sel.changeFontFamily,
+    warnAboutFontChange,
   ]);
 
   const sidebarProps = {
