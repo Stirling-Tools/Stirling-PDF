@@ -5,6 +5,7 @@ import {
   resolveAboutLinks,
   resolveLicenseDisplay,
   resolveModuleLicenseUrl,
+  resolveModuleProjectUrl,
   resolveModuleUrl,
 } from "@editor/components/shared/config/configSections/licenseDisplay";
 import type { Dependency } from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
@@ -144,6 +145,22 @@ describe("resolveModuleLicenseUrl", () => {
         moduleLicenseUrl: "https://example.com/license",
       }),
     ).toBe("https://example.com/license");
+  });
+});
+
+describe("resolveModuleProjectUrl", () => {
+  it("uses module URLs and homepages without labelling a license URL as a project", () => {
+    expect(
+      resolveModuleProjectUrl(
+        dependency("ICU (International Components for Unicode)"),
+      ),
+    ).toBe("https://icu.unicode.org/");
+    expect(
+      resolveModuleProjectUrl({
+        ...dependency("unknown-module"),
+        moduleLicenseUrl: "https://example.com/license",
+      }),
+    ).toBeUndefined();
   });
 });
 

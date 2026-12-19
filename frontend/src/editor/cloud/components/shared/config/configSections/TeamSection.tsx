@@ -1,17 +1,11 @@
 import React, { useState, useEffect, type ReactNode } from "react";
-import {
-  TextInput,
-  Group,
-  Text,
-  Stack,
-  Alert,
-  Table,
-  Badge,
-  Menu,
-  Avatar,
-} from "@mantine/core";
+import { TextInput, Group, Text, Stack, Alert, Menu } from "@mantine/core";
+import type { TFunction } from "i18next";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Avatar } from "@editor/ui/Avatar";
+import { DataTable, column, type DataTableColumn } from "@editor/ui/DataTable";
+import { Z_INDEX_OVER_CONFIG_MODAL } from "@editor/styles/zIndex";
 import { StatusBadge } from "@editor/ui/StatusBadge";
 import { useTranslation } from "react-i18next";
 import { useTeamAuth } from "@editor/auth/teamSession";
@@ -27,7 +21,6 @@ import {
 } from "@editor/components/shared/ownership/OwnershipTransferModal";
 import apiClient from "@editor/services/apiClient";
 import { useTeamAvatarUrls } from "@editor/hooks/useTeamAvatarUrls";
-import { Z_INDEX_OVER_CONFIG_MODAL } from "@editor/styles/zIndex";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -315,41 +308,17 @@ function InviteMemberForm({
   );
 }
 
-function ColumnHeader({ children }: { children: ReactNode }) {
-  return (
-    <Table.Th
-      style={{
-        fontWeight: 600,
-        fontSize: "0.875rem",
-        color: "var(--mantine-color-gray-7)",
-      }}
-    >
-      {children}
-    </Table.Th>
-  );
-}
+type TeamTableRow =
+  | { kind: "member"; member: TeamMember }
+  | { kind: "invitation"; invitation: TeamInvitation };
 
-function MemberRoleBadge({ role }: { role: TeamMember["role"] }) {
-  const { t } = useTranslation();
-  const isOwner = role === "LEADER";
-  return (
-    <Badge
-      size="sm"
-      color={isOwner ? "blue" : undefined}
-      style={
-        isOwner
-          ? undefined
-          : {
-              backgroundColor: "var(--c-surface-raised)",
-              color: "var(--c-accent-fg)",
-            }
-      }
-    >
-      {isOwner
-        ? t("users.role.orgOwner", "Org Owner")
-        : t("users.role.member", "Member")}
-    </Badge>
-  );
+interface TeamMembersTableProps {
+  members: TeamMember[];
+  invitations: TeamInvitation[];
+  showActions: boolean;
+  onMakeOwner: (member: TeamMember) => void;
+  onRemove: (member: TeamMember) => void;
+  onCancelInvitation: (invitation: TeamInvitation) => void;
 }
 
 interface MemberActionsMenuProps {
@@ -391,186 +360,116 @@ function MemberActionsMenu({
   );
 }
 
-interface TeamMemberRowProps extends MemberActionsMenuProps {
-  showActions: boolean;
-  /** Signed avatar URL; absent members fall back to their initial. */
-  avatarUrl?: string;
-}
-
-function TeamMemberRow({
-  showActions,
-  avatarUrl,
-  ...actions
-}: TeamMemberRowProps) {
-  const { member } = actions;
-  return (
-    <Table.Tr>
-      <Table.Td>
-        <Group gap="xs" wrap="nowrap" className={privateContentClassName}>
-          <Avatar size={28} radius="xl" src={avatarUrl} alt="" color="blue">
-            {member.username.charAt(0).toUpperCase()}
-          </Avatar>
-          <Text size="sm" fw={500}>
-            {member.username}
-          </Text>
-        </Group>
-      </Table.Td>
-      <Table.Td>
-        <Text size="sm" c="dimmed" className={privateContentClassName}>
-          {member.email}
-        </Text>
-      </Table.Td>
-      <Table.Td>
-        <MemberRoleBadge role={member.role} />
-      </Table.Td>
-      {showActions && (
-        <Table.Td>
-          <MemberActionsMenu {...actions} />
-        </Table.Td>
-      )}
-    </Table.Tr>
-  );
-}
-
-interface PendingInvitationRowProps {
-  invitation: TeamInvitation;
-  showActions: boolean;
-  onCancel: () => void;
-}
-
-function PendingInvitationRow({
-  invitation,
-  showActions,
-  onCancel,
-}: PendingInvitationRowProps) {
-  const { t } = useTranslation();
-  return (
-    <Table.Tr>
-      <Table.Td>
-        <Text
-          size="sm"
-          fw={500}
-          c="dimmed"
-          fs="italic"
-          className={privateContentClassName}
-        >
-          {invitation.inviteeEmail.split("@")[0]}
-        </Text>
-      </Table.Td>
-      <Table.Td>
-        <Text size="sm" c="dimmed" className={privateContentClassName}>
-          {invitation.inviteeEmail}
-        </Text>
-      </Table.Td>
-      <Table.Td>
-        <Badge size="sm" color="yellow" variant="light">
-          {t("team.members.pending", "PENDING")}
-        </Badge>
-      </Table.Td>
-      {showActions && (
-        <Table.Td>
-          <ActionIcon
-            variant="tertiary"
-            accent="danger"
-            onClick={onCancel}
-            aria-label={t("team.invite.cancelLabel", "Cancel invitation")}
-          >
-            <Icon name="x" size="1rem" />
-          </ActionIcon>
-        </Table.Td>
-      )}
-    </Table.Tr>
-  );
-}
-
-interface TeamMembersTableProps {
-  members: TeamMember[];
-  invitations: TeamInvitation[];
-  showActions: boolean;
-  onMakeOwner: (member: TeamMember) => void;
-  onRemove: (member: TeamMember) => void;
-  onCancelInvitation: (invitation: TeamInvitation) => void;
-}
-
-function TeamMemberRows({
-  members,
-  invitations,
-  showActions,
-  onMakeOwner,
-  onRemove,
-  onCancelInvitation,
-}: TeamMembersTableProps) {
-  const { t } = useTranslation();
-  const avatarUrls = useTeamAvatarUrls(members);
-  if (members.length === 0 && invitations.length === 0) {
-    return (
-      <Table.Tr>
-        <Table.Td colSpan={showActions ? 4 : 3}>
-          <Text ta="center" c="dimmed" py="xl">
-            {t("team.members.empty", "No team members yet.")}
-          </Text>
-        </Table.Td>
-      </Table.Tr>
-    );
-  }
-  return (
-    <>
-      {members.map((member) => (
-        <TeamMemberRow
-          key={`member-${member.id}`}
-          member={member}
-          avatarUrl={
-            member.supabaseId ? avatarUrls[member.supabaseId] : undefined
-          }
-          showActions={showActions}
-          onMakeOwner={() => onMakeOwner(member)}
-          onRemove={() => onRemove(member)}
+function actionsColumn(
+  props: TeamMembersTableProps,
+  t: TFunction,
+): DataTableColumn<TeamTableRow> {
+  const base = column.actions<TeamTableRow>({
+    key: "actions",
+    get: (row) =>
+      row.kind === "invitation"
+        ? [
+            {
+              label: t("team.invite.cancelLabel", "Cancel invitation"),
+              tone: "danger",
+              onClick: () => props.onCancelInvitation(row.invitation),
+            },
+          ]
+        : [],
+  });
+  // The design-system dropdown layers below the config modal, so members keep Mantine's Menu.
+  return {
+    ...base,
+    renderCell: (row) =>
+      row.kind === "member" ? (
+        <MemberActionsMenu
+          member={row.member}
+          onMakeOwner={() => props.onMakeOwner(row.member)}
+          onRemove={() => props.onRemove(row.member)}
         />
-      ))}
-      {invitations
-        .filter((inv) => inv.status === "PENDING")
-        .map((invitation) => (
-          <PendingInvitationRow
-            key={`invitation-${invitation.invitationId}`}
-            invitation={invitation}
-            showActions={showActions}
-            onCancel={() => onCancelInvitation(invitation)}
-          />
-        ))}
-    </>
-  );
+      ) : (
+        base.renderCell(row)
+      ),
+  };
 }
 
 function TeamMembersTable(props: TeamMembersTableProps) {
   const { t } = useTranslation();
+  const avatarUrls = useTeamAvatarUrls(props.members);
+
+  const rows: TeamTableRow[] = [
+    ...props.members.map((member) => ({ kind: "member" as const, member })),
+    ...props.invitations
+      .filter((inv) => inv.status === "PENDING")
+      .map((invitation) => ({ kind: "invitation" as const, invitation })),
+  ];
+
+  const columns = [
+    column.entity<TeamTableRow>({
+      key: "name",
+      header: t("team.members.nameColumn", "Name"),
+      privateContent: true,
+      icon: (row) =>
+        row.kind === "member" ? (
+          <Avatar
+            name={row.member.username}
+            size="sm"
+            src={
+              row.member.supabaseId
+                ? avatarUrls[row.member.supabaseId]
+                : undefined
+            }
+          />
+        ) : undefined,
+      primary: (row) =>
+        row.kind === "member"
+          ? row.member.username
+          : row.invitation.inviteeEmail.split("@")[0],
+    }),
+    column.muted<TeamTableRow>({
+      key: "email",
+      header: t("team.members.emailColumn", "Email"),
+      privateContent: true,
+      get: (row) =>
+        row.kind === "member" ? row.member.email : row.invitation.inviteeEmail,
+    }),
+    column.badge<TeamTableRow>({
+      key: "role",
+      header: t("team.members.roleColumn", "Role"),
+      get: (row) => {
+        if (row.kind === "member") {
+          return {
+            tone: row.member.role === "LEADER" ? "info" : "neutral",
+            label:
+              row.member.role === "LEADER"
+                ? t("users.role.orgOwner", "Org Owner")
+                : t("users.role.member", "Member"),
+          };
+        }
+        return {
+          tone: "warning",
+          label: t("team.members.pending", "PENDING"),
+        };
+      },
+    }),
+    ...(props.showActions ? [actionsColumn(props, t)] : []),
+  ];
+
   return (
     <div>
       <Text fw={600} size="md" mb="sm">
         {t("team.members.title", "Team Members")}
       </Text>
-      <Table
-        horizontalSpacing="md"
-        verticalSpacing="sm"
-        withRowBorders
-        highlightOnHover
-        style={{
-          "--table-border-color": "var(--mantine-color-gray-3)",
-        }}
-      >
-        <Table.Thead>
-          <Table.Tr style={{ backgroundColor: "var(--mantine-color-gray-0)" }}>
-            <ColumnHeader>{t("team.members.nameColumn", "Name")}</ColumnHeader>
-            <ColumnHeader>
-              {t("team.members.emailColumn", "Email")}
-            </ColumnHeader>
-            <ColumnHeader>{t("team.members.roleColumn", "Role")}</ColumnHeader>
-            {props.showActions && <Table.Th style={{ width: 50 }}></Table.Th>}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          <TeamMemberRows {...props} />
-        </Table.Tbody>
-      </Table>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(row) =>
+          row.kind === "member"
+            ? `member-${row.member.id}`
+            : `invitation-${row.invitation.invitationId}`
+        }
+        empty={t("team.members.empty", "No team members yet.")}
+      />
     </div>
   );
 }
@@ -891,6 +790,7 @@ const TeamSection: React.FC = () => {
         message={error}
         color="red"
         onClose={() => setError(null)}
+        className={privateContentClassName}
       />
       <DismissibleAlert
         message={success}
