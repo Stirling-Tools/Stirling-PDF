@@ -152,6 +152,7 @@ import { useFontFallbackConfig } from "@editor/hooks/useFontFallbackConfig";
 import { pdfiumWasmUrl } from "@editor/services/wasmPrecompiler";
 import { FormFieldOverlay } from "@editor/tools/formFill/FormFieldOverlay";
 import { FormCreationInteractionLock } from "@editor/tools/formFill/FormCreationInteractionLock";
+import { MeasureInteractionLock } from "@editor/tools/measure/MeasureInteractionLock";
 import { ViewerInteractionLock } from "@editor/components/viewer/ViewerInteractionLock";
 import type { ViewerPageLayerProps } from "@editor/contexts/viewer/ViewerPageTool";
 import { FormFieldCreationOverlay } from "@editor/tools/formFill/FormFieldCreationOverlay";
@@ -1883,6 +1884,7 @@ export function LocalEmbedPDF({
             canCopy={pdfAllows(pdfAccess, PdfPermissionFlag.CopyContents)}
           />
           <FormCreationInteractionLock />
+          <MeasureInteractionLock />
           <ViewerInteractionLock active={pageLayer != null} />
           <PanAPIBridge />
           <SpreadAPIBridge />

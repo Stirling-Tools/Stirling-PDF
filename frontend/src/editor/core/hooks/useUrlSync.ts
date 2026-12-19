@@ -3,7 +3,12 @@
  */
 
 import { useEffect, useCallback, useRef, type MutableRefObject } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import {
+  parsePath,
+  useLocation,
+  useNavigate,
+  type NavigateOptions,
+} from "react-router-dom";
 import { ToolId } from "@editor/types/toolId";
 import {
   parseToolRoute,
@@ -51,6 +56,22 @@ export function useNavigationUrlSync(
     here.current = location;
   }, [location]);
 
+  // The router commits a move in a transition, which can lag several selections
+  // behind. `here` takes the target at once: judged against the address still on
+  // screen, returning to its tool would push nothing, and the pending move would
+  // then land and clear the selection.
+  const moveTo = useCallback(
+    (target: string, ...options: [NavigateOptions?]) => {
+      here.current = {
+        ...here.current,
+        search: "",
+        ...parsePath(target),
+      };
+      navigate(target, ...options);
+    },
+    [navigate],
+  );
+
   // Check if tool requires premium and redirect if needed
   const checkPremiumAndSelect = useCallback(
     (toolId: ToolId) => {
@@ -58,12 +79,12 @@ export function useNavigationUrlSync(
       if (tool?.requiresPremium === true && premiumEnabled !== true) {
         // Replaced, not pushed: Back would land on an address that bounces again.
         const target = editorHomeRoute(here.current);
-        if (target) navigate(target, { replace: true });
+        if (target) moveTo(target, { replace: true });
         return;
       }
       handleToolSelect(toolId);
     },
-    [registry, premiumEnabled, handleToolSelect, navigate],
+    [registry, premiumEnabled, handleToolSelect, moveTo],
   );
 
   // Initialize workbench and tool from URL on mount
@@ -156,7 +177,7 @@ export function useNavigationUrlSync(
         // moves to READER_PATH itself, and /read on top would close it again.
         if (startupTool !== selectedTool && selectedTool !== "read") {
           const target = toolRoute(selectedTool, registry, here.current);
-          if (target) navigate(target);
+          if (target) moveTo(target);
         }
       } else if (previous !== null) {
         // Only a tool's own address is this hook's to clear: the library and the
@@ -164,7 +185,7 @@ export function useNavigationUrlSync(
         // home would undo the navigation that cleared the selection.
         if (parseToolRoute(registry, here.current).toolId !== null) {
           const target = editorHomeRoute(here.current);
-          if (target) navigate(target);
+          if (target) moveTo(target);
         }
       }
     }
@@ -181,5 +202,5 @@ export function useNavigationUrlSync(
     }
 
     prevSelectedTool.current = selectedTool;
-  }, [selectedTool, registry, enableSync, startupSelectedToolRef, navigate]);
+  }, [selectedTool, registry, enableSync, startupSelectedToolRef, moveTo]);
 }

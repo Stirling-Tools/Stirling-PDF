@@ -5,56 +5,52 @@ import type { TFunction } from "i18next";
 import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Tooltip, type TooltipProps } from "@editor/components/shared/Tooltip";
-import { ScaleSettingsPanel } from "@editor/components/viewer/ScaleSettingsPanel";
+import { useMeasurements } from "@editor/contexts/MeasurementContext";
+import { MeasureScaleCard } from "@editor/tools/measure/MeasureScaleCard";
+import { useViewerCurrentPageIndex } from "@editor/tools/measure/useViewerCurrentPageIndex";
 import type { MeasureScale } from "@editor/utils/measurementTypes";
 
 interface RulerScaleSettingsButtonProps {
   disabled?: boolean;
   label: string;
   tooltipPosition: NonNullable<TooltipProps["position"]>;
-  currentScale?: MeasureScale | null;
-  onApplyScale?: (scale: MeasureScale) => void;
-  onResetScale?: () => void;
-  onStartCalibration?: () => void;
-  onCancelCalibration?: () => void;
-  isCalibrationActive?: boolean;
 }
 
-function scaleSummary(
-  t: TFunction,
-  currentScale: MeasureScale | null | undefined,
-): string {
+function scaleSummary(t: TFunction, currentScale: MeasureScale | null): string {
   if (!currentScale) return t("workbenchBar.rulerScaleUnset", "Not set");
   if (currentScale.ratio) return `1:${currentScale.ratio}`;
   return currentScale.unit;
 }
 
-/** A small chevron beside the ruler that opens its scale settings. */
+/** A small chevron beside the ruler that opens the Measure tool's scale card. */
 export function RulerScaleSettingsButton({
   disabled,
   label,
   tooltipPosition,
-  currentScale,
-  onApplyScale,
-  onResetScale,
-  onStartCalibration,
-  onCancelCalibration,
-  isCalibrationActive,
 }: RulerScaleSettingsButtonProps) {
   const { t } = useTranslation();
+  const { scaleForPage } = useMeasurements();
+  const currentPageIndex = useViewerCurrentPageIndex();
   const [opened, setOpened] = useState(false);
-  const scale = scaleSummary(t, currentScale);
+  const scale = scaleSummary(t, scaleForPage(currentPageIndex));
   // The chevron has no room for the scale, so its name carries it.
   const name = `${label}: ${scale}`;
 
   return (
-    <Tooltip content={name} position={tooltipPosition} arrow>
+    <Tooltip
+      content={name}
+      // The card opens where the tooltip sits, which would cover its last row.
+      disabled={opened}
+      position={tooltipPosition}
+      arrow
+    >
       {/* Popover.Target is the button, so its popup state is announced there. */}
       <span className="viewer-ruler-scale">
         <Popover
           opened={opened}
           onChange={setOpened}
           position={tooltipPosition}
+          width="20rem"
           withArrow
           shadow="md"
           offset={8}
@@ -81,14 +77,9 @@ export function RulerScaleSettingsButton({
               />
             </ActionIcon>
           </Popover.Target>
-          <Popover.Dropdown>
-            <ScaleSettingsPanel
-              currentScale={currentScale}
-              onApplyScale={(next) => onApplyScale?.(next)}
-              onResetScale={() => onResetScale?.()}
-              onStartCalibration={onStartCalibration}
-              onCancelCalibration={onCancelCalibration}
-              isCalibrationActive={isCalibrationActive}
+          <Popover.Dropdown p={0}>
+            <MeasureScaleCard
+              currentPageIndex={currentPageIndex}
               onClose={() => setOpened(false)}
             />
           </Popover.Dropdown>
