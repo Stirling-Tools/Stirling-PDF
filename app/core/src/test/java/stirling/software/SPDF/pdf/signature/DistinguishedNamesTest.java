@@ -36,6 +36,34 @@ class DistinguishedNamesTest {
     }
 
     @Test
+    void theCommonNameIsFoundInsideAMultiValuedRdn() {
+        X500Principal subject = new X500Principal("CN=Ada Lovelace+C=SG, O=Example Ltd");
+
+        assertEquals("Ada Lovelace", DistinguishedNames.commonName(subject));
+    }
+
+    @Test
+    void theMostSpecificOfSeveralCommonNamesIsTheHolder() {
+        X500Principal subject = new X500Principal("CN=Alice, CN=Users, DC=example, DC=com");
+
+        assertEquals("Alice", DistinguishedNames.commonName(subject));
+    }
+
+    @Test
+    void theCommonNameKeepsAnEscapedComma() {
+        X500Principal subject = new X500Principal("CN=Lovelace\\, Ada, O=Example Ltd");
+
+        assertEquals("Lovelace, Ada", DistinguishedNames.commonName(subject));
+    }
+
+    @Test
+    void aSubjectWithoutACommonNameIsShownWhole() {
+        X500Principal subject = new X500Principal("O=Example Ltd, C=GB");
+
+        assertEquals("O=Example Ltd,C=GB", DistinguishedNames.commonName(subject));
+    }
+
+    @Test
     void aCommaInsideAValueIsKeptEscaped() {
         X500Principal subject = new X500Principal("CN=Lovelace\\, Ada, O=Example Ltd");
 
