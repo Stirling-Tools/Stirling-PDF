@@ -13,6 +13,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageTree;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -157,12 +158,13 @@ public class RearrangePagesPDFController {
 
     private List<Integer> sideStitchBooklet(int totalPages) {
         List<Integer> newPageOrder = new ArrayList<>();
-        for (int i = 0; i < (totalPages + 3) / 4; i++) {
+        int paddedPages = ((totalPages + 3) / 4) * 4;
+        for (int i = 0; i < paddedPages / 4; i++) {
             int begin = i * 4;
-            newPageOrder.add(Math.min(begin + 3, totalPages - 1));
-            newPageOrder.add(Math.min(begin, totalPages - 1));
-            newPageOrder.add(Math.min(begin + 1, totalPages - 1));
-            newPageOrder.add(Math.min(begin + 2, totalPages - 1));
+            newPageOrder.add(begin + 3);
+            newPageOrder.add(begin);
+            newPageOrder.add(begin + 1);
+            newPageOrder.add(begin + 2);
         }
         return newPageOrder;
     }
@@ -304,6 +306,21 @@ public class RearrangePagesPDFController {
                 } else {
                     GeneralUtils.requireValidPageSelection(pageOrder, totalPages);
                     newPageOrder = GeneralUtils.parsePageList(pageOrderArr, totalPages, false);
+                }
+                // Booklet sorting can pad to a multiple of 4 with blank page slots beyond
+                // the original page count; add matching blank pages for those slots.
+                int maxPageIndex =
+                        newPageOrder.stream().mapToInt(Integer::intValue).max().orElse(-1);
+                if (totalPages > 0 && maxPageIndex >= totalPages) {
+                    PDRectangle lastPageSize = document.getPage(totalPages - 1).getMediaBox();
+                    for (int i = totalPages; i <= maxPageIndex; i++) {
+                        document.addPage(
+                                new PDPage(
+                                        new PDRectangle(
+                                                lastPageSize.getWidth(),
+                                                lastPageSize.getHeight())));
+                    }
+                    totalPages = document.getNumberOfPages();
                 }
                 log.debug(
                         "Rearranging {} pages into {} output pages",
