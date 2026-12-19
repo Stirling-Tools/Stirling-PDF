@@ -14,8 +14,8 @@ import { useView } from "@processor/contexts/ViewContext";
  */
 export function useFeedbackReport(): FeedbackReport {
   const { config } = useAppConfig();
-  const cloudConfig = useSaasAppConfig();
   const isSaaSMode = useSaaSMode();
+  const cloudConfig = useSaasAppConfig(isSaaSMode);
   const navigation = useContext(NavigationStateContext);
   const { activeView } = useView();
   const { pathname } = useLocation();

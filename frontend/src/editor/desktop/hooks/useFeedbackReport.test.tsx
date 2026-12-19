@@ -7,6 +7,7 @@ import {
   NavigationStateContext,
   type NavigationContextStateValue,
 } from "@editor/contexts/NavigationContext";
+import { useSaasAppConfig } from "@editor/hooks/useSaasAppConfig";
 import { useFeedbackReport } from "@editor/hooks/useFeedbackReport";
 
 const { connection } = vi.hoisted(() => ({ connection: { saas: false } }));
@@ -18,7 +19,7 @@ vi.mock("@editor/hooks/useSaaSMode", () => ({
   useSaaSMode: () => connection.saas,
 }));
 vi.mock("@editor/hooks/useSaasAppConfig", () => ({
-  useSaasAppConfig: () => (connection.saas ? { appVersion: "3.7.0" } : null),
+  useSaasAppConfig: vi.fn((enabled = true) => (enabled ? { appVersion: "3.7.0" } : null)),
 }));
 
 const navigation: NavigationContextStateValue = {
@@ -43,6 +44,11 @@ function reportAt(path: string, state?: NavigationContextStateValue) {
 describe("useFeedbackReport (desktop)", () => {
   beforeEach(() => {
     connection.saas = false;
+  });
+
+  it("disables cloud config on self-hosted connections", () => {
+    reportAt("/", navigation);
+    expect(useSaasAppConfig).toHaveBeenLastCalledWith(false);
   });
 
   it("reports the open tool and view", () => {
