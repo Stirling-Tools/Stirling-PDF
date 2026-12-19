@@ -23,6 +23,7 @@ import TrackPageViewModal from "@editor/components/pageTracks/TrackPageViewModal
 import {
   TRACK_GEOMETRY,
   rootFontSizePx,
+  tileSizeVars,
 } from "@editor/components/pageTracks/constants";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
 
@@ -30,12 +31,6 @@ export const trackDroppableId = (fileId: FileId) => `track:${fileId}`;
 /** Whole-track drop zone, used when a track header is being dragged. */
 export const trackZoneId = (fileId: FileId) => `zone:${fileId}`;
 export const trackHandleId = (fileId: FileId) => `trackhandle:${fileId}`;
-
-export interface DropHint {
-  fileId: FileId;
-  /** Insert before this page, or append to the track when null. */
-  beforePageId: string | null;
-}
 
 /**
  * The controls in the gap before a page, or after the last one. The gaps at
@@ -105,7 +100,6 @@ export interface TrackRowProps {
   versionNumber: number | undefined;
   selectedIds: Set<string>;
   draggingIds: Set<string>;
-  dropHint: DropHint | null;
   /** Pages wrap onto multiple rows instead of one horizontally scrolling row. */
   wrap: boolean;
   /** Scales the page tiles (and their gaps) without resizing the rest of the UI. */
@@ -144,13 +138,54 @@ export interface TrackRowProps {
   onClose: (fileId: FileId) => void;
 }
 
-function TrackRowImpl({
+// Like the page tiles, the dnd-kit hooks sit in a wrapper, so the row, with
+// every tile in it, renders only when its own props change.
+function TrackRowImpl(props: TrackRowProps) {
+  const { track } = props;
+  const { setNodeRef } = useDroppable({
+    id: trackDroppableId(track.fileId),
+    data: { type: "track", fileId: track.fileId },
+  });
+
+  // Reordering tracks: the header is the handle, the whole section the target.
+  // Only the pointer listeners are applied, not dnd-kit's ARIA
+  // attributes: those would make the header a role="button" whose accessible
+  // name is everything inside it, with the real controls nested inside.
+  const { listeners: handleListeners, setNodeRef: setHandleRef } = useDraggable(
+    {
+      id: trackHandleId(track.fileId),
+      data: { type: "trackHandle", fileId: track.fileId },
+    },
+  );
+  const { setNodeRef: setZoneRef } = useDroppable({
+    id: trackZoneId(track.fileId),
+    data: { type: "zone", fileId: track.fileId },
+  });
+
+  return (
+    <TrackRowBody
+      {...props}
+      setNodeRef={setNodeRef}
+      setHandleRef={setHandleRef}
+      handleListeners={handleListeners}
+      setZoneRef={setZoneRef}
+    />
+  );
+}
+
+interface TrackRowBodyProps extends TrackRowProps {
+  setNodeRef: (element: HTMLElement | null) => void;
+  setHandleRef: (element: HTMLElement | null) => void;
+  handleListeners: ReturnType<typeof useDraggable>["listeners"];
+  setZoneRef: (element: HTMLElement | null) => void;
+}
+
+const TrackRowBody = React.memo(function TrackRowBody({
   track,
   name,
   versionNumber,
   selectedIds,
   draggingIds,
-  dropHint,
   wrap,
   zoom,
   scrollerRef,
@@ -172,27 +207,12 @@ function TrackRowImpl({
   onDuplicate,
   onShiftPage,
   onClose,
-}: TrackRowProps) {
+  setNodeRef,
+  setHandleRef,
+  handleListeners,
+  setZoneRef,
+}: TrackRowBodyProps) {
   const { t } = useTranslation();
-  const { setNodeRef, isOver } = useDroppable({
-    id: trackDroppableId(track.fileId),
-    data: { type: "track", fileId: track.fileId },
-  });
-
-  // Reordering tracks: the header is the handle, the whole section the target.
-  // Only the pointer listeners are applied, deliberately NOT dnd-kit's ARIA
-  // attributes: those would make the header a role="button" whose accessible
-  // name is everything inside it, with the real controls nested inside.
-  const { listeners: handleListeners, setNodeRef: setHandleRef } = useDraggable(
-    {
-      id: trackHandleId(track.fileId),
-      data: { type: "trackHandle", fileId: track.fileId },
-    },
-  );
-  const { setNodeRef: setZoneRef } = useDroppable({
-    id: trackZoneId(track.fileId),
-    data: { type: "zone", fileId: track.fileId },
-  });
 
   // A lane can hold hundreds of pages. Mounting them all is what made a single
   // click cost ~700ms and a drag ~300ms per pointer move: every tile is a
@@ -225,10 +245,7 @@ function TrackRowImpl({
       // Distance between the top edges of adjacent wrapped rows.
       rowStride: (tileHeightRem + tileFooterRem + gapRem) * px,
       cssVars: {
-        "--pt-zoom": `${zoom}`,
-        "--pt-tile-w": `${tileWidthRem}rem`,
-        "--pt-tile-h": `${tileHeightRem}rem`,
-        "--pt-tile-footer-h": `${tileFooterRem}rem`,
+        ...tileSizeVars(zoom),
         "--pt-lane-pad-x": `${TRACK_GEOMETRY.lanePaddingXRem}rem`,
         "--pt-gap": `${gapRem}rem`,
       } as React.CSSProperties,
@@ -379,7 +396,6 @@ function TrackRowImpl({
     [onInsertBlank, track.fileId],
   );
 
-  const hintActive = dropHint?.fileId === track.fileId;
   const collapseLabel = collapsed
     ? t("pageTracks.track.expand", "Expand")
     : t("pageTracks.track.collapse", "Collapse");
@@ -395,11 +411,7 @@ function TrackRowImpl({
     <section
       ref={setZoneRef}
       style={geometry.cssVars}
-      className={[
-        styles.track,
-        isOver ? styles.trackDropActive : "",
-        trackDragging ? styles.trackDragging : "",
-      ]
+      className={[styles.track, trackDragging ? styles.trackDragging : ""]
         .filter(Boolean)
         .join(" ")}
       data-track-file-id={track.fileId}
@@ -531,13 +543,10 @@ function TrackRowImpl({
             <div
               ref={laneInnerRef}
               className={styles.laneInner}
-              style={
-                {
-                  "--pt-col-gap": `${wrapColStride - geometry.tileWidthPx}px`,
-                  width: wrap ? "100%" : virtualizer.getTotalSize(),
-                  height: wrap ? virtualizer.getTotalSize() : undefined,
-                } as React.CSSProperties
-              }
+              style={{
+                width: wrap ? "100%" : virtualizer.getTotalSize(),
+                height: wrap ? virtualizer.getTotalSize() : undefined,
+              }}
             >
               {virtualizer.getVirtualItems().map((item) => {
                 // Single row: each virtual item is a page, placed along the lane.
@@ -555,14 +564,6 @@ function TrackRowImpl({
                         offsetY={0}
                         selected={selectedIds.has(page.id)}
                         dragging={draggingIds.has(page.id)}
-                        dropBefore={
-                          hintActive && dropHint?.beforePageId === page.id
-                        }
-                        dropAfterLast={
-                          hintActive &&
-                          dropHint?.beforePageId == null &&
-                          item.index === pageCount - 1
-                        }
                         thumbnails={thumbnails}
                         onSelect={onSelectPage}
                         onViewPage={handleViewPage}
@@ -624,14 +625,6 @@ function TrackRowImpl({
                         offsetY={rowTop}
                         selected={selectedIds.has(page.id)}
                         dragging={draggingIds.has(page.id)}
-                        dropBefore={
-                          hintActive && dropHint?.beforePageId === page.id
-                        }
-                        dropAfterLast={
-                          hintActive &&
-                          dropHint?.beforePageId == null &&
-                          pageIndex === pageCount - 1
-                        }
                         thumbnails={thumbnails}
                         onSelect={onSelectPage}
                         onViewPage={handleViewPage}
@@ -708,7 +701,7 @@ function TrackRowImpl({
       )}
     </section>
   );
-}
+});
 
 export const TrackRow = React.memo(TrackRowImpl);
 export default TrackRow;
