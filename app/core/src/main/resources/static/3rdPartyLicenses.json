@@ -64,13 +64,6 @@
             "moduleLicenseUrl": "http://www.apache.org/licenses/LICENSE-2.0"
         },
         {
-            "moduleName": "com.coveo:saml-client",
-            "moduleUrl": "https://github.com/coveo/saml-client",
-            "moduleVersion": "5.0.0",
-            "moduleLicense": "MIT",
-            "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
-        },
-        {
             "moduleName": "com.drewnoakes:metadata-extractor",
             "moduleUrl": "https://drewnoakes.com/code/exif/",
             "moduleVersion": "2.21.0",

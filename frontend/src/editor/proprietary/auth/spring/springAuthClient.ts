@@ -18,6 +18,7 @@ import { getSpringAuthConfig } from "@editor/auth/config";
 import { JWT_STORAGE_KEY } from "@editor/auth/httpClient";
 import { type OAuthProvider } from "@editor/auth/spring/oauthTypes";
 import { resetOAuthState } from "@editor/auth/spring/oauthStorage";
+import { setPendingIdpLogout } from "@editor/auth/spring/idpLogout";
 import { isSafePostLoginRedirect } from "@editor/services/postLoginRedirect";
 import type {
   AuthUser as User,
@@ -515,6 +516,7 @@ class SpringAuthClient {
    * Sign out user (invalidate session)
    */
   async signOut(): Promise<{ error: AuthError | null }> {
+    setPendingIdpLogout(null);
     try {
       // Avoid a static import: it would put the Supabase SDK on the startup path
       // even for installs that never use it. The inner catch keeps a failed load
@@ -555,9 +557,8 @@ class SpringAuthClient {
           withCredentials: true,
         });
 
-        if (response.status === 200) {
-          // console.debug('[SpringAuth] signOut: Success');
-        }
+        // SSO users: the backend returns where to end the IdP session as well
+        setPendingIdpLogout(response.data?.logoutUrl);
       }
 
       // Clean up local storage
