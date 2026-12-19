@@ -19,7 +19,9 @@ vi.mock("@editor/hooks/useSaaSMode", () => ({
   useSaaSMode: () => connection.saas,
 }));
 vi.mock("@editor/hooks/useSaasAppConfig", () => ({
-  useSaasAppConfig: vi.fn((enabled = true) => (enabled ? { appVersion: "3.7.0" } : null)),
+  useSaasAppConfig: vi.fn((enabled = true) =>
+    enabled ? { appVersion: "3.7.0" } : null,
+  ),
 }));
 
 const navigation: NavigationContextStateValue = {
