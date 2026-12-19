@@ -10,6 +10,12 @@ rust-version = "1.77.2"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[profile.release]
+strip = true
+lto = "fat"
+opt-level = "s"
+codegen-units = 1
+
 [lints.rust]
 warnings = "deny"
 
