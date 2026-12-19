@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.multipdf.LayerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -14,6 +15,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream.AppendMode;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.util.Matrix;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -215,37 +217,28 @@ public class CropController {
                     }
 
                     PDPage sourcePage = sourceDocument.getPage(i);
-                    PDRectangle mediaBox = sourcePage.getMediaBox();
+                    PDRectangle visibleBox = effectiveCropBox(sourcePage);
+                    int rotation = normalizeRotation(sourcePage.getRotation());
+                    float visualWidth = visualWidth(visibleBox, rotation);
+                    float visualHeight = visualHeight(visibleBox, rotation);
 
                     BufferedImage image = renderer.renderImageWithDPI(i, DEFAULT_RENDER_DPI);
                     int[] bounds = detectContentBounds(image);
 
-                    float scaleX = mediaBox.getWidth() / image.getWidth();
-                    float scaleY = mediaBox.getHeight() / image.getHeight();
+                    float scaleX = visualWidth / image.getWidth();
+                    float scaleY = visualHeight / image.getHeight();
 
                     CropBounds cropBounds = CropBounds.fromPixels(bounds, scaleX, scaleY);
 
-                    PDPage newPage = new PDPage(mediaBox);
-                    newDocument.addPage(newPage);
-                    try (PDPageContentStream contentStream =
-                            new PDPageContentStream(
-                                    newDocument, newPage, AppendMode.OVERWRITE, true, true)) {
-                        PDFormXObject formXObject =
-                                layerUtility.importPageAsForm(sourceDocument, i);
-                        contentStream.saveGraphicsState();
-                        contentStream.addRect(
-                                cropBounds.x, cropBounds.y, cropBounds.width, cropBounds.height);
-                        contentStream.clip();
-                        contentStream.drawForm(formXObject);
-                        contentStream.restoreGraphicsState();
-                    }
-
-                    newPage.setMediaBox(
-                            new PDRectangle(
-                                    cropBounds.x,
-                                    cropBounds.y,
-                                    cropBounds.width,
-                                    cropBounds.height));
+                    cropPageInVisualSpace(
+                            sourceDocument,
+                            i,
+                            newDocument,
+                            layerUtility,
+                            cropBounds.x,
+                            cropBounds.y,
+                            cropBounds.width,
+                            cropBounds.height);
                 }
 
                 return WebResponseUtils.pdfDocToWebResponse(
@@ -274,41 +267,15 @@ public class CropController {
                         continue;
                     }
 
-                    PDPage sourcePage = sourceDocument.getPage(i);
-
-                    // Create a new page with the size of the source page
-                    PDPage newPage = new PDPage(sourcePage.getMediaBox());
-                    newDocument.addPage(newPage);
-                    try (PDPageContentStream contentStream =
-                            new PDPageContentStream(
-                                    newDocument, newPage, AppendMode.OVERWRITE, true, true)) {
-                        // Import the source page as a form XObject
-                        PDFormXObject formXObject =
-                                layerUtility.importPageAsForm(sourceDocument, i);
-
-                        contentStream.saveGraphicsState();
-
-                        // Define the crop area
-                        contentStream.addRect(
-                                request.getX(),
-                                request.getY(),
-                                request.getWidth(),
-                                request.getHeight());
-                        contentStream.clip();
-
-                        // Draw the entire formXObject
-                        contentStream.drawForm(formXObject);
-
-                        contentStream.restoreGraphicsState();
-                    }
-
-                    // Now, set the new page's media box to the cropped size
-                    newPage.setMediaBox(
-                            new PDRectangle(
-                                    request.getX(),
-                                    request.getY(),
-                                    request.getWidth(),
-                                    request.getHeight()));
+                    cropPageInVisualSpace(
+                            sourceDocument,
+                            i,
+                            newDocument,
+                            layerUtility,
+                            request.getX(),
+                            request.getY(),
+                            request.getWidth(),
+                            request.getHeight());
                 }
 
                 return WebResponseUtils.pdfDocToWebResponse(
@@ -330,13 +297,16 @@ public class CropController {
                     continue;
                 }
                 PDPage page = sourceDocument.getPage(i);
-                PDRectangle cropBox =
-                        new PDRectangle(
+                PDRectangle visibleBox = effectiveCropBox(page);
+                int rotation = normalizeRotation(page.getRotation());
+                page.setCropBox(
+                        toUserSpace(
+                                visibleBox,
+                                rotation,
                                 request.getX(),
                                 request.getY(),
                                 request.getWidth(),
-                                request.getHeight());
-                page.setCropBox(cropBox);
+                                request.getHeight()));
             }
 
             MultipartFile fileInput = request.getFileInput();
@@ -437,6 +407,149 @@ public class CropController {
                 tempOutputFile.close();
             }
         }
+    }
+
+    /**
+     * Imports {@code sourceDocument}'s page into {@code targetDocument} in visual upright
+     * coordinates (origin at bottom-left of the page's visible CropBox after {@code /Rotate}), then
+     * clips and translates the requested crop box to {@code (0, 0, cropWidth, cropHeight)}.
+     */
+    private static void cropPageInVisualSpace(
+            PDDocument sourceDocument,
+            int pageIndex,
+            PDDocument targetDocument,
+            LayerUtility layerUtility,
+            float cropX,
+            float cropY,
+            float cropWidth,
+            float cropHeight)
+            throws IOException {
+        PDPage sourcePage = sourceDocument.getPage(pageIndex);
+        PDRectangle visibleBox = effectiveCropBox(sourcePage);
+        int rotation = normalizeRotation(sourcePage.getRotation());
+
+        // PDFBox LayerUtility.importPageAsForm non-uniformly scales 90/270 rotated pages into the
+        // unrotated box and offsets by (mediaBox - cropBox). Import with MediaBox == CropBox and
+        // rotation 0 so the form spans [0, visibleWidth] x [0, visibleHeight] undistorted.
+        PDRectangle originalMediaBox = sourcePage.getMediaBox();
+        boolean hasExplicitCropBox = sourcePage.getCOSObject().containsKey(COSName.CROP_BOX);
+        PDRectangle originalCropBox = hasExplicitCropBox ? sourcePage.getCropBox() : null;
+        int originalRotation = sourcePage.getRotation();
+
+        PDFormXObject formXObject;
+        try {
+            sourcePage.setMediaBox(visibleBox);
+            sourcePage.setCropBox(visibleBox);
+            sourcePage.setRotation(0);
+            formXObject = layerUtility.importPageAsForm(sourceDocument, pageIndex);
+        } finally {
+            sourcePage.setMediaBox(originalMediaBox);
+            sourcePage.setCropBox(originalCropBox);
+            sourcePage.setRotation(originalRotation);
+        }
+
+        PDPage newPage = new PDPage(new PDRectangle(0, 0, cropWidth, cropHeight));
+        targetDocument.addPage(newPage);
+
+        float unrotatedWidth = visibleBox.getWidth();
+        float unrotatedHeight = visibleBox.getHeight();
+
+        try (PDPageContentStream contentStream =
+                new PDPageContentStream(
+                        targetDocument, newPage, AppendMode.OVERWRITE, true, true)) {
+            contentStream.saveGraphicsState();
+            contentStream.addRect(0, 0, cropWidth, cropHeight);
+            contentStream.clip();
+            contentStream.transform(Matrix.getTranslateInstance(-cropX, -cropY));
+            applyVisualRotation(contentStream, rotation, unrotatedWidth, unrotatedHeight);
+            contentStream.drawForm(formXObject);
+            contentStream.restoreGraphicsState();
+        }
+    }
+
+    private static void applyVisualRotation(
+            PDPageContentStream contentStream,
+            int rotation,
+            float unrotatedWidth,
+            float unrotatedHeight)
+            throws IOException {
+        switch (rotation) {
+            case 90 -> {
+                contentStream.transform(Matrix.getTranslateInstance(0, unrotatedWidth));
+                contentStream.transform(Matrix.getRotateInstance(-Math.PI / 2, 0, 0));
+            }
+            case 180 -> {
+                contentStream.transform(
+                        Matrix.getTranslateInstance(unrotatedWidth, unrotatedHeight));
+                contentStream.transform(Matrix.getRotateInstance(Math.PI, 0, 0));
+            }
+            case 270 -> {
+                contentStream.transform(Matrix.getTranslateInstance(unrotatedHeight, 0));
+                contentStream.transform(Matrix.getRotateInstance(Math.PI / 2, 0, 0));
+            }
+            default -> {
+                // 0 degrees requires no rotation transform.
+            }
+        }
+    }
+
+    static int normalizeRotation(int rotation) {
+        return Math.floorMod(rotation, 360);
+    }
+
+    static PDRectangle effectiveCropBox(PDPage page) {
+        PDRectangle mediaBox = page.getMediaBox();
+        PDRectangle cropBox = page.getCropBox();
+        if (cropBox == null) {
+            return normalizeRectangle(mediaBox);
+        }
+        if (mediaBox == null) {
+            return normalizeRectangle(cropBox);
+        }
+        PDRectangle normMedia = normalizeRectangle(mediaBox);
+        PDRectangle normCrop = normalizeRectangle(cropBox);
+        float left = Math.max(normMedia.getLowerLeftX(), normCrop.getLowerLeftX());
+        float bottom = Math.max(normMedia.getLowerLeftY(), normCrop.getLowerLeftY());
+        float right = Math.min(normMedia.getUpperRightX(), normCrop.getUpperRightX());
+        float top = Math.min(normMedia.getUpperRightY(), normCrop.getUpperRightY());
+        if (right <= left || top <= bottom) {
+            return normMedia;
+        }
+        return new PDRectangle(left, bottom, right - left, top - bottom);
+    }
+
+    private static PDRectangle normalizeRectangle(PDRectangle rect) {
+        float left = Math.min(rect.getLowerLeftX(), rect.getUpperRightX());
+        float bottom = Math.min(rect.getLowerLeftY(), rect.getUpperRightY());
+        float right = Math.max(rect.getLowerLeftX(), rect.getUpperRightX());
+        float top = Math.max(rect.getLowerLeftY(), rect.getUpperRightY());
+        return new PDRectangle(left, bottom, right - left, top - bottom);
+    }
+
+    private static float visualWidth(PDRectangle visibleBox, int rotation) {
+        return (rotation == 90 || rotation == 270) ? visibleBox.getHeight() : visibleBox.getWidth();
+    }
+
+    private static float visualHeight(PDRectangle visibleBox, int rotation) {
+        return (rotation == 90 || rotation == 270) ? visibleBox.getWidth() : visibleBox.getHeight();
+    }
+
+    /**
+     * Maps a crop rectangle in displayed visual space (after {@code /Rotate} and {@code /CropBox},
+     * origin at the visible bottom-left corner) back into the page's unrotated PDF user space.
+     */
+    static PDRectangle toUserSpace(
+            PDRectangle visibleBox, int rotation, float x, float y, float width, float height) {
+        float left = visibleBox.getLowerLeftX();
+        float bottom = visibleBox.getLowerLeftY();
+        float right = visibleBox.getUpperRightX();
+        float top = visibleBox.getUpperRightY();
+        return switch (rotation) {
+            case 90 -> new PDRectangle(right - y - height, bottom + x, height, width);
+            case 180 -> new PDRectangle(right - x - width, top - y - height, width, height);
+            case 270 -> new PDRectangle(left + y, top - x - width, height, width);
+            default -> new PDRectangle(left + x, bottom + y, width, height);
+        };
     }
 
     private record CropBounds(float x, float y, float width, float height) {
