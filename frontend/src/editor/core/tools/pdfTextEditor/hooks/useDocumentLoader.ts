@@ -116,6 +116,8 @@ export async function loadDocument(
         shapes: page.shapes.map((shape) => shape.snapshot()),
         annotations: page.annotations,
         rules: page.rules,
+        misreadOcr: page.misreadOcr,
+        garbledOcr: page.garbledOcr,
         display: page.display.toData(),
       });
     }
@@ -235,6 +237,8 @@ export function publishAllPages(store: EditorStore): void {
       shapes: page.shapes.map((shape) => shape.snapshot()),
       annotations: page.annotations,
       rules: page.rules,
+      misreadOcr: page.misreadOcr,
+      garbledOcr: page.garbledOcr,
     };
   });
   store.publishPages(next);
@@ -287,6 +291,8 @@ export function ensurePageRead(store: EditorStore, pageIndex: number): void {
           shapes: page.shapes.map((shape) => shape.snapshot()),
           annotations: page.annotations,
           rules: page.rules,
+          misreadOcr: page.misreadOcr,
+          garbledOcr: page.garbledOcr,
         }
       : p,
   );
