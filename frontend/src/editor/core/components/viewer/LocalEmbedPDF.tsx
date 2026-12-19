@@ -648,6 +648,7 @@ function FormFillLayers({
 }
 
 interface AnnotationEditingLayersProps extends PageLayerProps {
+  renderFilter?: string;
   enableAnnotations: boolean;
   enableRedaction: boolean;
   showBakedAnnotations: boolean;
@@ -655,6 +656,7 @@ interface AnnotationEditingLayersProps extends PageLayerProps {
 }
 
 function AnnotationEditingLayers({
+  renderFilter,
   documentId,
   pageIndex,
   enableAnnotations,
@@ -670,6 +672,14 @@ function AnnotationEditingLayers({
         documentId={documentId}
         pageIndex={pageIndex}
         annotationRenderers={LINK_RENDERERS}
+        customAnnotationRenderer={({ annotation, children }) =>
+          annotation.type === PdfAnnotationSubtype.FREETEXT ? (
+            <>
+              {children}
+              <span hidden className="pdf-free-text-marker" />
+            </>
+          ) : null
+        }
         selectionOutline={{ color: "#007ACC" }}
         selectionMenu={(props) => (
           <AnnotationSelectionMenu
@@ -677,14 +687,10 @@ function AnnotationEditingLayers({
             onAnchor={onAnnotationMenuAnchor}
           />
         )}
-        style={
-          !showBakedAnnotations
-            ? {
-                opacity: 0,
-                pointerEvents: "none",
-              }
-            : undefined
-        }
+        style={{
+          ["--free-text-filter" as string]: renderFilter,
+          ...(!showBakedAnnotations && { opacity: 0, pointerEvents: "none" }),
+        }}
       />
       {enableRedaction && (
         <RedactionLayer
@@ -754,6 +760,7 @@ function PageLayers({
         />
       )}
       <AnnotationEditingLayers
+        renderFilter={PDF_RENDER_FILTERS[pdfRenderMode]}
         documentId={documentId}
         pageIndex={pageIndex}
         enableAnnotations={enableAnnotations}
