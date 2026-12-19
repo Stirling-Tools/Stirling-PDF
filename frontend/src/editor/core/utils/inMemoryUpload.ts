@@ -1,5 +1,8 @@
 import {
+  AxiosError,
   CanceledError,
+  isAxiosError,
+  isCancel,
   type AxiosInstance,
   type InternalAxiosRequestConfig,
 } from "axios";
@@ -110,14 +113,33 @@ export function installInMemoryUploads(
   client: Pick<AxiosInstance, "interceptors">,
 ): void {
   if (!thisBrowserNeedsInMemoryFiles()) return;
-  client.interceptors.request.use(async (config) =>
-    config.data instanceof FormData && !inMemoryCopies.has(config.data)
-      ? {
-          ...config,
-          data: await inMemoryFormDataForThisDevice(config.data, () =>
-            throwIfRequestCancelled(config),
-          ),
-        }
-      : config,
-  );
+  client.interceptors.request.use(async (config) => {
+    if (!(config.data instanceof FormData) || inMemoryCopies.has(config.data)) {
+      return config;
+    }
+    try {
+      return {
+        ...config,
+        data: await inMemoryFormDataForThisDevice(config.data, () =>
+          throwIfRequestCancelled(config),
+        ),
+      };
+    } catch (error) {
+      throw withRequestConfig(error, config);
+    }
+  });
+}
+
+/**
+ * A failed copy, such as a File whose bytes are unreadable, as an AxiosError carrying its
+ * request's config. The error handler reads per-request options like `suppressErrorToast`
+ * from that config; a bare DOMException would toast for a request that asked for none.
+ */
+function withRequestConfig(
+  error: unknown,
+  config: InternalAxiosRequestConfig,
+): unknown {
+  return isAxiosError(error) || isCancel(error)
+    ? error
+    : AxiosError.from(error, undefined, config);
 }

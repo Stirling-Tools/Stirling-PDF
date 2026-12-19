@@ -12,6 +12,14 @@ import { fileStorage } from "@editor/services/fileStorage";
 // Keeps desktop files 1:1 with disk: the stored copy is a cache, not truth, so
 // every read re-checks disk. No-op off desktop, where the copy is the truth.
 
+/** One read of a linked file. `bytes` is what `file` was built from, kept so storing it
+ *  does not copy a large PDF back out of the File. */
+export interface DiskRead {
+  file: File;
+  bytes: ArrayBuffer;
+  state: PresentDiskFileState;
+}
+
 /** What a linked file's disk state means for the copy we are holding. */
 export type DiskSyncOutcome =
   /** Not a desktop-linked file: the stored copy is the only truth. */
@@ -27,7 +35,7 @@ export type DiskSyncOutcome =
   | { status: "conflict" }
   | { status: "too-large"; size: number }
   /** Disk moved on and we had nothing unsaved, so these are the live bytes. */
-  | { status: "updated"; file: File; state: PresentDiskFileState };
+  | ({ status: "updated" } & DiskRead);
 
 /** Did disk change since our last read? No baseline means we cannot prove the
  *  copy is current, so re-read once; size settles it when mtime is missing. */
@@ -180,7 +188,7 @@ export async function syncLinkedFileFromDisk(
     type: stub.type || "application/pdf",
     lastModified: state.modifiedMs || Date.now(),
   });
-  return { status: "updated", file, state };
+  return { status: "updated", file, bytes, state };
 }
 
 /** Read the disk version, discarding unsaved in-app edits. Only from the "Use
@@ -188,7 +196,7 @@ export async function syncLinkedFileFromDisk(
  *  settle check here: declining silently would make the button look dead. */
 export async function loadDiskVersion(
   stub: StirlingFileStub,
-): Promise<{ file: File; state: PresentDiskFileState } | null> {
+): Promise<DiskRead | null> {
   if (!desktopFileLinkingSupported || !stub.localFilePath) return null;
   const state = await getDiskFileState(stub.localFilePath);
   if (state.availability !== "present") return null;
@@ -198,19 +206,17 @@ export async function loadDiskVersion(
     type: stub.type || "application/pdf",
     lastModified: state.modifiedMs || Date.now(),
   });
-  return { file, state };
+  return { file, bytes, state };
 }
 
 /** Replace stored bytes with the disk read and re-stamp the baseline. Cached
  *  metadata and thumbnail describe the old bytes, so both are cleared. */
 export async function persistDiskUpdate(
   fileId: FileId,
-  file: File,
-  state: PresentDiskFileState,
+  { file, bytes, state }: DiskRead,
   reloadedAt: number,
 ): Promise<void> {
-  await fileStorage.updateFileMetadata(fileId, {
-    data: file,
+  await fileStorage.replaceFileContents(fileId, bytes, {
     size: file.size,
     lastModified: file.lastModified,
     quickKey: `${file.name}|${file.size}|${file.lastModified}`,

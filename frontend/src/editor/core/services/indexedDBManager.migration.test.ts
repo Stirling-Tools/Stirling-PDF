@@ -1,9 +1,11 @@
-import { describe, expect, test, beforeEach } from "vitest";
+import { afterEach, describe, expect, test, beforeEach, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { expectConsole } from "@editor/tests/failOnConsole";
 
 import {
   DATABASE_CONFIGS,
+  FILE_BYTES_STORE,
+  FILE_METADATA_STORE,
   indexedDBManager,
 } from "@editor/services/indexedDBManager";
 
@@ -16,7 +18,7 @@ import {
  * back its pre-v3 snapshot and silently erased every v3 field on every
  * row (isLeaf, versionNumber, originalFileId, parentFileId, toolHistory).
  *
- * A future v10 migration written as a third separate cursor walk would
+ * A per-version default written as its own separate cursor walk would
  * re-introduce the exact same failure mode for anyone jumping multiple
  * versions. This test pins the behaviour by seeding a v2 DB and asserting
  * every v3+v4 field is present and correctly set after the upgrade.
@@ -202,13 +204,13 @@ function getObjectStoreNames(): Promise<string[]> {
   });
 }
 
-function readAllFiles(): Promise<unknown[]> {
+function readAll(storeName: string): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME);
     req.onsuccess = () => {
       const db = req.result;
-      const tx = db.transaction("files", "readonly");
-      const store = tx.objectStore("files");
+      const tx = db.transaction(storeName, "readonly");
+      const store = tx.objectStore(storeName);
       const all = store.getAll();
       all.onsuccess = () => {
         db.close();
@@ -235,13 +237,17 @@ describe("IndexedDB migration (FILES store)", () => {
     await cleanup();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   test("v2 -> latest applies v3 AND v4 fields without clobbering", async () => {
     await seedV2Database();
     // Trigger the migration via the production code path.
     await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
     indexedDBManager.closeDatabase(DB_NAME);
 
-    const rows = (await readAllFiles()) as Array<Record<string, unknown>>;
+    const rows = await readAll(FILE_METADATA_STORE);
     expect(rows).toHaveLength(2);
 
     for (const row of rows) {
@@ -265,7 +271,7 @@ describe("IndexedDB migration (FILES store)", () => {
     await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
     indexedDBManager.closeDatabase(DB_NAME);
 
-    const rows = (await readAllFiles()) as Array<Record<string, unknown>>;
+    const rows = await readAll(FILE_METADATA_STORE);
     expect(rows).toHaveLength(1);
     const row = rows[0];
 
@@ -291,7 +297,7 @@ describe("IndexedDB migration (FILES store)", () => {
     await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
     indexedDBManager.closeDatabase(DB_NAME);
 
-    const rows = (await readAllFiles()) as Array<Record<string, unknown>>;
+    const rows = await readAll(FILE_METADATA_STORE);
     expect(rows).toHaveLength(2);
     for (const row of rows) {
       // SaaS file rows already had v3 fields - migration should leave them alone.
@@ -358,7 +364,7 @@ describe("IndexedDB migration (FILES store)", () => {
     await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
     indexedDBManager.closeDatabase(DB_NAME);
 
-    const rows = (await readAllFiles()) as Array<Record<string, unknown>>;
+    const rows = await readAll(FILE_METADATA_STORE);
     expect(rows).toHaveLength(1);
     expect(rows[0].folderId).toBeNull();
   });
@@ -373,7 +379,7 @@ describe("IndexedDB migration (FILES store)", () => {
     indexedDBManager.closeDatabase(DB_NAME);
 
     // Wipe path - files are gone, but the DB is now a clean v9 install.
-    const rows = await readAllFiles();
+    const rows = await readAll(FILE_METADATA_STORE);
     expect(rows).toHaveLength(0);
     const stores = await getObjectStoreNames();
     expect(stores).toContain("files");
@@ -393,7 +399,7 @@ describe("IndexedDB migration (FILES store)", () => {
     await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
     indexedDBManager.closeDatabase(DB_NAME);
 
-    const rows = await readAllFiles();
+    const rows = await readAll(FILE_METADATA_STORE);
     expect(rows).toHaveLength(0);
     expect(await indexedDBManager.getDatabaseVersion(DB_NAME)).toBe(
       TARGET_VERSION,
@@ -424,6 +430,44 @@ describe("IndexedDB migration (FILES store)", () => {
     expect(names).toContain("virtual_folders");
     expect(db.version).toBe(TARGET_VERSION);
     indexedDBManager.closeDatabase(DB_NAME);
+  });
+
+  test("v11 -> latest copies metadata out and never writes to the bytes store", async () => {
+    const metadata = {
+      id: "file-1",
+      name: "kept.pdf",
+      folderId: "folder-1",
+      isLeaf: false,
+      classificationLabels: ["invoice"],
+    };
+    const data = new Uint8Array([1, 2, 3]).buffer;
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 11);
+      req.onupgradeneeded = () => {
+        req.result
+          .createObjectStore("files", { keyPath: "id" })
+          .put({ ...metadata, data });
+      };
+      req.onsuccess = () => {
+        req.result.close();
+        resolve();
+      };
+      req.onerror = () => reject(req.error);
+    });
+    const put = vi.spyOn(IDBObjectStore.prototype, "put");
+    const cursorUpdate = vi.spyOn(IDBCursor.prototype, "update");
+
+    await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
+    indexedDBManager.closeDatabase(DB_NAME);
+
+    expect(await readAll(FILE_METADATA_STORE)).toEqual([metadata]);
+    expect(await readAll(FILE_BYTES_STORE)).toEqual([{ ...metadata, data }]);
+    // Putting a stored Blob back is what makes WebKit lose it.
+    const written = put.mock.contexts.map(
+      (store) => (store as IDBObjectStore).name,
+    );
+    expect(written).toEqual([FILE_METADATA_STORE]);
+    expect(cursorUpdate).not.toHaveBeenCalled();
   });
 
   test("v9 -> latest adds virtual_folders without touching files or folders", async () => {
@@ -459,7 +503,7 @@ describe("IndexedDB migration (FILES store)", () => {
     expect(stores).toContain("files");
     expect(stores).toContain("folders");
 
-    const rows = (await readAllFiles()) as Array<Record<string, unknown>>;
+    const rows = await readAll(FILE_METADATA_STORE);
     expect(rows.map((row) => row.id)).toEqual(["file-1"]);
 
     expect(await indexedDBManager.getDatabaseVersion(DB_NAME)).toBe(

@@ -24,13 +24,19 @@ vi.mock("@editor/services/desktopFileLink", () => ({
 }));
 
 const updateFileMetadata = vi.hoisted(() => vi.fn(async () => true));
+const replaceFileContents = vi.hoisted(() => vi.fn(async () => true));
 const deleteStirlingFile = vi.hoisted(() => vi.fn(async () => undefined));
 const getStirlingFile = vi.hoisted(() =>
   vi.fn(async () => new File([new Uint8Array([9])], "report.pdf")),
 );
 
 vi.mock("@editor/services/fileStorage", () => ({
-  fileStorage: { updateFileMetadata, deleteStirlingFile, getStirlingFile },
+  fileStorage: {
+    updateFileMetadata,
+    replaceFileContents,
+    deleteStirlingFile,
+    getStirlingFile,
+  },
 }));
 
 const downloadFileWithPolicy = vi.hoisted(() =>
@@ -368,21 +374,26 @@ describe("loadDiskVersion", () => {
 
 describe("persistDiskUpdate", () => {
   it("stores the new bytes, re-baselines, and drops the stale thumbnail", async () => {
-    const file = new File([new Uint8Array([1, 2, 3])], "report.pdf", {
+    const bytes = new Uint8Array([1, 2, 3]).buffer;
+    const file = new File([bytes], "report.pdf", {
       type: "application/pdf",
       lastModified: 9000,
     });
     await persistDiskUpdate(
       "file-1" as FileId,
-      file,
-      { availability: "present", size: 3, modifiedMs: 9000 },
+      {
+        file,
+        bytes,
+        state: { availability: "present", size: 3, modifiedMs: 9000 },
+      },
       12345,
     );
 
-    expect(updateFileMetadata).toHaveBeenCalledWith(
+    expect(replaceFileContents).toHaveBeenCalledWith(
       "file-1",
+      // The buffer read from disk, not a second copy of it.
+      expect.toSatisfy((stored) => stored === bytes),
       expect.objectContaining({
-        data: file,
         size: 3,
         lastModified: 9000,
         quickKey: "report.pdf|3|9000",

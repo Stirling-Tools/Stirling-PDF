@@ -44,11 +44,22 @@ interface ToolOperation {
   timestamp: number;               // When the tool was applied
 }
 
-interface StoredStirlingFileRecord extends StirlingFileStub {
-  data: ArrayBuffer;               // Actual file content
-  fileId: FileId;                  // Duplicate for indexing
+// `file_metadata` store: rewritten whenever anything about the file changes
+interface StoredFileMetadata extends BaseFileMetadata {
+  fileId: FileId;                  // Same value as id
+  // ...plus thumbnail, remote-storage, folder and classification fields
+}
+
+// `files` store: rewritten only when the contents change, and never with a Blob
+interface StoredFileBytes {
+  id: FileId;
+  data: ArrayBuffer | Blob;        // Actual file content
 }
 ```
+
+The two stores are separate because WebKit can lose a stored Blob's bytes when its row is
+written back, even unchanged. A file exists only if it has a row in both, so `fileStorage`
+adds and deletes them in one transaction.
 
 ## Version Management System
 

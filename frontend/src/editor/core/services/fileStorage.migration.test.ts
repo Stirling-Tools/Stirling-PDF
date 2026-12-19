@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   legacyDerivedFromTool,
-  type StoredStirlingFileRecord,
+  type StoredFileMetadata,
 } from "@editor/services/fileStorage";
 import type { FileId } from "@editor/types/file";
 
@@ -10,9 +10,7 @@ import type { FileId } from "@editor/types/file";
  * (old users' IndexedDB). New records always carry an explicit flag, so this
  * helper only governs pre-upgrade records.
  */
-function record(
-  overrides: Partial<StoredStirlingFileRecord>,
-): StoredStirlingFileRecord {
+function record(overrides: Partial<StoredFileMetadata>): StoredFileMetadata {
   return {
     id: "f" as FileId,
     fileId: "f" as FileId,
@@ -24,7 +22,6 @@ function record(
     isLeaf: true,
     originalFileId: "f",
     versionNumber: 1,
-    data: new ArrayBuffer(0),
     ...overrides,
   };
 }

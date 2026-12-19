@@ -97,8 +97,8 @@ async function openFromOneDrive(page: Page, unsaved: boolean): Promise<void> {
         const open = indexedDB.open("stirling-pdf-files");
         open.onsuccess = () => {
           const store = open.result
-            .transaction("files", "readwrite")
-            .objectStore("files");
+            .transaction("file_metadata", "readwrite")
+            .objectStore("file_metadata");
           const all = store.getAll();
           all.onsuccess = () => {
             for (const record of all.result) {

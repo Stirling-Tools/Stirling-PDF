@@ -1,7 +1,10 @@
 /**
  * Stirling File Storage Service
- * Single-table architecture with typed query methods
- * Forces correct usage patterns through service API design
+ *
+ * A file is two rows under one id: its bytes, rewritten only as FILE_BYTES_STORE allows,
+ * and its metadata, rewritten freely. FILE_BYTES_STORE says why they must stay apart.
+ * Listings and metadata updates open only the metadata store, so they never touch a
+ * stored Blob.
  */
 
 import { FileId, BaseFileMetadata } from "@editor/types/file";
@@ -15,21 +18,28 @@ import {
 import {
   indexedDBManager,
   DATABASE_CONFIGS,
+  FILE_BYTES_STORE,
+  FILE_METADATA_STORE,
 } from "@editor/services/indexedDBManager";
 import { alert } from "@editor/components/toast";
 import i18n from "i18next";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
 
-/**
- * Storage record - single source of truth
- * Contains all data needed for both StirlingFile and StirlingFileStub
- */
 const THUMBNAIL_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-export interface StoredStirlingFileRecord extends BaseFileMetadata {
-  // Blob since the large-file OOM fix (stored by reference, no JS-side copy);
-  // ArrayBuffer records predate it and are still readable.
-  data: ArrayBuffer | Blob;
+/** A Blob is stored by reference with no JS-side copy, so multi-GB files fit. An
+ *  ArrayBuffer is the fallback for browsers that cannot keep a Blob. */
+export type StoredFileData = ArrayBuffer | Blob;
+
+/** A row of FILE_BYTES_STORE. */
+interface StoredFileBytes {
+  id: FileId;
+  data: StoredFileData;
+}
+
+/** A row of FILE_METADATA_STORE: all a StirlingFileStub needs, and what a StirlingFile
+ *  needs besides its bytes. */
+export interface StoredFileMetadata extends BaseFileMetadata {
   fileId: FileId; // Matches runtime StirlingFile.fileId exactly
   quickKey: string; // Matches runtime StirlingFile.quickKey exactly
   thumbnail?: string;
@@ -84,7 +94,7 @@ export interface StorageStats {
  * pre-existing files on first read after upgrade.
  */
 export function legacyDerivedFromTool(
-  record: StoredStirlingFileRecord,
+  record: StoredFileMetadata,
 ): boolean | undefined {
   if ((record.toolHistory?.length ?? 0) > 0) return true;
   if ((record.versionNumber ?? 1) > 1) return true;
@@ -119,8 +129,11 @@ function writeStallDeadlineMs(size: number): number {
 }
 
 /** This engine loses Blob values, remembered per browser: session-scoped, each
- *  reload re-decides optimistically and writes more files it will lose. */
-const BLOB_VALUES_UNSUPPORTED_KEY = "stirling.indexeddb.blobValuesUnsupported";
+ *  reload re-decides optimistically and writes more files it will lose.
+ *  Versioned because an unversioned key may hold a verdict reached by writing a stored
+ *  Blob back, which fails in WebKit even where storing one works. */
+const BLOB_VALUES_UNSUPPORTED_KEY =
+  "stirling.indexeddb.blobValuesUnsupported.v2";
 
 function readBlobValuesSupported(): boolean {
   try {
@@ -140,29 +153,12 @@ function persistBlobValuesUnsupported(): void {
 }
 
 /**
- * Whether maintenance writes (the thumbnail TTL bump) may re-read/re-write this
- * record. In WebKit, a `get` touching a blob-bodied record whose backing store is
- * damaged can HANG rather than error - and one pending request wedges the whole
- * object store: every later transaction, read or write, queues behind it forever.
- * That was the infinite "Loading files..." after a reload: the TTL bump's
- * transaction never completed, so nothing else on the store ever ran. On a
- * browser whose verdict is "blobs unsupported" the rewrite would be refused
- * anyway, so blob-bodied records are not worth the risk of touching at all.
- */
-export function maintenanceMayRewrite(
-  record: { data: ArrayBuffer | Blob },
-  blobValuesSupported: boolean,
-): boolean {
-  return !(record.data instanceof Blob) || blobValuesSupported;
-}
-
-/**
  * True when a still-fresh thumbnail is past half its TTL and should be re-dated
  * so an active library does not expire it. Listings rewrite only the records
  * that cross the halfway mark, instead of every thumbnailed record per scan.
  */
 export function shouldBumpThumbnailTtl(
-  record: Pick<StoredStirlingFileRecord, "thumbnail" | "thumbnailStoredAt">,
+  record: Pick<StoredFileMetadata, "thumbnail" | "thumbnailStoredAt">,
   now: number = Date.now(),
 ): boolean {
   if (!record.thumbnail || !record.thumbnailStoredAt) return false;
@@ -192,6 +188,17 @@ export function onRecordUnreadable(
   return () => unreadableListeners.delete(listener);
 }
 
+/** Notified when a record reported through {@link onRecordUnreadable} has had its bytes
+ *  replaced and can be opened again. */
+const recoveredListeners = new Set<(fileId: FileId) => void>();
+
+export function onRecordRecovered(
+  listener: (fileId: FileId) => void,
+): () => void {
+  recoveredListeners.add(listener);
+  return () => recoveredListeners.delete(listener);
+}
+
 /** The probe read itself can hang in WebKit, so anything that awaits it needs a
  *  deadline. Distinct from a failure: nothing was proven either way. */
 const PROBE_UNANSWERED = { unanswered: true } as const;
@@ -199,10 +206,9 @@ const PROBE_DEADLINE_MS = 3000;
 
 /**
  * Bytes for a record whose blob the engine will not store. Probes the backing store
- * first: WebKit can lose a File's handle and then never answer a read (see
- * {@link maintenanceMayRewrite}), which would hold every caller awaiting the write. A
- * plain timeout cannot help — it could not tell that apart from a legitimately slow read
- * of a very large file, which this app supports.
+ * first: WebKit can lose a File's handle and then never answer a read, which would hold
+ * every caller awaiting the write. A plain timeout cannot help: it could not tell that
+ * apart from a legitimately slow read of a very large file, which this app supports.
  */
 export async function copyBlobBytes(source: Blob): Promise<ArrayBuffer> {
   const failure = await withProbeDeadline(blobReadFailure(source));
@@ -228,25 +234,31 @@ function withProbeDeadline(
  * The File for a stored record. Re-wrapping a stored blob can cost WebKit the
  * backing handle, so hand it back untouched when its identity fields match.
  */
-function fileFromRecord(record: StoredStirlingFileRecord): File {
-  const { data } = record;
+function fileFromStored(
+  metadata: StoredFileMetadata,
+  data: StoredFileData,
+): File {
   if (
     data instanceof File &&
-    data.name === record.name &&
-    data.type === record.type &&
-    data.lastModified === record.lastModified
+    data.name === metadata.name &&
+    data.type === metadata.type &&
+    data.lastModified === metadata.lastModified
   ) {
     return data;
   }
-  return new File([data], record.name, {
-    type: record.type,
-    lastModified: record.lastModified,
+  return new File([data], metadata.name, {
+    type: metadata.type,
+    lastModified: metadata.lastModified,
   });
 }
 
 /**
  * Settle on abort, for promises whose settle paths (a cursor tick, a request not
  * yet issued) never arrive. Call ONCE per transaction - there is one slot.
+ *
+ * A failed request aborts its transaction, so this covers request errors too. Don't
+ * reject from `transaction.onerror` as well: it fires first, while `transaction.error`
+ * is still null, and the cause is lost.
  */
 function settleOnAbort(
   transaction: IDBTransaction,
@@ -261,7 +273,6 @@ function settleOnAbort(
 
 class FileStorageService {
   private readonly dbConfig = DATABASE_CONFIGS.FILES;
-  private readonly storeName = "files";
   /** Whether this engine takes Blob/File values, which avoid copying multi-GB
    *  files into JS memory. Optimistic; a No outlives the session (see the key). */
   private blobValuesSupported = readBlobValuesSupported();
@@ -270,15 +281,13 @@ class FileStorageService {
   private blobReadbackVerified = false;
   /** Whether a Blob write has committed. Until one has, a stalled one is a refusal. */
   private blobWriteVerified = false;
-  /** Ids whose TTL write failed. Without this the swallowed failure repeats a
-   *  whole-file rewrite on every listing. Session-scoped on purpose. */
-  private readonly unwritableRecords = new Set<FileId>();
   /** Ids already reported as unreadable, so one dead record is surfaced once
    *  rather than on every read of it. Session-scoped on purpose. */
   private readonly unreadableRecords = new Set<FileId>();
-  /** Ids whose blob bytes this session has already audited (either way), so
-   *  listings don't re-probe every record on every refresh. */
-  private readonly auditedRecords = new Set<FileId>();
+  /** The blob each id was last audited against this session, so repeat opens don't
+   *  probe again and a late verdict counts only for the bytes it tested. Null while
+   *  {@link replaceFileContents} is swapping them, when no audit is worth starting. */
+  private readonly auditedBlobs = new Map<FileId, Blob | null>();
 
   /**
    * Get database connection using centralized manager
@@ -288,7 +297,7 @@ class FileStorageService {
   }
 
   /** Returns thumbnail if within TTL, otherwise undefined. */
-  private isThumbnailFresh(record: StoredStirlingFileRecord): boolean {
+  private isThumbnailFresh(record: StoredFileMetadata): boolean {
     // Legacy PDF previews predate encryption metadata and cannot prove the file is openable.
     if (
       record.isEncrypted === undefined &&
@@ -302,22 +311,19 @@ class FileStorageService {
 
   /** Fire-and-forget: bump thumbnailStoredAt (or clear expired thumbnail) for a set of ids. */
   private async bumpThumbnailTTL(ids: FileId[], clear = false): Promise<void> {
-    const targets = ids.filter((id) => !this.unwritableRecords.has(id));
-    if (targets.length === 0) return;
     const db = await this.getDatabase();
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
-      const store = transaction.objectStore(this.storeName);
+      const transaction = db.transaction(FILE_METADATA_STORE, "readwrite");
+      const store = transaction.objectStore(FILE_METADATA_STORE);
+      settleOnAbort(transaction, reject);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
 
       // Issue all gets up front - each onsuccess creates a put before the
       // transaction can auto-commit, keeping it alive until all puts settle.
-      targets.forEach((id) => {
+      ids.forEach((id) => {
         const req = store.get(id);
         req.onsuccess = () => {
-          const record = req.result as StoredStirlingFileRecord | undefined;
+          const record = req.result as StoredFileMetadata | undefined;
           if (!record) return;
           if (clear) {
             record.thumbnail = undefined;
@@ -325,32 +331,8 @@ class FileStorageService {
           } else {
             record.thumbnailStoredAt = Date.now();
           }
-          // One unwritable record must not take the batch with it: a rejected
-          // put aborts the transaction the other queued gets are still using.
-          try {
-            const put = store.put(record);
-            put.onerror = (event) => {
-              // The write we just swallowed is the one that would have taken
-              // this record out of the expiring set, so stop retrying it.
-              this.unwritableRecords.add(id);
-              this.noteBlobRefusal(put.error);
-              console.warn(
-                `[fileStorage] thumbnail TTL bump skipped for ${id}:`,
-                put.error,
-              );
-              // Swallow it here so the failure doesn't abort the transaction.
-              event.preventDefault();
-              event.stopPropagation();
-            };
-          } catch (error) {
-            this.unwritableRecords.add(id);
-            console.warn(
-              `[fileStorage] thumbnail TTL bump could not be issued for ${id}:`,
-              error,
-            );
-          }
+          store.put(record);
         };
-        req.onerror = () => reject(req.error);
       });
     });
   }
@@ -364,7 +346,7 @@ class FileStorageService {
   ): Promise<void> {
     const db = await this.getDatabase();
 
-    const record: StoredStirlingFileRecord = {
+    const metadata: StoredFileMetadata = {
       id: stirlingFile.fileId,
       fileId: stirlingFile.fileId, // Explicit field for clarity
       quickKey: stirlingFile.quickKey,
@@ -374,12 +356,6 @@ class FileStorageService {
       lastModified: stirlingFile.lastModified,
       createdAt: stub.createdAt,
       lastOpenedAt: stub.lastOpenedAt,
-      // Store the File (a Blob) itself: IndexedDB persists it by reference and
-      // streams to disk, so multi-GB files never materialize in JS memory.
-      // Engines that reject blob values fall back to a copy — see addFileRecord.
-      data: this.blobValuesSupported
-        ? stirlingFile
-        : await copyBlobBytes(stirlingFile),
       thumbnail: stub.thumbnailUrl,
       thumbnailStoredAt: stub.thumbnailUrl ? Date.now() : undefined,
       isEncrypted:
@@ -423,74 +399,80 @@ class FileStorageService {
       classificationLocked: stub.classificationLocked,
     };
 
+    // Store the File (a Blob) itself: IndexedDB persists it by reference and
+    // streams to disk, so multi-GB files never materialize in JS memory.
+    const data: StoredFileData = this.blobValuesSupported
+      ? stirlingFile
+      : await copyBlobBytes(stirlingFile);
+
     const deadline = writeStallDeadlineMs(stirlingFile.size);
     try {
-      const unproven = record.data instanceof Blob && !this.blobWriteVerified;
-      await this.addFileRecord(db, record, unproven ? deadline : undefined);
+      const unproven = data instanceof Blob && !this.blobWriteVerified;
+      await this.addFile(db, metadata, data, unproven ? deadline : undefined);
     } catch (error) {
       // Recoverable: re-add as a copy. A refusal also stops offering blobs; a stall
       // may only be queueing, so it proves nothing about the engine.
       const stalled = error instanceof StalledWriteError;
       if (
-        !(record.data instanceof Blob) ||
+        !(data instanceof Blob) ||
         (!stalled && !this.noteBlobRefusal(error))
       ) {
         throw error;
       }
-      record.data = await copyBlobBytes(record.data);
+      const copy = await copyBlobBytes(data);
       // A stall can leave the store wedged; never let the copy hold the upload.
-      await this.addFileRecord(db, record, deadline);
+      await this.addFile(db, metadata, copy, deadline);
       return;
     }
-    if (record.data instanceof Blob) this.blobWriteVerified = true;
+    if (!(data instanceof Blob)) return;
+    this.blobWriteVerified = true;
 
     // Committed is not retrievable. Prove the round-trip while the source File is
     // still in hand; after a reload there is nothing left to repair from.
-    if (record.data instanceof Blob && !this.blobReadbackVerified) {
-      await this.verifyStoredBlobReadable(db, record, stirlingFile);
+    if (!this.blobReadbackVerified) {
+      await this.verifyStoredBlobReadable(db, metadata.id, stirlingFile);
     }
   }
 
-  /** Read one stored blob back, rewriting the record from {@code source} if its
+  /** Read one stored blob back, replacing it with a copy of {@code source} if its
    *  bytes don't come with it. Runs until one round-trip succeeds. */
   private async verifyStoredBlobReadable(
     db: IDBDatabase,
-    record: StoredStirlingFileRecord,
+    id: FileId,
     source: File,
   ): Promise<void> {
-    // A record we can't read back at all is the caller's problem, not the probe's.
-    const stored = await this.readRecord(db, record.id).catch(() => undefined);
-    if (!(stored?.data instanceof Blob)) return;
+    // A row we can't read back at all is the caller's problem, not the probe's.
+    const stored = await this.readBytes(db, id).catch(() => undefined);
+    if (!(stored instanceof Blob)) return;
 
-    const failure = await withProbeDeadline(blobReadFailure(stored.data));
+    const failure = await withProbeDeadline(blobReadFailure(stored));
     if (!failure) {
       this.blobReadbackVerified = true;
       return;
     }
     if (failure === PROBE_UNANSWERED) {
-      // Nothing proven, and an upload must never wait on a probe. Leave the record
+      // Nothing proven, and an upload must never wait on a probe. Leave the row
       // as written; the read path reports it if the bytes really are gone.
       console.warn(
-        `[fileStorage] readability probe for ${record.id} did not answer in ${PROBE_DEADLINE_MS}ms`,
+        `[fileStorage] readability probe for ${id} did not answer in ${PROBE_DEADLINE_MS}ms`,
       );
       return;
     }
 
     this.noteBlobUnreadable(failure);
     try {
-      record.data = await source.arrayBuffer();
-      await this.putRecord(db, record);
+      await this.replaceBytes(db, id, await source.arrayBuffer());
     } catch (error) {
-      // The record is unusable either way, and the read path reports that to the
+      // The file is unusable either way, and the read path reports that to the
       // user. Don't turn a write that already committed into a failure.
       console.warn(
-        `[fileStorage] could not rewrite ${record.id} as an in-memory copy:`,
+        `[fileStorage] could not rewrite ${id} as an in-memory copy:`,
         error,
       );
     }
   }
 
-  /** Refused a Blob value? Stop offering blobs on this browser. Any write can flip
+  /** Refused a Blob value? Stop offering blobs on this browser. Any upload can flip
    *  this: WebKit refuses per-operation, not per-engine. */
   private noteBlobRefusal(error: unknown): boolean {
     if (!isBlobValueRejection(error)) return false;
@@ -521,7 +503,7 @@ class FileStorageService {
   }
 
   /**
-   * Audit a blob-backed record's bytes WITHOUT gating anything on the answer.
+   * Audit a blob-backed file's bytes WITHOUT gating anything on the answer.
    * Awaiting this was a mistake: in Safari the probe read of a lost backing store
    * can stay pending forever, so it stalled every file open instead of the one
    * consumer that would have failed anyway.
@@ -533,49 +515,48 @@ class FileStorageService {
    *   record to an ArrayBuffer copy now, while the bytes still exist. Legacy blob
    *   records on WebKit are one engine hiccup away from being lost for good.
    */
-  private reportIfUnreadable(record: StoredStirlingFileRecord): void {
-    if (!(record.data instanceof Blob)) return;
-    if (this.auditedRecords.has(record.id)) return;
-    this.auditedRecords.add(record.id);
-    void blobReadFailure(record.data).then((failure) => {
+  private reportIfUnreadable(
+    metadata: StoredFileMetadata,
+    data: StoredFileData,
+  ): void {
+    if (!(data instanceof Blob)) return;
+    if (this.auditedBlobs.has(metadata.id)) return;
+    this.auditedBlobs.set(metadata.id, data);
+    void blobReadFailure(data).then((failure) => {
       if (!failure) {
         this.blobReadbackVerified = true;
-        if (!this.blobValuesSupported) void this.rescueBlobRecord(record.id);
+        if (!this.blobValuesSupported) void this.rescueBlob(metadata);
         return;
       }
       this.noteBlobUnreadable(failure);
-      this.reportUnreadableRecord(record, failure);
+      if (this.auditedBlobs.get(metadata.id) !== data) return;
+      this.reportUnreadableRecord(metadata, failure);
     });
   }
 
-  /**
-   * Rewrite one still-readable legacy blob record as an ArrayBuffer copy. Reads
-   * the FULL bytes (the audit only proved the first one) and goes through
-   * {@link updateRecord}'s read-modify-write so a concurrent metadata update
-   * isn't clobbered by a stale snapshot.
-   */
-  private async rescueBlobRecord(fileId: FileId): Promise<void> {
+  /** Replace one still-readable legacy blob with an ArrayBuffer copy. Reads the FULL
+   *  bytes; the audit only proved the first one. */
+  private async rescueBlob({ id, name }: StoredFileMetadata): Promise<void> {
     try {
       const db = await this.getDatabase();
-      const record = await this.readRecord(db, fileId);
-      if (!(record?.data instanceof Blob)) return;
-      const bytes = await withProbeDeadline(record.data.arrayBuffer());
+      const stored = await this.readBytes(db, id);
+      if (!(stored instanceof Blob)) return;
+      const bytes = await withProbeDeadline(stored.arrayBuffer());
       if (bytes === PROBE_UNANSWERED || !(bytes instanceof ArrayBuffer)) return;
-      record.data = bytes;
-      await this.putRecord(db, record);
+      await this.replaceBytes(db, id, bytes);
       console.info(
-        `[fileStorage] rescued "${record.name}" (${fileId}) to an in-memory copy before this browser could lose its blob`,
+        `[fileStorage] rescued "${name}" (${id}) to an in-memory copy before this browser could lose its blob`,
       );
     } catch (error) {
-      // Best-effort: a failed rescue leaves the record exactly as it was.
-      console.warn(`[fileStorage] could not rescue ${fileId}:`, error);
+      // Best-effort: a failed rescue leaves the stored blob exactly as it was.
+      console.warn(`[fileStorage] could not rescue ${id}:`, error);
     }
   }
 
   /** One console error and one toast per dead record: every consumer of the file
    *  hits the same record, and the user needs the reason once, not per reader. */
   private reportUnreadableRecord(
-    record: StoredStirlingFileRecord,
+    record: StoredFileMetadata,
     failure: unknown,
   ): void {
     if (this.unreadableRecords.has(record.id)) return;
@@ -602,99 +583,114 @@ class FileStorageService {
     });
   }
 
-  /** Read-modify-write one record in one transaction, resolving on COMMIT. Split
-   *  across two promises, the abort guard covers one and the other hangs. */
-  private async updateRecord(
+  /** Read-modify-write one file's metadata in one transaction, along with its bytes when
+   *  `contents` is given. Resolves on COMMIT, with false when there was nothing to write. */
+  private async updateMetadata(
     fileId: FileId,
-    mutate: (record: StoredStirlingFileRecord) => boolean | void,
+    mutate: (record: StoredFileMetadata) => boolean | void,
+    contents?: ArrayBuffer,
   ): Promise<boolean> {
     const db = await this.getDatabase();
-    try {
-      return await this.readModifyWrite(db, fileId, mutate);
-    } catch (error) {
-      // The record we read back still carries its Blob body; retry as a copy.
-      if (!this.noteBlobRefusal(error)) throw error;
-      return await this.rewriteRecordAsCopy(db, fileId, mutate);
-    }
-  }
-
-  /** {@link updateRecord}'s happy path: one transaction, resolve on commit. */
-  private readModifyWrite(
-    db: IDBDatabase,
-    fileId: FileId,
-    mutate: (record: StoredStirlingFileRecord) => boolean | void,
-  ): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
+      const transaction = db.transaction(
+        contents
+          ? [FILE_BYTES_STORE, FILE_METADATA_STORE]
+          : FILE_METADATA_STORE,
+        "readwrite",
+      );
       let written = false;
       settleOnAbort(transaction, reject);
-      transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => resolve(written);
 
-      const store = transaction.objectStore(this.storeName);
+      const store = transaction.objectStore(FILE_METADATA_STORE);
       const getRequest = store.get(fileId);
       getRequest.onerror = () => reject(getRequest.error);
       getRequest.onsuccess = () => {
-        const record = getRequest.result as
-          | StoredStirlingFileRecord
-          | undefined;
+        const record = getRequest.result as StoredFileMetadata | undefined;
         // Nothing to write: let the empty transaction commit and report false.
         if (!record || mutate(record) === false) return;
         written = true;
         store.put(record);
+        if (contents) {
+          const row: StoredFileBytes = { id: fileId, data: contents };
+          transaction.objectStore(FILE_BYTES_STORE).put(row);
+        }
       };
     });
   }
 
-  /** Recovery path: two transactions, because materializing the copy is async
-   *  and a transaction cannot survive an await. Last-write-wins either way. */
-  private async rewriteRecordAsCopy(
+  /** One file's metadata and bytes, from one transaction so they cannot disagree. */
+  private readFile(
     db: IDBDatabase,
-    fileId: FileId,
-    mutate: (record: StoredStirlingFileRecord) => boolean | void,
-  ): Promise<boolean> {
-    const record = await this.readRecord(db, fileId);
-    if (!record || mutate(record) === false) return false;
-    if (record.data instanceof Blob) {
-      record.data = await record.data.arrayBuffer();
-    }
-    await this.putRecord(db, record);
-    return true;
-  }
-
-  /** One record by id, in its own transaction. */
-  private readRecord(
-    db: IDBDatabase,
-    fileId: FileId,
-  ): Promise<StoredStirlingFileRecord | undefined> {
+    id: FileId,
+  ): Promise<{ metadata: StoredFileMetadata; data: StoredFileData } | null> {
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readonly");
+      const transaction = db.transaction(
+        [FILE_METADATA_STORE, FILE_BYTES_STORE],
+        "readonly",
+      );
       settleOnAbort(transaction, reject);
-      const request = transaction.objectStore(this.storeName).get(fileId);
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
+      const metadataRequest = transaction
+        .objectStore(FILE_METADATA_STORE)
+        .get(id) as IDBRequest<StoredFileMetadata | undefined>;
+      const bytesRequest = transaction
+        .objectStore(FILE_BYTES_STORE)
+        .get(id) as IDBRequest<StoredFileBytes | undefined>;
+      // Requests answer in the order they were issued, so the metadata is in by now.
+      bytesRequest.onsuccess = () => {
+        const metadata = metadataRequest.result;
+        const bytes = bytesRequest.result;
+        resolve(metadata && bytes ? { metadata, data: bytes.data } : null);
+      };
     });
   }
 
-  /** One `put`, resolving on commit. */
-  private putRecord(
+  private readBytes(
     db: IDBDatabase,
-    record: StoredStirlingFileRecord,
+    id: FileId,
+  ): Promise<StoredFileData | undefined> {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(FILE_BYTES_STORE, "readonly");
+      settleOnAbort(transaction, reject);
+      const request = transaction
+        .objectStore(FILE_BYTES_STORE)
+        .get(id) as IDBRequest<StoredFileBytes | undefined>;
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => resolve(request.result?.data);
+    });
+  }
+
+  /**
+   * Swap a stored blob for an in-memory copy of it. Does nothing if the file was deleted
+   * meanwhile, which would leave bytes that no listing shows, or if the row already holds
+   * a copy: {@link replaceFileContents} may have written it, and `data` is then stale.
+   */
+  private replaceBytes(
+    db: IDBDatabase,
+    id: FileId,
+    data: ArrayBuffer,
   ): Promise<void> {
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
+      const transaction = db.transaction(FILE_BYTES_STORE, "readwrite");
       settleOnAbort(transaction, reject);
-      transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => resolve();
-      transaction.objectStore(this.storeName).put(record);
+      const store = transaction.objectStore(FILE_BYTES_STORE);
+      const existing = store.get(id) as IDBRequest<StoredFileBytes | undefined>;
+      existing.onsuccess = () => {
+        const current = existing.result;
+        if (!current || "byteLength" in current.data) return;
+        const row: StoredFileBytes = { id, data };
+        store.put(row);
+      };
     });
   }
 
-  /** Single `add` of a file record. Rejects with the underlying IDB error, or with
+  /** Add a file's two rows together. Rejects with the underlying IDB error, or with
    *  {@link StalledWriteError} (aborting the write) if it outlives `deadlineMs`. */
-  private addFileRecord(
+  private addFile(
     db: IDBDatabase,
-    record: StoredStirlingFileRecord,
+    metadata: StoredFileMetadata,
+    data: StoredFileData,
     deadlineMs?: number,
   ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
@@ -704,21 +700,20 @@ class FileStorageService {
         finish();
       };
       try {
-        // Verify store exists before creating transaction
-        if (!db.objectStoreNames.contains(this.storeName)) {
-          throw new Error(
-            `Object store '${this.storeName}' not found. Available stores: ${Array.from(db.objectStoreNames).join(", ")}`,
-          );
-        }
-
-        const transaction = db.transaction([this.storeName], "readwrite");
+        const transaction = db.transaction(
+          [FILE_BYTES_STORE, FILE_METADATA_STORE],
+          "readwrite",
+        );
         settleOnAbort(transaction, (reason) => settle(() => reject(reason)));
-        const store = transaction.objectStore(this.storeName);
 
-        const request = store.add(record);
-
+        const row: StoredFileBytes = { id: metadata.id, data };
+        const request = transaction.objectStore(FILE_BYTES_STORE).add(row);
+        // From the request, not the abort: the caller decides by this error's name
+        // whether a copy is worth trying.
         request.onerror = () => settle(() => reject(request.error));
-        // On commit: request success does not mean the record survived.
+        transaction.objectStore(FILE_METADATA_STORE).add(metadata);
+
+        // On commit: request success does not mean the rows survived.
         transaction.oncomplete = () => settle(resolve);
         if (deadlineMs !== undefined) {
           timer = setTimeout(() => {
@@ -745,14 +740,15 @@ class FileStorageService {
     // another consumer that will spin on them. Session-scoped, so a reload retries.
     if (this.unreadableRecords.has(id)) return null;
     const db = await this.getDatabase();
-    const record = await this.readRecord(db, id);
-    if (!record) return null;
+    const stored = await this.readFile(db, id);
+    if (!stored) return null;
+    const { metadata, data } = stored;
     // Reporting only, and NEVER awaited: WebKit can leave a read of a lost backing
     // store pending forever, and this is the path every file open goes through.
-    this.reportIfUnreadable(record);
+    this.reportIfUnreadable(metadata, data);
 
     // Convert to StirlingFile with preserved IDs
-    return createStirlingFile(fileFromRecord(record), record.fileId, {
+    return createStirlingFile(fileFromStored(metadata, data), metadata.fileId, {
       bindSessionAccess: false,
     });
   }
@@ -774,14 +770,14 @@ class FileStorageService {
     const db = await this.getDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readonly");
+      const transaction = db.transaction(FILE_METADATA_STORE, "readonly");
       settleOnAbort(transaction, reject);
-      const store = transaction.objectStore(this.storeName);
+      const store = transaction.objectStore(FILE_METADATA_STORE);
       const request = store.get(id);
 
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
-        const record = request.result as StoredStirlingFileRecord | undefined;
+        const record = request.result as StoredFileMetadata | undefined;
         if (!record) {
           resolve(null);
           return;
@@ -793,9 +789,6 @@ class FileStorageService {
         // We still gate thumbnailUrl on freshness so stale thumbnails
         // don't leak through this read path.
         const fresh = this.isThumbnailFresh(record);
-        // Out-of-band byte audit, so the library reflects lost data (and rescues
-        // still-readable legacy blobs) instead of listing files that can't open.
-        this.reportIfUnreadable(record);
 
         const stub: StirlingFileStub = {
           id: record.id,
@@ -858,9 +851,9 @@ class FileStorageService {
     const db = await this.getDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readonly");
+      const transaction = db.transaction(FILE_METADATA_STORE, "readonly");
       settleOnAbort(transaction, reject);
-      const store = transaction.objectStore(this.storeName);
+      const store = transaction.objectStore(FILE_METADATA_STORE);
       const request = store.openCursor();
       const stubs: StirlingFileStub[] = [];
 
@@ -871,17 +864,13 @@ class FileStorageService {
       request.onsuccess = (event) => {
         const cursor = (event.target as IDBRequest).result;
         if (cursor) {
-          const record = cursor.value as StoredStirlingFileRecord;
+          const record = cursor.value as StoredFileMetadata;
           if (record && record.name && typeof record.size === "number") {
             const fresh = this.isThumbnailFresh(record);
-            if (
-              record.thumbnail &&
-              maintenanceMayRewrite(record, this.blobValuesSupported)
-            ) {
+            if (record.thumbnail) {
               if (shouldBumpThumbnailTtl(record)) tobump.push(record.id);
               else if (!fresh) toexpire.push(record.id);
             }
-            this.reportIfUnreadable(record);
             stubs.push({
               id: record.id,
               dataUnavailable:
@@ -971,9 +960,9 @@ class FileStorageService {
     const db = await this.getDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readonly");
+      const transaction = db.transaction(FILE_METADATA_STORE, "readonly");
       settleOnAbort(transaction, reject);
-      const store = transaction.objectStore(this.storeName);
+      const store = transaction.objectStore(FILE_METADATA_STORE);
       const request = store.openCursor();
       const leafStubs: StirlingFileStub[] = [];
       const tobump: FileId[] = [];
@@ -983,7 +972,7 @@ class FileStorageService {
       request.onsuccess = (event) => {
         const cursor = (event.target as IDBRequest).result;
         if (cursor) {
-          const record = cursor.value as StoredStirlingFileRecord;
+          const record = cursor.value as StoredFileMetadata;
           // Only include leaf files (default to true if undefined)
           if (
             record &&
@@ -992,14 +981,10 @@ class FileStorageService {
             record.isLeaf !== false
           ) {
             const fresh = this.isThumbnailFresh(record);
-            if (
-              record.thumbnail &&
-              maintenanceMayRewrite(record, this.blobValuesSupported)
-            ) {
+            if (record.thumbnail) {
               if (shouldBumpThumbnailTtl(record)) tobump.push(record.id);
               else if (!fresh) toexpire.push(record.id);
             }
-            this.reportIfUnreadable(record);
             leafStubs.push({
               id: record.id,
               dataUnavailable:
@@ -1081,17 +1066,15 @@ class FileStorageService {
     const updated: FileId[] = [];
 
     await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
-      const store = transaction.objectStore(this.storeName);
+      const transaction = db.transaction(FILE_METADATA_STORE, "readwrite");
+      const store = transaction.objectStore(FILE_METADATA_STORE);
+      settleOnAbort(transaction, reject);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () =>
-        reject(transaction.error ?? new Error("Move transaction aborted"));
 
       fileIds.forEach((id) => {
         const request = store.get(id);
         request.onsuccess = () => {
-          const record = request.result as StoredStirlingFileRecord | undefined;
+          const record = request.result as StoredFileMetadata | undefined;
           if (!record) return;
           record.folderId = folderId;
           store.put(record);
@@ -1114,22 +1097,18 @@ class FileStorageService {
     const db = await this.getDatabase();
     let cleared = 0;
 
-    // Use the `folderId` index (declared on the files store in
+    // Use the `folderId` index (declared on the metadata store in
     // indexedDBManager DATABASE_CONFIGS) with one keyRange-bounded cursor
     // per folderId. The previous full-store openCursor() was O(total files);
     // this is O(files-in-affected-folders + folderIds.length). On users
     // with thousands of files and a single deleted folder this is a 100x+
     // win and keeps the UI responsive while the transaction runs.
     await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
-      const store = transaction.objectStore(this.storeName);
+      const transaction = db.transaction(FILE_METADATA_STORE, "readwrite");
+      const store = transaction.objectStore(FILE_METADATA_STORE);
       const index = store.index("folderId");
+      settleOnAbort(transaction, reject);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () =>
-        reject(
-          transaction.error ?? new Error("Clear folder transaction aborted"),
-        );
 
       for (const folderId of folderIds) {
         const cursorRequest = index.openCursor(IDBKeyRange.only(folderId));
@@ -1138,7 +1117,7 @@ class FileStorageService {
           const cursor = (event.target as IDBRequest)
             .result as IDBCursorWithValue | null;
           if (!cursor) return;
-          const record = cursor.value as StoredStirlingFileRecord;
+          const record = cursor.value as StoredFileMetadata;
           record.folderId = null;
           cursor.update(record);
           cleared += 1;
@@ -1207,13 +1186,13 @@ class FileStorageService {
     const db = await this.getDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
+      const stores = [FILE_BYTES_STORE, FILE_METADATA_STORE];
+      const transaction = db.transaction(stores, "readwrite");
       // On commit, not on the request: callers refresh their list from storage as
       // soon as this resolves, and an aborted delete would put the row back.
       settleOnAbort(transaction, reject);
-      transaction.onerror = () => reject(transaction.error);
       transaction.oncomplete = () => resolve();
-      transaction.objectStore(this.storeName).delete(id);
+      for (const name of stores) transaction.objectStore(name).delete(id);
     });
   }
 
@@ -1225,13 +1204,14 @@ class FileStorageService {
     const db = await this.getDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
-      const store = transaction.objectStore(this.storeName);
+      const stores = [FILE_BYTES_STORE, FILE_METADATA_STORE];
+      const transaction = db.transaction(stores, "readwrite");
+      settleOnAbort(transaction, reject);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () =>
-        reject(transaction.error ?? new Error("Transaction aborted"));
-      ids.forEach((id) => store.delete(id));
+      for (const name of stores) {
+        const store = transaction.objectStore(name);
+        ids.forEach((id) => store.delete(id));
+      }
     });
   }
 
@@ -1245,7 +1225,7 @@ class FileStorageService {
   ): Promise<boolean> {
     // Reports failure as `false` rather than rejecting; callers just need an answer.
     try {
-      return await this.updateRecord(id, (record) => {
+      return await this.updateMetadata(id, (record) => {
         record.thumbnail = thumbnail;
         record.thumbnailStoredAt = Date.now();
         if (isEncrypted !== undefined) record.isEncrypted = isEncrypted;
@@ -1263,13 +1243,11 @@ class FileStorageService {
     const db = await this.getDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([this.storeName], "readwrite");
+      const stores = [FILE_BYTES_STORE, FILE_METADATA_STORE];
+      const transaction = db.transaction(stores, "readwrite");
       settleOnAbort(transaction, reject);
-      const store = transaction.objectStore(this.storeName);
-      const request = store.clear();
-
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve();
+      transaction.oncomplete = () => resolve();
+      for (const name of stores) transaction.objectStore(name).clear();
     });
   }
 
@@ -1319,15 +1297,14 @@ class FileStorageService {
   async createBlobUrl(id: FileId): Promise<string | null> {
     try {
       const db = await this.getDatabase();
-      const record = await this.readRecord(db, id);
-      if (!record) return null;
+      const stored = await this.readFile(db, id);
+      if (!stored) return null;
+      const { metadata, data } = stored;
 
       // Stored blobs are handed straight to createObjectURL — re-wrapping
-      // one can cost WebKit the backing handle. See fileFromRecord.
+      // one can cost WebKit the backing handle. See fileFromStored.
       const blob =
-        record.data instanceof Blob
-          ? record.data
-          : new Blob([record.data], { type: record.type });
+        data instanceof Blob ? data : new Blob([data], { type: metadata.type });
       return URL.createObjectURL(blob);
     } catch (error) {
       console.warn(`Failed to create blob URL for ${id}:`, error);
@@ -1341,7 +1318,7 @@ class FileStorageService {
    */
   async markFileAsProcessed(fileId: FileId): Promise<boolean> {
     try {
-      return await this.updateRecord(fileId, (record) => {
+      return await this.updateMetadata(fileId, (record) => {
         record.isLeaf = false;
       });
     } catch (error) {
@@ -1403,7 +1380,7 @@ class FileStorageService {
    */
   async markFileAsLeaf(fileId: FileId): Promise<boolean> {
     try {
-      return await this.updateRecord(fileId, (record) => {
+      return await this.updateMetadata(fileId, (record) => {
         record.isLeaf = true;
       });
     } catch (error) {
@@ -1416,19 +1393,57 @@ class FileStorageService {
    * Update metadata fields for a stored file record.
    *
    * Returns `true` only once the write commits, never on the put's `onsuccess`.
-   * {@link updateRecord} owns that guarantee for every write in this class.
+   * {@link updateMetadata} owns that guarantee for every write in this class.
    */
   async updateFileMetadata(
     fileId: FileId,
-    updates: Partial<StoredStirlingFileRecord>,
+    updates: Partial<StoredFileMetadata>,
   ): Promise<boolean> {
     try {
-      return await this.updateRecord(fileId, (record) => {
+      return await this.updateMetadata(fileId, (record) => {
         Object.assign(record, updates);
       });
     } catch (error) {
       console.error("Failed to update file metadata:", error);
       return false;
+    }
+  }
+
+  /**
+   * Replace a stored file's contents, with the metadata that describes them, in one
+   * transaction. `updates` must carry every field derived from the bytes (size, quickKey,
+   * thumbnail). Takes an ArrayBuffer because FILE_BYTES_STORE rows may only be rewritten
+   * as one.
+   *
+   * Returns `true` only once the write commits; `false` leaves the old file intact.
+   */
+  async replaceFileContents(
+    fileId: FileId,
+    contents: ArrayBuffer,
+    updates: Partial<StoredFileMetadata>,
+  ): Promise<boolean> {
+    // An audit of the old bytes can fail long after this commits, and would report the
+    // new ones lost.
+    this.auditedBlobs.set(fileId, null);
+    try {
+      const replaced = await this.updateMetadata(
+        fileId,
+        (record) => {
+          Object.assign(record, updates);
+        },
+        contents,
+      );
+      // A verdict on the old bytes must not block reads of the new ones.
+      if (replaced && this.unreadableRecords.delete(fileId)) {
+        for (const listener of recoveredListeners) listener(fileId);
+      }
+      return replaced;
+    } catch (error) {
+      console.error("Failed to replace file contents:", error);
+      return false;
+    } finally {
+      // If the write failed, the next open has to audit the old bytes again.
+      this.auditedBlobs.delete(fileId);
     }
   }
 }
