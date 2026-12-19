@@ -249,7 +249,10 @@ class StampControllerMoreTest {
             "roman,Confidential",
             "unknown,Confidential",
             "arabic,ابج", // Arabic letters present in NotoSansArabic
-            "thai,กขค" // Thai letters present in NotoSansThai
+            "thai,กขค", // Thai letters present in NotoSansThai
+            "japanese,日本語", // CJK letters present in DroidSansFallbackFull
+            "korean,한국어",
+            "chinese,中文"
         })
         @DisplayName("loads the matching embedded font for supported alphabets")
         void supportedAlphabets(String alphabet, String stampText) throws Exception {
@@ -257,6 +260,21 @@ class StampControllerMoreTest {
             req.setAlphabet(alphabet);
             req.setStampText(stampText);
             assertValidPdf(stampController.addStamp(req), 1);
+        }
+
+        @Test
+        @DisplayName("keeps the minus sign in a Japanese stamp")
+        void japaneseStampKeepsMinusSign() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setAlphabet("japanese");
+            req.setStampText("温度 −5");
+
+            ResponseEntity<Resource> response = stampController.addStamp(req);
+
+            try (InputStream is = response.getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                assertThat(new PDFTextStripper().getText(result)).contains("温度").contains("−5");
+            }
         }
 
         @Test

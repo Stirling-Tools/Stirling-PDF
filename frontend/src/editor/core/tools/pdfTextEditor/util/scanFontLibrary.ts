@@ -202,7 +202,7 @@ const SCRIPTS: ScriptFonts[] = [
   {
     script: "hangul",
     chars: /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/,
-    server: /\b(KR|Korean)\b/i,
+    server: /\b(KR|Korean|Droid)\b/i,
     device: [
       "Malgun Gothic",
       "AppleGothic",
@@ -211,13 +211,14 @@ const SCRIPTS: ScriptFonts[] = [
       "Batang",
       "NanumGothic",
       "Noto Sans KR",
+      "Droid Sans Fallback Full",
       "UnDotum",
     ],
   },
   {
     script: "kana",
     chars: /[\u3040-\u30ff]/,
-    server: /\b(JP|Japanese)\b/i,
+    server: /\b(JP|Japanese|Droid)\b/i,
     device: [
       "Yu Gothic",
       "Meiryo",
@@ -226,13 +227,14 @@ const SCRIPTS: ScriptFonts[] = [
       "MS Mincho",
       "Osaka",
       "Noto Sans JP",
+      "Droid Sans Fallback Full",
       "TakaoGothic",
     ],
   },
   {
     script: "han",
     chars: /[\u3400-\u4dbf\u4e00-\u9fff]/,
-    server: /\b(SC|TC|HK|JP|Chinese)\b/i,
+    server: /\b(SC|TC|HK|JP|Chinese|Droid)\b/i,
     servedBy: "kana",
     device: [
       "Microsoft YaHei",
@@ -246,6 +248,7 @@ const SCRIPTS: ScriptFonts[] = [
       "STHeiti",
       "Noto Sans SC",
       "Noto Sans TC",
+      "Droid Sans Fallback Full",
       "WenQuanYi Micro Hei",
       "AR PL UMing CN",
     ],

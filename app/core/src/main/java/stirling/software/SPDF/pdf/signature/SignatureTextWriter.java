@@ -21,11 +21,11 @@ import org.springframework.core.io.ClassPathResource;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Writes visible-signature text in any script the bundled Noto fonts cover. Each character is drawn
- * with the first face that has a glyph for it, so a Latin label with a Japanese or Cyrillic name
- * mixes faces within one line. Faces are parsed only when a character needs them and are embedded
- * as subsets. A character no bundled face covers is drawn as {@code ?}: signing must not fail over
- * display text, and the certificate itself is unaffected.
+ * Writes visible-signature text in any script the bundled fallback fonts cover. Each character is
+ * drawn with the first face that has a glyph for it, so a Latin label with a Japanese or Cyrillic
+ * name mixes faces within one line. Faces are parsed only when a character needs them and are
+ * embedded as subsets. A character no bundled face covers is drawn as {@code ?}: signing must not
+ * fail over display text, and the certificate itself is unaffected.
  *
  * <p>Lines are laid out in visual order (Unicode bidi), so Hebrew and Arabic read right to left
  * within a Latin line. Glyphs are not shaped, so Arabic and Indic text is legible letter by letter
@@ -37,9 +37,7 @@ public final class SignatureTextWriter {
     private static final List<String> FACES =
             List.of(
                     "static/fonts/NotoSans-Regular.ttf",
-                    "static/fonts/NotoSansSC-Regular.ttf",
-                    "static/fonts/NotoSansJP-Regular.ttf",
-                    "static/fonts/NotoSansKR-Regular.ttf",
+                    "static/fonts/DroidSansFallbackFull.ttf",
                     "static/fonts/NotoSansArabic-Regular.ttf",
                     "static/fonts/NotoSansHebrew-Regular.ttf",
                     "static/fonts/NotoSansThai-Regular.ttf",

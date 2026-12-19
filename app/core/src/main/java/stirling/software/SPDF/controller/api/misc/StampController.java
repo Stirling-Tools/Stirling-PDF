@@ -3,10 +3,7 @@ package stirling.software.SPDF.controller.api.misc;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyEditorSupport;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -20,18 +17,14 @@ import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
 
-import org.apache.commons.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.util.Matrix;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +45,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.SPDF.model.api.misc.AddStampRequest;
+import stirling.software.SPDF.pdf.signature.SignatureTextWriter;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.MiscApi;
 import stirling.software.common.enumeration.ResourceWeight;
@@ -61,7 +55,6 @@ import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.RegexPatternUtils;
-import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
@@ -147,7 +140,6 @@ public class StampController {
         } else if ("qr".equalsIgnoreCase(stampType)) {
             requireEncodableQrContent(stampText);
         }
-        String alphabet = request.getAlphabet();
         float fontSize = request.getFontSize();
         float rotation = request.getRotation();
         float opacity = request.getOpacity();
@@ -169,9 +161,8 @@ public class StampController {
         try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
 
             List<Integer> pageNumbers = request.getPageNumbersList(document, true);
-            // CJK fonts are several MB, so load once per document rather than per page.
-            PDFont stampFont =
-                    "text".equalsIgnoreCase(stampType) ? loadStampFont(document, alphabet) : null;
+            SignatureTextWriter stampWriter =
+                    "text".equalsIgnoreCase(stampType) ? new SignatureTextWriter(document) : null;
 
             for (int pageIndex : pageNumbers) {
                 int zeroBasedIndex = pageIndex - 1;
@@ -216,7 +207,7 @@ public class StampController {
                                 rotation,
                                 position,
                                 fontSize,
-                                stampFont,
+                                stampWriter,
                                 overrideX,
                                 overrideY,
                                 margin,
@@ -274,28 +265,6 @@ public class StampController {
         return stampType;
     }
 
-    private PDFont loadStampFont(PDDocument document, String alphabet) throws IOException {
-        String resourceDir =
-                switch (alphabet) {
-                    case "arabic" -> "static/fonts/NotoSansArabic-Regular.ttf";
-                    case "japanese" -> "static/fonts/NotoSansJP-Regular.ttf";
-                    case "korean" -> "static/fonts/NotoSansKR-Regular.ttf";
-                    case "chinese" -> "static/fonts/NotoSansSC-Regular.ttf";
-                    case "thai" -> "static/fonts/NotoSansThai-Regular.ttf";
-                    default -> "static/fonts/NotoSans-Regular.ttf";
-                };
-        ClassPathResource classPathResource = new ClassPathResource(resourceDir);
-        String fileExtension = resourceDir.substring(resourceDir.lastIndexOf('.'));
-        try (TempFile tempFileWrapper = new TempFile(tempFileManager, fileExtension)) {
-            File tempFile = tempFileWrapper.getFile();
-            try (InputStream is = classPathResource.getInputStream();
-                    FileOutputStream os = new FileOutputStream(tempFile)) {
-                IOUtils.copy(is, os);
-            }
-            return PDType0Font.load(document, tempFile);
-        }
-    }
-
     private void addTextStamp(
             PDPageContentStream contentStream,
             String stampText,
@@ -304,7 +273,7 @@ public class StampController {
             float rotation,
             int position, // 1-9 positioning logic
             float fontSize,
-            PDFont font,
+            SignatureTextWriter writer,
             float overrideX, // X override
             float overrideY, // Y override
             float margin,
@@ -341,16 +310,11 @@ public class StampController {
         // Use fontSize directly (default 40 if not specified)
         float effectiveFontSize = fontSize > 0 ? fontSize : 40f;
 
-        contentStream.setFont(font, effectiveFontSize);
-
-        // Calculate dynamic line height based on font ascent and descent
-        float ascent = font.getFontDescriptor().getAscent();
-        float descent = font.getFontDescriptor().getDescent();
-        float lineHeight = ((ascent - descent) / 1000) * effectiveFontSize;
+        float lineHeight = effectiveFontSize * 1.2f;
 
         float maxLineWidth = 0;
         for (String line : lines) {
-            float lineWidth = calculateTextWidth(line, font, effectiveFontSize);
+            float lineWidth = writer.width(line, effectiveFontSize);
             if (lineWidth > maxLineWidth) {
                 maxLineWidth = lineWidth;
             }
@@ -374,7 +338,7 @@ public class StampController {
             // Set the text matrix for each line with rotation
             contentStream.setTextMatrix(
                     Matrix.getRotateInstance(Math.toRadians(rotation), x, y - (i * lineHeight)));
-            contentStream.showText(line);
+            writer.showText(contentStream, line, effectiveFontSize);
         }
         contentStream.endText();
     }
@@ -735,9 +699,5 @@ public class StampController {
             default:
                 yield 0;
         };
-    }
-
-    private float calculateTextWidth(String text, PDFont font, float fontSize) throws IOException {
-        return font.getStringWidth(text) / 1000 * fontSize;
     }
 }

@@ -148,6 +148,12 @@ bootJar {
     // Exclude source maps from production JAR, dev-only debugging artifacts, not needed at runtime
     exclude 'static/**/*.map'
 
+    // Noto CJK sources stay as test fixtures; runtime uses the compact Droid face.
+    exclude 'static/fonts/NotoSansSC-Regular.ttf'
+    exclude 'static/fonts/NotoSansTC-Regular.ttf'
+    exclude 'static/fonts/NotoSansJP-Regular.ttf'
+    exclude 'static/fonts/NotoSansKR-Regular.ttf'
+
     manifest {
         attributes(
             'Implementation-Title': 'Stirling-PDF',
