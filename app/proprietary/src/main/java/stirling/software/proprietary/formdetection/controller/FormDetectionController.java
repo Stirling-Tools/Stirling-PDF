@@ -39,6 +39,7 @@ import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.formdetection.model.DetectedField;
 import stirling.software.proprietary.formdetection.render.PageRasterizer;
 import stirling.software.proprietary.formdetection.service.FormDetectionService;
+import stirling.software.proprietary.formdetection.service.OccupiedAreaFilter;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -135,7 +136,7 @@ public class FormDetectionController {
         try (PDDocument document = pdfDocumentFactory.load(file)) {
             FormUtils.repairMissingWidgetPageReferences(document);
             List<NewFormFieldDefinition> defs = new ArrayList<>();
-            for (DetectedField f : detections) {
+            for (DetectedField f : OccupiedAreaFilter.dropOccupied(document, detections)) {
                 defs.add(toDefinition(f));
             }
             List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
