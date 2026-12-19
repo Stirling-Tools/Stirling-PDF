@@ -711,10 +711,6 @@ label = "क्लीनअप अंतराल (मिनट)"
 description = "विस्तृत सिस्टम टेम्प डायरेक्टरी को साफ़ करना है या नहीं (सावधानी से उपयोग करें)"
 label = "सिस्टम टेम्प क्लीनअप"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "टेम्प फ़ाइलों को क्लीनअप करने से पहले अधिकतम आयु (घंटों में)"
-label = "अधिकतम आयु (घंटे)"
-
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "टेम्प फ़ाइल नामों के लिए प्रिफ़िक्स"
 label = "टेम्प फ़ाइल प्रिफ़िक्स"
@@ -2023,13 +2019,12 @@ tags = "एनोटेट,हाइलाइट,ड्रॉ,मार्कअ
 
 [annotation]
 annotationStyle = "एनोटेशन शैली"
+background = "Background"
 backgroundColor = "पृष्ठभूमि रंग"
 borderOff = "बॉर्डर: बंद"
 borderOn = "बॉर्डर: चालू"
 changeColor = "रंग बदलें"
-chooseColor = "रंग चुनें"
 circle = "वृत्त"
-clearBackground = "पृष्ठभूमि हटाएँ"
 clearDocumentAnnotations = "सभी एनोटेशन साफ़ करें"
 clearDocumentAnnotationsConfirm = "सभी साफ़ करें"
 clearDocumentAnnotationsDescription = "यह संपादक में वर्तमान में लोड सभी एनोटेशन हटाता है। कृपया बदलाव सहेजें ताकि ये PDF में स्थायी रहें।"
@@ -2042,16 +2037,17 @@ clearDocumentAnnotationsTitle = "सभी एनोटेशन साफ़ �
 clearDocumentAnnotationsUnavailableBody = "एनोटेशन लेयर अभी लोड हो रही है। कुछ देर बाद पुनः प्रयास करें।"
 clearDocumentAnnotationsUnavailableTitle = "एनोटेशन तैयार नहीं हैं"
 color = "रंग"
+colorFor = "Color for"
 comment = "टिप्पणी"
 comments = "टिप्पणियाँ"
 contents = "टेक्स्ट"
+customColor = "Custom color"
 delete = "हटाएँ"
 deleted = "एनोटेशन हटाया गया"
 drawing = "ड्रॉइंग"
-editSelectDescription = "किसी मौजूदा एनोटेशन पर क्लिक कर उसका रंग, अपारदर्शिता, टेक्स्ट या आकार संपादित करें।"
 editText = "संपादित करें"
+fill = "Fill"
 fillColor = "भराव रंग"
-fillOpacity = "भराव अपारदर्शिता"
 fontSize = "फ़ॉन्ट आकार"
 freehandHighlighter = "स्वतंत्र-हस्त हाइलाइटर"
 highlight = "हाइलाइट"
@@ -2061,7 +2057,8 @@ line = "रेखा"
 lineArrow = "तीर"
 moreActions = "अधिक क्रियाएँ"
 multiClickShapeHint = "समाप्त करने के लिए डबल-क्लिक करें या Enter दबाएँ"
-noBackground = "कोई पृष्ठभूमि नहीं"
+noBorder = "None"
+noColor = "None"
 note = "नोट"
 notesStamps = "नोट्स और मुहरें"
 opacity = "अपारदर्शिता"
@@ -2074,20 +2071,20 @@ replaceText = "पाठ बदलें"
 saveChanges = "परिवर्तन सहेजें"
 select = "चुनें"
 selectAndMove = "चुनें और संपादित करें"
-settings = "सेटिंग्स"
 shapes = "आकृतियाँ"
 square = "वर्ग"
 squiggly = "टेढ़ी रेखा"
 stamp = "छवि जोड़ें"
 stampSettings = "मुहर सेटिंग्स"
 strikeout = "स्ट्राइकथ्रू"
+stroke = "Stroke"
 strokeColor = "रेखा रंग"
-strokeOpacity = "रेखा अपारदर्शिता"
 strokeWidth = "चौड़ाई"
 text = "टेक्स्ट बॉक्स"
 textAlignment = "टेक्स्ट संरेखण"
 textMarkup = "टेक्स्ट मार्कअप"
 title = "टिप्पणी करें"
+toolStyle = "{{tool}} style"
 underline = "रेखांकित"
 undoDelete = "पूर्ववत करें"
 width = "चौड़ाई"
@@ -2096,6 +2093,17 @@ width = "चौड़ाई"
 center = "केंद्र"
 left = "बाएँ"
 right = "दाएँ"
+
+[annotation.colorName]
+black = "Black"
+blue = "Blue"
+green = "Green"
+orange = "Orange"
+pink = "Pink"
+purple = "Purple"
+red = "Red"
+teal = "Teal"
+yellow = "Yellow"
 
 [app]
 description = "एक मुफ्त, निजी PDF editor जिसे आप किसी भी infrastructure पर चला सकते हैं।"
@@ -6891,6 +6899,11 @@ failed = "OCR ऑपरेशन विफल"
 
 [ocr.languagePicker]
 additionalLanguages = "अतिरिक्त भाषाएँ ढूंढ रहे हैं?"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "उपलब्ध भाषाएँ लोड हो रही हैं..."
 viewSetupGuide = "सेटअप गाइड देखें →"
 
@@ -7953,6 +7966,12 @@ widthGrow = "Grow: टाइप करते समय बॉक्स पेज
 widthText = "जब आप टेक्स्ट बॉक्स जोड़ते हैं, टाइप करते समय उसका आकार कैसे बदलता है।"
 widthWrap = "Wrap: बॉक्स अपनी चौड़ाई रखता है और नई पंक्तियों में लिपटता है"
 
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
+
 [pdfTextEditor.error]
 decodeImage = "चुनी गई छवि डिकोड नहीं की जा सकी।"
 documentLost = "PDF इंजन काम करना बंद कर गया, इसलिए यह दस्तावेज़ बंद हो गया और इसकी असहेजी गई परिवर्तन खो गए। फ़ाइल स्वयं नहीं बदली है। बहुत बड़े दस्तावेज़ इसका कारण बन सकते हैं।"
@@ -8317,6 +8336,7 @@ ignored = "स्क्रीन रीडर्स द्वारा अनद
 imagePlaceholder = "छवि का विवरण दें"
 imageType = "छवि प्रकार"
 label = "सुलभता समीक्षा"
+moreTypes = "More"
 pickHint = "पृष्ठ पर कोई ब्लॉक, छवि या आकृति पर क्लिक करें, या अगले बिना टैग वाले पर जाने के लिए तीर दबाएँ। एक साथ कई को टैग करने के लिए Shift-क्लिक करें: साथ में चुनी गई आकृतियों को एक ग्राफ़िक के रूप में टैग किया जाएगा।"
 readAloudAs = "इस रूप में पढ़ें"
 saveDescription = "विवरण सहेजें"
@@ -10050,7 +10070,6 @@ brandTag = "Enterprise"
 callInfo = "15-मिनट की कॉल। मूल्य, परिनियोजन या सुरक्षा पर अपने प्रश्न लाएँ, या साथ मिलकर अपना रोलआउट प्लान करें।"
 callTitle = "सॉल्यूशंस इंजीनियर से बात करें"
 deployment = "परिनियोजन"
-footer = "Stirling Enterprise के बारे में प्रश्न?"
 home = "Stirling पर जाएँ"
 member = "आपके टीम लीडर Enterprise डील चलाते हैं। शुरू होने पर, आप यहाँ इसकी प्रगति देख सकते हैं।"
 memberDeal = "आपके टीम लीडर यह डील चलाते हैं। आप इसकी प्रगति यहाँ देख सकते हैं।"
@@ -12490,7 +12509,13 @@ applyWarning = "⚠️ स्थायी लागू, पूर्ववत �
 colorLabel = "रिडैक्शन का रंग"
 controlsTitle = "मैनुअल रिडैक्शन नियंत्रण"
 instructions = "रिडैक्शन के लिए सामग्री चिह्नित करने हेतु PDF पर टेक्स्ट चुनें या क्षेत्र बनाएं।"
+save = "Save"
 title = "रिडैक्शन टूल"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "स्वचालित"
@@ -14525,6 +14550,11 @@ placeholderShort = "खोजें"
 showLess = "कम दिखाएँ"
 showMore = "{{count}} और दिखाएँ"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "दस्तावेज़"
 files = "फ़ाइलें"
@@ -15344,7 +15374,6 @@ searchPlaceholder = "फ़ाइलें खोजें"
 title = "पोर्टफोलियो"
 
 [viewer.redaction]
-applyAll = "Redactions लागू करें"
 removeMark = "यह चिह्न हटाएं"
 
 [viewer.search]

@@ -711,10 +711,6 @@ label = "གཙང་བཟོའི་བར་མཚམས་(སྐར་མ)
 description = "རྒྱ་ཆེ་བའི་མ་ལག་གི་དྲོད་ཚད་སྣོད་ཐོ་གཙང་མ་བཟོ་དགོས་མིན་(དོགས་ཟོན་དང་བཅས་བེད་སྤྱོད་གཏོང་དགོས།)"
 label = "གཙང་བཟོའི་མ་ལག་གི་དུས་བབ།"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "དྲོད་ཚད་ཡིག་ཆ་གཙང་མ་མ་བཟོས་གོང་ཆུ་ཚོད་ཁ་ཤས་ནང་ཆེས་མཐོ་བའི་ལོ་ཚད།"
-label = "མའེ་ཁི་སི་ལོ་(ཆུ་ཚོད་)།"
-
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "མེ་ཡིག་ཡིག་ཆའི་མིང་ལ་སྔོན་འཇུག་པ།"
 label = "Temp ཡིག་ཆའི་སྔོན་འཇུག་།"
@@ -2023,13 +2019,12 @@ tags = "མཆན་འགོད,མངོན་གསལ,འབྲི,རྟག
 
 [annotation]
 annotationStyle = "མཆན་བཟོ་སྒྲིག"
+background = "Background"
 backgroundColor = "རྒྱབ་ལྗོངས་ཁ་དོག།"
 borderOff = "ས་མཚམས། ཁ་བརྒྱབ་པ།"
 borderOn = "མཐའ་མཚམས་: ཨོ།"
 changeColor = "ཁ་དོག་བསྒྱུར"
-chooseColor = "ཁ་དོག་འདེམས།"
 circle = "སྒོར་སྒོར"
-clearBackground = "རྒྱབ་ལྗོངས་མེད་པར་བཟོས།"
 clearDocumentAnnotations = "དཔྱད་མཆན་ཡོངས་སུ་བསལ"
 clearDocumentAnnotationsConfirm = "ཡོངས་སུ་བསལ"
 clearDocumentAnnotationsDescription = "འདི་ནི་ཞུན་དག་པའི་ནང་དུ་ད་ལྟ་མངོན་ཡོད་པའི་དཔྱད་མཆན་ཚང་མ་བསལ་བ་ཡིན། བསྒྱུར་བ་ཉར་ཚགས་བྱས་ནས་ PDF ནང་རྟག་པར་བཟོ་རོགས།"
@@ -2042,16 +2037,17 @@ clearDocumentAnnotationsTitle = "དཔྱད་མཆན་ཡོངས་ས�
 clearDocumentAnnotationsUnavailableBody = "དཔྱད་མཆན་རིམ་པ་ད་དུང་མངོན་གསལ་བྱེད་བཞིན། ཏོག་ཙམ་རྗེས་སྐྱར་ཚོད་ལྟ་བྱེད།"
 clearDocumentAnnotationsUnavailableTitle = "དཔྱད་མཆན་གྲུབ་མ་ཚར"
 color = "ཁ་དོག"
+colorFor = "Color for"
 comment = "བསམ་བཀོད"
 comments = "བསམ་བཀོད"
 contents = "ཡིག་གཞི"
+customColor = "Custom color"
 delete = "སུབ"
 deleted = "མཆན་འགོད་སུབ་ཟིན།"
 drawing = "རི་མོ"
-editSelectDescription = "དེའི་ཚོས་གཞི་དང་། དྭངས་ཚད། ཡིག་འབྲུ་ཡང་ན་ཚད་གཞི་རྩོམ་སྒྲིག་བྱེད་པར་ད་ཡོད་ཀྱི་མཆན་འགྲེལ་ལ་སྣུན་དགོས།"
 editText = "རྩོམ་སྒྲིག"
+fill = "Fill"
 fillColor = "ཁ་དོག་བཀང་བ།"
-fillOpacity = "ཁ་དོག་བཀང་བ།"
 fontSize = "ཡིག་གཟུགས་ཆེ་ཆུང་།"
 freehandHighlighter = "རང་དབང་གི་གཙོ་གནད།"
 highlight = "ནན་རྟགས་འགོད་པ"
@@ -2061,7 +2057,8 @@ line = "ཐིག"
 lineArrow = "མདའ་རྟགས"
 moreActions = "བྱ་བ་མང་པོ"
 multiClickShapeHint = "གཉིས་ལྟར་ཨེབ་ ཡང་ན་ Enter ལྡེ་མིག་མནན་ནས་མཇུག་བསྡུ།"
-noBackground = "རྒྱབ་ལྗོངས་མེད།"
+noBorder = "None"
+noColor = "None"
 note = "དྲན་ཐོ"
 notesStamps = "དྲན་ཐོ་དང་བྱང་བུ།"
 opacity = "མངོན་གསལ་དོད་པ།"
@@ -2074,20 +2071,20 @@ replaceText = "ཡིག་གེ་བརྗེ་བ"
 saveChanges = "བཟོ་བཅོས་ཉར"
 select = "འདེམས"
 selectAndMove = "འདེམས་པ་དང་རྩོམ་སྒྲིག་བྱེད་པ།"
-settings = "སྒྲིག་སྟངས།"
 shapes = "བཟོ་ལྟ།"
 square = "ཐང་ཆེན"
 squiggly = "སི་ཀའོ་ཁི་སི་ཊར།"
 stamp = "པར་རིས་ཁ་སྣོན་བྱེད།"
 stampSettings = "མཚོན་རྟགས་སྒྲིག་སྟངས།"
 strikeout = "འཐབ་རྩོད།"
+stroke = "Stroke"
 strokeColor = "ཁ་དོག་ལ་རྡེག་པ།"
-strokeOpacity = "གཅོང་ནད་མི་འདང་བ།"
 strokeWidth = "ཞེང"
 text = "ཡིག་སྒམ།"
 textAlignment = "ཡིག་ཚགས།"
 textMarkup = "ཡིག་གཟུགས།"
 title = "མཆན་འགྲེམ་པ།"
+toolStyle = "{{tool}} style"
 underline = "འོག་ཏུ།"
 undoDelete = "ཕྱིར་ལོག"
 width = "ཞེང་ཚད"
@@ -2096,6 +2093,17 @@ width = "ཞེང་ཚད"
 center = "དཀྱིལ།"
 left = "གཡོན།"
 right = "གཡས།"
+
+[annotation.colorName]
+black = "Black"
+blue = "Blue"
+green = "Green"
+orange = "Orange"
+pink = "Pink"
+purple = "Purple"
+red = "Red"
+teal = "Teal"
+yellow = "Yellow"
 
 [app]
 description = "རྨང་གཞི་གང་རུང་སྟེང་འགྲོ་སྐྱོད་ཐུབ་པའི་རིན་མེད་སྒེར་སྲུང PDF རྩོམ་སྒྲིག་ཆས།"
@@ -6891,6 +6899,11 @@ failed = "OCR བཀོལ་སྤྱོད་ཕམ་ཁ་བྱུང་བ
 
 [ocr.languagePicker]
 additionalLanguages = "སྐད་ཡིག་ཁ་སྣོན་འཚོལ་གྱི་ཡོད་དམ།"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "བཀོལ་ཆོག་པའི་སྐད་ཡིག་མངོན་གསལ་བཞིན་པ..."
 viewSetupGuide = "གཞི་སྒྲིག་ལམ་སྟོན་ལ་ལྟོས།"
 
@@ -7953,6 +7966,12 @@ widthGrow = "འཕར: ཡིག་སྒྲོམ་དེ་ཁྱེད་�
 widthText = "ཁྱེད་ཀྱིས་ཁ་སྣོན་པའི་ཡིག་སྒྲོམ་ག་འདྲས་ཚད་སྒྲིག་བྱེད་པ།"
 widthWrap = "འབྲེལ: ཡིག་སྒྲོམ་ཞེང་ཚད་རྒྱུན་དུ་བཞག་ནས ཕྲེང་གསར་པར་བརྒྱུད་འགྲོ།"
 
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
+
 [pdfTextEditor.error]
 decodeImage = "བདམས་པའི་པར་རིས decode བྱེད་མ་ཐུབ།"
 documentLost = "PDF མཁོ་ཆས་ལས་ལུས་དཀྲུགས་བྱས་པས་ཡིག་ཆ་འདི་ཁ་བསྡམས་དེ་ཉར་མ་བྱས་པའི་བཟོ་བཅོས་བོར་བྱུང་། ཡིག་ཆ་ཁོ་ན་ནི་བསྒྱུར་མ་བྱས། ཧ་ཅང་ཆེན་པོ་ཡིག་ཆ་ཚུལ་ལས་སྐྱོན་བྱུང་སྲིད།"
@@ -8317,6 +8336,7 @@ ignored = "སྒེའུ་ཁྲའི་ཀློག་ཆས་ཀྱིས
 imagePlaceholder = "བརྙན་པ་འགྲེལ་བཤད"
 imageType = "བརྙན་པའི་རིགས"
 label = "ལྕོགས་འགྲུབ་ཞིབ་བཤེར"
+moreTypes = "More"
 pickHint = "ཤོག་ངོས་སྟེང་དུམ་བུ་ཞིག་ཡང་ན་བརྙན་པ་དང་དབྱིབས་ཞིག་ལ་སྣུན། ཡང་ན་མ་བཏགས་པ་རྗེས་མར་འགྱོ་བ་ལ་མདུན་ཕྱོགས་ཀྱི་མདའ་རྟགས་སྣུན། Shift-སྣུན་ནས་མང་པོ་མཉམ་དུ་མཚོན་རྟགས་བྱེད། མཉམ་དུ་བདམས་པའི་དབྱིབས་ཚོ་རིས་རྟགས་གཅིག་ཏུ་ཀློག་བྱེད།"
 readAloudAs = "ཀློག་བྱས་པའི་ཐབས"
 saveDescription = "འགྲེལ་བཤད་ཉར"
@@ -10050,7 +10070,6 @@ brandTag = "Enterprise"
 callInfo = "སྐར་མ 15 ཀྱི་གླེང་མོལ། གླ་ཆའི་གནས་ཚུལ་དང་ འགེལ་འདྲེན་དང་ བདེ་འཇགས། ཡང་ན་ཡོ་བྱད་ཕྱོགས་སྒྲིག་སྐོར་བྱ་རྒྱུ་ལྟར་དྲི་བ་འབྲི་འོས།"
 callTitle = "Solutions engineer དང་གླེང་མོལ་བྱོས"
 deployment = "འགེལ་འདྲེན"
-footer = "Stirling Enterprise སྐོར་དྲི་བ་ཡོད་དམ།"
 home = "Stirling ལ་འགྲོ"
 member = "ཁྱེད་ཀྱི་སྡེ་ཚན་འདིས Enterprise གནད་དོན་འདི་སྤྱོད། མགོ་རིམ་འགོ་བསྐྱེད་བྱས་རྗེས་ འགྲོ་རྒྱུ་ནཱ་ལ་ལྟ་ཐུབ།"
 memberDeal = "སྡེ་ཚན་འདིས་དཔང་ཡིག་འདི་སྤྱོད། འགྲོ་རྒྱུ་ནཱ་ལ་ལྟ་ཐུབ།"
@@ -12490,7 +12509,13 @@ applyWarning = "⚠️ རྟག་བརྟན་འཇུག ཕྱིར་�
 colorLabel = "གསང་སྦེན་ཁ་དོག"
 controlsTitle = "ལག་སྒུལ་གསང་སྦེད་ཚོད་འཛིན"
 instructions = "PDF ཐོག་ཏུ་ཚིག་ཡིག་འདེམས་ ཡང་ན་ཁོར་ཁ་འབྲིས་ནས་གསང་སྦེད་དམིགས་ཡུལ་རྟགས་བཀལ།"
+save = "Save"
 title = "གསང་སྦེད་ལག་ཆ"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "རང་འགུལ་ཅན།"
@@ -14525,6 +14550,11 @@ placeholderShort = "འཚོལ།"
 showLess = "ཉུང་ཙམ་སྟོན"
 showMore = "ད་དུང {{count}} སྟོན"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "ཡིག་ཆ"
 files = "ཡིག་ཆ"
@@ -15344,7 +15374,6 @@ searchPlaceholder = "ཡིག་ཆ་འཚོལ།"
 title = "ཡིག་ཚགས་ཁུག"
 
 [viewer.redaction]
-applyAll = "གསང་སུབ་ཚང་མ་སྤྱོད།"
 removeMark = "རྟགས་འདོར"
 
 [viewer.search]

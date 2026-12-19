@@ -711,10 +711,6 @@ label = "ക്ലീൻ‌അപ്പ് ഇടവേള (മിനിറ്�
 description = "വിശാലമായ സിസ്റ്റം ടെംപ് ഡയറക്ടറിയും ക്ലീൻ ചെയ്യണോ (ജാഗ്രതയോടെ ഉപയോഗിക്കുക)"
 label = "സിസ്റ്റം ടെംപ് ക്ലീൻ ചെയ്യുക"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "ടെംപ് ഫയലുകൾ ക്ലീൻ ചെയ്യുന്നതിന് മുമ്പുള്ള പരമാവധി മണിക്കൂറുകൾ"
-label = "പരമാവധി പ്രായം (മണിക്കൂർ)"
-
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "ടെംപ് ഫയൽ പേരുകളുടെ പ്രിഫിക്‌സ്"
 label = "ടെംപ് ഫയൽ പ്രിഫിക്സ്"
@@ -2023,13 +2019,12 @@ tags = "അനോട്ടേറ്റ്,ഹൈലൈറ്റ്,വരയ്�
 
 [annotation]
 annotationStyle = "അനോട്ടേഷൻ ശൈലി"
+background = "Background"
 backgroundColor = "ബാക്ക്ഗ്രൗണ്ട് നിറം"
 borderOff = "ബോർഡർ: ഓഫ്"
 borderOn = "ബോർഡർ: ഓൺ"
 changeColor = "നിറം മാറ്റുക"
-chooseColor = "നിറം തിരഞ്ഞെടുക്കുക"
 circle = "വൃത്തം"
-clearBackground = "ബാക്ക്ഗ്രൗണ്ട് നീക്കംചെയ്യുക"
 clearDocumentAnnotations = "എല്ലാ അനോട്ടേഷനുകളും മായ്ക്കുക"
 clearDocumentAnnotationsConfirm = "എല്ലാം മായ്ക്കുക"
 clearDocumentAnnotationsDescription = "ഇത് എഡിറ്ററിൽ ഇപ്പോൾ ലോഡ് ചെയ്തിരിക്കുന്ന എല്ലാ അനോട്ടേഷനുകളും നീക്കം ചെയ്യും. ഇത് PDF-യിൽ നിലനിർത്താൻ ദയവായി മാറ്റങ്ങൾ സംരക്ഷിക്കുക."
@@ -2042,16 +2037,17 @@ clearDocumentAnnotationsTitle = "എല്ലാ അനോട്ടേഷനു�
 clearDocumentAnnotationsUnavailableBody = "അനോട്ടേഷൻ ലെയർ ഇനിയും ലോഡാകുന്നു. ഒരു നിമിഷം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക."
 clearDocumentAnnotationsUnavailableTitle = "അനോട്ടേഷനുകൾ തയ്യാറായിട്ടില്ല"
 color = "നിറം"
+colorFor = "Color for"
 comment = "കമന്റ്"
 comments = "കമന്റുകൾ"
 contents = "ടെക്സ്റ്റ്"
+customColor = "Custom color"
 delete = "ഇല്ലാതാക്കുക"
 deleted = "അനോട്ടേഷൻ ഇല്ലാതാക്കി"
 drawing = "വരയ്ക്കൽ"
-editSelectDescription = "നിറം, അപാകത, ടെക്സ്റ്റ്, വലുപ്പം എന്നിവ എഡിറ്റ് ചെയ്യാൻ നിലവിലുള്ള അനോട്ടേഷൻ ക്ലിക്ക് ചെയ്യുക."
 editText = "എഡിറ്റ്"
+fill = "Fill"
 fillColor = "ഫിൽ നിറം"
-fillOpacity = "ഫിൽ അപാകത"
 fontSize = "ഫോണ്ട് വലുപ്പം"
 freehandHighlighter = "ഫ്രീഹാൻഡ് ഹൈലൈറ്റർ"
 highlight = "ഹൈലൈറ്റ്"
@@ -2061,7 +2057,8 @@ line = "രേഖ"
 lineArrow = "അമ്പ്"
 moreActions = "കൂടുതൽ പ്രവർത്തനങ്ങൾ"
 multiClickShapeHint = "പൂർത്തിയാക്കാൻ ഡബിൾ-ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ Enter അമർത്തുക"
-noBackground = "ബാക്ക്ഗ്രൗണ്ട് ഇല്ല"
+noBorder = "None"
+noColor = "None"
 note = "കുറിപ്പ്"
 notesStamps = "കുറിപ്പുകളും സ്റ്റാമ്പുകളും"
 opacity = "അപാകത"
@@ -2074,20 +2071,20 @@ replaceText = "ടെക്സ്റ്റ് മാറ്റിസ്ഥാപ�
 saveChanges = "മാറ്റങ്ങൾ സംരക്ഷിക്കുക"
 select = "തിരഞ്ഞെടുക്കുക"
 selectAndMove = "തിരഞ്ഞെടുക്കി എഡിറ്റ് ചെയ്യുക"
-settings = "സെറ്റിങ്ങുകൾ"
 shapes = "ആകൃതികൾ"
 square = "ചതുരം"
 squiggly = "സ്ക്വിഗ്ലി"
 stamp = "ചിത്രം ചേർക്കുക"
 stampSettings = "സ്റ്റാമ്പ് സജ്ജീകരണങ്ങൾ"
 strikeout = "സ്ട്രൈക്കൗട്ട്"
+stroke = "Stroke"
 strokeColor = "സ്ട്രോക്ക് നിറം"
-strokeOpacity = "സ്ട്രോക്കിന്റെ അപാകത"
 strokeWidth = "കനം"
 text = "ടെക്സ്റ്റ് ബോക്സ്"
 textAlignment = "ടെക്സ്റ്റ് അലൈന്മെന്റ്"
 textMarkup = "ടെക്സ്റ്റ് മാർക്കപ്പ്"
 title = "അനോട്ടേറ്റ്"
+toolStyle = "{{tool}} style"
 underline = "അടിവര"
 undoDelete = "പൂർവസ്ഥിതിയിലാക്കുക"
 width = "വീതി"
@@ -2096,6 +2093,17 @@ width = "വീതി"
 center = "മധ്യം"
 left = "ഇടത്"
 right = "വലത്"
+
+[annotation.colorName]
+black = "Black"
+blue = "Blue"
+green = "Green"
+orange = "Orange"
+pink = "Pink"
+purple = "Purple"
+red = "Red"
+teal = "Teal"
+yellow = "Yellow"
 
 [app]
 description = "ഏത് infrastructure-ലും പ്രവർത്തിപ്പിക്കാവുന്ന സൗജന്യ, സ്വകാര്യ PDF editor."
@@ -6891,6 +6899,11 @@ failed = "OCR പ്രവർത്തനം പരാജയപ്പെട്�
 
 [ocr.languagePicker]
 additionalLanguages = "കൂടുതൽ ഭാഷകൾ അന്വേഷിക്കുന്നുണ്ടോ?"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "ലഭ്യമായ ഭാഷകൾ ലോഡ് ചെയ്യുന്നു..."
 viewSetupGuide = "സെറ്റപ്പ് ഗൈഡ് കാണുക →"
 
@@ -7953,6 +7966,12 @@ widthGrow = "Grow: ടൈപ്പ് ചെയ്യുമ്പോൾ ബോ�
 widthText = "നിങ്ങൾ ചേർക്കുന്ന ടെക്സ്റ്റ് ബോക്സ് ടൈപ്പ് ചെയ്യുമ്പോൾ എങ്ങനെ വലുപ്പമെടുക്കുന്നു."
 widthWrap = "Wrap: ബോക്സ് അതിന്റെ വീതി നിലനിർത്തി പുതിയ വരികളിലേക്ക് മാറും"
 
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
+
 [pdfTextEditor.error]
 decodeImage = "തിരഞ്ഞെടുത്ത ചിത്രം ഡീകോഡ് ചെയ്യാനായില്ല."
 documentLost = "PDF എഞ്ചിൻ പ്രവർത്തനം നിർത്തി, അതിനാൽ ഈ ഡോക്യുമെന്റ് അടച്ചുപൂട്ടി, സേവ് ചെയ്യാത്ത മാറ്റങ്ങൾ നഷ്ടമായി. ഫയൽ തന്നിൽ മാറ്റമൊന്നുമില്ല. വളരെ വലിയ ഡോക്യുമെന്റുകൾക്ക് ഇത് സംഭവിക്കാം."
@@ -8317,6 +8336,7 @@ ignored = "സ്ക്രീൻ റീഡറുകൾ അവഗണിക്ക�
 imagePlaceholder = "ഇമേജ് വിവരിക്കുക"
 imageType = "ഇമേജ് തരം"
 label = "ആക്‌സസിബിലിറ്റി അവലോകനം"
+moreTypes = "More"
 pickHint = "പേജിലെ ഒരു ബ്ലോക്ക്, ഇമേജ്, അല്ലെങ്കിൽ ആകൃതി ക്ലിക്ക് ചെയ്യുക, അല്ലെങ്കിൽ അടുത്തായി ടാഗ് ചെയ്യാനുള്ളതിനായി അമ്പുകുറി അമർത്തുക. ഒരേ സമയം പലതും ടാഗ് ചെയ്യാൻ Shift-ക്ലിക്ക് ചെയ്യുക: ഒരുമിച്ച് തെരഞ്ഞെടുത്ത ആകൃതികൾ ഒറ്റ ഗ്രാഫിക്കായി ടാഗ് ചെയ്യപ്പെടും."
 readAloudAs = "ഇങ്ങനെ വായിക്കുക"
 saveDescription = "വിവരണം സംരക്ഷിക്കുക"
@@ -10050,7 +10070,6 @@ brandTag = "എന്റർപ്രൈസ്"
 callInfo = "15-മിനിറ്റ് കോൾ. പ്രൈസിംഗ്, ഡിപ്ലോയ്മെന്റ് അല്ലെങ്കിൽ സുരക്ഷയെക്കുറിച്ചുള്ള നിങ്ങളുടെ ചോദ്യങ്ങളുമായി വരിക, അല്ലെങ്കിൽ നിങ്ങളുടെ റോളൗട്ട് ഒരുമിച്ച് ആസൂത്രണം ചെയ്യാം."
 callTitle = "സൊല്യൂഷൻസ് എഞ്ചിനീയറുമായി സംസാരിക്കുക"
 deployment = "ഡിപ്ലോയ്മെന്റ്"
-footer = "Stirling Enterpriseയെക്കുറിച്ചുള്ള ചോദ്യങ്ങളുണ്ടോ?"
 home = "Stirling-ലേക്ക് പോകുക"
 member = "നിങ്ങളുടെ ടീം ലീഡറാണ് Enterprise ഡീൽ നടത്തുന്നത്. അത് ആരംഭിച്ചാൽ, അതിന്റെ പുരോഗതി ഇവിടെ നിങ്ങൾക്ക് പിന്തുടരാം."
 memberDeal = "ഈ ഡീൽ നിങ്ങളുടെ ടീം ലീഡറാണ് നടത്തുന്നത്. അതിന്റെ പുരോഗതി ഇവിടെ നിങ്ങൾക്ക് പിന്തുടരാം."
@@ -12490,7 +12509,13 @@ applyWarning = "⚠️ സ്ഥിരമായി പ്രയോഗിക്�
 colorLabel = "റെഡാക്ഷൻ നിറം"
 controlsTitle = "മാനുവൽ റെഡാക്ഷൻ നിയന്ത്രണങ്ങൾ"
 instructions = "റെഡാക്ഷനായി ഉള്ളടക്കം അടയാളപ്പെടുത്താൻ PDF-ൽ ടെക്സ്റ്റ് തിരഞ്ഞെടുക്കുകയോ പ്രദേശങ്ങൾ വരയ്ക്കുകയോ ചെയ്യുക."
+save = "Save"
 title = "റെഡാക്ഷൻ ഉപകരണങ്ങൾ"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "ഓട്ടോമാറ്റിക്"
@@ -14525,6 +14550,11 @@ placeholderShort = "തിരയുക"
 showLess = "കുറച്ച് കാണിക്കുക"
 showMore = "കൂടുതൽ {{count}} കാണിക്കുക"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "ഡോക്സ്"
 files = "ഫയലുകൾ"
@@ -15344,7 +15374,6 @@ searchPlaceholder = "ഫയലുകൾ തിരയുക"
 title = "പോർട്ട്ഫോളിയോ"
 
 [viewer.redaction]
-applyAll = "Redactions പ്രയോഗിക്കുക"
 removeMark = "ഈ അടയാളം നീക്കുക"
 
 [viewer.search]

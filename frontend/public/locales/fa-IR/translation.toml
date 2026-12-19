@@ -711,10 +711,6 @@ label = "بازه پاکسازی (دقیقه)"
 description = "این‌که آیا دایرکتوری موقت سراسری سیستم پاکسازی شود (با احتیاط استفاده کنید)"
 label = "پاکسازی موقت سیستم"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "حداکثر سن بر حسب ساعت قبل از پاکسازی فایل‌های موقت"
-label = "حداکثر سن (ساعت)"
-
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "پیشوند نام فایل‌های موقت"
 label = "پیشوند فایل موقت"
@@ -2023,13 +2019,12 @@ tags = "حاشیه‌نویسی,هایلایت,رسم,نشانه‌گذاری,ن
 
 [annotation]
 annotationStyle = "سبک حاشیه‌نویسی"
+background = "Background"
 backgroundColor = "رنگ پس‌زمینه"
 borderOff = "حاشیه: خاموش"
 borderOn = "حاشیه: روشن"
 changeColor = "تغییر رنگ"
-chooseColor = "انتخاب رنگ"
 circle = "دایره"
-clearBackground = "حذف پس‌زمینه"
 clearDocumentAnnotations = "پاک کردن همهٔ حاشیه‌نویسی‌ها"
 clearDocumentAnnotationsConfirm = "پاک کردن همه"
 clearDocumentAnnotationsDescription = "این کار همهٔ حاشیه‌نویسی‌هایی را که هم‌اکنون در ویرایشگر بارگذاری شده‌اند حذف می‌کند. لطفاً تغییرات را ذخیره کنید تا این در PDF اعمال شود."
@@ -2042,16 +2037,17 @@ clearDocumentAnnotationsTitle = "همهٔ حاشیه‌نویسی‌ها پاک 
 clearDocumentAnnotationsUnavailableBody = "لایهٔ حاشیه‌نویسی هنوز در حال بارگذاری است. لحظه‌ای دیگر دوباره تلاش کنید."
 clearDocumentAnnotationsUnavailableTitle = "حاشیه‌نویسی‌ها آماده نیستند"
 color = "رنگ"
+colorFor = "Color for"
 comment = "نظر"
 comments = "نظرات"
 contents = "متن"
+customColor = "Custom color"
 delete = "حذف"
 deleted = "حاشیه‌نویسی حذف شد"
 drawing = "رسم"
-editSelectDescription = "روی یک حاشیه‌نویسی موجود کلیک کنید تا رنگ، شفافیت، متن یا اندازه آن را ویرایش کنید."
 editText = "ویرایش"
+fill = "Fill"
 fillColor = "رنگ پُرکردن"
-fillOpacity = "شفافیت پُرکردن"
 fontSize = "اندازه فونت"
 freehandHighlighter = "هایلایتر آزاد"
 highlight = "هایلایت"
@@ -2061,7 +2057,8 @@ line = "خط"
 lineArrow = "پیکان"
 moreActions = "اقدام‌های بیشتر"
 multiClickShapeHint = "برای اتمام، دو بار کلیک کنید یا کلید Enter را فشار دهید"
-noBackground = "بدون پس‌زمینه"
+noBorder = "None"
+noColor = "None"
 note = "یادداشت"
 notesStamps = "یادداشت‌ها و مهرها"
 opacity = "شفافیت"
@@ -2074,20 +2071,20 @@ replaceText = "جایگزینی متن"
 saveChanges = "ذخیره تغییرات"
 select = "انتخاب"
 selectAndMove = "انتخاب و ویرایش"
-settings = "تنظیمات"
 shapes = "اشکال"
 square = "مربع"
 squiggly = "خط موج‌دار"
 stamp = "افزودن تصویر"
 stampSettings = "تنظیمات مهر"
 strikeout = "خط‌خوردگی"
+stroke = "Stroke"
 strokeColor = "رنگ خط دور"
-strokeOpacity = "شفافیت خط دور"
 strokeWidth = "ضخامت"
 text = "کادر متن"
 textAlignment = "تراز متن"
 textMarkup = "نشانه‌گذاری متن"
 title = "حاشیه‌نویسی"
+toolStyle = "{{tool}} style"
 underline = "زیرخط"
 undoDelete = "واگرد"
 width = "عرض"
@@ -2096,6 +2093,17 @@ width = "عرض"
 center = "وسط"
 left = "چپ"
 right = "راست"
+
+[annotation.colorName]
+black = "Black"
+blue = "Blue"
+green = "Green"
+orange = "Orange"
+pink = "Pink"
+purple = "Purple"
+red = "Red"
+teal = "Teal"
+yellow = "Yellow"
 
 [app]
 description = "یک ویرایشگر PDF رایگان و خصوصی که می‌توانید روی هر زیرساختی اجرا کنید."
@@ -6891,6 +6899,11 @@ failed = "عملیات OCR ناموفق بود"
 
 [ocr.languagePicker]
 additionalLanguages = "به‌دنبال زبان‌های بیشتر هستید؟"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "در حال بارگذاری زبان‌های موجود..."
 viewSetupGuide = "مشاهده راهنمای راه‌اندازی →"
 
@@ -7953,6 +7966,12 @@ widthGrow = "رشد: جعبه هنگام تایپ تا لبهٔ صفحه عری�
 widthText = "نحوهٔ اندازه‌گیری جعبهٔ متنی که اضافه می‌کنید هنگام تایپ."
 widthWrap = "پیچش: جعبه پهنای خود را حفظ می‌کند و به خطوط جدید می‌ریزد"
 
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
+
 [pdfTextEditor.error]
 decodeImage = "تصویر انتخاب‌شده رمزگشایی نشد."
 documentLost = "موتور PDF از کار افتاد، بنابراین این سند بسته شد و تغییرات ذخیره‌نشدهٔ آن از دست رفت. خودِ فایل تغییری نکرده است. اسناد بسیار بزرگ می‌توانند سبب این مشکل شوند."
@@ -8317,6 +8336,7 @@ ignored = "توسط صفحه‌خوان‌ها نادیده گرفته می‌ش
 imagePlaceholder = "تصویر را توصیف کنید"
 imageType = "نوع تصویر"
 label = "بازبینی دسترسی‌پذیری"
+moreTypes = "More"
 pickHint = "روی یک بلوک، تصویر یا شکل در صفحه کلیک کنید، یا برای رفتن به موردِ بعدیِ نیازمند برچسب دکمهٔ پیکان را فشار دهید. با نگه‌داشتن Shift چند مورد را هم‌زمان برچسب بزنید: اشکالی که با هم انتخاب شوند به‌عنوان یک گرافیک برچسب‌گذاری می‌شوند."
 readAloudAs = "خواندن با عنوان"
 saveDescription = "ذخیرهٔ توضیح"
@@ -10050,7 +10070,6 @@ brandTag = "Enterprise"
 callInfo = "یک تماس 15 دقیقه‌ای. پرسش‌های خود درباره قیمت‌گذاری، استقرار یا امنیت را بیاورید، یا برنامهٔ استقرار را با هم بچینید."
 callTitle = "گفت‌وگو با مهندس راهکار"
 deployment = "استقرار"
-footer = "سؤالی درباره Stirling Enterprise دارید؟"
 home = "رفتن به Stirling"
 member = "رهبر تیم شما معاملهٔ Enterprise را اجرا می‌کند. وقتی شروع شود، می‌توانید پیشرفتش را اینجا دنبال کنید."
 memberDeal = "رهبر تیم شما این معامله را اجرا می‌کند. می‌توانید پیشرفتش را اینجا دنبال کنید."
@@ -12490,7 +12509,13 @@ applyWarning = "⚠️ اعمال دائمی، قابل بازگشت نیست و
 colorLabel = "رنگ پوشاندن"
 controlsTitle = "کنترل‌های سانسور دستی"
 instructions = "متن را انتخاب کنید یا ناحیه‌هایی روی PDF بکشید تا برای سانسور علامت‌گذاری شود."
+save = "Save"
 title = "ابزارهای سانسور"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "خودکار"
@@ -14525,6 +14550,11 @@ placeholderShort = "جستجو"
 showLess = "نمایش کمتر"
 showMore = "نمایش {{count}} مورد دیگر"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "اسناد"
 files = "فایل‌ها"
@@ -15344,7 +15374,6 @@ searchPlaceholder = "جستجوی فایل‌ها"
 title = "Portfolio"
 
 [viewer.redaction]
-applyAll = "اعمال Redactionها"
 removeMark = "حذف این نشانه"
 
 [viewer.search]
