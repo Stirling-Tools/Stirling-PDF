@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Avatar } from "@editor/ui/Avatar";
-import { Icon } from "@editor/ui/Icon";
 import "@editor/components/shared/signing/signingDetail.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
@@ -26,51 +24,37 @@ export function SigningSessionHeader({
   actions,
 }: SigningSessionHeaderProps) {
   const { t } = useTranslation();
+  const due =
+    dueDate &&
+    new Date(`${dueDate.slice(0, 10)}T00:00:00`).toLocaleDateString();
   return (
     <header className="signing-detail__header">
-      <div className="signing-detail__header-row">
+      <div className="signing-detail__title-row">
+        <h2 className={privateContentClassName}>{documentName}</h2>
         {status}
         {actions}
       </div>
-      <h2 className={privateContentClassName}>{documentName}</h2>
-      <div className="signing-detail__sender">
-        {owner && (
-          <Avatar
-            name={owner}
-            size="sm"
-            tone="neutral"
-            className={privateContentClassName}
-          />
-        )}
-        <div>
-          <span className={owner ? privateContentClassName : undefined}>
-            {owner
-              ? `${t("certSign.collab.signRequest.from", "From")}: ${owner}`
-              : t("signWorkspace.createdByMe", "Created by me")}
-          </span>
-          <time dateTime={createdAt}>
-            {new Date(createdAt).toLocaleDateString()}
-          </time>
-        </div>
-      </div>
-      {dueDate && (
-        <div className="signing-detail__due">
-          <Icon name="calendar" size={16} />
-          <span>
-            {t("certSign.collab.sessionDetail.dueDate", "Due Date")}:{" "}
+      <p className="signing-detail__meta">
+        <span className={owner ? privateContentClassName : undefined}>
+          {owner || t("signWorkspace.createdByMe", "Created by me")}
+        </span>
+        {" · "}
+        <time dateTime={createdAt}>
+          {new Date(createdAt).toLocaleDateString()}
+        </time>
+        {due && (
+          <>
+            {" · "}
             <time dateTime={dueDate}>
-              {new Date(
-                `${dueDate.slice(0, 10)}T00:00:00`,
-              ).toLocaleDateString()}
+              {t("signingDetail.dueOn", "Due {{date}}", { date: due })}
             </time>
-          </span>
-        </div>
-      )}
+          </>
+        )}
+      </p>
       {message && (
-        <div className="signing-detail__message">
-          <h3>{t("certSign.collab.sessionDetail.messageLabel", "Message")}</h3>
-          <p>{message}</p>
-        </div>
+        <p className="signing-detail__message" title={message}>
+          {message}
+        </p>
       )}
     </header>
   );

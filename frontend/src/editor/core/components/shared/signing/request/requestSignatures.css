@@ -1,0 +1,236 @@
+.request-signatures__document {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface-raised);
+}
+.request-signatures__document-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.request-signatures__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.request-signatures__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.request-signatures__heading h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.request-signatures__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--c-surface-raised);
+  font-size: 12px;
+  text-align: center;
+  color: var(--c-text-muted);
+}
+.request-signatures__hint,
+.request-signatures__summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.request-signatures__recipients,
+.request-signatures__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.request-signatures__recipients > li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface);
+}
+.request-signatures__recipient {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.request-signatures__badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--recipient) 14%, transparent);
+  color: var(--recipient);
+  font-size: 12px;
+  font-weight: 700;
+}
+.request-signatures__who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.request-signatures__who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.request-signatures__who small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.request-signatures__order {
+  display: inline-flex;
+}
+.request-signatures__recipient-options {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 6px;
+  padding-left: 34px;
+}
+
+.request-signatures__for {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.request-signatures__for button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  font: inherit;
+  font-size: 12px;
+  color: var(--c-text);
+  cursor: pointer;
+}
+.request-signatures__for button > span[aria-hidden] {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--recipient);
+}
+.request-signatures__for button[aria-checked="true"] {
+  border-color: var(--recipient);
+  background: color-mix(in srgb, var(--recipient) 10%, transparent);
+  font-weight: 600;
+}
+
+.request-signatures__palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 6px;
+}
+.request-signatures__palette button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--c-border-strong, var(--c-border));
+  border-radius: 8px;
+  background: var(--c-surface);
+  font: inherit;
+  font-size: 13px;
+  color: var(--c-text);
+  cursor: grab;
+}
+.request-signatures__palette button:hover:not(:disabled) {
+  border-color: var(--c-primary);
+}
+.request-signatures__palette button[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--c-primary);
+  background: var(--c-primary-subtle);
+  color: var(--c-primary);
+  font-weight: 600;
+}
+.request-signatures__palette button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.request-signatures__fields li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 8px;
+  border-radius: 6px;
+  background: var(--c-surface-raised);
+  font-size: 13px;
+}
+.request-signatures__field-owner {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-text-muted);
+}
+.request-signatures__field-page {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.request-signatures__options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+}
+.request-signatures__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.request-signatures__invitees {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.request-signatures__invitees legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Fills the document side before a PDF is chosen. */
+.request-signatures__picker {
+  height: 100%;
+  overflow-y: auto;
+  padding: 24px;
+}
+.request-signatures__field-question {
+  flex: 1;
+  min-width: 0;
+}

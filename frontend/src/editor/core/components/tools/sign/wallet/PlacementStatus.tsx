@@ -1,49 +1,60 @@
 import { useTranslation } from "react-i18next";
-import { Banner } from "@editor/ui/Banner";
-import { Button } from "@editor/ui/Button";
-import { Icon } from "@editor/ui/Icon";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
+import styles from "@editor/components/tools/sign/wallet/PlacementStatus.module.css";
 
 interface PlacementStatusProps {
   placing: string | null;
   onStop: () => void;
+  /** Places the signature in hand again; without it the idle line asks for a pick. */
+  onPlace?: () => void;
 }
 
-export function PlacementStatus({ placing, onStop }: PlacementStatusProps) {
+/** One line under the picker: what a click on the page does, and how to stop. */
+export function PlacementStatus({
+  placing,
+  onStop,
+  onPlace,
+}: PlacementStatusProps) {
   const { t } = useTranslation();
-  const icon = <Icon name="locate-fixed" size={16} />;
 
   return (
-    <div data-testid="placement-status">
+    <p
+      className={styles.status}
+      data-testid="placement-status"
+      aria-live="polite"
+    >
       {placing ? (
-        <Banner
-          tone="info"
-          icon={icon}
-          description={
-            <PrivateContent>
-              {t(
-                "sign.wallet.status.placing",
-                "Click the page to place {{name}}.",
-                { name: placing },
-              )}
-            </PrivateContent>
-          }
-          action={
-            <Button variant="secondary" size="sm" onClick={onStop}>
-              {t("sign.wallet.status.stop", "Stop")}
-            </Button>
-          }
-        />
+        <>
+          <PrivateContent className={styles.text}>
+            {t(
+              "sign.wallet.status.placing",
+              "Click the page to place {{name}}.",
+              { name: placing },
+            )}
+          </PrivateContent>
+          <button type="button" className={styles.key} onClick={onStop}>
+            <kbd className={styles.kbd}>Esc</kbd>
+            {t("sign.wallet.status.toStop", "to stop")}
+          </button>
+        </>
       ) : (
-        <Banner
-          tone="neutral"
-          icon={icon}
-          description={t(
-            "sign.wallet.status.idle",
-            "Pick a signature to place it",
+        <>
+          <span className={styles.text}>
+            {onPlace
+              ? t("sign.wallet.status.editing", "Click a signature to edit it")
+              : t("sign.wallet.status.idle", "Pick a signature to place it")}
+          </span>
+          {onPlace && (
+            <button
+              type="button"
+              className={`${styles.key} ${styles.action}`}
+              onClick={onPlace}
+            >
+              {t("sign.wallet.status.place", "Place")}
+            </button>
           )}
-        />
+        </>
       )}
-    </div>
+    </p>
   );
 }

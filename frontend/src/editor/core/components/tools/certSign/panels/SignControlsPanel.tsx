@@ -1,261 +1,137 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Group, Menu, Modal, Text } from "@mantine/core";
-import { ActionIcon } from "@editor/ui/ActionIcon";
-import { Button } from "@editor/ui/Button";
-import { SegmentedControl } from "@editor/ui/SegmentedControl";
-import { Tooltip } from "@editor/ui/Tooltip";
-import { StatusBadge } from "@editor/ui/StatusBadge";
-import "@editor/components/shared/signing/signingDetail.css";
 import { useTranslation } from "react-i18next";
-import { Icon } from "@editor/ui/Icon";
 import {
   DEFAULT_PARAMETERS,
   type SignParameters,
 } from "@editor/hooks/tools/sign/useSignParameters";
+import type { SavedSignature } from "@editor/types/signature";
+import type { SignaturePreview } from "@editor/components/viewer/viewerTypes";
+import { useSignatureLibrary } from "@editor/components/tools/sign/wallet/useSignatureLibrary";
+import type { SignaturePlacement } from "@editor/components/tools/sign/wallet/useSignaturePlacement";
+import { useLibraryActions } from "@editor/components/tools/sign/wallet/useWalletActions";
+import { SignatureLibraryView } from "@editor/components/tools/sign/wallet/SignatureLibraryView";
+import { SignatureWalletIntro } from "@editor/components/tools/sign/wallet/SignatureWalletIntro";
+import { PlacedSignaturesList } from "@editor/components/tools/sign/wallet/PlacedSignaturesList";
+import { RenameSignatureModal } from "@editor/components/tools/sign/wallet/RenameSignatureModal";
+import { DeleteSignatureModal } from "@editor/components/tools/sign/wallet/DeleteSignatureModal";
+import { CreateSignatureModal } from "@editor/components/tools/sign/createSignature/CreateSignatureModal";
+import type { CreateTab } from "@editor/components/tools/sign/createSignature/types";
 import {
-  useSavedSignatures,
-  type SavedSignature,
-} from "@editor/hooks/tools/sign/useSavedSignatures";
-import { SignatureCreationStep } from "@editor/components/tools/certSign/steps/SignatureCreationStep";
-import { type SignatureType } from "@editor/components/shared/wetSignature/SignatureTypeSelector";
-import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+  DRAFT_KEY,
+  type WalletEntry,
+} from "@editor/components/tools/sign/wallet/walletEntry";
+import styles from "@editor/components/tools/sign/wallet/SignatureWallet.module.css";
+
+type Dialog =
+  | { kind: "create"; tab: CreateTab }
+  | { kind: "rename"; signature: SavedSignature }
+  | { kind: "delete"; signature: SavedSignature }
+  | null;
 
 interface SignControlsPanelProps {
   placementMode: boolean;
   onPlacementModeChange: (active: boolean) => void;
   onSignatureSelected: (config: SignParameters) => void;
   signatureConfig: SignParameters | null;
-  hasSelectedAnnotation?: boolean;
+  /** The marks placed so far, in placement order. */
+  previews?: SignaturePreview[];
+  onShowPreview?: (preview: SignaturePreview) => void;
+  onRemovePreview?: (preview: SignaturePreview) => void;
   onDeleteSelected?: () => void;
   canUndo?: boolean;
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  disabled?: boolean;
+  /** Only choose a signature; the caller puts it on the page. */
+  pickOnly?: boolean;
 }
 
-// wetSignature creation type ↔ stored/placement signature type.
-const STORED_TYPE: Record<SignatureType, SavedSignature["type"]> = {
-  draw: "canvas",
-  upload: "image",
-  type: "text",
-};
-
-/** Places optional visible marks in the shared viewer; certificate submission belongs to the request panel. */
+/**
+ * Sign's signature picker and placed list, placing on the shared viewer's preview layer, so a
+ * request is signed the same way without opening the document for editing.
+ */
 export default function SignControlsPanel({
   placementMode,
   onPlacementModeChange,
   onSignatureSelected,
   signatureConfig,
-  hasSelectedAnnotation = false,
+  previews = [],
+  onShowPreview,
+  onRemovePreview,
   onDeleteSelected,
   canUndo = false,
   canRedo = false,
   onUndo,
   onRedo,
+  disabled = false,
+  pickOnly = false,
 }: SignControlsPanelProps) {
   const { t } = useTranslation();
-  const {
-    savedSignatures,
-    addSignature,
-    removeSignature,
-    isAtCapacity,
-    byTypeCounts,
-  } = useSavedSignatures();
+  const library = useSignatureLibrary();
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [armedKey, setArmedKey] = useState<string | null>(null);
 
-  // Create-signature modal state (reuses the shared wet-signature creation flow).
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createType, setCreateType] = useState<SignatureType>("draw");
-  const [createSignature, setCreateSignature] = useState<string | null>(null);
-  const [textValue, setTextValue] = useState("");
-  const [fontFamily, setFontFamily] = useState(
-    DEFAULT_PARAMETERS.fontFamily ?? "Helvetica",
-  );
-  const [fontSize, setFontSize] = useState(DEFAULT_PARAMETERS.fontSize ?? 16);
-  const [textColor, setTextColor] = useState(
-    DEFAULT_PARAMETERS.textColor ?? "#000000",
-  );
-
-  const renderSavedSignaturePreview = useCallback(
-    (sig: SavedSignature) => {
-      if (sig.type === "text") {
-        return (
-          <span
-            className={`signing-controls__preview ${privateContentClassName}`}
-          >
-            <Text
-              size="lg"
-              style={{
-                fontFamily: sig.fontFamily,
-                color: sig.textColor,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                maxWidth: "100%",
-              }}
-            >
-              {sig.signerName}
-            </Text>
-          </span>
-        );
-      }
-
-      return (
-        <span
-          className={`signing-controls__preview ${privateContentClassName}`}
-        >
-          <img
-            src={sig.dataUrl}
-            alt={
-              sig.label ||
-              t("certSign.collab.signRequest.saved.defaultLabel", "Signature")
-            }
-          />
-        </span>
-      );
-    },
-    [t],
-  );
-
-  const sortedSavedSignatures = useMemo(() => {
-    if (!savedSignatures.length) return [];
-    return [...savedSignatures].sort(
-      (a, b) => (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt),
-    );
-  }, [savedSignatures]);
-
-  const beginPlacement = useCallback(
-    (config: SignParameters) => {
-      onSignatureSelected({ ...DEFAULT_PARAMETERS, ...config });
+  const arm = useCallback(
+    (entry: WalletEntry) => {
+      setArmedKey(entry.key);
+      // Text signatures are placed as their rendered image, as in Sign.
+      onSignatureSelected({
+        ...DEFAULT_PARAMETERS,
+        signatureType: entry.type === "canvas" ? "canvas" : "image",
+        signatureData: entry.dataUrl,
+      });
       onPlacementModeChange(true);
     },
     [onSignatureSelected, onPlacementModeChange],
   );
-
-  // Auto-select the most recent saved signature on first open.
-  const hasAutoSelected = useRef(false);
-  useEffect(() => {
-    if (hasAutoSelected.current) return;
-    if (!sortedSavedSignatures.length) return;
-    if (signatureConfig?.signatureData) return;
-
-    hasAutoSelected.current = true;
-    const lastSig = sortedSavedSignatures[0];
-    if (lastSig.type === "text") {
-      onSignatureSelected({
-        ...DEFAULT_PARAMETERS,
-        signatureType: "text",
-        signerName: lastSig.signerName,
-        fontFamily: lastSig.fontFamily,
-        fontSize: lastSig.fontSize,
-        textColor: lastSig.textColor,
-        signatureData: lastSig.dataUrl,
-      });
-    } else {
-      onSignatureSelected({
-        ...DEFAULT_PARAMETERS,
-        signatureType: lastSig.type,
-        signatureData: lastSig.dataUrl,
-      });
-    }
-  }, [
-    sortedSavedSignatures,
-    signatureConfig?.signatureData,
-    onSignatureSelected,
-  ]);
-
-  const applySavedSignature = useCallback(
-    (sig: SavedSignature) => {
-      if (sig.type === "text") {
-        beginPlacement({
-          signatureType: "text",
-          signerName: sig.signerName,
-          fontFamily: sig.fontFamily,
-          fontSize: sig.fontSize,
-          textColor: sig.textColor,
-          signatureData: sig.dataUrl,
-        });
-        return;
-      }
-      beginPlacement({ signatureType: sig.type, signatureData: sig.dataUrl });
-    },
-    [beginPlacement],
+  const stop = useCallback(() => {
+    setArmedKey(null);
+    onPlacementModeChange(false);
+  }, [onPlacementModeChange]);
+  const placingKey = placementMode ? armedKey : null;
+  const placement = useMemo<SignaturePlacement>(
+    () => ({
+      placingKey,
+      arm,
+      stop,
+      toggle: (entry) => (placingKey === entry.key ? stop() : arm(entry)),
+      rekey: setArmedKey,
+    }),
+    [placingKey, arm, stop],
   );
+  const actions = useLibraryActions(library, placement);
 
-  const openCreateModal = useCallback(() => {
-    setCreateType("draw");
-    setCreateSignature(null);
-    setTextValue("");
-    setCreateOpen(true);
-  }, []);
-
-  // Save the freshly created signature to the library, then begin placing it.
-  const handleUseCreated = useCallback(async () => {
-    if (!createSignature) return;
-    const storedType = STORED_TYPE[createType];
-    const isText = storedType === "text";
-
-    if (!isAtCapacity) {
-      const index = (byTypeCounts?.[storedType] ?? 0) + 1;
-      const baseLabel = isText
-        ? t(
-            "certSign.collab.signRequest.saved.defaultTextLabel",
-            "Typed signature",
-          )
-        : storedType === "image"
-          ? t(
-              "certSign.collab.signRequest.saved.defaultImageLabel",
-              "Uploaded signature",
-            )
-          : t(
-              "certSign.collab.signRequest.saved.defaultCanvasLabel",
-              "Drawing signature",
-            );
-      await addSignature(
-        isText
-          ? {
-              type: "text",
-              dataUrl: createSignature,
-              signerName: textValue,
-              fontFamily,
-              fontSize,
-              textColor,
-            }
-          : { type: storedType, dataUrl: createSignature },
-        `${baseLabel} ${index}`,
-        "localStorage",
-      );
+  // Ready to place the starting signature on open, as Sign is; this is not a choice, so it
+  // does not count as a use.
+  const armedStart = useRef(false);
+  const autoArmedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (armedStart.current || library.isLoading || disabled) return;
+    armedStart.current = true;
+    if (library.startEntry && !signatureConfig?.signatureData) {
+      autoArmedKey.current = library.startEntry.key;
+      arm(library.startEntry);
     }
-
-    beginPlacement(
-      isText
-        ? {
-            signatureType: "text",
-            signatureData: createSignature,
-            signerName: textValue,
-            fontFamily,
-            fontSize,
-            textColor,
-          }
-        : { signatureType: storedType, signatureData: createSignature },
-    );
-    setCreateOpen(false);
   }, [
-    createSignature,
-    createType,
-    isAtCapacity,
-    byTypeCounts,
-    t,
-    addSignature,
-    beginPlacement,
-    textValue,
-    fontFamily,
-    fontSize,
-    textColor,
+    library.isLoading,
+    library.startEntry,
+    signatureConfig?.signatureData,
+    disabled,
+    arm,
   ]);
+  const { markUsed } = library;
+  useEffect(() => {
+    if (!placingKey || placingKey === DRAFT_KEY) return;
+    if (placingKey === autoArmedKey.current) {
+      autoArmedKey.current = null;
+      return;
+    }
+    markUsed(placingKey);
+  }, [placingKey, markUsed]);
 
   useEffect(() => {
-    if (!signatureConfig || createOpen) return;
-
+    if (dialog) return;
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isTypingTarget =
@@ -263,7 +139,8 @@ export default function SignControlsPanel({
         target?.tagName === "TEXTAREA" ||
         target?.tagName === "CANVAS" ||
         (target as { isContentEditable?: boolean })?.isContentEditable;
-      if (isTypingTarget || target?.closest('[role="dialog"]')) return;
+      if (isTypingTarget || target?.closest('[role="dialog"], [role="menu"]'))
+        return;
 
       if ((event.ctrlKey || event.metaKey) && !event.altKey) {
         const key = event.key.toLowerCase();
@@ -275,287 +152,115 @@ export default function SignControlsPanel({
           return;
         }
       }
-
       if (event.key === "Escape") {
-        onPlacementModeChange(false);
+        stop();
         return;
       }
-      if (event.key === "Backspace") {
+      if (event.key === "Backspace" || event.key === "Delete") {
         event.preventDefault();
         onDeleteSelected?.();
       }
     };
-
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [
-    onPlacementModeChange,
-    onDeleteSelected,
-    onUndo,
-    onRedo,
-    signatureConfig,
-    createOpen,
-  ]);
+  }, [dialog, stop, onDeleteSelected, onUndo, onRedo]);
 
-  if (!signatureConfig) return null;
-
-  const previewNode =
-    signatureConfig.signatureType === "text" ? (
-      <Text
-        size="lg"
-        style={{
-          fontFamily: signatureConfig.fontFamily ?? "Helvetica",
-          color: signatureConfig.textColor ?? "#000000",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          maxWidth: "100%",
-        }}
-      >
-        {(signatureConfig.signerName ?? "").trim() ||
-          t("certSign.collab.signRequest.preview.textFallback", "Signature")}
-      </Text>
-    ) : signatureConfig.signatureData ? (
-      <img
-        src={signatureConfig.signatureData}
-        alt={t(
-          "certSign.collab.signRequest.preview.imageAlt",
-          "Selected signature",
-        )}
-      />
-    ) : (
-      // Sits on the white signature sheet in both schemes, so it takes a fixed
-      // accent ink rather than the scheme-dependent one.
-      <Group gap={4} wrap="nowrap" c="var(--c-accent-on-light)">
-        <Icon name="pen-tool" size={"0.95rem"} />
-        <Text size="xs" fw={600}>
-          {t("certSign.collab.signRequest.preview.create", "Add signature")}
-        </Text>
-      </Group>
-    );
+  const closeDialog = () => setDialog(null);
+  const placed = previews.map((preview) => ({
+    id: preview.id,
+    pageIndex: preview.pageIndex,
+    imageSrc: preview.signatureData,
+  }));
+  const previewFor = (id: string) => previews.find((p) => p.id === id);
+  const showIntro = !library.isLoading && library.isEmpty && !library.draft;
 
   return (
-    <section className="signing-detail__section">
-      <div className="signing-detail__heading">
-        <h3>{t("signingDetail.visibleSignature", "Visible signature")}</h3>
-        <Group gap={4}>
-          <StatusBadge tone="neutral" showDot={false} size="sm">
-            {t("signingDetail.optional", "Optional")}
-          </StatusBadge>
-          <Tooltip
-            content={t(
-              "signMenu.optionalMarks",
-              "Visible marks are optional. Complete & Sign also works with a certificate alone.",
-            )}
-          >
-            <ActionIcon
-              variant="tertiary"
-              size="sm"
-              aria-label={t(
-                "signingDetail.visibleSignatureHelp",
-                "About visible signatures",
-              )}
-            >
-              <Icon name="info" size={16} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </div>
-      {!sortedSavedSignatures.length && !signatureConfig.signatureData ? (
-        <Button
-          variant="secondary"
-          className="signing-controls__picker"
-          leftSection={<Icon name="pen-tool" size={20} />}
-          onClick={openCreateModal}
-          fullWidth
-        >
-          {t("certSign.collab.signRequest.preview.create", "Add signature")}
-        </Button>
-      ) : (
-        <Menu withinPortal position="bottom" shadow="md" width="target">
-          <Menu.Target>
-            <Button
-              variant="secondary"
-              className="signing-controls__picker"
-              fullWidth
-              justify="between"
-              rightSection={<Icon name="chevron-down" size={"1.1rem"} />}
-              aria-label={t(
-                "certSign.collab.signRequest.changeSignature",
-                "Change signature",
-              )}
-            >
-              <span
-                className={`signing-controls__preview ${privateContentClassName}`}
-              >
-                {previewNode}
-              </span>
-            </Button>
-          </Menu.Target>
-          <Menu.Dropdown>
-            {sortedSavedSignatures.length ? (
-              sortedSavedSignatures.map((sig) => (
-                <Menu.Item
-                  key={sig.id}
-                  onClick={() => applySavedSignature(sig)}
-                >
-                  <Group gap="sm" wrap="nowrap" justify="space-between">
-                    {renderSavedSignaturePreview(sig)}
-                    <ActionIcon
-                      as="div"
-                      size="sm"
-                      accent="danger"
-                      variant="tertiary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeSignature(sig.id);
-                      }}
-                      aria-label={t(
-                        "certSign.collab.signRequest.saved.delete",
-                        "Delete signature",
-                      )}
-                    >
-                      <Icon name="x" size={"0.9rem"} />
-                    </ActionIcon>
-                  </Group>
-                </Menu.Item>
-              ))
-            ) : (
-              <Menu.Item disabled>
-                {t(
-                  "certSign.collab.signRequest.saved.none",
-                  "No saved signatures",
-                )}
-              </Menu.Item>
-            )}
-            <Menu.Divider />
-            <Menu.Item
-              leftSection={<Icon name="plus" size={"1rem"} />}
-              onClick={openCreateModal}
-              disabled={isAtCapacity}
-            >
-              {t(
-                "certSign.collab.signRequest.createNewSignature",
-                "Create New Signature",
-              )}
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      )}
-      {signatureConfig.signatureData && (
-        <>
-          <Group gap="xs" grow>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!canUndo}
-              onClick={onUndo}
-              leftSection={<Icon name="undo-2" size={16} />}
-            >
-              {t("pageEditor.toolbar.undo", "Undo")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!canRedo}
-              onClick={onRedo}
-              leftSection={<Icon name="redo-2" size={16} />}
-            >
-              {t("pageEditor.toolbar.redo", "Redo")}
-            </Button>
-          </Group>
-          <SegmentedControl
-            fullWidth
-            value={placementMode ? "place" : "move"}
-            onChange={(value) => onPlacementModeChange(value === "place")}
-            options={[
-              {
-                value: "place",
-                label: (
-                  <Group gap={6} wrap="nowrap" justify="center">
-                    <Icon name="pen-tool" size={"1.1rem"} />
-                    <span>
-                      {t("certSign.collab.signRequest.mode.place", "Place")}
-                    </span>
-                  </Group>
-                ),
-              },
-              {
-                value: "move",
-                label: (
-                  <Group gap={6} wrap="nowrap" justify="center">
-                    <Icon name="move" size={"1.1rem"} />
-                    <span>
-                      {t("certSign.collab.signRequest.mode.move", "Move")}
-                    </span>
-                  </Group>
-                ),
-              },
-            ]}
-            size="sm"
-            ariaLabel={t(
-              "certSign.collab.signRequest.mode.title",
-              "Sign or move mode",
-            )}
-          />
-          {hasSelectedAnnotation && (
-            <Button
-              variant="tertiary"
-              accent="danger"
-              leftSection={<Icon name="trash" size={"1.1rem"} />}
-              onClick={onDeleteSelected}
-              disabled={!hasSelectedAnnotation}
-              fullWidth
-            >
-              {t(
-                "certSign.collab.signRequest.deleteSelected",
-                "Delete selected signature",
-              )}
-            </Button>
-          )}
-          <p className="signing-detail__hint">
-            {placementMode
-              ? t(
-                  "signingDetail.placeHint",
-                  "Click on the document to place your signature.",
-                )
-              : t(
-                  "signingDetail.moveHint",
-                  "Select a signature on the document to move, resize or remove it.",
-                )}
-          </p>
-        </>
-      )}
-      <Modal
-        opened={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title={t(
-          "certSign.collab.signRequest.createNewSignature",
-          "Create New Signature",
-        )}
-        size="md"
-        withinPortal
-      >
-        <SignatureCreationStep
-          signatureType={createType}
-          onSignatureTypeChange={setCreateType}
-          signature={createSignature}
-          onSignatureChange={setCreateSignature}
-          signatureText={textValue}
-          fontFamily={fontFamily}
-          fontSize={fontSize}
-          textColor={textColor}
-          onSignatureTextChange={setTextValue}
-          onFontFamilyChange={setFontFamily}
-          onFontSizeChange={setFontSize}
-          onTextColorChange={setTextColor}
-          onNext={handleUseCreated}
-          nextLabel={t(
-            "certSign.collab.signRequest.useSignature",
-            "Use signature",
-          )}
+    <div
+      className={`${styles.wallet} sign-controls`}
+      data-testid="signature-wallet"
+    >
+      {library.isLoading ? (
+        <p className={styles.loading}>
+          {t("sign.wallet.loading", "Loading your signatures...")}
+        </p>
+      ) : showIntro ? (
+        <SignatureWalletIntro
+          showPhone={false}
+          browserStorage={library.browserStorage}
+          disabled={disabled}
+          onCreate={(tab) => setDialog({ kind: "create", tab })}
         />
-      </Modal>
-    </section>
+      ) : (
+        <SignatureLibraryView
+          library={library}
+          placement={placement}
+          disabled={disabled}
+          onNew={() => setDialog({ kind: "create", tab: "draw" })}
+          onRename={(signature) => setDialog({ kind: "rename", signature })}
+          onDelete={(signature) => setDialog({ kind: "delete", signature })}
+          onShare={(signature) => void actions.share(signature)}
+          onSaveDraft={() => void actions.saveDraft()}
+          onDiscardDraft={actions.discardDraft}
+          showPlacementStatus={!pickOnly}
+        />
+      )}
+      {!pickOnly && (!showIntro || placed.length > 0 || canUndo || canRedo) && (
+        <PlacedSignaturesList
+          placed={placed}
+          nameFor={(entry) =>
+            library.labelForImage(entry.imageSrc) ??
+            t("sign.wallet.placed.fallbackName", "Signature")
+          }
+          history={{ canUndo, canRedo }}
+          onUndo={onUndo}
+          onRedo={onRedo}
+          onShow={(entry) => {
+            const preview = previewFor(entry.id);
+            if (!preview) return;
+            stop();
+            onShowPreview?.(preview);
+          }}
+          onRemove={(entry) => {
+            const preview = previewFor(entry.id);
+            if (preview) onRemovePreview?.(preview);
+          }}
+          disabled={disabled}
+          className="sign-controls__placed"
+        />
+      )}
+      {dialog?.kind === "create" && (
+        <CreateSignatureModal
+          initialTab={dialog.tab}
+          onClose={closeDialog}
+          onCreate={async (created, choice) => {
+            await actions.create(created, choice);
+            closeDialog();
+          }}
+          limits={{
+            canSave: !library.isFull,
+            maxLimit: library.maxLimit,
+            canShare: library.canShare,
+            browserStorage: library.browserStorage,
+            remainingSlots: library.maxLimit - library.count,
+          }}
+          showPhoneTab={false}
+          existingLabels={library.labels}
+        />
+      )}
+      {dialog?.kind === "rename" && (
+        <RenameSignatureModal
+          currentName={dialog.signature.label}
+          onClose={closeDialog}
+          onRename={(name) => library.rename(dialog.signature, name)}
+        />
+      )}
+      {dialog?.kind === "delete" && (
+        <DeleteSignatureModal
+          name={dialog.signature.label}
+          onClose={closeDialog}
+          onConfirm={() => actions.remove(dialog.signature)}
+        />
+      )}
+    </div>
   );
 }

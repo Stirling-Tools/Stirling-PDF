@@ -1,14 +1,13 @@
-import { Badge, Stack, Text } from "@mantine/core";
-import { Button } from "@editor/ui/Button";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
 import { useSigningSessions } from "@editor/hooks/signing/useSigningSessions";
 import { useOpenSigning } from "@editor/hooks/signing/useOpenSigning";
+import styles from "@editor/components/shared/signing/SharedSigningLauncher.module.css";
 
 /**
- * Content for the optional "Request signatures" step in the Sign tool: a short
- * explanation plus a link to the signing workspace. Renders
+ * A way out of the Sign tool to shared signing, under its main action. Reads as
+ * a link rather than a setting because it leaves for another flow. Renders
  * nothing unless group signing is enabled on the server.
  */
 export default function SharedSigningLauncher() {
@@ -30,28 +29,41 @@ export default function SharedSigningLauncher() {
   if (!groupSigningEnabled) return null;
 
   return (
-    <Stack gap="sm">
-      <Text size="sm" c="dimmed">
-        {t(
-          "sign.sharedSigningStepDesc",
-          "Send this document to others to sign instead of signing it yourself.",
-        )}
-      </Text>
-      <Button
-        fullWidth
-        variant="tertiary"
-        leftSection={<Icon name="users-plus" size={"1.1rem"} />}
-        rightSection={
-          pendingCount > 0 ? (
-            <Badge size="sm" circle variant="filled" color="red">
+    <button
+      type="button"
+      className={`${styles.option} ${styles.link}`}
+      onClick={() => openSigning("create")}
+      data-testid="ask-others-to-sign"
+    >
+      <span className={styles.row}>
+        <Icon name="users-plus" size={18} className={styles.icon} />
+        <span className={styles.text}>
+          <span className={styles.title}>
+            {t("sign.more.request", "Ask others to sign")}
+          </span>
+          <span className={styles.description}>
+            {t(
+              "sign.more.requestDesc",
+              "Send this document to people to sign instead of signing it yourself.",
+            )}
+          </span>
+        </span>
+        <span className={styles.trailing}>
+          {pendingCount > 0 && (
+            <span
+              className={styles.badge}
+              aria-label={t(
+                "sign.more.pending",
+                "{{count}} requests waiting for you",
+                { count: pendingCount },
+              )}
+            >
               {pendingCount}
-            </Badge>
-          ) : undefined
-        }
-        onClick={() => openSigning("create")}
-      >
-        {t("sign.sharedSigningOpen", "Open shared signing")}
-      </Button>
-    </Stack>
+            </span>
+          )}
+          <Icon name="chevron-right" size={16} />
+        </span>
+      </span>
+    </button>
   );
 }

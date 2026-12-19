@@ -65,6 +65,7 @@ import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.common.util.KeyDerivationLimits;
 import stirling.software.proprietary.security.database.repository.UserRepository;
+import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionErrors;
 import stirling.software.proprietary.storage.crypto.StorageKeyRevokedException;
@@ -390,6 +391,24 @@ public class WorkflowSessionService {
         return session;
     }
 
+    /**
+     * Guests are reached only by email, so an admin can keep signing internal, and SaaS anonymous
+     * accounts can't use a request to send mail to arbitrary addresses.
+     */
+    private void ensureGuestSignersAllowed(User owner) {
+        if (!applicationProperties.getStorage().getSigning().isGuestSigners()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Inviting signers by email is turned off on this server");
+        }
+        if (owner != null
+                && AuthenticationType.ANONYMOUS
+                        .name()
+                        .equalsIgnoreCase(owner.getAuthenticationType())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Sign in to invite signers by email");
+        }
+    }
+
     /** Adds participants to a workflow session. */
     private void addParticipantsToSession(
             WorkflowSession session, List<ParticipantRequest> participantRequests) {
@@ -458,6 +477,7 @@ public class WorkflowSessionService {
                 participant.setEmail(user.getUsername()); // User entity uses username, not email
                 participant.setName(user.getUsername());
             } else if (request.getEmail() != null && !request.getEmail().isBlank()) {
+                ensureGuestSignersAllowed(session.getOwner());
                 participant.setEmail(request.getEmail().strip());
                 participant.setName(
                         request.getName() != null ? request.getName() : request.getEmail());

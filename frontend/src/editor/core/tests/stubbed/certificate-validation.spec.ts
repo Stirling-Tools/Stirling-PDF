@@ -69,26 +69,34 @@ async function mockParticipantApis(page: Page) {
 }
 
 // ---------------------------------------------------------------------------
-// Helper: set the Mantine <Select> value by opening its dropdown and clicking
-// the matching option — Mantine renders a custom combobox, not a native select.
+// Helper: open the certificate dialog behind "Complete & Sign" and choose how
+// to sign: "Organization" for the server's certificate, or an upload format.
 // ---------------------------------------------------------------------------
-async function selectCertType(page: Page, label: string) {
-  await page.getByTestId("cert-type-select").click();
-  await page.getByRole("option", { name: label }).click();
+async function selectCertType(
+  page: Page,
+  choice: "Organization" | "PKCS12" | "JKS",
+) {
+  const dialog = page.getByRole("dialog");
+  if (!(await dialog.isVisible())) {
+    await page.getByTestId("submit-signature-button").click();
+  }
+  if (choice === "Organization") {
+    await dialog.getByText("Stirling Sign · Organization").click();
+    return;
+  }
+  await dialog.getByText("Upload a certificate").click();
+  await dialog.getByText(choice, { exact: true }).click();
 }
 
 // ---------------------------------------------------------------------------
-// Helper: upload a file into the Mantine <FileInput> (hidden native input)
+// Helper: give the dialog's file button its file through the hidden input
 // ---------------------------------------------------------------------------
 async function uploadCertFile(page: Page, filePath: string) {
-  // Mantine FileInput uses a visually hidden <input type="file">.
-  // We click the visible button to expose it, then set files via the hidden input.
-  const certFileInput = page.getByTestId("cert-file-input");
-  await certFileInput.click();
-  // After click, the file chooser or the hidden input becomes interactive.
-  // Use the first file input on the page (Mantine places it near the button).
-  const fileInput = page.locator('input[type="file"]').first();
-  await fileInput.setInputFiles(filePath);
+  await page
+    .getByRole("dialog")
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles(filePath);
 }
 
 // ---------------------------------------------------------------------------
@@ -125,6 +133,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "PKCS12");
     await uploadCertFile(page, VALID_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
@@ -156,6 +165,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "PKCS12");
     await uploadCertFile(page, VALID_P12);
     await page.getByTestId("cert-password-input").fill("wrongpass");
 
@@ -187,6 +197,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "PKCS12");
     await uploadCertFile(page, EXPIRED_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
@@ -217,6 +228,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "PKCS12");
     await uploadCertFile(page, NOT_YET_VALID_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
@@ -249,11 +261,12 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
+    await selectCertType(page, "PKCS12");
     await uploadCertFile(page, VALID_P12);
     await page.getByTestId("cert-password-input").fill("testpass");
 
     // Shortly after typing, validation is in flight — button must be disabled
-    const submitBtn = page.getByTestId("submit-signature-button");
+    const submitBtn = page.getByTestId("certificate-sign-button");
     await expect(submitBtn).toBeDisabled({ timeout: 3000 });
 
     // After validation completes the button should be re-enabled
@@ -276,13 +289,13 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
-    await selectCertType(page, "Server Certificate (if available)");
+    await selectCertType(page, "Organization");
 
     // Wait longer than debounce to confirm no call is made
     await page.waitForTimeout(1000);
 
     expect(validateCalled).toBe(false);
-    await expect(page.getByTestId("submit-signature-button")).toBeEnabled();
+    await expect(page.getByTestId("certificate-sign-button")).toBeEnabled();
   });
 
   // 7. Bonus — valid JKS keystore
@@ -305,7 +318,7 @@ test.describe("Certificate Validation — ParticipantView", () => {
     await page.goto("/workflow/sign/test-token");
     await page.waitForSelector('[data-testid="submit-signature-button"]');
 
-    await selectCertType(page, "JKS Keystore");
+    await selectCertType(page, "JKS");
     await uploadCertFile(page, VALID_JKS);
     await page.getByTestId("cert-password-input").fill("jkspass");
 

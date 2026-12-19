@@ -1,0 +1,32 @@
+/* The document on the left and the signing panel on the right, as in the Sign tool. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  height: 100vh;
+  background: var(--c-bg);
+}
+
+.document {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.panel {
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+
+@media (max-width: 48rem) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .panel {
+    max-height: 60vh;
+    border-top: 1px solid var(--c-border);
+    border-left: 0;
+  }
+}

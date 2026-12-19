@@ -1165,6 +1165,18 @@ export function LocalEmbedPDF({
         setSelectedSignatureId(null);
         handleSignaturePreviewsChange(next);
       },
+      add: (previews) => {
+        if (signaturePreviewsReadOnly || previews.length === 0) return;
+        handleSignaturePreviewsChange([...localSignaturePreviews, ...previews]);
+      },
+      select: (id) => setSelectedSignatureId(id),
+      remove: (id) => {
+        if (signaturePreviewsReadOnly) return;
+        if (selectedSignatureId === id) setSelectedSignatureId(null);
+        handleSignaturePreviewsChange(
+          localSignaturePreviews.filter((p) => p.id !== id),
+        );
+      },
       hasSelected: () =>
         localSignaturePreviews.some(
           (preview) => preview.id === selectedSignatureId,

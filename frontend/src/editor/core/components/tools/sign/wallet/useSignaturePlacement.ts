@@ -92,15 +92,16 @@ export function useSignaturePlacement({
 
 export type SignaturePlacement = ReturnType<typeof useSignaturePlacement>;
 
-export function useArmDefaultSignature(
+/** Arms the signature the user starts with (default, else last used) once the library loads. */
+export function useArmStartSignature(
   ready: boolean,
-  defaultEntry: WalletEntry | null,
+  startEntry: WalletEntry | null,
   arm: (entry: WalletEntry) => void,
 ) {
   const done = useRef(false);
   useEffect(() => {
     if (done.current || !ready) return;
     done.current = true;
-    if (defaultEntry) arm(defaultEntry);
-  }, [arm, defaultEntry, ready]);
+    if (startEntry) arm(startEntry);
+  }, [arm, startEntry, ready]);
 }

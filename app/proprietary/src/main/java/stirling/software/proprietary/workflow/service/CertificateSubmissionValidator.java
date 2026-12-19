@@ -16,6 +16,7 @@ import java.util.Enumeration;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.service.PdfSigningService;
+import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.util.KeystoreLimits;
 import stirling.software.proprietary.workflow.dto.CertificateInfo;
 
@@ -45,6 +47,23 @@ public class CertificateSubmissionValidator {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z").withZone(ZoneId.systemDefault());
 
     private final PdfSigningService pdfSigningService;
+
+    @Autowired(required = false)
+    private ServerCertificateServiceInterface serverCertificateService;
+
+    /**
+     * Rejects a submission that relies on the server's certificate when the server has none, so the
+     * signer can choose their own instead of the owner's finalize failing later.
+     */
+    public void ensureServerCertificateAvailable() {
+        if (serverCertificateService == null
+                || !serverCertificateService.isEnabled()
+                || !serverCertificateService.hasServerCertificate()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "This server can't sign for you. Choose your own certificate file instead.");
+        }
+    }
 
     /**
      * Validates a certificate submission end-to-end by:

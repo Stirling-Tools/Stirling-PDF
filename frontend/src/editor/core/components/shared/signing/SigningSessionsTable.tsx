@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showSigningDebug } from "@editor/components/shared/signing/SigningDebugPanel";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { DataTable, column } from "@editor/ui/DataTable";
@@ -18,6 +19,11 @@ import {
   type SigningItem,
 } from "@editor/utils/signingItems";
 import { signingStatus } from "@editor/utils/signingStatus";
+import {
+  SAMPLE_SESSIONS,
+  SessionsListDebugPanel,
+  type ListPreset,
+} from "@editor/components/shared/signing/SessionsListDebugPanel";
 
 type SessionRow = SigningItem & { unread?: boolean };
 
@@ -25,6 +31,8 @@ interface SigningSessionsTableProps {
   items: SessionRow[];
   loading: boolean;
   onOpen: (item: SigningItem) => void;
+  /** Opens a sample session's page with sample data, in development. */
+  onOpenSample?: (item: SigningItem) => void;
   onRefresh: () => void;
   onCreate: () => void;
 }
@@ -58,32 +66,48 @@ const statusTones: Record<string, StatusTone> = {
 
 /** Keep mounted while opening a session so search, facets and column sorting survive return navigation. */
 export function SigningSessionsTable({
-  items,
+  items: realItems,
   loading,
   onOpen,
+  onOpenSample,
   onRefresh,
   onCreate,
 }: SigningSessionsTableProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState("active");
+  const [preset, setPreset] = useState<ListPreset>("real");
+  const items =
+    preset === "sample" ? SAMPLE_SESSIONS : preset === "empty" ? [] : realItems;
   const statusLabels: Record<string, string> = {
-    expired: t("signRequest.expired", "Access expired"),
+    expired: t("signingDetail.statusExpired", "Expired"),
     closed: t("signMenu.closedStatus", "Closed"),
     needsYou: t("signWorkspace.needsYou", "Needs your signature"),
     signed: t("sharedSign.filterSigned", "Signed"),
     declined: t("sharedSign.filterDeclined", "Declined"),
     finalized: t("certSign.finalized", "Finalized"),
     ready: t("certSign.readyToFinalize", "Ready to finalize"),
-    awaiting: t("certSign.awaitingSignatures", "Awaiting signatures"),
+    awaiting: t("signWorkspace.waitingForOthers", "Waiting for others"),
   };
   const dueLabels: Record<string, string> = {
     overdue: t("sharedSign.filterOverdue", "Overdue"),
     upcoming: t("signWorkspace.upcoming", "Upcoming"),
     none: t("signWorkspace.noDueDate", "No due date"),
   };
+  // Due dates read like the rest of signing: how long is left, not a bare date.
+  const dueIn = (value: number) => {
+    const days = Math.ceil((value - Date.now()) / 86_400_000);
+    if (days < 0) return t("signWorkspace.overdue", "Overdue");
+    if (days === 0) return t("signWorkspace.dueToday", "Today");
+    if (days === 1) return t("signWorkspace.dueTomorrow", "Tomorrow");
+    if (days <= 14)
+      return t("signWorkspace.dueInDays", "In {{count}} days", {
+        count: days,
+      });
+    return new Date(value).toLocaleDateString();
+  };
   const owner = (item: SigningItem) =>
     item.kind === "session"
-      ? t("signWorkspace.createdByMe", "Created by me")
+      ? t("signWorkspace.you", "You")
       : item.ownerUsername;
   const rows = items.filter((item) =>
     tab === "unread"
@@ -101,9 +125,7 @@ export function SigningSessionsTable({
         getValue: (item) =>
           item.kind === "session" ? "mine" : `user:${item.ownerUsername}`,
         formatValue: (value) =>
-          value === "mine"
-            ? t("signWorkspace.createdByMe", "Created by me")
-            : value.slice(5),
+          value === "mine" ? t("signWorkspace.you", "You") : value.slice(5),
         privateContent: true,
       },
       {
@@ -129,7 +151,7 @@ export function SigningSessionsTable({
         : []),
     ],
   });
-  const columns = [
+  const columnsFor = (received: boolean, createdHeader: string) => [
     column.entity<SessionRow>({
       key: "document",
       header: t("signWorkspace.document", "Document"),
@@ -145,13 +167,17 @@ export function SigningSessionsTable({
             )
           : undefined,
     }),
-    column.text<SigningItem>({
-      key: "owner",
-      header: t("signWorkspace.owner", "Owner"),
-      sortable: true,
-      privateContent: true,
-      get: owner,
-    }),
+    ...(received
+      ? [
+          column.text<SigningItem>({
+            key: "owner",
+            header: t("signWorkspace.from", "From"),
+            sortable: true,
+            privateContent: true,
+            get: owner,
+          }),
+        ]
+      : []),
     column.badge<SigningItem>({
       key: "status",
       header: t("signWorkspace.status", "Status"),
@@ -160,16 +186,23 @@ export function SigningSessionsTable({
       get: (item) => {
         const status = signingStatus(item, t);
         if (item.kind === "session") {
+          const key = statusKey(item);
           return {
-            tone: statusTones[status.color] ?? "neutral",
+            // Same tones as the session page: open is blue, done is green.
+            tone:
+              key === "ready" || key === "finalized"
+                ? "success"
+                : key === "closed"
+                  ? "neutral"
+                  : "info",
             label: statusLabels[statusKey(item)],
             progress:
               item.participantCount > 0
                 ? {
                     value: item.signedCount / item.participantCount,
                     label: t(
-                      "signingDetail.signedCount",
-                      "{{signed}} / {{total}} signed",
+                      "signingDetail.signedOfTotal",
+                      "{{signed}} of {{total}} signed",
                       {
                         signed: item.signedCount,
                         total: item.participantCount,
@@ -189,7 +222,7 @@ export function SigningSessionsTable({
     }),
     column.number<SigningItem>({
       key: "created",
-      header: t("signWorkspace.created", "Created"),
+      header: createdHeader,
       sortable: true,
       get: (item) => Date.parse(item.createdAt),
       format: (value) => new Date(value).toLocaleDateString(),
@@ -199,8 +232,8 @@ export function SigningSessionsTable({
       header: t("signWorkspace.dueDate", "Due date"),
       sortable: true,
       get: (item) => (item.dueDate ? Date.parse(item.dueDate) : undefined),
-      format: (value) => new Date(value).toLocaleDateString(),
-      placeholder: t("signWorkspace.noDueDate", "No due date"),
+      format: dueIn,
+      placeholder: t("signWorkspace.noDueDateShort", "None"),
     }),
   ];
 
@@ -227,63 +260,123 @@ export function SigningSessionsTable({
           </Button>
         </div>
       </div>
-      <DataTable
-        variant="comfortable"
-        toolbar={
-          <div className="signing-workspace__table-controls">
-            <SegmentedControl
-              ariaLabel={t("signMenu.sessionFilter", "Session views")}
-              value={tab}
-              onChange={(value) => {
-                setTab(value);
-                filters.filterBar.onClearAll();
-              }}
-              options={[
-                {
-                  value: "active",
-                  label: t("sharedSign.tab.active", "Active"),
-                },
-                { value: "unread", label: t("signMenu.unreadTab", "Unread") },
-                {
-                  value: "closed",
-                  label: t("signMenu.completedTab", "Completed"),
-                },
-              ]}
+      <div className="signing-workspace__table-controls">
+        <SegmentedControl
+          ariaLabel={t("signMenu.sessionFilter", "Session views")}
+          value={tab}
+          onChange={(value) => {
+            setTab(value);
+            filters.filterBar.onClearAll();
+          }}
+          options={[
+            {
+              value: "active",
+              label: t("sharedSign.tab.active", "Active"),
+            },
+            { value: "unread", label: t("signMenu.unreadTab", "Unread") },
+            {
+              value: "closed",
+              label: t("signMenu.completedTab", "Completed"),
+            },
+          ]}
+        />
+        <DataTableFilterBar
+          {...filters.filterBar}
+          search={undefined}
+          trailing={
+            <Button
+              variant="quiet"
+              aria-label={t("signWorkspace.refresh", "Refresh sessions")}
+              title={t("signWorkspace.refresh", "Refresh sessions")}
+              onClick={onRefresh}
+              disabled={loading}
+              leftSection={<Icon name="refresh-cw" size={18} />}
             />
-            <DataTableFilterBar
-              {...filters.filterBar}
-              search={undefined}
-              trailing={
-                <Button
-                  variant="quiet"
-                  aria-label={t("signWorkspace.refresh", "Refresh sessions")}
-                  title={t("signWorkspace.refresh", "Refresh sessions")}
-                  onClick={onRefresh}
-                  disabled={loading}
-                  leftSection={<Icon name="refresh-cw" size={18} />}
-                />
-              }
-            />
-          </div>
-        }
-        columns={columns}
-        rows={filters.rows}
-        rowKey={(item) => `${item.kind}:${item.sessionId}`}
-        onRowClick={onOpen}
-        rowAffordance="chevron"
-        defaultSort={{ key: "created", direction: "desc" }}
-        loading={loading && items.length === 0}
-        empty={
-          rows.length === 0
-            ? tab === "unread"
-              ? t("signMenu.noUnread", "You're all caught up")
-              : t("signWorkspace.empty", "No sessions here yet.")
-            : t(
-                "signWorkspace.noMatches",
-                "No sessions match your search or filter.",
-              )
-        }
-      />
+          }
+        />
+      </div>
+      {rows.length === 0 && tab === "active" ? (
+        <div className="signing-workspace__list-empty">
+          <span
+            className="signing-workspace__list-empty-icon"
+            aria-hidden="true"
+          >
+            <Icon name="pen-tool" size={32} />
+          </span>
+          <h3>{t("signWorkspace.emptyTitle", "No signing sessions yet")}</h3>
+          <p>
+            {t(
+              "signWorkspace.emptyBody",
+              "Requests you send, and requests sent to you, show up here.",
+            )}
+          </p>
+          <Button
+            leftSection={<Icon name="plus" size={18} />}
+            onClick={onCreate}
+          >
+            {t("signMenu.request", "Request signatures")}
+          </Button>
+        </div>
+      ) : (
+        [
+          {
+            key: "received",
+            title: t("signWorkspace.sentToYou", "Sent to you"),
+            created: t("signWorkspace.received", "Received"),
+            none: t("signWorkspace.noneReceived", "Nothing sent to you here."),
+          },
+          {
+            key: "sent",
+            title: t("signWorkspace.sentByYou", "Sent by you"),
+            created: t("signWorkspace.sent", "Sent"),
+            none: t("signWorkspace.noneSent", "Nothing you've sent here."),
+          },
+        ].map((group) => {
+          const received = group.key === "received";
+          const groupRows = filters.rows.filter(
+            (item) => (item.kind === "request") === received,
+          );
+          return (
+            <section
+              key={group.key}
+              className="signing-workspace__group"
+              aria-labelledby={`signing-group-${group.key}`}
+            >
+              <h2 id={`signing-group-${group.key}`}>
+                {group.title}
+                <span>{groupRows.length}</span>
+              </h2>
+              <DataTable
+                variant="comfortable"
+                columns={columnsFor(received, group.created)}
+                rows={groupRows}
+                rowKey={(item) => `${item.kind}:${item.sessionId}`}
+                onRowClick={
+                  preset === "real" ? onOpen : (item) => onOpenSample?.(item)
+                }
+                rowAffordance="chevron"
+                defaultSort={{ key: "created", direction: "desc" }}
+                loading={loading && items.length === 0}
+                empty={
+                  rows.length > 0 &&
+                  groupRows.length === 0 &&
+                  filters.rows.length < rows.length
+                    ? t(
+                        "signWorkspace.noMatches",
+                        "No sessions match your search or filter.",
+                      )
+                    : tab === "unread"
+                      ? t("signMenu.noUnread", "You're all caught up")
+                      : group.none
+                }
+              />
+            </section>
+          );
+        })
+      )}
+      {showSigningDebug() && (
+        <SessionsListDebugPanel preset={preset} onChange={setPreset} />
+      )}
     </div>
   );
 }

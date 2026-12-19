@@ -21,7 +21,11 @@ export interface SignaturePreview {
 export interface SignatureOverlayAPI {
   getSignaturePreviews: () => SignaturePreview[];
   clearPreviews: () => void;
+  /** Adds marks as one undoable step. */
+  add: (previews: SignaturePreview[]) => void;
   deleteSelected: () => void;
+  select: (id: string) => void;
+  remove: (id: string) => void;
   hasSelected: () => boolean;
   undo: () => void;
   redo: () => void;

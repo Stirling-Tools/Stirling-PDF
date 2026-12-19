@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { alert } from "@editor/components/toast";
 import { useSavedSignatures } from "@editor/hooks/tools/sign/useSavedSignatures";
 import { useDefaultSignature } from "@editor/hooks/tools/sign/useDefaultSignature";
+import { useLastUsedSignature } from "@editor/hooks/tools/sign/useLastUsedSignature";
 import { uniqueName } from "@editor/utils/uniqueName";
 import type { SavedSignature } from "@editor/types/signature";
 import type {
@@ -42,6 +43,7 @@ export function useSignatureLibrary() {
     updateSignatureLabel,
   } = useSavedSignatures();
   const { defaultId, setDefaultId } = useDefaultSignature();
+  const { lastUsedId, markUsed } = useLastUsedSignature();
   const [draft, setDraft] = useState<WalletEntry | null>(null);
 
   const labels = useMemo(
@@ -234,6 +236,11 @@ export function useSignatureLibrary() {
   }
 
   const defaultSignature = savedSignatures.find((sig) => sig.id === defaultId);
+  const lastUsedSignature = savedSignatures.find(
+    (sig) => sig.id === lastUsedId,
+  );
+  // The default wins; otherwise the user carries on with what they last signed with.
+  const startSignature = defaultSignature ?? lastUsedSignature;
 
   return {
     isLoading,
@@ -243,6 +250,9 @@ export function useSignatureLibrary() {
     draft,
     defaultId,
     defaultEntry: defaultSignature ? toWalletEntry(defaultSignature) : null,
+    lastUsedId: lastUsedSignature?.id ?? null,
+    startEntry: startSignature ? toWalletEntry(startSignature) : null,
+    markUsed,
     labels,
     count: ownCount,
     maxLimit,

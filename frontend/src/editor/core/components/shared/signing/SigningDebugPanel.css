@@ -1,0 +1,81 @@
+.signing-debug__toggle,
+.signing-debug {
+  position: fixed;
+  /* Clear of the app's left rail. */
+  left: 72px;
+  bottom: 16px;
+  z-index: 400;
+  border: 1px dashed var(--c-warning);
+  border-radius: 8px;
+  background: var(--c-surface, #fff);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  color: inherit;
+  font: inherit;
+}
+
+.signing-debug__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.signing-debug__toggle[data-overridden] {
+  border-style: solid;
+  background: color-mix(in srgb, var(--c-warning) 14%, var(--c-surface, #fff));
+}
+
+.signing-debug {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  max-height: calc(100vh - 32px);
+  padding: 12px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.signing-debug__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.signing-debug__header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+}
+
+.signing-debug__close {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.signing-debug__note {
+  margin: 0;
+  opacity: 0.7;
+}
+
+.signing-debug__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.signing-debug__row > span {
+  font-weight: 600;
+}
+
+.signing-debug__switches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

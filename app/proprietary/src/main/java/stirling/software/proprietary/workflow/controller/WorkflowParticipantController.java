@@ -360,6 +360,10 @@ public class WorkflowParticipantController {
             SignatureSubmissionRequest request, WorkflowSession session) throws IOException {
         Map<String, Object> metadata = new HashMap<>();
 
+        if ("SERVER".equalsIgnoreCase(request.getCertType())) {
+            certificateSubmissionValidator.ensureServerCertificateAvailable();
+        }
+
         // Validate certificate before storing — throws 400 if invalid, expired, or wrong password
         if (request.getCertType() != null && !"SERVER".equalsIgnoreCase(request.getCertType())) {
             byte[] keystoreBytes = null;

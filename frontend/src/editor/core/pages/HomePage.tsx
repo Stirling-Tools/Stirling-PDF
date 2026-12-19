@@ -39,6 +39,11 @@ import FileSidebar from "@editor/components/shared/FileSidebar";
 import FileManager from "@editor/components/FileManager";
 import { getDefaultWorkbenchForFileCount } from "@editor/utils/homePageNavigation";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
+import { stripBasePath } from "@editor/constants/app";
+import {
+  rememberSigningOriginView,
+  takeSigningOrigin,
+} from "@editor/utils/signingOrigin";
 import { READER_PATH } from "@editor/routes/readerRoute";
 import { PolicyAutoRunController } from "@editor/components/policies/PolicyAutoRunController";
 import { usePoliciesEnabled } from "@editor/components/policies/usePoliciesEnabled";
@@ -230,10 +235,14 @@ export default function HomePage() {
   useEffect(() => {
     if (derivedFromPath.current === location.pathname) return;
     if (location.pathname.startsWith("/files")) {
+      if (navigationState.workbench === "signing") takeSigningOrigin();
       if (navigationState.workbench !== "myFiles") {
         actions.setWorkbench("myFiles");
       }
     } else if (location.pathname === "/shared-sign") {
+      if (navigationState.workbench !== "signing") {
+        rememberSigningOriginView(navigationState.workbench);
+      }
       actions.setToolAndWorkbench(null, "signing");
     } else if (
       navigationState.workbench === "myFiles" ||
@@ -242,7 +251,15 @@ export default function HomePage() {
       // A restore is reopening a recorded view onto files still loading. Leave the
       // path unmarked so the correction runs once those files land.
       if (isApplyingRestoredView()) return;
-      actions.setWorkbench(getDefaultWorkbenchForFileCount(activeFiles.length));
+      // The remembered view only applies when returning to the path it came from.
+      const origin =
+        navigationState.workbench === "signing" ? takeSigningOrigin() : null;
+      const returning =
+        origin?.path === stripBasePath(location.pathname) ? origin : null;
+      actions.setWorkbench(
+        returning?.workbench ??
+          getDefaultWorkbenchForFileCount(activeFiles.length),
+      );
     }
     derivedFromPath.current = location.pathname;
     // Deliberately not keyed on the workbench: this reacts to the path only.

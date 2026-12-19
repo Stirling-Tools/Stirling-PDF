@@ -1,10 +1,20 @@
 import { useNavigate } from "react-router-dom";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Alert, Center, Loader } from "@mantine/core";
+import {
+  Alert,
+  Center,
+  Group,
+  Loader,
+  Modal,
+  Stack,
+  Text,
+} from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
+import { ToolPanelHeader } from "@editor/components/shared/ToolPanelHeader";
+import { getSigningOrigin } from "@editor/utils/signingOrigin";
 import { SigningSessionsTable } from "@editor/components/shared/signing/SigningSessionsTable";
 import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
 import { useAuth } from "@editor/auth/UseSession";
@@ -14,7 +24,7 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { useNavigationGuard } from "@editor/contexts/NavigationContext";
 import { SigningDocumentPicker } from "@editor/components/shared/signing/SigningDocumentPicker";
 import { useSigningOverlay } from "@editor/contexts/SigningOverlayContext";
-import { CreateSessionFlow } from "@editor/components/shared/signing/CreateSessionFlow";
+import { RequestSignaturesPanel } from "@editor/components/shared/signing/request/RequestSignaturesPanel";
 import { SessionDetailPanel } from "@editor/components/tools/certSign/panels/SessionDetailPanel";
 import SignRequestPanel from "@editor/components/tools/certSign/panels/SignRequestPanel";
 import {
@@ -28,7 +38,9 @@ import {
   usePendingSigningIntent,
 } from "@editor/utils/pendingSigningIntent";
 import "@editor/components/shared/signing/signing.css";
-import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+import { BASE_PATH } from "@editor/constants/app";
+import { alert } from "@editor/components/toast";
+import { samplePage } from "@editor/components/shared/signing/sampleSigningPages";
 
 const Viewer = lazy(() => import("@editor/components/viewer/Viewer"));
 
@@ -68,7 +80,7 @@ export default function SigningWorkspace() {
   const controller = useSigningSessionController(enabled, () =>
     navigate(EDITOR_BASENAME),
   );
-  const { overlay } = useSigningOverlay();
+  const { overlay, setOverlay } = useSigningOverlay();
   const { files } = useAllFiles();
   const { activeFileIndex } = useViewer();
   const pdfs = files.filter((file) => file.name.toLowerCase().endsWith(".pdf"));
@@ -79,11 +91,49 @@ export default function SigningWorkspace() {
   const document = pdfs.find((file) => file.fileId === documentId);
   const [uploading, setUploading] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
-  const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
-  const [dueDate, setDueDate] = useState("");
   const [listRevision, setListRevision] = useState(0);
   const [opening, setOpening] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A development sample opened from the list, with the PDF it shows.
+  const [sample, setSample] = useState<{
+    item: SigningItem;
+    pdf: File;
+  } | null>(null);
+  const openSample = async (item: SigningItem) => {
+    const bytes = await (await fetch(`${BASE_PATH}/samples/Sample.pdf`)).blob();
+    setSample({
+      item,
+      pdf: new File([bytes], item.documentName, { type: "application/pdf" }),
+    });
+  };
+  // The owner's page shows its document through the overlay, as the session
+  // controller does for real sessions; signer pages set their own.
+  useEffect(() => {
+    if (!sample) return;
+    if (sample.item.kind === "session") setOverlay({ file: sample.pdf });
+    return () => setOverlay(null);
+  }, [sample, setOverlay]);
+  // Built once per opened sample: the pages treat new data as a new request.
+  const samplePanel = useMemo(
+    () =>
+      sample &&
+      samplePage(sample.item, sample.pdf, {
+        onBack: () => setSample(null),
+        onAction: async () => {
+          alert({
+            alertType: "neutral",
+            title: t("signWorkspace.sampleTitle", "Sample session"),
+            body: t(
+              "signWorkspace.sampleBody",
+              "Nothing is sent or saved for a sample.",
+            ),
+            durationMs: 2500,
+          });
+        },
+      }),
+    [sample, t],
+  );
   const pendingIntent = usePendingSigningIntent();
   const sessions = useMemo(
     () => collectSigningItems(controller.signRequests, controller.mySessions),
@@ -131,57 +181,42 @@ export default function SigningWorkspace() {
     controller.backToList,
   ]);
 
-  const detail = controller.view !== "list" && !showCreate;
+  const detail = (controller.view !== "list" || sample !== null) && !showCreate;
   const currentLocation = showCreate
     ? t("signMenu.request", "Request signatures")
     : detail
-      ? (controller.detailData?.session.documentName ??
+      ? (sample?.item.documentName ??
+        controller.detailData?.session.documentName ??
         controller.requestData?.signRequest.documentName)
       : null;
+
+  const sectionTitle = showCreate
+    ? t("signMenu.request", "Request signatures")
+    : (samplePanel?.kind ?? controller.view) === "request"
+      ? t("signingDetail.requestTitle", "Signature request")
+      : t("signingDetail.sessionTitle", "Signing session");
+
+  // Inside the page, as the library's folders are: the app's own bar stays above.
+  // Closing returns to wherever signing was opened from; anything not yet
+  // submitted here is lost, so it asks first.
+  const path = currentLocation && (
+    <ToolPanelHeader
+      icon={<Icon name="pen-tool" size={16} />}
+      title={sectionTitle}
+      onClose={() => {
+        if (sample) setSample(null);
+        else if (!controller.creating && !uploading && !opening)
+          setLeaving(true);
+      }}
+      closeLabel={t("signWorkspace.leave", "Leave signing")}
+    />
+  );
 
   return (
     <section
       className="signing-workspace"
       aria-label={t("signMenu.sessions", "Signing sessions")}
     >
-      {currentLocation && (
-        <header className="signing-workspace__header">
-          <nav
-            className="signing-workspace__navigation"
-            aria-label={t("signWorkspace.navigation", "Signing navigation")}
-          >
-            <h1 className="signing-workspace__path">
-              <Button
-                variant="tertiary"
-                shape="pill"
-                size="sm"
-                disabled={controller.creating || uploading || opening}
-                onClick={() =>
-                  requestNavigation(() => {
-                    controller.backToList();
-                    setShowCreate(false);
-                    setError(null);
-                  })
-                }
-              >
-                {t("signMenu.sessions", "Signing sessions")}
-              </Button>
-              <Icon name="chevron-right" size={16} aria-hidden="true" />
-              <span
-                className={
-                  showCreate
-                    ? "signing-workspace__current"
-                    : `signing-workspace__current ${privateContentClassName}`
-                }
-                aria-current="page"
-                title={currentLocation}
-              >
-                {currentLocation}
-              </span>
-            </h1>
-          </nav>
-        </header>
-      )}
       {!enabled ? (
         <div className="signing-workspace__body">
           <SigningUnavailableNotice />
@@ -190,10 +225,20 @@ export default function SigningWorkspace() {
         <Center h="100%">
           <Loader />
         </Center>
-      ) : detail ? (
+      ) : detail || showCreate ? (
         <div className="signing-workspace__detail">
           <div className="signing-workspace__preview">
-            {overlay?.file ? (
+            {showCreate && !document ? (
+              <div className="request-signatures__picker">
+                <SigningDocumentPicker
+                  value={null}
+                  onChange={setDocumentId}
+                  disabled={controller.creating}
+                  loading={uploading}
+                  onLoadingChange={setUploading}
+                />
+              </div>
+            ) : overlay?.file ? (
               <Suspense
                 fallback={
                   <Center h="100%">
@@ -220,53 +265,70 @@ export default function SigningWorkspace() {
             )}
           </div>
           <div className="signing-workspace__panel">
-            {controller.view === "detail" && controller.detailData && (
-              <SessionDetailPanel data={controller.detailData} />
+            {path}
+            {showCreate && error && (
+              <Alert m="md" color="red">
+                {error}
+              </Alert>
             )}
-            {controller.view === "request" && controller.requestData && (
-              <SignRequestPanel data={controller.requestData} />
+            {showCreate && (
+              <RequestSignaturesPanel
+                document={document ?? null}
+                onChangeDocument={() => setDocumentId(null)}
+                creating={controller.creating || uploading}
+                onSend={({ settings, userIds, guestEmails, dueDate }) => {
+                  if (!document) return;
+                  void controller
+                    .createSession(
+                      settings,
+                      userIds,
+                      guestEmails,
+                      dueDate,
+                      document,
+                    )
+                    .then((ok) => {
+                      if (!ok) return;
+                      setShowCreate(false);
+                      setListRevision((revision) => revision + 1);
+                    });
+                }}
+              />
             )}
+            {samplePanel?.kind === "detail" && (
+              <SessionDetailPanel
+                key={sample?.item.sessionId}
+                data={samplePanel.data}
+              />
+            )}
+            {samplePanel?.kind === "request" && (
+              <SignRequestPanel
+                key={sample?.item.sessionId}
+                data={samplePanel.data}
+                initialDebug={samplePanel.debug}
+              />
+            )}
+            {!samplePanel &&
+              !showCreate &&
+              controller.view === "detail" &&
+              controller.detailData && (
+                <SessionDetailPanel data={controller.detailData} />
+              )}
+            {!samplePanel &&
+              !showCreate &&
+              controller.view === "request" &&
+              controller.requestData && (
+                <SignRequestPanel data={controller.requestData} />
+              )}
           </div>
         </div>
-      ) : (
-        <div className="signing-workspace__body" hidden={!showCreate}>
-          {error && (
-            <Alert mb="md" color="red">
-              {error}
-            </Alert>
-          )}
-          {showCreate && (
-            <CreateSessionFlow
-              documentPicker={
-                <SigningDocumentPicker
-                  value={document?.fileId ?? null}
-                  onChange={setDocumentId}
-                  disabled={controller.creating}
-                  loading={uploading}
-                  onLoadingChange={setUploading}
-                />
-              }
-              selectedFiles={document ? [document] : []}
-              selectedUserIds={selectedUserIds}
-              onSelectedUserIdsChange={setSelectedUserIds}
-              dueDate={dueDate}
-              onDueDateChange={setDueDate}
-              creating={controller.creating || uploading}
-              onSubmit={(settings) => {
-                if (!document) return;
-                void controller
-                  .createSession(settings, selectedUserIds, dueDate, document)
-                  .then((ok) => {
-                    if (!ok) return;
-                    setShowCreate(false);
-                    setSelectedUserIds([]);
-                    setDueDate("");
-                    setListRevision((revision) => revision + 1);
-                  });
-              }}
-            />
-          )}
-        </div>
+      ) : null}
+      {enabled && !opening && !detail && !showCreate && (
+        <ToolPanelHeader
+          icon={<Icon name="pen-tool" size={16} />}
+          title={t("signMenu.sessions", "Signing sessions")}
+          onClose={() => navigate(getSigningOrigin()?.path ?? EDITOR_BASENAME)}
+          closeLabel={t("signWorkspace.leave", "Leave signing")}
+        />
       )}
       {enabled && (
         <div
@@ -286,12 +348,53 @@ export default function SigningWorkspace() {
             onOpen={(item) => {
               void openItem(item);
             }}
+            onOpenSample={(item) => {
+              void openSample(item);
+            }}
             onRefresh={() => {
               void controller.refetch();
             }}
           />
         </div>
       )}
+      <Modal
+        opened={leaving}
+        onClose={() => setLeaving(false)}
+        title={
+          showCreate
+            ? t("signWorkspace.leaveRequestTitle", "Discard this request?")
+            : t("signWorkspace.leaveTitle", "Leave signing session?")
+        }
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            {showCreate
+              ? t(
+                  "signWorkspace.leaveRequestBody",
+                  "Recipients and fields you've added haven't been sent and will be lost.",
+                )
+              : t(
+                  "signWorkspace.leaveBody",
+                  "Signatures you've placed but not submitted will be lost.",
+                )}
+          </Text>
+          <Group justify="flex-end" gap="sm">
+            <Button variant="secondary" onClick={() => setLeaving(false)}>
+              {t("cancel", "Cancel")}
+            </Button>
+            <Button
+              accent="danger"
+              onClick={() => {
+                setLeaving(false);
+                navigate(getSigningOrigin()?.path ?? EDITOR_BASENAME);
+              }}
+            >
+              {t("signWorkspace.leaveConfirm", "Leave")}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </section>
   );
 }

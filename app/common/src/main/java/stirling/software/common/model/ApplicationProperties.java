@@ -1625,6 +1625,8 @@ public class ApplicationProperties {
         @Data
         public static class Signing {
             private boolean enabled = true;
+            // Lets requests invite people without an account, who sign through an emailed link.
+            private boolean guestSigners = true;
         }
     }
 

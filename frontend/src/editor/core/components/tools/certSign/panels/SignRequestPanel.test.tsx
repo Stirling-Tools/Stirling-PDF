@@ -8,11 +8,15 @@ import type { SigningRequestData } from "@editor/hooks/signing/useSigningSession
 const { setOverlay, addFiles, t } = vi.hoisted(() => ({
   setOverlay: vi.fn(),
   addFiles: vi.fn(),
-  t: (key: string, fallback?: string) => fallback ?? key,
+  t: (key: string, fallback?: string, values?: Record<string, string>) =>
+    (fallback ?? key).replace(/{{(\w+)}}/g, (_, name) => values?.[name] ?? ""),
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t }) }));
 vi.mock("@editor/contexts/SigningOverlayContext", () => ({
   useSigningOverlay: () => ({ setOverlay }),
+}));
+vi.mock("@editor/contexts/ViewerContext", () => ({
+  useViewer: () => ({ scrollActions: { scrollToPage: vi.fn() } }),
 }));
 vi.mock("@editor/contexts/file/fileHooks", () => ({
   useFileActions: () => ({ actions: { addFiles } }),
@@ -20,26 +24,18 @@ vi.mock("@editor/contexts/file/fileHooks", () => ({
 vi.mock("@editor/components/tools/certSign/panels/SignControlsPanel", () => ({
   default: () => <div>Visible mark editor</div>,
 }));
-vi.mock(
-  "@editor/components/tools/certSign/modals/CertificateConfigModal",
-  () => ({
-    CertificateConfigModal: ({
-      opened,
-      signatureCount,
-      onClose,
-    }: {
-      opened: boolean;
-      signatureCount: number;
-      onClose: () => void;
-    }) =>
-      opened ? (
-        <div role="dialog" aria-label="Certificate">
-          <span>{signatureCount} visible marks</span>
-          <button onClick={onClose}>Cancel certificate</button>
-        </div>
-      ) : null,
+const certificate = vi.hoisted(() => ({
+  canSubmit: false,
+  submit: vi.fn(),
+}));
+vi.mock("@editor/components/tools/certSign/panels/useCertSignSuite", () => ({
+  useCertSignSuite: () => ({
+    fields: <div>Certificate fields</div>,
+    canSubmit: certificate.canSubmit,
+    signing: false,
+    submit: certificate.submit,
   }),
-);
+}));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -81,7 +77,7 @@ it("shows the owner's message and a local-calendar due date", () => {
   expect(screen.getByText("Please check the second page.")).toBeInTheDocument();
   expect(
     container.querySelector('time[datetime="2026-10-12"]'),
-  ).toHaveTextContent(new Date(2026, 9, 12).toLocaleDateString());
+  ).toHaveTextContent(`Due ${new Date(2026, 9, 12).toLocaleDateString()}`);
 });
 
 it("directs an owner back to their session after submitting their own signature", () => {
@@ -114,16 +110,53 @@ it("releases its own viewer on unmount without clearing a replacement owner prev
   expect(releaseOverlay(ownerOverlay)).toBe(ownerOverlay);
 });
 
-it("opens certificate-only signing without submitting and preserves the editor on cancel", () => {
-  const { data } = setup();
-  fireEvent.click(screen.getByRole("button", { name: "Complete & Sign" }));
-  expect(screen.getByRole("dialog", { name: "Certificate" })).toHaveTextContent(
-    "0 visible marks",
+const requireOf = (level: "drawn" | "certificate" | "both") =>
+  localStorage.setItem(
+    "stirling:sign:requirements-mock",
+    JSON.stringify({ "agreement.pdf": { level, boxes: null } }),
   );
+
+it("asks for both a signature and a certificate in two tabs", () => {
+  localStorage.clear();
+  certificate.canSubmit = true;
+  setup();
+  expect(screen.getByText("Certificate fields")).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Digital certificate" }));
+  expect(screen.getByText("Certificate fields")).toBeVisible();
+  // Nothing is placed yet, so the signature tab still holds it back.
+  expect(
+    screen.getByRole("button", { name: "Complete & Sign" }),
+  ).toBeDisabled();
+});
+
+it("asks only for a certificate, and signs once it is ready", () => {
+  requireOf("certificate");
+  certificate.canSubmit = false;
+  const { rerender, data } = setup();
+  expect(screen.queryByRole("group", { name: "Signing steps" })).toBeNull();
+  expect(screen.getByText("Certificate fields")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Complete & Sign" }),
+  ).toBeDisabled();
+
+  certificate.canSubmit = true;
+  rerender(
+    <MantineProvider>
+      <SignRequestPanel data={data} />
+    </MantineProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Complete & Sign" }));
+  expect(certificate.submit).toHaveBeenCalledTimes(1);
   expect(data.onSign).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Cancel certificate" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(screen.getByText("Visible mark editor")).toBeInTheDocument();
+  localStorage.clear();
+});
+
+it("asks only for a signature, leaving the seal to the server", () => {
+  requireOf("drawn");
+  setup();
+  expect(screen.queryByText("Certificate fields")).toBeNull();
+
+  localStorage.clear();
 });
 
 it.each([

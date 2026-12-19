@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => ({
   setDefaultId: vi.fn(),
   alert: vi.fn(),
   ownCount: 0,
-  defaultId: "saved",
+  defaultId: "saved" as string | null,
+  saved: [] as SavedSignature[],
 }));
 
 vi.mock("@editor/components/toast", () => ({ alert: mocks.alert }));
@@ -27,7 +28,7 @@ vi.mock("@editor/hooks/tools/sign/useDefaultSignature", () => ({
 }));
 vi.mock("@editor/hooks/tools/sign/useSavedSignatures", () => ({
   useSavedSignatures: () => ({
-    savedSignatures: [],
+    savedSignatures: mocks.saved,
     ownCount: mocks.ownCount,
     maxLimit: 20,
     isLoading: false,
@@ -81,6 +82,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.ownCount = 0;
   mocks.defaultId = "saved";
+  mocks.saved = [];
+  window.localStorage.clear();
   mocks.addSignature.mockResolvedValue({ success: true, signature });
   mocks.removeSignature.mockResolvedValue(true);
   mocks.updateSignatureLabel.mockResolvedValue(true);
@@ -169,5 +172,22 @@ describe("signature library failures", () => {
       await result.current.saveDraft();
     });
     expect(result.current.draft?.label).toBe("Draft");
+  });
+
+  it("starts with the default, else the signature last used", () => {
+    const other = { ...signature, id: "other", label: "Other" };
+    mocks.saved = [signature, other];
+    const { result } = renderHook(() => useSignatureLibrary());
+    act(() => result.current.markUsed("other"));
+    expect(result.current.lastUsedId).toBe("other");
+    expect(result.current.startEntry?.key).toBe("saved");
+
+    mocks.defaultId = null;
+    const { result: withoutDefault } = renderHook(() => useSignatureLibrary());
+    expect(withoutDefault.current.startEntry?.key).toBe("other");
+
+    mocks.saved = [signature];
+    const { result: deleted } = renderHook(() => useSignatureLibrary());
+    expect(deleted.current.startEntry).toBeNull();
   });
 });

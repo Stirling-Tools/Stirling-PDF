@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { showSigningDebug } from "@editor/components/shared/signing/SigningDebugPanel";
 import { useTranslation } from "react-i18next";
 import { Stack, Text, Group, Modal } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
@@ -13,6 +14,15 @@ import { ParticipantListPanel } from "@editor/components/tools/certSign/panels/P
 import { SessionActionsPanel } from "@editor/components/tools/certSign/panels/SessionActionsPanel";
 import { AddParticipantsFlow } from "@editor/components/tools/certSign/modals/AddParticipantsFlow";
 import type { SigningDetailData } from "@editor/hooks/signing/useSigningSessionController";
+import type { SessionDetail } from "@editor/types/signingSession";
+import { Banner } from "@editor/ui/Banner";
+import {
+  expiresAt,
+  loadSigningRequirements,
+  type SigningRequirements,
+} from "@editor/utils/signingRequirements";
+import { SessionDebugPanel } from "@editor/components/shared/signing/SessionDebugPanel";
+import { PlaceholderAction } from "@editor/components/shared/signing/PlaceholderAction";
 
 interface SessionDetailPanelProps {
   data: SigningDetailData;
@@ -22,7 +32,7 @@ interface SessionDetailPanelProps {
 export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
   const { t } = useTranslation();
   const {
-    session,
+    session: liveSession,
     onFinalize,
     onLoadSignedPdf,
     onAddParticipants,
@@ -30,6 +40,26 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
     onDelete,
     onRefresh,
   } = data;
+
+  const [debugSession, setDebugSession] = useState<SessionDetail | null>(null);
+  // Undefined while the requester's own settings are shown.
+  const [debugRequirements, setDebugRequirements] = useState<
+    SigningRequirements | null | undefined
+  >(undefined);
+  const [debugExpired, setDebugExpired] = useState<boolean | null>(null);
+  const session = debugSession ?? liveSession;
+  const storedRequirements = useMemo(
+    () => loadSigningRequirements(liveSession.documentName),
+    [liveSession.documentName],
+  );
+  const requirements =
+    debugRequirements === undefined ? storedRequirements : debugRequirements;
+  const expiry = requirements
+    ? expiresAt(requirements, session.createdAt)
+    : null;
+  const expired =
+    debugExpired ?? (expiry !== null && Date.now() > expiry.getTime());
+  const declined = session.participants.filter((p) => p.status === "DECLINED");
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [addParticipantsModalOpen, setAddParticipantsModalOpen] =
@@ -53,10 +83,11 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
 
   const handleAddParticipants = async (
     userIds: number[],
+    guestEmails: string[],
     defaultReason?: string,
   ) => {
     try {
-      await onAddParticipants(userIds, defaultReason);
+      await onAddParticipants(userIds, guestEmails, defaultReason);
       alert({
         alertType: "success",
         title: t("success"),
@@ -165,10 +196,16 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
           dueDate={session.dueDate}
           message={session.message}
           status={
-            <StatusBadge tone={session.finalized ? "success" : "info"}>
+            <StatusBadge
+              tone={
+                session.finalized ? "success" : expired ? "neutral" : "info"
+              }
+            >
               {session.finalized
                 ? t("certSign.collab.sessionList.finalized", "Finalized")
-                : t("certSign.collab.sessionList.active", "Active")}
+                : expired
+                  ? t("signingDetail.statusExpired", "Expired")
+                  : t("certSign.collab.sessionList.active", "Active")}
             </StatusBadge>
           }
           actions={
@@ -195,36 +232,100 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
             )
           }
         />
-        <div className="signing-detail__summary">
-          <div className="signing-detail__heading">
-            <h3>{t("signingDetail.progress", "Signature progress")}</h3>
-            <StatusBadge
-              tone={
-                signedCount === session.participants.length && signedCount > 0
-                  ? "success"
-                  : "neutral"
-              }
-              showDot={false}
-            >
-              {t("signingDetail.signedCount", "{{signed}} / {{total}} signed", {
-                signed: signedCount,
-                total: session.participants.length,
-              })}
-            </StatusBadge>
-          </div>
-          <ProgressBar
-            value={
-              session.participants.length
-                ? signedCount / session.participants.length
-                : 0
-            }
-            label={t("signingDetail.progress", "Signature progress")}
+        {requirements && (
+          <ul
+            className="signing-session__settings"
+            aria-label={t("signingDetail.settings", "Request settings")}
+          >
+            <li>
+              <Icon name={requirements.ordered ? "list" : "users"} size={12} />
+              {requirements.ordered
+                ? t("signingDetail.inOrder", "In order")
+                : t("signingDetail.anyOrder", "Any order")}
+            </li>
+            {(expiry || expired) && (
+              <li>
+                <Icon name="clock" size={12} />
+                {expiry
+                  ? t(
+                      expired
+                        ? "signingDetail.expiredOnDate"
+                        : "signingDetail.expiresOn",
+                      expired ? "Expired {{date}}" : "Expires {{date}}",
+                      { date: expiry.toLocaleDateString() },
+                    )
+                  : t("signingDetail.statusExpired", "Expired")}
+              </li>
+            )}
+            {requirements.options.reminderDays !== null && (
+              <li>
+                <Icon name="bell" size={12} />
+                {t(
+                  "signingDetail.remindersEvery",
+                  "Reminders every {{count}} days",
+                  { count: requirements.options.reminderDays },
+                )}
+              </li>
+            )}
+            {requirements.options.accessCode && (
+              <li>
+                <Icon name="key" size={12} />
+                {t("signingDetail.accessCode", "Access code")}
+              </li>
+            )}
+            {requirements.options.consent && (
+              <li>
+                <Icon name="shield-check" size={12} />
+                {t("signingDetail.consent", "Consent")}
+              </li>
+            )}
+          </ul>
+        )}
+        {!session.finalized && expired && (
+          <Banner
+            tone="warning"
+            icon={<Icon name="clock" size={18} />}
+            title={t("signingDetail.expiredTitle", "This request has expired")}
+            description={t(
+              "signingDetail.ownerExpiredBody",
+              "No one can sign it now. Extend the expiry to reopen it, or finalize with the signatures you have.",
+            )}
           />
-        </div>
-        <section className="signing-detail__section">
+        )}
+        {!session.finalized && declined.length > 0 && (
+          <Banner
+            tone="danger"
+            icon={<Icon name="circle-alert" size={18} />}
+            title={t("signingDetail.declinedTitle", "{{names}} declined", {
+              names: declined.map((p) => p.name || p.email).join(", "),
+            })}
+            description={t(
+              "signingDetail.declinedBody",
+              "Ask someone else to sign in their place, or finalize without them.",
+            )}
+            action={
+              <PlaceholderAction
+                label={t("signWorkspace.placeholder.reassign", "Reassign")}
+                icon="user-plus"
+                description={t(
+                  "signWorkspace.placeholder.ownerReassignBody",
+                  "Sends the request to someone else in place of the person who declined. They see who they're replacing.",
+                )}
+              />
+            }
+          />
+        )}
+        <section className="signing-detail__section signing-session__progress">
           <div className="signing-detail__heading">
             <h3>
               {t("certSign.collab.sessionDetail.participants", "Participants")}
+              <span className="signing-session__count">
+                {t(
+                  "signingDetail.signedOfTotal",
+                  "{{signed}} of {{total}} signed",
+                  { signed: signedCount, total: session.participants.length },
+                )}
+              </span>
             </h3>
             {!session.finalized && (
               <Button
@@ -234,16 +335,22 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
                 disabled={busy}
                 onClick={() => setAddParticipantsModalOpen(true)}
               >
-                {t(
-                  "certSign.collab.sessionDetail.addParticipants",
-                  "Add Participants",
-                )}
+                {t("signingDetail.addPeople", "Add")}
               </Button>
             )}
           </div>
+          <ProgressBar
+            value={
+              session.participants.length
+                ? signedCount / session.participants.length
+                : 0
+            }
+            label={t("signingDetail.progress", "Signature progress")}
+          />
           <ParticipantListPanel
             participants={session.participants}
             finalized={session.finalized}
+            requirements={requirements}
             onRemove={handleRemoveParticipant}
             disabled={busy}
           />
@@ -264,6 +371,26 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
           disabled={busy}
         />
       </footer>
+      {showSigningDebug() && (
+        <SessionDebugPanel
+          session={session}
+          requirements={requirements}
+          expired={expired}
+          overridden={
+            debugSession !== null ||
+            debugRequirements !== undefined ||
+            debugExpired !== null
+          }
+          onSessionChange={setDebugSession}
+          onRequirementsChange={setDebugRequirements}
+          onExpiredChange={setDebugExpired}
+          onReset={() => {
+            setDebugSession(null);
+            setDebugRequirements(undefined);
+            setDebugExpired(null);
+          }}
+        />
+      )}
       <AddParticipantsFlow
         opened={addParticipantsModalOpen}
         onClose={() => setAddParticipantsModalOpen(false)}

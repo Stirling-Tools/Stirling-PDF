@@ -10,6 +10,7 @@ import {
   CertificateSelector,
   CertificateType,
   UploadFormat,
+  type CertificateAvailability,
 } from "@editor/components/tools/certSign/CertificateSelector";
 import { isAxiosError } from "axios";
 import apiClient from "@editor/services/apiClient";
@@ -46,18 +47,31 @@ interface CertificateConfigModalProps {
   defaultLocation?: string;
   /** Share token for external participants. When present, the participant validation endpoint is used. */
   participantToken?: string;
+  availability?: CertificateAvailability;
 }
 
-export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
-  opened,
-  onClose,
-  onSign,
-  signatureCount,
+interface CertificateConfigOptions {
+  /** Validation runs only while the form is showing. */
+  active: boolean;
+  disabled?: boolean;
+  defaultReason?: string;
+  defaultLocation?: string;
+  participantToken?: string;
+  availability?: CertificateAvailability;
+}
+
+/**
+ * The certificate choice, its live validation and the optional signing
+ * details, for a dialog or a panel to lay out around its own sign button.
+ */
+export function useCertificateConfig({
+  active,
   disabled = false,
   defaultReason = "",
   defaultLocation = "",
   participantToken,
-}) => {
+  availability,
+}: CertificateConfigOptions) {
   const { t } = useTranslation();
 
   const [certType, setCertType] = useState<CertificateType>("USER_CERT");
@@ -106,11 +120,11 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
   useEffect(() => {
     setSubmitError(null);
     setValidatedPayload(null);
-    if (!opened || !validationPayload) {
+    if (!active || !validationPayload) {
       setCertValidation({ status: "idle" });
       return;
     }
-    let active = true;
+    let current = true;
     const abort = new AbortController();
     setCertValidation({ status: "validating" });
     const timer = setTimeout(async () => {
@@ -127,7 +141,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
           signal: abort.signal,
           suppressErrorToast: true,
         });
-        if (!active) return;
+        if (!current) return;
         if (response.data.valid) {
           setValidatedPayload(validationPayload);
           setCertValidation({
@@ -147,7 +161,7 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
           });
         }
       } catch {
-        if (active)
+        if (current)
           setCertValidation({
             status: "error",
             message: t(
@@ -158,11 +172,11 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
       }
     }, 600);
     return () => {
-      active = false;
+      current = false;
       clearTimeout(timer);
       abort.abort();
     };
-  }, [opened, validationPayload, participantToken, t]);
+  }, [active, validationPayload, participantToken, t]);
 
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [reason, setReason] = useState(defaultReason);
@@ -174,8 +188,13 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
       validatedPayload === validationPayload &&
       certValidation.status === "valid");
 
-  const handleSign = async () => {
-    if (!isValid) return;
+  const canSubmit =
+    isValid && !disabled && !signing && certValidation.status !== "validating";
+
+  const submit = async (
+    onSign: CertificateConfigModalProps["onSign"],
+  ): Promise<void> => {
+    if (!canSubmit) return;
 
     setSubmitError(null);
     setSigning(true);
@@ -214,6 +233,190 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
     }
   };
 
+  const fields = (
+    <Stack gap="md">
+      {submitError && (
+        <Text role="alert" size="sm" c="var(--c-danger)">
+          {submitError}
+        </Text>
+      )}
+
+      <CertificateSelector
+        availability={availability}
+        certType={certType}
+        onCertTypeChange={setCertType}
+        uploadFormat={uploadFormat}
+        onUploadFormatChange={setUploadFormat}
+        p12File={p12File}
+        onP12FileChange={setP12File}
+        privateKeyFile={privateKeyFile}
+        onPrivateKeyFileChange={setPrivateKeyFile}
+        certFile={certFile}
+        onCertFileChange={setCertFile}
+        jksFile={jksFile}
+        onJksFileChange={setJksFile}
+        password={password}
+        onPasswordChange={setPassword}
+        disabled={disabled || signing}
+      />
+
+      {certValidation.status === "validating" && (
+        <Group
+          gap="xs"
+          role="status"
+          className="certificate-config__validation"
+          data-testid="cert-validation-feedback"
+        >
+          <Loader size="xs" />
+          <Text size="sm" c="dimmed">
+            {t(
+              "certSign.collab.signRequest.certModal.certValidating",
+              "Validating certificate...",
+            )}
+          </Text>
+        </Group>
+      )}
+      {certValidation.status === "valid" && (
+        <Group
+          gap="xs"
+          role="status"
+          className="certificate-config__validation"
+          data-testid="cert-validation-feedback"
+        >
+          <Icon
+            name="circle-check"
+            size={20}
+            style={{ color: "var(--c-success)" }}
+          />
+          <Text size="sm" c="var(--c-success)">
+            {t(
+              "certSign.collab.signRequest.certModal.certValidUntil",
+              "Certificate valid until {{date}}",
+              {
+                date: certValidation.notAfter
+                  ? new Date(certValidation.notAfter).toLocaleDateString()
+                  : "—",
+              },
+            )}
+            {certValidation.subjectName && (
+              <PrivateContent>{` · ${certValidation.subjectName}`}</PrivateContent>
+            )}
+          </Text>
+        </Group>
+      )}
+      {certValidation.status === "error" && (
+        <Group
+          gap="xs"
+          role="alert"
+          className="certificate-config__validation"
+          data-testid="cert-validation-feedback"
+        >
+          <Icon
+            name="circle-alert"
+            size={20}
+            style={{ color: "var(--c-danger)" }}
+          />
+          <Text size="sm" c="var(--c-danger)">
+            {t(
+              "certSign.collab.signRequest.certModal.certInvalid",
+              "Certificate invalid: {{error}}",
+              {
+                error: certValidation.message,
+              },
+            )}
+          </Text>
+        </Group>
+      )}
+
+      <div className="certificate-config__details">
+        <Button
+          variant="tertiary"
+          size="sm"
+          accent="neutral"
+          className="certificate-config__details-toggle"
+          justify="between"
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          disabled={disabled || signing}
+          aria-expanded={showAdvanced}
+          rightSection={
+            <Icon
+              name={showAdvanced ? "chevron-up" : "chevron-down"}
+              size={16}
+            />
+          }
+        >
+          {t(
+            "certSign.collab.signRequest.certModal.details",
+            "Signing details (optional)",
+          )}
+        </Button>
+
+        <Collapse in={showAdvanced}>
+          <div className="certificate-config__fields">
+            <FormField
+              label={t(
+                "certSign.collab.signRequest.reason",
+                "Reason (Optional)",
+              )}
+            >
+              <Input
+                placeholder={t(
+                  "certSign.collab.signRequest.reasonPlaceholder",
+                  "Why are you signing?",
+                )}
+                value={reason}
+                className={privateContentClassName}
+                onChange={(e) => setReason(e.currentTarget.value)}
+                disabled={disabled || signing}
+              />
+            </FormField>
+            <FormField
+              label={t(
+                "certSign.collab.signRequest.location",
+                "Location (Optional)",
+              )}
+            >
+              <Input
+                placeholder={t(
+                  "certSign.collab.signRequest.locationPlaceholder",
+                  "Where are you signing from?",
+                )}
+                value={location}
+                className={privateContentClassName}
+                onChange={(e) => setLocation(e.currentTarget.value)}
+                disabled={disabled || signing}
+              />
+            </FormField>
+          </div>
+        </Collapse>
+      </div>
+    </Stack>
+  );
+
+  return { fields, canSubmit, signing, submit };
+}
+
+export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
+  opened,
+  onClose,
+  onSign,
+  signatureCount,
+  disabled = false,
+  defaultReason = "",
+  defaultLocation = "",
+  participantToken,
+  availability,
+}) => {
+  const { t } = useTranslation();
+  const { fields, canSubmit, signing, submit } = useCertificateConfig({
+    active: opened,
+    disabled,
+    defaultReason,
+    defaultLocation,
+    participantToken,
+    availability,
+  });
+
   return (
     <Modal
       open={opened}
@@ -248,174 +451,18 @@ export const CertificateConfigModal: React.FC<CertificateConfigModalProps> = ({
             {t("cancel", "Cancel")}
           </Button>
           <Button
-            onClick={handleSign}
-            disabled={
-              !isValid ||
-              disabled ||
-              signing ||
-              certValidation.status === "validating"
-            }
+            onClick={() => submit(onSign)}
+            disabled={!canSubmit}
             loading={signing}
             leftSection={<Icon name="shield-check" size={18} />}
+            data-testid="certificate-sign-button"
           >
             {t("certSign.collab.signRequest.certModal.sign", "Sign Document")}
           </Button>
         </Group>
       }
     >
-      <Stack gap="md">
-        {submitError && (
-          <Text role="alert" size="sm" c="var(--c-danger)">
-            {submitError}
-          </Text>
-        )}
-
-        <CertificateSelector
-          certType={certType}
-          onCertTypeChange={setCertType}
-          uploadFormat={uploadFormat}
-          onUploadFormatChange={setUploadFormat}
-          p12File={p12File}
-          onP12FileChange={setP12File}
-          privateKeyFile={privateKeyFile}
-          onPrivateKeyFileChange={setPrivateKeyFile}
-          certFile={certFile}
-          onCertFileChange={setCertFile}
-          jksFile={jksFile}
-          onJksFileChange={setJksFile}
-          password={password}
-          onPasswordChange={setPassword}
-          disabled={disabled || signing}
-        />
-
-        {certValidation.status === "validating" && (
-          <Group
-            gap="xs"
-            role="status"
-            className="certificate-config__validation"
-          >
-            <Loader size="xs" />
-            <Text size="sm" c="dimmed">
-              {t(
-                "certSign.collab.signRequest.certModal.certValidating",
-                "Validating certificate...",
-              )}
-            </Text>
-          </Group>
-        )}
-        {certValidation.status === "valid" && (
-          <Group
-            gap="xs"
-            role="status"
-            className="certificate-config__validation"
-          >
-            <Icon
-              name="circle-check"
-              size={20}
-              style={{ color: "var(--c-success)" }}
-            />
-            <Text size="sm" c="var(--c-success)">
-              {t(
-                "certSign.collab.signRequest.certModal.certValidUntil",
-                "Certificate valid until {{date}}",
-                {
-                  date: certValidation.notAfter
-                    ? new Date(certValidation.notAfter).toLocaleDateString()
-                    : "—",
-                },
-              )}
-              {certValidation.subjectName && (
-                <PrivateContent>{` · ${certValidation.subjectName}`}</PrivateContent>
-              )}
-            </Text>
-          </Group>
-        )}
-        {certValidation.status === "error" && (
-          <Group
-            gap="xs"
-            role="alert"
-            className="certificate-config__validation"
-          >
-            <Icon
-              name="circle-alert"
-              size={20}
-              style={{ color: "var(--c-danger)" }}
-            />
-            <Text size="sm" c="var(--c-danger)">
-              {t(
-                "certSign.collab.signRequest.certModal.certInvalid",
-                "Certificate invalid: {{error}}",
-                {
-                  error: certValidation.message,
-                },
-              )}
-            </Text>
-          </Group>
-        )}
-
-        <div className="certificate-config__details">
-          <Button
-            variant="tertiary"
-            size="sm"
-            accent="neutral"
-            className="certificate-config__details-toggle"
-            justify="between"
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            disabled={disabled || signing}
-            aria-expanded={showAdvanced}
-            rightSection={
-              <Icon
-                name={showAdvanced ? "chevron-up" : "chevron-down"}
-                size={16}
-              />
-            }
-          >
-            {t(
-              "certSign.collab.signRequest.certModal.details",
-              "Signing details (optional)",
-            )}
-          </Button>
-
-          <Collapse in={showAdvanced}>
-            <div className="certificate-config__fields">
-              <FormField
-                label={t(
-                  "certSign.collab.signRequest.reason",
-                  "Reason (Optional)",
-                )}
-              >
-                <Input
-                  placeholder={t(
-                    "certSign.collab.signRequest.reasonPlaceholder",
-                    "Why are you signing?",
-                  )}
-                  value={reason}
-                  className={privateContentClassName}
-                  onChange={(e) => setReason(e.currentTarget.value)}
-                  disabled={disabled || signing}
-                />
-              </FormField>
-              <FormField
-                label={t(
-                  "certSign.collab.signRequest.location",
-                  "Location (Optional)",
-                )}
-              >
-                <Input
-                  placeholder={t(
-                    "certSign.collab.signRequest.locationPlaceholder",
-                    "Where are you signing from?",
-                  )}
-                  value={location}
-                  className={privateContentClassName}
-                  onChange={(e) => setLocation(e.currentTarget.value)}
-                  disabled={disabled || signing}
-                />
-              </FormField>
-            </div>
-          </Collapse>
-        </div>
-      </Stack>
+      {fields}
     </Modal>
   );
 };

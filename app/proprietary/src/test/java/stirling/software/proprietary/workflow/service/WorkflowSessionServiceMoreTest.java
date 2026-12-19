@@ -3,6 +3,7 @@ package stirling.software.proprietary.workflow.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -83,6 +85,13 @@ class WorkflowSessionServiceMoreTest {
     @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks private WorkflowSessionService service;
+
+    @BeforeEach
+    void defaultSettings() {
+        lenient()
+                .when(applicationProperties.getStorage())
+                .thenReturn(new ApplicationProperties.Storage());
+    }
 
     // -------------------------------------------------------------------------
     // Helpers

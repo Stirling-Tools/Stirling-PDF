@@ -33,6 +33,7 @@ import stirling.software.common.model.ApplicationProperties.Storage;
 import stirling.software.common.model.ApplicationProperties.Storage.Signing;
 import stirling.software.common.service.LicenseServiceInterface;
 import stirling.software.proprietary.security.database.repository.UserRepository;
+import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageKeyRevokedException;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
@@ -157,6 +158,7 @@ class WorkflowSessionServiceTest {
     @BeforeEach
     void licensedInstallation() {
         lenient().when(licenseService.isRunningProOrHigher()).thenReturn(true);
+        lenient().when(applicationProperties.getStorage()).thenReturn(new Storage());
     }
 
     // -------------------------------------------------------------------------
@@ -532,6 +534,63 @@ class WorkflowSessionServiceTest {
         assertThat(captor.getValue().getOwner()).isEqualTo(owner);
         assertThat(captor.getValue().getStatus()).isEqualTo(WorkflowStatus.IN_PROGRESS);
         assertThat(result).isNotNull();
+    }
+
+    @Test
+    void createSession_guestSignersTurnedOff_rejectsEmailParticipants() {
+        Storage storage = new Storage();
+        storage.getSigning().setGuestSigners(false);
+        when(applicationProperties.getStorage()).thenReturn(storage);
+
+        assertThatThrownBy(() -> createSessionInviting(user("alice")))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting(e -> ((ResponseStatusException) e).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void createSession_anonymousOwner_rejectsEmailParticipants() {
+        User anonymous = user("anon");
+        anonymous.setAuthenticationType(AuthenticationType.ANONYMOUS);
+
+        assertThatThrownBy(() -> createSessionInviting(anonymous))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting(e -> ((ResponseStatusException) e).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    /** Creates a session that invites one guest by email, with the session owned by owner. */
+    private WorkflowSession createSessionInviting(User owner) throws IOException {
+        MockMultipartFile file =
+                new MockMultipartFile("file", "doc.pdf", "application/pdf", new byte[] {1, 2});
+        WorkflowCreationRequest request = new WorkflowCreationRequest();
+        request.setWorkflowType(WorkflowType.SIGNING);
+        request.setParticipantEmails(List.of("signer@example.test"));
+        when(pdfDocumentFactory.load(
+                        any(org.springframework.web.multipart.MultipartFile.class), eq(true)))
+                .thenAnswer(
+                        invocation -> {
+                            var document = new org.apache.pdfbox.pdmodel.PDDocument();
+                            document.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+                            return document;
+                        });
+        when(storageProvider.store(any(), any()))
+                .thenReturn(
+                        StoredObject.builder()
+                                .storageKey("key-1")
+                                .originalFilename("doc.pdf")
+                                .contentType("application/pdf")
+                                .sizeBytes(2L)
+                                .build());
+        when(storedFileRepository.save(any())).thenReturn(new StoredFile());
+        when(workflowSessionRepository.save(any()))
+                .thenAnswer(
+                        invocation -> {
+                            WorkflowSession session = invocation.getArgument(0);
+                            session.setParticipants(new ArrayList<>());
+                            return session;
+                        });
+        return service.createSession(owner, file, request);
     }
 
     @Test
