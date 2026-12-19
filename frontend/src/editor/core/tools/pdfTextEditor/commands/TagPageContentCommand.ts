@@ -29,6 +29,17 @@ import {
   taggableLinks,
 } from "@editor/tools/pdfTextEditor/commands/TagLinkCommand";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import type { PageRect } from "@editor/tools/pdfTextEditor/types";
+import {
+  displayBox,
+  taggedContentInReadingOrder,
+} from "@editor/tools/pdfTextEditor/util/elementPlacement";
+import {
+  layoutOrder,
+  textDirection,
+  pageRules,
+  type LayoutItem,
+} from "@editor/tools/pdfTextEditor/util/layoutOrder";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { PageStructure } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type {
@@ -94,14 +105,18 @@ type Step =
     }
   | { kind: "artifact"; object: ObjectRetag };
 
+/** A step that gives content an element of its own. */
+type ElementStep = Extract<Step, { kind: "text" | "image" }>;
+
 interface Located {
   at: number;
   step: Step;
 }
 
 interface Plan {
+  /** The new elements' first, in the order they join the structure tree. */
   steps: Step[];
-  /** Each new element's predecessor in content order, by its MCID. */
+  /** Each new element's predecessor in reading order, by its MCID. */
   follows: Map<number, number | null>;
 }
 
@@ -110,7 +125,8 @@ interface Plan {
  * user then corrects: each text block the heading `headings` names it as (by
  * run id) or else a P, each image a Figure, or an artifact of the kind
  * `furniture` names it as (by run or image id), every other object an
- * artifact, the new elements read in content order. Content already
+ * artifact, the new elements read in the order the page lays them out
+ * (layoutOrder). Content already
  * tagged or marked an artifact is left alone. Content marked with an MCID no
  * element owns counts as untagged, losing that mark. The first apply lifts
  * each untagged form onto the page (liftUntaggedForms) to tag what it draws,
@@ -455,48 +471,96 @@ function planTagging(
   }
 
   located.sort((a, b) => a.at - b.at);
+  return readingPlan(
+    page,
+    located.map(({ step }) => step),
+    (mcid) => structure.element(mcid) !== null,
+    (mcid) => doc.placementKey(page.index, mcid),
+  );
+}
+
+/**
+ * `steps` with the new elements first, in the order their content reads on
+ * the page among the content already tagged (layoutOrder), each read after
+ * the content before it there: the file's or another new element's. The
+ * order content is drawn in is no guide: a page can draw its right column
+ * first, or its title last.
+ */
+function readingPlan(
+  page: Page,
+  steps: readonly Step[],
+  owned: (mcid: number) => boolean,
+  placementKey: (mcid: number) => string | null,
+): Plan {
+  const boxes = (rects: readonly PageRect[]) =>
+    rects.map((rect) => displayBox(page, rect));
+  const items: LayoutItem<number>[] = taggedContentInReadingOrder(page)
+    .filter(({ mcid }) => owned(mcid))
+    .map(({ mcid, bounds }) => ({ key: mcid, boxes: boxes([bounds]) }));
+  const elements = new Map<number, ElementStep>();
+  for (const step of steps) {
+    if (step.kind !== "text" && step.kind !== "image") continue;
+    elements.set(step.mcid, step);
+    items.push({ key: step.mcid, boxes: boxes(stepBounds(page, step)) });
+  }
+  const order = layoutOrder(
+    items,
+    textDirection(page.runs.map((run) => run.text)),
+    pageRules(page),
+  );
   return {
-    steps: located.map(({ step }) => step),
-    follows: readingChain(located, order, (ptr) => {
-      const mcid = innermostMcid(marksOf(ptr));
-      return mcid !== null && structure.element(mcid) ? mcid : null;
-    }),
+    steps: [
+      ...order.flatMap((mcid) => elements.get(mcid) ?? []),
+      ...steps.filter((step) => step.kind !== "text" && step.kind !== "image"),
+    ],
+    follows: predecessors(order, elements, placementKey),
   };
 }
 
 /**
- * Each new element's predecessor in content order: the content read last
- * before it, the file's or another new element's.
+ * Each new element's predecessor in `order`. Content read after either of
+ * two cells of one table is placed after the table, so where the content
+ * before it is placed beside the same element as an earlier new element's,
+ * it follows that element: placed after the table too, it would read first.
  */
-function readingChain(
-  located: readonly { at: number; step: Step }[],
-  order: ReadonlyMap<number, number>,
-  ownedMcid: (ptr: number) => number | null,
+function predecessors(
+  order: readonly number[],
+  elements: ReadonlyMap<number, ElementStep>,
+  placementKey: (mcid: number) => string | null,
 ): Map<number, number | null> {
-  const tagged: { at: number; mcid: number }[] = [];
-  for (const [ptr, at] of order) {
-    const mcid = ownedMcid(ptr);
-    if (mcid !== null) tagged.push({ at, mcid });
-  }
-  for (const { at, step } of located) {
-    if (step.kind === "text" || step.kind === "image") {
-      tagged.push({ at, mcid: step.mcid });
-    }
-  }
-  tagged.sort((a, b) => a.at - b.at);
-
   const follows = new Map<number, number | null>();
-  let previous: number | null = null;
-  const added = new Set(
-    located.flatMap(({ step }) =>
-      step.kind === "text" || step.kind === "image" ? [step.mcid] : [],
-    ),
-  );
-  for (const { mcid } of tagged) {
-    if (added.has(mcid)) follows.set(mcid, previous);
-    previous = mcid;
-  }
+  const placedBeside = new Map<number, string>();
+  const lastBeside = new Map<string, number>();
+  order.forEach((mcid, index) => {
+    if (!elements.has(mcid)) return;
+    const previous = order[index - 1] ?? null;
+    const beside =
+      previous === null
+        ? null
+        : (placedBeside.get(previous) ?? placementKey(previous));
+    const latest = beside === null ? undefined : lastBeside.get(beside);
+    follows.set(mcid, latest ?? previous);
+    if (beside) {
+      placedBeside.set(mcid, beside);
+      lastBeside.set(beside, mcid);
+    }
+  });
   return follows;
+}
+
+/** Where a new element's content is drawn. */
+function stepBounds(page: Page, step: ElementStep): PageRect[] {
+  if (step.kind === "image") {
+    return page.images
+      .filter((image) => image.id === step.imageId)
+      .map((image) => image.bounds);
+  }
+  const runIds = new Set(step.runs.map((run) => run.id));
+  const imageIds = new Set(step.images.map((image) => image.id));
+  return [
+    ...page.runs.filter((run) => runIds.has(run.id)),
+    ...page.images.filter((image) => imageIds.has(image.id)),
+  ].map((object) => object.bounds);
 }
 
 /** Each page-level object's index in the page's content, by pointer. */

@@ -3520,6 +3520,9 @@ annotation = "Descriu les anotacions"
 annotationOnPage = "Descriu l'anotació a la pàgina {{page}}"
 documentTitle = "Corregir el títol"
 documentTitleDone = "Títol corregit"
+embeddingFonts = "S'estan incrustant els tipus de lletra..."
+embedFonts = "Incrusta els tipus de lletra"
+embedFontsSaveFirst = "Desa primer els canvis"
 formField = "Etiqueta els camps del formulari"
 formFieldOnPage = "Etiqueta el camp del formulari a la pàgina {{page}}"
 heading = "Corregeix els encapçalaments"
@@ -6656,12 +6659,19 @@ viewerModeHint = "La fusió necessita 2 fitxers o més. Ves a l'editor de fitxer
 [merge.error]
 failed = "S'ha produït un error en combinar els PDFs."
 
-[merge.generateTableOfContents]
-label = "Vols generar una taula de continguts al fitxer combinat?"
+[merge.generateBookmarks]
+label = "Afegeix un marcador per a cada fitxer"
 
-[merge.generateTableOfContents.tooltip]
-description = "Crea automàticament una taula de continguts clicable al PDF combinat basada en els noms originals dels fitxers i els números de pàgina."
-title = "Genera la taula de continguts"
+[merge.generateBookmarks.tooltip]
+description = "Afegeix un marcador per a cada fitxer combinat al tauler de marcadors del PDF, perquè pugueu anar a l'inici de cada fitxer."
+title = "Marcadors"
+
+[merge.generateTableOfContentsPage]
+label = "Afegeix una pàgina de continguts que llisti cada fitxer"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Insereix una pàgina a l'inici del PDF combinat que llista cada fitxer i la pàgina on comença."
+title = "Pàgina de continguts"
 
 [merge.removeDigitalSignature]
 label = "Vols eliminar la signatura digital al fitxer combinat?"
@@ -7885,6 +7895,7 @@ markTagged = "Marca com a totalment etiquetat"
 matchScanFont = "Fes coincidir el text escanejat amb {{face}}"
 mergeRuns_one = "Fusiona {{count}} fragment en un paràgraf"
 mergeRuns_other = "Fusiona {{count}} fragments en un paràgraf"
+readingOrder = "Canvia l'ordre de lectura"
 setColour = "Defineix el color a {{run}}"
 setDocumentTitle = "Establir el títol"
 setOutline = "Defineix el contorn a {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Fina"
 [pdfTextEditor.fonts]
 allPresent = "Té totes les lletres i números."
 coverageUnknown = "No s'ha pogut comprovar quines lletres té."
+embedding = "S'estan incrustant els tipus de lletra..."
 missing = "Falten: {{glyphs}}"
 title = "Tipus de lletra"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Taula de continguts ({{count}} entrades)"
 asList_one = "Llista ({{count}} element)"
 asList_other = "Llista ({{count}} elements)"
 cannotEdit = "Les etiquetes d'aquesta llista no es poden canviar."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Accions d'ordre de lectura"
+allByLayout = "Ordena totes les pàgines segons la disposició"
+earlier = "Mou la fila {{position}} abans: {{text}}"
+formField = "Camp de formulari"
+graphic = "Gràfic"
+image = "Imatge"
+later = "Mou la fila {{position}} després: {{text}}"
+moved = "S'ha mogut a {{position}} de {{count}}"
+none = "Encara no hi ha res etiquetat en aquesta pàgina"
+noText = "Sense text"
+ordering = "S'estan ordenant les pàgines"
+page = "Pàgina {{page}}"
+pageByLayout = "Ordena la pàgina segons la disposició"
+title = "Ordre de lectura"
 
 [pdfTextEditor.review.summary]
 progress = "Progrés d'etiquetatge"
@@ -12006,9 +12034,6 @@ resets = "Es reinicia el {{date}}"
 
 [portal.usage.sessionExpired]
 body = "La sessió del teu compte de Stirling ha caducat. Torna a iniciar la sessió per veure la facturació — la teva instància continua enllaçada."
-
-[portal.users]
-title = "Usuaris"
 
 [portal.users.roles.admin]
 label = "Admin (propietari de l'org)"

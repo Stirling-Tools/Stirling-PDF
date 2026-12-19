@@ -3520,6 +3520,9 @@ annotation = "Περιγράψτε τους σχολιασμούς"
 annotationOnPage = "Περιγράψτε τον σχολιασμό στη σελίδα {{page}}"
 documentTitle = "Διορθώστε τον τίτλο"
 documentTitleDone = "Ο τίτλος διορθώθηκε"
+embeddingFonts = "Ενσωμάτωση γραμματοσειρών..."
+embedFonts = "Ενσωμάτωση γραμματοσειρών"
+embedFontsSaveFirst = "Αποθηκεύστε πρώτα τις αλλαγές σας"
 formField = "Επισημάνετε τα πεδία φόρμας"
 formFieldOnPage = "Επισημάνετε το πεδίο φόρμας στη σελίδα {{page}}"
 heading = "Διορθώστε τις επικεφαλίδες"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Η συγχώνευση χρειάζεται 2 ή περισσ
 [merge.error]
 failed = "Παρουσιάστηκε σφάλμα κατά τη συγχώνευση των PDF."
 
-[merge.generateTableOfContents]
-label = "Δημιουργία πίνακα περιεχομένων στο συγχωνευμένο αρχείο;"
+[merge.generateBookmarks]
+label = "Προσθήκη σελιδοδείκτη για κάθε αρχείο"
 
-[merge.generateTableOfContents.tooltip]
-description = "Δημιουργεί αυτόματα έναν πίνακα περιεχομένων με δυνατότητα κλικ στο συγχωνευμένο PDF βάσει των αρχικών ονομάτων αρχείων και αριθμών σελίδων."
-title = "Δημιουργία πίνακα περιεχομένων"
+[merge.generateBookmarks.tooltip]
+description = "Προσθέτει έναν σελιδοδείκτη για κάθε συγχωνευμένο αρχείο στο πλαίσιο σελιδοδεικτών του PDF, ώστε να μπορείτε να μεταβείτε στην αρχή κάθε αρχείου."
+title = "Σελιδοδείκτες"
+
+[merge.generateTableOfContentsPage]
+label = "Προσθήκη σελίδας περιεχομένων που παραθέτει κάθε αρχείο"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Εισάγει μια σελίδα στην αρχή του συγχωνευμένου PDF που παραθέτει κάθε αρχείο και τη σελίδα από την οποία ξεκινά."
+title = "Σελίδα περιεχομένων"
 
 [merge.removeDigitalSignature]
 label = "Αφαίρεση ψηφιακής υπογραφής στο συγχωνευμένο αρχείο;"
@@ -7885,6 +7895,7 @@ markTagged = "Σήμανση ως πλήρως επισημασμένο"
 matchScanFont = "Ταίριασμα σαρωμένου κειμένου με {{face}}"
 mergeRuns_one = "Συγχώνευση {{count}} run σε παράγραφο"
 mergeRuns_other = "Συγχώνευση {{count}} runs σε παράγραφο"
+readingOrder = "Αλλαγή σειράς ανάγνωσης"
 setColour = "Ορισμός χρώματος στο {{run}}"
 setDocumentTitle = "Ορισμός τίτλου"
 setOutline = "Ορισμός περιγράμματος στο {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Λεπτό"
 [pdfTextEditor.fonts]
 allPresent = "Περιέχει κάθε γράμμα και αριθμό."
 coverageUnknown = "Δεν ήταν δυνατός ο έλεγχος ποιους χαρακτήρες περιέχει."
+embedding = "Ενσωμάτωση γραμματοσειρών..."
 missing = "Λείπουν: {{glyphs}}"
 title = "Γραμματοσειρές"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Πίνακας περιεχομένων ({{count}} κατα�
 asList_one = "Λίστα ({{count}} στοιχείο)"
 asList_other = "Λίστα ({{count}} στοιχεία)"
 cannotEdit = "Οι ετικέτες αυτής της λίστας δεν μπορούν να αλλάξουν."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Ενέργειες σειράς ανάγνωσης"
+allByLayout = "Ταξινόμηση όλων των σελίδων βάσει διάταξης"
+earlier = "Μετακίνηση γραμμής {{position}} νωρίτερα: {{text}}"
+formField = "Πεδίο φόρμας"
+graphic = "Γραφικό"
+image = "Εικόνα"
+later = "Μετακίνηση γραμμής {{position}} αργότερα: {{text}}"
+moved = "Μετακινήθηκε στη θέση {{position}} από {{count}}"
+none = "Δεν έχει επισημανθεί ακόμη τίποτα σε αυτήν τη σελίδα"
+noText = "Χωρίς κείμενο"
+ordering = "Ταξινόμηση σελίδων"
+page = "Σελίδα {{page}}"
+pageByLayout = "Ταξινόμηση σελίδας βάσει διάταξης"
+title = "Σειρά ανάγνωσης"
 
 [pdfTextEditor.review.summary]
 progress = "Πρόοδος ετικετοποίησης"
@@ -12006,9 +12034,6 @@ resets = "Επαναφέρεται στις {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Η συνεδρία του λογαριασμού Stirling σας έχει λήξει. Συνδεθείτε ξανά για να δείτε τη χρέωση — η παρουσία σας παραμένει συνδεδεμένη."
-
-[portal.users]
-title = "Χρήστες"
 
 [portal.users.roles.admin]
 label = "Διαχειριστής (Κάτοχος οργανισμού)"

@@ -27,6 +27,7 @@ test.each([
   ["Times-Roman", "Times-Roman"],
   ["Arial,Bold", "Helvetica-Bold"],
   ["Georgia-Italic", "Times-Italic"],
+  ["Acme:Helvetica", "Helvetica"],
 ])(
   "a font named %s but not embedded keeps its name, and its edits fall back to %s",
   async (baseFont, fallback) => {

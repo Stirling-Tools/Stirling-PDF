@@ -46,6 +46,7 @@ import { useOpenAtViewerText } from "@editor/tools/pdfTextEditor/hooks/useOpenAt
 import { SaveRiskModal } from "@editor/tools/pdfTextEditor/components/SaveRiskModal";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { DiscardChangesModal } from "@editor/tools/pdfTextEditor/components/DiscardChangesModal";
+import { EmbedFontsFirstModal } from "@editor/tools/pdfTextEditor/components/EmbedFontsFirstModal";
 import { HelpOverlay } from "@editor/tools/pdfTextEditor/components/HelpOverlay";
 import { PasswordPromptModal } from "@editor/tools/pdfTextEditor/components/PasswordPromptModal";
 import { PermissionsPasswordButton } from "@editor/tools/pdfTextEditor/components/PermissionsPasswordButton";
@@ -55,6 +56,7 @@ import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/u
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
 import { useReviewDocumentTitleBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewDocumentTitleBridge";
 import { useReviewTabOrderBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewTabOrderBridge";
+import { useReviewFontEmbeddingBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewFontEmbeddingBridge";
 import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
@@ -71,8 +73,6 @@ import {
   reviewMode,
   useReviewMode,
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
-import { reviewLanguage } from "@editor/tools/pdfTextEditor/store/reviewLanguage";
-import { reviewDocumentTitle } from "@editor/tools/pdfTextEditor/store/reviewDocumentTitle";
 import { REVIEW_COLUMN_REM } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
 import { MobileEditorSheets } from "@editor/tools/pdfTextEditor/components/MobileEditorSheets";
 import { EditorFileInputs } from "@editor/tools/pdfTextEditor/components/EditorFileInputs";
@@ -118,7 +118,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const { activeFileId, setActiveFileId, scrollActions } = useViewer();
 
   const selection = useEditorSelection(store);
-  const { reviewing, startAt } = useReviewMode();
+  const { reviewing, startAt, editingReadingOrder } = useReviewMode();
   // A remount over a document still open carries on with its file, while the
   // viewer still shows it.
   const [initialSource] = useState(() =>
@@ -178,6 +178,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       // The old document goes first: if the new file fails to open, a save
       // must not write the old one over it.
       store.clearDocument();
+      // The reading order belongs to the old document. Left showing, it would
+      // hide the report from a file that fails to open or cannot be ordered.
+      reviewMode.set({ editingReadingOrder: false });
       setOpenedFileName(name);
       setSourceFile(fileId ?? null);
       pinWorkbench();
@@ -292,17 +295,36 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
   );
 
-  const applyOcrResult = useCallback(
-    async (file: File, isCurrent: () => boolean) => {
-      const stored = await applyToWorkbench(file, file.name, "ocr", isCurrent);
-      if (!stored || !isCurrent()) return;
+  /** Resolves true once the rewritten file is open in the editor. */
+  const reopenRewritten = useCallback(
+    async (
+      toolId: ToolId,
+      file: File,
+      isCurrent: () => boolean,
+    ): Promise<boolean> => {
+      const stored = await applyToWorkbench(file, file.name, toolId, isCurrent);
+      if (!stored || !isCurrent()) return false;
       setOpenedFileName(stored.name);
       const loading = load(stored);
       const token = store.currentLoadToken;
-      await loading;
-      if (mountedRef.current && store.isCurrentLoad(token)) pinWorkbench();
+      const installed = await loading;
+      const opened =
+        installed && mountedRef.current && store.isCurrentLoad(token);
+      if (opened) pinWorkbench();
+      return opened;
     },
     [applyToWorkbench, load, pinWorkbench, setOpenedFileName, store],
+  );
+  const applyOcrResult = useCallback(
+    async (file: File, isCurrent: () => boolean) => {
+      await reopenRewritten("ocr", file, isCurrent);
+    },
+    [reopenRewritten],
+  );
+  const applyEmbeddedFonts = useCallback(
+    (file: File, isCurrent: () => boolean) =>
+      reopenRewritten("checkAccessibility", file, isCurrent),
+    [reopenRewritten],
   );
   const ocr = useEditorOcr({
     store,
@@ -419,7 +441,60 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
 
-  useReviewStart({ store, startAt, sourceFileId, setActiveFileId });
+  const fontEmbedding = useReviewFontEmbeddingBridge({
+    store,
+    state,
+    sourceFileId,
+    fileName: openedFileName,
+    reviewing,
+    onComplete: applyEmbeddedFonts,
+  });
+  const [askingToEmbedFonts, setAskingToEmbedFonts] = useState(false);
+  const embedFontsAnswerRef = useRef<((embed: boolean) => void) | null>(null);
+  // A question still open when the editor goes declines, so auto-tag stops.
+  useEffect(
+    () => () => {
+      embedFontsAnswerRef.current?.(false);
+      embedFontsAnswerRef.current = null;
+    },
+    [],
+  );
+  const answerEmbedFonts = useCallback((embed: boolean) => {
+    setAskingToEmbedFonts(false);
+    const answer = embedFontsAnswerRef.current;
+    embedFontsAnswerRef.current = null;
+    answer?.(embed);
+  }, []);
+  const { embed: embedFonts } = fontEmbedding;
+  const embedFontsFirst = useCallback(async (): Promise<boolean> => {
+    // embedFonts sends whatever document is open when called, so a file switch
+    // confirmed during the save would otherwise be embedded and tagged instead.
+    // Compared by document: a save swaps the file id.
+    const doc = store.document;
+    const agreed = await new Promise<boolean>((resolve) => {
+      embedFontsAnswerRef.current = resolve;
+      setAskingToEmbedFonts(true);
+    });
+    if (!agreed || store.document !== doc) return false;
+    if (store.getState().dirty) {
+      try {
+        await saveBeforeLeaving();
+      } catch {
+        return false;
+      }
+      if (store.document !== doc) return false;
+    }
+    return embedFonts();
+  }, [store, saveBeforeLeaving, embedFonts]);
+
+  useReviewStart({
+    store,
+    startAt,
+    sourceFileId,
+    setActiveFileId,
+    showViewer: pinWorkbench,
+    fonts: { available: fontEmbedding.available, embedFirst: embedFontsFirst },
+  });
   useReviewLanguageBridge(store, state, sourceFileId, reviewing);
   useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
   useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
@@ -439,12 +514,17 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         onDiscard: discardEdits,
         onSave: saveBeforeLeaving,
         onToggleFind: reviewing ? undefined : toggleFind,
-        rightInsetRem: reviewing && !isMobile ? REVIEW_COLUMN_REM : undefined,
+        // The column is the quick-tag card's, which the reading order view hides.
+        rightInsetRem:
+          reviewing && !editingReadingOrder && !isMobile
+            ? REVIEW_COLUMN_REM
+            : undefined,
         hidesFormNotice: reviewing,
       }),
       [
         isMobile,
         reviewing,
+        editingReadingOrder,
         state.hasDocument,
         sourceFileId,
         discardEdits,
@@ -784,9 +864,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   );
 
   const handleCancelPassword = useCallback(() => {
-    // A fix or a language waiting on the cancelled file would apply to it later.
-    reviewMode.set({ startAt: null });
-    reviewLanguage.set({ requested: null });
+    reviewMode.dropRequests();
     const file = store.pendingPasswordFile;
     if (file) cancelAutoLoad(file);
     store.clearPasswordPrompt();
@@ -956,14 +1034,16 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         onSubmit={handleSubmitPassword}
         onCancel={handleCancelPassword}
       />
+      <EmbedFontsFirstModal
+        opened={askingToEmbedFonts}
+        onConfirm={() => answerEmbedFonts(true)}
+        onCancel={() => answerEmbedFonts(false)}
+      />
       <DiscardChangesModal
         incomingFileName={pendingSwitch?.name ?? null}
         onConfirm={confirmSwitch}
         onCancel={() => {
-          // A fix, language or title waiting on the declined file would apply to it later.
-          reviewMode.set({ startAt: null });
-          reviewLanguage.set({ requested: null });
-          reviewDocumentTitle.set({ requested: null });
+          reviewMode.dropRequests();
           cancelSwitch();
         }}
       />

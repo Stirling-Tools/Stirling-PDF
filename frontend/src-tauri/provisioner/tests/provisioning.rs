@@ -205,6 +205,22 @@ fn privacy_policy_is_independent_preserved_and_explicitly_removable() {
 }
 
 #[test]
+fn license_key_is_written_and_blank_key_is_ignored() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--license-key", "  key/abc.def  "])
+        .status
+        .success());
+    assert_eq!(file.read()["licenseKey"], "key/abc.def");
+
+    assert!(file
+        .run(&["--license-key", "", "--require-sign-in", "1"])
+        .status
+        .success());
+    assert_eq!(file.read()["licenseKey"], "key/abc.def");
+}
+
+#[test]
 fn missing_recent_files_policy_is_written_only_when_supplied() {
     let file = ProvisioningFile::new();
     assert!(file
