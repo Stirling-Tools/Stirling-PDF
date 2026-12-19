@@ -348,12 +348,23 @@ public class StampController {
         float descent = font.getFontDescriptor().getDescent();
         float lineHeight = ((ascent - descent) / 1000) * effectiveFontSize;
         float ascentHeight = (ascent / 1000) * effectiveFontSize;
+        float descentHeight = (descent / 1000) * effectiveFontSize;
+        float sinRotation = (float) Math.sin(Math.toRadians(rotation));
+        float cosRotation = (float) Math.cos(Math.toRadians(rotation));
 
         float maxLineWidth = 0;
-        for (String line : lines) {
-            float lineWidth = calculateTextWidth(line, font, effectiveFontSize);
+        float topExtent = 0;
+        for (int i = 0; i < lines.length; i++) {
+            float lineWidth = calculateTextWidth(lines[i], font, effectiveFontSize);
             if (lineWidth > maxLineWidth) {
                 maxLineWidth = lineWidth;
+            }
+            // Highest point of this rotated line above the first line's baseline.
+            float advance = sinRotation >= 0 ? lineWidth : 0;
+            float glyphTop = cosRotation >= 0 ? ascentHeight : descentHeight;
+            float extent = -i * lineHeight + advance * sinRotation + glyphTop * cosRotation;
+            if (extent > topExtent) {
+                topExtent = extent;
             }
         }
 
@@ -366,7 +377,7 @@ public class StampController {
             y = overrideY;
         } else {
             x = calculatePositionX(pageSize, position, maxLineWidth, margin);
-            y = calculatePositionY(pageSize, position, totalTextHeight, ascentHeight, margin);
+            y = calculatePositionY(pageSize, position, totalTextHeight, topExtent, margin);
         }
 
         contentStream.beginText();
@@ -725,10 +736,10 @@ public class StampController {
     }
 
     private float calculatePositionY(
-            PDRectangle pageSize, int position, float height, float firstLineAscent, float margin) {
+            PDRectangle pageSize, int position, float height, float topExtent, float margin) {
         return switch ((position - 1) / 3) {
-            case 0: // Top - first line sits below the top margin by its ascent
-                yield pageSize.getUpperRightY() - margin - firstLineAscent;
+            case 0: // Top - text block sits below the top margin by its top extent
+                yield pageSize.getUpperRightY() - margin - topExtent;
             case 1: // Middle - center of text block at page center
                 yield (pageSize.getHeight() + height) / 2;
             case 2: // Bottom - first line positioned so last line is at bottom margin
