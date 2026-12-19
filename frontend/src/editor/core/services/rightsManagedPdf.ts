@@ -56,6 +56,8 @@ export interface RightsManagementStatus {
   enabled: boolean;
   available: boolean;
   accounts: RightsManagementAccount[];
+  /** The status request itself failed, so availability is unknown. */
+  failed?: boolean;
 }
 
 export interface OpenedRightsManagedPdf {
@@ -90,6 +92,9 @@ const detectedIds = new Set<string>();
 let thumbnails = new WeakMap<OpenedRightsManagedPdf, string>();
 let openedByFile = new WeakMap<Blob, OpenedRightsManagedPdf>();
 const filesById = new Map<string, Blob>();
+// Protected files closed from the workbench; a late open must not keep their plaintext.
+const closedIds = new Set<string>();
+let clearGeneration = 0;
 const listeners = new Set<() => void>();
 let revision = 0;
 
@@ -172,6 +177,7 @@ function fileIdOf(file: Blob): string | undefined {
 function recordDetection(file: Blob, isProtected: boolean): void {
   const fileId = fileIdOf(file);
   if (!fileId || !isProtected || detectedIds.has(fileId)) return;
+  closedIds.delete(fileId);
   detectedIds.add(fileId);
   publish();
 }
@@ -258,6 +264,7 @@ export function rightsManagedPdfRevision(): number {
 
 export function forgetRightsManagedPdfs(ids: readonly string[]): void {
   for (const id of ids) {
+    if (detectedIds.has(id) || filesById.has(id)) closedIds.add(id);
     const file = filesById.get(id);
     if (file) openedByFile.delete(file);
     filesById.delete(id);
@@ -271,6 +278,8 @@ export function clearRightsManagedPdfs(): void {
   thumbnails = new WeakMap();
   filesById.clear();
   detectedIds.clear();
+  closedIds.clear();
+  clearGeneration++;
   publish();
 }
 
@@ -364,11 +373,14 @@ export async function fetchRightsManagementStatus(): Promise<RightsManagementSta
   try {
     const response = await apiClient.get<RightsManagementStatus>(
       "/api/v1/rights-management/status",
-      { suppressErrorToast: true, skipAuthRedirect: true },
+      {
+        suppressErrorToast: true,
+        skipAuthRedirect: true,
+      },
     );
     return response.data;
   } catch {
-    return { enabled: false, available: false, accounts: [] };
+    return { enabled: false, available: false, accounts: [], failed: true };
   }
 }
 
@@ -379,6 +391,7 @@ export async function openRightsManagedPdf(
 ): Promise<OpenedRightsManagedPdf> {
   const form = new FormData();
   form.append("fileInput", original);
+  const generation = clearGeneration;
   try {
     const response = await apiClient.post<Blob>(
       "/api/v1/rights-management/open",
@@ -403,7 +416,11 @@ export async function openRightsManagedPdf(
       protection,
       accountId,
     };
-    rememberOpened(opened);
+    const fileId = fileIdOf(original);
+    const closed =
+      generation !== clearGeneration ||
+      (fileId !== undefined && closedIds.has(fileId));
+    if (!closed) rememberOpened(opened);
     return opened;
   } catch (error) {
     throw await toRightsError(error);

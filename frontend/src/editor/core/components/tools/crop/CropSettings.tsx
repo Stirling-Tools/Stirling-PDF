@@ -47,7 +47,10 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
         setPdfBounds(null);
         return;
       }
-      if (!readable) return;
+      if (!readable) {
+        setPdfBounds(null);
+        return;
+      }
 
       try {
         const arrayBuffer = await readable.file.arrayBuffer();

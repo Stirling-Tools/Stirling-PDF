@@ -265,6 +265,25 @@ describe("opening a protected PDF", () => {
     expect(getOpenedRightsManagedPdf(original)).toBeUndefined();
   });
 
+  it("does not keep the plaintext of a file closed while it was opening", async () => {
+    const original = await lockedFile();
+    expect(await isMicrosoftProtectedPdf(original)).toBe(true);
+    let respond: (value: unknown) => void = () => {};
+    post.mockReturnValueOnce(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
+    const opening = openRightsManagedPdf(original, 7);
+
+    forgetRightsManagedPdfs([original.fileId]);
+    respond(openResponse({ print: true }));
+    await opening;
+
+    expect(getOpenedRightsManagedPdf(original)).toBeUndefined();
+    expect(getPdfAccess(original.fileId)).toBeUndefined();
+  });
+
   it("reports who to ask when the user has no rights", async () => {
     const original = await lockedFile();
     post.mockRejectedValueOnce(

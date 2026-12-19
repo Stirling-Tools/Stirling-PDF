@@ -160,13 +160,6 @@ class AttachmentControllerProtectedPdfTest {
     static Stream<Named<AttachmentCall>> readEndpoints() {
         return Stream.of(
                 Named.of(
-                        "list-attachments",
-                        (controller, pdf) -> {
-                            ListAttachmentsRequest request = new ListAttachmentsRequest();
-                            request.setFileInput(pdf);
-                            return controller.listAttachments(request);
-                        }),
-                Named.of(
                         "extract-attachments",
                         (controller, pdf) -> {
                             ExtractAttachmentsRequest request = new ExtractAttachmentsRequest();
@@ -202,6 +195,16 @@ class AttachmentControllerProtectedPdfTest {
     void listsAttachmentsOfAPdfThatOnlyForbidsChanges() throws Exception {
         ListAttachmentsRequest request = new ListAttachmentsRequest();
         request.setFileInput(ownerPasswordOnlyPdf());
+
+        assertEquals(List.of(), controller.listAttachments(request).getBody());
+    }
+
+    @Test
+    void listsAttachmentsWhenCopyingIsForbidden() throws Exception {
+        AccessPermission permissions = new AccessPermission();
+        permissions.setCanExtractContent(false);
+        ListAttachmentsRequest request = new ListAttachmentsRequest();
+        request.setFileInput(pdf(new StandardProtectionPolicy("owner secret", "", permissions)));
 
         assertEquals(List.of(), controller.listAttachments(request).getBody());
     }

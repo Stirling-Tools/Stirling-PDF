@@ -223,7 +223,8 @@ public class AttachmentController {
             description = "This endpoint lists all embedded attachments in a PDF.")
     public ResponseEntity<List<stirling.software.SPDF.model.api.misc.AttachmentInfo>>
             listAttachments(@ModelAttribute ListAttachmentsRequest request) throws IOException {
-        try (PDDocument document = loadUnencrypted(request, true)) {
+        // Listing reads only names and sizes, so it needs no extraction permission.
+        try (PDDocument document = pdfDocumentFactory.load(request, true)) {
             List<stirling.software.SPDF.model.api.misc.AttachmentInfo> attachments =
                     pdfAttachmentService.listAttachments(document);
 

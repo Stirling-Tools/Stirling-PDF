@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { extractPDFMetadata } from "@editor/services/pdfMetadataService";
-import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
+import {
+  useViewScopedFiles,
+  useViewScopedFileStubs,
+} from "@editor/hooks/tools/shared/useViewScopedFiles";
 import {
   ChangeMetadataParameters,
   defaultParameters,
@@ -59,6 +62,7 @@ function clearMetadata(
 
 export const useMetadataExtraction = (params: MetadataExtractionParams) => {
   const selectedFiles = useViewScopedFiles();
+  const [sourceStub] = useViewScopedFileStubs();
   const source = selectedFiles[0];
   const readable = useReadablePdf(source);
   const [isExtractingMetadata, setIsExtractingMetadata] = useState(false);
@@ -76,11 +80,24 @@ export const useMetadataExtraction = (params: MetadataExtractionParams) => {
     updateParameter.current = params.updateParameter;
   });
 
+  const sourceId = source?.fileId ?? null;
   useEffect(() => {
-    if (!prefill || prefill.fileId === target) return;
+    if (!prefill) return;
+    // Unprotected fields follow the selected file even while it is still opening.
+    if (prefill.fileId === (prefill.decrypted ? target : sourceId)) return;
+    // A run's output replaces its input; re-reading it would clear the results.
+    if (
+      !prefill.decrypted &&
+      sourceId &&
+      sourceStub?.id === sourceId &&
+      sourceStub.parentFileId === prefill.fileId
+    ) {
+      setPrefill({ ...prefill, fileId: sourceId });
+      return;
+    }
     if (prefill.decrypted) clearMetadata(updateParameter.current);
     setPrefill(null);
-  }, [prefill, target]);
+  }, [prefill, target, sourceId, sourceStub]);
 
   useEffect(() => {
     if (!readable || !target || prefill) return;

@@ -127,7 +127,13 @@ describe("useViewerWorkbenchBarButtons", () => {
     const editText = state.registered.find((b) => b.id === "viewer-edit-text");
     render(
       <MantineProvider>
-        {editText?.render?.({ disabled: false })}
+        {editText?.render?.({
+          id: "viewer-edit-text",
+          disabled: false,
+          allButtonsDisabled: false,
+          triggerAction: vi.fn(),
+          active: false,
+        })}
       </MantineProvider>,
     );
     const button = screen.getByTestId("viewer-edit-text");

@@ -8,7 +8,12 @@ import {
 import { toolIOFor } from "@editor/types/toolIO";
 
 export type RightsManagedToolRule =
-  | { supported: true; needsCopy: boolean; exportsContent?: true }
+  | {
+      supported: true;
+      needsCopy: boolean;
+      exportsContent?: true;
+      readsOnly?: true;
+    }
   | { supported: false; reason: string };
 
 const cannotKeepProtection = () =>
@@ -82,7 +87,7 @@ export function rightsManagedToolRule(
   const excluded = endpoint ? EXCLUDED.get(endpoint) : undefined;
   if (excluded) return { supported: false, reason: excluded() };
   if (endpoint && READS_ONLY.has(endpoint))
-    return { supported: true, needsCopy: false };
+    return { supported: true, needsCopy: false, readsOnly: true };
   if (endpoint && EXPORTS_CONTENT.has(endpoint))
     return { supported: true, needsCopy: false, exportsContent: true };
   const spec = endpoint ? toolIOFor(endpoint) : undefined;
@@ -126,6 +131,7 @@ function missingRight(
     return opened.protection.permissions.export
       ? undefined
       : exportNotAllowed();
+  if (rule.readsOnly) return undefined;
   const { edit, copy } = opened.protection.permissions;
   if (!edit) return editNotAllowed();
   if (rule.needsCopy && !copy) return copyNotAllowed();
@@ -181,7 +187,7 @@ export async function assertRightsManagedRun(
   const rule = rightsManagedToolRule(endpoint);
   const missing = missingRight(rule, opened);
   if (missing) throw new Error(missing);
-  if (rule.supported && rule.exportsContent) return;
+  if (rule.supported && (rule.exportsContent || rule.readsOnly)) return;
   if (await hasSignatures(opened))
     throw new Error(
       i18n.t(

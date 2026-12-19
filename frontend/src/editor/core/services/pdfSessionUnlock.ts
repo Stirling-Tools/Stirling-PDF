@@ -379,6 +379,16 @@ export async function preflightPdfOperation(
 /** Signed protected PDFs remain view-only until their edits can preserve signatures. */
 export function assertPdfSessionEditable(access: PdfAccess | undefined): void {
   if (signedPdfEditsBlocked(access)) throw new SignedPdfEditsBlockedError();
+  if (
+    access?.rightsManaged &&
+    !pdfAllows(access, PdfPermissionFlag.ModifyContents)
+  )
+    throw new Error(
+      i18n.t(
+        "rightsManagedPdf.editNotAllowed",
+        "Your permissions on this protected PDF do not allow changes.",
+      ),
+    );
   if (access?.encrypted && access.signed)
     throw new Error(
       i18n.t(

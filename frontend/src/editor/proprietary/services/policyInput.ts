@@ -1,6 +1,7 @@
 import type { StirlingFileStub } from "@editor/types/fileContext";
 import type { PolicyState } from "@editor/types/policies";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
+import { signedPdfEditRefused } from "@editor/services/pdfSessionUnlock";
 import { toolIOFor } from "@editor/types/toolIO";
 import { toolAcceptsFile, toolAcceptsFormat } from "@editor/utils/toolIOCompat";
 
@@ -23,6 +24,7 @@ export function policyAcceptsFile(
 ): boolean {
   const operation = policy?.firstOperation;
   if (!operation || !toolIOFor(operation)) return false;
+  if (signedPdfEditRefused(getPdfAccess(file.id), operation)) return false;
   return isPasswordProtected(file)
     ? toolAcceptsFormat(operation, "PDF_ENCRYPTED")
     : toolAcceptsFile(operation, file);

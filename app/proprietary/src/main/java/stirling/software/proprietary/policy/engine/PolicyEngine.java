@@ -60,6 +60,7 @@ import stirling.software.proprietary.service.DownstreamEntitlementError;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Runs pipelines asynchronously as tracked jobs. {@link #submit} returns a run id immediately; the
@@ -424,8 +425,9 @@ public class PolicyEngine {
                         taskManager.addNote(runId, "Cancelled before delivery; results discarded");
                         return;
                     }
+                    // Route on the readable results: a protected file hides its facts.
                     List<ResultFile> outputs =
-                            deliver(run, runId, inputs, unlocked.protect(result));
+                            deliver(run, runId, inputs, unlocked.protect(result), result.files());
                     taskManager.setMultipleFileResults(runId, outputs);
                     taskManager.setComplete(runId);
                     run.complete(outputs);
@@ -629,7 +631,11 @@ public class PolicyEngine {
      * grouped by destination so a sink - which sets up a connection per call - is called once each.
      */
     private List<ResultFile> deliver(
-            PolicyRun run, String runId, PolicyInputs inputs, List<Resource> files)
+            PolicyRun run,
+            String runId,
+            PolicyInputs inputs,
+            List<Resource> files,
+            List<Resource> routingSources)
             throws IOException {
         OutputDelivery delivery =
                 new OutputDelivery(
@@ -650,13 +656,42 @@ public class PolicyEngine {
             return deliverGrouped(delivery, groupedToAll(files, fallback));
         }
         Map<OutputSpec, List<Resource>> byDestination = new LinkedHashMap<>();
-        for (Resource file : files) {
+        for (int i = 0; i < files.size(); i++) {
+            Resource file = files.get(i);
+            Resource source = i < routingSources.size() ? routingSources.get(i) : file;
             JsonNode facts = DocumentFacts.of(file, FACTS_MAPPER);
+            if (source != file) {
+                facts = withReadableFacts(facts, DocumentFacts.of(source, FACTS_MAPPER));
+            }
             for (OutputSpec target : destinationsFor(routing, fallback, facts)) {
                 byDestination.computeIfAbsent(target, key -> new ArrayList<>()).add(file);
             }
         }
         return deliverGrouped(delivery, byDestination);
+    }
+
+    /**
+     * A protected file hides its content facts. Take them from the readable result, keeping the
+     * delivered file's identity, encryption and sensitivity label.
+     */
+    static JsonNode withReadableFacts(JsonNode delivered, JsonNode readable) {
+        if (!(readable instanceof ObjectNode merged) || !(delivered instanceof ObjectNode)) {
+            return delivered;
+        }
+        merged = merged.deepCopy();
+        JsonNode label = delivered.get("sensitivityLabel");
+        if (label != null) {
+            merged.set("sensitivityLabel", label);
+        }
+        if (delivered.get("document") instanceof ObjectNode deliveredDoc
+                && merged.get("document") instanceof ObjectNode readableDoc) {
+            for (String key : List.of("filename", "extension", "sizeBytes", "encrypted")) {
+                if (deliveredDoc.has(key)) {
+                    readableDoc.set(key, deliveredDoc.get(key));
+                }
+            }
+        }
+        return merged;
     }
 
     private static List<OutputSpec> destinationsFor(

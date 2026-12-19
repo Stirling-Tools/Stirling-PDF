@@ -155,6 +155,16 @@ describe("rightsManagedToolBlockReason", () => {
     );
   });
 
+  it("lets a view-only file list its attachments", () => {
+    openWith("list-only", { ...FULL, edit: false, copy: false });
+    expect(
+      rightsManagedToolBlockReason(
+        "/api/v1/misc/list-attachments",
+        "list-only",
+      ),
+    ).toBeUndefined();
+  });
+
   it("accepts an opened file whose rights cover the tool", () => {
     openWith("full", FULL);
     expect(

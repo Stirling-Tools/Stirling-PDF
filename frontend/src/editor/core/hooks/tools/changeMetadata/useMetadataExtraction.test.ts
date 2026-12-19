@@ -17,7 +17,10 @@ import {
 } from "@editor/tests/utils/protectedPdfFixtures";
 
 const pdfjs = vi.hoisted(() => ({ getDocument: vi.fn() }));
-const scope = vi.hoisted(() => ({ files: [] as File[] }));
+const scope = vi.hoisted(() => ({
+  files: [] as File[],
+  stubs: [] as { id: string; parentFileId?: string }[],
+}));
 
 vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
   GlobalWorkerOptions: {},
@@ -31,6 +34,7 @@ vi.mock("@editor/utils/thumbnailUtils", () => ({
 }));
 vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => ({
   useViewScopedFiles: () => scope.files,
+  useViewScopedFileStubs: () => scope.stubs ?? [],
 }));
 
 const COVER = "%PDF-1.7 cover /MicrosoftIRMServices";
@@ -183,6 +187,31 @@ describe("useMetadataExtraction", () => {
     await waitFor(() =>
       expect(updateParameter).toHaveBeenCalledWith("title", "Second"),
     );
+  });
+
+  it("keeps the fields when a run's output replaces its input", async () => {
+    const first = createStirlingFile(pdfFile(REPORT));
+    const output = createStirlingFile(pdfFile(SECOND));
+    scope.files = [first];
+    scope.stubs = [{ id: first.fileId }];
+    pdfjs.getDocument.mockImplementation(
+      servePdfs(
+        { text: REPORT, info: reportInfo },
+        { text: SECOND, info: { Title: "Second", Author: "Bob" } },
+      ),
+    );
+
+    const updateParameter = extract();
+    await waitFor(() =>
+      expect(updateParameter).toHaveBeenCalledWith("title", "Quarterly report"),
+    );
+
+    scope.files = [output];
+    scope.stubs = [{ id: output.fileId, parentFileId: first.fileId }];
+    updateParameter.rerender();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(updateParameter).not.toHaveBeenCalledWith("title", "Second");
   });
 
   it("reads the next file after a file it could not read", async () => {

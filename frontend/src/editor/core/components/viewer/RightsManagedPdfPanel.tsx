@@ -13,6 +13,7 @@ import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { openExternal } from "@editor/platform/openExternal";
 import { useConnectedServer } from "@editor/hooks/useConnectedServer";
+import { connectErrorMessage } from "@editor/services/connectedAccountsService";
 import {
   ensureConnectedAccount,
   refreshConnectedAccounts,
@@ -44,6 +45,16 @@ export function RightsManagedPdfPanel({
   const [error, setError] = useState<PanelError | null>(null);
   const lifetime = useRef<AbortController | null>(null);
 
+  const loadStatus = (controller: AbortController) => {
+    void fetchRightsManagementStatus().then((next) => {
+      if (controller.signal.aborted) return;
+      setStatus(next);
+      const connected = connectedAccounts(next);
+      if (connected.length > 0) setAccountId(connected[0].id);
+      if (connected.length === 1 && next.available) void open(connected[0].id);
+    });
+  };
+
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
@@ -53,13 +64,7 @@ export function RightsManagedPdfPanel({
       setStatus({ enabled: false, available: false, accounts: [] });
       return () => controller.abort();
     }
-    void fetchRightsManagementStatus().then((next) => {
-      if (controller.signal.aborted) return;
-      setStatus(next);
-      const connected = connectedAccounts(next);
-      if (connected.length > 0) setAccountId(connected[0].id);
-      if (connected.length === 1 && next.available) void open(connected[0].id);
-    });
+    loadStatus(controller);
     return () => controller.abort();
   }, [connectedServer, file]);
 
@@ -106,8 +111,10 @@ export function RightsManagedPdfPanel({
     };
   };
 
-  async function open(id: number | undefined) {
-    const controller = lifetime.current;
+  async function open(
+    id: number | undefined,
+    controller: AbortController | null = lifetime.current,
+  ) {
     if (!controller || controller.signal.aborted) return;
     setBusy(true);
     setError(null);
@@ -121,11 +128,24 @@ export function RightsManagedPdfPanel({
   }
 
   const connectThenOpen = async () => {
+    // Bound to this file: a different file must not receive this sign-in's open.
+    const controller = lifetime.current;
+    if (!controller || controller.signal.aborted) return;
     setError(null);
-    const { account, outcome } = await ensureConnectedAccount(
-      "microsoft",
-      connect,
-    );
+    let connected;
+    try {
+      connected = await ensureConnectedAccount("microsoft", connect);
+    } catch (cause) {
+      if (!controller.signal.aborted)
+        setError({
+          message: connectErrorMessage(cause, t),
+          owner: null,
+          reconnect: true,
+        });
+      return;
+    }
+    if (controller.signal.aborted) return;
+    const { account, outcome } = connected;
     if (!account) {
       if (outcome !== "connected")
         setError({
@@ -140,9 +160,10 @@ export function RightsManagedPdfPanel({
     }
     await refreshConnectedAccounts();
     const next = await fetchRightsManagementStatus();
+    if (controller.signal.aborted) return;
     setStatus(next);
     setAccountId(account.id);
-    await open(account.id);
+    await open(account.id, controller);
   };
 
   const unavailable = status !== null && !status.available;
@@ -152,7 +173,12 @@ export function RightsManagedPdfPanel({
     "rightsManagedPdf.description",
     "This PDF is encrypted by a sensitivity label. Open it with the Microsoft account it was shared with.",
   );
-  if (unavailable && connectedServer) {
+  if (unavailable && status?.failed && connectedServer) {
+    description = t(
+      "rightsManagedPdf.openFailed",
+      "Unable to open this protected PDF. Please try again.",
+    );
+  } else if (unavailable && connectedServer) {
     description = t(
       "rightsManagedPdf.unavailable",
       "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app.",
@@ -195,6 +221,21 @@ export function RightsManagedPdfPanel({
       return (
         <Button onClick={() => void connectThenOpen()} loading={busy}>
           {t("rightsManagedPdf.connect", "Sign in with Microsoft")}
+        </Button>
+      );
+    }
+    if (unavailable && status?.failed && connectedServer) {
+      return (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            const controller = lifetime.current;
+            if (!controller || controller.signal.aborted) return;
+            setStatus(null);
+            loadStatus(controller);
+          }}
+        >
+          {t("rightsManagedPdf.tryAgain", "Try again")}
         </Button>
       );
     }

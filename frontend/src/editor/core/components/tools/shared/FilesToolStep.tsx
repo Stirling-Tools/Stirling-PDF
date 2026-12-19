@@ -48,7 +48,12 @@ function FilesStepContent({
           return [
             { file, reason: rightsManagedReason, passwordProtected: false },
           ];
-        if (file.processedFile?.isEncrypted && getPdfAccess(file.id))
+        // Purview files have no password to remove; the check above covers them.
+        if (
+          file.processedFile?.isEncrypted &&
+          getPdfAccess(file.id) &&
+          !getPdfAccess(file.id)?.rightsManaged
+        )
           return [
             {
               file,

@@ -99,7 +99,10 @@ export default function StampPreview({
         setPageSize(null);
         return;
       }
-      if (!readable) return;
+      if (!readable) {
+        setPageSize(null);
+        return;
+      }
       try {
         const buffer = await readable.file.arrayBuffer();
         const pdf = await pdfWorkerManager.createDocument(buffer, {
@@ -133,7 +136,10 @@ export default function StampPreview({
         setPageThumbnail(null);
         return;
       }
-      if (!readable) return;
+      if (!readable) {
+        setPageThumbnail(null);
+        return;
+      }
       try {
         const pageNumber = Math.max(
           1,

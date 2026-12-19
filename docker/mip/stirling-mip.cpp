@@ -146,11 +146,17 @@ bool IsMicrosoftProtectionService(const std::string& url) {
   if (url.compare(0, scheme.size(), scheme) != 0) {
     return false;
   }
-  std::string host = url.substr(scheme.size());
-  host = host.substr(0, host.find_first_of("/:?#"));
-  if (host.find('@') != std::string::npos) {
+  // Parsers disagree on backslashes, so refuse them outright.
+  if (url.find('\\') != std::string::npos) {
     return false;
   }
+  std::string rest = url.substr(scheme.size());
+  // Reject userinfo before dropping the port, so "aadrm.com:x@evil" cannot pass.
+  std::string authority = rest.substr(0, rest.find_first_of("/?#"));
+  if (authority.find('@') != std::string::npos) {
+    return false;
+  }
+  std::string host = authority.substr(0, authority.find(':'));
   std::transform(host.begin(), host.end(), host.begin(),
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   return IsHostOrSubdomain(host, "aadrm.com") || IsHostOrSubdomain(host, "o365syncservice.com");

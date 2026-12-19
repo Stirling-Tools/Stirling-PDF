@@ -648,9 +648,14 @@ export const AttachmentSidebar = ({
             <div
               className="attachment-item__content"
               role="button"
-              tabIndex={0}
+              tabIndex={contentLocked ? -1 : 0}
+              aria-disabled={contentLocked || undefined}
               aria-current={isCurrent ? "true" : undefined}
-              title={attachmentRowTitle(t, attachment, isPortfolio)}
+              title={
+                contentLocked
+                  ? undefined
+                  : attachmentRowTitle(t, attachment, isPortfolio)
+              }
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();

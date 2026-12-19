@@ -1456,8 +1456,9 @@ const EmbedPdfViewerContent = ({
             .then(() => {
               // Selecting an unpersisted ID falls back to another open PDF and remounts the viewer.
               setActiveFileId(newFileId);
+              // The saved file may be protected; its fields are in the readable copy.
               return fetchFormFields(
-                stirlingFiles[0],
+                filledBlob,
                 getFormFillFileId(stirlingFiles[0]) ?? undefined,
               );
             }),
@@ -1530,6 +1531,18 @@ const EmbedPdfViewerContent = ({
         await actions.consumeFiles([currentFileId], stirlingFiles, stubs);
       } catch (error) {
         console.error("[Viewer] Apply layer changes failed:", error);
+        alert({
+          title: t("viewer.saveChangesErrorTitle", "Could not save changes"),
+          body:
+            error instanceof Error && error.message
+              ? error.message
+              : t(
+                  "viewer.saveChangesErrorBody",
+                  "The document could not be saved. Try again.",
+                ),
+          alertType: "error",
+        });
+        throw error;
       } finally {
         layerApplyInProgressRef.current = false;
       }
@@ -1542,6 +1555,7 @@ const EmbedPdfViewerContent = ({
       selectors,
       activeFileIds.length,
       rotationState.rotation,
+      t,
     ],
   );
 
@@ -2028,6 +2042,8 @@ const EmbedPdfViewerContent = ({
   // In formFill tool mode, this uses PDFBox (backend).
   const formFillFileIdRef = useRef<string | null>(null);
   const formFillProviderRef = useRef(isFormFillToolActive);
+  const formFillOpenedRef = useRef<Blob | null>(null);
+  const openedPlaintext = rightsManagedOpened?.plaintext ?? null;
 
   // Generate a unique identifier for the current file to detect file changes
   useEffect(() => {
@@ -2035,6 +2051,9 @@ const EmbedPdfViewerContent = ({
     const providerChanged =
       formFillProviderRef.current !== isFormFillToolActive;
     formFillProviderRef.current = isFormFillToolActive;
+    // Opening a Purview file keeps its id but makes its fields readable.
+    const openedChanged = formFillOpenedRef.current !== openedPlaintext;
+    formFillOpenedRef.current = openedPlaintext;
 
     if (fileChanged) {
       console.log(
@@ -2052,12 +2071,15 @@ const EmbedPdfViewerContent = ({
 
     if (
       currentFile &&
-      !isCurrentFileEncrypted &&
+      (openedPlaintext || !isCurrentFileEncrypted) &&
       !formApplyInProgressRef.current &&
-      (fileChanged || providerChanged)
+      (fileChanged || providerChanged || openedChanged)
     ) {
       console.log("[FormFill] Fetching form fields for:", currentFileId);
-      fetchFormFields(currentFile, currentFileId ?? undefined);
+      fetchFormFields(
+        openedPlaintext ?? currentFile,
+        currentFileId ?? undefined,
+      );
     }
   }, [
     isFormFillToolActive,
@@ -2065,6 +2087,7 @@ const EmbedPdfViewerContent = ({
     currentFileId,
     fetchFormFields,
     isCurrentFileEncrypted,
+    openedPlaintext,
   ]);
 
   const hasPages = !!effectiveFile;

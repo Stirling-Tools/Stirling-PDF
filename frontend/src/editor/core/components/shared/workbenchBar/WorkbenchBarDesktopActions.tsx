@@ -133,6 +133,7 @@ export default function WorkbenchBarDesktopActions({
                     {saveMenu.map((item) => (
                       <Menu.Item
                         key={item.key}
+                        disabled={saveDisabled}
                         leftSection={<Icon name={item.icon} size="1rem" />}
                         onClick={item.onClick}
                       >

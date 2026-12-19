@@ -4,6 +4,7 @@ import {
   clearPdfAccess,
   getPdfAccess,
   rememberPdfAccess,
+  setSignedPdfEditPolicy,
 } from "@editor/services/pdfAccessService";
 import {
   accessForProtection,
@@ -115,4 +116,27 @@ describe("policy input protection", () => {
       ).toBe(true);
     },
   );
+
+  it("refuses a signed password-protected PDF when signed PDF edits are off", () => {
+    const file = workspaceFile("signed-locked.pdf");
+    rememberPdfAccess(file, {
+      password: "permissions-secret",
+      encrypted: true,
+      signed: true,
+      ownerAuthenticated: true,
+      permissions: -4,
+      pageCount: 1,
+    });
+    setSignedPdfEditPolicy(true);
+    try {
+      expect(
+        policyAcceptsFile(
+          { firstOperation: "/api/v1/security/remove-password" },
+          stubOf(file, true),
+        ),
+      ).toBe(false);
+    } finally {
+      setSignedPdfEditPolicy(false);
+    }
+  });
 });
