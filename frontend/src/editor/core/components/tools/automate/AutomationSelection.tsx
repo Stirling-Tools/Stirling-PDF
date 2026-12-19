@@ -7,8 +7,10 @@ import { RichMenuItem } from "@editor/components/createPdf/CreatePdfMenuItems";
 import AutomationEntry from "@editor/components/tools/automate/AutomationEntry";
 import AutomatePanelHeader from "@editor/components/tools/automate/AutomatePanelHeader";
 import AutomationImportModal from "@editor/components/tools/automate/AutomationImportModal";
+import { Banner } from "@editor/ui/Banner";
 import type { AutomationAction } from "@editor/components/tools/automate/AutomationActionsMenu";
 import { useSuggestedAutomations } from "@editor/hooks/tools/automate/useSuggestedAutomations";
+import { useServerAutomations } from "@editor/hooks/tools/automate/useServerAutomations";
 import { useActivityAutomations } from "@editor/hooks/tools/automate/useActivityAutomations";
 import { useActivityChainText } from "@editor/hooks/useToolWorkflowSuggestions";
 import {
@@ -59,7 +61,22 @@ export default function AutomationSelection({
   toolRegistry,
 }: AutomationSelectionProps) {
   const { t } = useTranslation();
-  const suggestedAutomations = useSuggestedAutomations();
+  const builtInAutomations = useSuggestedAutomations();
+  const { automations: serverAutomations, loadFailed: serverLoadFailed } =
+    useServerAutomations(toolRegistry);
+  const serverAutomationIds = new Set(serverAutomations.map((a) => a.id));
+  const suggestedAutomations = useMemo(
+    () => [...serverAutomations, ...builtInAutomations],
+    [serverAutomations, builtInAutomations],
+  );
+  const addedByAdmin = t(
+    "automate.selection.suggested.addedByAdmin",
+    "Added by your administrator",
+  );
+  const describeSuggested = (automation: SuggestedAutomation) =>
+    serverAutomationIds.has(automation.id)
+      ? [automation.description, addedByAdmin].filter(Boolean).join(" · ")
+      : automation.description;
   const existingOperationLists = useMemo(
     () =>
       [...savedAutomations, ...suggestedAutomations].map((automation) =>
@@ -226,6 +243,15 @@ export default function AutomationSelection({
         <h3 className={classes.sectionLabel}>
           {t("automate.selection.suggested.title", "Suggested")}
         </h3>
+        {serverLoadFailed && (
+          <Banner
+            tone="warning"
+            description={t(
+              "automate.selection.suggested.serverLoadFailed",
+              "Couldn't load your server's automations.",
+            )}
+          />
+        )}
         {suggestedAutomations.map((automation) => {
           const config = suggestedAsConfig(automation);
           return (
@@ -235,7 +261,7 @@ export default function AutomationSelection({
               badgeIcon={automation.icon}
               onClick={() => onOpenSuggested(config)}
               actions={suggestedActions(config)}
-              description={config.description}
+              description={describeSuggested(automation)}
               operations={automation.operations.map((op) => op.operation)}
               toolRegistry={toolRegistry}
             />

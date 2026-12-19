@@ -35,23 +35,24 @@ vi.mock("@editor/components/tools/shared/FilesToolStep", () => ({
 vi.mock("@editor/components/tools/shared/ReviewToolStep", () => ({
   createReviewToolStep: () => <div>review</div>,
 }));
-vi.mock("@editor/contexts/ToolRegistryContext", () => ({
-  useToolRegistry: () => ({
-    regularTools: {
-      rotate: {
-        name: "Rotate",
-        operationConfig: { defaultParameters: { angle: 0 } },
-      },
-      addPassword: {
-        name: "Add Password",
-        operationConfig: {
-          defaultParameters: { password: "" },
-          validateParams: (p: { password: string }) => p.password !== "",
-        },
+vi.mock("@editor/contexts/ToolRegistryContext", () => {
+  const tools = {
+    rotate: {
+      name: "Rotate",
+      operationConfig: { defaultParameters: { angle: 0 } },
+    },
+    addPassword: {
+      name: "Add Password",
+      operationConfig: {
+        defaultParameters: { password: "" },
+        validateParams: (p: { password: string }) => p.password !== "",
       },
     },
-  }),
-}));
+  };
+  return {
+    useToolRegistry: () => ({ regularTools: tools, allTools: tools }),
+  };
+});
 
 const automation: AutomationConfig = {
   id: "suggested-1",
