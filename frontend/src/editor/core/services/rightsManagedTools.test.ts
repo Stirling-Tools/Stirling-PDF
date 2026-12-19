@@ -73,6 +73,7 @@ const REVIEWED = [
   "/api/v1/misc/compress-pdf",
   "/api/v1/misc/decompress-pdf",
   "/api/v1/misc/delete-attachment",
+  "/api/v1/misc/embed-fonts",
   "/api/v1/misc/extract-attachments",
   "/api/v1/misc/extract-single-attachment",
   "/api/v1/misc/flatten",

@@ -65,6 +65,7 @@ vi.mock("@editor/contexts/ToolWorkflowContext", () => ({
 }));
 vi.mock("@editor/contexts/NavigationContext", () => ({
   useNavigationState: () => ({ selectedTool: null }),
+  useNavigationActions: () => ({ actions: { requestNavigation: vi.fn() } }),
   useNavigationGuard: () => ({ requestNavigation: vi.fn() }),
 }));
 vi.mock("@editor/contexts/RedactionContext", () => ({
