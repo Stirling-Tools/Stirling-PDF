@@ -436,28 +436,31 @@ jobs:
       - name: Configure Windows code signing
         if: ${{ startsWith(matrix.platform, 'windows') && env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
         shell: bash
-        env:
-          KEYPAIR_ALIAS: ${{ secrets.SM_KEYPAIR_ALIAS }}
         run: |
+          SIGN_SCRIPT="${GITHUB_WORKSPACE//\\//}/.github/scripts/sign-windows-file.ps1"
           cat > ./frontend/src-tauri/tauri.windows.conf.json <<EOF
           {
             "bundle": {
               "windows": {
                 "signCommand": {
-                  "cmd": "smctl",
-                  "args": ["sign", "--keypair-alias", "${KEYPAIR_ALIAS}", "--input", "%1", "--verbose"]
+                  "cmd": "pwsh",
+                  "args": ["-NoProfile", "-NonInteractive", "-File", "${SIGN_SCRIPT}", "%1"]
                 }
               }
             }
           }
           EOF
-          echo "Generated tauri.windows.conf.json (alias masked):"
-          sed "s/${KEYPAIR_ALIAS}/***/g" ./frontend/src-tauri/tauri.windows.conf.json
+          cat ./frontend/src-tauri/tauri.windows.conf.json
 
       - name: Sign bundled runtime binaries
         if: ${{ startsWith(matrix.platform, 'windows') && env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
         shell: pwsh
         run: ./.github/scripts/sign-windows-runtime.ps1 -Root ./frontend/src-tauri/runtime/jre
+
+      - name: Sign MSI provisioning binaries
+        if: ${{ matrix.platform == 'windows-latest' && env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
+        shell: pwsh
+        run: ./.github/scripts/sign-windows-runtime.ps1 -Root ./frontend/src-tauri/windows/wix
 
       - name: Import release GPG signing key (Linux)
         if: matrix.platform == 'ubuntu-22.04' && env.RELEASE_GPG_PRIVATE_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release')
@@ -573,11 +576,29 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/sign-windows-runtime.ps1 -Root ./frontend/src-tauri/runtime/jre -VerifyOnly
 
+      - name: Verify MSI provisioning binary signatures
+        if: ${{ matrix.platform == 'windows-latest' && env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
+        shell: pwsh
+        run: ./.github/scripts/sign-windows-runtime.ps1 -Root ./frontend/src-tauri/windows/wix -VerifyOnly
+
       # Verify the MSI (outer wrapper users download) AND the inner exe extracted
       # from it (what actually gets installed and what AV scans). We don't check
       # target/.../release/stirling-pdf.exe - that's Tauri's intermediate build
       # artifact. Tauri signs a COPY when bundling into the MSI and leaves the raw
       # cargo output unsigned, so checking it produces false negatives.
+      - name: Install the NSIS installer and check what it installs
+        if: ${{ matrix.platform == 'windows-11-arm' }}
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          REQUIRE_SIGNED: ${{ env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
+        run: |
+          $setupExes = @(Get-ChildItem -Path "./frontend/src-tauri/target" -Filter "*-setup.exe" -Recurse -File)
+          if ($setupExes.Count -eq 0) { throw "No NSIS installer found under target/" }
+          foreach ($exe in $setupExes) {
+            ./.github/scripts/verify-nsis-installer.ps1 -Installer $exe.FullName -RequireSigned:($env:REQUIRE_SIGNED -eq 'true')
+          }
+
       - name: Verify Windows Code Signature
         if: ${{ startsWith(matrix.platform, 'windows') && env.SM_API_KEY != '' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release') }}
         timeout-minutes: 15
