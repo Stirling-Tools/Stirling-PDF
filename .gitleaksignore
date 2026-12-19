@@ -38,3 +38,6 @@ frontend/src/editor/core/tests/stubbed/startup-login.spec.ts:generic-api-key:42
 
 # Storybook storage-encryption status uses a mock master-key fingerprint.
 frontend/src/processor/proprietary/components/infrastructure/EncryptionPanel.stories.tsx:generic-api-key:33
+
+# Synthetic RSA key for the Keycloak OAuth e2e (encrypted ID tokens); public half is in keycloak-realm-oauth.json.
+testing/compose/keycloak-oauth-idtoken-enc.key:private-key:1
