@@ -312,13 +312,26 @@ public class RearrangePagesPDFController {
                 int maxPageIndex =
                         newPageOrder.stream().mapToInt(Integer::intValue).max().orElse(-1);
                 if (totalPages > 0 && maxPageIndex >= totalPages) {
-                    PDRectangle lastPageSize = document.getPage(totalPages - 1).getMediaBox();
+                    PDPage lastPage = document.getPage(totalPages - 1);
+                    PDRectangle lastPageSize = lastPage.getMediaBox();
+                    PDRectangle lastCropBox = lastPage.getCropBox();
+                    int lastRotation = lastPage.getRotation();
                     for (int i = totalPages; i <= maxPageIndex; i++) {
-                        document.addPage(
+                        PDPage blankPage =
                                 new PDPage(
                                         new PDRectangle(
+                                                lastPageSize.getLowerLeftX(),
+                                                lastPageSize.getLowerLeftY(),
                                                 lastPageSize.getWidth(),
-                                                lastPageSize.getHeight())));
+                                                lastPageSize.getHeight()));
+                        blankPage.setCropBox(
+                                new PDRectangle(
+                                        lastCropBox.getLowerLeftX(),
+                                        lastCropBox.getLowerLeftY(),
+                                        lastCropBox.getWidth(),
+                                        lastCropBox.getHeight()));
+                        blankPage.setRotation(lastRotation);
+                        document.addPage(blankPage);
                     }
                     totalPages = document.getNumberOfPages();
                 }
