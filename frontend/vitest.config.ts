@@ -4,6 +4,8 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 import tsconfigPaths from "vite-tsconfig-paths";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
+import { appVersionDefine } from "./scripts/appVersion.mts";
+// oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { iconSvgr } from "./scripts/icons/svgrOptions.mts";
 // oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { embedpdfEnginesPlugin } from "./scripts/embedpdfEnginesPatch.mts";
@@ -56,6 +58,7 @@ function projectCachePath(name: string): string {
 // the DOM with a `// @vitest-environment jsdom` first line.
 function layerProject(layer: Layer) {
   return {
+    define: appVersionDefine,
     test: {
       name: layer.name,
       ...TEST_DEFAULTS,
