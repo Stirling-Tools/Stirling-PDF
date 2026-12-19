@@ -32,6 +32,8 @@ import { zipFileService } from "@editor/services/zipFileService";
 import { FileAnalyzer } from "@editor/services/fileAnalyzer";
 import { trackPdfUploaded } from "@editor/services/analytics";
 import { cloudOriginOf } from "@editor/services/cloudOrigin";
+import { assertOutputsKeepPurviewProtection } from "@editor/services/purviewVersionGuard";
+import { forgetRightsManagedPdfs } from "@editor/services/rightsManagedPdf";
 import {
   reportBulkAddProgress,
   clearBulkAddProgress,
@@ -708,6 +710,21 @@ export async function consumeFiles(
     );
   }
 
+  const storedFiles = (ids: readonly FileId[]) =>
+    ids
+      .map((id) => filesRef.current.get(id))
+      .filter((file): file is File => Boolean(file));
+  await assertOutputsKeepPurviewProtection(
+    outputStirlingFiles.map((output, index) => {
+      const stub = outputStirlingFileStubs[index];
+      const own = stub.parentFileId ? [stub.parentFileId] : [...inputFileIds];
+      return {
+        output,
+        sources: storedFiles([...own, ...(stub.sourceFileIds ?? [])]),
+      };
+    }),
+  );
+
   // Store StirlingFiles in filesRef using their existing IDs (no ID generation needed)
   for (let i = 0; i < outputStirlingFiles.length; i++) {
     const stirlingFile = outputStirlingFiles[i];
@@ -951,8 +968,11 @@ function reconcilePort(
   return {
     getStub: (fileId) => stateRef.current.files.byId[fileId],
     listStubs: () => Object.values(stateRef.current.files.byId),
-    putFile: (fileId, file) =>
-      filesRef.current.set(fileId, createStirlingFile(file, fileId)),
+    putFile: (fileId, file) => {
+      // New bytes under the same id: drop the old Purview state so detection reruns.
+      forgetRightsManagedPdfs([fileId]);
+      filesRef.current.set(fileId, createStirlingFile(file, fileId));
+    },
     updateStub: (fileId, updates) =>
       lifecycleManager.updateStirlingFileStub(fileId, updates, stateRef),
     dropFile: (fileId) => lifecycleManager.removeFiles([fileId], stateRef),
@@ -1112,6 +1132,7 @@ export async function addStirlingFileStubs(
           return;
         }
 
+        if (decision.contentReplaced) forgetRightsManagedPdfs([fileId]);
         filesRef.current.set(fileId, stirlingFile);
         bindPdfAccess(stirlingFile, fileId);
         Object.assign(record, decision.updates);
