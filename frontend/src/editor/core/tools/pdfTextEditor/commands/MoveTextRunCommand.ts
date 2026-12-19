@@ -8,6 +8,7 @@ import {
   setScanOverride,
   type ScanOverride,
 } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
+import { shiftRememberedEdge } from "@editor/tools/pdfTextEditor/commands/paddedAlignment";
 
 /** Translate a text run by (dx, dy) in PDF page-space points. */
 export class MoveTextRunCommand implements Command {
@@ -19,6 +20,8 @@ export class MoveTextRunCommand implements Command {
   private appliedPtrs: number[];
   /** Set when the run was scanned text, moved by redrawing it. */
   private scanPrev: ScanOverride | null = null;
+  // Separate from appliedPtrs: an emptied run has no objects to move but still keeps the edge its next text ends on.
+  private edgeShifted = false;
 
   constructor(opts: {
     pageIndex: number;
@@ -38,6 +41,8 @@ export class MoveTextRunCommand implements Command {
     const run = page.findRun(this.runId);
     if (!run) return;
     liftRunToPage(doc, page, run);
+    shiftRememberedEdge(page, run, this.dx);
+    this.edgeShifted = true;
     // Scanned words are pixels: cover them where they were, draw them anew.
     const scanPrev = setScanOverride(doc, page, run, (o) => ({
       ...o,
@@ -68,6 +73,12 @@ export class MoveTextRunCommand implements Command {
   }
 
   revert(doc: EditorDocument): void {
+    if (this.edgeShifted) {
+      const page = doc.page(this.pageIndex);
+      const run = page.findRun(this.runId);
+      if (run) shiftRememberedEdge(page, run, -this.dx);
+      this.edgeShifted = false;
+    }
     if (this.scanPrev) {
       const page = doc.page(this.pageIndex);
       const run = page.findRun(this.runId);

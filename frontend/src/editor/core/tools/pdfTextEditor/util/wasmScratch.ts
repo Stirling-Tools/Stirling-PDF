@@ -43,6 +43,7 @@ export const SCRATCH = {
   readerMatrix: key(),
   writerBbox: key(),
   editBbox: key(),
+  paddedBbox: key(),
   reflowBbox: key(),
   reflowMatrix: key(),
   partialBbox: key(),
