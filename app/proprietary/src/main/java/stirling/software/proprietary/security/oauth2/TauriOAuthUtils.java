@@ -127,6 +127,10 @@ public final class TauriOAuthUtils {
     }
 
     public static boolean isLocalRedirectPath(String path) {
+        // URI drops an empty authority, so "///host" parses as the local path "/host".
+        if (path == null || path.startsWith("//")) {
+            return false;
+        }
         try {
             URI uri = URI.create(path);
             String decoded = uri.getPath();
