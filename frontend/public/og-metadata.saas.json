@@ -81,6 +81,11 @@
       "title": "PDF Converter - Stirling PDF",
       "description": "Convert files to and from PDF format"
     },
+    "urlToPdf": {
+      "image": "/og_images/home.png",
+      "title": "URL to PDF - Stirling PDF",
+      "description": "Convert a web page into a PDF document"
+    },
     "archivePdf": {
       "image": "/og_images/home.png",
       "title": "Convert PDF to PDF/A - Stirling PDF",
@@ -817,6 +822,7 @@
     "/split": "split",
     "/merge": "merge",
     "/convert": "convert",
+    "/url-to-pdf": "urlToPdf",
     "/archive-pdf": "archivePdf",
     "/ocr": "ocr",
     "/add-image": "addImage",
