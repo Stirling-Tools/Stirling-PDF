@@ -711,10 +711,6 @@ label = "Διάστημα καθαρισμού (λεπτά)"
 description = "Να καθαρίζεται ο ευρύτερος κατάλογος προσωρινών του συστήματος (με προσοχή)"
 label = "Καθαρισμός προσωρινών συστήματος"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "Μέγιστη ηλικία σε ώρες πριν καθαριστούν τα προσωρινά αρχεία"
-label = "Μέγιστη ηλικία (ώρες)"
-
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "Πρόθεμα για τα ονόματα προσωρινών αρχείων"
 label = "Πρόθεμα προσωρινών αρχείων"
@@ -2023,13 +2019,12 @@ tags = "σχολιασμός,επισήμανση,σχεδίαση,markup,σχό
 
 [annotation]
 annotationStyle = "Στυλ επισήμανσης"
+background = "Background"
 backgroundColor = "Χρώμα φόντου"
 borderOff = "Περίγραμμα: Ανενεργό"
 borderOn = "Περίγραμμα: Ενεργό"
 changeColor = "Αλλαγή χρώματος"
-chooseColor = "Επιλογή χρώματος"
 circle = "Κύκλος"
-clearBackground = "Αφαίρεση φόντου"
 clearDocumentAnnotations = "Καθαρισμός όλων των επισημειώσεων"
 clearDocumentAnnotationsConfirm = "Καθαρισμός όλων"
 clearDocumentAnnotationsDescription = "Αυτό αφαιρεί όλες τις επισημειώσεις που είναι φορτωμένες αυτή τη στιγμή στον επεξεργαστή. Αποθηκεύστε τις αλλαγές για να παραμείνει αυτό στο PDF."
@@ -2042,16 +2037,17 @@ clearDocumentAnnotationsTitle = "Να καθαριστούν όλες οι επ�
 clearDocumentAnnotationsUnavailableBody = "Το στρώμα επισημειώσεων εξακολουθεί να φορτώνεται. Δοκιμάστε ξανά σε λίγο."
 clearDocumentAnnotationsUnavailableTitle = "Οι επισημειώσεις δεν είναι έτοιμες"
 color = "Χρώμα"
+colorFor = "Color for"
 comment = "Σχόλιο"
 comments = "Σχόλια"
 contents = "Κείμενο"
+customColor = "Custom color"
 delete = "Διαγραφή"
 deleted = "Η σημείωση διαγράφηκε"
 drawing = "Σχεδίαση"
-editSelectDescription = "Κάντε κλικ σε υπάρχον σχολιασμό για να επεξεργαστείτε το χρώμα, την αδιαφάνεια, το κείμενο ή το μέγεθός του."
 editText = "Επεξεργασία"
+fill = "Fill"
 fillColor = "Χρώμα γεμίσματος"
-fillOpacity = "Αδιαφάνεια γεμίσματος"
 fontSize = "Μέγεθος γραμματοσειράς"
 freehandHighlighter = "Ελεύθερη επισήμανση"
 highlight = "Επισήμανση"
@@ -2061,7 +2057,8 @@ line = "Γραμμή"
 lineArrow = "Βέλος"
 moreActions = "Περισσότερες ενέργειες"
 multiClickShapeHint = "Κάντε διπλό κλικ ή πατήστε Enter για ολοκλήρωση"
-noBackground = "Χωρίς φόντο"
+noBorder = "None"
+noColor = "None"
 note = "Σημείωση"
 notesStamps = "Σημειώσεις & Σφραγίδες"
 opacity = "Αδιαφάνεια"
@@ -2074,20 +2071,20 @@ replaceText = "Αντικατάσταση κειμένου"
 saveChanges = "Αποθήκευση αλλαγών"
 select = "Επιλογή"
 selectAndMove = "Επιλογή και επεξεργασία"
-settings = "Ρυθμίσεις"
 shapes = "Σχήματα"
 square = "Τετράγωνο"
 squiggly = "Κυματιστό"
 stamp = "Προσθήκη εικόνας"
 stampSettings = "Ρυθμίσεις σφραγίδας"
 strikeout = "Διακριτή διαγραφή"
+stroke = "Stroke"
 strokeColor = "Χρώμα περιγράμματος"
-strokeOpacity = "Αδιαφάνεια περιγράμματος"
 strokeWidth = "Πλάτος"
 text = "Πλαίσιο κειμένου"
 textAlignment = "Στοίχιση κειμένου"
 textMarkup = "Επισημάνσεις κειμένου"
 title = "Σχολιασμός"
+toolStyle = "{{tool}} style"
 underline = "Υπογράμμιση"
 undoDelete = "Αναίρεση"
 width = "Πλάτος"
@@ -2096,6 +2093,17 @@ width = "Πλάτος"
 center = "Κέντρο"
 left = "Αριστερά"
 right = "Δεξιά"
+
+[annotation.colorName]
+black = "Black"
+blue = "Blue"
+green = "Green"
+orange = "Orange"
+pink = "Pink"
+purple = "Purple"
+red = "Red"
+teal = "Teal"
+yellow = "Yellow"
 
 [app]
 description = "Ένας δωρεάν, ιδιωτικός PDF editor που μπορείτε να εκτελέσετε σε οποιαδήποτε υποδομή."
@@ -6891,6 +6899,11 @@ failed = "Η λειτουργία OCR απέτυχε"
 
 [ocr.languagePicker]
 additionalLanguages = "Ψάχνετε για επιπλέον γλώσσες;"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "Φόρτωση διαθέσιμων γλωσσών..."
 viewSetupGuide = "Προβολή οδηγού ρύθμισης →"
 
@@ -7953,6 +7966,12 @@ widthGrow = "Αύξηση: το πλαίσιο πλαταίνει όσο πλη�
 widthText = "Πώς προσαρμόζεται το μέγεθος ενός πλαισίου κειμένου που προσθέτετε όσο πληκτρολογείτε."
 widthWrap = "Αναδίπλωση: το πλαίσιο κρατά το πλάτος του και ρέει σε νέες γραμμές"
 
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
+
 [pdfTextEditor.error]
 decodeImage = "Δεν ήταν δυνατή η αποκωδικοποίηση της επιλεγμένης εικόνας."
 documentLost = "Η μηχανή PDF έπαψε να λειτουργεί, οπότε αυτό το έγγραφο έκλεισε και οι μη αποθηκευμένες αλλαγές του χάθηκαν. Το ίδιο το αρχείο δεν έχει αλλάξει. Πολύ μεγάλα έγγραφα μπορεί να το προκαλέσουν αυτό."
@@ -8317,6 +8336,7 @@ ignored = "Αγνοείται από προγράμματα ανάγνωσης �
 imagePlaceholder = "Περιγράψτε την εικόνα"
 imageType = "Τύπος εικόνας"
 label = "Έλεγχος προσβασιμότητας"
+moreTypes = "More"
 pickHint = "Κάντε κλικ σε ένα μπλοκ, εικόνα ή σχήμα στη σελίδα ή πατήστε το βέλος για μετάβαση στο επόμενο που απομένει για ετικέτα. Shift-κλικ για προσθήκη ετικέτας σε πολλά ταυτόχρονα: σχήματα που επιλέγονται μαζί σημανίνονται ως ένα γραφικό."
 readAloudAs = "Ανάγνωση ως"
 saveDescription = "Αποθήκευση περιγραφής"
@@ -10050,7 +10070,6 @@ brandTag = "Enterprise"
 callInfo = "Κλήση 15 λεπτών. Φέρτε τις ερωτήσεις σας για τιμολόγηση, ανάπτυξη ή ασφάλεια, ή σχεδιάστε μαζί την ανάπτυξή σας."
 callTitle = "Μιλήστε με έναν μηχανικό λύσεων"
 deployment = "Ανάπτυξη"
-footer = "Ερωτήσεις για το Stirling Enterprise;"
 home = "Μετάβαση στο Stirling"
 member = "Ο αρχηγός της ομάδας σας διαχειρίζεται τη συμφωνία Enterprise. Μόλις ξεκινήσει, μπορείτε να παρακολουθείτε την πρόοδό της εδώ."
 memberDeal = "Ο αρχηγός της ομάδας σας διαχειρίζεται αυτή τη συμφωνία. Μπορείτε να παρακολουθείτε την πρόοδό της εδώ."
@@ -12490,7 +12509,13 @@ applyWarning = "⚠️ Μόνιμη εφαρμογή, δεν μπορεί να �
 colorLabel = "Χρώμα απόκρυψης"
 controlsTitle = "Χειροκίνητα χειριστήρια απόκρυψης"
 instructions = "Επιλέξτε κείμενο ή σχεδιάστε περιοχές στο PDF για να σημάνετε περιεχόμενο προς απόκρυψη."
+save = "Save"
 title = "Εργαλεία απόκρυψης"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "Αυτόματη"
@@ -14525,6 +14550,11 @@ placeholderShort = "Αναζήτηση"
 showLess = "Εμφάνιση λιγότερων"
 showMore = "Εμφάνιση {{count}} ακόμη"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "Έγγραφα"
 files = "Αρχεία"
@@ -15344,7 +15374,6 @@ searchPlaceholder = "Αναζήτηση αρχείων"
 title = "Portfolio"
 
 [viewer.redaction]
-applyAll = "Εφαρμογή απαλοιφών"
 removeMark = "Αφαίρεση αυτής της σήμανσης"
 
 [viewer.search]

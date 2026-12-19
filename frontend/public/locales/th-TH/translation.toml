@@ -711,10 +711,6 @@ label = "ช่วงเวลาการล้าง (นาที)"
 description = "จะทำความสะอาดไดเรกทอรีชั่วคราวของระบบในวงกว้างหรือไม่ (ใช้ด้วยความระมัดระวัง)"
 label = "ล้างไดเรกทอรีชั่วคราวของระบบ"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "อายุสูงสุดเป็นชั่วโมงก่อนที่จะล้างไฟล์ชั่วคราว"
-label = "อายุสูงสุด (ชั่วโมง)"
-
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "คำนำหน้าสำหรับชื่อไฟล์ชั่วคราว"
 label = "คำนำหน้าไฟล์ชั่วคราว"
@@ -2023,13 +2019,12 @@ tags = "คำอธิบายประกอบ,ไฮไลต์,วาด,
 
 [annotation]
 annotationStyle = "สไตล์คำอธิบายประกอบ"
+background = "Background"
 backgroundColor = "สีพื้นหลัง"
 borderOff = "เส้นขอบ: ปิด"
 borderOn = "เส้นขอบ: เปิด"
 changeColor = "เปลี่ยนสี"
-chooseColor = "เลือกสี"
 circle = "วงกลม"
-clearBackground = "ลบพื้นหลัง"
 clearDocumentAnnotations = "ล้างคำอธิบายประกอบทั้งหมด"
 clearDocumentAnnotationsConfirm = "ล้างทั้งหมด"
 clearDocumentAnnotationsDescription = "การดำเนินการนี้จะลบคำอธิบายประกอบทั้งหมดที่กำลังโหลดอยู่ในตัวแก้ไข โปรดบันทึกการเปลี่ยนแปลงเพื่อให้การลบนี้ถูกบันทึกใน PDF"
@@ -2042,16 +2037,17 @@ clearDocumentAnnotationsTitle = "ล้างคำอธิบายประ�
 clearDocumentAnnotationsUnavailableBody = "เลเยอร์คำอธิบายประกอบยังคงกำลังโหลด โปรดลองอีกครั้งในอีกสักครู่"
 clearDocumentAnnotationsUnavailableTitle = "คำอธิบายประกอบยังไม่พร้อม"
 color = "สี"
+colorFor = "Color for"
 comment = "ความคิดเห็น"
 comments = "ความคิดเห็น"
 contents = "ข้อความ"
+customColor = "Custom color"
 delete = "ลบ"
 deleted = "ลบคำอธิบายประกอบแล้ว"
 drawing = "การวาด"
-editSelectDescription = "คลิกคำอธิบายประกอบที่มีอยู่เพื่อแก้ไขสี ความทึบ ข้อความ หรือขนาด"
 editText = "แก้ไข"
+fill = "Fill"
 fillColor = "สีพื้น"
-fillOpacity = "ความทึบของการเติม"
 fontSize = "ขนาดแบบอักษร"
 freehandHighlighter = "ไฮไลต์แบบวาดอิสระ"
 highlight = "ไฮไลต์"
@@ -2061,7 +2057,8 @@ line = "เส้น"
 lineArrow = "ลูกศร"
 moreActions = "การดำเนินการเพิ่มเติม"
 multiClickShapeHint = "ดับเบิลคลิกหรือกด Enter เพื่อเสร็จสิ้น"
-noBackground = "ไม่มีพื้นหลัง"
+noBorder = "None"
+noColor = "None"
 note = "โน้ต"
 notesStamps = "โน้ตและตราประทับ"
 opacity = "ความทึบ"
@@ -2074,20 +2071,20 @@ replaceText = "แทนที่ข้อความ"
 saveChanges = "บันทึกการเปลี่ยนแปลง"
 select = "เลือก"
 selectAndMove = "เลือกและแก้ไข"
-settings = "การตั้งค่า"
 shapes = "รูปร่าง"
 square = "สี่เหลี่ยมจัตุรัส"
 squiggly = "เส้นหยัก"
 stamp = "เพิ่มรูปภาพ"
 stampSettings = "การตั้งค่าตราประทับ"
 strikeout = "ขีดทับ"
+stroke = "Stroke"
 strokeColor = "สีเส้นขอบ"
-strokeOpacity = "ความทึบของเส้นขอบ"
 strokeWidth = "ความกว้าง"
 text = "กล่องข้อความ"
 textAlignment = "การจัดแนวข้อความ"
 textMarkup = "การมาร์กอัปข้อความ"
 title = "ใส่คำอธิบายประกอบ"
+toolStyle = "{{tool}} style"
 underline = "ขีดเส้นใต้"
 undoDelete = "เลิกทำ"
 width = "ความกว้าง"
@@ -2096,6 +2093,17 @@ width = "ความกว้าง"
 center = "กึ่งกลาง"
 left = "ซ้าย"
 right = "ขวา"
+
+[annotation.colorName]
+black = "Black"
+blue = "Blue"
+green = "Green"
+orange = "Orange"
+pink = "Pink"
+purple = "Purple"
+red = "Red"
+teal = "Teal"
+yellow = "Yellow"
 
 [app]
 description = "ตัวแก้ไข PDF ฟรีและเป็นส่วนตัวที่คุณสามารถรันบนโครงสร้างพื้นฐานใดก็ได้"
@@ -6891,6 +6899,11 @@ failed = "การทำงาน OCR ล้มเหลว"
 
 [ocr.languagePicker]
 additionalLanguages = "กำลังมองหาภาษาเพิ่มเติม?"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "กำลังโหลดภาษาที่ใช้ได้..."
 viewSetupGuide = "ดูคู่มือตั้งค่า →"
 
@@ -7953,6 +7966,12 @@ widthGrow = "ขยาย: กล่องจะกว้างขึ้นข�
 widthText = "กำหนดวิธีที่กล่องข้อความที่คุณเพิ่มปรับขนาดขณะพิมพ์"
 widthWrap = "ตัดบรรทัด: กล่องคงความกว้างไว้และตัดขึ้นบรรทัดใหม่"
 
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
+
 [pdfTextEditor.error]
 decodeImage = "ไม่สามารถถอดรหัสรูปภาพที่เลือกได้"
 documentLost = "เอนจิน PDF หยุดทำงาน เอกสารนี้จึงถูกปิดและการเปลี่ยนแปลงที่ยังไม่บันทึกสูญหาย ตัวไฟล์เองไม่ได้เปลี่ยนแปลง เอกสารที่มีขนาดใหญ่มากอาจทำให้เกิดปัญหานี้ได้"
@@ -8317,6 +8336,7 @@ ignored = "ถูกละเว้นโดยโปรแกรมอ่าน
 imagePlaceholder = "อธิบายรูปภาพ"
 imageType = "ประเภทรูปภาพ"
 label = "ตรวจสอบการช่วยสำหรับการเข้าถึง"
+moreTypes = "More"
 pickHint = "คลิกบล็อก รูปภาพ หรือรูปร่างบนหน้า หรือกดลูกศรเพื่อไปยังรายการถัดไปที่ยังต้องแท็ก Shift-คลิกเพื่อแท็กหลายรายการพร้อมกัน: รูปร่างที่เลือกพร้อมกันจะถูกแท็กเป็นกราฟิกเดียว"
 readAloudAs = "อ่านออกเสียงเป็น"
 saveDescription = "บันทึกคำอธิบาย"
@@ -10050,7 +10070,6 @@ brandTag = "Enterprise"
 callInfo = "การโทร 15 นาที เตรียมคำถามเรื่องราคา การปรับใช้ หรือความปลอดภัย หรือวางแผนการเปิดใช้งานร่วมกัน."
 callTitle = "พูดคุยกับวิศวกรโซลูชัน"
 deployment = "การปรับใช้"
-footer = "มีคำถามเกี่ยวกับ Stirling Enterprise?"
 home = "ไปที่ Stirling"
 member = "หัวหน้าทีมของคุณดูแลดีล Enterprise เมื่อเริ่มแล้ว คุณสามารถติดตามความคืบหน้าได้ที่นี่."
 memberDeal = "หัวหน้าทีมของคุณดูแลดีลนี้ คุณสามารถติดตามความคืบหน้าได้ที่นี่."
@@ -12490,7 +12509,13 @@ applyWarning = "⚠️ การใช้แบบถาวร ไม่สา�
 colorLabel = "สีของการปกปิด"
 controlsTitle = "การควบคุมการปกปิดแบบแมนนวล"
 instructions = "เลือกข้อความหรือวาดพื้นที่บน PDF เพื่อทำเครื่องหมายเนื้อหาสำหรับการปกปิด"
+save = "Save"
 title = "เครื่องมือปกปิด"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "อัตโนมัติ"
@@ -14525,6 +14550,11 @@ placeholderShort = "ค้นหา"
 showLess = "แสดงน้อยลง"
 showMore = "แสดงเพิ่มอีก {{count}} รายการ"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "เอกสาร"
 files = "ไฟล์"
@@ -15344,7 +15374,6 @@ searchPlaceholder = "ค้นหาไฟล์"
 title = "พอร์ตโฟลิโอ"
 
 [viewer.redaction]
-applyAll = "ใช้การปิดทับทั้งหมด"
 removeMark = "เอาเครื่องหมายนี้ออก"
 
 [viewer.search]
