@@ -164,6 +164,8 @@ export function useViewerWorkbenchBarButtons(
   const restricted = access?.rightsManaged === true;
   const annotationsRestricted =
     restricted && !pdfAllows(access, PdfPermissionFlag.ModifyAnnotations);
+  const textEditRestricted =
+    restricted && !pdfAllows(access, PdfPermissionFlag.ModifyContents);
   const formFillRestricted =
     restricted &&
     !pdfAllows(access, PdfPermissionFlag.FillForms) &&
@@ -611,9 +613,10 @@ export function useViewerWorkbenchBarButtons(
           <BarButton
             icon="square-pen"
             label={editTextLabel}
+            hint={textEditRestricted ? restrictedLabel : undefined}
             tooltipPosition={tooltipPosition}
             active={isTextEditActive}
-            disabled={disabled}
+            disabled={disabled || textEditRestricted}
             onClick={toggleTextEdit}
             onPointerEnter={preloadTextEditor}
             onFocus={preloadTextEditor}
@@ -633,9 +636,10 @@ export function useViewerWorkbenchBarButtons(
                 <BarButton
                   icon="universal-access"
                   label={reviewLabel}
+                  hint={textEditRestricted ? restrictedLabel : undefined}
                   tooltipPosition={tooltipPosition}
                   active={reviewing}
-                  disabled={disabled}
+                  disabled={disabled || textEditRestricted}
                   onClick={() =>
                     reviewing ? reviewMode.requestClose() : startReview()
                   }
@@ -769,6 +773,7 @@ export function useViewerWorkbenchBarButtons(
     formFillLabel,
     isFormFillActive,
     annotationsRestricted,
+    textEditRestricted,
     annotationsHint,
     formFillRestricted,
     restrictedLabel,

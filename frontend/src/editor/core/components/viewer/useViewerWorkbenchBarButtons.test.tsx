@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { renderHook } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
+import { MantineProvider } from "@mantine/core";
+import { PdfPermissionFlag } from "@embedpdf/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkbenchBarButtonWithAction } from "@editor/hooks/useWorkbenchBarButtons";
 import { useViewerWorkbenchBarButtons } from "@editor/components/viewer/useViewerWorkbenchBarButtons";
@@ -8,6 +10,7 @@ const state = vi.hoisted(() => ({
   registered: [] as WorkbenchBarButtonWithAction[],
   known: new Set<string>(),
   opened: new Set<string>(),
+  access: null as null | Record<string, unknown>,
 }));
 
 vi.mock("@editor/hooks/useWorkbenchBarButtons", () => ({
@@ -31,7 +34,7 @@ vi.mock("@editor/contexts/ViewerContext", () => ({
   }),
 }));
 vi.mock("@editor/hooks/usePdfAccess", () => ({
-  usePdfAccess: () => null,
+  usePdfAccess: () => state.access,
 }));
 vi.mock("@editor/services/rightsManagedPdf", async (importOriginal) => ({
   ...(await importOriginal<
@@ -43,6 +46,7 @@ vi.mock("@editor/services/rightsManagedPdf", async (importOriginal) => ({
 }));
 vi.mock("@editor/contexts/SidebarContext", () => ({
   useSidebarContext: () => ({ sidebarRefs: {} }),
+  useOptionalSidebarContext: () => null,
 }));
 vi.mock("@editor/hooks/useWorkbenchBarTooltipSide", () => ({
   useWorkbenchBarTooltipSide: () => ({ position: "left" }),
@@ -89,6 +93,7 @@ beforeEach(() => {
   state.registered = [];
   state.known.clear();
   state.opened.clear();
+  state.access = null;
   vi.stubGlobal("speechSynthesis", {});
 });
 
@@ -109,5 +114,23 @@ describe("useViewerWorkbenchBarButtons", () => {
     state.opened.add("file-1");
     renderHook(() => useViewerWorkbenchBarButtons());
     expect(state.registered.some((button) => button.disabled)).toBe(false);
+  });
+
+  it.each([
+    ["blocks Edit Text without", PdfPermissionFlag.Print, true],
+    ["allows Edit Text with", PdfPermissionFlag.ModifyContents, false],
+  ])("%s the Purview edit right", (_, flags, blocked) => {
+    state.known.add("file-1");
+    state.opened.add("file-1");
+    state.access = { rightsManaged: true, encrypted: true, permissions: flags };
+    renderHook(() => useViewerWorkbenchBarButtons());
+    const editText = state.registered.find((b) => b.id === "viewer-edit-text");
+    render(
+      <MantineProvider>
+        {editText?.render?.({ disabled: false })}
+      </MantineProvider>,
+    );
+    const button = screen.getByTestId("viewer-edit-text");
+    expect(button.hasAttribute("disabled")).toBe(blocked);
   });
 });
