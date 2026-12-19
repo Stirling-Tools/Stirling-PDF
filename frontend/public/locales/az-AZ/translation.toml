@@ -3520,6 +3520,9 @@ annotation = "Annotasiyaları təsvir et"
 annotationOnPage = "{{page}} səhifədəki annotasiyanı təsvir et"
 documentTitle = "Başlığı düzəlt"
 documentTitleDone = "Başlıq düzəldildi"
+embeddingFonts = "Şriftlər daxil edilir..."
+embedFonts = "Şriftləri daxil et"
+embedFontsSaveFirst = "Əvvəlcə dəyişikliklərinizi saxlayın"
 formField = "Forma sahələrini teqlə"
 formFieldOnPage = "{{page}} səhifədəki forma sahəsini teqlə"
 heading = "Başlıqları düzəlt"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Birləşdirmə üçün 2 və ya daha çox fayl lazımdır. Onl
 [merge.error]
 failed = "PDF-ləri birləşdirərkən xəta baş verdi."
 
-[merge.generateTableOfContents]
-label = "Birləşdirilmiş faylda məzmun cədvəli yaradılsın?"
+[merge.generateBookmarks]
+label = "Hər fayl üçün əlfəcin əlavə et"
 
-[merge.generateTableOfContents.tooltip]
-description = "Orijinal fayl adları və səhifə nömrələrinə əsasən birləşdirilmiş PDF-də kliklənə bilən məzmun cədvəli avtomatik yaradılır."
-title = "Məzmun cədvəli yarat"
+[merge.generateBookmarks.tooltip]
+description = "Hər birləşdirilmiş fayl üçün PDF-in əlfəcin panelinə əlfəcin əlavə edir ki, hər faylın əvvəlinə keçə biləsiniz."
+title = "Əlfəcinlər"
+
+[merge.generateTableOfContentsPage]
+label = "Hər faylı siyahılayan məzmun səhifəsi əlavə et"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Birləşdirilmiş PDF-in əvvəlinə hər faylı və onun başladığı səhifəni siyahılayan səhifə əlavə edir."
+title = "Məzmun səhifəsi"
 
 [merge.removeDigitalSignature]
 label = "Birləşdirilmiş fayldakı rəqəmsal imza silinsin?"
@@ -7885,6 +7895,7 @@ markTagged = "Tam teqlənmiş kimi işarələ"
 matchScanFont = "Skan olunmuş mətni {{face}} ilə uyğunlaşdır"
 mergeRuns_one = "{{count}} run-u abzasda birləşdir"
 mergeRuns_other = "{{count}} run-u abzasda birləşdir"
+readingOrder = "Oxuma ardıcıllığını dəyiş"
 setColour = "{{run}} üzərində rəng təyin et"
 setDocumentTitle = "Başlığı təyin et"
 setOutline = "{{run}} üzərində kontur təyin et"
@@ -8016,6 +8027,7 @@ weightThin = "İncə"
 [pdfTextEditor.fonts]
 allPresent = "Bütün hərf və rəqəmlər var."
 coverageUnknown = "Hansı hərflərinin olduğunu yoxlamaq mümkün olmadı."
+embedding = "Şriftlər daxil edilir..."
 missing = "Çatışmır: {{glyphs}}"
 title = "Şriftlər"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Mündəricat ({{count}} bənd)"
 asList_one = "Siyahı ({{count}} element)"
 asList_other = "Siyahı ({{count}} element)"
 cannotEdit = "Bu siyahının teqlərini dəyişmək olmur."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Oxuma ardıcıllığı əməliyyatları"
+allByLayout = "Bütün səhifələri tərtibata görə sırala"
+earlier = "{{position}} sətrini daha əvvələ köçür: {{text}}"
+formField = "Forma sahəsi"
+graphic = "Qrafika"
+image = "Şəkil"
+later = "{{position}} sətrini daha sonraya köçür: {{text}}"
+moved = "{{count}} içində {{position}} mövqeyinə köçürüldü"
+none = "Bu səhifədə hələ heç nə etiketlənməyib"
+noText = "Mətn yoxdur"
+ordering = "Səhifələr sıralanır"
+page = "Səhifə {{page}}"
+pageByLayout = "Səhifəni tərtibata görə sırala"
+title = "Oxuma ardıcıllığı"
 
 [pdfTextEditor.review.summary]
 progress = "Teqləmə gedişi"
@@ -12006,9 +12034,6 @@ resets = "Sıfırlanır: {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Stirling hesab sessiyanızın müddəti bitib. Hesablaşmaya baxmaq üçün yenidən daxil olun — instansiyanız əlaqəli qalır."
-
-[portal.users]
-title = "İstifadəçilər"
 
 [portal.users.roles.admin]
 label = "Admin (Təşkilat sahibi)"

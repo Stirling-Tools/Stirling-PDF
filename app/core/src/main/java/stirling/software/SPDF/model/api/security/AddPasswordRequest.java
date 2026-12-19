@@ -14,9 +14,8 @@ public class AddPasswordRequest extends PDFFile {
 
     @Schema(
             description =
-                    "A second, separate password for the prevent* restrictions: opening the PDF"
-                            + " with it lifts them, but the file still opens without it. Must differ"
-                            + " from password for the restrictions to hold.",
+                    "The owner password opens the PDF with full owner access, bypassing the"
+                            + " prevent* restrictions. It must differ from password for the restrictions to hold.",
             format = "password")
     @ToString.Exclude
     private String ownerPassword;

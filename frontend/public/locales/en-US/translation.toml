@@ -711,10 +711,6 @@ label = "Cleanup Interval (minutes)"
 description = "Whether to clean broader system temp directory (use with caution)"
 label = "Cleanup System Temp"
 
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "Maximum age in hours before temp files are cleaned up"
-label = "Max Age (hours)"
-
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "Prefix for temp file names"
 label = "Temp File Prefix"
@@ -3520,6 +3516,9 @@ annotation = "Describe the annotations"
 annotationOnPage = "Describe the annotation on page {{page}}"
 documentTitle = "Fix the title"
 documentTitleDone = "Title fixed"
+embeddingFonts = "Embedding fonts..."
+embedFonts = "Embed fonts"
+embedFontsSaveFirst = "Save your changes first"
 formField = "Tag the form fields"
 formFieldOnPage = "Tag the form field on page {{page}}"
 heading = "Fix the headings"
@@ -6656,12 +6655,19 @@ viewerModeHint = "Merge needs 2 or more files. Head to the file editor to add th
 [merge.error]
 failed = "An error occurred while merging the PDFs."
 
-[merge.generateTableOfContents]
-label = "Generate table of contents in the merged file?"
+[merge.generateBookmarks]
+label = "Add a bookmark for each file"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automatically creates a clickable table of contents in the merged PDF based on the original file names and page numbers."
-title = "Generate Table of Contents"
+[merge.generateBookmarks.tooltip]
+description = "Adds a bookmark for every merged file to the PDF's bookmark panel, so you can jump to the start of each file."
+title = "Bookmarks"
+
+[merge.generateTableOfContentsPage]
+label = "Add a contents page listing each file"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Inserts a page at the start of the merged PDF that lists every file and the page it starts on."
+title = "Contents Page"
 
 [merge.removeDigitalSignature]
 label = "Remove digital signature in the merged file?"
@@ -6881,6 +6887,11 @@ failed = "OCR operation failed"
 
 [ocr.languagePicker]
 additionalLanguages = "Looking for additional languages?"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "Loading available languages..."
 viewSetupGuide = "View setup guide →"
 
@@ -7887,6 +7898,7 @@ markTagged = "Mark as fully tagged"
 matchScanFont = "Match scanned text to {{face}}"
 mergeRuns_one = "Merge {{count}} run into a paragraph"
 mergeRuns_other = "Merge {{count}} runs into a paragraph"
+readingOrder = "Change reading order"
 setColour = "Set colour on {{run}}"
 setDocumentTitle = "Set the title"
 setOutline = "Set outline on {{run}}"
@@ -7943,6 +7955,12 @@ rulersText = "Rulers along the page edges, and guides that show when things line
 widthGrow = "Grow: the box widens as you type, up to the page edge"
 widthText = "How a text box you add sizes itself as you type."
 widthWrap = "Wrap: the box keeps its width and flows onto new lines"
+
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
 
 [pdfTextEditor.error]
 decodeImage = "Could not decode the selected image."
@@ -8018,6 +8036,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Has every letter and number."
 coverageUnknown = "Couldn't check which letters it has."
+embedding = "Embedding fonts..."
 missing = "Missing: {{glyphs}}"
 title = "Fonts"
 
@@ -8307,6 +8326,7 @@ ignored = "Ignored by screen readers"
 imagePlaceholder = "Describe the image"
 imageType = "Image type"
 label = "Accessibility review"
+moreTypes = "More"
 pickHint = "Click a block, an image or a shape on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once: shapes selected together are tagged as one graphic."
 readAloudAs = "Read aloud as"
 saveDescription = "Save description"
@@ -8332,6 +8352,22 @@ asContents_other = "Table of contents ({{count}} entries)"
 asList_one = "List ({{count}} item)"
 asList_other = "List ({{count}} items)"
 cannotEdit = "This list's tags can't be changed."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Reading order actions"
+allByLayout = "Order all pages by layout"
+earlier = "Move row {{position}} earlier: {{text}}"
+formField = "Form field"
+graphic = "Graphic"
+image = "Image"
+later = "Move row {{position}} later: {{text}}"
+moved = "Moved to {{position}} of {{count}}"
+none = "Nothing on this page is tagged yet"
+noText = "No text"
+ordering = "Ordering pages"
+page = "Page {{page}}"
+pageByLayout = "Order page by layout"
+title = "Reading order"
 
 [pdfTextEditor.review.summary]
 progress = "Tagging progress"
@@ -10034,7 +10070,6 @@ brandTag = "Enterprise"
 callInfo = "A 15-minute call. Bring your questions on pricing, deployment or security, or plan your rollout together."
 callTitle = "Talk to a solutions engineer"
 deployment = "Deployment"
-footer = "Questions about Stirling Enterprise?"
 home = "Go to Stirling"
 member = "Your team leader runs the Enterprise deal. Once it starts, you can follow its progress here."
 memberDeal = "Your team leader runs this deal. You can follow its progress here."
@@ -12474,7 +12509,13 @@ applyWarning = "⚠️ Permanent application, cannot be undone and the data unde
 colorLabel = "Redaction Color"
 controlsTitle = "Manual Redaction Controls"
 instructions = "Select text or draw areas on the PDF to mark content for redaction."
+save = "Save"
 title = "Redaction Tools"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "Automatic"
@@ -12519,11 +12560,11 @@ text = "Only match complete words, not partial matches. 'John' won't match 'John
 title = "Whole Word Search"
 
 [redact.tooltip.manual.apply]
-bullet1 = "Mark as many areas as needed before applying"
+bullet1 = "Mark as many areas as needed before saving"
 bullet2 = "All pending redactions are applied at once"
-bullet3 = "Redactions cannot be undone after applying"
-text = "After marking content, click 'Apply' to permanently redact all marked areas. The pending count shows how many redactions are ready to be applied."
-title = "Apply Redactions"
+bullet3 = "Redactions cannot be undone after saving. The unredacted file stays in the version history"
+text = "After marking content, click 'Save' to permanently redact all marked areas. You'll be asked to confirm first."
+title = "Save Redactions"
 
 [redact.tooltip.manual.header]
 title = "Manual Redaction Controls"
@@ -14509,6 +14550,11 @@ placeholderShort = "Search"
 showLess = "Show less"
 showMore = "Show {{count}} more"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "Docs"
 files = "Files"
@@ -15328,7 +15374,6 @@ searchPlaceholder = "Search files"
 title = "Portfolio"
 
 [viewer.redaction]
-applyAll = "Apply Redactions"
 removeMark = "Remove this mark"
 
 [viewer.search]
@@ -15521,7 +15566,7 @@ partial = "Restored {{restored}} of {{total}} files. The rest are no longer stor
 [workbenchBar]
 activeFiles = "Active Files"
 annotate = "Annotate"
-applyRedactionsFirst = "Apply redactions first"
+applyRedactionsFirst = "Save redactions first"
 attachments = "Attachments"
 bookmarks = "Bookmarks"
 closeAll = "Close All Files"

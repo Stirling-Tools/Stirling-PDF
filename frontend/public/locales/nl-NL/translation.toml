@@ -3520,6 +3520,9 @@ annotation = "Beschrijf de annotaties"
 annotationOnPage = "Beschrijf de annotatie op pagina {{page}}"
 documentTitle = "Titel herstellen"
 documentTitleDone = "Titel hersteld"
+embeddingFonts = "Lettertypen insluiten..."
+embedFonts = "Lettertypen insluiten"
+embedFontsSaveFirst = "Sla eerst uw wijzigingen op"
 formField = "Tag de formuliervelden"
 formFieldOnPage = "Tag het formulierveld op pagina {{page}}"
 heading = "Kopteksten corrigeren"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Samenvoegen vereist 2 of meer bestanden. Ga naar de bestandsed
 [merge.error]
 failed = "Er is een fout opgetreden bij het samenvoegen van de PDF's."
 
-[merge.generateTableOfContents]
-label = "Inhoudsopgave genereren in het samengevoegde bestand?"
+[merge.generateBookmarks]
+label = "Een bladwijzer toevoegen voor elk bestand"
 
-[merge.generateTableOfContents.tooltip]
-description = "Maakt automatisch een klikbare inhoudsopgave in de samengevoegde PDF op basis van de oorspronkelijke bestandsnamen en paginanummers."
-title = "Inhoudsopgave genereren"
+[merge.generateBookmarks.tooltip]
+description = "Voegt voor elk samengevoegd bestand een bladwijzer toe aan het bladwijzerpaneel van de PDF, zodat u naar het begin van elk bestand kunt springen."
+title = "Bladwijzers"
+
+[merge.generateTableOfContentsPage]
+label = "Een inhoudsopgavepagina toevoegen met elk bestand"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Voegt een pagina in aan het begin van de samengevoegde PDF met een lijst van elk bestand en de pagina waarop het begint."
+title = "Inhoudsopgavepagina"
 
 [merge.removeDigitalSignature]
 label = "Digitale handtekening in het samengevoegde bestand verwijderen?"
@@ -7885,6 +7895,7 @@ markTagged = "Markeren als volledig getagd"
 matchScanFont = "Gescande tekst afstemmen op {{face}}"
 mergeRuns_one = "Voeg {{count}} run samen tot een alinea"
 mergeRuns_other = "Voeg {{count}} runs samen tot een alinea"
+readingOrder = "Leesvolgorde wijzigen"
 setColour = "Stel kleur in op {{run}}"
 setDocumentTitle = "Titel instellen"
 setOutline = "Stel omtrek in op {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Dun"
 [pdfTextEditor.fonts]
 allPresent = "Bevat alle letters en cijfers."
 coverageUnknown = "Kon niet controleren welke letters het bevat."
+embedding = "Lettertypen insluiten..."
 missing = "Ontbreekt: {{glyphs}}"
 title = "Lettertypen"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Inhoudsopgave ({{count}} vermeldingen)"
 asList_one = "Lijst ({{count}} item)"
 asList_other = "Lijst ({{count}} items)"
 cannotEdit = "De tags van deze lijst kunnen niet worden gewijzigd."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Acties voor leesvolgorde"
+allByLayout = "Alle pagina's ordenen op lay-out"
+earlier = "Rij {{position}} eerder plaatsen: {{text}}"
+formField = "Formulierveld"
+graphic = "Grafisch element"
+image = "Afbeelding"
+later = "Rij {{position}} later plaatsen: {{text}}"
+moved = "Verplaatst naar {{position}} van {{count}}"
+none = "Er is nog niets op deze pagina getagd"
+noText = "Geen tekst"
+ordering = "Pagina's ordenen"
+page = "Pagina {{page}}"
+pageByLayout = "Pagina ordenen op lay-out"
+title = "Leesvolgorde"
 
 [pdfTextEditor.review.summary]
 progress = "Voortgang van het taggen"
@@ -12006,9 +12034,6 @@ resets = "Wordt gereset op {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Je Stirling-accountsessie is verlopen. Log opnieuw in om facturatie te bekijken — je instantie blijft gekoppeld."
-
-[portal.users]
-title = "Gebruikers"
 
 [portal.users.roles.admin]
 label = "Admin (organisatie-eigenaar)"

@@ -3520,6 +3520,9 @@ annotation = "Describe as anotacións"
 annotationOnPage = "Describe a anotación na páxina {{page}}"
 documentTitle = "Corrixir o título"
 documentTitleDone = "Título corrixido"
+embeddingFonts = "Incrustando fontes..."
+embedFonts = "Incrustar fontes"
+embedFontsSaveFirst = "Garda primeiro os teus cambios"
 formField = "Etiquetar os campos do formulario"
 formFieldOnPage = "Etiquetar o campo do formulario na páxina {{page}}"
 heading = "Corrixir os encabezados"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Para combinar fan falta 2 ou máis ficheiros. Vai ao editor de
 [merge.error]
 failed = "Produciuse un erro ao combinar os PDF."
 
-[merge.generateTableOfContents]
-label = "Xerar un índice no ficheiro combinado?"
+[merge.generateBookmarks]
+label = "Engadir un marcador para cada ficheiro"
 
-[merge.generateTableOfContents.tooltip]
-description = "Crea automaticamente un índice con ligazóns no PDF combinado a partir dos nomes dos ficheiros orixinais e dos números de páxina."
-title = "Xerar índice"
+[merge.generateBookmarks.tooltip]
+description = "Engade un marcador para cada ficheiro combinado ao panel de marcadores do PDF, para que poidas saltar ao inicio de cada ficheiro."
+title = "Marcadores"
+
+[merge.generateTableOfContentsPage]
+label = "Engadir unha páxina de índice que liste cada ficheiro"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Insire unha páxina ao inicio do PDF combinado que lista cada ficheiro e a páxina na que comeza."
+title = "Páxina de índice"
 
 [merge.removeDigitalSignature]
 label = "Quitar a sinatura dixital no ficheiro combinado?"
@@ -7885,6 +7895,7 @@ markTagged = "Marcar como totalmente etiquetado"
 matchScanFont = "Igualar o texto escaneado a {{face}}"
 mergeRuns_one = "Combinar {{count}} fragmento nun parágrafo"
 mergeRuns_other = "Combinar {{count}} fragmentos nun parágrafo"
+readingOrder = "Cambiar a orde de lectura"
 setColour = "Definir a cor en {{run}}"
 setDocumentTitle = "Establecer o título"
 setOutline = "Definir o contorno en {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Fina"
 [pdfTextEditor.fonts]
 allPresent = "Contén todas as letras e números."
 coverageUnknown = "Non se puido comprobar que letras contén."
+embedding = "Incrustando fontes..."
 missing = "Faltan: {{glyphs}}"
 title = "Tipos de letra"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Táboa de contidos ({{count}} entradas)"
 asList_one = "Lista ({{count}} elemento)"
 asList_other = "Lista ({{count}} elementos)"
 cannotEdit = "As etiquetas desta lista non se poden cambiar."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Accións da orde de lectura"
+allByLayout = "Ordenar todas as páxinas por deseño"
+earlier = "Mover a fila {{position}} antes: {{text}}"
+formField = "Campo de formulario"
+graphic = "Gráfico"
+image = "Imaxe"
+later = "Mover a fila {{position}} despois: {{text}}"
+moved = "Movido á posición {{position}} de {{count}}"
+none = "Aínda non hai nada etiquetado nesta páxina"
+noText = "Sen texto"
+ordering = "Ordenando páxinas"
+page = "Páxina {{page}}"
+pageByLayout = "Ordenar páxina por deseño"
+title = "Orde de lectura"
 
 [pdfTextEditor.review.summary]
 progress = "Progreso do etiquetado"
@@ -12006,9 +12034,6 @@ resets = "Restablécese o {{date}}"
 
 [portal.usage.sessionExpired]
 body = "A sesión da túa conta de Stirling caducou. Inicia sesión de novo para ver a facturación; a túa instancia segue vinculada."
-
-[portal.users]
-title = "Usuarios"
 
 [portal.users.roles.admin]
 label = "Administrador (propietario da organización)"

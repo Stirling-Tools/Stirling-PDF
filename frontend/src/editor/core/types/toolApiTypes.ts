@@ -73,7 +73,7 @@ export interface AddPasswordRequest {
    */
   keyLength?: 40 | 128 | 256;
   /**
-   * A second, separate password for the prevent* restrictions: opening the PDF with it lifts them, but the file still opens without it. Must differ from password for the restrictions to hold.
+   * The owner password opens the PDF with full owner access, bypassing the prevent* restrictions. It must differ from password for the restrictions to hold.
    */
   ownerPassword?: string;
   /**
@@ -723,7 +723,15 @@ export interface MergePdfsRequest {
   /**
    * Flag indicating whether to generate a table of contents for the merged PDF. If true, a table of contents will be created using the input filenames as chapter names.
    */
+  generateBookmarks?: boolean;
+  /**
+   * Deprecated. Use generateBookmarks instead. Still accepted so that existing requests keep generating bookmarks.
+   */
   generateToc?: boolean;
+  /**
+   * Flag indicating whether to generate a table of contents page for the merged PDF. If true, the table of contents page will be generated as the first page of the document.
+   */
+  generateTocPage?: boolean;
   /**
    * Flag indicating whether to remove certification signatures from the merged PDF. If true, all certification signatures will be removed from the final merged document.
    */
@@ -794,6 +802,7 @@ export interface MetadataRequest {
   trapped?: "True" | "False" | "Unknown";
 }
 export type MiscDecompressPdfRequest = Record<string, never>;
+export type MiscEmbedFontsRequest = Record<string, never>;
 export type MiscRepairRequest = Record<string, never>;
 export type MiscShowJavascriptRequest = Record<string, never>;
 export type MiscUnlockPdfFormsRequest = Record<string, never>;
@@ -1700,6 +1709,7 @@ export type ToolEndpoint =
   | "/api/v1/misc/create-portfolio"
   | "/api/v1/misc/decompress-pdf"
   | "/api/v1/misc/delete-attachment"
+  | "/api/v1/misc/embed-fonts"
   | "/api/v1/misc/extract-attachments"
   | "/api/v1/misc/extract-image-scans"
   | "/api/v1/misc/extract-images"
@@ -1804,6 +1814,7 @@ export interface ToolApiParams {
   "/api/v1/misc/create-portfolio": CreatePortfolioRequest;
   "/api/v1/misc/decompress-pdf": MiscDecompressPdfRequest;
   "/api/v1/misc/delete-attachment": DeleteAttachmentRequest;
+  "/api/v1/misc/embed-fonts": MiscEmbedFontsRequest;
   "/api/v1/misc/extract-attachments": ExtractAttachmentsRequest;
   "/api/v1/misc/extract-image-scans": ExtractImageScansRequest;
   "/api/v1/misc/extract-images": PDFExtractImagesRequest;
@@ -1909,6 +1920,7 @@ export const TOOL_ENDPOINTS = [
   "/api/v1/misc/create-portfolio",
   "/api/v1/misc/decompress-pdf",
   "/api/v1/misc/delete-attachment",
+  "/api/v1/misc/embed-fonts",
   "/api/v1/misc/extract-attachments",
   "/api/v1/misc/extract-image-scans",
   "/api/v1/misc/extract-images",

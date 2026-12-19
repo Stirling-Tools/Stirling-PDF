@@ -3520,6 +3520,9 @@ annotation = "وصف التعليقات التوضيحية"
 annotationOnPage = "وصف التعليق التوضيحي في الصفحة {{page}}"
 documentTitle = "إصلاح العنوان"
 documentTitleDone = "تم إصلاح العنوان"
+embeddingFonts = "جارٍ تضمين الخطوط..."
+embedFonts = "تضمين الخطوط"
+embedFontsSaveFirst = "احفظ تغييراتك أولاً"
 formField = "وسم حقول النموذج"
 formFieldOnPage = "وسم حقل النموذج في الصفحة {{page}}"
 heading = "إصلاح العناوين"
@@ -6656,12 +6659,19 @@ viewerModeHint = "يتطلب الدمج ملفين أو أكثر. انتقل إ�
 [merge.error]
 failed = "حدث خطأ أثناء دمج ملفات PDF."
 
-[merge.generateTableOfContents]
-label = "إنشاء جدول محتويات في الملف المدمج؟"
+[merge.generateBookmarks]
+label = "إضافة إشارة مرجعية لكل ملف"
 
-[merge.generateTableOfContents.tooltip]
-description = "ينشئ تلقائيًا جدول محتويات قابلًا للنقر في PDF المدمج استنادًا إلى أسماء الملفات الأصلية وأرقام الصفحات."
-title = "إنشاء جدول المحتويات"
+[merge.generateBookmarks.tooltip]
+description = "يضيف إشارة مرجعية لكل ملف مدمج إلى لوحة الإشارات المرجعية في PDF، بحيث يمكنك الانتقال إلى بداية كل ملف."
+title = "الإشارات المرجعية"
+
+[merge.generateTableOfContentsPage]
+label = "إضافة صفحة محتويات تسرد كل ملف"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "يُدرج صفحة في بداية PDF المدمج تسرد كل ملف والصفحة التي يبدأ منها."
+title = "صفحة المحتويات"
 
 [merge.removeDigitalSignature]
 label = "إزالة التوقيع الرقمي في الملف المدمج؟"
@@ -7885,6 +7895,7 @@ markTagged = "اعتباره موسومًا بالكامل"
 matchScanFont = "مطابقة النص الممسوح ضوئيًا مع {{face}}"
 mergeRuns_one = "دمج {{count}} مقطع في فقرة"
 mergeRuns_other = "دمج {{count}} مقاطع في فقرة"
+readingOrder = "تغيير ترتيب القراءة"
 setColour = "تعيين اللون على {{run}}"
 setDocumentTitle = "تعيين العنوان"
 setOutline = "تعيين المخطط على {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "رفيع"
 [pdfTextEditor.fonts]
 allPresent = "يتضمن كل الحروف والأرقام."
 coverageUnknown = "تعذّر التحقق من الأحرف التي يحتويها."
+embedding = "جارٍ تضمين الخطوط..."
 missing = "مفقود: {{glyphs}}"
 title = "الخطوط"
 
@@ -8330,6 +8342,22 @@ asContents_other = "جدول المحتويات ({{count}} عناصر)"
 asList_one = "قائمة ({{count}} عنصر)"
 asList_other = "قائمة ({{count}} عناصر)"
 cannotEdit = "لا يمكن تغيير وسوم هذه القائمة."
+
+[pdfTextEditor.review.readingOrder]
+actions = "إجراءات ترتيب القراءة"
+allByLayout = "رتّب كل الصفحات حسب التخطيط"
+earlier = "انقل الصف {{position}} إلى موضع سابق: {{text}}"
+formField = "حقل نموذج"
+graphic = "عنصر رسومي"
+image = "صورة"
+later = "انقل الصف {{position}} إلى موضع لاحق: {{text}}"
+moved = "تم النقل إلى {{position}} من {{count}}"
+none = "لا يوجد شيء موسوم في هذه الصفحة بعد"
+noText = "لا يوجد نص"
+ordering = "جارٍ ترتيب الصفحات"
+page = "الصفحة {{page}}"
+pageByLayout = "رتّب الصفحة حسب التخطيط"
+title = "ترتيب القراءة"
 
 [pdfTextEditor.review.summary]
 progress = "تقدّم الوسم"
@@ -12006,9 +12034,6 @@ resets = "تُعاد التهيئة في {{date}}"
 
 [portal.usage.sessionExpired]
 body = "انتهت صلاحية جلسة حساب Stirling الخاص بك. سجّل الدخول مرة أخرى لعرض الفوترة — يظل مثيلك مرتبطًا."
-
-[portal.users]
-title = "المستخدمون"
 
 [portal.users.roles.admin]
 label = "المسؤول (مالك المؤسسة)"

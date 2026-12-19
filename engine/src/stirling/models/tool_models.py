@@ -104,7 +104,7 @@ class AddPageNumbersParams(ApiModel):
     )
     starting_number: int = Field(1, description="Starting number for page numbering", ge=1)
     zero_pad: int = Field(
-        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0
+        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0, le=32
     )
 
 
@@ -126,7 +126,7 @@ class AddPasswordParams(ApiModel):
     key_length: KeyLength = Field(KeyLength.integer_256, description="The length of the encryption key")
     owner_password: SecretStr | None = Field(
         None,
-        description="A second, separate password for the prevent* restrictions: opening the PDF with it lifts them, but the file still opens without it. Must differ from password for the restrictions to hold.",
+        description="The owner password opens the PDF with full owner access, bypassing the prevent* restrictions. It must differ from password for the restrictions to hold.",
     )
     password: SecretStr | None = Field(
         None,
@@ -565,6 +565,12 @@ class EditTableOfContentsParams(ApiModel):
     )
 
 
+class EmbedFontsParams(ApiModel):
+    """
+    Embeds every font the document uses but does not include, drawn from an installed font at the original character widths, so the layout does not move. Page content and tags are left untouched. Fails without changing anything if no installed font has every character a font uses. Input:PDF Output:PDF Type:SISO
+    """
+
+
 class EmlToPdfParams(ApiModel):
     """
     This endpoint converts EML (email) and MSG (Outlook) files to PDF format with extensive customization options. Features include font settings, image constraints, display modes, attachment handling, and HTML debug output. or MSG file, or HTML file. Input:EMAIL Output:PDF Type:SISO
@@ -739,9 +745,17 @@ class MergePdfsParams(ApiModel):
         None, description="JSON array of client-provided IDs for each uploaded file (same order as fileInput)"
     )
     file_order: str | None = None
-    generate_toc: bool = Field(
+    generate_bookmarks: bool = Field(
         False,
         description="Flag indicating whether to generate a table of contents for the merged PDF. If true, a table of contents will be created using the input filenames as chapter names.",
+    )
+    generate_toc: bool | None = Field(
+        None,
+        description="Deprecated. Use generateBookmarks instead. Still accepted so that existing requests keep generating bookmarks.",
+    )
+    generate_toc_page: bool = Field(
+        False,
+        description="Flag indicating whether to generate a table of contents page for the merged PDF. If true, the table of contents page will be generated as the first page of the document.",
     )
     remove_cert_sign: bool = Field(
         True,
@@ -1355,7 +1369,7 @@ class RenameAttachmentParams(ApiModel):
 
 class RepairParams(ApiModel):
     """
-    This endpoint repairs a given PDF file by running Ghostscript (primary), qpdf (fallback), or PDFBox (if no external tools available). The PDF is first saved to a temporary location, repaired, read back, and then returned as a response. Input:PDF Output:PDF Type:SISO
+    This endpoint repairs a given PDF file in-process with Office Convert, falling back to JPDFium (qpdf-based), then PDFBox, and Ghostscript only when it is installed. No external tool is required. Input:PDF Output:PDF Type:SISO
     """
 
 
@@ -1935,6 +1949,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -2012,6 +2027,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -2090,6 +2106,7 @@ type ParamToolModel = (
     | CompressPdfParams
     | CreatePortfolioParams
     | DeleteAttachmentParams
+    | EmbedFontsParams
     | ExtractAttachmentsParams
     | ExtractImageScansParams
     | ExtractImagesParams
@@ -2169,6 +2186,7 @@ class ToolEndpoint(StrEnum):
     COMPRESS_PDF = "/api/v1/misc/compress-pdf"
     CREATE_PORTFOLIO = "/api/v1/misc/create-portfolio"
     DELETE_ATTACHMENT = "/api/v1/misc/delete-attachment"
+    EMBED_FONTS = "/api/v1/misc/embed-fonts"
     EXTRACT_ATTACHMENTS = "/api/v1/misc/extract-attachments"
     EXTRACT_IMAGE_SCANS = "/api/v1/misc/extract-image-scans"
     EXTRACT_IMAGES = "/api/v1/misc/extract-images"
@@ -2246,6 +2264,7 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.COMPRESS_PDF: CompressPdfParams,
     ToolEndpoint.CREATE_PORTFOLIO: CreatePortfolioParams,
     ToolEndpoint.DELETE_ATTACHMENT: DeleteAttachmentParams,
+    ToolEndpoint.EMBED_FONTS: EmbedFontsParams,
     ToolEndpoint.EXTRACT_ATTACHMENTS: ExtractAttachmentsParams,
     ToolEndpoint.EXTRACT_IMAGE_SCANS: ExtractImageScansParams,
     ToolEndpoint.EXTRACT_IMAGES: ExtractImagesParams,
