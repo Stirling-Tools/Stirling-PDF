@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Undo must return the PAGE BITMAP to its pre-edit ink, not just the model text.
 //
 // A burst of typing coalesces into ONE undo step, so a single Ctrl+Z reverts

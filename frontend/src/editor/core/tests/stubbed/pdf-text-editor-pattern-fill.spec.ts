@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Regeneration drops `sh` shadings, which the save-time repair puts back. It
 // does NOT drop a pattern colour space fill - pin that so a PDFium upgrade
 // cannot regress it silently into the same class of loss.

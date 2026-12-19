@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 // The editor could reach an empty state it could not leave. Auto-open stood
 // down on its own memory of having opened a file, but that memory lives in a
 // panel ref while the document lives in a module-singleton store that drops it

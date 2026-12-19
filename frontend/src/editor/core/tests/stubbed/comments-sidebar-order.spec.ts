@@ -1,6 +1,8 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 const ANNOTATED_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/annotations_out_of_order.pdf",

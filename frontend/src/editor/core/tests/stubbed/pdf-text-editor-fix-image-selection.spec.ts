@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Regressions for two selection bugs on the stage:
 //   (A) a corner resize of an image dropped the image out of the selection,
 //       because the resize handle's pointerdown bubbled to the stage's

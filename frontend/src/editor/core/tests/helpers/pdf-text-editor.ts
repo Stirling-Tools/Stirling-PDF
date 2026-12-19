@@ -23,6 +23,16 @@ export async function viewFileRow(row: Locator): Promise<void> {
 }
 
 /**
+ * Views the row, then waits for the view to land. A poll that clicks must not
+ * click again before the first one shows: a second click on a row that is
+ * viewed by then closes it.
+ */
+async function viewFileRowAndWait(row: Locator): Promise<void> {
+  await viewFileRow(row);
+  await expect(row).toHaveClass(/\bviewed\b/, { timeout: 5_000 });
+}
+
+/**
  * Adds `file` through the file list and returns its new row. A reopened saved
  * copy shares its name with the original, and the list's order is not one
  * to rely on, so the new row is the one that was not there before.
@@ -94,11 +104,11 @@ export async function openInTextEditor(
         if (opened || !row) return opened;
         // Viewing a row that is already shown closes it, so only ask once.
         if (!(await row.evaluate((el) => el.classList.contains("viewed")))) {
-          await viewFileRow(row);
+          await viewFileRowAndWait(row);
         }
         return false;
       },
-      { timeout: 60_000, intervals: [500, 1_000, 2_000] },
+      { timeout: 60_000, intervals: [100, 250, 500] },
     )
     .toBe(true);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
@@ -144,10 +154,10 @@ export async function viewInTextEditor(
         if (await row.evaluate((el) => el.classList.contains("viewed"))) {
           return true;
         }
-        await viewFileRow(row);
+        await viewFileRowAndWait(row);
         return false;
       },
-      { timeout: 30_000, intervals: [500, 1_000, 2_000] },
+      { timeout: 30_000, intervals: [100, 250, 500] },
     )
     .toBe(true);
 }

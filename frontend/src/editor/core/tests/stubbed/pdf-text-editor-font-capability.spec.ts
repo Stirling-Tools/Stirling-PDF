@@ -5,6 +5,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // The italic button answered for every font, including ones we cannot make
 // italic. Its handler ended in `?? helveticaWith(...)`, so clicking it on a
 // subset-embedded face threw the document's typeface away and replaced it with

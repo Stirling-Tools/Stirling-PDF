@@ -3,6 +3,8 @@ import { toggleViewerPanel } from "@editor/tests/helpers/ui-helpers";
 import type { Page } from "@playwright/test";
 import path from "node:path";
 
+test.use({ autoGoto: false });
+
 const fixtures = path.join(import.meta.dirname, "../test-fixtures");
 
 async function unlockFixture(page: Page, filename: string) {

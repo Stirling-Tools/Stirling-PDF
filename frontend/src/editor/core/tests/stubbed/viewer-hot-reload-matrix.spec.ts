@@ -6,6 +6,8 @@ import {
   expectPageViewChecked,
 } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 interface SteadyZoomSamplerState {
   stop: boolean;
   widths: number[];
