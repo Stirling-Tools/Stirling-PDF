@@ -19,6 +19,7 @@ import {
   measureObjRightEdgePt,
   measureObjSpanPt,
   moveObjectLeftEdgeTo,
+  onPageAdvanceEm,
   removeAndDestroyObject,
   removeTextObject,
 } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
@@ -38,6 +39,12 @@ import type { RGBA } from "@editor/tools/pdfTextEditor/types";
 import { readMatrix } from "@editor/tools/pdfTextEditor/commands/textPieces";
 import { transformObject } from "@editor/tools/pdfTextEditor/util/objectTransform";
 import { deviceFamilyOf } from "@editor/tools/pdfTextEditor/util/deviceFontEmbed";
+import {
+  findFaceForChar,
+  isSubsetFont,
+} from "@editor/tools/pdfTextEditor/charcode/FontHelpers";
+import { hasRtl } from "@editor/tools/pdfTextEditor/util/bidi";
+import { encodesInBase14 } from "@editor/tools/pdfTextEditor/util/fontFamily";
 import { setCharcodesOn } from "@editor/tools/pdfTextEditor/charcode/charcodeRegistry";
 import { ligatureCodes } from "@editor/tools/pdfTextEditor/charcode/fontGlyphs";
 import {
@@ -957,6 +964,120 @@ function sourceFontOf(doc: EditorDocument, ptr: number): number {
   return entry && entry.drawn === drawn ? entry.source : drawn;
 }
 
+/**
+ * True when `face` can author `text` as the emit path writes it.
+ *
+ * A character the page already draws in the face is proof of a charcode or an
+ * advance; a WinAnsi character needs neither, since a simple or standard face
+ * writes those by its own encoding.
+ */
+function faceCovers(
+  m: WrappedPdfiumModule,
+  pagePtr: number,
+  docPtr: number,
+  face: number,
+  text: string,
+): boolean {
+  return [...text].every(
+    (ch) =>
+      ch.trim() === "" ||
+      encodesInBase14(ch.codePointAt(0) ?? 0) ||
+      faceDrawsChar(m, pagePtr, docPtr, face, ch),
+  );
+}
+
+/** True when the emit path can address `ch` in `face`: by a charcode, or by the advance the page already draws it with. */
+function faceDrawsChar(
+  m: WrappedPdfiumModule,
+  pagePtr: number,
+  docPtr: number,
+  face: number,
+  ch: string,
+): boolean {
+  return (
+    charcodesResolveFully(m, face, ch, pagePtr, docPtr) ||
+    onPageAdvanceEm(m, pagePtr, face, ch) !== null
+  );
+}
+
+/**
+ * For each inserted character, the face of the run's family that can author it.
+ *
+ * A Word export splits one design into a WinAnsi subset for its ASCII and a CID
+ * subset for its diacritics, so a typed diacritic lives in a face the run's own
+ * text does not use. The page's copies of those characters are the only record
+ * of that face, so this has to run before the edit takes them off the page.
+ */
+function pageFacesForInserts(
+  m: WrappedPdfiumModule,
+  page: Page,
+  doc: EditorDocument,
+  plan: PartialEditPlan,
+  likeFace: number,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  if (!likeFace) return out;
+  const ctx = { module: m, pagePtr: page.pagePtr, docPtr: doc.docPtr };
+  for (const op of plan.ops) {
+    if (op.type !== "insert") continue;
+    for (const ch of op.text ?? "") {
+      if (ch.trim() === "" || out.has(ch)) continue;
+      const face = findFaceForChar(ch, ctx, likeFace);
+      if (face && faceDrawsChar(m, page.pagePtr, doc.docPtr, face, ch)) {
+        out.set(ch, face);
+      }
+    }
+  }
+  return out;
+}
+
+/** The one page face that can author every character of `text`, or 0. */
+function wholePageFace(
+  text: string,
+  pageFaces: ReadonlyMap<string, number>,
+): number {
+  let face = 0;
+  for (const ch of new Set([...text].filter((c) => c.trim() !== ""))) {
+    const found = pageFaces.get(ch) ?? 0;
+    if (!found || (face && found !== face)) return 0;
+    face = found;
+  }
+  return face;
+}
+
+/**
+ * One face per stretch of an inserted piece: the piece's own face where it can
+ * author a character, the family's other face where only that one can.
+ *
+ * Null when a character has no such face, which leaves the whole piece to the
+ * single-face path.
+ */
+function insertFaceSpans(
+  m: WrappedPdfiumModule,
+  page: Page,
+  doc: EditorDocument,
+  text: string,
+  ownFace: number,
+  pageFaces: ReadonlyMap<string, number>,
+): FontSpan[] | null {
+  const spans: FontSpan[] = [];
+  let end = 0;
+  for (const ch of text) {
+    end += ch.length;
+    let face = ownFace;
+    if (!faceCovers(m, page.pagePtr, doc.docPtr, ownFace, ch)) {
+      face = pageFaces.get(ch) ?? 0;
+      // A face that cannot address the glyph would drop it and fall back again,
+      // only with the piece split in two.
+      if (!face) return null;
+    }
+    const last = spans[spans.length - 1];
+    if (last && last.fontPtr === face) last.end = end;
+    else spans.push({ end, fontPtr: face, subset: isSubsetFont(m, face) });
+  }
+  return spans.length > 1 ? spans : null;
+}
+
 export interface PartialEditApplyResult {
   newMergedFromPtrs: number[];
   newMergedFromTexts: string[];
@@ -1038,6 +1159,13 @@ export function applyPartialEditPlan(
   );
   const fillOf = (prevIdx: number | undefined) =>
     (prevIdx === undefined ? null : prevFills[prevIdx]) ?? run.fill;
+  // Read before the removals below take the run's own objects, and the page's
+  // copies of the inserted characters, off the page.
+  const runFace =
+    plan.prevMergedFromPtrs
+      .map((ptr) => sourceFontOf(doc, ptr))
+      .find(Boolean) ?? 0;
+  const pageFaces = pageFacesForInserts(m, page, doc, plan, runFace);
   // Removals run before the walk below: it re-emits from the surviving
   // pointers, so a deleted object still on the page would be re-counted.
   for (const { ptr, containerPtr } of plan.removePtrs) {
@@ -1406,13 +1534,30 @@ export function applyPartialEditPlan(
           : ((neighbour ? readObjFill(m, neighbour) : null) ?? run.fill);
       const neighbourDraws =
         neighbourFont !== 0 && drawsAll(neighbourFont, insertText);
-      const borrowedFontPtr =
-        ownFont ||
-        (neighbourDraws ? neighbourFont : 0) ||
-        (!neighbourFont && allInsertCharsAreSafe
-          ? borrowFontForChars(m, plan, insertText)
-          : 0);
-      const faceFont = ownFont || neighbourFont;
+      const faceFont = ownFont || neighbourFont || runFace;
+      // Characters this face cannot author may still be in the document, in
+      // another face of the same family: emit the piece split by face so the
+      // typed character keeps the document's typeface.
+      const undercovered =
+        !!faceFont &&
+        !faceCovers(m, page.pagePtr, doc.docPtr, faceFont, insertText);
+      const faceSpans =
+        undercovered && !hasRtl(insertText)
+          ? insertFaceSpans(m, page, doc, insertText, faceFont, pageFaces)
+          : null;
+      // A piece one face can author whole stays a single object.
+      const pageFace =
+        undercovered && !faceSpans && !neighbourDraws
+          ? wholePageFace(insertText, pageFaces)
+          : 0;
+      const borrowedFontPtr = faceSpans
+        ? faceFont
+        : pageFace ||
+          ownFont ||
+          (neighbourDraws ? neighbourFont : 0) ||
+          (!neighbourFont && allInsertCharsAreSafe
+            ? borrowFontForChars(m, plan, insertText)
+            : 0);
       const insertFallback = faceFont
         ? (deviceFamilyOf(doc, faceFont) ??
           fallbackFamilyFor(`pdf:${faceFont}:${baseFontName(m, faceFont)}`))
@@ -1432,7 +1577,10 @@ export function applyPartialEditPlan(
         ...inkFromRun(run),
         tags: insertTags,
         originalFontPtr: borrowedFontPtr,
-        originalFontSubset: run.fontSubset,
+        originalFontSubset: pageFace
+          ? isSubsetFont(m, pageFace)
+          : run.fontSubset,
+        fontSpans: faceSpans ?? undefined,
         charSpacingPt: run.charSpacingPt,
         fallbackFamily: insertFallback,
         outTexts: emittedTexts,
