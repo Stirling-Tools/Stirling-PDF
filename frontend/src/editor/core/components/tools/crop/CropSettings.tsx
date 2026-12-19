@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, type CSSProperties } from "react";
 import { Stack, Text, Box, Group, Center, Checkbox } from "@mantine/core";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,8 @@ import {
 import CropAreaSelector from "@editor/components/tools/crop/CropAreaSelector";
 import CropCoordinateInputs from "@editor/components/tools/crop/CropCoordinateInputs";
 import CropPageSelection from "@editor/components/tools/crop/CropPageSelection";
+import CropPageOverlay from "@editor/components/tools/crop/CropPageOverlay";
+import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import { DEFAULT_CROP_AREA } from "@editor/constants/cropConstants";
 import { PAGE_SIZES } from "@editor/constants/pageSizeConstants";
 import {
@@ -18,6 +20,10 @@ import {
   PDFBounds,
   Rectangle,
 } from "@editor/utils/cropCoordinates";
+import {
+  MAX_OVERLAY_PAGES,
+  selectOverlayPages,
+} from "@editor/utils/cropPageOverlay";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import DocumentThumbnail from "@editor/components/shared/filePreview/DocumentThumbnail";
 
@@ -28,6 +34,16 @@ interface CropSettingsProps {
 
 const CONTAINER_SIZE = 250; // Fit within actual pane width
 
+/** Bounds depend only on the page size, so keep the current object when the size is
+ *  unchanged: a crop edit then does not restart the page overlay. */
+const keepEqualBounds =
+  (next: PDFBounds) =>
+  (current: PDFBounds | null): PDFBounds =>
+    current?.actualWidth === next.actualWidth &&
+    current.actualHeight === next.actualHeight
+      ? current
+      : next;
+
 const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const { t } = useTranslation();
   // Preview and measure the document the crop will actually apply to, so both
@@ -36,11 +52,16 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const [selectedFile = null] = useViewScopedFiles();
 
   const [pdfBounds, setPdfBounds] = useState<PDFBounds | null>(null);
+  const [totalPages, setTotalPages] = useState(0);
+  const [overlayAllPages, setOverlayAllPages] = useState(false);
 
   useEffect(() => {
+    // A later run (another file, or a crop edit) supersedes this one.
+    let superseded = false;
     const loadPDFDimensions = async () => {
       if (!selectedStub || !selectedFile) {
         setPdfBounds(null);
+        setTotalPages(0);
         return;
       }
 
@@ -67,17 +88,22 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           CONTAINER_SIZE,
           CONTAINER_SIZE,
         );
-        setPdfBounds(bounds);
+        const numPages = pdf.numPages;
+
+        // Cleanup PDF
+        pdfWorkerManager.destroyDocument(pdf);
+        if (superseded) return;
+
+        setPdfBounds(keepEqualBounds(bounds));
+        setTotalPages(numPages);
 
         // Initialize crop area to full PDF if parameters are still default
         if (parameters.parameters.cropArea === DEFAULT_CROP_AREA) {
           parameters.resetToFullPDF(bounds);
         }
-
-        // Cleanup PDF
-        pdfWorkerManager.destroyDocument(pdf);
       } catch (error) {
         console.error("Failed to load PDF dimensions:", error);
+        if (superseded) return;
         // Fallback to A4 dimensions if PDF loading fails
         const bounds = calculatePDFBounds(
           PAGE_SIZES.A4.width,
@@ -85,7 +111,8 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           CONTAINER_SIZE,
           CONTAINER_SIZE,
         );
-        setPdfBounds(bounds);
+        setPdfBounds(keepEqualBounds(bounds));
+        setTotalPages(0);
 
         if (
           parameters.parameters.cropArea.width === PAGE_SIZES.A4.width &&
@@ -97,6 +124,9 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     };
 
     loadPDFDimensions();
+    return () => {
+      superseded = true;
+    };
   }, [selectedStub, selectedFile, parameters]);
 
   // Listen for tour events to set crop area
@@ -112,6 +142,14 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     return () =>
       window.removeEventListener("tour:setCropArea", handleSetCropArea);
   }, [parameters, pdfBounds]);
+
+  const pageSelection = parameters.parameters.pageNumbers;
+  const overlayPages = useMemo(
+    () => selectOverlayPages(pageSelection, totalPages),
+    [pageSelection, totalPages],
+  );
+  // Even a single selected page replaces the first-page thumbnail.
+  const showOverlay = overlayAllPages && overlayPages.length > 0;
 
   // Current crop area
   const cropArea = parameters.getCropArea();
@@ -155,6 +193,13 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   }
 
   const isFullCrop = parameters.isFullPDFCrop(pdfBounds);
+  const thumbnailStyle: CSSProperties = {
+    width: pdfBounds.thumbnailWidth,
+    height: pdfBounds.thumbnailHeight,
+    position: "absolute",
+    left: pdfBounds.offsetX,
+    top: pdfBounds.offsetY,
+  };
 
   return (
     <Stack gap="md" data-tour="crop-settings">
@@ -192,6 +237,22 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
             </ActionIcon>
           </Group>
 
+          {totalPages > 1 && (
+            <Checkbox
+              {...infoLabelProps(
+                t("crop.overlayPages.label", "Overlay all pages"),
+                t(
+                  "crop.overlayPages.description",
+                  "Draws the pages chosen in Pages to Crop on top of each other, so you can check that the crop area keeps what matters on every page. Up to {{max}} pages; longer documents are sampled evenly.",
+                  { max: MAX_OVERLAY_PAGES },
+                ),
+              )}
+              checked={overlayAllPages}
+              onChange={(e) => setOverlayAllPages(e.currentTarget.checked)}
+              disabled={disabled}
+            />
+          )}
+
           <Center>
             <Box
               style={{
@@ -210,17 +271,20 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
                 onCropAreaChange={handleCropAreaChange}
                 disabled={disabled}
               >
-                <DocumentThumbnail
-                  file={selectedStub}
-                  thumbnail={selectedStub?.thumbnailUrl ?? null}
-                  style={{
-                    width: pdfBounds.thumbnailWidth,
-                    height: pdfBounds.thumbnailHeight,
-                    position: "absolute",
-                    left: pdfBounds.offsetX,
-                    top: pdfBounds.offsetY,
-                  }}
-                />
+                {showOverlay && selectedFile ? (
+                  <CropPageOverlay
+                    file={selectedFile}
+                    pageNumbers={overlayPages}
+                    pdfBounds={pdfBounds}
+                    style={thumbnailStyle}
+                  />
+                ) : (
+                  <DocumentThumbnail
+                    file={selectedStub}
+                    thumbnail={selectedStub?.thumbnailUrl ?? null}
+                    style={thumbnailStyle}
+                  />
+                )}
               </CropAreaSelector>
             </Box>
           </Center>
