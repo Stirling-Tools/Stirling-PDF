@@ -103,7 +103,7 @@ function ApiKeySteps({ mcpUrl }: { mcpUrl: string }) {
       <List.Item>
         {t(
           "admin.settings.mcp.guide.step4ApiKey",
-          "Tools appear grouped: convert, pages, misc, security, ai - and every call is audited as the key's owner.",
+          "Tools appear grouped: convert, pages, misc, security, ai. Every call is audited as the key's owner.",
         )}
       </List.Item>
     </>
@@ -127,7 +127,7 @@ function useGuideTip(mode: string): string {
   if (mode === "apikey") {
     return t(
       "admin.settings.mcp.guide.tipApiKey",
-      "Tip: API-key mode needs no external IdP - simplest for self-host. The key maps to its owning Stirling user.",
+      "Tip: API-key mode needs no external IdP, so it is the simplest option for self-hosting.",
     );
   }
   return t(
