@@ -223,7 +223,7 @@ export class OperationRouter {
     if (
       operation &&
       this.isToolEndpoint(operation) &&
-      requiresSignIn(this.capabilityKey(operation, endpointName)) &&
+      (await requiresSignIn(this.capabilityKey(operation, endpointName))) &&
       (await connectionModeService.getCurrentMode()) === "local"
     ) {
       throw this.signInRequiredError();
@@ -478,7 +478,8 @@ export class OperationRouter {
     if (this.isToolEndpoint(endpoint)) {
       // For UI data endpoints, extract the endpoint name
       const endpointToCheck = this.extractEndpointName(endpoint);
-      if (mode === "local" && requiresSignIn(endpointToCheck)) return true;
+      if (mode === "local" && (await requiresSignIn(endpointToCheck)))
+        return true;
       const supportedLocally =
         await endpointAvailabilityService.isEndpointSupportedLocally(
           endpointToCheck,

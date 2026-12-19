@@ -3520,6 +3520,9 @@ annotation = "Beskriv annoteringerne"
 annotationOnPage = "Beskriv annoteringen på side {{page}}"
 documentTitle = "Ret titlen"
 documentTitleDone = "Titlen er rettet"
+embeddingFonts = "Indlejrer skrifttyper..."
+embedFonts = "Indlejr skrifttyper"
+embedFontsSaveFirst = "Gem dine ændringer først"
 formField = "Mærk formularfelterne"
 formFieldOnPage = "Mærk formularfeltet på side {{page}}"
 heading = "Ret overskrifterne"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Fletning kræver 2 eller flere filer. Gå til fileditoren for 
 [merge.error]
 failed = "Der opstod en fejl under sammenfletning af PDF'erne."
 
-[merge.generateTableOfContents]
-label = "Generér indholdsfortegnelse i den flettede fil?"
+[merge.generateBookmarks]
+label = "Tilføj et bogmærke for hver fil"
 
-[merge.generateTableOfContents.tooltip]
-description = "Opretter automatisk en klikbar indholdsfortegnelse i den flettede PDF baseret på de oprindelige filnavne og sidetal."
-title = "Generér indholdsfortegnelse"
+[merge.generateBookmarks.tooltip]
+description = "Tilføjer et bogmærke for hver flettet fil til PDF'ens bogmærkepanel, så du kan springe til starten af hver fil."
+title = "Bogmærker"
+
+[merge.generateTableOfContentsPage]
+label = "Tilføj en indholdsside, der viser hver fil"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Indsætter en side i starten af den flettede PDF, der viser hver fil og den side, den starter på."
+title = "Indholdsside"
 
 [merge.removeDigitalSignature]
 label = "Fjern digital signatur i den flettede fil?"
@@ -7885,6 +7895,7 @@ markTagged = "Marker som fuldt tagget"
 matchScanFont = "Match scannet tekst til {{face}}"
 mergeRuns_one = "Flet {{count}} tekststykke til et afsnit"
 mergeRuns_other = "Flet {{count}} tekststykker til et afsnit"
+readingOrder = "Ændr læserækkefølge"
 setColour = "Angiv farve på {{run}}"
 setDocumentTitle = "Angiv titlen"
 setOutline = "Angiv kontur på {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Har alle bogstaver og tal."
 coverageUnknown = "Kunne ikke kontrollere, hvilke bogstaver den har."
+embedding = "Indlejrer skrifttyper..."
 missing = "Mangler: {{glyphs}}"
 title = "Skrifttyper"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Indholdsfortegnelse ({{count}} punkter)"
 asList_one = "Liste ({{count}} element)"
 asList_other = "Liste ({{count}} elementer)"
 cannotEdit = "Denne listes tags kan ikke ændres."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Handlinger for læserækkefølge"
+allByLayout = "Arranger alle sider efter layout"
+earlier = "Flyt række {{position}} tidligere: {{text}}"
+formField = "Formularfelt"
+graphic = "Grafik"
+image = "Billede"
+later = "Flyt række {{position}} senere: {{text}}"
+moved = "Flyttet til {{position}} af {{count}}"
+none = "Intet på denne side er tagget endnu"
+noText = "Ingen tekst"
+ordering = "Arrangerer sider"
+page = "Side {{page}}"
+pageByLayout = "Arranger side efter layout"
+title = "Læserækkefølge"
 
 [pdfTextEditor.review.summary]
 progress = "Fremskridt for tagging"
@@ -12006,9 +12034,6 @@ resets = "Nulstilles {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Din Stirling-kontosession er udløbet. Log ind igen for at se fakturering — din instans forbliver tilknyttet."
-
-[portal.users]
-title = "Brugere"
 
 [portal.users.roles.admin]
 label = "Admin (organisationsejer)"

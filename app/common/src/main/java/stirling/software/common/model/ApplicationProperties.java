@@ -1660,7 +1660,6 @@ public class ApplicationProperties {
 
         private String systemTempDir = "";
         private String prefix = "stirling-pdf-";
-        private long maxAgeHours = 24;
         private long cleanupIntervalMinutes = 30;
         private boolean startupCleanup = true;
         private boolean cleanupSystemTemp = false;

@@ -3520,6 +3520,9 @@ annotation = "Beskriv merknadene"
 annotationOnPage = "Beskriv merknaden på side {{page}}"
 documentTitle = "Fiks tittelen"
 documentTitleDone = "Tittel fikset"
+embeddingFonts = "Bygger inn skrifter..."
+embedFonts = "Bygg inn skrifter"
+embedFontsSaveFirst = "Lagre endringene dine først"
 formField = "Tagg skjemafeltene"
 formFieldOnPage = "Tagg skjemafeltet på side {{page}}"
 heading = "Rett opp overskriftene"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Sammenslåing krever 2 eller flere filer. Gå til fileditoren 
 [merge.error]
 failed = "Det oppstod en feil under sammenslåing av PDF-ene."
 
-[merge.generateTableOfContents]
-label = "Generere innholdsfortegnelse i den sammenslåtte filen?"
+[merge.generateBookmarks]
+label = "Legg til et bokmerke for hver fil"
 
-[merge.generateTableOfContents.tooltip]
-description = "Oppretter automatisk en klikkbar innholdsfortegnelse i den sammenslåtte PDF-en basert på de opprinnelige filnavnene og sidetall."
-title = "Generer innholdsfortegnelse"
+[merge.generateBookmarks.tooltip]
+description = "Legger til et bokmerke for hver sammenslåtte fil i PDF-ens bokmerkepanel, slik at du kan hoppe til starten av hver fil."
+title = "Bokmerker"
+
+[merge.generateTableOfContentsPage]
+label = "Legg til en innholdsside som viser hver fil"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Setter inn en side i starten av den sammenslåtte PDF-en som viser hver fil og siden den starter på."
+title = "Innholdsside"
 
 [merge.removeDigitalSignature]
 label = "Fjerne digital signatur i den sammenslåtte filen?"
@@ -7885,6 +7895,7 @@ markTagged = "Marker som fullstendig tagget"
 matchScanFont = "Tilpass skannet tekst til {{face}}"
 mergeRuns_one = "Slå sammen {{count}} run til et avsnitt"
 mergeRuns_other = "Slå sammen {{count}} runs til et avsnitt"
+readingOrder = "Endre leserekkefølge"
 setColour = "Angi farge på {{run}}"
 setDocumentTitle = "Angi tittelen"
 setOutline = "Angi outline på {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Tynn"
 [pdfTextEditor.fonts]
 allPresent = "Har alle bokstaver og tall."
 coverageUnknown = "Kunne ikke kontrollere hvilke bokstaver den har."
+embedding = "Bygger inn skrifter..."
 missing = "Mangler: {{glyphs}}"
 title = "Skrifter"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Innholdsfortegnelse ({{count}} oppføringer)"
 asList_one = "Liste ({{count}} element)"
 asList_other = "Liste ({{count}} elementer)"
 cannotEdit = "Taggene for denne listen kan ikke endres."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Handlinger for leserekkefølge"
+allByLayout = "Sorter alle sider etter oppsett"
+earlier = "Flytt rad {{position}} tidligere: {{text}}"
+formField = "Skjemafelt"
+graphic = "Grafikk"
+image = "Bilde"
+later = "Flytt rad {{position}} senere: {{text}}"
+moved = "Flyttet til {{position}} av {{count}}"
+none = "Ingenting på denne siden er tagget ennå"
+noText = "Ingen tekst"
+ordering = "Sorterer sider"
+page = "Side {{page}}"
+pageByLayout = "Sorter siden etter oppsett"
+title = "Leserekkefølge"
 
 [pdfTextEditor.review.summary]
 progress = "Fremdrift for tagging"
@@ -12006,9 +12034,6 @@ resets = "Tilbakestilles {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Stirling-kontoøkten din er utløpt. Logg på igjen for å vise fakturering — instansen din forblir koblet."
-
-[portal.users]
-title = "Brukere"
 
 [portal.users.roles.admin]
 label = "Administrator (org-eier)"
