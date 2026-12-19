@@ -258,6 +258,7 @@ const EmbedPdfViewerContent = ({
     selectionActions,
     setApplyChanges,
     applyChanges: viewerApplyChanges,
+    hasUnsentEdits,
     pdfRenderMode,
     cyclePdfRenderMode,
     setActiveFileIndex: _setActiveFileIndex,
@@ -1217,7 +1218,10 @@ const EmbedPdfViewerContent = ({
       const hasAppliedRedactions = redactionsApplied;
 
       return (
-        hasAnnotationChanges || hasPendingRedactions || hasAppliedRedactions
+        hasAnnotationChanges ||
+        hasPendingRedactions ||
+        hasAppliedRedactions ||
+        hasUnsentEdits()
       );
     };
 
@@ -1228,6 +1232,7 @@ const EmbedPdfViewerContent = ({
     };
   }, [
     historyApiRef,
+    hasUnsentEdits,
     previewFile,
     isFormFillToolActive,
     registerUnsavedChangesChecker,
