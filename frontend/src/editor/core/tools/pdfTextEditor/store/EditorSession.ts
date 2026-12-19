@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { DocumentChange } from "@editor/tools/pdfTextEditor/util/documentChanges";
 import type { PagePoint } from "@editor/tools/pdfTextEditor/store/contextMenu";
 
 export interface EditorSession {
@@ -11,6 +12,8 @@ export interface EditorSession {
   insertImage: (file: File, at: PagePoint) => void;
   /** Brings a page on screen, mounted or not. */
   revealPage: (pageIndex: number) => void;
+  changeDocument: (change: DocumentChange) => Promise<void>;
+  pageSize: (pageIndex: number) => { width: number; height: number } | null;
   /** Merges the selected runs into one paragraph. */
   mergeSelection: () => void;
   /** Splits the one selected paragraph back into a run per line. */

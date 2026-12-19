@@ -126,6 +126,8 @@ function fakeSession(): EditorSession {
     revealPage: vi.fn(),
     mergeSelection: vi.fn(),
     ungroupSelection: vi.fn(),
+    changeDocument: vi.fn(),
+    pageSize: vi.fn(() => null),
   };
 }
 

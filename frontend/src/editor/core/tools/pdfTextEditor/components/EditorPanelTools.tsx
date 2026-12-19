@@ -62,7 +62,7 @@ export function EditorPanelTools({ store, state }: Props) {
             disabled: noDocument,
             tooltip: t(
               "pdfTextEditor.sidebar.clickPageToAddText",
-              "Click page to add text",
+              "Click page to add text, or drag to set its width",
             ),
           },
         )}
