@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.converters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -50,6 +51,7 @@ import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ExceptionUtils.NothingToExtractException;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.officeconvert.OfficeConvert;
@@ -199,7 +201,8 @@ class ConvertPDFToExcelControllerMoreTest {
         request.setTableDetection(detection);
         when(pdfDocumentFactory.load(request)).thenReturn(blankPages(1));
 
-        controller.pdfToExcel(request);
+        // Only the settings matter here; a page with no table may refuse.
+        catchThrowable(() -> controller.pdfToExcel(request));
 
         ArgumentCaptor<OfficeConvert.Settings> settings =
                 ArgumentCaptor.forClass(OfficeConvert.Settings.class);
@@ -222,9 +225,8 @@ class ConvertPDFToExcelControllerMoreTest {
 
             when(pdfDocumentFactory.load(request)).thenReturn(blankPages(1));
 
-            ResponseEntity<Resource> response = controller.pdfToExcel(request);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThatThrownBy(() -> controller.pdfToExcel(request))
+                    .isInstanceOf(NothingToExtractException.class);
         }
 
         @Test
@@ -236,9 +238,8 @@ class ConvertPDFToExcelControllerMoreTest {
 
             when(pdfDocumentFactory.load(request)).thenReturn(blankPages(3));
 
-            ResponseEntity<Resource> response = controller.pdfToExcel(request);
-
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThatThrownBy(() -> controller.pdfToExcel(request))
+                    .isInstanceOf(NothingToExtractException.class);
         }
     }
 
