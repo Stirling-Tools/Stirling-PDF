@@ -79,6 +79,19 @@ dnf search -C tesseract-langpack-
 rpm -qa | grep tesseract-langpack | sed 's/tesseract-langpack-//g'
 ```
 
+For openSUSE:
+
+```bash
+# All languages
+# sudo zypper install -y 'tesseract-ocr-traineddata-*'
+
+# Find languages:
+zypper search tesseract-ocr-traineddata-
+
+# View installed languages:
+rpm -qa | grep tesseract-ocr-traineddata | sed 's/tesseract-ocr-traineddata-//g'
+```
+
 For Windows:
 
 You must ensure tesseract is installed
