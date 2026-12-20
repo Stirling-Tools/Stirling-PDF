@@ -39,6 +39,7 @@ import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.formdetection.model.DetectedField;
 import stirling.software.proprietary.formdetection.render.PageRasterizer;
 import stirling.software.proprietary.formdetection.service.FormDetectionService;
+import stirling.software.proprietary.formdetection.service.FormFieldKeyer;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -128,14 +129,15 @@ public class FormDetectionController {
         }
 
         if (!applyToPdf) {
-            return ResponseEntity.ok(new DetectResponse(detections));
+            return ResponseEntity.ok(new DetectResponse(keyDetectionsForJson(file, detections)));
         }
         // PDFium is more forgiving than PDFBox, so a file can rasterize and still fail to load
         // here; that is still the file's fault rather than the server's.
         try (PDDocument document = pdfDocumentFactory.load(file)) {
             FormUtils.repairMissingWidgetPageReferences(document);
+            List<DetectedField> keyed = FormFieldKeyer.key(document, detections);
             List<NewFormFieldDefinition> defs = new ArrayList<>();
-            for (DetectedField f : detections) {
+            for (DetectedField f : keyed) {
                 defs.add(toDefinition(f));
             }
             List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
@@ -159,13 +161,30 @@ public class FormDetectionController {
         }
     }
 
+    /**
+     * Key detections for the JSON response. A PDFBox load failure must not turn a successful
+     * detection into an error here, so fall back to type/page/index names.
+     */
+    private List<DetectedField> keyDetectionsForJson(
+            MultipartFile file, List<DetectedField> detections) {
+        if (detections.isEmpty()) {
+            return detections;
+        }
+        try (PDDocument document = pdfDocumentFactory.load(file)) {
+            return FormFieldKeyer.key(document, detections);
+        } catch (IOException e) {
+            log.debug("Could not open the PDF to key detected fields: {}", e.getMessage());
+            return FormFieldKeyer.key(null, detections);
+        }
+    }
+
     private static NewFormFieldDefinition toDefinition(DetectedField f) {
         DetectedField.RectPt r = f.rectInPdfPoints();
         // Trailing nulls are fontSize, readOnly, multiline, maxLength and buttonAction:
         // a detector reports geometry and type only, so each takes its default.
         return new NewFormFieldDefinition(
-                null,
-                null,
+                f.suggestedName(),
+                f.label(),
                 f.type(),
                 f.page(),
                 (float) r.x(),
