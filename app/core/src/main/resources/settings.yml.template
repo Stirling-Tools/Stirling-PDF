@@ -433,6 +433,14 @@ aiEngine:
     pdfComment: true # AI-authored PDF comments/annotations
     classify: true # Automatic document classification/labelling
 
+# Shared hard safety limits for document parsing. Over-limit documents are rejected before
+# expensive work; AI-engine limits above still truncate indexed output at their own caps.
+parseLimits:
+  maxInputBytes: 104857600 # 100 MiB upload ceiling for a single parsed document
+  maxPages: 1000 # Hard page ceiling; lower than this, aiEngine.limits.maxPages truncates output
+  maxBlocks: 10000 # Hard ceiling on parsed blocks per document
+  maxExtractedCharacters: 2000000 # Hard ceiling on extracted Markdown characters per document
+
 # DocParse: document understanding for ingestion pipelines (chunking + knowledge-base
 # indexing).
 docparse:

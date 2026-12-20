@@ -339,6 +339,86 @@ class DocParseServiceTest {
         assertEquals("invoice.pdf", DocParseService.fileName(pdfFile()));
     }
 
+    // --- ParseLimitsPolicy: hard safety budgets reject before extraction/engine dispatch ---
+
+    @Test
+    void oversizedUploadIsRejectedBeforeTempCopyOrExtraction() throws IOException {
+        properties.getParseLimits().setMaxInputBytes(4);
+
+        ResponseStatusException error =
+                assertThrows(
+                        ResponseStatusException.class, () -> ingest("doc-1", true, false, false));
+
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, error.getStatusCode());
+        assertTrue(error.getReason().contains("parseLimits.maxInputBytes"));
+        verifyNoInteractions(markdownExtractor, aiEngineClient, tempFileManager);
+    }
+
+    @Test
+    void tooManyPagesIsRejectedBeforeExtraction() throws IOException {
+        properties.getParseLimits().setMaxPages(2);
+        when(tempFileManager.createTempFile(".pdf")).thenReturn(tmp.resolve("ingest.pdf").toFile());
+        IngestApiRequest request =
+                apiRequest(
+                        new MockMultipartFile(
+                                "fileInput", "long.pdf", "application/pdf", pdfBytes(3)),
+                        "doc-1",
+                        true,
+                        false,
+                        false);
+
+        ResponseStatusException error =
+                assertThrows(ResponseStatusException.class, () -> service.ingest(request));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
+        assertTrue(error.getReason().contains("parseLimits.maxPages"));
+        verifyNoInteractions(markdownExtractor, aiEngineClient);
+    }
+
+    @Test
+    void tooManyBlocksIsRejectedBeforeEngineDispatch() throws IOException {
+        properties.getParseLimits().setMaxBlocks(1);
+        stubConversion(BLOCKS);
+
+        ResponseStatusException error =
+                assertThrows(
+                        ResponseStatusException.class, () -> ingest("doc-1", true, false, false));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
+        assertTrue(error.getReason().contains("parseLimits.maxBlocks"));
+        verifyNoInteractions(aiEngineClient);
+    }
+
+    @Test
+    void excessiveExtractedCharactersAreRejectedBeforeEngineDispatch() throws IOException {
+        properties.getParseLimits().setMaxExtractedCharacters(10);
+        stubConversion(BLOCKS);
+
+        ResponseStatusException error =
+                assertThrows(
+                        ResponseStatusException.class, () -> ingest("doc-1", true, false, false));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
+        assertTrue(error.getReason().contains("parseLimits.maxExtractedCharacters"));
+        verifyNoInteractions(aiEngineClient);
+    }
+
+    @Test
+    void aDocumentInsideTheHardLimitsStillIngests() throws IOException {
+        properties.getParseLimits().setMaxPages(2);
+        properties.getParseLimits().setMaxBlocks(2);
+        properties.getParseLimits().setMaxExtractedCharacters(100);
+        stubConversion(BLOCKS);
+        when(userService.getCurrentUsername()).thenReturn("alice");
+        when(aiEngineClient.postLongRunning(
+                        eq("/api/v1/docparse/ingest"), any(String.class), eq("alice")))
+                .thenReturn(ENGINE_RESPONSE);
+
+        IngestOutcome outcome = ingest("doc-1", true, false, false);
+
+        assertEquals(3, outcome.chunksIndexed());
+    }
+
     // --- applyLimits: the shared aiEngine caps, applied over whole blocks ---
 
     @Test

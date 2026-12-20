@@ -24,6 +24,8 @@ import stirling.software.common.pdf.MarkdownBlock;
 import stirling.software.common.pdf.MarkdownBlocks;
 import stirling.software.common.pdf.PdfMarkdownExtractor;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.ParseLimitsPolicy;
+import stirling.software.common.util.ParseLimitsPolicy.ParseLimitExceededException;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.jpdfium.PdfDocument;
@@ -123,6 +125,9 @@ public class DocParseService {
                     HttpStatus.BAD_REQUEST,
                     "Nothing to do: enable index, exportMarkdown, or exportChunksJsonl");
         }
+        ParseLimitsPolicy.Limits limits =
+                ParseLimitsPolicy.effective(applicationProperties.getParseLimits());
+        enforce(() -> ParseLimitsPolicy.requireWithinInputBytes(file.getSize(), limits));
         String documentId = apiRequest.getDocumentId();
         // Content hash default: re-ingesting identical bytes dedupes to the same document.
         String docId =
@@ -149,10 +154,14 @@ public class DocParseService {
             }
             try (PdfDocument doc = PdfDocument.open(tempInput.getPath())) {
                 sourcePages = doc.pageCount();
+                enforce(() -> ParseLimitsPolicy.requireWithinPages(sourcePages, limits));
                 all = markdownExtractor.extractBlocks(doc);
             }
         }
 
+        enforce(() -> ParseLimitsPolicy.requireWithinBlocks(all.size(), limits));
+        long extractedCharacters = all.stream().mapToLong(block -> block.markdown().length()).sum();
+        enforce(() -> ParseLimitsPolicy.requireWithinCharacters(extractedCharacters, limits));
         Capped capped = applyLimits(all, sourcePages);
         List<MarkdownBlock> blocks = capped.blocks();
         if (hasNoText(blocks)) {
@@ -250,6 +259,18 @@ public class DocParseService {
             }
         }
         return covered.size();
+    }
+
+    private static void enforce(Runnable check) {
+        try {
+            check.run();
+        } catch (ParseLimitExceededException e) {
+            HttpStatus status =
+                    e.kind() == ParseLimitsPolicy.Kind.INPUT_BYTES
+                            ? HttpStatus.PAYLOAD_TOO_LARGE
+                            : HttpStatus.UNPROCESSABLE_ENTITY;
+            throw new ResponseStatusException(status, e.getMessage());
+        }
     }
 
     public static String fileName(MultipartFile file) {

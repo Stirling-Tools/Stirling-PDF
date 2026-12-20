@@ -83,6 +83,7 @@ public class ApplicationProperties {
     private AiEngine aiEngine = new AiEngine();
     private FormDetection formDetection = new FormDetection();
     private Docparse docparse = new Docparse();
+    private ParseLimits parseLimits = new ParseLimits();
     private Mcp mcp = new Mcp();
     private InternalApi internalApi = new InternalApi();
     private Cluster cluster = new Cluster();
@@ -512,6 +513,19 @@ public class ApplicationProperties {
 
         /** Master switch; hides the DocParse endpoints when false. */
         private boolean enabled = true;
+    }
+
+    /**
+     * Shared hard safety envelope for document parsing. Unlike {@code aiEngine.limits} (which caps
+     * what gets indexed and reports truncation), these limits reject a document before expensive
+     * parsing or engine work. Values must be positive; non-positive values fall back to defaults.
+     */
+    @Data
+    public static class ParseLimits {
+        private long maxInputBytes = 100L * 1024 * 1024;
+        private int maxPages = 1000;
+        private int maxBlocks = 10_000;
+        private long maxExtractedCharacters = 2_000_000L;
     }
 
     /**
