@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletionService;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
@@ -288,23 +290,50 @@ public class NativeTesseractService {
             Path workDir)
             throws IOException, InterruptedException {
         int pageCount = document.getNumberOfPages();
-        String[] sidecar = new String[pageCount];
         List<Integer> ocrPages = new ArrayList<>();
         PDFTextStripper stripper = new PDFTextStripper();
         for (int i = 0; i < pageCount; i++) {
             if (!options.force() && pageHasText(stripper, document, i)) {
-                sidecar[i] = skipped(i);
-            } else {
-                ocrPages.add(i);
+                continue;
             }
+            ocrPages.add(i);
         }
+        return ocrPages(pdfFile, document, ocrPages, languages, options, dpi, workDir);
+    }
 
-        if (!ocrPages.isEmpty()) {
+    /**
+     * OCRs exactly the 0-based {@code pageIndexes} of {@code document} in place and returns the
+     * sidecar text, pages separated by form feeds. Pages outside the selection are left as they
+     * were and carry the skipped marker; a selected page Tesseract cannot finish within {@link
+     * #PAGE_TIMEOUT_MS} is left as it was too.
+     */
+    public String ocrPages(
+            Path pdfFile,
+            PDDocument document,
+            Collection<Integer> pageIndexes,
+            List<String> languages,
+            OcrOptions options,
+            int dpi,
+            Path workDir)
+            throws IOException, InterruptedException {
+        int pageCount = document.getNumberOfPages();
+        Set<Integer> selected = new TreeSet<>();
+        for (int index : pageIndexes) {
+            if (index < 0 || index >= pageCount) {
+                throw new IllegalArgumentException("Page index out of range: " + index);
+            }
+            selected.add(index);
+        }
+        String[] sidecar = new String[pageCount];
+        for (int i = 0; i < pageCount; i++) {
+            if (!selected.contains(i)) sidecar[i] = skipped(i);
+        }
+        if (!selected.isEmpty()) {
             ensureLoaded();
             recognise(
                     pdfFile,
                     document,
-                    ocrPages,
+                    List.copyOf(selected),
                     languages,
                     options,
                     dpi,

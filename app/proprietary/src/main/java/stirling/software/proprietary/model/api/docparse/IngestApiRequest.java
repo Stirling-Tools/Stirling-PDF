@@ -18,6 +18,15 @@ public class IngestApiRequest extends PDFFile {
     private String documentId;
 
     @Schema(
+            description =
+                    "OCR handling before Markdown extraction: 'off' skips OCR (image-only PDFs"
+                            + " fail with 422), 'auto' OCRs pages without a usable text layer, and"
+                            + " 'force' OCRs every page. The uploaded PDF is never modified.",
+            allowableValues = {"off", "auto", "force"},
+            defaultValue = "auto")
+    private String ocrMode = "auto";
+
+    @Schema(
             description = "Include the input PDF alongside the requested corpus files",
             defaultValue = "true")
     private boolean includeOriginal = true;

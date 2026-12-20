@@ -1,12 +1,16 @@
 package stirling.software.proprietary.service;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -15,8 +19,10 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -36,6 +42,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.pdf.MarkdownBlock;
 import stirling.software.common.pdf.MarkdownBlocks;
 import stirling.software.common.pdf.PdfMarkdownExtractor;
+import stirling.software.common.service.PdfOcrService;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
@@ -60,6 +67,7 @@ class DocParseServiceTest {
     @Mock private PdfMarkdownExtractor markdownExtractor;
     @Mock private TempFileManager tempFileManager;
     @Mock private FileIdStrategy fileIdStrategy;
+    @Mock private PdfOcrService pdfOcrService;
     @Mock private UserServiceInterface userService;
 
     @TempDir Path tmp;
@@ -79,6 +87,7 @@ class DocParseServiceTest {
                         properties,
                         jsonMapper,
                         fileIdStrategy,
+                        pdfOcrService,
                         userService);
     }
 
@@ -123,13 +132,36 @@ class DocParseServiceTest {
     }
 
     private MultipartFile pdfFile() throws IOException {
-        return new MockMultipartFile("fileInput", "invoice.pdf", "application/pdf", pdfBytes(2));
+        return pdfFile(2);
+    }
+
+    private MultipartFile pdfFile(int pages) throws IOException {
+        return new MockMultipartFile(
+                "fileInput", "invoice.pdf", "application/pdf", pdfBytes(pages));
     }
 
     /** The conversion seam is stubbed; opening the temp copy is the real jpdfium path. */
     private void stubConversion(List<MarkdownBlock> blocks) throws IOException {
         when(tempFileManager.createTempFile(".pdf")).thenReturn(tmp.resolve("ingest.pdf").toFile());
         when(markdownExtractor.extractBlocks(any())).thenReturn(blocks);
+    }
+
+    private void stubConversion(List<MarkdownBlock> blocks, List<MarkdownBlock> afterOcr)
+            throws IOException {
+        when(tempFileManager.createTempFile(".pdf")).thenReturn(tmp.resolve("ingest.pdf").toFile());
+        when(markdownExtractor.extractBlocks(any())).thenReturn(blocks, afterOcr);
+    }
+
+    private void stubOcr(byte[] outputBytes) throws IOException {
+        when(tempFileManager.createTempFile(".ocr.pdf"))
+                .thenReturn(tmp.resolve("ingest-ocr.pdf").toFile());
+        when(pdfOcrService.isAvailable()).thenReturn(true);
+        when(pdfOcrService.ocr(any(Path.class), any(Path.class), any()))
+                .thenAnswer(
+                        invocation -> {
+                            Files.write(invocation.getArgument(1), outputBytes);
+                            return invocation.getArgument(2);
+                        });
     }
 
     private static IngestApiRequest apiRequest(
@@ -242,28 +274,169 @@ class DocParseServiceTest {
     }
 
     @Test
-    void aDocumentWithNoTextLayerIs422() throws IOException {
+    void aDocumentWithNoTextLayerIs422WhenOcrIsOff() throws IOException {
         stubConversion(List.of(new MarkdownBlock("   ", 1, 1)));
+        IngestApiRequest request = apiRequest(pdfFile(), "doc-1", true, false, false);
+        request.setOcrMode("off");
         ResponseStatusException error =
-                assertThrows(
-                        ResponseStatusException.class, () -> ingest("doc-1", true, false, false));
+                assertThrows(ResponseStatusException.class, () -> service.ingest(request));
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
-        verifyNoInteractions(aiEngineClient);
+        verifyNoInteractions(aiEngineClient, pdfOcrService);
     }
 
     @Test
-    void aScanThatConvertsToNothingButImagePlaceholdersIs422() throws IOException {
+    void aScanThatConvertsToNothingButImagePlaceholdersIs422WhenOcrIsOff() throws IOException {
         // A scanned page has no text but does have an image, so the converter emits a placeholder;
         // without this the placeholders would be embedded and indexed as if they were content.
         stubConversion(
                 List.of(
                         new MarkdownBlock(
                                 MarkdownBlocks.IMAGE_PLACEHOLDER + ": 2480x3508px, JPG>", 1, 1)));
+        IngestApiRequest request = apiRequest(pdfFile(), "doc-1", true, false, false);
+        request.setOcrMode("off");
+        ResponseStatusException error =
+                assertThrows(ResponseStatusException.class, () -> service.ingest(request));
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
+        verifyNoInteractions(aiEngineClient, pdfOcrService);
+    }
+
+    @Test
+    void defaultOcrModeIsAuto() {
+        assertEquals("auto", new IngestApiRequest().getOcrMode());
+    }
+
+    @Test
+    void autoOcrMakesAScanSucceedAndReExtractsFromTheOcrCopy() throws IOException {
+        List<MarkdownBlock> scanned =
+                List.of(
+                        new MarkdownBlock(
+                                MarkdownBlocks.IMAGE_PLACEHOLDER + ": 2480x3508px, JPG>", 1, 1),
+                        new MarkdownBlock(
+                                MarkdownBlocks.IMAGE_PLACEHOLDER + ": 2480x3508px, JPG>", 2, 2));
+        stubConversion(scanned, BLOCKS);
+        stubOcr(pdfBytes(2));
+
+        IngestOutcome outcome = ingest("doc-1", false, true, false);
+
+        assertEquals("# Invoice\n\nbody text", outcome.markdown());
+        assertTrue(outcome.ocrApplied());
+        assertEquals(List.of(1, 2), outcome.ocrPages());
+        ArgumentCaptor<Path> input = ArgumentCaptor.forClass(Path.class);
+        ArgumentCaptor<Path> output = ArgumentCaptor.forClass(Path.class);
+        verify(pdfOcrService).ocr(input.capture(), output.capture(), eq(Set.of(1, 2)));
+        assertNotEquals(input.getValue(), output.getValue());
+    }
+
+    @Test
+    void autoOcrTargetsOnlyUnusablePages() throws IOException {
+        List<MarkdownBlock> blocks =
+                List.of(
+                        new MarkdownBlock("# Cover letter", 1, 1),
+                        new MarkdownBlock("\uFFFD\uFFFD\uFFFD\uFFFD", 2, 2),
+                        new MarkdownBlock(MarkdownBlocks.IMAGE_PLACEHOLDER + ": 100x100px>", 3, 3));
+        stubConversion(
+                blocks,
+                List.of(
+                        new MarkdownBlock("# Cover letter", 1, 1),
+                        new MarkdownBlock("ocr page", 2, 3)));
+        stubOcr(pdfBytes(3));
+
+        IngestOutcome outcome = service.ingest(apiRequest(pdfFile(3), "doc-1", false, true, false));
+
+        assertTrue(outcome.ocrApplied());
+        assertEquals(List.of(2, 3), outcome.ocrPages());
+        verify(pdfOcrService).ocr(any(Path.class), any(Path.class), eq(Set.of(2, 3)));
+    }
+
+    @Test
+    void forceOcrRunsOnEveryPageEvenWhenTextExtracts() throws IOException {
+        stubConversion(BLOCKS, List.of(new MarkdownBlock("fresh text", 1, 2)));
+        stubOcr(pdfBytes(2));
+        IngestApiRequest request = apiRequest(pdfFile(), "doc-1", false, true, false);
+        request.setOcrMode("force");
+
+        IngestOutcome outcome = service.ingest(request);
+
+        assertEquals("fresh text", outcome.markdown());
+        assertTrue(outcome.ocrApplied());
+        assertEquals(List.of(1, 2), outcome.ocrPages());
+        verify(pdfOcrService).ocr(any(Path.class), any(Path.class), eq(Set.of(1, 2)));
+    }
+
+    @Test
+    void ocrFailureIs422WithAClearMessage() throws IOException {
+        stubConversion(List.of(new MarkdownBlock("   ", 1, 1)), List.of());
+        when(tempFileManager.createTempFile(".ocr.pdf"))
+                .thenReturn(tmp.resolve("ingest-ocr.pdf").toFile());
+        when(pdfOcrService.isAvailable()).thenReturn(true);
+        when(pdfOcrService.ocr(any(Path.class), any(Path.class), any()))
+                .thenThrow(new IOException("Tesseract failed"));
+
         ResponseStatusException error =
                 assertThrows(
-                        ResponseStatusException.class, () -> ingest("doc-1", true, false, false));
+                        ResponseStatusException.class,
+                        () -> service.ingest(apiRequest(pdfFile(1), "doc-1", true, false, false)));
+
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
+        assertTrue(error.getReason().contains("OCR failed"));
         verifyNoInteractions(aiEngineClient);
+    }
+
+    @Test
+    void ocrUnavailableIs503() throws IOException {
+        stubConversion(List.of(new MarkdownBlock("   ", 1, 1)), List.of());
+        when(pdfOcrService.isAvailable()).thenReturn(false);
+
+        ResponseStatusException error =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> service.ingest(apiRequest(pdfFile(1), "doc-1", true, false, false)));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+        verify(pdfOcrService, never()).ocr(any(Path.class), any(Path.class), any());
+        verifyNoInteractions(aiEngineClient);
+    }
+
+    @Test
+    void ocrPageLimitIsEnforcedBeforeRunningOcr() throws IOException {
+        properties.getDocparse().setOcrMaxPages(1);
+        stubConversion(
+                List.of(new MarkdownBlock(MarkdownBlocks.IMAGE_PLACEHOLDER, 1, 2)), List.of());
+
+        ResponseStatusException error =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> service.ingest(apiRequest(pdfFile(2), "doc-1", false, true, false)));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, error.getStatusCode());
+        assertTrue(error.getReason().contains("limit"));
+        verifyNoInteractions(pdfOcrService);
+    }
+
+    @Test
+    void invalidOcrModeIs400() throws IOException {
+        IngestApiRequest request = apiRequest(pdfFile(), "doc-1", false, true, false);
+        request.setOcrMode("sometimes");
+
+        ResponseStatusException error =
+                assertThrows(ResponseStatusException.class, () -> service.ingest(request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(aiEngineClient, pdfOcrService);
+    }
+
+    @Test
+    void ocrDoesNotConsumeOrOverwriteTheUpload() throws IOException {
+        byte[] original = pdfBytes(2);
+        stubConversion(BLOCKS, BLOCKS);
+        stubOcr(pdfBytes(2));
+        SpendableMultipartFile file = new SpendableMultipartFile(original);
+        IngestApiRequest request = apiRequest(file, "doc-1", false, true, false);
+        request.setOcrMode("force");
+
+        service.ingest(request);
+
+        assertArrayEquals(original, file.getBytes());
     }
 
     @Test

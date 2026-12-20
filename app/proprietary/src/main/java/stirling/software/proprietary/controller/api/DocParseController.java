@@ -102,7 +102,8 @@ public class DocParseController {
             summary = "Chunk, embed, and index a document into the knowledge base (pipeline shape)",
             description =
                     "Ingests the document into the engine's knowledge base under a stable documentId"
-                            + " (default: content hash). Returns a ZIP containing the original PDF"
+                            + " (default: content hash). ocrMode controls fallback OCR (off, auto,"
+                            + " force) before extraction. Returns a ZIP containing the original PDF"
                             + " when includeOriginal is true and any selected markdown or chunks"
                             + " JSONL exports. Pipelines unpack the ZIP for the next step. The"
                             + " X-Stirling-Tool-Report header contains the ingest summary JSON.")
@@ -125,6 +126,9 @@ public class DocParseController {
         // Without this a capped ingest is indistinguishable from a complete one.
         report.put("truncated", outcome.truncated());
         report.put("indexed", request.isIndex());
+        report.put("ocrApplied", outcome.ocrApplied());
+        var ocrPages = report.putArray("ocrPages");
+        outcome.ocrPages().forEach(ocrPages::add);
         String reportJson = objectMapper.writeValueAsString(report);
 
         MultipartFile file = request.getFileInput();

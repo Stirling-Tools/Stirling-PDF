@@ -512,6 +512,12 @@ public class ApplicationProperties {
 
         /** Master switch; hides the DocParse endpoints when false. */
         private boolean enabled = true;
+
+        /** Languages requested for automatic ingest OCR; falls back to whatever is installed. */
+        private List<String> ocrLanguages = new ArrayList<>(List.of("eng"));
+
+        /** Maximum pages one ingest may OCR; 0 or less disables the cap. */
+        private int ocrMaxPages = 100;
     }
 
     /**

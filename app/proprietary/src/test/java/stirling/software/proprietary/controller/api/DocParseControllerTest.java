@@ -69,6 +69,11 @@ class DocParseControllerTest {
     }
 
     private static IngestOutcome outcome(int pages, int sourcePages) {
+        return outcome(pages, sourcePages, false, List.of());
+    }
+
+    private static IngestOutcome outcome(
+            int pages, int sourcePages, boolean ocrApplied, List<Integer> ocrPages) {
         return new IngestOutcome(
                 "doc-1",
                 3,
@@ -76,7 +81,9 @@ class DocParseControllerTest {
                 "# Invoice\n\nbody text",
                 pages,
                 sourcePages,
-                sourcePages > pages);
+                sourcePages > pages,
+                ocrApplied,
+                ocrPages);
     }
 
     private void stubService(IngestOutcome result) throws IOException {
@@ -163,6 +170,31 @@ class DocParseControllerTest {
         assertEquals(2, report.get("pages").asInt());
         assertTrue(report.get("indexed").asBoolean());
         assertFalse(report.get("truncated").asBoolean());
+        assertFalse(report.get("ocrApplied").asBoolean());
+        assertTrue(report.get("ocrPages").isArray());
+        assertEquals(0, report.get("ocrPages").size());
+    }
+
+    @Test
+    void theReportCarriesOcrUsage() throws IOException {
+        stubService(outcome(2, 2, true, List.of(1, 2)));
+
+        JsonNode report = report(controller().ingest(request(false, false)));
+
+        assertTrue(report.get("ocrApplied").asBoolean());
+        assertEquals(2, report.get("ocrPages").size());
+        assertEquals(1, report.get("ocrPages").get(0).asInt());
+        assertEquals(2, report.get("ocrPages").get(1).asInt());
+        // Existing summary fields stay on the same report shape.
+        assertEquals("doc-1", report.get("documentId").asString());
+        assertEquals(3, report.get("chunksIndexed").asInt());
+        assertEquals(2, report.get("pages").asInt());
+        assertEquals(2, report.get("sourcePages").asInt());
+    }
+
+    @Test
+    void ocrModeDefaultsToAutoForMultipartBinding() {
+        assertEquals("auto", new IngestApiRequest().getOcrMode());
     }
 
     @Test

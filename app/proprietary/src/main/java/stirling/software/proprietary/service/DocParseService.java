@@ -5,9 +5,14 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -23,6 +28,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.pdf.MarkdownBlock;
 import stirling.software.common.pdf.MarkdownBlocks;
 import stirling.software.common.pdf.PdfMarkdownExtractor;
+import stirling.software.common.service.PdfOcrService;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -49,6 +55,7 @@ import tools.jackson.databind.ObjectMapper;
 public class DocParseService {
 
     private static final String INGEST_ENDPOINT = "/api/v1/docparse/ingest";
+    private static final Pattern IMAGE_MARKUP = Pattern.compile("<image redacted[^>]*>");
 
     private final AiEngineClient aiEngineClient;
     private final PdfMarkdownExtractor markdownExtractor;
@@ -56,6 +63,7 @@ public class DocParseService {
     private final ApplicationProperties applicationProperties;
     private final ObjectMapper objectMapper;
     private final FileIdStrategy fileIdStrategy;
+    private final PdfOcrService ocrService;
     private final UserServiceInterface userService;
 
     public DocParseService(
@@ -65,6 +73,7 @@ public class DocParseService {
             ApplicationProperties applicationProperties,
             ObjectMapper objectMapper,
             FileIdStrategy fileIdStrategy,
+            @Autowired(required = false) PdfOcrService ocrService,
             @Autowired(required = false) UserServiceInterface userService) {
         this.aiEngineClient = aiEngineClient;
         this.markdownExtractor = markdownExtractor;
@@ -72,7 +81,29 @@ public class DocParseService {
         this.applicationProperties = applicationProperties;
         this.objectMapper = objectMapper;
         this.fileIdStrategy = fileIdStrategy;
+        this.ocrService = ocrService;
         this.userService = userService;
+    }
+
+    public enum OcrMode {
+        OFF,
+        AUTO,
+        FORCE;
+
+        static OcrMode parse(String value) {
+            if (value == null || value.isBlank()) {
+                return AUTO;
+            }
+            return switch (value.trim().toLowerCase(Locale.ROOT)) {
+                case "off" -> OFF;
+                case "auto" -> AUTO;
+                case "force" -> FORCE;
+                default ->
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Invalid ocrMode '" + value + "': use off, auto, or force");
+            };
+        }
     }
 
     /** Throws 503 when the docparse.enabled master switch is off. */
@@ -115,6 +146,7 @@ public class DocParseService {
      */
     public IngestOutcome ingest(IngestApiRequest apiRequest) throws IOException {
         requireEnabled();
+        OcrMode ocrMode = OcrMode.parse(apiRequest.getOcrMode());
         MultipartFile file = apiRequest.getFileInput();
         boolean index = apiRequest.isIndex();
         boolean includeChunks = apiRequest.isExportChunksJsonl();
@@ -141,6 +173,7 @@ public class DocParseService {
 
         List<MarkdownBlock> all;
         int sourcePages;
+        Set<Integer> ocrPages = Set.of();
         try (TempFile tempInput = new TempFile(tempFileManager, ".pdf")) {
             // Copy rather than transferTo: transferTo moves the servlet part's backing file away,
             // and the controller still reads the upload afterwards to build the export ZIP.
@@ -151,6 +184,16 @@ public class DocParseService {
                 sourcePages = doc.pageCount();
                 all = markdownExtractor.extractBlocks(doc);
             }
+            Set<Integer> pagesToOcr = pagesToOcr(ocrMode, all, sourcePages);
+            if (!pagesToOcr.isEmpty()) {
+                checkOcrLimit(pagesToOcr);
+                try (TempFile ocrOutput = new TempFile(tempFileManager, ".ocr.pdf")) {
+                    ocrPages = executeOcr(ocrMode, tempInput, ocrOutput, pagesToOcr);
+                    try (PdfDocument ocrDoc = PdfDocument.open(ocrOutput.getPath())) {
+                        all = markdownExtractor.extractBlocks(ocrDoc);
+                    }
+                }
+            }
         }
 
         Capped capped = applyLimits(all, sourcePages);
@@ -158,9 +201,13 @@ public class DocParseService {
         if (hasNoText(blocks)) {
             // Caught here rather than at the engine: Java is what found no text, and the engine
             // cannot tell a scan from a genuinely empty file.
-            throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    "No extractable text: this document has no text layer. OCR it before ingesting.");
+            String message =
+                    ocrPages.isEmpty()
+                            ? "No extractable text: this document has no text layer. OCR it before"
+                                    + " ingesting."
+                            : "No extractable text: OCR produced no readable text for this"
+                                    + " document.";
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, message);
         }
         String markdown = MarkdownBlocks.join(blocks);
         int pages = pagesCovered(blocks);
@@ -199,7 +246,138 @@ public class DocParseService {
             log.warn("Ingest of {} reached the configured extraction limits", docId);
         }
         return new IngestOutcome(
-                docId, chunksIndexed, chunks, markdown, pages, sourcePages, capped.truncated());
+                docId,
+                chunksIndexed,
+                chunks,
+                markdown,
+                pages,
+                sourcePages,
+                capped.truncated(),
+                !ocrPages.isEmpty(),
+                List.copyOf(new TreeSet<>(ocrPages)));
+    }
+
+    private void checkOcrLimit(Set<Integer> pages) {
+        int maxPages = applicationProperties.getDocparse().getOcrMaxPages();
+        if (maxPages > 0 && pages.size() > maxPages) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "OCR would process "
+                            + pages.size()
+                            + " pages, above the configured limit of "
+                            + maxPages);
+        }
+    }
+
+    private Set<Integer> executeOcr(
+            OcrMode mode, TempFile input, TempFile output, Set<Integer> pages) {
+        if (ocrService == null || !ocrService.isAvailable()) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "OCR is unavailable for ocrMode="
+                            + mode.name().toLowerCase(Locale.ROOT)
+                            + ": no OCR engine is configured with an installed language pack");
+        }
+        try {
+            Set<Integer> processed = ocrService.ocr(input.getPath(), output.getPath(), pages);
+            return processed == null ? pages : processed;
+        } catch (IOException e) {
+            log.warn("OCR failed during ingest: {}", e.getMessage());
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "OCR failed: " + failureMessage(e));
+        } catch (RuntimeException e) {
+            if (e instanceof ResponseStatusException status) {
+                throw status;
+            }
+            log.warn("OCR failed during ingest", e);
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "OCR failed: " + failureMessage(e));
+        }
+    }
+
+    private static String failureMessage(Throwable error) {
+        String message = error.getMessage();
+        return message == null || message.isBlank() ? error.getClass().getSimpleName() : message;
+    }
+
+    static Set<Integer> pagesToOcr(OcrMode mode, List<MarkdownBlock> blocks, int sourcePages) {
+        return switch (mode) {
+            case OFF -> Set.of();
+            case FORCE -> {
+                Set<Integer> all = new TreeSet<>();
+                for (int page = 1; page <= sourcePages; page++) {
+                    all.add(page);
+                }
+                yield all;
+            }
+            case AUTO -> pagesNeedingOcr(blocks, sourcePages);
+        };
+    }
+
+    static Set<Integer> pagesNeedingOcr(List<MarkdownBlock> blocks, int sourcePages) {
+        Map<Integer, StringBuilder> textByPage = new HashMap<>();
+        Set<Integer> pagesWithImages = new HashSet<>();
+        for (MarkdownBlock block : blocks) {
+            boolean image = MarkdownBlocks.isImagePlaceholder(block.markdown());
+            int start = Math.max(1, block.pageStart());
+            int end = Math.min(sourcePages, block.pageEnd());
+            for (int page = start; page <= end; page++) {
+                if (image) {
+                    pagesWithImages.add(page);
+                } else {
+                    textByPage
+                            .computeIfAbsent(page, ignored -> new StringBuilder())
+                            .append(block.markdown())
+                            .append('\n');
+                }
+            }
+        }
+        Set<Integer> pages = new TreeSet<>();
+        for (int page = 1; page <= sourcePages; page++) {
+            StringBuilder text = textByPage.get(page);
+            String pageText = text == null ? "" : text.toString();
+            if (needsOcr(pageText, pagesWithImages.contains(page))) {
+                pages.add(page);
+            }
+        }
+        return pages;
+    }
+
+    private static boolean needsOcr(String pageText, boolean pageHasImage) {
+        String text = IMAGE_MARKUP.matcher(pageText).replaceAll("").strip();
+        if (text.isEmpty()) {
+            return true;
+        }
+        int meaningful = 0;
+        int suspicious = 0;
+        int nonWhitespace = 0;
+        for (int i = 0; i < text.length(); ) {
+            int codePoint = text.codePointAt(i);
+            i += Character.charCount(codePoint);
+            if (Character.isWhitespace(codePoint)) {
+                continue;
+            }
+            nonWhitespace++;
+            if (Character.isLetterOrDigit(codePoint)) {
+                meaningful++;
+            }
+            int type = Character.getType(codePoint);
+            if (codePoint == 0xFFFD
+                    || Character.isISOControl(codePoint)
+                    || type == Character.PRIVATE_USE
+                    || type == Character.UNASSIGNED) {
+                suspicious++;
+            }
+        }
+        if (meaningful == 0) {
+            return true;
+        }
+        // A text layer dominated by replacement/control glyphs is garbage extraction, not content.
+        if (nonWhitespace > 0 && suspicious * 5 >= nonWhitespace) {
+            return true;
+        }
+        // A full-page scan with only a stray glyph or two of hidden text still needs OCR.
+        return pageHasImage && meaningful < 10;
     }
 
     /** Apply the shared aiEngine caps over the block list, keeping whole blocks. */
