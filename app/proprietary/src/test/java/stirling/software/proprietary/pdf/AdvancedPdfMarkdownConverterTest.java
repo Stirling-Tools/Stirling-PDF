@@ -453,6 +453,50 @@ class AdvancedPdfMarkdownConverterTest {
                 "heading paths are derived after the rebase");
     }
 
+    @Test
+    void repeatedPageFurnitureIsExcludedFromMarkdown() throws IOException {
+        Path pdfPath = tmp.resolve("furniture.pdf");
+        try (PDDocument doc = new PDDocument()) {
+            PDType1Font body = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            String[] bodies = {
+                "Body content page one.", "Body content page two.", "Body content page three."
+            };
+            for (int i = 0; i < 3; i++) {
+                PDPage page = new PDPage(PDRectangle.LETTER);
+                doc.addPage(page);
+                try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                    writeLineAt(cs, body, "Quarterly Report", 72f, 760f);
+                    writeLineAt(cs, body, bodies[i], 72f, 400f);
+                    writeLineAt(cs, body, "Page " + (i + 1) + " of 3", 72f, 28f);
+                }
+            }
+            doc.save(pdfPath.toFile());
+        }
+
+        String markdown;
+        try (PdfDocument doc = PdfDocument.open(pdfPath)) {
+            markdown = new AdvancedPdfMarkdownConverter().convert(doc);
+        }
+
+        assertTrue(markdown.contains("Body content page one."), markdown);
+        assertTrue(markdown.contains("Body content page two."), markdown);
+        assertTrue(markdown.contains("Body content page three."), markdown);
+        assertFalse(markdown.contains("Quarterly Report"), markdown);
+        assertFalse(markdown.contains("Page 1 of 3"), markdown);
+        assertFalse(markdown.contains("Page 2 of 3"), markdown);
+        assertFalse(markdown.contains("Page 3 of 3"), markdown);
+    }
+
+    private static void writeLineAt(
+            PDPageContentStream cs, PDType1Font font, String text, float x, float y)
+            throws IOException {
+        cs.beginText();
+        cs.setFont(font, 10f);
+        cs.newLineAtOffset(x, y);
+        cs.showText(text);
+        cs.endText();
+    }
+
     private static final List<String> OVERVIEW_BODY =
             List.of(
                     "The widget service records every request it receives.",

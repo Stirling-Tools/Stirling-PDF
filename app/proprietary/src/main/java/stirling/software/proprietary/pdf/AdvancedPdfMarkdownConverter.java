@@ -48,6 +48,21 @@ public class AdvancedPdfMarkdownConverter implements PdfMarkdownExtractor {
         String bodyFont = HeadingDetector.bodyFont(allPageText);
 
         int pageCount = doc.pageCount();
+        List<PageLines> pages = new ArrayList<>(pageCount);
+        List<PageFurniture.Page> furniturePages = new ArrayList<>(pageCount);
+        for (int pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+            PageLines page = pageLines(doc, allPageText, pageIndex);
+            pages.add(page);
+            furniturePages.add(new PageFurniture.Page(page.lines(), pageHeight(doc, pageIndex)));
+        }
+        PageFurniture.Result furniture = PageFurniture.detect(furniturePages);
+        if (!furniture.removed().isEmpty()) {
+            log.debug(
+                    "Removed {} page furniture lines across {} pages",
+                    furniture.removedCount(),
+                    pageCount);
+        }
+
         // Tables stay structured until after the page loop so one split across a page break can
         // be stitched back together before rendering.
         List<Element> output = new ArrayList<>();
@@ -56,7 +71,8 @@ public class AdvancedPdfMarkdownConverter implements PdfMarkdownExtractor {
         String prevPageTrailingTableHeader = null;
 
         for (int pageIndex = 0; pageIndex < pageCount; pageIndex++) {
-            PageLines page = pageLines(doc, allPageText, pageIndex);
+            List<Line> keptLines = furniture.lines(pageIndex);
+            PageLines page = new PageLines(keptLines, pages.get(pageIndex).gutters());
             if (page.lines().isEmpty()) {
                 PageImages.emit(doc, pageIndex, pageIndex + 1, output);
                 prevPageTrailingTableHeader = null;
@@ -83,6 +99,18 @@ public class AdvancedPdfMarkdownConverter implements PdfMarkdownExtractor {
 
         // Stitch tables split across page breaks; callers decide how to realise the elements.
         return PageStitcher.stitchTables(output);
+    }
+
+    /**
+     * Page height in PDF points, or 0 when the page cannot be sized (furniture detection skipped).
+     */
+    private static float pageHeight(PdfDocument doc, int pageIndex) {
+        try (PdfPage page = doc.page(pageIndex)) {
+            return page.size().height();
+        } catch (Exception e) {
+            log.debug("Page {} size unreadable; furniture detection skipped", pageIndex, e);
+            return 0f;
+        }
     }
 
     /**
