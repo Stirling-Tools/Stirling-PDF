@@ -17,6 +17,7 @@ import stirling.software.common.pdf.MarkdownBlocks;
 import stirling.software.common.pdf.PdfMarkdownExtractor;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.PdfPage;
+import stirling.software.jpdfium.doc.Bookmark;
 import stirling.software.jpdfium.text.PageText;
 import stirling.software.jpdfium.text.PdfTextExtractor;
 import stirling.software.jpdfium.text.TextLine;
@@ -33,12 +34,20 @@ public class AdvancedPdfMarkdownConverter implements PdfMarkdownExtractor {
     @Override
     public List<MarkdownBlock> extractBlocks(PdfDocument doc) throws IOException {
         List<Element> elements = buildElements(doc);
-        List<MarkdownBlock> blocks = new ArrayList<>(elements.size());
-        for (Element e : elements) {
-            String md = e.value() instanceof TableBlock tb ? tb.render() : (String) e.value();
-            blocks.add(new MarkdownBlock(md, e.pageStart(), e.pageEnd()));
+        List<Bookmark> bookmarks = readBookmarks(doc);
+        // Recovery already assigns final levels; rebasing here would flatten outline/numbering
+        // hierarchy that the generic normaliser cannot tell apart from raw detector levels.
+        return MarkdownBlocks.withHeadingPaths(
+                HeadingHierarchyRecoverer.recover(elements, bookmarks));
+    }
+
+    private static List<Bookmark> readBookmarks(PdfDocument doc) {
+        try {
+            return doc.bookmarks();
+        } catch (RuntimeException e) {
+            log.debug("PDF bookmarks unreadable; falling back to numbering and style", e);
+            return List.of();
         }
-        return MarkdownBlocks.withHeadingPaths(MarkdownBlocks.normaliseHeadingLevels(blocks));
     }
 
     private List<Element> buildElements(PdfDocument doc) throws IOException {
@@ -206,11 +215,16 @@ public class AdvancedPdfMarkdownConverter implements PdfMarkdownExtractor {
                                 ? ColumnLayout.orderByBand(segments.get(s), gutters)
                                 : ColumnLayout.legacySplit(segments.get(s));
                 for (List<Line> col : groups) {
-                    List<String> paras = new ArrayList<>();
+                    List<ParagraphAssembler.Block> paras = new ArrayList<>();
                     ParagraphAssembler.assembleParagraphs(
                             col, medianSize, medianHeight, bodyFont, paras, tableRowTexts);
-                    for (String p : paras) {
-                        pageItems.add(new Element(p, pageIndex + 1, pageIndex + 1));
+                    for (ParagraphAssembler.Block p : paras) {
+                        pageItems.add(
+                                new Element(
+                                        p.markdown(),
+                                        pageIndex + 1,
+                                        pageIndex + 1,
+                                        p.headingStyle()));
                     }
                 }
                 if (s < blocks.size()) {
@@ -221,11 +235,13 @@ public class AdvancedPdfMarkdownConverter implements PdfMarkdownExtractor {
             // Interleave tables with text by vertical position: each block gets a slot,
             // and non-table lines fall into the slot for their y, keeping tables separate.
             for (int s = 0; s <= blocks.size(); s++) {
-                List<String> paras = new ArrayList<>();
+                List<ParagraphAssembler.Block> paras = new ArrayList<>();
                 ParagraphAssembler.assembleParagraphs(
                         segments.get(s), medianSize, medianHeight, bodyFont, paras, tableRowTexts);
-                for (String p : paras) {
-                    pageItems.add(new Element(p, pageIndex + 1, pageIndex + 1));
+                for (ParagraphAssembler.Block p : paras) {
+                    pageItems.add(
+                            new Element(
+                                    p.markdown(), pageIndex + 1, pageIndex + 1, p.headingStyle()));
                 }
                 if (s < blocks.size()) {
                     pageItems.add(new Element(blocks.get(s), pageIndex + 1, pageIndex + 1));

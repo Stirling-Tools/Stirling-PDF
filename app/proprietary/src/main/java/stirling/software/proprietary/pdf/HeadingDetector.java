@@ -33,6 +33,15 @@ final class HeadingDetector {
         "bold", "black", "heavy", "semibold", "demi", "ultra", "extrabold"
     };
 
+    /** Style inputs used only to rank headings once they have been detected. */
+    record Style(float sizeRatio, boolean bold, boolean italic, boolean allCaps) {}
+
+    /** PostScript name fragments denoting a slanted face. */
+    private static final Pattern ITALIC = Pattern.compile("italic|oblique|slant");
+
+    /** PostScript name fragments denoting an all-caps face. */
+    private static final Pattern CAPS_FACE = Pattern.compile("allcaps|smallcaps");
+
     /**
      * URW/Nimbus bold is "-Medi", TeX bold extended is CMBX/CMSSBX. "Medium" is excluded: matching
      * it makes whole CJK paragraphs bold.
@@ -87,6 +96,23 @@ final class HeadingDetector {
             }
         }
         return upper >= 2;
+    }
+
+    /** Typographic properties of a detected heading, for document-level hierarchy fallback. */
+    static Style style(
+            String lineText,
+            float lineHeight,
+            List<TextWord> words,
+            float medianBodySize,
+            float medianBodyHeight,
+            String bodyFont) {
+        String text = lineText.strip();
+        float ratio = sizeRatio(lineHeight, words, medianBodySize, medianBodyHeight);
+        String font = normalisedFont(words).toLowerCase(Locale.ROOT);
+        boolean bold = isBold(words) && !normalisedFont(words).equals(normalise(bodyFont));
+        boolean italic = ITALIC.matcher(font).find();
+        boolean allCaps = isAllCaps(text) || CAPS_FACE.matcher(font).find();
+        return new Style(ratio > 0f ? ratio : 1f, bold, italic, allCaps);
     }
 
     /**

@@ -12,12 +12,15 @@ final class ParagraphAssembler {
 
     private ParagraphAssembler() {}
 
+    /** One assembled Markdown block plus heading typography when the block is a heading. */
+    record Block(String markdown, HeadingDetector.Style headingStyle) {}
+
     static void assembleParagraphs(
             List<Line> lines,
             float medianSize,
             float medianHeight,
             String bodyFont,
-            List<String> out,
+            List<Block> out,
             Set<String> tableRowTexts) {
         StringBuilder para = new StringBuilder();
         float prevBottomY = Float.MAX_VALUE;
@@ -64,7 +67,15 @@ final class ParagraphAssembler {
             boolean isHeading = !prefix.isEmpty() && !isBullet;
 
             if (isHeading) {
-                MarkdownText.flushParagraph(para, out);
+                flushParagraph(para, out);
+                HeadingDetector.Style style =
+                        HeadingDetector.style(
+                                line.detectText(),
+                                line.detectHeight(),
+                                line.words(),
+                                medianSize,
+                                medianHeight,
+                                bodyFont);
                 StringBuilder heading = new StringBuilder(MarkdownText.escapeMarkdown(text));
                 int words = MarkdownText.wordCount(text);
                 int j = i;
@@ -90,22 +101,22 @@ final class ParagraphAssembler {
                     j = k;
                     k++;
                 }
-                out.add(prefix + heading);
+                out.add(new Block(prefix + heading, style));
                 if (j > i) {
                     i = j;
                     line = lines.get(j);
                 }
             } else if (isBullet) {
-                MarkdownText.flushParagraph(para, out);
-                out.add(MarkdownText.escapeMarkdown(text));
+                flushParagraph(para, out);
+                out.add(new Block(MarkdownText.escapeMarkdown(text), null));
             } else if (!line.synthetic
                     && !structural
                     && HeadingDetector.isBoldLabel(line.detectText(), line.words())) {
                 // Bold but not large enough to be a heading → emphasise as bold, don't promote.
-                MarkdownText.flushParagraph(para, out);
-                out.add("**" + MarkdownText.escapeMarkdown(text) + "**");
+                flushParagraph(para, out);
+                out.add(new Block("**" + MarkdownText.escapeMarkdown(text) + "**", null));
             } else if (paragraphBreak) {
-                MarkdownText.flushParagraph(para, out);
+                flushParagraph(para, out);
                 para.append(text);
             } else {
                 if (!para.isEmpty()) {
@@ -121,7 +132,14 @@ final class ParagraphAssembler {
             prevBottomY = line.y;
             prevHeight = line.height;
         }
-        MarkdownText.flushParagraph(para, out);
+        flushParagraph(para, out);
+    }
+
+    private static void flushParagraph(StringBuilder para, List<Block> out) {
+        if (!para.isEmpty()) {
+            out.add(new Block(MarkdownText.escapeMarkdown(para.toString()), null));
+            para.setLength(0);
+        }
     }
 
     /** Glyphs a document may set its list markers in beyond the three already recognised. */
