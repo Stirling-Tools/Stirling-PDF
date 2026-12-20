@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -36,6 +37,7 @@ import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
+import stirling.software.proprietary.model.docparse.ParseQualityReport;
 import stirling.software.proprietary.service.AiToolResponseHeaders;
 import stirling.software.proprietary.service.DocParseService;
 
@@ -125,6 +127,11 @@ public class DocParseController {
         // Without this a capped ingest is indistinguishable from a complete one.
         report.put("truncated", outcome.truncated());
         report.put("indexed", request.isIndex());
+        ParseQualityReport quality = outcome.quality();
+        report.put("status", qualityStatus(outcome).name());
+        if (quality != null) {
+            report.set("quality", qualityNode(quality));
+        }
         String reportJson = objectMapper.writeValueAsString(report);
 
         MultipartFile file = request.getFileInput();
@@ -150,6 +157,39 @@ public class DocParseController {
         headers.addAll(response.getHeaders());
         headers.set(AiToolResponseHeaders.TOOL_REPORT, reportJson);
         return new ResponseEntity<>(response.getBody(), headers, response.getStatusCode());
+    }
+
+    private ParseQualityReport.Status qualityStatus(IngestOutcome outcome) {
+        ParseQualityReport quality = outcome.quality();
+        if (quality != null) {
+            return quality.status();
+        }
+        return outcome.truncated()
+                ? ParseQualityReport.Status.PARTIAL
+                : ParseQualityReport.Status.COMPLETE;
+    }
+
+    private ObjectNode qualityNode(ParseQualityReport quality) {
+        ObjectNode node = objectMapper.createObjectNode();
+        node.put("sourcePages", quality.sourcePages());
+        node.put("coveredPages", quality.coveredPages());
+        node.put("blockCount", quality.blockCount());
+        node.put("textCharacters", quality.textCharacters());
+        node.put("headingCount", quality.headingCount());
+        node.put("tableCount", quality.tableCount());
+        node.put("linkCount", quality.linkCount());
+        node.put("imagePlaceholderCount", quality.imagePlaceholderCount());
+        var warningNodes = node.putArray("warnings");
+        for (ParseQualityReport.Warning warning : quality.warnings()) {
+            ObjectNode warningNode = warningNodes.addObject();
+            warningNode.put("code", warning.code().name());
+            warningNode.put("severity", warning.severity().name().toLowerCase(Locale.ROOT));
+            warningNode.put("message", warning.message());
+            if (warning.page() != null) {
+                warningNode.put("page", warning.page());
+            }
+        }
+        return node;
     }
 
     /** Original + requested corpus files in one ZIP, so destinations receive them together. */

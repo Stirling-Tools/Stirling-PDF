@@ -40,6 +40,9 @@ import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
+import stirling.software.proprietary.model.docparse.ParseQualityReport;
+import stirling.software.proprietary.model.docparse.ParseQualityReport.Status;
+import stirling.software.proprietary.model.docparse.ParseQualityReport.WarningCode;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -123,7 +126,12 @@ class DocParseServiceTest {
     }
 
     private MultipartFile pdfFile() throws IOException {
-        return new MockMultipartFile("fileInput", "invoice.pdf", "application/pdf", pdfBytes(2));
+        return pdfFile(2);
+    }
+
+    private MultipartFile pdfFile(int pages) throws IOException {
+        return new MockMultipartFile(
+                "fileInput", "invoice.pdf", "application/pdf", pdfBytes(pages));
     }
 
     /** The conversion seam is stubbed; opening the temp copy is the real jpdfium path. */
@@ -215,6 +223,48 @@ class DocParseServiceTest {
         assertEquals(2, outcome.pages());
         assertEquals(2, outcome.sourcePages());
         assertFalse(outcome.truncated());
+    }
+
+    @Test
+    void theOutcomeCarriesTheParseQualityReport() throws IOException {
+        stubConversion(
+                List.of(
+                        new MarkdownBlock(
+                                "Page one has enough extracted text to avoid warnings.", 1, 1),
+                        new MarkdownBlock(
+                                MarkdownBlocks.IMAGE_PLACEHOLDER + ": 100x100px, JPG>", 3, 3)));
+
+        IngestOutcome outcome = service.ingest(apiRequest(pdfFile(3), "doc-1", false, true, false));
+
+        assertEquals(Status.PARTIAL, outcome.quality().status());
+        assertEquals(3, outcome.quality().sourcePages());
+        assertEquals(2, outcome.quality().coveredPages());
+        assertEquals(
+                List.of(WarningCode.MISSING_PAGE, WarningCode.IMAGE_ONLY_PAGE),
+                outcome.quality().warnings().stream()
+                        .map(ParseQualityReport.Warning::code)
+                        .toList());
+    }
+
+    @Test
+    void truncatedOutcomesCarryTheTruncationWarningInTheirQualityReport() throws IOException {
+        properties.getAiEngine().getLimits().setMaxPages(1);
+        stubConversion(
+                List.of(
+                        new MarkdownBlock(
+                                "Page one has enough extracted text to avoid warnings.", 1, 1),
+                        new MarkdownBlock(
+                                "Page two has enough extracted text to avoid warnings.", 2, 2)));
+
+        IngestOutcome outcome = ingest("doc-1", false, true, false);
+
+        assertTrue(outcome.truncated());
+        assertEquals(Status.PARTIAL, outcome.quality().status());
+        assertEquals(
+                List.of(WarningCode.TRUNCATED),
+                outcome.quality().warnings().stream()
+                        .map(ParseQualityReport.Warning::code)
+                        .toList());
     }
 
     @Test

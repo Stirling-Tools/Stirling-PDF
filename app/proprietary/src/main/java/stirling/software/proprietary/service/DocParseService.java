@@ -32,6 +32,7 @@ import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
 import stirling.software.proprietary.model.docparse.IngestRequest;
 import stirling.software.proprietary.model.docparse.IngestResponse;
+import stirling.software.proprietary.model.docparse.ParseQualityReport;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -164,6 +165,8 @@ public class DocParseService {
         }
         String markdown = MarkdownBlocks.join(blocks);
         int pages = pagesCovered(blocks);
+        ParseQualityReport quality =
+                ParseQualityAnalyzer.analyze(blocks, sourcePages, capped.truncated());
 
         int chunksIndexed = 0;
         List<DocChunk> chunks = null;
@@ -199,7 +202,14 @@ public class DocParseService {
             log.warn("Ingest of {} reached the configured extraction limits", docId);
         }
         return new IngestOutcome(
-                docId, chunksIndexed, chunks, markdown, pages, sourcePages, capped.truncated());
+                docId,
+                chunksIndexed,
+                chunks,
+                markdown,
+                pages,
+                sourcePages,
+                capped.truncated(),
+                quality);
     }
 
     /** Apply the shared aiEngine caps over the block list, keeping whole blocks. */

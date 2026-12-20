@@ -3,6 +3,7 @@ package stirling.software.proprietary.controller.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -33,6 +34,7 @@ import stirling.software.common.util.TempFileRegistry;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
+import stirling.software.proprietary.model.docparse.ParseQualityReport;
 import stirling.software.proprietary.service.AiToolResponseHeaders;
 import stirling.software.proprietary.service.DocParseService;
 
@@ -69,6 +71,29 @@ class DocParseControllerTest {
     }
 
     private static IngestOutcome outcome(int pages, int sourcePages) {
+        boolean truncated = sourcePages > pages;
+        ParseQualityReport quality =
+                new ParseQualityReport(
+                        truncated
+                                ? ParseQualityReport.Status.PARTIAL
+                                : ParseQualityReport.Status.COMPLETE,
+                        sourcePages,
+                        pages,
+                        2,
+                        30,
+                        1,
+                        0,
+                        0,
+                        0,
+                        truncated
+                                ? List.of(
+                                        new ParseQualityReport.Warning(
+                                                ParseQualityReport.WarningCode.TRUNCATED,
+                                                ParseQualityReport.Severity.WARNING,
+                                                "Output was truncated by the configured extraction"
+                                                        + " limits.",
+                                                null))
+                                : List.of());
         return new IngestOutcome(
                 "doc-1",
                 3,
@@ -76,7 +101,8 @@ class DocParseControllerTest {
                 "# Invoice\n\nbody text",
                 pages,
                 sourcePages,
-                sourcePages > pages);
+                truncated,
+                quality);
     }
 
     private void stubService(IngestOutcome result) throws IOException {
@@ -163,6 +189,9 @@ class DocParseControllerTest {
         assertEquals(2, report.get("pages").asInt());
         assertTrue(report.get("indexed").asBoolean());
         assertFalse(report.get("truncated").asBoolean());
+        assertEquals("COMPLETE", report.get("status").asString());
+        assertNotNull(report.get("quality"));
+        assertEquals(0, report.get("quality").get("warnings").size());
     }
 
     @Test
@@ -176,5 +205,70 @@ class DocParseControllerTest {
         assertTrue(report.get("truncated").asBoolean());
         assertEquals(50, report.get("pages").asInt());
         assertEquals(900, report.get("sourcePages").asInt());
+        assertEquals("PARTIAL", report.get("status").asString());
+        JsonNode warnings = report.get("quality").get("warnings");
+        assertEquals(1, warnings.size());
+        assertEquals("TRUNCATED", warnings.get(0).get("code").asString());
+        assertEquals("warning", warnings.get(0).get("severity").asString());
+        assertNull(warnings.get(0).get("page"));
+    }
+
+    @Test
+    void theReportCarriesParseQualityCountsAndWarnings() throws IOException {
+        ParseQualityReport quality =
+                new ParseQualityReport(
+                        ParseQualityReport.Status.PARTIAL,
+                        4,
+                        3,
+                        5,
+                        140,
+                        2,
+                        1,
+                        3,
+                        1,
+                        List.of(
+                                new ParseQualityReport.Warning(
+                                        ParseQualityReport.WarningCode.MISSING_PAGE,
+                                        ParseQualityReport.Severity.WARNING,
+                                        "No extracted content for page 2.",
+                                        2),
+                                new ParseQualityReport.Warning(
+                                        ParseQualityReport.WarningCode.IMAGE_ONLY_PAGE,
+                                        ParseQualityReport.Severity.WARNING,
+                                        "Page 3 contains only image placeholders.",
+                                        3)));
+        stubService(
+                new IngestOutcome(
+                        "doc-1", 0, null, "# Invoice\n\nbody text", 3, 4, false, quality));
+
+        JsonNode report = report(controller().ingest(request(false, false)));
+
+        assertEquals("PARTIAL", report.get("status").asString());
+        JsonNode qualityNode = report.get("quality");
+        assertNotNull(qualityNode);
+        assertEquals(4, qualityNode.get("sourcePages").asInt());
+        assertEquals(3, qualityNode.get("coveredPages").asInt());
+        assertEquals(5, qualityNode.get("blockCount").asInt());
+        assertEquals(140, qualityNode.get("textCharacters").asInt());
+        assertEquals(2, qualityNode.get("headingCount").asInt());
+        assertEquals(1, qualityNode.get("tableCount").asInt());
+        assertEquals(3, qualityNode.get("linkCount").asInt());
+        assertEquals(1, qualityNode.get("imagePlaceholderCount").asInt());
+        JsonNode warnings = qualityNode.get("warnings");
+        assertEquals(2, warnings.size());
+        assertEquals("MISSING_PAGE", warnings.get(0).get("code").asString());
+        assertEquals("warning", warnings.get(0).get("severity").asString());
+        assertEquals("No extracted content for page 2.", warnings.get(0).get("message").asString());
+        assertEquals(2, warnings.get(0).get("page").asInt());
+        assertEquals("IMAGE_ONLY_PAGE", warnings.get(1).get("code").asString());
+        assertEquals(3, warnings.get(1).get("page").asInt());
+        // The summary fields stay intact alongside the quality report.
+        assertEquals("doc-1", report.get("documentId").asString());
+        assertEquals(0, report.get("chunksIndexed").asInt());
+        assertEquals(3, report.get("pages").asInt());
+        assertEquals(4, report.get("sourcePages").asInt());
+        assertFalse(report.get("truncated").asBoolean());
+        assertTrue(report.get("indexed").asBoolean());
+        assertFalse(report.toString().contains("body text"));
     }
 }
