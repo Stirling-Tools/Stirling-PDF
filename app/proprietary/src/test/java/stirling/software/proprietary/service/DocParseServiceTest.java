@@ -2,6 +2,7 @@ package stirling.software.proprietary.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,6 +41,7 @@ import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
+import stirling.software.proprietary.model.docparse.ParsedDocument;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -329,6 +331,32 @@ class DocParseServiceTest {
                         ResponseStatusException.class, () -> ingest("doc", true, false, false));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
         verifyNoInteractions(aiEngineClient);
+    }
+
+    @Test
+    void structuredJsonExportIsAvailableWithoutTheEngineRoundTrip() throws IOException {
+        stubConversion(BLOCKS);
+        IngestApiRequest request = apiRequest(pdfFile(), "doc-1", false, false, false);
+        request.setExportStructuredJson(true);
+
+        IngestOutcome outcome = service.ingest(request);
+
+        assertNotNull(outcome.structuredDocument());
+        assertEquals(ParsedDocument.SCHEMA_VERSION, outcome.structuredDocument().schemaVersion());
+        assertEquals("invoice.pdf", outcome.structuredDocument().source());
+        assertEquals(outcome.markdown(), outcome.structuredDocument().toMarkdown());
+        assertEquals("heading", outcome.structuredDocument().blocks().get(0).type());
+        assertNull(outcome.chunks());
+        verifyNoInteractions(aiEngineClient);
+    }
+
+    @Test
+    void structuredJsonOnlyIsNotRejectedAsNothingToDo() throws IOException {
+        stubConversion(BLOCKS);
+        IngestApiRequest request = apiRequest(pdfFile(), "doc-1", false, false, false);
+        request.setExportStructuredJson(true);
+
+        assertNotNull(service.ingest(request).structuredDocument());
     }
 
     @Test

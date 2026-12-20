@@ -10,4 +10,17 @@ public record IngestOutcome(
         String markdown,
         int pages,
         int sourcePages,
-        boolean truncated) {}
+        boolean truncated,
+        ParsedDocument structuredDocument) {
+
+    public IngestOutcome(
+            String documentId,
+            int chunksIndexed,
+            List<DocChunk> chunks,
+            String markdown,
+            int pages,
+            int sourcePages,
+            boolean truncated) {
+        this(documentId, chunksIndexed, chunks, markdown, pages, sourcePages, truncated, null);
+    }
+}

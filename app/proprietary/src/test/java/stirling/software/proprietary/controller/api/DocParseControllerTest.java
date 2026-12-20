@@ -28,13 +28,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.pdf.MarkdownBlock;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
+import stirling.software.proprietary.model.docparse.ParsedDocument;
 import stirling.software.proprietary.service.AiToolResponseHeaders;
 import stirling.software.proprietary.service.DocParseService;
+import stirling.software.proprietary.service.ParsedDocumentBuilder;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -150,6 +153,48 @@ class DocParseControllerTest {
         assertEquals("body text", line.get("text").asString());
         assertEquals(1, line.get("pageStart").asInt());
         assertEquals("Invoice", line.get("headingPath").get(0).asString());
+    }
+
+    @Test
+    void structuredJsonExportIsWrittenIntoTheZipAndCanBeTheOnlyExport() throws IOException {
+        ParsedDocument structured =
+                ParsedDocumentBuilder.build(
+                        "invoice.pdf",
+                        2,
+                        List.of(
+                                new MarkdownBlock("# Invoice", 1, 1, List.of("Invoice")),
+                                new MarkdownBlock(
+                                        "| Item | Qty |\n| --- | --- |\n| Widget | 2 |",
+                                        1,
+                                        2,
+                                        List.of("Invoice"))));
+        stubService(
+                new IngestOutcome(
+                        "doc-1",
+                        3,
+                        List.of(new DocChunk(0, "body text", 1, 1, List.of("Invoice"))),
+                        "# Invoice\n\nbody text",
+                        2,
+                        2,
+                        false,
+                        structured));
+        IngestApiRequest request = request(false, false);
+        request.setIncludeOriginal(false);
+        request.setExportStructuredJson(true);
+
+        ResponseEntity<Resource> response = controller().ingest(request);
+
+        Map<String, String> entries = unzip(response.getBody());
+        assertEquals(List.of("invoice.docparse.json"), new ArrayList<>(entries.keySet()));
+        JsonNode json = jsonMapper.readTree(entries.get("invoice.docparse.json"));
+        assertEquals(ParsedDocument.SCHEMA_VERSION, json.get("schemaVersion").asString());
+        assertEquals(2, json.get("blocks").size());
+        assertEquals("heading", json.get("blocks").get(0).get("type").asString());
+        assertEquals("table", json.get("blocks").get(1).get("type").asString());
+        assertEquals(
+                "Widget",
+                json.get("blocks").get(1).get("table").get("rows").get(0).get(0).asString());
+        assertTrue(report(response).get("structuredExport").asBoolean());
     }
 
     @Test

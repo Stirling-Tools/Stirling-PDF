@@ -48,4 +48,11 @@ public class IngestApiRequest extends PDFFile {
                             + " heading breadcrumb), ready for external embedding or indexing",
             defaultValue = "false")
     private boolean exportChunksJsonl = false;
+
+    @Schema(
+            description =
+                    "Also return a lossless typed document as JSON (schemaVersion, pages, typed"
+                            + " blocks with original Markdown, table cells, links and heading paths)",
+            defaultValue = "false")
+    private boolean exportStructuredJson = false;
 }

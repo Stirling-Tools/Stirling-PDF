@@ -103,14 +103,16 @@ public class DocParseController {
             description =
                     "Ingests the document into the engine's knowledge base under a stable documentId"
                             + " (default: content hash). Returns a ZIP containing the original PDF"
-                            + " when includeOriginal is true and any selected markdown or chunks"
-                            + " JSONL exports. Pipelines unpack the ZIP for the next step. The"
-                            + " X-Stirling-Tool-Report header contains the ingest summary JSON.")
+                            + " when includeOriginal is true and any selected markdown, chunks"
+                            + " JSONL or typed document JSON exports. Pipelines unpack the ZIP for"
+                            + " the next step. The X-Stirling-Tool-Report header contains the"
+                            + " ingest summary JSON.")
     public ResponseEntity<Resource> ingest(@ModelAttribute IngestApiRequest request)
             throws IOException {
         if (!request.isIncludeOriginal()
                 && !request.isExportMarkdown()
-                && !request.isExportChunksJsonl()) {
+                && !request.isExportChunksJsonl()
+                && !request.isExportStructuredJson()) {
             throw new IllegalArgumentException(
                     "Select at least one corpus export when excluding the original PDF");
         }
@@ -125,6 +127,7 @@ public class DocParseController {
         // Without this a capped ingest is indistinguishable from a complete one.
         report.put("truncated", outcome.truncated());
         report.put("indexed", request.isIndex());
+        report.put("structuredExport", request.isExportStructuredJson());
         String reportJson = objectMapper.writeValueAsString(report);
 
         MultipartFile file = request.getFileInput();
@@ -183,6 +186,14 @@ public class DocParseController {
             if (request.isExportChunksJsonl()) {
                 zip.putNextEntry(new ZipEntry(base + ".chunks.jsonl"));
                 zip.write(chunksJsonl(outcome).getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+            if (request.isExportStructuredJson() && outcome.structuredDocument() != null) {
+                zip.putNextEntry(new ZipEntry(base + ".docparse.json"));
+                zip.write(
+                        objectMapper
+                                .writerWithDefaultPrettyPrinter()
+                                .writeValueAsBytes(outcome.structuredDocument()));
                 zip.closeEntry();
             }
         }

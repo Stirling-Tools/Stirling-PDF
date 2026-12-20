@@ -32,6 +32,7 @@ import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
 import stirling.software.proprietary.model.docparse.IngestRequest;
 import stirling.software.proprietary.model.docparse.IngestResponse;
+import stirling.software.proprietary.model.docparse.ParsedDocument;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -118,10 +119,12 @@ public class DocParseService {
         MultipartFile file = apiRequest.getFileInput();
         boolean index = apiRequest.isIndex();
         boolean includeChunks = apiRequest.isExportChunksJsonl();
-        if (!index && !apiRequest.isExportMarkdown() && !includeChunks) {
+        boolean exportStructured = apiRequest.isExportStructuredJson();
+        if (!index && !apiRequest.isExportMarkdown() && !includeChunks && !exportStructured) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Nothing to do: enable index, exportMarkdown, or exportChunksJsonl");
+                    "Nothing to do: enable index, exportMarkdown, exportChunksJsonl or"
+                            + " exportStructuredJson");
         }
         String documentId = apiRequest.getDocumentId();
         // Content hash default: re-ingesting identical bytes dedupes to the same document.
@@ -164,6 +167,10 @@ public class DocParseService {
         }
         String markdown = MarkdownBlocks.join(blocks);
         int pages = pagesCovered(blocks);
+        ParsedDocument structured =
+                exportStructured
+                        ? ParsedDocumentBuilder.build(fileName(file), sourcePages, blocks)
+                        : null;
 
         int chunksIndexed = 0;
         List<DocChunk> chunks = null;
@@ -199,7 +206,14 @@ public class DocParseService {
             log.warn("Ingest of {} reached the configured extraction limits", docId);
         }
         return new IngestOutcome(
-                docId, chunksIndexed, chunks, markdown, pages, sourcePages, capped.truncated());
+                docId,
+                chunksIndexed,
+                chunks,
+                markdown,
+                pages,
+                sourcePages,
+                capped.truncated(),
+                structured);
     }
 
     /** Apply the shared aiEngine caps over the block list, keeping whole blocks. */
