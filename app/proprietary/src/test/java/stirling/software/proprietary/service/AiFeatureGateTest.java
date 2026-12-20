@@ -31,6 +31,16 @@ class AiFeatureGateTest {
     void passesWhenEngineEnabledAndFeatureOn() {
         assertDoesNotThrow(() -> gate.requireClassify());
         assertDoesNotThrow(() -> gate.requireConversationalWorkflow());
+        assertDoesNotThrow(() -> gate.requireEnabled());
+    }
+
+    @Test
+    void globalGateRejectsDisabledEngine() {
+        props.getAiEngine().setEnabled(false);
+
+        ResponseStatusException ex =
+                assertThrows(ResponseStatusException.class, () -> gate.requireEnabled());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatusCode());
     }
 
     @Test

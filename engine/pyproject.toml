@@ -12,6 +12,7 @@ engine = [
     "fastapi>=0.162.2",
     # Imported directly by stirling.services.runtime; the model SDKs share this client library.
     "httpx2>=2.12.0",
+    "jsonschema>=4.23.0",
     "opentelemetry-sdk>=1.45.2",
     "pgvector>=0.5.1",
     "posthog>=7.53.0",

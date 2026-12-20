@@ -38,6 +38,14 @@ public class AiFeatureGate {
         require(features().isChat() || features().isDocumentQuestions(), "conversation");
     }
 
+    /** For capabilities governed only by the engine-wide switch, without their own feature flag. */
+    public void requireEnabled() {
+        if (!applicationProperties.getAiEngine().isEnabled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "AI engine is disabled");
+        }
+    }
+
     public void requireCreatePdf() {
         require(features().isCreatePdf(), "createPdf");
     }

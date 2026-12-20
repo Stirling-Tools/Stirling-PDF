@@ -66,6 +66,17 @@ from .execution import (
     NextExecutionAction,
     ToolCallExecutionAction,
 )
+from .extraction import (
+    DocumentScope,
+    ExtractedItem,
+    ExtractionInferenceMetadata,
+    ExtractionScope,
+    ExtractionScopeMode,
+    ExtractionValidationStatus,
+    ExtractStructuredRequest,
+    ExtractStructuredResponse,
+    PageScope,
+)
 from .health import HealthResponse
 from .ledger import (
     Discrepancy,
@@ -159,6 +170,15 @@ __all__ = [
     "PurgeOwnerResponse",
     "Discrepancy",
     "DocumentClassificationResponse",
+    "DocumentScope",
+    "ExtractedItem",
+    "ExtractionInferenceMetadata",
+    "ExtractionScope",
+    "ExtractionScopeMode",
+    "ExtractionValidationStatus",
+    "ExtractStructuredRequest",
+    "ExtractStructuredResponse",
+    "PageScope",
     "LabelOption",
     "DocumentMeta",
     "DocumentSections",

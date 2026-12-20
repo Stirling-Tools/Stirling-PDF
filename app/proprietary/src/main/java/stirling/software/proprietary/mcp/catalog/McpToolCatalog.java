@@ -269,6 +269,7 @@ public class McpToolCatalog {
             case "math-auditor-agent" -> features.isMathAuditor();
             case "pdf-comment-agent" -> features.isPdfComment();
             case "classify-and-label" -> features.isClassify();
+            case "extract-structured" -> true;
             default -> false;
         };
     }
