@@ -22,6 +22,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.controller.api.DocParseController;
+import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -173,6 +175,49 @@ class McpToolCatalogTest {
                 McpToolCatalog.extractOpId("/api/v1/general/rotate-pdf", OperationCategory.PAGES));
         assertNull(McpToolCatalog.extractOpId("/api/v1/misc/a/b", OperationCategory.MISC));
         assertNull(McpToolCatalog.extractOpId("/api/v1/misc/{id}", OperationCategory.MISC));
+    }
+
+    @Test
+    void docparseIngestIsDiscoveredAsItsOwnMcpCategory() throws Exception {
+        ApplicationContext ctx = mock(ApplicationContext.class);
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        DocParseController controller = mock(DocParseController.class);
+        HandlerMethod handler =
+                new HandlerMethod(
+                        controller,
+                        DocParseController.class.getDeclaredMethod(
+                                "ingest", IngestApiRequest.class));
+        RequestMappingInfo route =
+                RequestMappingInfo.paths("/api/v1/docparse/ingest")
+                        .methods(RequestMethod.POST)
+                        .build();
+        when(mapping.getHandlerMethods()).thenReturn(Map.of(route, handler));
+        when(ctx.getBeansOfType(RequestMappingHandlerMapping.class))
+                .thenReturn(Map.of("api", mapping));
+        EndpointConfiguration endpoints = mock(EndpointConfiguration.class);
+        when(endpoints.isEndpointEnabledForUri(anyString())).thenReturn(true);
+        McpToolCatalog catalog =
+                new McpToolCatalog(ctx, endpoints, new ApplicationProperties(), mapper);
+
+        catalog.discover();
+
+        OperationMeta meta = catalog.findByOperationId("docparse-ingest").orElseThrow();
+        assertEquals(OperationCategory.DOCPARSE, meta.category());
+        assertEquals("stirling_docparse", meta.category().toolName());
+        assertEquals("/api/v1/docparse/ingest", meta.endpointPath());
+        assertEquals(
+                List.of("docparse-ingest"),
+                catalog.enabledOps(OperationCategory.DOCPARSE).stream()
+                        .map(OperationMeta::id)
+                        .toList());
+        assertTrue(meta.paramSchema().path("properties").has("chunkSize"));
+        assertTrue(meta.paramSchema().path("properties").has("exportChunksJsonl"));
+        assertEquals(
+                "docparse-ingest",
+                McpToolCatalog.extractOpId("/api/v1/docparse/ingest", OperationCategory.DOCPARSE));
+        assertNull(
+                McpToolCatalog.extractOpId(
+                        "/api/v1/docparse/nested/path", OperationCategory.DOCPARSE));
     }
 
     private McpToolCatalog catalogWithEndpointsEnabled(ApplicationProperties props) {

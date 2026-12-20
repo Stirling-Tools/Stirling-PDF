@@ -297,6 +297,10 @@ public class McpToolCatalog {
                     ? parts[0] + "-to-" + parts[1]
                     : null;
         }
+        if (category == OperationCategory.DOCPARSE) {
+            // Prefix keeps DocParse operation ids unique in the global catalog.
+            return tail.isBlank() || tail.contains("/") ? null : "docparse-" + tail;
+        }
         // Skip nested paths elsewhere.
         return tail.contains("/") ? null : tail;
     }

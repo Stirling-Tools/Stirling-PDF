@@ -62,7 +62,8 @@ public class DescribeOperationTool implements McpTool {
                 + " and an example call. Call it when an option you need is not shown in the"
                 + " category tool's listing, after a parameter error, and before telling the user"
                 + " Stirling cannot do something. Argument: { operation: <op-id> } from the enum"
-                + " of any category tool (stirling_convert, _pages, _misc, _security, _ai).";
+                + " of any category tool (stirling_convert, _pages, _misc, _security, _ai,"
+                + " _docparse).";
     }
 
     @Override

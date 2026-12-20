@@ -6,7 +6,8 @@ public enum OperationCategory {
     PAGES("/api/v1/general/", "stirling_pages"),
     MISC("/api/v1/misc/", "stirling_misc"),
     SECURITY("/api/v1/security/", "stirling_security"),
-    AI("/api/v1/ai/tools/", "stirling_ai");
+    AI("/api/v1/ai/tools/", "stirling_ai"),
+    DOCPARSE("/api/v1/docparse/", "stirling_docparse");
 
     private final String urlPrefix;
     private final String toolName;
