@@ -10,8 +10,10 @@ import stirling.software.common.pdf.MarkdownBlock;
  * Markdown blocks; the engine packs them into chunks, embeds and indexes them. Owner semantics
  * mirror {@code POST /api/v1/documents}: {@code ownerId} is the tenant, {@code readPrincipals} the
  * explicit readers, and a null {@code expiresAt} keeps the ingested content until an explicit
- * delete. {@code index} false skips the store (export-only); {@code includeChunks} returns the
- * chunks so the caller can emit a corpus file.
+ * delete. {@code chunkMode} selects how oversized blocks split (default {@code structure}); {@code
+ * repeatTableHeaders} keeps the header on every table continuation chunk. {@code index} false skips
+ * the store (export-only); {@code includeChunks} returns the chunks so the caller can emit a corpus
+ * file.
  */
 public record IngestRequest(
         String documentId,
@@ -22,5 +24,7 @@ public record IngestRequest(
         List<MarkdownBlock> blocks,
         int chunkSize,
         int overlap,
+        ChunkMode chunkMode,
+        boolean repeatTableHeaders,
         boolean index,
         boolean includeChunks) {}

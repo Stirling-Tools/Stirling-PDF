@@ -28,6 +28,7 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
+import stirling.software.proprietary.model.docparse.ChunkMode;
 import stirling.software.proprietary.model.docparse.DocChunk;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
 import stirling.software.proprietary.model.docparse.IngestRequest;
@@ -174,6 +175,10 @@ public class DocParseService {
                 throw new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED, "Sign in to index documents or export chunks");
             }
+            ChunkMode chunkMode =
+                    apiRequest.getChunkMode() == null
+                            ? ChunkMode.STRUCTURE
+                            : apiRequest.getChunkMode();
             // Null expiresAt = persistent until explicit delete; ingest here is a deliberate
             // knowledge-base action, unlike the TTL'd auto-ingest in AiWorkflowService.
             IngestRequest request =
@@ -186,6 +191,8 @@ public class DocParseService {
                             blocks,
                             size,
                             step,
+                            chunkMode,
+                            apiRequest.isRepeatTableHeaders(),
                             index,
                             includeChunks);
             String responseJson =

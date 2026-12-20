@@ -39,6 +39,7 @@ import stirling.software.common.pdf.PdfMarkdownExtractor;
 import stirling.software.common.service.UserServiceInterface;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
+import stirling.software.proprietary.model.docparse.ChunkMode;
 import stirling.software.proprietary.model.docparse.IngestOutcome;
 
 import tools.jackson.databind.JsonNode;
@@ -181,6 +182,8 @@ class DocParseServiceTest {
         assertEquals(2, request.get("blocks").get(1).get("pageEnd").asInt());
         assertEquals(512, request.get("chunkSize").asInt());
         assertEquals(64, request.get("overlap").asInt());
+        assertEquals("structure", request.get("chunkMode").asString());
+        assertTrue(request.get("repeatTableHeaders").asBoolean());
         assertTrue(request.get("index").asBoolean());
         assertFalse(request.get("includeChunks").asBoolean());
         // Page text, the parse tier and the markdown echo are gone from the contract.
@@ -188,6 +191,25 @@ class DocParseServiceTest {
         assertNull(request.get("mode"));
         assertNull(request.get("fileName"));
         assertNull(request.get("includeMarkdown"));
+    }
+
+    @Test
+    void ingestForwardsExplicitChunkModeAndTableHeaderChoice() throws IOException {
+        stubConversion(BLOCKS);
+        when(userService.getCurrentUsername()).thenReturn("alice");
+        ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+        when(aiEngineClient.postLongRunning(
+                        eq("/api/v1/docparse/ingest"), body.capture(), eq("alice")))
+                .thenReturn(ENGINE_RESPONSE);
+        IngestApiRequest request = apiRequest(pdfFile(), "doc-1", true, false, false);
+        request.setChunkMode(ChunkMode.LINES);
+        request.setRepeatTableHeaders(false);
+
+        service.ingest(request);
+
+        JsonNode wire = jsonMapper.readTree(body.getValue());
+        assertEquals("lines", wire.get("chunkMode").asString());
+        assertFalse(wire.get("repeatTableHeaders").asBoolean());
     }
 
     @Test

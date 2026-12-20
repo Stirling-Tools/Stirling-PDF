@@ -9,10 +9,22 @@ chunks, embeds and indexes them.
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import Field
 
 from stirling.models import ApiModel, FileId, OwnerId, PrincipalId
+
+
+class ChunkMode(StrEnum):
+    """How oversized Markdown blocks are split into chunks.
+
+    Java counterpart: stirling.software.proprietary.model.docparse.ChunkMode.
+    """
+
+    CHARACTERS = "characters"
+    STRUCTURE = "structure"
+    LINES = "lines"
 
 
 class DocparseCapabilities(ApiModel):
@@ -46,6 +58,10 @@ class IngestRequest(ApiModel):
 
     ``owner_id``/``read_principals`` default to the calling user (personal-doc
     semantics); ``chunk_size``/``overlap`` default to the engine's RAG settings.
+    ``chunk_mode`` defaults to ``structure``: whole blocks pack unchanged, while an
+    oversized table repeats its header row(s) on each continuation chunk (unless
+    ``repeat_table_headers`` is false) and other oversized blocks split on line
+    boundaries. ``characters`` keeps the legacy character-based splitter.
     ``index=False`` skips the store entirely; ``include_chunks`` returns the chunks
     so the caller can emit a corpus file.
     """
@@ -58,6 +74,8 @@ class IngestRequest(ApiModel):
     blocks: list[MarkdownBlock] = Field(default_factory=list)
     chunk_size: int | None = Field(default=None, ge=64, le=32_768)
     overlap: int | None = Field(default=None, ge=0, le=4_096)
+    chunk_mode: ChunkMode = ChunkMode.STRUCTURE
+    repeat_table_headers: bool = True
     index: bool = True
     include_chunks: bool = False
 

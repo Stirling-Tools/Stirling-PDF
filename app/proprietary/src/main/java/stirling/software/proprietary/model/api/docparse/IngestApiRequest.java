@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import stirling.software.common.model.api.PDFFile;
+import stirling.software.proprietary.model.docparse.ChunkMode;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -29,6 +30,22 @@ public class IngestApiRequest extends PDFFile {
             description = "Overlap between adjacent chunks in characters (0-4096)",
             defaultValue = "64")
     private int overlap = 64;
+
+    @Schema(
+            description =
+                    "How oversized Markdown blocks split: structure splits tables on row"
+                            + " boundaries and other blocks on line boundaries, lines preserves"
+                            + " line boundaries, characters keeps the legacy character splitter",
+            defaultValue = "structure",
+            allowableValues = {"characters", "structure", "lines"})
+    private ChunkMode chunkMode = ChunkMode.STRUCTURE;
+
+    @Schema(
+            description =
+                    "Repeat a Markdown table's header row and separator in every continuation"
+                            + " chunk when the table must be split across chunks",
+            defaultValue = "true")
+    private boolean repeatTableHeaders = true;
 
     @Schema(
             description = "Index the document into the built-in knowledge base",

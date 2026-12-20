@@ -78,7 +78,13 @@ async def ingest(
             detail="nothing to do: enable index or includeChunks",
         )
 
-    chunks = pack_blocks(request.blocks, chunk_size, overlap)
+    chunks = pack_blocks(
+        request.blocks,
+        chunk_size,
+        overlap,
+        chunk_mode=request.chunk_mode,
+        repeat_table_headers=request.repeat_table_headers,
+    )
 
     chunks_indexed = 0
     if request.index:

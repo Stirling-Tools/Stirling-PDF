@@ -9,11 +9,18 @@ from fastapi.testclient import TestClient
 
 from stirling.api import app
 from stirling.api.dependencies import get_document_service
+from stirling.contracts.docparse import ChunkMode, IngestRequest
 from stirling.contracts.documents import PageText
 from stirling.documents import DocumentService, SqliteVecStore
+from stirling.documents.chunker import chunk_text
 from stirling.models import FileId, OwnerId, PrincipalId
 
 HEADERS = {"X-User-Id": "test-user"}
+
+TABLE_HEADER = "| Item | Qty | Price |"
+TABLE_SEPARATOR = "| --- | --- | --- |"
+TABLE_ROWS = [f"| Item {i:02d} | {i} | {i * 10}.00 |" for i in range(1, 21)]
+TABLE_MARKDOWN = "\n".join([TABLE_HEADER, TABLE_SEPARATOR, *TABLE_ROWS])
 
 
 def block(
@@ -283,3 +290,124 @@ def test_ingest_forwards_pages_so_the_document_is_readable_whole(
         (2, "a table stitched over the break"),
         (3, "page three para"),
     ]
+
+
+def test_ingest_request_defaults_to_structure_mode_with_repeated_table_headers() -> None:
+    request = IngestRequest(document_id=FileId("doc-1"))
+
+    assert request.chunk_mode == ChunkMode.STRUCTURE
+    assert request.repeat_table_headers is True
+
+
+def test_ingest_defaults_to_structure_chunking_with_repeated_table_headers(
+    client: TestClient,
+) -> None:
+    response = client.post(
+        "/api/v1/docparse/ingest",
+        json={
+            "documentId": "doc-1",
+            "blocks": [block(TABLE_MARKDOWN, headings=["Pricing"])],
+            "chunkSize": 220,
+            "overlap": 0,
+            "index": False,
+            "includeChunks": True,
+        },
+        headers=HEADERS,
+    )
+
+    assert response.status_code == 200
+    chunks = response.json()["chunks"]
+    assert len(chunks) == 3
+    seen_rows: list[str] = []
+    for index, chunk in enumerate(chunks):
+        lines = chunk["text"].split("\n")
+        assert lines[:2] == [TABLE_HEADER, TABLE_SEPARATOR]
+        assert chunk["index"] == index
+        assert chunk["headingPath"] == ["Pricing"]
+        seen_rows.extend(lines[2:])
+    assert seen_rows == TABLE_ROWS
+
+
+def test_ingest_can_disable_repeated_table_headers(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/docparse/ingest",
+        json={
+            "documentId": "doc-1",
+            "blocks": [block(TABLE_MARKDOWN)],
+            "chunkSize": 220,
+            "overlap": 0,
+            "chunkMode": "structure",
+            "repeatTableHeaders": False,
+            "index": False,
+            "includeChunks": True,
+        },
+        headers=HEADERS,
+    )
+
+    assert response.status_code == 200
+    chunks = response.json()["chunks"]
+    assert len(chunks) > 1
+    first_lines = chunks[0]["text"].split("\n")
+    assert first_lines[:2] == [TABLE_HEADER, TABLE_SEPARATOR]
+    seen_rows = first_lines[2:]
+    for chunk in chunks[1:]:
+        assert TABLE_HEADER not in chunk["text"]
+        seen_rows.extend(chunk["text"].split("\n"))
+    assert seen_rows == TABLE_ROWS
+
+
+def test_ingest_lines_mode_preserves_lines_and_repeats_table_headers(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/docparse/ingest",
+        json={
+            "documentId": "doc-1",
+            "blocks": [block(TABLE_MARKDOWN)],
+            "chunkSize": 220,
+            "overlap": 0,
+            "chunkMode": "lines",
+            "index": False,
+            "includeChunks": True,
+        },
+        headers=HEADERS,
+    )
+
+    assert response.status_code == 200
+    chunks = response.json()["chunks"]
+    assert len(chunks) == 3
+    assert all(chunk["text"].split("\n")[:2] == [TABLE_HEADER, TABLE_SEPARATOR] for chunk in chunks)
+
+
+def test_ingest_characters_mode_preserves_legacy_chunking(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/docparse/ingest",
+        json={
+            "documentId": "doc-1",
+            "blocks": [block(TABLE_MARKDOWN)],
+            "chunkSize": 160,
+            "overlap": 16,
+            "chunkMode": "characters",
+            "index": False,
+            "includeChunks": True,
+        },
+        headers=HEADERS,
+    )
+
+    assert response.status_code == 200
+    chunks = response.json()["chunks"]
+    assert [chunk["text"] for chunk in chunks] == chunk_text(TABLE_MARKDOWN, chunk_size=160, overlap=16)
+
+
+def test_ingest_rejects_unknown_chunk_mode(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/docparse/ingest",
+        json={
+            "documentId": "doc-1",
+            "blocks": [block("body")],
+            "chunkMode": "pages",
+            "index": False,
+            "includeChunks": True,
+        },
+        headers=HEADERS,
+    )
+
+    assert response.status_code == 422
