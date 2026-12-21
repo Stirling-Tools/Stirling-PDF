@@ -32,8 +32,14 @@ const INK_SCALE = 1;
 const JOIN_RADIUS = 6;
 /** Share of the font size a glyph can reach below its baseline. */
 const DESCENT = 0.25;
-/** Ink touching the page edge along more than this share of it is a scanner's shadow, not content. */
+/** Ink touching the page edge along more than this share of it may be a scanner's shadow. */
 const SCAN_BORDER_SHARE = 0.5;
+/**
+ * Deepest a scanner's shadow reaches in from the edge, as a share of the page
+ * across it: about 17 mm on A4. A deeper patch is content, such as a
+ * full-bleed photo or banner.
+ */
+const SCAN_BORDER_MAX_DEPTH = 0.08;
 /** How far, in points, ink may sit outside a header's or page number's text box and still belong to it. */
 const FURNITURE_PAD = 3;
 
@@ -180,7 +186,8 @@ async function renderInkMask(
   return { mask: dropLoneInk(mask, width, height), width, height };
 }
 
-function isScanBorder(
+/** A thin strip of ink along a page edge: the shadow a scanner leaves, not content. */
+export function isScanBorder(
   rect: ViewRect,
   size: { width: number; height: number },
 ): boolean {
@@ -190,12 +197,15 @@ function isScanBorder(
     right: rect.x + rect.width >= size.width - 1,
     bottom: rect.y + rect.height >= size.height - 1,
   };
-  const longSide =
-    ((touches.left || touches.right) &&
-      rect.height >= size.height * SCAN_BORDER_SHARE) ||
-    ((touches.top || touches.bottom) &&
-      rect.width >= size.width * SCAN_BORDER_SHARE);
-  return longSide;
+  const sideStrip =
+    (touches.left || touches.right) &&
+    rect.height >= size.height * SCAN_BORDER_SHARE &&
+    rect.width <= size.width * SCAN_BORDER_MAX_DEPTH;
+  const endStrip =
+    (touches.top || touches.bottom) &&
+    rect.width >= size.width * SCAN_BORDER_SHARE &&
+    rect.height <= size.height * SCAN_BORDER_MAX_DEPTH;
+  return sideStrip || endStrip;
 }
 
 function overlaps(a: ViewRect, b: ViewRect, pad: number): boolean {

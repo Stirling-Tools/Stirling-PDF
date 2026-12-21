@@ -29,7 +29,8 @@ const clamp = (value: number, min: number, max: number) =>
 /**
  * `crop` with one corner moved by (dx, dy), fractions of the unrotated page.
  * The opposite corner stays put; the crop stays on the page and no smaller
- * than MIN_CROP_FRACTION.
+ * than MIN_CROP_FRACTION, or than its own size on a side where auto crop
+ * already made it smaller.
  */
 export function moveCropCorner(
   crop: PageCrop,
@@ -41,15 +42,17 @@ export function moveCropCorner(
   let top = crop.y;
   let right = crop.x + crop.width;
   let bottom = crop.y + crop.height;
+  const minWidth = Math.min(MIN_CROP_FRACTION, crop.width);
+  const minHeight = Math.min(MIN_CROP_FRACTION, crop.height);
   if (corner === "nw" || corner === "sw") {
-    left = clamp(left + dx, 0, right - MIN_CROP_FRACTION);
+    left = clamp(left + dx, 0, right - minWidth);
   } else {
-    right = clamp(right + dx, left + MIN_CROP_FRACTION, 1);
+    right = clamp(right + dx, left + minWidth, 1);
   }
   if (corner === "nw" || corner === "ne") {
-    top = clamp(top + dy, 0, bottom - MIN_CROP_FRACTION);
+    top = clamp(top + dy, 0, bottom - minHeight);
   } else {
-    bottom = clamp(bottom + dy, top + MIN_CROP_FRACTION, 1);
+    bottom = clamp(bottom + dy, top + minHeight, 1);
   }
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
@@ -166,16 +169,27 @@ export function unrotateDelta(
 
 /**
  * An auto crop result, in pdf.js view space (rotation applied), as a
- * PageCrop of the unrotated page that `geometry.view` describes.
+ * PageCrop of the unrotated page that `geometry.view` describes. pdf.js
+ * scales its viewports by the page's `userUnit` (PDF 1.6 /UserUnit), so the
+ * rect is divided by it to get back to the view's own units.
  */
 export function viewRectToPageCrop(
   rect: ViewRect,
   geometry: PageGeometry,
+  userUnit = 1,
 ): PageCrop {
   const [x0, y0, x1, y1] = geometry.view;
   const width = x1 - x0;
   const height = y1 - y0;
-  const box = viewRectToPdfBox(rect, geometry);
+  const box = viewRectToPdfBox(
+    {
+      x: rect.x / userUnit,
+      y: rect.y / userUnit,
+      width: rect.width / userUnit,
+      height: rect.height / userUnit,
+    },
+    geometry,
+  );
   const x = clamp((box.x - x0) / width, 0, 1);
   const y = clamp((y1 - (box.y + box.height)) / height, 0, 1);
   return {

@@ -66,7 +66,7 @@ export function AutoCropAllPages({
         position="right"
         label={t(
           "crop.autoCropAll.info",
-          "Crops each page to its own content, leaving the margin you pick. Headers, footers and page numbers stay at the edge unless you choose to crop them out. Each page gets its own crop, so pages of different layouts are all trimmed to fit.",
+          "Crops each page to its own content, leaving the margin you pick. Headers, footers and page numbers stay at the edge unless you choose to crop them out.",
         )}
       />
     </Group>

@@ -1012,6 +1012,23 @@ test.describe("Page Editor tracks", () => {
       expect(mounted).toBeGreaterThan(0);
       expect(mounted).toBeLessThan(200);
 
+      // A hovered page's pill hangs below it, but stops at the next row.
+      const first = page.locator("[data-page-id]").first();
+      await first.hover();
+      const overlap = await first.evaluate((tile) => {
+        const pill = tile.querySelector('[class*="pagePill"]');
+        const box = tile.getBoundingClientRect();
+        const below = [...document.querySelectorAll("[data-page-id]")].find(
+          (other) => other.getBoundingClientRect().top > box.bottom,
+        );
+        if (!pill || !below) throw new Error("no pill, or no second row");
+        return (
+          pill.getBoundingClientRect().bottom -
+          below.getBoundingClientRect().top
+        );
+      });
+      expect(overlap).toBeLessThanOrEqual(0.5);
+
       // Toggling off drops back to a single scrolling row (overflow-x auto),
       // wider than the lane.
       await page.getByRole("button", { name: "Wrap pages" }).click();

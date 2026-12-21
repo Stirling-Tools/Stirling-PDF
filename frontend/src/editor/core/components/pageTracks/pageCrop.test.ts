@@ -13,6 +13,16 @@ import {
 } from "@editor/components/pageTracks/pageCrop";
 
 describe("moveCropCorner", () => {
+  it("keeps a crop smaller than the minimum on the page", () => {
+    // An auto crop of a lone page number: narrower than MIN_CROP_FRACTION.
+    const tiny = { x: 0.01, y: 0.01, width: 0.02, height: 0.02 };
+    const moved = moveCropCorner(tiny, "nw", 0.5, 0.5);
+    expect(moved.x).toBeCloseTo(0.01);
+    expect(moved.y).toBeCloseTo(0.01);
+    expect(moved.width).toBeCloseTo(0.02);
+    expect(moved.height).toBeCloseTo(0.02);
+  });
+
   it("moves one corner and keeps the opposite one", () => {
     expect(moveCropCorner(FULL_PAGE, "nw", 0.1, 0.2)).toEqual({
       x: 0.1,
@@ -138,6 +148,19 @@ describe("viewRectToPageCrop", () => {
     const crop = viewRectToPageCrop(
       { x: 100, y: 200, width: 300, height: 400 },
       { view: [0, 0, 500, 1000], rotate: 0 },
+    );
+    expect(crop.x).toBeCloseTo(0.2);
+    expect(crop.y).toBeCloseTo(0.2);
+    expect(crop.width).toBeCloseTo(0.6);
+    expect(crop.height).toBeCloseTo(0.4);
+  });
+
+  it("reads the rect in pdf.js's UserUnit-scaled space", () => {
+    // pdf.js draws a /UserUnit 2 page at twice its view size.
+    const crop = viewRectToPageCrop(
+      { x: 200, y: 400, width: 600, height: 800 },
+      { view: [0, 0, 500, 1000], rotate: 0 },
+      2,
     );
     expect(crop.x).toBeCloseTo(0.2);
     expect(crop.y).toBeCloseTo(0.2);

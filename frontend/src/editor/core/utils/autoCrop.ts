@@ -266,9 +266,13 @@ export function pageCropRect(
   const middle = content.y + content.height / 2;
 
   if (settings.furniture === "pin") {
+    const below = furniture.filter((f) => f.y > middle);
+    const above = furniture.filter((f) => f.y <= middle);
+    if (below.length) {
+      edges.bottom = Math.max(...below.map((f) => bottom(f))) + PIN_PAD;
+    }
+    if (above.length) edges.top = Math.min(...above.map((f) => f.y)) - PIN_PAD;
     for (const f of furniture) {
-      if (f.y > middle) edges.bottom = bottom(f) + PIN_PAD;
-      else edges.top = f.y - PIN_PAD;
       edges.left = Math.min(edges.left, f.x - PIN_PAD);
       edges.right = Math.max(edges.right, right(f) + PIN_PAD);
     }
@@ -342,6 +346,11 @@ export function autoCropRects(
 const MIN_INK_CONTRAST = 30;
 /** How many deviations of paper noise below the paper ink must reach, so grain on a scan is not ink. */
 const NOISE_DEVIATIONS = 4.5;
+/**
+ * Furthest above the paper's shade that still reads as its grain. Lighter
+ * shades are a region of their own, such as white boxes on grey paper.
+ */
+const NOISE_WINDOW = 24;
 /** Ink cutoff when the page has no clear paper colour, such as a full-page photo. */
 const DEFAULT_INK_LUMINANCE = 200;
 
@@ -349,7 +358,7 @@ const DEFAULT_INK_LUMINANCE = 200;
  * The luminance (0-255) below which a pixel is ink, from the page's own
  * paper: the most common light shade, less its noise. Measured per page so a
  * faint scan on grey paper still has ink and a grainy one is not all ink.
- * Noise is read from shades lighter than the paper, which ink cannot reach.
+ * Noise is read from shades just lighter than the paper, which ink cannot reach.
  */
 export function inkThreshold(histogram: ArrayLike<number>): number {
   let paper = -1;
@@ -363,7 +372,7 @@ export function inkThreshold(histogram: ArrayLike<number>): number {
   }
   let spread = 0;
   let count = 0;
-  for (let v = paper + 1; v < 256; v++) {
+  for (let v = paper + 1; v <= Math.min(255, paper + NOISE_WINDOW); v++) {
     spread += histogram[v] * (v - paper) ** 2;
     count += histogram[v];
   }

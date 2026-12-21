@@ -4762,7 +4762,7 @@ title = "Crop"
 [crop.autoCropAll]
 button = "Auto crop all pages"
 failed = "Auto crop couldn't read this PDF."
-info = "Crops each page to its own content, leaving the margin you pick. Headers, footers and page numbers stay at the edge unless you choose to crop them out. Each page gets its own crop, so pages of different layouts are all trimmed to fit."
+info = "Crops each page to its own content, leaving the margin you pick. Headers, footers and page numbers stay at the edge unless you choose to crop them out."
 
 [crop.automation]
 info = "Enter crop coordinates in PDF points. Origin (0,0) is at bottom-left. These values will be applied to all PDFs processed in this automation."

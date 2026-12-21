@@ -72,20 +72,31 @@ export async function autoCropPageCrops(
     const indices = pageIndices
       ? [...new Set(pageIndices)].filter((i) => i >= 0 && i < doc.numPages)
       : Array.from({ length: doc.numPages }, (_, i) => i);
-    const geometries = new Map<number, PageGeometry>();
+    const geometries = new Map<
+      number,
+      { geometry: PageGeometry; userUnit: number }
+    >();
     for (const index of indices) {
       const page = await doc.getPage(index + 1);
       geometries.set(index, {
-        view: page.view as [number, number, number, number],
-        rotate: page.rotate,
+        geometry: {
+          view: page.view as [number, number, number, number],
+          rotate: page.rotate,
+        },
+        userUnit: page.userUnit,
       });
     }
     const contents = await analysePages(doc, { signal, pages: indices });
     const rects = autoCropRects(contents, settingsFor(options));
     const crops = new Map<number, PageCrop>();
     for (const [index, rect] of rects) {
-      const geometry = geometries.get(index);
-      if (geometry) crops.set(index, viewRectToPageCrop(rect, geometry));
+      const page = geometries.get(index);
+      if (page) {
+        crops.set(
+          index,
+          viewRectToPageCrop(rect, page.geometry, page.userUnit),
+        );
+      }
     }
     return crops;
   } finally {

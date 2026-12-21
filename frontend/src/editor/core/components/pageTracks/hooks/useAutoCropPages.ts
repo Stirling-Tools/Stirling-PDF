@@ -45,6 +45,23 @@ export async function autoCropFilePages(
 }
 
 /**
+ * `changes` less those for pages that were removed, or whose crop was edited,
+ * since `before` was taken: auto crop takes long enough on a big file for
+ * the user to crop a page by hand meanwhile, and that crop wins.
+ */
+export function dropChangesToEditedPages(
+  changes: readonly PageCropChange[],
+  before: ReadonlyMap<string, PageCrop | undefined>,
+  workspace: TrackWorkspace,
+): PageCropChange[] {
+  const now = new Map(allPages(workspace).map((page) => [page.id, page]));
+  return changes.filter((change) => {
+    const page = now.get(change.pageId);
+    return page !== undefined && page.crop === before.get(change.pageId);
+  });
+}
+
+/**
  * Runs auto crop with the menu's options, and hands the crops back as one
  * edit. Blank pages, and pages whose file has closed or can't be read, are
  * left as they are.
@@ -63,6 +80,8 @@ export function useAutoCropPages({
   const { t } = useTranslation();
   const [running, setRunning] = useState(false);
   const runningRef = useRef(false);
+  const workspaceRef = useRef(workspace);
+  workspaceRef.current = workspace;
 
   const [options, setOptions] = useState(DEFAULT_AUTO_CROP_OPTIONS);
 
@@ -80,6 +99,7 @@ export function useAutoCropPages({
       byFile.set(page.sourceFileId, list);
     }
 
+    const before = new Map(targets.map((page) => [page.id, page.crop]));
     runningRef.current = true;
     setRunning(true);
     const changes: PageCropChange[] = [];
@@ -98,7 +118,12 @@ export function useAutoCropPages({
           failed += pages.length;
         }
       }
-      if (changes.length) onCrops(changes);
+      const untouched = dropChangesToEditedPages(
+        changes,
+        before,
+        workspaceRef.current,
+      );
+      if (untouched.length) onCrops(untouched);
       if (failed) {
         alert({
           alertType: "warning",

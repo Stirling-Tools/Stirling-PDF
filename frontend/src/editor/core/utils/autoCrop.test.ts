@@ -75,6 +75,19 @@ describe("pageCropRect", () => {
     expect(rect).toEqual({ x: 82, y: 82, width: 436, height: 770 + 2 - 82 });
   });
 
+  test("pins to the outermost of several footer items, in any order", () => {
+    const footer: ContentBlob = {
+      rect: { x: 100, y: 700, width: 400, height: 10 },
+      kind: "footer",
+    };
+    for (const blobs of [
+      [body(100, 100, 400, 500), pageNumber, footer],
+      [body(100, 100, 400, 500), footer, pageNumber],
+    ]) {
+      expect(pageCropRect(PAGE, blobs, settings())?.height).toBe(770 + 2 - 82);
+    }
+  });
+
   test("crops a page number out when asked to drop furniture", () => {
     const rect = pageCropRect(
       PAGE,
@@ -277,6 +290,11 @@ describe("inkThreshold", () => {
   test("moves further below grainy paper", () => {
     const grainy = histogram({ 236: 500, 246: 250, 226: 250, 40: 50 });
     expect(inkThreshold(grainy)).toBe(191);
+  });
+
+  test("ignores a lighter region on grey paper, so the ink still counts", () => {
+    const boxes = histogram({ 160: 600, 255: 300, 20: 100 });
+    expect(inkThreshold(boxes)).toBe(130);
   });
 
   test("falls back when no light shade dominates", () => {

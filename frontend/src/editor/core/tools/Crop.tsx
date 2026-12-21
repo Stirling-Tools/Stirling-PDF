@@ -6,10 +6,11 @@ import CropSettings from "@editor/components/tools/crop/CropSettings";
 import { useCropParameters } from "@editor/hooks/tools/crop/useCropParameters";
 import { useCropOperation } from "@editor/hooks/tools/crop/useCropOperation";
 import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
+import { useResetOnSelectionChange } from "@editor/hooks/tools/shared/useResetOnSelectionChange";
 import { useCropTooltips } from "@editor/components/tooltips/useCropTooltips";
 import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import { AutoCropAllPages } from "@editor/components/tools/crop/AutoCropAllPages";
-import { useAutoCropOperation } from "@editor/hooks/tools/crop/useAutoCropOperation";
+import { useAutoCropOperation } from "@editor/hooks/tools/autoCrop/useAutoCropOperation";
 import { DEFAULT_AUTO_CROP_OPTIONS } from "@editor/services/autoCropService";
 import type { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 
@@ -36,8 +37,19 @@ const Crop = (props: BaseToolProps) => {
     showAutoCrop ? autoCrop : base.operation
   ) as ToolOperationHook<unknown>;
 
+  const selection = base.selectedFiles
+    .map((file) => file.fileId)
+    .sort()
+    .join(",");
+  useResetOnSelectionChange(selection, autoCropHasResults, () => {
+    autoCrop.resetResults();
+    props.onPreviewFile?.(null);
+  });
+
+  const busy = base.operation.isLoading || autoCrop.isLoading;
+
   const runAutoCrop = useCallback(async () => {
-    if (!base.hasFiles) return;
+    if (!base.hasFiles || busy) return;
     base.operation.resetResults();
     await autoCrop.executeOperation(autoCropOptions, base.selectedFiles);
   }, [
@@ -46,6 +58,7 @@ const Crop = (props: BaseToolProps) => {
     base.hasFiles,
     base.operation,
     base.selectedFiles,
+    busy,
   ]);
 
   const resetSettings = useCallback(() => {
@@ -77,7 +90,7 @@ const Crop = (props: BaseToolProps) => {
               options={autoCropOptions}
               onOptionsChange={setAutoCropOptions}
               running={autoCrop.isLoading}
-              disabled={!base.hasFiles}
+              disabled={!base.hasFiles || base.operation.isLoading}
               onRun={() => void runAutoCrop()}
             />
             <CropSettings
@@ -91,9 +104,10 @@ const Crop = (props: BaseToolProps) => {
     executeButton: {
       text: t("crop.submit", "Apply Crop"),
       loadingText: t("loading"),
-      onClick: () => {
+      onClick: async () => {
+        if (busy) return;
         autoCrop.resetResults();
-        return base.handleExecute();
+        await base.handleExecute();
       },
       isVisible: !hasResults,
       endpointEnabled: base.endpointEnabled,

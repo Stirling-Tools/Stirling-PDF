@@ -1,5 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   fixtureResponse,
   toolPanelMeta,
@@ -12,7 +12,6 @@ import {
   type PlayContext,
   runToResults,
   STAGE_TIMEOUT,
-  toggle,
   typeInto,
   waitForPanelText,
 } from "@editor/components/tools/toolPanelStory/toolPanelStoryPlay";
@@ -78,14 +77,17 @@ export const NoFilesTooltip: Story = {
   play: openTooltip({ runButton: true }),
 };
 
-export const AutoCropWhitespace: Story = {
+export const AutoCropAllPages: Story = {
   play: async (context) => {
-    await waitForCropArea(context);
-    const panel = await toggle(context, "checkbox", "Auto-crop whitespace");
-    await waitFor(() =>
-      expect(panel.queryByText("Crop Area Selection")).toBeNull(),
+    const panel = await waitForCropArea(context);
+    await userEvent.click(
+      panel.getByRole("button", { name: "Auto crop all pages" }),
     );
-    await expect(panel.queryByText("Position and Size")).toBeNull();
+    // The settings open in a popover, portalled outside the panel.
+    const page = within(context.canvasElement.ownerDocument.body);
+    const run = await page.findByRole("button", { name: "Run" }, STAGE_TIMEOUT);
+    // The popover fades in.
+    await waitFor(() => expect(run).toBeVisible(), STAGE_TIMEOUT);
   },
 };
 

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,6 +17,7 @@ import {
   shareSeenCrop,
   unrotateDelta,
   type CropCorner,
+  type SeenCrop,
 } from "@editor/components/pageTracks/pageCrop";
 import {
   useCropPreviewStore,
@@ -77,14 +79,30 @@ export function PageCropFrame({
   const sizeAsSeen = seenSize(size, rotation);
   const selectionPreview =
     shared && cropFromSeen(shareSeenCrop(shared, sizeAsSeen), rotation);
+  const publishedRef = useRef<SeenCrop | null>(null);
   const setLive = (next: PageCrop | null) => {
     setLiveState(next);
     if (selected) {
-      previewStore?.set(
-        next && { crop: cropAsSeen(next, rotation), size: sizeAsSeen },
-      );
+      const preview = next && {
+        crop: cropAsSeen(next, rotation),
+        size: sizeAsSeen,
+      };
+      publishedRef.current = preview;
+      previewStore?.set(preview);
     }
   };
+
+  // A tile scrolled out of the list mid-drag unmounts with no pointer up;
+  // without this the other selected pages keep showing its crop.
+  useEffect(
+    () => () => {
+      const published = publishedRef.current;
+      if (published && previewStore?.get() === published) {
+        previewStore.set(null);
+      }
+    },
+    [previewStore],
+  );
 
   // The thumbnail is turned in CSS, so its layout size is the unrotated page
   // and its centre is the same turned or not.

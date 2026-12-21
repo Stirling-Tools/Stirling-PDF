@@ -461,7 +461,9 @@
   top: calc(100% + 0.25rem);
   bottom: auto;
   gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
+  /* With the offset above, exactly fills the footer and the row gap below it,
+     so in wrap mode the pill stops at the next row's top edge. */
+  padding: 0.125rem 0.5rem;
   z-index: 2;
   transform: translateX(-50%) scale(var(--pt-control-zoom, 1));
   transform-origin: center top;
