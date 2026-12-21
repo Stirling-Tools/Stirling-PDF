@@ -1,20 +1,12 @@
 # Dev-only test and tooling dependencies; none ship in the web, server or desktop builds.
 
 [[IgnoredVulns]]
-id = "GHSA-82fw-gwwq-j7x9"
-reason = "vitest / @vitest/mocker: local test runner only"
-
-[[IgnoredVulns]]
-id = "GHSA-qxg6-89mg-rqv8"
-reason = "@vitest/mocker: local test runner only"
-
-[[IgnoredVulns]]
 id = "GHSA-5gmw-xhrv-c9v3"
-reason = "tinypool: worker pool for vitest and oxfmt, dev only"
+reason = "tinypool: worker pool for oxfmt, dev only"
 
 [[IgnoredVulns]]
 id = "GHSA-85c8-ppgw-ccpr"
-reason = "tinypool: worker pool for vitest and oxfmt, dev only"
+reason = "tinypool: worker pool for oxfmt, dev only"
 
 [[IgnoredVulns]]
 id = "GHSA-5pm8-86m8-9m6r"
@@ -41,9 +33,5 @@ id = "GHSA-mrhx-c7xc-m3w5"
 reason = "zod 3: chromium-bidi under puppeteer, dev only"
 
 [[IgnoredVulns]]
-id = "GHSA-3g3m-2fjr-6pw4"
-reason = "glob: build and coverage tooling, dev only, no AbortSignal use"
-
-[[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-reason = "minimatch: build and coverage tooling, dev only, patterns are ours"
+reason = "minimatch: Storybook docgen tooling, dev only, patterns are ours"
