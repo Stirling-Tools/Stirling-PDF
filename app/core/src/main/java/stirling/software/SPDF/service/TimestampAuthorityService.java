@@ -108,6 +108,13 @@ public class TimestampAuthorityService {
                         + " via settings.yml (security.timestamp.customTsaUrls).");
     }
 
+    /** Whether {@code requested} or the configured default names a TSA to resolve. */
+    public boolean hasUrl(String requested) {
+        String fallback = applicationProperties.getSecurity().getTimestamp().getDefaultTsaUrl();
+        return (requested != null && !requested.isBlank())
+                || (fallback != null && !fallback.isBlank());
+    }
+
     /** A timestamp token over the SHA-256 digest of {@code content}. */
     public TimeStampToken timestamp(InputStream content, String tsaUrl) throws IOException {
         MessageDigest digest = sha256();
@@ -222,7 +229,7 @@ public class TimestampAuthorityService {
                                 + status
                                 + " for URL: "
                                 + tsaUrl
-                                + (error.isEmpty() ? "" : " — " + error));
+                                + (error.isEmpty() ? "" : " - " + error));
             }
             try (InputStream in = connection.getInputStream()) {
                 byte[] response = in.readNBytes(MAX_RESPONSE_BYTES);

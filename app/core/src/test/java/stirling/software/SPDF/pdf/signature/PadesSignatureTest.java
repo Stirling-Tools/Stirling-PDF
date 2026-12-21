@@ -643,6 +643,32 @@ class PadesSignatureTest {
     }
 
     @Test
+    @DisplayName("automatic signs offline when no TSA is configured; an explicit B-T still fails")
+    void automaticWithoutTsaStaysOffline() throws Exception {
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getSecurity().getTimestamp().setDefaultTsaUrl("");
+        PadesSignatureService service =
+                new PadesSignatureService(
+                        new TimestampAuthorityService(properties),
+                        new HttpRevocationSource(url -> true),
+                        tempFiles);
+        int timestampsBefore = trust.timestampRequests.get();
+
+        Signed result =
+                signed(
+                        blankPdf(),
+                        SignatureProfile.automatic(PadesLevel.B_B, null, 0),
+                        trust.sealKeyStore(PASSWORD),
+                        service);
+
+        assertThat(result.level()).isEqualTo(PadesLevel.B_B);
+        assertThat(trust.timestampRequests.get()).isEqualTo(timestampsBefore);
+        assertThatThrownBy(() -> service.resolve(SignatureProfile.strict(PadesLevel.B_T, null, 0)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("No time-stamp authority is configured");
+    }
+
+    @Test
     @DisplayName("automatic never falls below its floor")
     void automaticHonoursFloor() {
         assertThatThrownBy(
