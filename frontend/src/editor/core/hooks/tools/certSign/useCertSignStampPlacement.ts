@@ -14,6 +14,7 @@ import { useImageFile } from "@editor/hooks/tools/certSign/useImageFile";
 import {
   describeUploadedCertificate,
   getServerSigningCertificate,
+  type CertificateUpload,
   type HardwareCertificateInfo,
 } from "@editor/services/hardwareSigningService";
 import {
@@ -160,19 +161,17 @@ function useServerSigner(serverSigning: boolean): Signer | null {
 // Waits for typing to pause so each password keystroke is not a request.
 const UPLOAD_LOOKUP_DELAY_MS = 400;
 
-type Upload = Parameters<typeof describeUploadedCertificate>[0];
-
 // Only the chosen format's file, so a stale upload of another kind is not read.
-function uploadOf(parameters: CertSignParameters): Upload | null {
+function uploadOf(parameters: CertSignParameters): CertificateUpload | null {
   const { certType, certFile, p12File, jksFile, password } = parameters;
   switch (certType) {
     case "PEM":
-      return certFile ? { certType, certFile, password: "" } : null;
+      return certFile ? { certType, file: certFile, password: "" } : null;
     case "PKCS12":
     case "PFX":
-      return p12File ? { certType, p12File, password } : null;
+      return p12File ? { certType, file: p12File, password } : null;
     case "JKS":
-      return jksFile ? { certType, jksFile, password } : null;
+      return jksFile ? { certType, file: jksFile, password } : null;
     default:
       return null;
   }
@@ -183,22 +182,16 @@ function useUploadedSigner(parameters: CertSignParameters): Signer | null {
     parameters.signMode === "MANUAL" && parameters.showSignature
       ? uploadOf(parameters)
       : null;
-  const file = upload?.certFile ?? upload?.p12File ?? upload?.jksFile;
   const certType = upload?.certType;
-  const password = upload?.password;
+  const file = upload?.file;
+  const password = upload?.password ?? "";
   const [signer, setSigner] = useState<Signer | null>(null);
   useEffect(() => {
     setSigner(null);
     if (!certType || !file) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      describeUploadedCertificate({
-        certType,
-        certFile: certType === "PEM" ? file : undefined,
-        p12File: certType === "PKCS12" || certType === "PFX" ? file : undefined,
-        jksFile: certType === "JKS" ? file : undefined,
-        password: password ?? "",
-      }).then((cert) => {
+      describeUploadedCertificate({ certType, file, password }).then((cert) => {
         if (!cancelled && cert) setSigner(signerOf(cert));
       });
     }, UPLOAD_LOOKUP_DELAY_MS);
