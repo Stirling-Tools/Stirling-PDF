@@ -609,53 +609,6 @@ export interface IntegrationPurviewReadLabelRequest {
   connectionId: string;
 }
 export type ListAttachmentsRequest = Record<string, never>;
-export interface ManualRedactPdfRequest {
-  /**
-   * Rasterize every output page, making page text unselectable. Redaction areas already remove covered page content by default.
-   */
-  convertPDFToImage?: boolean;
-  /**
-   * Pages to wipe completely, e.g. '1,3-5'. Omit to redact only the listed areas.
-   */
-  pageNumbers?: string;
-  /**
-   * The color used to fully redact certain pages
-   */
-  pageRedactionColor?: string;
-  /**
-   * Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points
-   */
-  redactions: RedactionArea[];
-}
-/**
- * Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points
- */
-export interface RedactionArea {
-  /**
-   * The color used to redact the specified area.
-   */
-  color?: string;
-  /**
-   * The height of the area to be redacted.
-   */
-  height?: number;
-  /**
-   * The page on which the area should be redacted.
-   */
-  page?: number;
-  /**
-   * The width of the area to be redacted.
-   */
-  width?: number;
-  /**
-   * The left edge point of the area to be redacted.
-   */
-  x?: number;
-  /**
-   * The top edge point of the area to be redacted.
-   */
-  y?: number;
-}
 export interface MergeMultiplePagesRequest {
   /**
    * Boolean for if you wish to add border around the pages
@@ -723,7 +676,15 @@ export interface MergePdfsRequest {
   /**
    * Flag indicating whether to generate a table of contents for the merged PDF. If true, a table of contents will be created using the input filenames as chapter names.
    */
+  generateBookmarks?: boolean;
+  /**
+   * Deprecated. Use generateBookmarks instead. Still accepted so that existing requests keep generating bookmarks.
+   */
   generateToc?: boolean;
+  /**
+   * Flag indicating whether to generate a table of contents page for the merged PDF. If true, the table of contents page will be generated as the first page of the document.
+   */
+  generateTocPage?: boolean;
   /**
    * Flag indicating whether to remove certification signatures from the merged PDF. If true, all certification signatures will be removed from the final merged document.
    */
@@ -794,6 +755,7 @@ export interface MetadataRequest {
   trapped?: "True" | "False" | "Unknown";
 }
 export type MiscDecompressPdfRequest = Record<string, never>;
+export type MiscEmbedFontsRequest = Record<string, never>;
 export type MiscRepairRequest = Record<string, never>;
 export type MiscShowJavascriptRequest = Record<string, never>;
 export type MiscUnlockPdfFormsRequest = Record<string, never>;
@@ -918,6 +880,20 @@ export interface PageSizeRequest {
     | "A6"
     | "LETTER"
     | "LEGAL";
+}
+export interface PdfToCsvRequest {
+  /**
+   * The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')
+   */
+  pageNumbers?: string;
+  /**
+   * Return every table in one CSV file, separated by a blank line, instead of one CSV per table (zipped when there is more than one)
+   */
+  singleFile?: boolean;
+  /**
+   * How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+   */
+  tableDetection?: "STRICT" | "BALANCED" | "LENIENT";
 }
 export interface PdfToPdfARequest {
   /**
@@ -1594,6 +1570,16 @@ export interface SvgToPdfRequest {
    */
   combineIntoSinglePdf?: boolean;
 }
+export interface TableExtractionRequest {
+  /**
+   * The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')
+   */
+  pageNumbers?: string;
+  /**
+   * How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+   */
+  tableDetection?: "STRICT" | "BALANCED" | "LENIENT";
+}
 export interface TimestampPdfRequest {
   /**
    * URL of the RFC 3161 Time Stamp Authority (TSA) server. Must be one of the built-in presets (DigiCert, Sectigo, SSL.com, FreeTSA, MeSign) or an admin-configured URL in settings.yml (security.timestamp.customTsaUrls). If omitted, the server default is used (security.timestamp.defaultTsaUrl, DigiCert unless changed).
@@ -1676,6 +1662,7 @@ export type ToolEndpoint =
   | "/api/v1/misc/create-portfolio"
   | "/api/v1/misc/decompress-pdf"
   | "/api/v1/misc/delete-attachment"
+  | "/api/v1/misc/embed-fonts"
   | "/api/v1/misc/extract-attachments"
   | "/api/v1/misc/extract-image-scans"
   | "/api/v1/misc/extract-images"
@@ -1701,7 +1688,6 @@ export type ToolEndpoint =
   | "/api/v1/security/cert-sign/sessions"
   | "/api/v1/security/cert-sign/validate-certificate"
   | "/api/v1/security/get-info-on-pdf"
-  | "/api/v1/security/redact"
   | "/api/v1/security/redact-execute"
   | "/api/v1/security/remove-cert-sign"
   | "/api/v1/security/remove-password"
@@ -1724,7 +1710,7 @@ export interface ToolApiParams {
   "/api/v1/convert/markdown/pdf": GeneralFile;
   "/api/v1/convert/pdf/cbr": ConvertPdfToCbrRequest;
   "/api/v1/convert/pdf/cbz": ConvertPdfToCbzRequest;
-  "/api/v1/convert/pdf/csv": PDFWithPageNums;
+  "/api/v1/convert/pdf/csv": PdfToCsvRequest;
   "/api/v1/convert/pdf/epub": ConvertPdfToEpubRequest;
   "/api/v1/convert/pdf/html": ConvertPdfHtmlRequest;
   "/api/v1/convert/pdf/img": ConvertToImageRequest;
@@ -1734,7 +1720,7 @@ export interface ToolApiParams {
   "/api/v1/convert/pdf/text": PdfToTextOrRTFRequest;
   "/api/v1/convert/pdf/ua": PdfToPdfUaRequest;
   "/api/v1/convert/pdf/word": PdfToWordRequest;
-  "/api/v1/convert/pdf/xlsx": PDFWithPageNums;
+  "/api/v1/convert/pdf/xlsx": TableExtractionRequest;
   "/api/v1/convert/pdf/xml": ConvertPdfXmlRequest;
   "/api/v1/convert/svg/pdf": SvgToPdfRequest;
   "/api/v1/convert/url/pdf": UrlToPdfRequest;
@@ -1780,6 +1766,7 @@ export interface ToolApiParams {
   "/api/v1/misc/create-portfolio": CreatePortfolioRequest;
   "/api/v1/misc/decompress-pdf": MiscDecompressPdfRequest;
   "/api/v1/misc/delete-attachment": DeleteAttachmentRequest;
+  "/api/v1/misc/embed-fonts": MiscEmbedFontsRequest;
   "/api/v1/misc/extract-attachments": ExtractAttachmentsRequest;
   "/api/v1/misc/extract-image-scans": ExtractImageScansRequest;
   "/api/v1/misc/extract-images": PDFExtractImagesRequest;
@@ -1805,7 +1792,6 @@ export interface ToolApiParams {
   "/api/v1/security/cert-sign/sessions": SecurityCertSignSessionsRequest;
   "/api/v1/security/cert-sign/validate-certificate": SecurityCertSignValidateCertificateRequest;
   "/api/v1/security/get-info-on-pdf": SecurityGetInfoOnPdfRequest;
-  "/api/v1/security/redact": ManualRedactPdfRequest;
   "/api/v1/security/redact-execute": RedactExecuteRequest;
   "/api/v1/security/remove-cert-sign": SecurityRemoveCertSignRequest;
   "/api/v1/security/remove-password": RemovePasswordRequest;
@@ -1885,6 +1871,7 @@ export const TOOL_ENDPOINTS = [
   "/api/v1/misc/create-portfolio",
   "/api/v1/misc/decompress-pdf",
   "/api/v1/misc/delete-attachment",
+  "/api/v1/misc/embed-fonts",
   "/api/v1/misc/extract-attachments",
   "/api/v1/misc/extract-image-scans",
   "/api/v1/misc/extract-images",
@@ -1910,7 +1897,6 @@ export const TOOL_ENDPOINTS = [
   "/api/v1/security/cert-sign/sessions",
   "/api/v1/security/cert-sign/validate-certificate",
   "/api/v1/security/get-info-on-pdf",
-  "/api/v1/security/redact",
   "/api/v1/security/redact-execute",
   "/api/v1/security/remove-cert-sign",
   "/api/v1/security/remove-password",
