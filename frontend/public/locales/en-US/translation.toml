@@ -13685,7 +13685,6 @@ upload = "Upload Image"
 clear = "Clear canvas"
 clickToOpen = "Click to open the drawing canvas"
 colorLabel = "Color"
-colorPickerTitle = "Choose stroke color"
 heading = "Draw your signature"
 modalTitle = "Draw your signature"
 penSizeLabel = "Pen size"
@@ -13791,11 +13790,8 @@ name = "Text"
 placeholder = "Enter text"
 
 [sign.type]
-canvas = "Canvas"
 draw = "Draw"
-image = "Image"
 saved = "Saved"
-text = "Text"
 title = "Signature Type"
 
 [sign.wallet]
