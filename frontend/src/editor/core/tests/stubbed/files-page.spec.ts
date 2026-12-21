@@ -1018,6 +1018,41 @@ test.describe("Files page", () => {
       });
     }
 
+    test("a link import cannot update a file the server lists as owned", async ({
+      page,
+    }) => {
+      await stubStorageApis(page);
+      await seedFiles(page, [
+        {
+          id: "link",
+          name: "link.pdf",
+          remoteStorageId: 42,
+          remoteSharedViaLink: true,
+        },
+      ]);
+      await page.route("**/api/v1/storage/files", (route) =>
+        route.fulfill({
+          json: [
+            { id: 42, fileName: "link.pdf", ownedByCurrentUser: true },
+            { id: 43, fileName: "server-only.pdf", ownedByCurrentUser: true },
+          ],
+        }),
+      );
+      await gotoFilesPage(page, { view: "all" });
+      // The cached link renders before sync. Only the server listing supplies this second file.
+      await expect(
+        page.getByText("server-only.pdf", { exact: true }),
+      ).toBeVisible();
+      const card = page
+        .locator(".files-page-card")
+        .filter({ hasText: "link.pdf" });
+      await card.getByTestId("file-card-actions").click();
+      await expect(page.getByTestId("file-menu-rename")).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: /Update on server/i }),
+      ).toHaveCount(0);
+    });
+
     test("a shared copy cannot update the owner's file", async ({ page }) => {
       await stubStorageApis(page);
       const [shared] = await seedFiles(page, [

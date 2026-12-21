@@ -1006,6 +1006,7 @@ function FileActionsMenu({
     saveToServerAvailable &&
     (file.remoteStorageId == null ||
       (file.remoteOwnedByCurrentUser === true &&
+        !file.remoteSharedViaLink &&
         !file.id.startsWith("server-")));
   const showVersionHistory =
     versionHistoryAvailable && (file.versionNumber ?? 1) > 1;
