@@ -118,6 +118,17 @@ describe("fileUtils", () => {
     it("should format gigabytes", () => {
       expect(formatFileSize(1024 * 1024 * 1024)).toBe("1 GB");
     });
+
+    it("should move to the next unit when rounding reaches it", () => {
+      expect(formatFileSize(1024 * 1024 - 1)).toBe("1 MB");
+      expect(formatFileSize(1024 * 1024 * 1024 - 1)).toBe("1 GB");
+      expect(formatFileSize(1024 * 1024 - 6)).toBe("1023.99 KB");
+    });
+
+    it("should format terabytes", () => {
+      expect(formatFileSize(1024 ** 4)).toBe("1 TB");
+      expect(formatFileSize(1.5 * 1024 ** 4)).toBe("1.5 TB");
+    });
   });
 
   describe("detectNonPdfFileType", () => {
