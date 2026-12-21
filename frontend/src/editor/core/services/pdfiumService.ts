@@ -1524,25 +1524,51 @@ export async function setPageCrop(
   }
 }
 
-/** The page's MediaBox, inherited from the page tree if need be; null when it has none readable. */
-function readMediaBox(m: WrappedPdfiumModule, pagePtr: number): PageBox | null {
+/** A crop box past any MediaBox, so the visible area becomes the MediaBox. */
+const UNBOUNDED_BOX = 1e7;
+
+/**
+ * The page's MediaBox, inherited from the page tree if need be.
+ * FPDFPage_GetMediaBox reads only the page's own entry, so an inherited
+ * MediaBox is found by widening the crop box past it, reading the visible
+ * area, and putting the visible area back as the crop box.
+ */
+function readMediaBox(m: WrappedPdfiumModule, pagePtr: number): PageBox {
   const buf = m.pdfium.wasmExports.malloc(4 * 4); // left, bottom, right, top
   try {
-    if (!m.FPDFPage_GetMediaBox(pagePtr, buf, buf + 4, buf + 8, buf + 12)) {
-      return null;
+    if (m.FPDFPage_GetMediaBox(pagePtr, buf, buf + 4, buf + 8, buf + 12)) {
+      const l = m.pdfium.getValue(buf, "float");
+      const b = m.pdfium.getValue(buf + 4, "float");
+      const r = m.pdfium.getValue(buf + 8, "float");
+      const t = m.pdfium.getValue(buf + 12, "float");
+      return {
+        left: Math.min(l, r),
+        bottom: Math.min(b, t),
+        right: Math.max(l, r),
+        top: Math.max(b, t),
+      };
     }
-    const l = m.pdfium.getValue(buf, "float");
-    const b = m.pdfium.getValue(buf + 4, "float");
-    const r = m.pdfium.getValue(buf + 8, "float");
-    const t = m.pdfium.getValue(buf + 12, "float");
-    return {
-      left: Math.min(l, r),
-      bottom: Math.min(b, t),
-      right: Math.max(l, r),
-      top: Math.max(b, t),
-    };
   } finally {
     m.pdfium.wasmExports.free(buf);
+  }
+  const shown = readVisiblePageBox(m, pagePtr);
+  m.FPDFPage_SetCropBox(
+    pagePtr,
+    -UNBOUNDED_BOX,
+    -UNBOUNDED_BOX,
+    UNBOUNDED_BOX,
+    UNBOUNDED_BOX,
+  );
+  try {
+    return readVisiblePageBox(m, pagePtr);
+  } finally {
+    m.FPDFPage_SetCropBox(
+      pagePtr,
+      shown.left,
+      shown.bottom,
+      shown.right,
+      shown.top,
+    );
   }
 }
 
@@ -1559,7 +1585,6 @@ export async function croppedPageIndices(docPtr: number): Promise<number[]> {
     if (!pagePtr) continue;
     try {
       const media = readMediaBox(m, pagePtr);
-      if (!media) continue;
       const shown = readVisiblePageBox(m, pagePtr);
       const inset = Math.max(
         shown.left - media.left,
@@ -1575,7 +1600,7 @@ export async function croppedPageIndices(docPtr: number): Promise<number[]> {
   return cropped;
 }
 
-/** Sets a page's CropBox back to its whole MediaBox. A page with no readable MediaBox is left alone. */
+/** Sets a page's CropBox back to its whole MediaBox. */
 export async function clearPageCrop(
   docPtr: number,
   pageIndex: number,
@@ -1585,15 +1610,13 @@ export async function clearPageCrop(
   if (!pagePtr) throw new Error(`PDFium: failed to load page ${pageIndex}`);
   try {
     const media = readMediaBox(m, pagePtr);
-    if (media) {
-      m.FPDFPage_SetCropBox(
-        pagePtr,
-        media.left,
-        media.bottom,
-        media.right,
-        media.top,
-      );
-    }
+    m.FPDFPage_SetCropBox(
+      pagePtr,
+      media.left,
+      media.bottom,
+      media.right,
+      media.top,
+    );
   } finally {
     m.FPDF_ClosePage(pagePtr);
   }

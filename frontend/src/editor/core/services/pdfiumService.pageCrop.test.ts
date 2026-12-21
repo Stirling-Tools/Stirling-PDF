@@ -111,4 +111,34 @@ describe("croppedPageIndices and clearPageCrop", () => {
     });
     expect(remaining).toEqual([]);
   });
+
+  describe("with a MediaBox inherited from the page tree", () => {
+    async function inheritedMediaBox() {
+      const doc = await PDFDocument.create();
+      const page = doc.addPage([600, 800]);
+      page.node.delete(PDFName.of("MediaBox"));
+      doc.catalog
+        .Pages()
+        .set(PDFName.of("MediaBox"), box(doc, [100, 200, 700, 1000]));
+      page.node.set(PDFName.of("CropBox"), box(doc, [200, 300, 600, 900]));
+      return doc.save();
+    }
+
+    it("finds the cropped page", async () => {
+      expect(
+        await withDocument(await inheritedMediaBox(), croppedPageIndices),
+      ).toEqual([0]);
+    });
+
+    it("clears its crop back to the inherited MediaBox", async () => {
+      const remaining = await withDocument(
+        await inheritedMediaBox(),
+        async (docPtr) => {
+          await clearPageCrop(docPtr, 0);
+          return croppedPageIndices(docPtr);
+        },
+      );
+      expect(remaining).toEqual([]);
+    });
+  });
 });
