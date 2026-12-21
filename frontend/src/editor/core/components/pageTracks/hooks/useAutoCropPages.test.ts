@@ -1,5 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const analysis = vi.hoisted(() => ({
+  autoCropPageCrops: vi.fn(),
+  getPdfAccess: vi.fn(),
+}));
+vi.mock("@editor/services/autoCropService", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@editor/services/autoCropService")
+  >()),
+  autoCropPageCrops: analysis.autoCropPageCrops,
+}));
+vi.mock("@editor/services/pdfAccessService", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@editor/services/pdfAccessService")
+  >()),
+  getPdfAccess: analysis.getPdfAccess,
+}));
+
 import {
+  autoCropFilePages,
   autoCropTargets,
   dropChangesToEditedPages,
 } from "@editor/components/pageTracks/hooks/useAutoCropPages";
@@ -100,5 +119,40 @@ describe("autoCropTargets", () => {
     );
     expect(targets).toEqual([]);
     expect(alreadyCropped).toBe(1);
+  });
+});
+
+describe("autoCropFilePages", () => {
+  it("opens a password-protected PDF with the password it was unlocked with", async () => {
+    analysis.getPdfAccess.mockReturnValue({ password: "secret" });
+    analysis.autoCropPageCrops.mockResolvedValue(new Map([[1, AUTO]]));
+    const file = new File(["%PDF-1.7"], "locked.pdf", {
+      type: "application/pdf",
+    });
+    const second: TrackPage = {
+      kind: "source",
+      id: "p2",
+      rotation: 0,
+      width: 612,
+      height: 792,
+      sourceFileId: FILE,
+      sourcePageNumber: 2,
+      sourceContentKey: "k",
+    };
+
+    const changes = await autoCropFilePages(
+      file,
+      [second],
+      DEFAULT_AUTO_CROP_OPTIONS,
+    );
+
+    expect(analysis.autoCropPageCrops).toHaveBeenCalledWith(
+      expect.any(ArrayBuffer),
+      DEFAULT_AUTO_CROP_OPTIONS,
+      [1],
+      undefined,
+      "secret",
+    );
+    expect(changes).toEqual([{ pageId: "p2", crop: AUTO }]);
   });
 });

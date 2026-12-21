@@ -15,6 +15,7 @@ import {
   isSourcePage,
 } from "@editor/components/pageTracks/types";
 import { asPdfSource } from "@editor/components/pageTracks/trackFileKind";
+import { getPdfAccess } from "@editor/services/pdfAccessService";
 
 export interface PageCropChange {
   pageId: string;
@@ -37,6 +38,7 @@ export async function autoCropFilePages(
     options,
     pages.map((page) => page.sourcePageNumber - 1),
     signal,
+    getPdfAccess(file)?.password,
   );
   return pages.flatMap((page) => {
     const crop = crops.get(page.sourcePageNumber - 1);
@@ -181,4 +183,38 @@ export function useAutoCropPages({
   }, [options, workspace, selectedIds, getFile, onCrops, t]);
 
   return { run, running, options, setOptions };
+}
+
+/**
+ * `save`, refused with a message while an auto crop runs. A save snapshots
+ * the pages, so crops that land after the snapshot are lost with the pages
+ * the save replaces. Resolves null when refused, which every save route
+ * (the bar, Save and Close, the leave prompt, an export) treats as a save
+ * that did not happen.
+ */
+export function useSaveOutsideAutoCrop<Args extends unknown[], Saved>(
+  autoCropRunning: boolean,
+  save: (...args: Args) => Promise<Saved | null>,
+): (...args: Args) => Promise<Saved | null> {
+  const { t } = useTranslation();
+  return useCallback(
+    async (...args: Args) => {
+      if (autoCropRunning) {
+        alert({
+          alertType: "neutral",
+          title: t(
+            "pageTracks.autoCrop.saveWaitTitle",
+            "Auto crop is still running",
+          ),
+          body: t(
+            "pageTracks.autoCrop.saveWaitBody",
+            "Save once it finishes, so its crops are included.",
+          ),
+        });
+        return null;
+      }
+      return save(...args);
+    },
+    [autoCropRunning, save, t],
+  );
 }

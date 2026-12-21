@@ -61,18 +61,23 @@ function settingsFor(options: AutoCropOptions): AutoCropSettings {
  * pages in `pageIndices` (every page when omitted). Blank pages get no entry.
  * Every page is read for its text either way, so a running header is told
  * from body text. Takes ownership of `pdf`: pdf.js may detach the buffer.
+ * `password` opens a PDF that has a user password.
  */
 export async function autoCropPageCrops(
   pdf: ArrayBuffer,
   options: AutoCropOptions,
   pageIndices?: readonly number[],
   signal?: AbortSignal,
+  password?: string,
 ): Promise<Map<number, PageCrop>> {
-  const doc = await pdfWorkerManager.createDocument(pdf, {
-    disableAutoFetch: true,
-    disableStream: true,
-    stopAtErrors: false,
-  });
+  const doc = await pdfWorkerManager.createDocument(
+    { data: pdf, password },
+    {
+      disableAutoFetch: true,
+      disableStream: true,
+      stopAtErrors: false,
+    },
+  );
   try {
     const indices = pageIndices
       ? [...new Set(pageIndices)].filter((i) => i >= 0 && i < doc.numPages)
