@@ -6,8 +6,7 @@ if [ ! -x /opt/stirling-mip/bin/stirling-mip ]; then
 fi
 
 apt-get update
-apt-get install -y --no-install-recommends \
-  libcurl4t64 libglib2.0-0t64 libgmime-3.0-0t64 libgsf-1-114 libsecret-1-0 libxml2
+xargs apt-get install -y --no-install-recommends < "$(dirname "$0")/runtime-packages.txt"
 rm -rf /var/lib/apt/lists/*
 
 missing="$(ldd /opt/stirling-mip/bin/stirling-mip /opt/stirling-mip/lib/*.so | grep 'not found' || true)"

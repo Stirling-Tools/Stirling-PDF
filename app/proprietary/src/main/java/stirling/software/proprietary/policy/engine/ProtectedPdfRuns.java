@@ -8,16 +8,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Stream;
 
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -28,10 +23,14 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIOSource;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.TempDirectory;
+import stirling.software.common.util.TempFile;
+import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccount;
 import stirling.software.proprietary.connectedaccount.ConnectedAccountService;
 import stirling.software.proprietary.integration.purview.protection.ProtectedPdfDetector;
+import stirling.software.proprietary.integration.purview.protection.ProtectedPdfDetector.Protection;
 import stirling.software.proprietary.integration.purview.protection.ProtectionInfo;
 import stirling.software.proprietary.integration.purview.protection.RightsManagementException;
 import stirling.software.proprietary.integration.purview.protection.RightsManagementService;
@@ -45,7 +44,6 @@ import stirling.software.proprietary.security.model.User;
 @RequiredArgsConstructor
 public class ProtectedPdfRuns {
 
-    private static final byte[] PDF_2_HEADER = "%PDF-2".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] PDF_HEADER = "%PDF-".getBytes(StandardCharsets.US_ASCII);
     private static final String REMOVE_PASSWORD = "/api/v1/security/remove-password";
     private static final Set<String> PURVIEW_UNSUPPORTED =
@@ -71,29 +69,24 @@ public class ProtectedPdfRuns {
     private final ConnectedAccountService accounts;
     private final UserRepository users;
     private final ToolIOSource toolIO;
+    private final TempFileManager tempFiles;
 
     public record RunAccount(Long accountId, String fileOwner) {}
 
     private record Original(Path file, String name) {}
 
-    private enum Protection {
-        NONE,
-        PASSWORD,
-        PURVIEW
-    }
-
     public final class Unlocked implements AutoCloseable {
         private final PolicyInputs inputs;
         private final List<Original> originals;
         private final ConnectedAccount account;
-        private final Path workDir;
+        private final TempDirectory workDir;
         private final Set<Integer> passwordInputs;
 
         private Unlocked(
                 PolicyInputs inputs,
                 List<Original> originals,
                 ConnectedAccount account,
-                Path workDir,
+                TempDirectory workDir,
                 Set<Integer> passwordInputs) {
             this.inputs = inputs;
             this.originals = originals;
@@ -149,7 +142,8 @@ public class ProtectedPdfRuns {
 
         private Resource protectLike(Original original, Resource file) throws IOException {
             String name = nameOf(file);
-            Path derived = copyToTemp(file, Files.createTempFile(workDir, "derived-", ".pdf"));
+            Path derived =
+                    copyToTemp(file, Files.createTempFile(workDir.getPath(), "derived-", ".pdf"));
             if (!startsWith(derived, PDF_HEADER)) {
                 throw ExceptionUtils.createRightsManagedInputException(
                         name
@@ -174,21 +168,8 @@ public class ProtectedPdfRuns {
 
         @Override
         public void close() {
-            if (workDir == null) {
-                return;
-            }
-            try (Stream<Path> paths = Files.walk(workDir)) {
-                paths.sorted(Comparator.reverseOrder())
-                        .forEach(
-                                path -> {
-                                    try {
-                                        Files.deleteIfExists(path);
-                                    } catch (IOException e) {
-                                        log.warn("Could not delete {}: {}", path, e.getMessage());
-                                    }
-                                });
-            } catch (IOException e) {
-                log.warn("Could not clean up {}: {}", workDir, e.getMessage());
+            if (workDir != null) {
+                workDir.close();
             }
         }
     }
@@ -232,7 +213,7 @@ public class ProtectedPdfRuns {
                             + " to open protected PDFs.");
         }
         ConnectedAccount account = accountFor(runAccount, firstName);
-        Path workDir = Files.createTempDirectory("stirling-protected-run-");
+        TempDirectory workDir = new TempDirectory(tempFiles);
         Original[] originals = new Original[inputs.primary().size()];
         List<Resource> primary = new ArrayList<>(inputs.primary());
         Unlocked unlocked = null;
@@ -241,13 +222,16 @@ public class ProtectedPdfRuns {
                 Resource input = inputs.primary().get(index);
                 String name = nameOf(input);
                 Path original =
-                        copyToTemp(input, Files.createTempFile(workDir, "original-", ".pdf"));
+                        copyToTemp(
+                                input,
+                                Files.createTempFile(workDir.getPath(), "original-", ".pdf"));
                 RightsManagementService.Opened opened = open(account, original, name);
                 requireEdit(name, opened.protection());
                 requireCopyWhereNeeded(name, opened.protection(), steps);
                 Path plaintext =
                         Files.write(
-                                Files.createTempFile(workDir, "plaintext-", ".pdf"), opened.pdf());
+                                Files.createTempFile(workDir.getPath(), "plaintext-", ".pdf"),
+                                opened.pdf());
                 originals[index] = new Original(original, name);
                 primary.set(index, namedFile(plaintext, name));
             }
@@ -277,33 +261,22 @@ public class ProtectedPdfRuns {
     }
 
     private ConnectedAccount accountFor(RunAccount runAccount, String fileName) throws IOException {
-        Long ownerId =
+        User owner =
                 runAccount.fileOwner() == null
                         ? null
-                        : users.findByUsernameIgnoreCase(runAccount.fileOwner())
-                                .map(User::getId)
-                                .orElse(null);
-        if (ownerId == null) {
+                        : users.findByUsernameIgnoreCase(runAccount.fileOwner()).orElse(null);
+        if (owner == null) {
             throw needsAccount(fileName);
         }
         if (runAccount.accountId() != null) {
-            return accounts.find(runAccount.accountId())
-                    .filter(ProtectedPdfRuns::isMicrosoft)
-                    .filter(account -> account.getOwnerUserId().equals(ownerId))
+            return accounts.findOwned(owner, runAccount.accountId(), CloudProvider.MICROSOFT)
                     .orElseThrow(() -> needsAccount(fileName));
         }
-        List<ConnectedAccount> microsoft =
-                users.findById(ownerId).map(accounts::list).orElse(List.of()).stream()
-                        .filter(ProtectedPdfRuns::isMicrosoft)
-                        .toList();
+        List<ConnectedAccount> microsoft = accounts.list(owner, CloudProvider.MICROSOFT);
         if (microsoft.size() != 1) {
             throw needsAccount(fileName);
         }
         return microsoft.getFirst();
-    }
-
-    private static boolean isMicrosoft(ConnectedAccount account) {
-        return CloudProvider.MICROSOFT.id().equals(account.getProvider());
     }
 
     private static IOException needsAccount(String fileName) {
@@ -395,34 +368,24 @@ public class ProtectedPdfRuns {
                 ExceptionUtils.ErrorCode.PDF_PASSWORD.getCode());
     }
 
-    private static Protection protectionOf(Resource resource) throws IOException {
-        Path copy = null;
+    private Protection protectionOf(Resource resource) throws IOException {
+        Path file = fileOf(resource);
+        if (file != null) {
+            return protectionOfPdf(file);
+        }
+        try (TempFile copy = tempFiles.createManagedTempFile(".pdf")) {
+            return protectionOfPdf(copyToTemp(resource, copy.getPath()));
+        }
+    }
+
+    private static Protection protectionOfPdf(Path file) throws IOException {
+        if (!startsWith(file, PDF_HEADER)) {
+            return Protection.NONE;
+        }
         try {
-            Path file = fileOf(resource);
-            if (file == null) {
-                copy = Files.createTempFile("stirling-protected-check-", ".pdf");
-                file = copyToTemp(resource, copy);
-            }
-            if (!startsWith(file, PDF_HEADER)) {
-                return Protection.NONE;
-            }
-            try (PDDocument document = Loader.loadPDF(file.toFile())) {
-                if (document.isEncrypted()) {
-                    return Protection.PASSWORD;
-                }
-                return startsWith(file, PDF_2_HEADER)
-                                && ProtectedPdfDetector.isMicrosoftProtected(document)
-                        ? Protection.PURVIEW
-                        : Protection.NONE;
-            } catch (InvalidPasswordException e) {
-                return Protection.PASSWORD;
-            } catch (IOException e) {
-                return Protection.NONE;
-            }
-        } finally {
-            if (copy != null) {
-                Files.deleteIfExists(copy);
-            }
+            return ProtectedPdfDetector.protectionOf(file);
+        } catch (IOException e) {
+            return Protection.NONE;
         }
     }
 

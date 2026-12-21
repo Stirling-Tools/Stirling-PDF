@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.TempFile;
+import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccount;
 import stirling.software.proprietary.connectedaccount.ConnectedAccountService;
@@ -33,6 +35,7 @@ public class RightsManagementService {
     private final MipHelper helper;
     private final ConnectedAccountService accounts;
     private final ApplicationProperties applicationProperties;
+    private final TempFileManager tempFiles;
 
     public boolean enabled() {
         return microsoft().isEnabled() && microsoft().getRightsManagement().isEnabled();
@@ -51,9 +54,7 @@ public class RightsManagementService {
 
     public Opened open(ConnectedAccount account, Path protectedPdf) throws IOException {
         requireAvailable();
-        HelperOutput output =
-                runWritingPdf(
-                        "decrypt", "stirling-mip-open-", account, arguments(account, protectedPdf));
+        HelperOutput output = runWritingPdf("decrypt", account, arguments(account, protectedPdf));
         return new Opened(output.pdf(), ProtectionInfo.fromHelper(output.result()));
     }
 
@@ -62,7 +63,7 @@ public class RightsManagementService {
         requireAvailable();
         Map<String, String> args = arguments(account, derived);
         args.put("original", original.toString());
-        return runWritingPdf("protect", "stirling-mip-protect-", account, args).pdf();
+        return runWritingPdf("protect", account, args).pdf();
     }
 
     public List<ProtectionInfo.Label> labels(ConnectedAccount account) throws IOException {
@@ -81,7 +82,7 @@ public class RightsManagementService {
         requireAvailable();
         Map<String, String> args = arguments(account, pdf);
         args.put("label-id", labelGuid(labelId));
-        return runWritingPdf("apply", "stirling-mip-label-", account, args).pdf();
+        return runWritingPdf("apply", account, args).pdf();
     }
 
     public byte[] protectForUsers(ConnectedAccount account, Path pdf, String grants)
@@ -89,7 +90,7 @@ public class RightsManagementService {
         requireAvailable();
         Map<String, String> args = arguments(account, pdf);
         args.put("grants", grants);
-        return runWritingPdf("adhoc", "stirling-mip-adhoc-", account, args).pdf();
+        return runWritingPdf("adhoc", account, args).pdf();
     }
 
     // Sensitivity label ids are GUIDs; nothing else reaches the helper's command line.
@@ -105,15 +106,12 @@ public class RightsManagementService {
     private record HelperOutput(JsonNode result, byte[] pdf) {}
 
     private HelperOutput runWritingPdf(
-            String operation, String prefix, ConnectedAccount account, Map<String, String> args)
+            String operation, ConnectedAccount account, Map<String, String> args)
             throws IOException {
-        Path output = Files.createTempFile(prefix, ".pdf");
-        try {
-            args.put("output", output.toString());
+        try (TempFile output = tempFiles.createManagedTempFile(".pdf")) {
+            args.put("output", output.getAbsolutePath());
             JsonNode result = helper.run(operation, args, tokensFor(account));
-            return new HelperOutput(result, Files.readAllBytes(output));
-        } finally {
-            Files.deleteIfExists(output);
+            return new HelperOutput(result, Files.readAllBytes(output.getPath()));
         }
     }
 

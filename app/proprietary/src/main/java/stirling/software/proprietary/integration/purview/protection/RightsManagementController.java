@@ -2,16 +2,12 @@ package stirling.software.proprietary.integration.purview.protection;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -33,6 +29,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.util.TempFile;
+import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.connectedaccount.AccountReconnectRequiredException;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccount;
@@ -72,6 +70,7 @@ public class RightsManagementController {
 
     private final RightsManagementService service;
     private final ConnectedAccountService accounts;
+    private final TempFileManager tempFiles;
 
     public record StatusResponse(
             boolean enabled, boolean available, List<AccountOption> accounts) {}
@@ -103,11 +102,8 @@ public class RightsManagementController {
             @RequestParam(required = false) Long accountId)
             throws IOException {
         ConnectedAccount account = account(user, accountId);
-        Path input = protectedCopy(file);
-        try {
-            return service.inspect(account, input);
-        } finally {
-            Files.deleteIfExists(input);
+        try (TempFile input = protectedCopy(file)) {
+            return service.inspect(account, input.getPath());
         }
     }
 
@@ -123,15 +119,12 @@ public class RightsManagementController {
             @RequestParam(required = false) Long accountId)
             throws IOException {
         ConnectedAccount account = account(user, accountId);
-        Path input = protectedCopy(file);
-        try {
-            RightsManagementService.Opened opened = service.open(account, input);
+        try (TempFile input = protectedCopy(file)) {
+            RightsManagementService.Opened opened = service.open(account, input.getPath());
             return pdfResponse()
                     .header(PROTECTION_HEADER, encode(opened.protection()))
                     .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, PROTECTION_HEADER)
                     .body(opened.pdf());
-        } finally {
-            Files.deleteIfExists(input);
         }
     }
 
@@ -147,19 +140,10 @@ public class RightsManagementController {
             @RequestParam(required = false) Long accountId)
             throws IOException {
         ConnectedAccount account = account(user, accountId);
-        Path originalCopy = protectedCopy(original);
-        Path derived;
-        try {
-            derived = plainCopy(file);
-        } catch (RuntimeException | IOException e) {
-            Files.deleteIfExists(originalCopy);
-            throw e;
-        }
-        try {
-            return pdfResponse().body(service.protectLike(account, originalCopy, derived));
-        } finally {
-            Files.deleteIfExists(originalCopy);
-            Files.deleteIfExists(derived);
+        try (TempFile originalCopy = protectedCopy(original);
+                TempFile derived = plainCopy(file)) {
+            return pdfResponse()
+                    .body(service.protectLike(account, originalCopy.getPath(), derived.getPath()));
         }
     }
 
@@ -182,11 +166,8 @@ public class RightsManagementController {
             @RequestParam(required = false) Long accountId)
             throws IOException {
         ConnectedAccount account = account(user, accountId);
-        Path input = plainCopy(file);
-        try {
-            return pdfResponse().body(service.applyLabel(account, input, labelId));
-        } finally {
-            Files.deleteIfExists(input);
+        try (TempFile input = plainCopy(file)) {
+            return pdfResponse().body(service.applyLabel(account, input.getPath(), labelId));
         }
     }
 
@@ -204,11 +185,9 @@ public class RightsManagementController {
             throws IOException {
         String normalizedGrants = normalizeGrants(grants);
         ConnectedAccount account = account(user, accountId);
-        Path input = plainCopy(file);
-        try {
-            return pdfResponse().body(service.protectForUsers(account, input, normalizedGrants));
-        } finally {
-            Files.deleteIfExists(input);
+        try (TempFile input = plainCopy(file)) {
+            return pdfResponse()
+                    .body(service.protectForUsers(account, input.getPath(), normalizedGrants));
         }
     }
 
@@ -219,14 +198,17 @@ public class RightsManagementController {
                     case RightsManagementException.NO_PERMISSIONS,
                             RightsManagementException.ACCESS_DENIED ->
                             HttpStatus.FORBIDDEN;
-                    case RightsManagementException.SIGN_IN_REQUIRED -> HttpStatus.CONFLICT;
+                    case RightsManagementException.SIGN_IN_REQUIRED,
+                            RightsManagementException.CONSENT_DENIED ->
+                            HttpStatus.CONFLICT;
                     case RightsManagementException.NOT_PROTECTED,
                             RightsManagementException.ALREADY_PROTECTED,
                             RightsManagementException.BAD_INPUT,
                             RightsManagementException.NOT_SUPPORTED ->
                             HttpStatus.UNPROCESSABLE_CONTENT;
                     case RightsManagementException.UNAVAILABLE,
-                            RightsManagementException.SERVICE_DISABLED ->
+                            RightsManagementException.SERVICE_DISABLED,
+                            RightsManagementException.KEY_UNAVAILABLE ->
                             HttpStatus.SERVICE_UNAVAILABLE;
                     case RightsManagementException.NETWORK -> HttpStatus.BAD_GATEWAY;
                     default -> HttpStatus.INTERNAL_SERVER_ERROR;
@@ -249,19 +231,16 @@ public class RightsManagementController {
 
     private List<ConnectedAccount> microsoftAccounts(User user) {
         requireUser(user);
-        return accounts.list(user).stream()
-                .filter(account -> CloudProvider.MICROSOFT.id().equals(account.getProvider()))
-                .toList();
+        return accounts.list(user, CloudProvider.MICROSOFT);
     }
 
     private ConnectedAccount account(User user, Long accountId) {
-        List<ConnectedAccount> microsoft = microsoftAccounts(user);
         if (accountId != null) {
-            return microsoft.stream()
-                    .filter(account -> account.getId().equals(accountId))
-                    .findFirst()
+            requireUser(user);
+            return accounts.findOwned(user, accountId, CloudProvider.MICROSOFT)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         }
+        List<ConnectedAccount> microsoft = microsoftAccounts(user);
         if (microsoft.size() == 1) {
             return microsoft.getFirst();
         }
@@ -272,56 +251,51 @@ public class RightsManagementController {
                         : "Choose which connected Microsoft account to open this PDF with");
     }
 
-    private static Path uploadToTemp(MultipartFile file, String prefix) throws IOException {
-        Path copy = Files.createTempFile(prefix, ".pdf");
-        try {
-            file.transferTo(copy);
-        } catch (IOException | RuntimeException e) {
-            Files.deleteIfExists(copy);
-            throw e;
-        }
-        return copy;
-    }
-
-    private static Path protectedCopy(MultipartFile file) throws IOException {
+    private TempFile protectedCopy(MultipartFile file) throws IOException {
         return checkedCopy(
                 file,
-                "stirling-mip-in-",
                 true,
                 RightsManagementException.NOT_PROTECTED,
                 "This PDF is not protected by Microsoft Purview");
     }
 
-    private static Path plainCopy(MultipartFile file) throws IOException {
+    private TempFile plainCopy(MultipartFile file) throws IOException {
         return checkedCopy(
                 file,
-                "stirling-mip-plain-",
                 false,
                 RightsManagementException.ALREADY_PROTECTED,
                 "This PDF is already protected by Microsoft Purview");
     }
 
-    private static Path checkedCopy(
+    private TempFile checkedCopy(
             MultipartFile file,
-            String prefix,
             boolean mustBeProtected,
             String wrongProtectionCode,
             String wrongProtectionMessage)
             throws IOException {
-        Path copy = uploadToTemp(file, prefix);
-        boolean isProtected;
-        try (PDDocument document = Loader.loadPDF(copy.toFile())) {
-            isProtected = ProtectedPdfDetector.isMicrosoftProtected(document);
-        } catch (IOException e) {
-            Files.deleteIfExists(copy);
-            throw new RightsManagementException(
-                    RightsManagementException.BAD_INPUT, "This file is not a readable PDF");
+        TempFile copy = tempFiles.createManagedTempFile(".pdf");
+        try {
+            file.transferTo(copy.getPath());
+            ProtectedPdfDetector.Protection protection;
+            try {
+                protection = ProtectedPdfDetector.protectionOf(copy.getPath());
+            } catch (IOException e) {
+                throw new RightsManagementException(
+                        RightsManagementException.BAD_INPUT, "This file is not a readable PDF");
+            }
+            if (protection == ProtectedPdfDetector.Protection.PASSWORD) {
+                throw new RightsManagementException(
+                        RightsManagementException.BAD_INPUT,
+                        "This PDF is password-protected. Remove the password first.");
+            }
+            if ((protection == ProtectedPdfDetector.Protection.PURVIEW) != mustBeProtected) {
+                throw new RightsManagementException(wrongProtectionCode, wrongProtectionMessage);
+            }
+            return copy;
+        } catch (IOException | RuntimeException e) {
+            copy.close();
+            throw e;
         }
-        if (isProtected != mustBeProtected) {
-            Files.deleteIfExists(copy);
-            throw new RightsManagementException(wrongProtectionCode, wrongProtectionMessage);
-        }
-        return copy;
     }
 
     private static ResponseEntity.BodyBuilder pdfResponse() {

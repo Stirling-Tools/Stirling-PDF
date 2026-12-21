@@ -3,6 +3,7 @@ package stirling.software.proprietary.policy.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -28,11 +29,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIOSource;
 import stirling.software.common.model.tool.ToolIOSpec;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.TempFileRegistry;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccount;
 import stirling.software.proprietary.connectedaccount.ConnectedAccountService;
@@ -111,7 +115,13 @@ class ProtectedPdfRunsTest {
         rightsManagement = mock(RightsManagementService.class);
         accounts = mock(ConnectedAccountService.class);
         users = mock(UserRepository.class);
-        runs = new ProtectedPdfRuns(rightsManagement, accounts, users, TOOL_IO);
+        runs =
+                new ProtectedPdfRuns(
+                        rightsManagement,
+                        accounts,
+                        users,
+                        TOOL_IO,
+                        new TempFileManager(new TempFileRegistry(), new ApplicationProperties()));
         account = microsoftAccount(33L, 7L);
         wrapper = ProtectedPdfFixtures.wrapper(ProtectedPdfDetector.MICROSOFT_SUBTYPE, true, true);
 
@@ -120,6 +130,20 @@ class ProtectedPdfRunsTest {
         when(users.findByUsernameIgnoreCase("pat")).thenReturn(Optional.of(owner));
         when(users.findById(7L)).thenReturn(Optional.of(owner));
         when(accounts.find(33L)).thenReturn(Optional.of(account));
+        when(accounts.list(any(), any(CloudProvider.class))).thenCallRealMethod();
+        when(accounts.findOwned(any(), anyLong(), any())).thenCallRealMethod();
+        when(accounts.findOwned(any(), anyLong()))
+                .thenAnswer(
+                        invocation ->
+                                accounts.find(invocation.<Long>getArgument(1))
+                                        .filter(
+                                                found ->
+                                                        found.getOwnerUserId()
+                                                                .equals(
+                                                                        invocation
+                                                                                .<User>getArgument(
+                                                                                        0)
+                                                                                .getId())));
         when(rightsManagement.available()).thenReturn(true);
         when(rightsManagement.open(eq(account), any()))
                 .thenReturn(new RightsManagementService.Opened(PLAINTEXT, protection(true)));

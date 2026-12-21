@@ -67,10 +67,6 @@ RUN apt-get update \
 
 
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS mip-build
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl g++ \
-       libcurl4t64 libglib2.0-0t64 libgmime-3.0-0t64 libgsf-1-114 libsecret-1-0 libxml2 \
-    && rm -rf /var/lib/apt/lists/*
 COPY docker/mip/ /src/mip/
 RUN /src/mip/build.sh
 
@@ -92,8 +88,8 @@ COPY --link --from=app-build --chown=1000:1000 \
      /app/build/libs/restart-helper.jar /restart-helper.jar
 COPY --link --chown=1000:1000 scripts/ /scripts/
 COPY --link --from=mip-build /opt/stirling-mip/ /opt/stirling-mip/
-COPY docker/mip/install-runtime.sh /tmp/install-mip-runtime.sh
-RUN sh /tmp/install-mip-runtime.sh && rm /tmp/install-mip-runtime.sh
+COPY docker/mip/install-runtime.sh docker/mip/runtime-packages.txt /tmp/mip/
+RUN sh /tmp/mip/install-runtime.sh && rm -rf /tmp/mip
 
 COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
 

@@ -13,6 +13,10 @@ if [ "$(uname -m)" != "x86_64" ]; then
   exit 0
 fi
 
+apt-get update
+xargs apt-get install -y --no-install-recommends ca-certificates curl g++ < "$SOURCE_DIR/runtime-packages.txt"
+rm -rf /var/lib/apt/lists/*
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

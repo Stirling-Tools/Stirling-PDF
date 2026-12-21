@@ -66,6 +66,7 @@ import { ClearRecentsDialog } from "@editor/components/shared/ClearRecentsDialog
 import { useFileSources } from "@editor/components/shared/useFileSources";
 import { RenameFileDialog } from "@editor/components/shared/RenameFileDialog";
 import { duplicateStoredFile } from "@editor/utils/duplicateFile";
+import { isPdfFile } from "@editor/utils/fileUtils";
 import { SidebarChecklistSlot } from "@editor/components/shared/SidebarChecklistSlot";
 import { SidebarChat } from "@editor/components/chat/SidebarChat";
 import {
@@ -612,8 +613,7 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
     const fileSelectors = useFileSelectors();
     useEffect(() => {
       for (const file of fileSelectors.getFiles(state.files.ids)) {
-        if (file.type === "application/pdf" || /\.pdf$/i.test(file.name))
-          void isMicrosoftProtectedPdf(file);
+        if (isPdfFile(file)) void isMicrosoftProtectedPdf(file);
       }
     }, [fileSelectors, state.files.ids]);
     const damagedRepair = useDamagedFileRepair();

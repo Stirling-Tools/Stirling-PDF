@@ -71,8 +71,14 @@ export type RightsManagementErrorCode =
   | "no_permissions"
   | "access_denied"
   | "sign_in_required"
+  | "consent_denied"
   | "not_protected"
+  | "already_protected"
+  | "bad_input"
+  | "not_supported"
   | "unavailable"
+  | "service_disabled"
+  | "key_unavailable"
   | "network"
   | "failed";
 
@@ -316,6 +322,12 @@ export function accessForProtection(
   };
 }
 
+export const rightsManagementUnavailableMessage = () =>
+  i18n.t(
+    "rightsManagedPdf.unavailable",
+    "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app.",
+  );
+
 function decodeProtection(header: string | undefined): RightsManagedProtection {
   if (!header) throw new Error("missing protection header");
   const base64 = header.replace(/-/g, "+").replace(/_/g, "/");
@@ -352,10 +364,7 @@ async function toRightsError(error: unknown): Promise<Error> {
     if (error.response.status === 404)
       return new RightsManagementError(
         "unavailable",
-        i18n.t(
-          "rightsManagedPdf.unavailable",
-          "This server cannot open Microsoft Purview protected PDFs.",
-        ),
+        rightsManagementUnavailableMessage(),
       );
   }
   return new RightsManagementError(

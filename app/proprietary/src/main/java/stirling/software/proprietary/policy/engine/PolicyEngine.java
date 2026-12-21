@@ -518,17 +518,10 @@ public class PolicyEngine {
     }
 
     private static Long microsoftAccountOf(Source source) {
-        if (source == null
-                || MicrosoftDrive.fromOption(source.type()) == null
-                || !ConnectedAccountAccess.usesAccount(source.options())) {
+        if (source == null || MicrosoftDrive.fromOption(source.type()) == null) {
             return null;
         }
-        try {
-            return Long.parseLong(
-                    source.options().get(ConnectedAccountAccess.ACCOUNT_OPTION).toString().trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return ConnectedAccountAccess.accountIdOf(source.options());
     }
 
     private ResponseEntity<?> failRejectedRun(

@@ -24,6 +24,7 @@ import {
   fetchRightsManagementStatus,
   openRightsManagedPdf,
   RightsManagementError,
+  rightsManagementUnavailableMessage,
   type RightsManagementStatus,
 } from "@editor/services/rightsManagedPdf";
 
@@ -179,10 +180,7 @@ export function RightsManagedPdfPanel({
       "Unable to open this protected PDF. Please try again.",
     );
   } else if (unavailable && connectedServer) {
-    description = t(
-      "rightsManagedPdf.unavailable",
-      "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app.",
-    );
+    description = rightsManagementUnavailableMessage();
   } else if (unavailable) {
     description = t(
       "rightsManagedPdf.needsServer",

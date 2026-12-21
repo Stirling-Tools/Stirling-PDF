@@ -9,19 +9,14 @@ export interface DerivedOutput {
 export async function assertOutputsKeepPurviewProtection(
   derived: readonly DerivedOutput[],
 ): Promise<void> {
-  const checked = new Map<Blob, Promise<boolean>>();
-  const isProtected = (blob: Blob) => {
-    let result = checked.get(blob);
-    if (!result) {
-      result = isMicrosoftProtectedPdf(blob);
-      checked.set(blob, result);
-    }
-    return result;
-  };
   const leaks = await Promise.all(
     derived.map(async ({ output, sources }) => {
-      const fromProtected = await Promise.all(sources.map(isProtected));
-      return fromProtected.some(Boolean) && !(await isProtected(output));
+      const fromProtected = await Promise.all(
+        sources.map(isMicrosoftProtectedPdf),
+      );
+      return (
+        fromProtected.some(Boolean) && !(await isMicrosoftProtectedPdf(output))
+      );
     }),
   );
   if (!leaks.some(Boolean)) return;

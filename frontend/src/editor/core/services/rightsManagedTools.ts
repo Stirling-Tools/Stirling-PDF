@@ -87,6 +87,11 @@ const NEEDS_COPY = new Set([
   "/api/v1/general/split-pdf-by-chapters",
 ]);
 
+export const RIGHTS_MANAGED_UNSUPPORTED_ENDPOINTS: readonly string[] = [
+  ...EXCLUDED.keys(),
+];
+export const RIGHTS_MANAGED_COPY_ENDPOINTS: ReadonlySet<string> = NEEDS_COPY;
+
 export function rightsManagedToolRule(
   endpoint: string | undefined,
 ): RightsManagedToolRule {
@@ -111,7 +116,7 @@ export function rightsManagedToolRule(
   return { supported: true, needsCopy: NEEDS_COPY.has(endpoint) };
 }
 
-const editNotAllowed = () =>
+export const rightsManagedEditNotAllowed = () =>
   i18n.t(
     "rightsManagedPdf.editNotAllowed",
     "Your permissions on this protected PDF do not allow changes.",
@@ -122,6 +127,12 @@ const copyNotAllowed = () =>
     "rightsManagedPdf.copyNotAllowed",
     "Your permissions on this protected PDF do not allow copying its content, which this tool needs.",
   );
+
+export function rightsManagedCopyBlockReason(file: File): string | undefined {
+  return getOpenedRightsManagedPdf(file)?.protection.permissions.copy === false
+    ? copyNotAllowed()
+    : undefined;
+}
 
 const exportNotAllowed = () =>
   i18n.t(
@@ -141,7 +152,7 @@ function missingRight(
   const { edit, copy } = opened.protection.permissions;
   if (rule.readsOnly)
     return rule.needsCopy && !copy ? copyNotAllowed() : undefined;
-  if (!edit) return editNotAllowed();
+  if (!edit) return rightsManagedEditNotAllowed();
   if (rule.needsCopy && !copy) return copyNotAllowed();
   return undefined;
 }

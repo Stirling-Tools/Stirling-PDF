@@ -60,10 +60,8 @@ import {
   PolicyBlockedError,
 } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
-import {
-  getOpenedRightsManagedPdf,
-  workingCopyOf,
-} from "@editor/services/rightsManagedPdf";
+import { workingCopyOf } from "@editor/services/rightsManagedPdf";
+import { rightsManagedCopyBlockReason } from "@editor/services/rightsManagedTools";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
@@ -138,14 +136,9 @@ async function saveErrorMessage(err: unknown, t: TFunction): Promise<string> {
 
 class RightsManagedExtractError extends Error {}
 
-function assertCanExtract(file: File, t: TFunction): void {
-  if (getOpenedRightsManagedPdf(file)?.protection.permissions.copy === false)
-    throw new RightsManagedExtractError(
-      t(
-        "rightsManagedPdf.copyNotAllowed",
-        "Your permissions on this protected PDF do not allow copying its content, which this tool needs.",
-      ),
-    );
+function assertCanExtract(file: File): void {
+  const blocked = rightsManagedCopyBlockReason(file);
+  if (blocked) throw new RightsManagedExtractError(blocked);
 }
 
 async function applyFormChanges(blob: Blob): Promise<void> {
@@ -282,7 +275,7 @@ const FormFill = (_props: BaseToolProps) => {
     if (!currentFile) return;
     setExtracting(true);
     try {
-      assertCanExtract(currentFile, t);
+      assertCanExtract(currentFile);
       const blob = await extractFormFieldsCsv(
         workingCopyOf(currentFile),
         allValues,
@@ -309,7 +302,7 @@ const FormFill = (_props: BaseToolProps) => {
     if (!currentFile) return;
     setExtracting(true);
     try {
-      assertCanExtract(currentFile, t);
+      assertCanExtract(currentFile);
       const blob = await extractFormFieldsXlsx(
         workingCopyOf(currentFile),
         allValues,

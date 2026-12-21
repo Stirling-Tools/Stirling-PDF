@@ -45,19 +45,24 @@ function applyMetadata(
   updateParameter("customMetadata", metadata.customMetadata);
 }
 
+const EXTRACTED_FIELDS = [
+  "title",
+  "author",
+  "subject",
+  "keywords",
+  "creator",
+  "producer",
+  "creationDate",
+  "modificationDate",
+  "trapped",
+  "customMetadata",
+] as const satisfies readonly (keyof ChangeMetadataParameters)[];
+
 function clearMetadata(
   updateParameter: MetadataExtractionParams["updateParameter"],
 ) {
-  updateParameter("title", defaultParameters.title);
-  updateParameter("author", defaultParameters.author);
-  updateParameter("subject", defaultParameters.subject);
-  updateParameter("keywords", defaultParameters.keywords);
-  updateParameter("creator", defaultParameters.creator);
-  updateParameter("producer", defaultParameters.producer);
-  updateParameter("creationDate", defaultParameters.creationDate);
-  updateParameter("modificationDate", defaultParameters.modificationDate);
-  updateParameter("trapped", defaultParameters.trapped);
-  updateParameter("customMetadata", defaultParameters.customMetadata);
+  for (const field of EXTRACTED_FIELDS)
+    updateParameter(field, defaultParameters[field]);
 }
 
 export const useMetadataExtraction = (params: MetadataExtractionParams) => {

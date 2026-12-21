@@ -21,7 +21,6 @@
 #include "mip/file/file_engine.h"
 #include "mip/file/file_handler.h"
 #include "mip/file/file_profile.h"
-#include "mip/file/file_status.h"
 #include "mip/file/labeling_options.h"
 #include "mip/file/protection_settings.h"
 #include "mip/mip_configuration.h"
@@ -272,15 +271,19 @@ long long epochSeconds(std::chrono::time_point<std::chrono::system_clock> time) 
   return std::chrono::duration_cast<std::chrono::seconds>(time.time_since_epoch()).count();
 }
 
+std::string labelJson(const std::shared_ptr<mip::Label>& label, const std::string& parentName) {
+  return "{\"id\":" + jsonString(label->GetId()) + ",\"name\":" + jsonString(label->GetName()) +
+         ",\"parentName\":" + jsonString(parentName) + ",\"color\":" + jsonString(label->GetColor()) +
+         ",\"sensitivity\":" + std::to_string(label->GetSensitivity()) + "}";
+}
+
 std::string describeLabel(const std::shared_ptr<mip::FileHandler>& handler) {
   auto contentLabel = handler->GetLabel();
   if (!contentLabel || !contentLabel->GetLabel()) return "null";
   auto label = contentLabel->GetLabel();
   std::string parentName;
   if (auto parent = label->GetParent().lock()) parentName = parent->GetName();
-  return "{\"id\":" + jsonString(label->GetId()) + ",\"name\":" + jsonString(label->GetName()) +
-         ",\"parentName\":" + jsonString(parentName) + ",\"color\":" + jsonString(label->GetColor()) +
-         ",\"sensitivity\":" + std::to_string(label->GetSensitivity()) + "}";
+  return labelJson(label, parentName);
 }
 
 std::string describeProtection(const std::shared_ptr<mip::ProtectionHandler>& protection) {
@@ -315,25 +318,12 @@ void runVersion() {
   emit("{\"type\":\"result\",\"version\":" + jsonString(mip::FileProfile::GetVersion()) + "}");
 }
 
-void runStatus(const Options& options) {
-  std::string stateDir = options.require("state-dir");
-  fs::create_directories(stateDir);
-  auto context = createContext(options, stateDir);
-  auto status = mip::FileHandler::GetFileStatus(options.require("input"), context);
-  emit(std::string("{\"type\":\"result\",\"protected\":") + (status->IsProtected() ? "true" : "false") +
-       ",\"labeled\":" + (status->IsLabeled() ? "true" : "false") + "}");
-  context->ShutDown();
-}
-
-void runInspect(const Options& options) {
-  Session session = openSession(options);
+void runInspect(const Session& session, const Options& options) {
   auto handler = openHandler(session, options.require("input"));
   emit("{\"type\":\"result\"," + describe(handler) + "}");
-  session.context->ShutDown();
 }
 
-void runDecrypt(const Options& options) {
-  Session session = openSession(options);
+void runDecrypt(const Session& session, const Options& options) {
   auto handler = openHandler(session, options.require("input"));
   auto protection = handler->GetProtection();
   if (!protection) throw mip::BadInputError("The document is not protected");
@@ -347,11 +337,9 @@ void runDecrypt(const Options& options) {
   std::error_code ignored;
   fs::remove(decrypted, ignored);
   emit("{\"type\":\"result\"," + describe(handler) + "}");
-  session.context->ShutDown();
 }
 
-void runProtect(const Options& options) {
-  Session session = openSession(options);
+void runProtect(const Session& session, const Options& options) {
   auto original = openHandler(session, options.require("original"));
   auto protection = original->GetProtection();
   if (!protection) throw mip::BadInputError("The original document is not protected");
@@ -365,39 +353,31 @@ void runProtect(const Options& options) {
   }
   derived->SetProtection(protection);
   if (!commit(derived, options.require("output"))) throw mip::InternalError("The SDK did not write the protected document");
-  emit("{\"type\":\"result\"," + describe(original) + "}");
-  session.context->ShutDown();
+  emit("{\"type\":\"result\"}");
 }
 
 void appendLabels(const std::vector<std::shared_ptr<mip::Label>>& labels, const std::string& parentName, std::string& out) {
   for (const auto& label : labels) {
     if (!label->IsActive()) continue;
     if (out.size() > 1) out += ",";
-    out += "{\"id\":" + jsonString(label->GetId()) + ",\"name\":" + jsonString(label->GetName()) +
-           ",\"parentName\":" + jsonString(parentName) + ",\"color\":" + jsonString(label->GetColor()) +
-           ",\"sensitivity\":" + std::to_string(label->GetSensitivity()) + "}";
+    out += labelJson(label, parentName);
     appendLabels(label->GetChildren(), label->GetName(), out);
   }
 }
 
-void runLabels(const Options& options) {
-  Session session = openSession(options);
+void runLabels(const Session& session, const Options& options) {
   std::string labels = "[";
   appendLabels(session.engine->ListSensitivityLabels(), "", labels);
   emit("{\"type\":\"result\",\"labels\":" + labels + "]}");
-  session.context->ShutDown();
 }
 
-void runApply(const Options& options) {
-  Session session = openSession(options);
+void runApply(const Session& session, const Options& options) {
   auto label = session.engine->GetLabelById(options.require("label-id"));
   auto handler = openHandler(session, options.require("input"));
   mip::LabelingOptions labeling(mip::AssignmentMethod::STANDARD);
   handler->SetLabel(label, labeling, mip::ProtectionSettings());
   if (!commit(handler, options.require("output"))) throw mip::InternalError("The SDK did not write the labelled document");
-  auto labelled = openHandler(session, options.require("output"));
-  emit("{\"type\":\"result\"," + describe(labelled) + "}");
-  session.context->ShutDown();
+  emit("{\"type\":\"result\"}");
 }
 
 std::vector<std::string> split(const std::string& value, char separator) {
@@ -410,21 +390,18 @@ std::vector<std::string> split(const std::string& value, char separator) {
   return parts;
 }
 
-void runAdhoc(const Options& options) {
+void runAdhoc(const Session& session, const Options& options) {
   std::vector<mip::UserRights> grants;
   for (const auto& grant : split(options.require("grants"), ';')) {
     auto equals = grant.find('=');
     if (equals == std::string::npos) throw std::invalid_argument("grant must be users=RIGHTS: " + grant);
     grants.emplace_back(split(grant.substr(0, equals), ','), split(grant.substr(equals + 1), ','));
   }
-  Session session = openSession(options);
   auto descriptor = mip::ProtectionDescriptorBuilder::CreateFromUserRights(grants)->Build();
   auto handler = openHandler(session, options.require("input"));
   handler->SetProtection(descriptor, mip::ProtectionSettings());
   if (!commit(handler, options.require("output"))) throw mip::InternalError("The SDK did not write the protected document");
-  auto protectedHandler = openHandler(session, options.require("output"));
-  emit("{\"type\":\"result\"," + describe(protectedHandler) + "}");
-  session.context->ShutDown();
+  emit("{\"type\":\"result\"}");
 }
 
 std::string errorCode(const std::exception_ptr& error, std::string& message, std::string& owner) {
@@ -472,15 +449,19 @@ std::string errorCode(const std::exception_ptr& error, std::string& message, std
 int main(int argc, char** argv) {
   try {
     Options options = parse(argc, argv);
-    if (options.operation == "version") runVersion();
-    else if (options.operation == "status") runStatus(options);
-    else if (options.operation == "inspect") runInspect(options);
-    else if (options.operation == "decrypt") runDecrypt(options);
-    else if (options.operation == "protect") runProtect(options);
-    else if (options.operation == "labels") runLabels(options);
-    else if (options.operation == "apply") runApply(options);
-    else if (options.operation == "adhoc") runAdhoc(options);
-    else throw std::invalid_argument("unknown operation " + options.operation);
+    if (options.operation == "version") {
+      runVersion();
+      return 0;
+    }
+    using Operation = void (*)(const Session&, const Options&);
+    const std::map<std::string, Operation> operations = {
+        {"inspect", runInspect}, {"decrypt", runDecrypt}, {"protect", runProtect},
+        {"labels", runLabels},   {"apply", runApply},     {"adhoc", runAdhoc}};
+    auto operation = operations.find(options.operation);
+    if (operation == operations.end()) throw std::invalid_argument("unknown operation " + options.operation);
+    Session session = openSession(options);
+    operation->second(session, options);
+    session.context->ShutDown();
     return 0;
   } catch (...) {
     std::string message;

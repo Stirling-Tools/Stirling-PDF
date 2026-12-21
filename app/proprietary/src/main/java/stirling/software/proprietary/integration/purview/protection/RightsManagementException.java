@@ -14,6 +14,8 @@ public class RightsManagementException extends RuntimeException {
     public static final String NOT_SUPPORTED = "not_supported";
     public static final String UNAVAILABLE = "unavailable";
     public static final String SERVICE_DISABLED = "service_disabled";
+    public static final String KEY_UNAVAILABLE = "key_unavailable";
+    public static final String CONSENT_DENIED = "consent_denied";
     public static final String NETWORK = "network";
     public static final String FAILED = "failed";
 

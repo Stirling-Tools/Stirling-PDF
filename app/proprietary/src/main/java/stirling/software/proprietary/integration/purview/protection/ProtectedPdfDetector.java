@@ -1,11 +1,13 @@
 package stirling.software.proprietary.integration.purview.protection;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -15,6 +17,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
 import org.apache.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode;
 import org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification;
+import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 
 public final class ProtectedPdfDetector {
 
@@ -25,13 +28,30 @@ public final class ProtectedPdfDetector {
     private static final COSName AF = COSName.getPDFName("AF");
     private static final COSName AF_RELATIONSHIP = COSName.getPDFName("AFRelationship");
 
+    public enum Protection {
+        NONE,
+        PASSWORD,
+        PURVIEW
+    }
+
     private ProtectedPdfDetector() {}
+
+    public static Protection protectionOf(Path pdf) throws IOException {
+        try (PDDocument document = Loader.loadPDF(pdf.toFile())) {
+            if (document.isEncrypted()) {
+                return Protection.PASSWORD;
+            }
+            return isMicrosoftProtected(document) ? Protection.PURVIEW : Protection.NONE;
+        } catch (InvalidPasswordException e) {
+            return Protection.PASSWORD;
+        }
+    }
 
     public static boolean isMicrosoftProtected(PDDocument document) {
         return encryptedPayloadSubtype(document).filter(MICROSOFT_SUBTYPE::equals).isPresent();
     }
 
-    public static Optional<String> encryptedPayloadSubtype(PDDocument document) {
+    static Optional<String> encryptedPayloadSubtype(PDDocument document) {
         for (COSDictionary fileSpec : candidateFileSpecs(document)) {
             COSDictionary payload = fileSpec.getCOSDictionary(EP);
             if (payload != null) {

@@ -3,6 +3,7 @@ import {
   getOpenedRightsManagedPdf,
   getRightsManagedThumbnail,
   isMicrosoftProtectedPdf,
+  openWithOnlyConnectedAccount,
   protectLikeOriginal,
   rightsManagedPdfRevision,
   subscribeRightsManagedPdfs,
@@ -25,6 +26,7 @@ export function useRightsManagedPdfRevision(): number {
 
 export function useRightsManagedPdf(
   file: File | null | undefined,
+  { openWithOnlyAccount = false }: { openWithOnlyAccount?: boolean } = {},
 ): RightsManagedPdfState {
   useRightsManagedPdfRevision();
   const [detected, setDetected] = useState<{
@@ -42,6 +44,16 @@ export function useRightsManagedPdf(
       cancelled = true;
     };
   }, [file]);
+
+  const locked =
+    !!file &&
+    !getOpenedRightsManagedPdf(file) &&
+    detected?.file === file &&
+    detected.isProtected;
+  useEffect(() => {
+    if (openWithOnlyAccount && locked && file)
+      void openWithOnlyConnectedAccount(file);
+  }, [openWithOnlyAccount, locked, file]);
 
   if (!file) return { status: "none" };
   const opened = getOpenedRightsManagedPdf(file);

@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -25,6 +27,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.TempDirectory;
+import stirling.software.common.util.TempFileManager;
+import stirling.software.proprietary.connectedaccount.MicrosoftOAuthClient;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -43,11 +48,13 @@ public class MipHelper {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX_STDERR_CHARS = 4000;
 
-    /** Must match the hosts in MicrosoftOAuthClient.RIGHTS_MANAGEMENT_CONSENT_SCOPES. */
     private static final Set<String> PROTECTION_SERVICE_HOSTS =
-            Set.of("aadrm.com", "syncservice.o365syncservice.com");
+            Arrays.stream(MicrosoftOAuthClient.RIGHTS_MANAGEMENT_CONSENT_SCOPES.split(" "))
+                    .map(scope -> URI.create(scope).getHost().toLowerCase(Locale.ROOT))
+                    .collect(Collectors.toUnmodifiableSet());
 
     private final ApplicationProperties applicationProperties;
+    private final TempFileManager tempFiles;
 
     public boolean available() {
         Path helper = helperPath();
@@ -61,7 +68,8 @@ public class MipHelper {
                     RightsManagementException.UNAVAILABLE,
                     "The Microsoft Information Protection helper is not installed on this server");
         }
-        Path workDir = Files.createTempDirectory("stirling-mip-");
+        TempDirectory tempDir = new TempDirectory(tempFiles);
+        Path workDir = tempDir.getPath();
         Path stderr = workDir.resolve("stderr.log");
         Map<String, String> args = new LinkedHashMap<>(arguments);
         args.putIfAbsent("state-dir", workDir.resolve("state").toString());
@@ -126,7 +134,7 @@ public class MipHelper {
         } finally {
             watchdog.cancel(false);
             process.destroyForcibly();
-            deleteRecursively(workDir);
+            tempDir.close();
         }
     }
 
@@ -229,22 +237,6 @@ public class MipHelper {
                     : content.substring(content.length() - MAX_STDERR_CHARS);
         } catch (IOException e) {
             return "";
-        }
-    }
-
-    private static void deleteRecursively(Path root) {
-        try (var paths = Files.walk(root)) {
-            paths.sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                    .forEach(
-                            path -> {
-                                try {
-                                    Files.deleteIfExists(path);
-                                } catch (IOException e) {
-                                    log.warn("Could not delete {}", path);
-                                }
-                            });
-        } catch (IOException e) {
-            log.warn("Could not clean up {}", root);
         }
     }
 }

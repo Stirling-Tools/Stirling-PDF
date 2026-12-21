@@ -16,6 +16,10 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.TempFileRegistry;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -25,7 +29,8 @@ class MipHelperTest {
     @TempDir Path dir;
 
     private MipHelper helperRunning(String script) throws IOException {
-        return new MipHelper(FakeMipHelper.propertiesRunning(dir, script));
+        ApplicationProperties properties = FakeMipHelper.propertiesRunning(dir, script);
+        return new MipHelper(properties, new TempFileManager(new TempFileRegistry(), properties));
     }
 
     @Test
@@ -111,8 +116,10 @@ class MipHelperTest {
 
     @Test
     void isUnavailableWhenNoHelperIsInstalled() {
+        ApplicationProperties properties =
+                FakeMipHelper.propertiesWithHelperAt(dir.resolve("missing"));
         MipHelper helper =
-                new MipHelper(FakeMipHelper.propertiesWithHelperAt(dir.resolve("missing")));
+                new MipHelper(properties, new TempFileManager(new TempFileRegistry(), properties));
 
         assertThat(helper.available()).isFalse();
         assertThatThrownBy(() -> helper.run("inspect", Map.of(), scope -> "t"))

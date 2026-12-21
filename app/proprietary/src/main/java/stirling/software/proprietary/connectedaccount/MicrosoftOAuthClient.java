@@ -25,7 +25,7 @@ public class MicrosoftOAuthClient implements CloudOAuthClient {
     private static final String SIGN_IN_SCOPES =
             "openid profile email " + DEFAULT_SCOPES + " " + BROWSER_SCOPE;
 
-    static final String RIGHTS_MANAGEMENT_CONSENT_SCOPES =
+    public static final String RIGHTS_MANAGEMENT_CONSENT_SCOPES =
             "https://aadrm.com/user_impersonation"
                     + " https://syncservice.o365syncservice.com/UnifiedPolicy.User.Read";
 

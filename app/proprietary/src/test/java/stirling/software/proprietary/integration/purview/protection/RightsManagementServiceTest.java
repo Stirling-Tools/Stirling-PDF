@@ -18,6 +18,8 @@ import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.TempFileRegistry;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccount;
 import stirling.software.proprietary.connectedaccount.ConnectedAccountService;
@@ -37,7 +39,9 @@ class RightsManagementServiceTest {
         ConnectedAccountService accounts = mock(ConnectedAccountService.class);
         when(accounts.isAvailable(CloudProvider.MICROSOFT)).thenReturn(true);
         when(accounts.accessToken(eq(7L), anyList())).thenReturn("token");
-        return new RightsManagementService(new MipHelper(properties), accounts, properties);
+        TempFileManager tempFiles = new TempFileManager(new TempFileRegistry(), properties);
+        return new RightsManagementService(
+                new MipHelper(properties, tempFiles), accounts, properties, tempFiles);
     }
 
     private static ConnectedAccount account() {

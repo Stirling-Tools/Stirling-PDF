@@ -17,12 +17,14 @@ import {
   fetchRightsManagementStatus,
   getOpenedRightsManagedPdf,
   openWithOnlyConnectedAccount,
+  rightsManagementUnavailableMessage,
   isMicrosoftProtectedPdf,
   protectLikeOriginal,
   type OpenedRightsManagedPdf,
 } from "@editor/services/rightsManagedPdf";
 import {
   assertRightsManagedRun,
+  rightsManagedEditNotAllowed,
   rightsManagedToolRule,
   rightsManagedWithPasswordError,
 } from "@editor/services/rightsManagedTools";
@@ -37,6 +39,7 @@ import {
 } from "@editor/services/pdfPermissions";
 import { isDamagedPdfError } from "@editor/utils/pdfDamage";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
+import { isPdfFile } from "@editor/utils/fileUtils";
 
 const PASSWORD_ENDPOINTS = new Set([
   "/api/v1/security/add-password",
@@ -50,7 +53,10 @@ const {
   ModifyContents: modify,
 } = PdfPermissionFlag;
 
-const SESSION_OPERATIONS = new Map<string, readonly PdfPermissionFlag[]>([
+export const PDF_SESSION_OPERATIONS: ReadonlyMap<
+  string,
+  readonly PdfPermissionFlag[]
+> = new Map<string, readonly PdfPermissionFlag[]>([
   ["/api/v1/general/rotate-pdf", [assemble]],
   ["/api/v1/general/remove-pages", [assemble]],
   ["/api/v1/general/rearrange-pages", [assemble]],
@@ -224,7 +230,7 @@ export async function assertSignedPdfsEditable(
 export function supportsSessionUnlock(endpoint: string | undefined): boolean {
   return (
     endpoint !== undefined &&
-    (SESSION_OPERATIONS.has(endpoint) || PASSWORD_ENDPOINTS.has(endpoint))
+    (PDF_SESSION_OPERATIONS.has(endpoint) || PASSWORD_ENDPOINTS.has(endpoint))
   );
 }
 
@@ -232,7 +238,9 @@ function allowsOperation(
   access: PdfAccess | undefined,
   endpoint: string | undefined,
 ): boolean {
-  const required = (endpoint && SESSION_OPERATIONS.get(endpoint)) || [modify];
+  const required = (endpoint && PDF_SESSION_OPERATIONS.get(endpoint)) || [
+    modify,
+  ];
   return required.every((flag) => pdfAllows(access, flag));
 }
 
@@ -256,11 +264,7 @@ async function ensureAccessUnlessDamaged(
 
 async function unopenedRightsManagedMessage(): Promise<string> {
   const status = await fetchRightsManagementStatus();
-  if (!status.available)
-    return i18n.t(
-      "rightsManagedPdf.unavailable",
-      "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app.",
-    );
+  if (!status.available) return rightsManagementUnavailableMessage();
   if (connectedAccounts(status).length === 0)
     return i18n.t(
       "rightsManagedPdf.signInFirst",
@@ -305,7 +309,7 @@ async function preflightRightsManaged(
 ): Promise<void> {
   const protectedFiles: StirlingFile[] = [];
   for (const file of files) {
-    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) continue;
+    if (!isPdfFile(file)) continue;
     if (await isMicrosoftProtectedPdf(file)) protectedFiles.push(file);
   }
   if (protectedFiles.length === 0) return;
@@ -407,12 +411,7 @@ export function assertPdfSessionEditable(access: PdfAccess | undefined): void {
     access?.rightsManaged &&
     !pdfAllows(access, PdfPermissionFlag.ModifyContents)
   )
-    throw new Error(
-      i18n.t(
-        "rightsManagedPdf.editNotAllowed",
-        "Your permissions on this protected PDF do not allow changes.",
-      ),
-    );
+    throw new Error(rightsManagedEditNotAllowed());
   if (access?.encrypted && access.signed)
     throw new Error(
       i18n.t(
@@ -543,11 +542,7 @@ async function protectRightsManagedOutput(
   output: File,
   source: OpenedRightsManagedPdf,
 ): Promise<File> {
-  if (
-    output.type !== "application/pdf" &&
-    !output.name.toLowerCase().endsWith(".pdf")
-  )
-    throw rightsManagedRestoreError();
+  if (!isPdfFile(output)) throw rightsManagedRestoreError();
   try {
     return await protectLikeOriginal(source, output);
   } catch {
