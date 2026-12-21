@@ -255,6 +255,53 @@ class WorkflowSessionServiceTest {
     }
 
     @Test
+    void licensedPersonalSubmissionStoresStampReasonAndLocation() throws Exception {
+        SigningAppearanceService appearances = mock(SigningAppearanceService.class);
+        WorkflowSessionService svc =
+                new WorkflowSessionService(
+                        workflowSessionRepository,
+                        workflowParticipantRepository,
+                        storedFileRepository,
+                        userRepository,
+                        storageProvider,
+                        objectMapper,
+                        applicationProperties,
+                        metadataEncryptionService,
+                        mock(CertificateSubmissionValidator.class),
+                        licenseService,
+                        pdfDocumentFactory,
+                        eventPublisher,
+                        appearances);
+        User user = user("erin");
+        WorkflowParticipant participant = pendingParticipant(user);
+        WorkflowSession session = sessionWithParticipant("s9", participant);
+        session.setWorkflowMetadata(new HashMap<>(Map.of("showSignature", true)));
+        StoredFile original = new StoredFile();
+        original.setStorageKey("1/stamp-me");
+        session.setOriginalFile(original);
+        byte[] pdf = "%PDF-1.7".getBytes();
+        when(storageProvider.load("1/stamp-me"))
+                .thenReturn(new org.springframework.core.io.ByteArrayResource(pdf));
+        SignDocumentRequest req = new SignDocumentRequest();
+        req.setCertType("USER_CERT");
+        req.setFieldName("Signature1");
+        req.setReason("Approved");
+        req.setLocation("Leeds");
+        when(appearances.capture(session, participant, req, pdf))
+                .thenReturn(Map.of("fieldName", "Signature1"));
+
+        svc.signDocument("s9", user, req);
+
+        Map<String, Object> meta = participant.getParticipantMetadata();
+        assertThat(meta).containsEntry("stampAppearance", Map.of("fieldName", "Signature1"));
+        assertThat((Map<?, ?>) meta.get("certificateSubmission"))
+                .containsEntry("certType", "USER_CERT")
+                .containsEntry("reason", "Approved")
+                .containsEntry("location", "Leeds");
+        assertThat(participant.getStatus()).isEqualTo(ParticipantStatus.SIGNED);
+    }
+
+    @Test
     void signDocument_certificateOnly_keepsOwnerSettingsAndDropsEarlierSignerKeys() {
         User user = user("dana");
         WorkflowParticipant participant = pendingParticipant(user);

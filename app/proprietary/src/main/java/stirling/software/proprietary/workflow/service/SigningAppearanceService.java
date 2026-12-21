@@ -1,6 +1,7 @@
 package stirling.software.proprietary.workflow.service;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -170,7 +171,7 @@ public class SigningAppearanceService {
     public static void clear(Map<String, Object> participantMetadata) {
         if (participantMetadata != null
                 && participantMetadata.get(METADATA_KEY) instanceof Map<?, ?> stored) {
-            Map<Object, Object> copy = new java.util.HashMap<>(stored);
+            Map<Object, Object> copy = new HashMap<>(stored);
             copy.remove("signatureImage");
             participantMetadata.put(METADATA_KEY, copy);
         }
@@ -184,8 +185,10 @@ public class SigningAppearanceService {
                         .showWatermark(session.showWatermark())
                         .showCertificateDetails(session.showCertificateDetails())
                         .name(fallbackName);
-        Integer page = stamp != null && stamp.pageNumber() != null ? stamp.pageNumber() : null;
-        page = page != null ? page : session.pageNumber();
+        Integer page =
+                stamp != null && stamp.pageNumber() != null
+                        ? stamp.pageNumber()
+                        : session.pageNumber();
         builder.pageIndex(page != null ? page - 1 : null);
         if (stamp == null) {
             return builder.build();

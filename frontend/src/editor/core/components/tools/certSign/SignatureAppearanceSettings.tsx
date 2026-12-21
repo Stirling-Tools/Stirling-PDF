@@ -119,7 +119,11 @@ const SignatureAppearanceSettings = ({
   );
 };
 
-export const StampPreview = ({ preview }: { preview?: string | null }) => {
+interface StampPreviewProps {
+  preview?: string | null;
+}
+
+export function StampPreview({ preview }: StampPreviewProps) {
   const { t } = useTranslation();
   if (!preview) return null;
   return (
@@ -131,7 +135,7 @@ export const StampPreview = ({ preview }: { preview?: string | null }) => {
       )}
     />
   );
-};
+}
 
 type GraphicProps = SectionProps<"stampGraphic" | "signatureImage"> & {
   /** False until the user picks a tile; absent, the current graphic counts as picked. */
@@ -140,13 +144,13 @@ type GraphicProps = SectionProps<"stampGraphic" | "signatureImage"> & {
 };
 
 /** The Add your signature switch and, while it is on, the tile to sign with. */
-export const GraphicChoice = ({
+export function GraphicChoice({
   values,
   onChange,
   disabled = false,
   picked = true,
   onPicked,
-}: GraphicProps) => {
+}: GraphicProps) {
   const { t } = useTranslation();
   const signatureAdded = values.stampGraphic !== "NONE";
   const graphicWhenAdded: StampGraphic = values.signatureImage
@@ -181,7 +185,7 @@ export const GraphicChoice = ({
       )}
     </>
   );
-};
+}
 
 const SignatureChoice = ({
   values,
@@ -331,11 +335,11 @@ const MoreOptions = ({
 };
 
 /** The logo and certificate-details switches. */
-export const StampOptions = ({
+export function StampOptions({
   values,
   onChange,
   disabled = false,
-}: SectionProps<"showWatermark" | "showCertificateDetails">) => {
+}: SectionProps<"showWatermark" | "showCertificateDetails">) {
   const { t } = useTranslation();
   return (
     <>
@@ -371,23 +375,25 @@ export const StampOptions = ({
       />
     </>
   );
-};
+}
 
 type DetailValues = Partial<
   Pick<StampValues, DetailKey | "showSignature" | "stampGraphic">
 >;
 
-export const SignatureDetails = ({
-  values,
-  onChange,
-  disabled = false,
-  keys = ["reason", "location", "name"],
-}: {
+interface SignatureDetailsProps {
   values: DetailValues;
   onChange: (key: DetailKey, value: string) => void;
   disabled?: boolean;
   keys?: DetailKey[];
-}) => {
+}
+
+export function SignatureDetails({
+  values,
+  onChange,
+  disabled = false,
+  keys = ["reason", "location", "name"],
+}: SignatureDetailsProps) {
   const { t } = useTranslation();
   const details: { key: DetailKey; label: string; info: string }[] = [
     {
@@ -438,7 +444,7 @@ export const SignatureDetails = ({
       ))}
     </Stack>
   );
-};
+}
 
 /**
  * The name is always saved in the signature's Name entry, but only the "Your
@@ -471,12 +477,16 @@ function signerNameInfo(t: TFunction, values: DetailValues): string {
   }
 }
 
-export const PageNumberInput = ({
+interface PageNumberInputProps extends SectionProps<"pageNumber"> {
+  label?: string;
+}
+
+export function PageNumberInput({
   values,
   onChange,
   disabled,
   label,
-}: SectionProps<"pageNumber"> & { label?: string }) => {
+}: PageNumberInputProps) {
   const { t } = useTranslation();
   return (
     <NumberInput
@@ -489,6 +499,6 @@ export const PageNumberInput = ({
       disabled={disabled}
     />
   );
-};
+}
 
 export default SignatureAppearanceSettings;

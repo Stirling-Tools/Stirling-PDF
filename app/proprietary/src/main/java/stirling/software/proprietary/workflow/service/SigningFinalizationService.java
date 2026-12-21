@@ -101,7 +101,7 @@ public class SigningFinalizationService {
 
         // Step 1.5: Add summary page BEFORE digital signing (if enabled)
         // CRITICAL: Must be done before signing to avoid invalidating signatures
-        if (Boolean.TRUE.equals(settings.includeSummaryPage())) {
+        if (settings.includeSummaryPage()) {
             log.info(
                     "Adding summary page before digital signing for session {}",
                     session.getSessionId());
