@@ -245,8 +245,10 @@ test.describe("Page editor crop", () => {
 
     const autoCrop = page.getByRole("button", { name: "Auto crop all pages" });
     const run = page.getByRole("button", { name: "Run", exact: true });
-    // Shown only once a run has finished: reopening the settings clears it.
-    const review = page.getByText("Edit your new file(s)");
+    // The review's Download appears with the run's last result, so it marks
+    // the run as finished; the review itself shows before that, and leaving
+    // it early lets the late download bring it back over the settings.
+    const review = page.getByRole("button", { name: "Download", exact: true });
     const runAutoCrop = async (margin: string, overwrite: boolean) => {
       await expect(autoCrop).toBeEnabled();
       await autoCrop.click();
