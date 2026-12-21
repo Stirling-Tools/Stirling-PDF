@@ -1245,6 +1245,7 @@ public class WorkflowSessionService {
     }
 
     /** Swaps the processed file for {@code fileData}, deleting the one it replaces. */
+    @Transactional(propagation = Propagation.MANDATORY)
     public void replaceProcessedFile(WorkflowSession session, byte[] fileData) throws IOException {
         StoredFile previous = session.getProcessedFile();
         String filename =
@@ -1253,14 +1254,25 @@ public class WorkflowSessionService {
                         : session.getDocumentName().replaceFirst("(?i)\\.pdf$", "") + ".pdf";
         storeProcessedFile(session, fileData, filename);
         if (previous != null) {
-            try {
-                storageProvider.delete(previous.getStorageKey());
-            } catch (Exception e) {
-                log.warn("Could not delete replaced signing file {}", previous.getId(), e);
-            }
             previous.setWorkflowSession(null);
             storedFileRepository.delete(previous);
+            // A rollback keeps pointing at the previous file, so its blob goes only after commit.
+            deleteBlobAfterCommit(previous.getStorageKey());
         }
+    }
+
+    private void deleteBlobAfterCommit(String storageKey) {
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            storageProvider.delete(storageKey);
+                        } catch (Exception e) {
+                            log.warn("Could not delete replaced signing file {}", storageKey, e);
+                        }
+                    }
+                });
     }
 
     /** Stores the participant's checked stamp, or drops it when the session draws none. */
