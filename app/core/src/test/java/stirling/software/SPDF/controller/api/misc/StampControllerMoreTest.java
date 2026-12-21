@@ -103,7 +103,6 @@ class StampControllerMoreTest {
         }
     }
 
-
     /** Build a small PNG image as a multipart file. */
     private static MockMultipartFile pngImage(String name) throws IOException {
         BufferedImage img = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
@@ -170,12 +169,13 @@ class StampControllerMoreTest {
         }
 
         @ParameterizedTest
-        @ValueSource(ints = {1, 2, 3})
+        @CsvSource({"1, 0", "2, 0", "3, 0", "1, 30", "2, 30", "3, 30"})
         @DisplayName("keeps visible top-positioned text stamps below the top page margin")
-        void textStampTopPositionDoesNotClip(int position) throws Exception {
+        void textStampTopPositionDoesNotClip(int position, float rotation) throws Exception {
             AddStampRequest req = baseRequest(blankPdfFile());
             req.setPosition(position);
             req.setStampText("APPROVED");
+            req.setRotation(rotation);
             req.setFontSize(40f);
             req.setOpacity(1f);
             req.setCustomColor("#000000");
@@ -206,7 +206,9 @@ class StampControllerMoreTest {
 
             assertThat(visibleInkPixels).as("the text stamp must be visible").isPositive();
             assertThat(firstInkRow)
-                    .as("the first stamp pixels must be below the top margin and within the top band")
+                    .as(
+                            "the first stamp pixels must be below the top margin and within the top"
+                                    + " band")
                     .isBetween(marginPixels, topBandEnd);
         }
 

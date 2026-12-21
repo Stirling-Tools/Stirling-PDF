@@ -365,8 +365,9 @@ public class StampController {
             y = overrideY;
         } else {
             x = calculatePositionX(pageSize, position, maxLineWidth, margin);
-            float ascentHeight = (ascent / 1000) * effectiveFontSize;
-            y = calculatePositionY(pageSize, position, totalTextHeight, margin, ascentHeight);
+            float topExtent =
+                    calculateTopExtent(lines, font, effectiveFontSize, rotation, lineHeight);
+            y = calculatePositionY(pageSize, position, totalTextHeight, margin, topExtent);
         }
 
         contentStream.beginText();
@@ -725,14 +726,10 @@ public class StampController {
     }
 
     private float calculatePositionY(
-            PDRectangle pageSize,
-            int position,
-            float height,
-            float margin,
-            float ascentHeight) {
+            PDRectangle pageSize, int position, float height, float margin, float topExtent) {
         return switch ((position - 1) / 3) {
-            case 0: // Top - position the text baseline below the top margin
-                yield pageSize.getUpperRightY() - margin - ascentHeight;
+            case 0: // Top - keep the highest point of the text block below the top margin
+                yield pageSize.getUpperRightY() - margin - topExtent;
             case 1: // Middle - center of text block at page center
                 yield (pageSize.getHeight() + height) / 2;
             case 2: // Bottom - first line positioned so last line is at bottom margin
@@ -740,6 +737,28 @@ public class StampController {
             default:
                 yield 0;
         };
+    }
+
+    /**
+     * Height of the highest point of the text block above the first baseline origin. Each line is
+     * rotated about its own origin, so the width of a rotated line adds to its vertical extent.
+     */
+    private float calculateTopExtent(
+            String[] lines, PDFont font, float fontSize, float rotation, float lineHeight)
+            throws IOException {
+        double radians = Math.toRadians(rotation);
+        double sin = Math.sin(radians);
+        double cos = Math.cos(radians);
+        double ascent = font.getFontDescriptor().getAscent() / 1000 * fontSize;
+        double descent = font.getFontDescriptor().getDescent() / 1000 * fontSize;
+        double glyphExtent = Math.max(ascent * cos, descent * cos);
+
+        double topExtent = -Double.MAX_VALUE;
+        for (int i = 0; i < lines.length; i++) {
+            double widthExtent = Math.max(0, calculateTextWidth(lines[i], font, fontSize) * sin);
+            topExtent = Math.max(topExtent, widthExtent + glyphExtent - i * lineHeight);
+        }
+        return (float) topExtent;
     }
 
     private float calculateTextWidth(String text, PDFont font, float fontSize) throws IOException {
