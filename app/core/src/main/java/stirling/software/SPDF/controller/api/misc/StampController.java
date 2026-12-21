@@ -743,7 +743,9 @@ public class StampController {
 
     /**
      * Height of the highest point of the text block above the first baseline origin. Each line is
-     * rotated about its own origin, so the width of a rotated line adds to its vertical extent.
+     * rotated about its own origin, so the highest point is the highest corner of the line's box:
+     * advance width and font ascent/descent, widened to the glyph ink so side bearings and
+     * overhangs (horizontal and vertical) count after rotation.
      */
     private float calculateTopExtent(
             String[] lines, PDFont font, float fontSize, float rotation, float lineHeight)
@@ -751,48 +753,58 @@ public class StampController {
         double radians = Math.toRadians(rotation);
         double sin = Math.sin(radians);
         double cos = Math.cos(radians);
-        double ascent = font.getFontDescriptor().getAscent() / 1000 * fontSize;
-        double descent = font.getFontDescriptor().getDescent() / 1000 * fontSize;
-        double glyphExtent = Math.max(ascent * cos, descent * cos);
+        double ascent = font.getFontDescriptor().getAscent() / 1000.0 * fontSize;
+        double descent = font.getFontDescriptor().getDescent() / 1000.0 * fontSize;
 
         double topExtent = -Double.MAX_VALUE;
         for (int i = 0; i < lines.length; i++) {
-            double widthExtent = calculateLineHorizontalExtent(lines[i], font, fontSize, sin);
-            topExtent = Math.max(topExtent, widthExtent + glyphExtent - i * lineHeight);
+            double[] ink = calculateLineInkBounds(lines[i], font, fontSize);
+            double minX = Math.min(0, ink[0]);
+            double maxX = Math.max(calculateTextWidth(lines[i], font, fontSize), ink[1]);
+            double minY = Math.min(descent, ink[2]);
+            double maxY = Math.max(ascent, ink[3]);
+            double lineTop =
+                    Math.max(
+                            Math.max(minX * sin + minY * cos, minX * sin + maxY * cos),
+                            Math.max(maxX * sin + minY * cos, maxX * sin + maxY * cos));
+            topExtent = Math.max(topExtent, lineTop - i * lineHeight);
         }
         return (float) topExtent;
     }
 
     /**
-     * Returns the greatest horizontal glyph/advance coordinate projected onto the vertical axis
-     * by the line rotation. Normalized glyph paths include side bearings and overhangs that
-     * advance widths alone do not capture.
+     * Glyph ink bounds {minX, maxX, minY, maxY} of a line in points, relative to the line origin.
+     * Normalized glyph paths include side bearings and overhangs that advance widths alone do not
+     * capture. Non-vector fonts and lines without ink return zeros, so the caller's advance-width
+     * and ascent/descent box is used.
      */
-    private double calculateLineHorizontalExtent(
-            String line, PDFont font, float fontSize, double sin) throws IOException {
+    private double[] calculateLineInkBounds(String line, PDFont font, float fontSize)
+            throws IOException {
         if (!(font instanceof PDVectorFont vectorFont)) {
-            return Math.max(0, calculateTextWidth(line, font, fontSize) * sin);
+            return new double[] {0, 0, 0, 0};
         }
 
+        double scale = fontSize / 1000.0;
+        double minX = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
         double penX = 0;
-        double maxExtent = 0;
         byte[] encodedText = font.encode(line);
         try (ByteArrayInputStream input = new ByteArrayInputStream(encodedText)) {
             while (input.available() > 0) {
                 int code = font.readCode(input);
                 var glyphBounds = vectorFont.getNormalizedPath(code).getBounds2D();
                 if (!glyphBounds.isEmpty()) {
-                    double left = penX + glyphBounds.getMinX() / 1000.0 * fontSize;
-                    double right = penX + glyphBounds.getMaxX() / 1000.0 * fontSize;
-                    maxExtent = Math.max(maxExtent, Math.max(left * sin, right * sin));
+                    minX = Math.min(minX, penX + glyphBounds.getMinX() * scale);
+                    maxX = Math.max(maxX, penX + glyphBounds.getMaxX() * scale);
+                    minY = Math.min(minY, glyphBounds.getMinY() * scale);
+                    maxY = Math.max(maxY, glyphBounds.getMaxY() * scale);
                 }
-                penX += font.getWidth(code) / 1000.0 * fontSize;
+                penX += font.getWidth(code) * scale;
             }
         }
-
-        // Include the final advance endpoint so whitespace and trailing spacing retain the
-        // previous advance-width behavior.
-        return Math.max(maxExtent, penX * sin);
+        return minX > maxX ? new double[] {0, 0, 0, 0} : new double[] {minX, maxX, minY, maxY};
     }
 
     private float calculateTextWidth(String text, PDFont font, float fontSize) throws IOException {

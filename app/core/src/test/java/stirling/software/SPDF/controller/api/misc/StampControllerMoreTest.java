@@ -177,7 +177,9 @@ class StampControllerMoreTest {
             "2, 30, APPROVED",
             "3, 30, APPROVED",
             "1, -90, j",
-            "1, 90, f"
+            "1, 90, f",
+            "1, 180, \u210a",
+            "3, 180, \u210a"
         })
         @DisplayName("keeps visible top-positioned text stamps below the top page margin")
         void textStampTopPositionDoesNotClip(int position, float rotation, String stampText)
