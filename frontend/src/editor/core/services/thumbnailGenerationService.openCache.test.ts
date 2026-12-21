@@ -71,6 +71,27 @@ describe("the main-thread document cache", () => {
     expect(service.pdfDocumentCache.get(file)?.docPtr).toBe(9);
   });
 
+  it("keeps a render that joined an open off the cache once forgetFile ran", async () => {
+    let finishOld: (docPtr: number) => void = () => {};
+    pdfium.openRawDocumentSafe.mockImplementationOnce(
+      () => new Promise<number>((resolve) => (finishOld = resolve)),
+    );
+    pdfium.openRawDocumentSafe.mockClear();
+    const service =
+      new ThumbnailGenerationService() as unknown as CacheInternals;
+    const file = "f" as FileId;
+
+    const opener = service.getCachedPDFDocument(file, new ArrayBuffer(8));
+    const joiner = service.getCachedPDFDocument(file, new ArrayBuffer(8));
+    service.forgetFile(file);
+    finishOld(7);
+
+    expect(await opener).toBeNull();
+    expect(await joiner).toBeNull();
+    expect(pdfium.openRawDocumentSafe).toHaveBeenCalledTimes(1);
+    expect(service.pdfDocumentCache.has(file)).toBe(false);
+  });
+
   it("opens past a full cache when every cached file is in use", async () => {
     let next = 1;
     pdfium.openRawDocumentSafe.mockImplementation(async () => next++);

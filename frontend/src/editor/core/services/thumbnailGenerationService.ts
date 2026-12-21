@@ -89,6 +89,7 @@ export class ThumbnailGenerationService {
     const opening = this.pdfDocumentOpenings.get(fileId);
     if (opening && opening.generation === generation) {
       await opening.open;
+      if (this.forgetGenerations.get(fileId) !== generation) return null;
       return this.getCachedPDFDocument(fileId, pdfArrayBuffer);
     }
 
