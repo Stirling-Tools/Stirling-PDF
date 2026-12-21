@@ -255,6 +255,26 @@
   max-height: var(--pt-tile-w);
 }
 
+/*
+ * A page of known size fills its box at its own proportions, as .blankPage
+ * does, whatever the image's own size: a soft thumbnail shown while a sharper
+ * render loads then stays the size of the page instead of shrinking to its
+ * pixels and growing back. object-fit guards against a thumbnail whose
+ * proportions differ from the recorded page size.
+ */
+.thumbFitted {
+  --thumb-bw: var(--pt-tile-w);
+  --thumb-bh: var(--pt-tile-h);
+  width: min(var(--thumb-bw), calc(var(--thumb-bh) * var(--thumb-ar)));
+  height: min(var(--thumb-bh), calc(var(--thumb-bw) / var(--thumb-ar)));
+  object-fit: contain;
+}
+
+.thumbFitted.thumbQuarterTurn {
+  --thumb-bw: var(--pt-tile-h);
+  --thumb-bh: var(--pt-tile-w);
+}
+
 .thumbPending {
   width: 60%;
   height: 78%;

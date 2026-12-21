@@ -168,6 +168,7 @@ function TrackPageTileImpl({
 
   const stop = (event: React.MouseEvent) => event.stopPropagation();
   const quarterTurn = page.rotation === 90 || page.rotation === 270;
+  const sized = page.width > 0 && page.height > 0;
 
   const hoverActions = useMemo<HoverAction[]>(
     () => [
@@ -293,6 +294,7 @@ function TrackPageTileImpl({
                 ref={setImage}
                 className={[
                   styles.thumb,
+                  sized ? styles.thumbFitted : "",
                   quarterTurn ? styles.thumbQuarterTurn : "",
                 ]
                   .filter(Boolean)
@@ -301,7 +303,10 @@ function TrackPageTileImpl({
                 alt=""
                 draggable={false}
                 data-original-rotation={page.rotation}
-                style={{ transform: `rotate(${page.rotation}deg)` }}
+                style={{
+                  transform: `rotate(${page.rotation}deg)`,
+                  ...(sized && { "--thumb-ar": page.width / page.height }),
+                }}
               />
             </PrivateContent>
           ) : (

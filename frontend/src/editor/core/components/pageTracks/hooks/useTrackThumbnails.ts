@@ -40,6 +40,16 @@ export interface TrackThumbnailStore {
    * kept, so a cached one can be gone by the next call.
    */
   renderSharp: (page: SourceTrackPage, scale: number) => Promise<string | null>;
+  /**
+   * The sharpest finished render of the page still kept, for a tile mounting
+   * mid-scroll to show at once rather than after a fresh render.
+   */
+  sharpestRender: (page: SourceTrackPage) => SharpRender | null;
+}
+
+export interface SharpRender {
+  scale: number;
+  src: string;
 }
 
 /**
@@ -67,6 +77,8 @@ export function useTrackThumbnails(): TrackThumbnailStore {
   const elementByKeyRef = useRef(new Map<string, Element>());
   // Map order is use order, oldest first.
   const sharpRef = useRef(new Map<string, Promise<string | null>>());
+  /** Finished renders by source page; each must also be in sharpRef, so eviction drops it. */
+  const sharpestRef = useRef(new Map<string, SharpRender>());
 
   const scheduleNotify = useCallback(() => {
     if (notifyTimerRef.current != null) return;
@@ -188,8 +200,10 @@ export function useTrackThumbnails(): TrackThumbnailStore {
         observer?.observe(element);
       },
       renderSharp: (page, scale) => {
-        const key = `${sourcePageKey(page)}@${scale}`;
+        const pageKey = sourcePageKey(page);
+        const key = `${pageKey}@${scale}`;
         const renders = sharpRef.current;
+        const sharpest = sharpestRef.current;
         const cached = renders.get(key);
         if (cached) {
           renders.delete(key);
@@ -209,6 +223,12 @@ export function useTrackThumbnails(): TrackThumbnailStore {
           .catch(() => null)
           .then((thumbnail) => {
             if (!thumbnail) renders.delete(key);
+            else if (
+              renders.get(key) === rendering &&
+              (sharpest.get(pageKey)?.scale ?? 0) <= scale
+            ) {
+              sharpest.set(pageKey, { scale, src: thumbnail });
+            }
             return thumbnail;
           });
         renders.set(key, rendering);
@@ -216,9 +236,18 @@ export function useTrackThumbnails(): TrackThumbnailStore {
           const oldest = renders.keys().next().value;
           if (oldest === undefined) break;
           renders.delete(oldest);
+          const cut = oldest.lastIndexOf("@");
+          const oldestPage = oldest.slice(0, cut);
+          if (
+            sharpest.get(oldestPage)?.scale === Number(oldest.slice(cut + 1))
+          ) {
+            sharpest.delete(oldestPage);
+          }
         }
         return rendering;
       },
+      sharpestRender: (page) =>
+        sharpestRef.current.get(sourcePageKey(page)) ?? null,
     }),
     [],
   );

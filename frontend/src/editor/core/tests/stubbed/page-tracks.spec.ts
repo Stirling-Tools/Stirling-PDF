@@ -1210,6 +1210,82 @@ test.describe("Page Editor tracks", () => {
       .toBeGreaterThan(0.95);
   });
 
+  test("at one page per row, pages scrolled into view never show smaller than their tile", async ({
+    page,
+  }) => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 30; i++) doc.addPage([612, 792]);
+    const pdf = path.join(os.tmpdir(), `tracks-scroll-${process.pid}.pdf`);
+    fs.writeFileSync(pdf, await doc.save());
+    try {
+      // Wide enough that a page filling the lane is larger than its thumbnail.
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.goto("/editor", {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await uploadFiles(page, pdf);
+      await dismissTourTooltip(page);
+      await switchView(page, "Page Editor");
+      const lane = page.locator("section[aria-label]").first();
+      const tiles = lane.locator("[data-page-id]");
+      await expect(tiles.first().locator("img")).toBeVisible({
+        timeout: 60_000,
+      });
+
+      const start = await tiles.first().boundingBox();
+      if (!start) throw new Error("tile is not laid out");
+      await page.mouse.move(start.x + start.width / 2, start.y + 100);
+      await page.keyboard.down("Control");
+      for (let i = 0; i < 60; i++) await page.mouse.wheel(0, -25);
+      await page.keyboard.up("Control");
+      await expect
+        .poll(async () => {
+          const tile = await tiles.first().boundingBox();
+          const laneBox = await lane.boundingBox();
+          return tile && laneBox ? tile.width / laneBox.width : 0;
+        })
+        .toBeGreaterThan(0.85);
+
+      // Every frame, the smallest share of its tile any page on screen fills.
+      await page.evaluate(() => {
+        const state = { smallest: 1 };
+        Object.assign(window, { __pageFill: state });
+        const sample = () => {
+          for (const tile of document.querySelectorAll("[data-page-id]")) {
+            const image = tile.querySelector("img");
+            const box = tile.getBoundingClientRect();
+            if (!image || box.bottom < 0 || box.top > innerHeight) continue;
+            const fill = image.getBoundingClientRect().width / box.width;
+            state.smallest = Math.min(state.smallest, fill);
+          }
+          requestAnimationFrame(sample);
+        };
+        sample();
+      });
+      for (let i = 0; i < 60; i++) await page.mouse.wheel(0, 400);
+      // Past a dozen pages, each mounted as it scrolled into view.
+      await expect
+        .poll(() =>
+          lane.evaluate((section) => {
+            let node: Element | null = section;
+            while (node && node.scrollTop === 0) node = node.parentElement;
+            return node?.scrollTop ?? 0;
+          }),
+        )
+        .toBeGreaterThan(12_000);
+
+      const smallest = await page.evaluate(
+        () =>
+          (window as unknown as { __pageFill: { smallest: number } }).__pageFill
+            .smallest,
+      );
+      expect(smallest).toBeGreaterThan(0.95);
+    } finally {
+      fs.rmSync(pdf, { force: true });
+    }
+  });
+
   test("the hover controls scale with the page on zoom", async ({ page }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
