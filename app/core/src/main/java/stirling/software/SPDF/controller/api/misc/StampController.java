@@ -3,6 +3,7 @@ package stirling.software.SPDF.controller.api.misc;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyEditorSupport;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -26,6 +27,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDVectorFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
@@ -755,10 +757,42 @@ public class StampController {
 
         double topExtent = -Double.MAX_VALUE;
         for (int i = 0; i < lines.length; i++) {
-            double widthExtent = Math.max(0, calculateTextWidth(lines[i], font, fontSize) * sin);
+            double widthExtent = calculateLineHorizontalExtent(lines[i], font, fontSize, sin);
             topExtent = Math.max(topExtent, widthExtent + glyphExtent - i * lineHeight);
         }
         return (float) topExtent;
+    }
+
+    /**
+     * Returns the greatest horizontal glyph/advance coordinate projected onto the vertical axis
+     * by the line rotation. Normalized glyph paths include side bearings and overhangs that
+     * advance widths alone do not capture.
+     */
+    private double calculateLineHorizontalExtent(
+            String line, PDFont font, float fontSize, double sin) throws IOException {
+        if (!(font instanceof PDVectorFont vectorFont)) {
+            return Math.max(0, calculateTextWidth(line, font, fontSize) * sin);
+        }
+
+        double penX = 0;
+        double maxExtent = 0;
+        byte[] encodedText = font.encode(line);
+        try (ByteArrayInputStream input = new ByteArrayInputStream(encodedText)) {
+            while (input.available() > 0) {
+                int code = font.readCode(input);
+                var glyphBounds = vectorFont.getNormalizedPath(code).getBounds2D();
+                if (!glyphBounds.isEmpty()) {
+                    double left = penX + glyphBounds.getMinX() / 1000.0 * fontSize;
+                    double right = penX + glyphBounds.getMaxX() / 1000.0 * fontSize;
+                    maxExtent = Math.max(maxExtent, Math.max(left * sin, right * sin));
+                }
+                penX += font.getWidth(code) / 1000.0 * fontSize;
+            }
+        }
+
+        // Include the final advance endpoint so whitespace and trailing spacing retain the
+        // previous advance-width behavior.
+        return Math.max(maxExtent, penX * sin);
     }
 
     private float calculateTextWidth(String text, PDFont font, float fontSize) throws IOException {
