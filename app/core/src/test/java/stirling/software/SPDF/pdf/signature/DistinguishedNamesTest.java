@@ -57,10 +57,12 @@ class DistinguishedNamesTest {
     }
 
     @Test
-    void aSubjectWithoutACommonNameIsShownWhole() {
-        X500Principal subject = new X500Principal("O=Example Ltd, C=GB");
+    void aSubjectWithoutACommonNameIsShownWholeAndReadable() {
+        X500Principal subject =
+                new X500Principal("EMAILADDRESS=alice@example.com, O=Example Ltd, C=GB");
 
-        assertEquals("O=Example Ltd,C=GB", DistinguishedNames.commonName(subject));
+        assertEquals(
+                "E=alice@example.com, O=Example Ltd, C=GB", DistinguishedNames.commonName(subject));
     }
 
     @Test

@@ -21,8 +21,8 @@ public final class DistinguishedNames {
 
     /**
      * The most specific common name in {@code subject} ({@code Alice} in {@code CN=Alice, CN=Users,
-     * DC=example}), or the whole name when it has none. Reads each attribute, since a multi-valued
-     * RDN such as {@code CN=Ada+C=GB} may store the country first.
+     * DC=example}), or the {@link #readable} whole name when it has none. Reads each attribute,
+     * since a multi-valued RDN such as {@code CN=Ada+C=GB} may store the country first.
      */
     public static String commonName(X500Principal subject) {
         RDN[] rdns = X500Name.getInstance(subject.getEncoded()).getRDNs();
@@ -36,7 +36,7 @@ public final class DistinguishedNames {
                 }
             }
         }
-        return subject.getName();
+        return readable(subject);
     }
 
     /**
