@@ -352,6 +352,8 @@ jobs:
       # JavaCPP's dylibs ship unsigned inside the backend jar and fail notarization.
       - name: Sign native libraries inside the backend jar
         if: env.SIGN_BUNDLE == 'true' && matrix.platform == 'macos-15'
+        env:
+          JPDFIUM_PLATFORMS: ${{ matrix.jpdfium_platforms }}
         run: task desktop:sign:mac-natives
 
       - name: Check DMG creation dependencies (macOS only)

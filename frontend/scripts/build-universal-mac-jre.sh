@@ -10,6 +10,8 @@
 #   AARCH64_JAVA_HOME   path to an aarch64 JDK with jmods/
 #   X64_JAVA_HOME       path to an x86_64 JDK with jmods/
 #   JLINK_MODULES       comma-separated module list (matches desktop.yml)
+#   JLINK_LOCALES       comma-separated BCP 47 tags for --include-locales (matches desktop.yml)
+#   JLINK_EXCLUDE_FILES comma-separated jlink --exclude-files patterns (matches desktop.yml)
 #   OUTPUT_DIR          target directory (will be wiped); defaults to
 #                       frontend/src-tauri/runtime/jre
 
@@ -18,6 +20,8 @@ set -euo pipefail
 : "${AARCH64_JAVA_HOME:?AARCH64_JAVA_HOME must be set}"
 : "${X64_JAVA_HOME:?X64_JAVA_HOME must be set}"
 : "${JLINK_MODULES:?JLINK_MODULES must be set}"
+: "${JLINK_LOCALES:?JLINK_LOCALES must be set}"
+: "${JLINK_EXCLUDE_FILES:?JLINK_EXCLUDE_FILES must be set}"
 
 OUTPUT_DIR="${OUTPUT_DIR:-frontend/src-tauri/runtime/jre}"
 
@@ -58,6 +62,8 @@ run_jlink() {
   "$java_home/bin/jlink" \
     --module-path "$java_home/jmods" \
     --add-modules "$JLINK_MODULES" \
+    --include-locales "$JLINK_LOCALES" \
+    --exclude-files "$JLINK_EXCLUDE_FILES" \
     --strip-debug \
     --compress="$compress" \
     --no-header-files \
@@ -67,6 +73,10 @@ run_jlink() {
 
 echo "Building aarch64 JRE from $AARCH64_JAVA_HOME"
 run_jlink "$AARCH64_JAVA_HOME" "$ARM_JRE"
+
+# Only bin/java is launched by the desktop backend; drop the unused launcher
+# executables before lipo so they add neither bytes nor signatures.
+rm -f "$ARM_JRE/bin/keytool" "$ARM_JRE/bin/jrunscript" "$ARM_JRE/bin/rmiregistry"
 
 echo "Building x86_64 JRE from $X64_JAVA_HOME (runs under Rosetta on Apple Silicon)"
 run_jlink "$X64_JAVA_HOME" "$X64_JRE"

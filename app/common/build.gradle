@@ -93,7 +93,8 @@ dependencies {
 
     // In-process Tesseract (JavaCPP) so builds without the tesseract CLI, like desktop, can OCR.
     // -PtesseractPlatforms=auto|none|<csv of JavaCPP classifiers>; auto follows the JPDFium
-    // selection above. JavaCPP publishes no musl or windows-arm64 builds.
+    // selection above, or the extracted-native selection when JPDFium natives are staged outside
+    // the JAR (desktop passes -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms=...).
     api "org.bytedeco:tesseract:${tesseractJavacppVersion}"
     def jpdfiumToJavacpp = [
             'linux-x64'   : 'linux-x86_64',
@@ -105,7 +106,11 @@ dependencies {
     def tesseractPlatformsProp = (project.findProperty('tesseractPlatforms') ?: 'auto').toString().trim()
     def tesseractPlatforms
     if (tesseractPlatformsProp == 'auto') {
-        tesseractPlatforms = jpdfiumPlatforms.collect { jpdfiumToJavacpp[it] }.findAll { it }
+        def tesseractSourcePlatforms = jpdfiumPlatforms
+        if (tesseractSourcePlatforms.isEmpty() && project.hasProperty('jpdfiumNativePlatforms')) {
+            tesseractSourcePlatforms = resolveJpdfiumPlatforms('jpdfiumNativePlatforms')
+        }
+        tesseractPlatforms = tesseractSourcePlatforms.collect { jpdfiumToJavacpp[it] }.findAll { it }
     } else if (tesseractPlatformsProp == 'none') {
         tesseractPlatforms = []
     } else {

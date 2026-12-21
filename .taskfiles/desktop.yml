@@ -19,6 +19,15 @@ vars:
   # fails at launch with UnsupportedClassVersionError. Enforced by jlink:verify.
   REQUIRED_JAVA: "25"
 
+  # Base language tags of frontend/public/locales, including bo for Tibetan.
+  # Restricting jdk.localedata with --include-locales drops ~7 MB of CLDR data
+  # for locales the app never selects. Keep in sync with supportedLanguages in
+  # frontend/src/editor/core/i18n/languages.ts.
+  JLINK_LOCALES: "ar,az,bg,bo,ca,cs,da,de,el,en,es,eu,fa,fr,ga,gl,hi,hr,hu,id,it,ja,ko,ml,nl,no,pl,pt,ro,ru,sk,sl,sr,sv,th,tr,uk,vi,zh"
+
+  # jlink templates/docs plus the CDS classlist; none are read by the bundled JRE at runtime.
+  JLINK_EXCLUDE_FILES: "**/jaxp-strict.properties.template,**/sdp.conf.template,**/fontconfig.properties.src,**/conf/security/policy/README.txt,**/classlist"
+
   # Override via JPDFIUM_PLATFORMS env (csv of platform keys, or 'all').
   JPDFIUM_PLATFORMS:
     sh: |
@@ -35,6 +44,37 @@ vars:
               *)             echo "all";;
           esac
       fi
+
+  # JavaCPP classifiers matching the selected JPDFium native platforms.
+  # Windows ARM64 has no JavaCPP build, so it maps to none. Passing this
+  # explicitly keeps desktop OCR natives from disappearing when jpdfiumPlatforms
+  # is `none` and the JPDFium natives are staged outside the JAR.
+  TESSERACT_PLATFORMS:
+    sh: |
+      platforms="{{.JPDFIUM_PLATFORMS}}"
+      out=""
+      case "$platforms" in
+        all) platforms="darwin-arm64,darwin-x64,linux-x64,linux-arm64,windows-x64" ;;
+        none) platforms="" ;;
+      esac
+      old_ifs="$IFS"
+      IFS=','
+      for platform in $platforms; do
+        case "$platform" in
+          darwin-arm64) classifier="macosx-arm64" ;;
+          darwin-x64) classifier="macosx-x86_64" ;;
+          linux-x64) classifier="linux-x86_64" ;;
+          linux-arm64) classifier="linux-arm64" ;;
+          windows-x64) classifier="windows-x86_64" ;;
+          windows-arm64) classifier="" ;;
+          *) classifier="" ;;
+        esac
+        if [ -n "$classifier" ]; then
+          if [ -n "$out" ]; then out="$out,$classifier"; else out="$classifier"; fi
+        fi
+      done
+      IFS="$old_ifs"
+      if [ -n "$out" ]; then echo "$out"; else echo "none"; fi
 
 tasks:
   prepare:
@@ -55,8 +95,10 @@ tasks:
   sign:mac-natives:
     desc: "Sign the macOS native libraries inside the bundled backend jar"
     platforms: [darwin]
+    env:
+      JPDFIUM_PLATFORMS: "{{.JPDFIUM_PLATFORMS}}"
     cmds:
-      - bash scripts/sign-jar-natives-mac.sh src-tauri/libs "$APPLE_SIGNING_IDENTITY"
+      - bash scripts/sign-jar-natives-mac.sh src-tauri/libs "$APPLE_SIGNING_IDENTITY" "{{.JPDFIUM_PLATFORMS}}"
 
   provisioner:
     desc: "Build installer provisioner"
@@ -188,6 +230,7 @@ tasks:
     cmds:
       - task: jlink:verify
       - task: jlink:natives
+      - task: jlink:verify-bundle
 
   jlink:natives:
     desc: "Install the JPDFium native libraries into the bundled JRE"
@@ -195,11 +238,18 @@ tasks:
       - node scripts/stage-jpdfium-natives.mjs ../app/common/build/jpdfium-natives src-tauri/runtime/jre
 
   jlink:verify:
-    desc: "Fail the build if the bundled JRE is older than the app JAR requires"
+    desc: "Fail the build if the bundled JRE is stale, too old or misses modules"
     env:
       REQUIRED_JAVA: "{{.REQUIRED_JAVA}}"
+      REQUIRED_MODULES: "{{.JLINK_MODULES}}"
+      REQUIRED_LOCALES: "{{.JLINK_LOCALES}}"
     cmds:
       - node scripts/verify-bundled-jre.mjs src-tauri/runtime/jre/release
+
+  jlink:verify-bundle:
+    desc: "Verify the staged desktop JAR and JRE carry the expected core flavor and natives"
+    cmds:
+      - node scripts/verify-desktop-bundle.mjs
 
   jlink:jar:
     desc: "Build backend JAR and JPDFium natives for Tauri bundling (host-OS natives only by default)"
@@ -209,9 +259,9 @@ tasks:
       DISABLE_ADDITIONAL_FEATURES: "true"
     cmds:
       - echo "Building bootJar and extracting JPDFium natives for {{.JPDFIUM_PLATFORMS}}"
-      - cmd: cmd /c gradlew.bat bootJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}}
+      - cmd: cmd /c gradlew.bat bootJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}} -PtesseractPlatforms={{.TESSERACT_PLATFORMS}} -PdesktopBundle=true
         platforms: [windows]
-      - cmd: ./gradlew bootJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}}
+      - cmd: ./gradlew bootJar :common:stageJpdfiumNatives --no-daemon -PjpdfiumPlatforms=none -PjpdfiumNativePlatforms={{.JPDFIUM_PLATFORMS}} -PtesseractPlatforms={{.TESSERACT_PLATFORMS}} -PdesktopBundle=true
         platforms: [linux, darwin]
       # The bundle globs libs/*.jar, so an old jar left behind would ship too
       # (and could be selected as the backend). The script stages only the jar
@@ -237,22 +287,30 @@ tasks:
           JLINK_COMPRESS="$("$JLINK" --help 2>&1 | grep -q 'zip-\[0-9\]' && echo zip-6 || echo 2)"
           "$JLINK" \
             --add-modules {{.JLINK_MODULES}},jdk.crypto.mscapi \
+            --include-locales "{{.JLINK_LOCALES}}" \
+            --exclude-files '{{.JLINK_EXCLUDE_FILES}}' \
             --strip-debug \
             --compress="$JLINK_COMPRESS" \
             --no-header-files \
             --no-man-pages \
             --output runtime/jre
+          rm -f runtime/jre/bin/keytool.exe runtime/jre/bin/jrunscript.exe runtime/jre/bin/rmiregistry.exe
         platforms: [windows]
       - cmd: |
           JLINK="${JAVA_HOME:+$JAVA_HOME/bin/}jlink"
           JLINK_COMPRESS="$("$JLINK" --help 2>&1 | grep -q 'zip-\[0-9\]' && echo zip-6 || echo 2)"
           "$JLINK" \
             --add-modules {{.JLINK_MODULES}} \
+            --include-locales "{{.JLINK_LOCALES}}" \
+            --exclude-files '{{.JLINK_EXCLUDE_FILES}}' \
             --strip-debug \
             --compress="$JLINK_COMPRESS" \
             --no-header-files \
             --no-man-pages \
             --output runtime/jre
+          # Only bin/java is launched by the desktop backend; never ship or
+          # sign the unused keytool, jrunscript and rmiregistry launchers.
+          rm -f runtime/jre/bin/keytool runtime/jre/bin/jrunscript runtime/jre/bin/rmiregistry
         platforms: [linux, darwin]
       # jlink emits its files mode 444 (read-only). Tauri's build-script
       # resource copier preserves source permissions when staging
@@ -279,8 +337,10 @@ tasks:
       # `ForEach-Object { .IsReadOnly = }`, which fails on every file.
       - cmd: powershell -NoProfile -Command 'Get-ChildItem -Recurse -File runtime/jre | ForEach-Object { $_.IsReadOnly = $false }'
         platforms: [windows]
+      - node ../scripts/jlink-spec.mjs write runtime/jre/.stirling-jlink-spec "{{.REQUIRED_JAVA}}" "{{.JLINK_MODULES}}" "{{.JLINK_LOCALES}}"
     status:
       - test -f runtime/jre/release
+      - node ../scripts/jlink-spec.mjs check runtime/jre/.stirling-jlink-spec "{{.REQUIRED_JAVA}}" "{{.JLINK_MODULES}}" "{{.JLINK_LOCALES}}"
 
   jlink:clean:
     desc: "Remove JLink runtime and bundled JARs"
@@ -299,6 +359,9 @@ tasks:
     platforms: [darwin]
     env:
       JLINK_MODULES: "{{.JLINK_MODULES}}"
+      JLINK_LOCALES: "{{.JLINK_LOCALES}}"
+      JLINK_EXCLUDE_FILES: "{{.JLINK_EXCLUDE_FILES}}"
       OUTPUT_DIR: src-tauri/runtime/jre
     cmds:
       - scripts/build-universal-mac-jre.sh
+      - node scripts/jlink-spec.mjs write src-tauri/runtime/jre/.stirling-jlink-spec "{{.REQUIRED_JAVA}}" "{{.JLINK_MODULES}}" "{{.JLINK_LOCALES}}"

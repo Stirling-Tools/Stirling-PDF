@@ -312,10 +312,11 @@ function compressStaticCopyPlugin(): PluginOption {
 // Logic lives in scripts/og-prerender.mjs so it can be unit-tested without a full build.
 function prerenderOgPlugin(options: {
   isSaas: boolean;
+  isDesktop: boolean;
   precompress: boolean;
   canonicalOrigin: string;
 }): PluginOption {
-  const { isSaas, precompress, canonicalOrigin } = options;
+  const { isSaas, isDesktop, precompress, canonicalOrigin } = options;
   // SaaS (stirling.com) prerenders the marketing cards from a dedicated
   // manifest; every other flavour uses the tool-registry manifest.
   const manifestFile = isSaas
@@ -325,6 +326,7 @@ function prerenderOgPlugin(options: {
     name: "prerender-og",
     apply: "build" as const,
     async closeBundle() {
+      if (isDesktop) return;
       const { prerenderOg, buildSitemap, resolveDeployBases } =
         // oxlint-disable-next-line no-restricted-imports -- vite config runs before path aliases resolve, so a relative import is required here
         await import("./scripts/og-prerender.mjs");
@@ -443,25 +445,47 @@ function prerenderOgPlugin(options: {
 }
 
 /**
- * OG preview cards are ~14 MB of PNGs used only for social metadata on the
- * hosted site. Tauri embeds `dist/` verbatim, so desktop builds must not ship
- * them. Vite copies `public/` before the bundle closes; remove the directory
- * afterwards so every desktop output (including `--outDir dist-desktop`)
- * stays clean.
+ * Tauri embeds `dist/` verbatim, so desktop builds must not ship assets the
+ * webview never loads: the OG preview cards and their build-time manifests,
+ * Storybook's MSW worker, legacy PWA/browser icons (Tauri uses its own bundle
+ * icons), robots.txt (no crawlers inside the app), and the unreferenced Google
+ * Drive glyph. Vite copies `public/` before the bundle closes; remove them
+ * afterwards so every desktop output (including `--outDir dist-desktop`) stays
+ * clean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+function removeDesktopUnusedPublicAssetsPlugin(): PluginOption {
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "remove-desktop-unused-public-assets",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
     },
     async closeBundle() {
-      await fs.rm(path.resolve(__dirname, outDir, "og_images"), {
-        recursive: true,
-        force: true,
-      });
+      await Promise.all(
+        [
+          "og_images",
+          "og-metadata.json",
+          "og-metadata.saas.json",
+          "robots.txt",
+          "mockServiceWorker.js",
+          "favicon.png",
+          "android-chrome-192x192.png",
+          "android-chrome-512x512.png",
+          "mstile-70x70.png",
+          "mstile-144x144.png",
+          "mstile-150x150.png",
+          "mstile-310x150.png",
+          "mstile-310x310.png",
+          "safari-pinned-tab.svg",
+          "images/google-drive.svg",
+        ].map((name) =>
+          fs.rm(path.resolve(__dirname, outDir, name), {
+            recursive: true,
+            force: true,
+          }),
+        ),
+      );
     },
   };
 }
@@ -696,10 +720,11 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [removeDesktopUnusedPublicAssetsPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
+        isDesktop: effectiveMode === "desktop",
         precompress: effectiveMode !== "desktop",
         canonicalOrigin: env.VITE_OG_BASE_URL || "",
       }),

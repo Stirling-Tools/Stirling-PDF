@@ -84,3 +84,7 @@ windows = { version = "0.62", features = [
     "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[profile.release]
+# Tauri signs the stripped release binary; debug symbols are not shipped.
+strip = true

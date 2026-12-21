@@ -353,7 +353,7 @@ tasks.register('copyBackendOnlySamples', Copy) {
     from(new File(frontendEditorDir, 'public/samples'))
     into(new File(resourcesStaticDir, 'samples'))
     dependsOn cleanFrontendAssets
-    onlyIf { !buildWithFrontend }
+    onlyIf { !buildWithFrontend && !(project.hasProperty('desktopBundle') && project.property('desktopBundle') == 'true') }
 }
 
 // Ensure copyFrontendAssets runs after spotless tasks

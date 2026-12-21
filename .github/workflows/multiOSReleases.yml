@@ -396,6 +396,8 @@ jobs:
       # JavaCPP's dylibs ship unsigned inside the backend jar and fail notarization.
       - name: Sign native libraries inside the backend jar
         if: matrix.platform == 'macos-15' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.sign != 'false') || github.ref == 'refs/heads/release')
+        env:
+          JPDFIUM_PLATFORMS: ${{ matrix.jpdfium_platforms }}
         run: task desktop:sign:mac-natives
 
       # Pre-flight: verify smctl can talk to DigiCert and sync cert before we sign.
