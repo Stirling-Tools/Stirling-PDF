@@ -92,6 +92,14 @@ export function PageCropFrame({
     }
   };
 
+  // Checked against the store rather than `selected`: the page can be
+  // deselected mid-drag and still own the preview it published.
+  const clearOwnPreview = () => {
+    const published = publishedRef.current;
+    publishedRef.current = null;
+    if (published && previewStore?.get() === published) previewStore.set(null);
+  };
+
   // A tile scrolled out of the list mid-drag unmounts with no pointer up;
   // without this the other selected pages keep showing its crop.
   useEffect(
@@ -180,8 +188,19 @@ export function PageCropFrame({
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
     const next = live;
-    setLive(null);
+    setLiveState(null);
+    clearOwnPreview();
     if (next) onCrop(isFullPage(next) ? null : next);
+  };
+
+  // A cancelled gesture (the browser took the touch for a scroll, say) keeps
+  // the crop the page had.
+  const onPointerCancel = (event: ReactPointerEvent<HTMLSpanElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setLiveState(null);
+    clearOwnPreview();
   };
 
   const percent = (n: number) => `${n * 100}%`;
@@ -229,7 +248,7 @@ export function PageCropFrame({
               onPointerDown={(event) => onPointerDown(corner, event)}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
+              onPointerCancel={onPointerCancel}
               onClick={(event) => event.stopPropagation()}
             />
           ))}

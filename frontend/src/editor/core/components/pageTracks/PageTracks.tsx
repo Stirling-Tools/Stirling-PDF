@@ -362,21 +362,23 @@ export default function PageTracks() {
     (factor: number, at: ZoomPoint) => {
       const scroller = scrollerRef.current;
       if (!scroller) return;
-      const now = performance.now();
       const anchor = zoomGestureAnchor(
         zoomGestureRef.current,
         scroller,
         at,
-        now,
+        performance.now(),
       );
       flushSync(() => {
         setZoomAnchorPageId(anchor?.pageId ?? null);
         setZoom((z) => clampZoom(z * factor, maxZoom));
       });
+      const placed = anchor && restoreZoomAnchor(scroller, anchor);
+      // Timed from the end of this step: re-laying out a big document can take
+      // longer than the gesture gap, and would otherwise split one pinch.
       zoomGestureRef.current = anchor && {
         anchor,
-        time: now,
-        placed: restoreZoomAnchor(scroller, anchor),
+        time: performance.now(),
+        placed,
       };
     },
     [maxZoom],

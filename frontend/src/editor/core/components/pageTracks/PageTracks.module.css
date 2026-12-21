@@ -706,6 +706,8 @@
   background: var(--c-surface);
   opacity: 0;
   pointer-events: none;
+  /* Without this a touch drag on a handle pans the lane and is cancelled. */
+  touch-action: none;
   transition: opacity 0.12s ease;
 }
 

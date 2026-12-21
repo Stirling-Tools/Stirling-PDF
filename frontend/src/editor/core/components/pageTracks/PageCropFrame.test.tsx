@@ -12,8 +12,12 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 
-function show(store: CropPreviewStore) {
-  const view = render(
+function frame(
+  store: CropPreviewStore,
+  selected: boolean,
+  onCrop: (crop: unknown) => void,
+) {
+  return (
     <CropPreviewContext.Provider value={store}>
       <div>
         <PageCropFrame
@@ -21,12 +25,16 @@ function show(store: CropPreviewStore) {
           rotation={0}
           size={{ width: 612, height: 792 }}
           crop={undefined}
-          selected
-          onCrop={vi.fn()}
+          selected={selected}
+          onCrop={onCrop}
         />
       </div>
-    </CropPreviewContext.Provider>,
+    </CropPreviewContext.Provider>
   );
+}
+
+function show(store: CropPreviewStore, onCrop = vi.fn()) {
+  const view = render(frame(store, true, onCrop));
   const handle = view.container.querySelector('[data-corner="nw"]');
   if (!(handle instanceof HTMLElement)) throw new Error("no crop handle");
   handle.setPointerCapture = vi.fn();
@@ -58,5 +66,30 @@ describe("PageCropFrame", () => {
     unmount();
 
     expect(store.get()).toBe(other);
+  });
+
+  it("keeps the page's crop when the gesture is cancelled", () => {
+    const store = createCropPreviewStore();
+    const onCrop = vi.fn();
+    const { handle } = show(store, onCrop);
+    fireEvent.pointerDown(handle, { pointerId: 1 });
+
+    fireEvent.pointerCancel(handle, { pointerId: 1 });
+
+    expect(onCrop).not.toHaveBeenCalled();
+    expect(store.get()).toBeNull();
+  });
+
+  it("clears its preview on release after the page is deselected mid-drag", () => {
+    const store = createCropPreviewStore();
+    const onCrop = vi.fn();
+    const { handle, rerender } = show(store, onCrop);
+    fireEvent.pointerDown(handle, { pointerId: 1 });
+    rerender(frame(store, false, onCrop));
+
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+
+    expect(store.get()).toBeNull();
+    expect(onCrop).toHaveBeenCalled();
   });
 });
