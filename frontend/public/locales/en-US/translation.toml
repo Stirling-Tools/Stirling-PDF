@@ -4754,11 +4754,15 @@ title = "About PDF Portfolios"
 title = "Older readers"
 
 [crop]
-autoCrop = "Auto-crop whitespace"
 noFileSelected = "Add a PDF file to begin cropping"
 reset = "Reset to full PDF"
 submit = "Apply Crop"
 title = "Crop"
+
+[crop.autoCropAll]
+button = "Auto crop all pages"
+failed = "Auto crop couldn't read this PDF."
+info = "Crops each page to its own content, leaving the margin you pick. Headers, footers and page numbers stay at the edge unless you choose to crop them out. Each page gets its own crop, so pages of different layouts are all trimmed to fit."
 
 [crop.automation]
 info = "Enter crop coordinates in PDF points. Origin (0,0) is at bottom-left. These values will be applied to all PDFs processed in this automation."
@@ -7469,9 +7473,31 @@ viewPage = "View page"
 zoomIn = "Zoom in"
 zoomOut = "Zoom out"
 
+[pageTracks.autoCrop]
+allPages = "All"
+drop = "Crop out"
+failedBody_one = "{{count}} page couldn't be read."
+failedBody_other = "{{count}} pages couldn't be read."
+failedTitle = "Some pages weren't cropped"
+furniture = "Headers and page numbers"
+keep = "Keep"
+large = "Large"
+margin = "Margin"
+medium = "Medium"
+pages = "Pages"
+run = "Run"
+running = "Auto cropping…"
+selectedPages = "Selected ({{count}})"
+small = "Small"
+title = "Auto crop"
+
 [pageTracks.close]
 message = "Are you sure you want to close all files?"
 unsaved = "These files have unsaved changes."
+
+[pageTracks.crop]
+handle = "Drag to crop the page"
+remove = "Remove crop"
 
 [pageTracks.delete]
 page = "Delete page"

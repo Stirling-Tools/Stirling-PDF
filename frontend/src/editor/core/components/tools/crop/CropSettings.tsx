@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Stack, Text, Box, Group, Center, Checkbox } from "@mantine/core";
+import { Stack, Text, Box, Group, Center } from "@mantine/core";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -36,6 +36,14 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const [selectedFile = null] = useViewScopedFiles();
 
   const [pdfBounds, setPdfBounds] = useState<PDFBounds | null>(null);
+
+  // The server's whitespace auto crop is still a valid stored step (a saved
+  // automation, an AI plan), but these settings show only the manual area, so
+  // Apply would otherwise run a crop the panel does not show.
+  const serverAutoCrop = parameters.parameters.autoCrop;
+  useEffect(() => {
+    if (serverAutoCrop) parameters.updateParameter("autoCrop", false);
+  }, [serverAutoCrop, parameters]);
 
   useEffect(() => {
     const loadPDFDimensions = async () => {
@@ -164,79 +172,63 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
         disabled={disabled}
       />
 
-      {/* Auto-Crop Checkbox */}
-      <Checkbox
-        label={t("crop.autoCrop", "Auto-crop whitespace")}
-        checked={parameters.parameters.autoCrop}
-        onChange={(e) =>
-          parameters.updateParameter("autoCrop", e.currentTarget.checked)
-        }
+      <Stack gap="xs">
+        <Group justify="space-between" align="center">
+          <Text size="sm" fw={500}>
+            {t("crop.preview.title", "Crop Area Selection")}
+          </Text>
+          <ActionIcon
+            variant="secondary"
+            onClick={handleReset}
+            disabled={disabled || isFullCrop}
+            title={t("crop.reset", "Reset to full PDF")}
+            aria-label={t("crop.reset", "Reset to full PDF")}
+          >
+            <Icon name="rotate-ccw" size={"1rem"} />
+          </ActionIcon>
+        </Group>
+
+        <Center>
+          <Box
+            style={{
+              width: CONTAINER_SIZE,
+              height: CONTAINER_SIZE,
+              border: "1px solid var(--mantine-color-gray-3)",
+              borderRadius: "8px",
+              backgroundColor: "var(--mantine-color-gray-0)",
+              overflow: "hidden",
+              position: "relative",
+            }}
+          >
+            <CropAreaSelector
+              pdfBounds={pdfBounds}
+              cropArea={cropArea}
+              onCropAreaChange={handleCropAreaChange}
+              disabled={disabled}
+            >
+              <DocumentThumbnail
+                file={selectedStub}
+                thumbnail={selectedStub?.thumbnailUrl ?? null}
+                style={{
+                  width: pdfBounds.thumbnailWidth,
+                  height: pdfBounds.thumbnailHeight,
+                  position: "absolute",
+                  left: pdfBounds.offsetX,
+                  top: pdfBounds.offsetY,
+                }}
+              />
+            </CropAreaSelector>
+          </Box>
+        </Center>
+      </Stack>
+
+      <CropCoordinateInputs
+        cropArea={cropArea}
+        onCoordinateChange={handleCoordinateChange}
         disabled={disabled}
+        pdfBounds={pdfBounds}
+        showAutomationInfo={false}
       />
-
-      {/* PDF Preview with Crop Selector - Only show when autoCrop is false */}
-      {!parameters.parameters.autoCrop && (
-        <Stack gap="xs">
-          <Group justify="space-between" align="center">
-            <Text size="sm" fw={500}>
-              {t("crop.preview.title", "Crop Area Selection")}
-            </Text>
-            <ActionIcon
-              variant="secondary"
-              onClick={handleReset}
-              disabled={disabled || isFullCrop}
-              title={t("crop.reset", "Reset to full PDF")}
-              aria-label={t("crop.reset", "Reset to full PDF")}
-            >
-              <Icon name="rotate-ccw" size={"1rem"} />
-            </ActionIcon>
-          </Group>
-
-          <Center>
-            <Box
-              style={{
-                width: CONTAINER_SIZE,
-                height: CONTAINER_SIZE,
-                border: "1px solid var(--mantine-color-gray-3)",
-                borderRadius: "8px",
-                backgroundColor: "var(--mantine-color-gray-0)",
-                overflow: "hidden",
-                position: "relative",
-              }}
-            >
-              <CropAreaSelector
-                pdfBounds={pdfBounds}
-                cropArea={cropArea}
-                onCropAreaChange={handleCropAreaChange}
-                disabled={disabled}
-              >
-                <DocumentThumbnail
-                  file={selectedStub}
-                  thumbnail={selectedStub?.thumbnailUrl ?? null}
-                  style={{
-                    width: pdfBounds.thumbnailWidth,
-                    height: pdfBounds.thumbnailHeight,
-                    position: "absolute",
-                    left: pdfBounds.offsetX,
-                    top: pdfBounds.offsetY,
-                  }}
-                />
-              </CropAreaSelector>
-            </Box>
-          </Center>
-        </Stack>
-      )}
-
-      {/* Manual Coordinate Input - Only show when autoCrop is false */}
-      {!parameters.parameters.autoCrop && (
-        <CropCoordinateInputs
-          cropArea={cropArea}
-          onCoordinateChange={handleCoordinateChange}
-          disabled={disabled}
-          pdfBounds={pdfBounds}
-          showAutomationInfo={false}
-        />
-      )}
     </Stack>
   );
 };

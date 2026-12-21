@@ -39,6 +39,10 @@ import {
 } from "@editor/types/workbenchBar";
 import { useWorkbenchViewFileActions } from "@editor/hooks/useWorkbenchViewFileActions";
 import { CloseFilesConfirmModal } from "@editor/components/shared/CloseFilesConfirmModal";
+import {
+  useAutoCropPages,
+  type PageCropChange,
+} from "@editor/components/pageTracks/hooks/useAutoCropPages";
 import { alert } from "@editor/components/toast";
 import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import {
@@ -60,6 +64,11 @@ import { useTrackSave } from "@editor/components/pageTracks/hooks/useTrackSave";
 import { usePageTracksShortcuts } from "@editor/components/pageTracks/hooks/usePageTracksShortcuts";
 import { usePageTracksWorkbenchBarButtons } from "@editor/components/pageTracks/hooks/usePageTracksWorkbenchBarButtons";
 import { Track, totalPageCount } from "@editor/components/pageTracks/types";
+import type { SeenCrop } from "@editor/components/pageTracks/pageCrop";
+import {
+  CropPreviewContext,
+  createCropPreviewStore,
+} from "@editor/components/pageTracks/cropPreview";
 import { opensAsTrack } from "@editor/components/pageTracks/trackFileKind";
 import TrackRow, { DropHint } from "@editor/components/pageTracks/TrackRow";
 import { DisabledFileTrack } from "@editor/components/pageTracks/DisabledFileTrack";
@@ -433,6 +442,31 @@ export default function PageTracks() {
     (pageIds: string[]) => dispatch({ type: "duplicate", pageIds }),
     [dispatch],
   );
+
+  // Cropping a selected page crops the whole selection, as dragging one moves it.
+  const cropPage = useCallback(
+    (pageId: string, crop: SeenCrop | null) => {
+      const ids = selection.selectedIds.has(pageId)
+        ? Array.from(selection.selectedIds)
+        : [pageId];
+      dispatch({ type: "cropAsSeen", pageIds: ids, crop });
+    },
+    [dispatch, selection.selectedIds],
+  );
+  const [cropPreview] = useState(createCropPreviewStore);
+
+  const applyAutoCrops = useCallback(
+    (crops: PageCropChange[]) => dispatch({ type: "crop", crops }),
+    [dispatch],
+  );
+  const autoCrop = useAutoCropPages({
+    workspace,
+    selectedIds: selection.selectedIds,
+    getFile: fileSelectors.getFile,
+    onCrops: applyAutoCrops,
+  });
+  const runAutoCrop = autoCrop.run;
+  const startAutoCrop = useCallback(() => void runAutoCrop(), [runAutoCrop]);
 
   const duplicateSelection = useCallback(
     () => duplicatePages(Array.from(selection.selectedIds)),
@@ -1057,6 +1091,10 @@ export default function PageTracks() {
     onInsertBlankAfter: insertBlankAfterSelection,
     onSplitAfter: splitAfterSelection,
     onDuplicate: duplicateSelection,
+    onAutoCrop: startAutoCrop,
+    autoCropping: autoCrop.running,
+    autoCropOptions: autoCrop.options,
+    onAutoCropOptionsChange: autoCrop.setOptions,
     downloadingSelection,
     onDownloadSelected: downloadSelectionNow,
     onUndo: undo,
@@ -1095,6 +1133,7 @@ export default function PageTracks() {
         onRotate={rotatePages}
         onDelete={deletePages}
         onDuplicate={duplicatePages}
+        onCrop={cropPage}
         onShiftPage={shiftPage}
         onClose={setCloseRequest}
       />
@@ -1121,120 +1160,122 @@ export default function PageTracks() {
   }
 
   return (
-    <div className={styles.root} data-testid="page-tracks">
-      {closeConfirmModal}
-      <LoadingOverlay
-        visible={saving}
-        loaderProps={{
-          children: (
-            <Stack align="center" gap="xs">
-              <Loader />
-              <Text size="sm">
-                {progress
-                  ? t(
-                      "pageTracks.savingProgress",
-                      "Saving {{done}} of {{total}}",
-                      {
-                        done: progress.done,
-                        total: progress.total,
-                      },
-                    )
-                  : t("pageTracks.saving", "Saving...")}
-              </Text>
-            </Stack>
-          ),
-        }}
-      />
-
-      <DndContext
-        sensors={sensors}
-        collisionDetection={collisionDetection}
-        onDragStart={handleDragStart}
-        onDragMove={handleDragMove}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <div
-          ref={scrollerRef}
-          className={styles.scroller}
-          data-scrolling-container="true"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) clearSelection();
+    <CropPreviewContext.Provider value={cropPreview}>
+      <div className={styles.root} data-testid="page-tracks">
+        {closeConfirmModal}
+        <LoadingOverlay
+          visible={saving}
+          loaderProps={{
+            children: (
+              <Stack align="center" gap="xs">
+                <Loader />
+                <Text size="sm">
+                  {progress
+                    ? t(
+                        "pageTracks.savingProgress",
+                        "Saving {{done}} of {{total}}",
+                        {
+                          done: progress.done,
+                          total: progress.total,
+                        },
+                      )
+                    : t("pageTracks.saving", "Saving...")}
+                </Text>
+              </Stack>
+            ),
           }}
+        />
+
+        <DndContext
+          sensors={sensors}
+          collisionDetection={collisionDetection}
+          onDragStart={handleDragStart}
+          onDragMove={handleDragMove}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
         >
           <div
-            ref={contentRef}
-            className={styles.scrollerContent}
+            ref={scrollerRef}
+            className={styles.scroller}
+            data-scrolling-container="true"
             onClick={(event) => {
               if (event.target === event.currentTarget) clearSelection();
             }}
           >
-            {displayRows.map((row) => {
-              const dropBefore =
-                draggingTrack != null && trackDropTarget === row.id;
-              const dropAfterLast =
-                draggingTrack != null &&
-                trackDropTarget === null &&
-                row.id === lastReorderableId;
-              const slotClass = [
-                styles.trackSlot,
-                dropBefore ? styles.trackDropBefore : "",
-                dropAfterLast ? styles.trackDropAfterLast : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              let content: ReactNode;
-              if (row.kind === "track" || row.kind === "split") {
-                content = renderTrackRow(row.id);
-              } else if (row.kind === "disabled") {
-                content = (
-                  <DisabledFileTrack
-                    fileId={row.id}
-                    name={fileState.files.byId[row.id]?.name ?? row.id}
-                    onClose={() => setCloseRequest(row.id)}
-                  />
-                );
-              } else {
-                content = (
-                  <div className={styles.track}>
-                    <header className={styles.trackHeader}>
-                      <span className={styles.trackName}>
-                        <PrivateContent>
-                          {truncateCenter(
-                            fileState.files.byId[row.id]?.name ?? row.id,
-                            40,
-                          )}
-                        </PrivateContent>
-                      </span>
-                      <span className={styles.trackMeta}>
-                        {t("pageTracks.readingPages", "Reading pages...")}
-                      </span>
-                    </header>
-                    <div className={`${styles.lane} ${styles.laneEmpty}`}>
-                      <Loader size="sm" />
+            <div
+              ref={contentRef}
+              className={styles.scrollerContent}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) clearSelection();
+              }}
+            >
+              {displayRows.map((row) => {
+                const dropBefore =
+                  draggingTrack != null && trackDropTarget === row.id;
+                const dropAfterLast =
+                  draggingTrack != null &&
+                  trackDropTarget === null &&
+                  row.id === lastReorderableId;
+                const slotClass = [
+                  styles.trackSlot,
+                  dropBefore ? styles.trackDropBefore : "",
+                  dropAfterLast ? styles.trackDropAfterLast : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                let content: ReactNode;
+                if (row.kind === "track" || row.kind === "split") {
+                  content = renderTrackRow(row.id);
+                } else if (row.kind === "disabled") {
+                  content = (
+                    <DisabledFileTrack
+                      fileId={row.id}
+                      name={fileState.files.byId[row.id]?.name ?? row.id}
+                      onClose={() => setCloseRequest(row.id)}
+                    />
+                  );
+                } else {
+                  content = (
+                    <div className={styles.track}>
+                      <header className={styles.trackHeader}>
+                        <span className={styles.trackName}>
+                          <PrivateContent>
+                            {truncateCenter(
+                              fileState.files.byId[row.id]?.name ?? row.id,
+                              40,
+                            )}
+                          </PrivateContent>
+                        </span>
+                        <span className={styles.trackMeta}>
+                          {t("pageTracks.readingPages", "Reading pages...")}
+                        </span>
+                      </header>
+                      <div className={`${styles.lane} ${styles.laneEmpty}`}>
+                        <Loader size="sm" />
+                      </div>
                     </div>
+                  );
+                }
+                return (
+                  <div key={row.id} className={slotClass}>
+                    {content}
                   </div>
                 );
-              }
-              return (
-                <div key={row.id} className={slotClass}>
-                  {content}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <DragOverlay dropAnimation={null}>
-          {draggingIds.size > 0 && (
-            <div className={styles.dragBadge}>
-              {t("pageTracks.dragging", "{{count}} pages", {
-                count: draggingIds.size,
               })}
             </div>
-          )}
-        </DragOverlay>
-      </DndContext>
-    </div>
+          </div>
+
+          <DragOverlay dropAnimation={null}>
+            {draggingIds.size > 0 && (
+              <div className={styles.dragBadge}>
+                {t("pageTracks.dragging", "{{count}} pages", {
+                  count: draggingIds.size,
+                })}
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+      </div>
+    </CropPreviewContext.Provider>
   );
 }

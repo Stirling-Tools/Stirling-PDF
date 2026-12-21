@@ -16,6 +16,7 @@ import { SelectByNumberPopover } from "@editor/components/pageTracks/SelectByNum
 import { TrackNameField } from "@editor/components/pageTracks/TrackNameField";
 import { FileId } from "@editor/types/file";
 import { Track } from "@editor/components/pageTracks/types";
+import type { SeenCrop } from "@editor/components/pageTracks/pageCrop";
 import { TrackThumbnailStore } from "@editor/components/pageTracks/hooks/useTrackThumbnails";
 import { PageClickModifiers } from "@editor/components/pageTracks/hooks/useTrackSelection";
 import TrackPageTile from "@editor/components/pageTracks/TrackPageTile";
@@ -139,6 +140,8 @@ export interface TrackRowProps {
   onRotate: (pageIds: string[], delta: number) => void;
   onDelete: (pageIds: string[]) => void;
   onDuplicate: (pageIds: string[]) => void;
+  /** Sets a page's crop, as seen on screen, or clears it with null. A selected page's goes to the whole selection. */
+  onCrop: (pageId: string, crop: SeenCrop | null) => void;
   onShiftPage: (pageId: string, by: -1 | 1) => void;
   /** Asks to close the file; the parent confirms before anything closes. */
   onClose: (fileId: FileId) => void;
@@ -170,6 +173,7 @@ function TrackRowImpl({
   onRotate,
   onDelete,
   onDuplicate,
+  onCrop,
   onShiftPage,
   onClose,
 }: TrackRowProps) {
@@ -569,6 +573,7 @@ function TrackRowImpl({
                         onRotate={onRotate}
                         onDelete={onDelete}
                         onDuplicate={onDuplicate}
+                        onCrop={onCrop}
                         onShift={onShiftPage}
                       />
                       <GapHandle
@@ -638,6 +643,7 @@ function TrackRowImpl({
                         onRotate={onRotate}
                         onDelete={onDelete}
                         onDuplicate={onDuplicate}
+                        onCrop={onCrop}
                         onShift={onShiftPage}
                       />
                       <GapHandle

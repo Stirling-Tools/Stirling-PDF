@@ -2,6 +2,7 @@ import { FileId } from "@editor/types/file";
 import { createFileId } from "@editor/types/fileContext";
 import {
   BlankTrackPage,
+  PageCrop,
   PageSize,
   Track,
   TrackPage,
@@ -10,7 +11,14 @@ import {
   emptyWorkspace,
   isSourcePage,
   trackSignature,
+  allPages,
 } from "@editor/components/pageTracks/types";
+import {
+  cropFromSeen,
+  seenSize,
+  shareSeenCrop,
+  type SeenCrop,
+} from "@editor/components/pageTracks/pageCrop";
 
 const MAX_HISTORY = 100;
 
@@ -39,6 +47,14 @@ export interface TrackEditorState {
 export type TrackEditorAction =
   | { type: "sync"; sources: TrackSource[] }
   | { type: "rotate"; pageIds: string[]; delta: number }
+  /** Sets or clears (null) each listed page's crop, as one undo step. Blank pages are skipped. */
+  | { type: "crop"; crops: { pageId: string; crop: PageCrop | null }[] }
+  /**
+   * One crop for several pages, as it looks on screen: each page loses the
+   * same on-screen edges by the same distance in points, worked out in its own
+   * frame so a page shown turned is cut on the edge it shows.
+   */
+  | { type: "cropAsSeen"; pageIds: string[]; crop: SeenCrop | null }
   | { type: "delete"; pageIds: string[] }
   | {
       type: "move";
@@ -395,6 +411,40 @@ export function trackEditorReducer(
         );
       });
       return withEdit(state, next);
+    }
+
+    case "cropAsSeen": {
+      const ids = new Set(action.pageIds);
+      const crops = allPages(state.present)
+        .filter((page) => ids.has(page.id))
+        .map((page) => ({
+          pageId: page.id,
+          crop:
+            action.crop &&
+            cropFromSeen(
+              shareSeenCrop(action.crop, seenSize(page, page.rotation)),
+              page.rotation,
+            ),
+        }));
+      return trackEditorReducer(state, { type: "crop", crops });
+    }
+
+    case "crop": {
+      if (action.crops.length === 0) return state;
+      const crops = new Map(action.crops.map((c) => [c.pageId, c.crop]));
+      let changed = false;
+      const next = mapTracks(state.present, (pages) => {
+        if (!pages.some((p) => crops.has(p.id))) return pages;
+        return pages.map((p) => {
+          if (!crops.has(p.id) || !isSourcePage(p)) return p;
+          const crop = crops.get(p.id) ?? undefined;
+          if (sameCrop(p.crop, crop)) return p;
+          changed = true;
+          const { crop: _previous, ...rest } = p;
+          return crop ? { ...rest, crop } : rest;
+        });
+      });
+      return changed ? withEdit(state, next) : state;
     }
 
     case "delete": {
@@ -798,6 +848,13 @@ function resolveAnchor(
     if (!moving.has(pages[i].id)) return pages[i].id;
   }
   return null;
+}
+
+function sameCrop(a: PageCrop | undefined, b: PageCrop | undefined): boolean {
+  if (!a || !b) return a === b;
+  return (
+    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+  );
 }
 
 function trackSignaturesMatch(a: TrackWorkspace, b: TrackWorkspace): boolean {

@@ -49,6 +49,7 @@ function toExportDocument(
       ? {
           originalPageNumber: page.sourcePageNumber,
           originalFileId: page.sourceFileId,
+          crop: page.crop,
         }
       : {
           originalPageNumber: -1,

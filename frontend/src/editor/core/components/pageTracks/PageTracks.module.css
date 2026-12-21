@@ -109,9 +109,13 @@
   flex: 0 0 auto;
 }
 
+/* The bottom padding leaves room for a hovered page's action pill, which hangs
+   below the page (see .pagePill): the lane scrolls sideways, so it clips
+   anything below it. Scales with the pill. */
 .lane {
   position: relative;
-  padding: 0.75rem var(--pt-lane-pad-x);
+  padding: 0.75rem var(--pt-lane-pad-x)
+    calc(0.5rem + 1.5rem * var(--pt-zoom, 1));
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -445,18 +449,21 @@
  *
  * Scaled by --pt-zoom (the compound selector outranks the shared .hoverMenu's
  * own transform, which centres it) so the controls keep their proportion to the
- * tile at every zoom instead of swamping a shrunken page. Anchored bottom-centre
- * so it stays put over the page while it scales.
+ * tile at every zoom instead of swamping a shrunken page. Hung below the page,
+ * over its number, and anchored top-centre so it stays there as it scales:
+ * over the page it would cover the bottom crop handles.
  *
  * Wider than the tile, it overhangs the gaps on both sides; see the hovered
  * tile's z-index for how those clicks stay reachable.
  */
 .tile .pagePill {
+  top: calc(100% + 0.25rem);
+  bottom: auto;
   gap: 0.25rem;
   padding: 0.25rem 0.5rem;
   z-index: 2;
   transform: translateX(-50%) scale(var(--pt-zoom, 1));
-  transform-origin: center bottom;
+  transform-origin: center top;
 }
 
 /* CSS-hover driven visibility, matching the file cards in Active Files. The
@@ -614,4 +621,97 @@
   font-size: 0.75rem;
   font-weight: 600;
   box-shadow: 0 6px 16px rgb(0 0 0 / 25%);
+}
+
+/*
+ * A page's crop, laid over its thumbnail in the page's unrotated frame and
+ * turned with it. The frame itself lets clicks through to the tile (selection,
+ * drag); only the corner handles take the pointer.
+ */
+.cropFrame {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* A layer of its own beneath the tile's checkbox and shift arrows (z-index
+   2), which the frame above would dim. Clipped to the page so the dimming
+   stops at its edge, which is also why the handles are not in it: they would
+   be clipped in half. */
+.cropShade {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 0.375rem;
+}
+
+.cropShade > div {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
+}
+
+.cropFrame[hidden] {
+  display: none;
+}
+
+.cropArea {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed transparent;
+  transition: border-color 0.12s ease;
+}
+
+.cropFrame[data-cropped] .cropArea {
+  border: 1.5px solid var(--c-primary);
+}
+
+.tile:hover .cropArea,
+.cropFrame[data-dragging] .cropArea,
+.cropFrame[data-previewing] .cropArea {
+  border-style: dashed;
+  border-color: var(--c-primary);
+}
+
+.cropHandle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border: 2px solid var(--c-primary);
+  border-radius: 2px;
+  background: var(--c-surface);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.tile:hover .cropHandle,
+.cropFrame[data-dragging] .cropHandle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cropHandle[data-corner="nw"] {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+
+.cropHandle[data-corner="ne"] {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+
+.cropHandle[data-corner="se"] {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+
+.cropHandle[data-corner="sw"] {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
 }

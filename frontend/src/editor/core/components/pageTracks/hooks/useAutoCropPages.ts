@@ -1,0 +1,123 @@
+import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { alert } from "@editor/components/toast";
+import {
+  autoCropPageCrops,
+  DEFAULT_AUTO_CROP_OPTIONS,
+  type AutoCropOptions,
+} from "@editor/services/autoCropService";
+import { FileId } from "@editor/types/file";
+import {
+  PageCrop,
+  SourceTrackPage,
+  TrackWorkspace,
+  allPages,
+  isSourcePage,
+} from "@editor/components/pageTracks/types";
+import { asPdfSource } from "@editor/components/pageTracks/trackFileKind";
+
+export interface PageCropChange {
+  pageId: string;
+  crop: PageCrop;
+}
+
+/**
+ * Auto crops of `pages`, all from `file`: each page cropped to its content.
+ * Pages with nothing on them get no entry.
+ */
+export async function autoCropFilePages(
+  file: File,
+  pages: readonly SourceTrackPage[],
+  options: AutoCropOptions,
+  signal?: AbortSignal,
+): Promise<PageCropChange[]> {
+  const source = await asPdfSource(file);
+  const crops = await autoCropPageCrops(
+    await source.arrayBuffer(),
+    options,
+    pages.map((page) => page.sourcePageNumber - 1),
+    signal,
+  );
+  return pages.flatMap((page) => {
+    const crop = crops.get(page.sourcePageNumber - 1);
+    return crop ? [{ pageId: page.id, crop }] : [];
+  });
+}
+
+/**
+ * Runs auto crop with the menu's options, and hands the crops back as one
+ * edit. Blank pages, and pages whose file has closed or can't be read, are
+ * left as they are.
+ */
+export function useAutoCropPages({
+  workspace,
+  selectedIds,
+  getFile,
+  onCrops,
+}: {
+  workspace: TrackWorkspace;
+  selectedIds: ReadonlySet<string>;
+  getFile: (id: FileId) => File | undefined;
+  onCrops: (changes: PageCropChange[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [running, setRunning] = useState(false);
+  const runningRef = useRef(false);
+
+  const [options, setOptions] = useState(DEFAULT_AUTO_CROP_OPTIONS);
+
+  const run = useCallback(async () => {
+    const onlySelected = options.pages === "selected" && selectedIds.size > 0;
+    if (runningRef.current) return;
+    const targets = allPages(workspace)
+      .filter(isSourcePage)
+      .filter((page) => !onlySelected || selectedIds.has(page.id));
+    if (targets.length === 0) return;
+    const byFile = new Map<FileId, SourceTrackPage[]>();
+    for (const page of targets) {
+      const list = byFile.get(page.sourceFileId) ?? [];
+      list.push(page);
+      byFile.set(page.sourceFileId, list);
+    }
+
+    runningRef.current = true;
+    setRunning(true);
+    const changes: PageCropChange[] = [];
+    let failed = 0;
+    try {
+      for (const [fileId, pages] of byFile) {
+        const file = getFile(fileId);
+        if (!file) {
+          failed += pages.length;
+          continue;
+        }
+        try {
+          changes.push(...(await autoCropFilePages(file, pages, options)));
+        } catch (error) {
+          console.error("[PageTracks] auto crop failed", error);
+          failed += pages.length;
+        }
+      }
+      if (changes.length) onCrops(changes);
+      if (failed) {
+        alert({
+          alertType: "warning",
+          title: t(
+            "pageTracks.autoCrop.failedTitle",
+            "Some pages weren't cropped",
+          ),
+          body: t(
+            "pageTracks.autoCrop.failedBody",
+            "{{count}} pages couldn't be read.",
+            { count: failed },
+          ),
+        });
+      }
+    } finally {
+      runningRef.current = false;
+      setRunning(false);
+    }
+  }, [options, workspace, selectedIds, getFile, onCrops, t]);
+
+  return { run, running, options, setOptions };
+}

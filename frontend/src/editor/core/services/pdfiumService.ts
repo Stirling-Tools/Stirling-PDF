@@ -1466,6 +1466,36 @@ export async function setPageRotation(
 }
 
 /**
+ * Narrows a page's crop box to `crop`: fractions of its current visible area
+ * (crop box, else media box) before rotation, measured from the top-left.
+ */
+export async function setPageCrop(
+  docPtr: number,
+  pageIndex: number,
+  crop: { x: number; y: number; width: number; height: number },
+): Promise<void> {
+  const m = await getPdfiumModule();
+  const pagePtr = m.FPDF_LoadPage(docPtr, pageIndex);
+  if (!pagePtr) throw new Error(`PDFium: failed to load page ${pageIndex}`);
+  try {
+    const box = readEffectivePageBox(m, pagePtr);
+    const width = box.right - box.left;
+    const height = box.top - box.bottom;
+    const left = box.left + crop.x * width;
+    const top = box.top - crop.y * height;
+    m.FPDFPage_SetCropBox(
+      pagePtr,
+      left,
+      top - crop.height * height,
+      left + crop.width * width,
+      top,
+    );
+  } finally {
+    m.FPDF_ClosePage(pagePtr);
+  }
+}
+
+/**
  * Create a new page in a document.
  */
 export async function addNewPage(

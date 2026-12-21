@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -11,7 +11,13 @@ import HoverActionMenu, {
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { FileId } from "@editor/types/file";
-import { TrackPage } from "@editor/components/pageTracks/types";
+import { PageCrop, TrackPage } from "@editor/components/pageTracks/types";
+import {
+  cropAsSeen,
+  seenSize,
+  type SeenCrop,
+} from "@editor/components/pageTracks/pageCrop";
+import { PageCropFrame } from "@editor/components/pageTracks/PageCropFrame";
 import {
   TrackThumbnailStore,
   useTrackThumbnail,
@@ -49,6 +55,8 @@ export interface TrackPageTileProps {
   onRotate: (pageIds: string[], delta: number) => void;
   onDelete: (pageIds: string[]) => void;
   onDuplicate: (pageIds: string[]) => void;
+  /** Sets this page's crop, as seen on screen, or clears it with null. */
+  onCrop: (pageId: string, crop: SeenCrop | null) => void;
   /** Swaps the page with its neighbour: -1 left, 1 right. */
   onShift: (pageId: string, by: -1 | 1) => void;
 }
@@ -109,6 +117,7 @@ function TrackPageTileImpl({
   onRotate,
   onDelete,
   onDuplicate,
+  onCrop,
   onShift,
 }: TrackPageTileProps) {
   const { t } = useTranslation();
@@ -134,6 +143,18 @@ function TrackPageTileImpl({
   );
 
   const thumbnail = useTrackThumbnail(thumbnails, page);
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const handleCrop = useCallback(
+    (crop: PageCrop | null) =>
+      onCrop(
+        page.id,
+        crop && {
+          crop: cropAsSeen(crop, page.rotation),
+          size: seenSize(page, page.rotation),
+        },
+      ),
+    [onCrop, page],
+  );
 
   const handleClick = useCallback(
     (event: React.MouseEvent) => {
@@ -184,6 +205,16 @@ function TrackPageTileImpl({
         },
       },
       {
+        id: "remove-crop",
+        icon: <Icon name="eraser" size={16} />,
+        label: t("pageTracks.crop.remove", "Remove crop"),
+        hidden: !page.crop,
+        onClick: (event) => {
+          event.stopPropagation();
+          onCrop(page.id, null);
+        },
+      },
+      {
         id: "delete",
         icon: <Icon name="trash" size={16} />,
         label: t("pageTracks.delete.page", "Delete page"),
@@ -194,7 +225,16 @@ function TrackPageTileImpl({
         },
       },
     ],
-    [t, onViewPage, onRotate, onDelete, onDuplicate, page.id],
+    [
+      t,
+      onViewPage,
+      onRotate,
+      onDelete,
+      onDuplicate,
+      onCrop,
+      page.id,
+      page.crop,
+    ],
   );
 
   return (
@@ -247,6 +287,7 @@ function TrackPageTileImpl({
           ) : thumbnail ? (
             <PrivateContent>
               <img
+                ref={setImage}
                 className={[
                   styles.thumb,
                   quarterTurn ? styles.thumbQuarterTurn : "",
@@ -264,6 +305,17 @@ function TrackPageTileImpl({
             <div className={styles.thumbPending} />
           )}
         </div>
+
+        {page.kind === "source" && thumbnail && (
+          <PageCropFrame
+            image={image}
+            rotation={page.rotation}
+            size={page}
+            crop={page.crop}
+            selected={selected}
+            onCrop={handleCrop}
+          />
+        )}
 
         {position > 1 && (
           <ShiftButton
