@@ -92,7 +92,6 @@ const REVIEWED = [
   "/api/v1/security/add-watermark",
   "/api/v1/security/auto-redact",
   "/api/v1/security/get-info-on-pdf",
-  "/api/v1/security/redact",
   "/api/v1/security/redact-execute",
   "/api/v1/security/sanitize-pdf",
   "/api/v1/security/validate-compliance",
