@@ -3520,6 +3520,9 @@ annotation = "Deskripsikan anotasi"
 annotationOnPage = "Deskripsikan anotasi di halaman {{page}}"
 documentTitle = "Perbaiki judul"
 documentTitleDone = "Judul diperbaiki"
+embeddingFonts = "Menyematkan font..."
+embedFonts = "Sematkan font"
+embedFontsSaveFirst = "Simpan perubahan Anda terlebih dahulu"
 formField = "Beri tag kolom formulir"
 formFieldOnPage = "Beri tag kolom formulir di halaman {{page}}"
 heading = "Perbaiki heading"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Merge memerlukan 2 file atau lebih. Buka editor file untuk men
 [merge.error]
 failed = "Terjadi kesalahan saat menggabungkan PDF."
 
-[merge.generateTableOfContents]
-label = "Buat daftar isi di file hasil penggabungan?"
+[merge.generateBookmarks]
+label = "Tambahkan penanda untuk setiap file"
 
-[merge.generateTableOfContents.tooltip]
-description = "Secara otomatis membuat daftar isi yang dapat diklik dalam PDF gabungan berdasarkan nama file asli dan nomor halaman."
-title = "Buat Daftar Isi"
+[merge.generateBookmarks.tooltip]
+description = "Menambahkan penanda untuk setiap file yang digabungkan ke panel penanda PDF, sehingga Anda dapat melompat ke awal setiap file."
+title = "Penanda"
+
+[merge.generateTableOfContentsPage]
+label = "Tambahkan halaman daftar isi yang mencantumkan setiap file"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Menyisipkan halaman di awal PDF yang digabungkan yang mencantumkan setiap file dan halaman tempat file tersebut dimulai."
+title = "Halaman Daftar Isi"
 
 [merge.removeDigitalSignature]
 label = "Hapus tanda tangan digital di file hasil penggabungan?"
@@ -7885,6 +7895,7 @@ markTagged = "Tandai sebagai sepenuhnya bertagar"
 matchScanFont = "Samakan teks hasil pindai dengan {{face}}"
 mergeRuns_one = "Gabungkan {{count}} run menjadi paragraf"
 mergeRuns_other = "Gabungkan {{count}} run menjadi paragraf"
+readingOrder = "Ubah urutan baca"
 setColour = "Atur warna pada {{run}}"
 setDocumentTitle = "Atur judul"
 setOutline = "Atur outline pada {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Sangat tipis"
 [pdfTextEditor.fonts]
 allPresent = "Memiliki semua huruf dan angka."
 coverageUnknown = "Tidak dapat memeriksa huruf yang dimilikinya."
+embedding = "Menyematkan font..."
 missing = "Hilang: {{glyphs}}"
 title = "Font"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Daftar isi ({{count}} entri)"
 asList_one = "Daftar ({{count}} item)"
 asList_other = "Daftar ({{count}} item)"
 cannotEdit = "Tag daftar ini tidak dapat diubah."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Tindakan urutan baca"
+allByLayout = "Urutkan semua halaman berdasarkan layout"
+earlier = "Pindahkan baris {{position}} lebih awal: {{text}}"
+formField = "Kolom formulir"
+graphic = "Grafik"
+image = "Gambar"
+later = "Pindahkan baris {{position}} lebih akhir: {{text}}"
+moved = "Dipindahkan ke {{position}} dari {{count}}"
+none = "Belum ada apa pun di halaman ini yang diberi tag"
+noText = "Tidak ada teks"
+ordering = "Mengurutkan halaman"
+page = "Halaman {{page}}"
+pageByLayout = "Urutkan halaman berdasarkan layout"
+title = "Urutan baca"
 
 [pdfTextEditor.review.summary]
 progress = "Progres pemberian tag"
@@ -12006,9 +12034,6 @@ resets = "Direset {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Sesi akun Stirling Anda telah kedaluwarsa. Masuk lagi untuk melihat penagihan — instance Anda tetap tertaut."
-
-[portal.users]
-title = "Pengguna"
 
 [portal.users.roles.admin]
 label = "Admin (Pemilik org)"

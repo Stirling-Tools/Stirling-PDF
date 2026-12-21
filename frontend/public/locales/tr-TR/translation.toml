@@ -3520,6 +3520,9 @@ annotation = "Açıklamaları tanımlayın"
 annotationOnPage = "{{page}}. sayfadaki açıklamayı tanımlayın"
 documentTitle = "Başlığı düzelt"
 documentTitleDone = "Başlık düzeltildi"
+embeddingFonts = "Yazı tipleri gömülüyor..."
+embedFonts = "Yazı tiplerini göm"
+embedFontsSaveFirst = "Önce değişikliklerinizi kaydedin"
 formField = "Form alanlarını etiketleyin"
 formFieldOnPage = "{{page}}. sayfadaki form alanını etiketleyin"
 heading = "Başlıkları düzeltin"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Birleştirme için 2 veya daha fazla dosya gerekir. Eklemek i�
 [merge.error]
 failed = "PDF'ler birleştirilirken bir hata oluştu."
 
-[merge.generateTableOfContents]
-label = "Birleştirilen dosyada içindekiler tablosu oluşturulsun mu?"
+[merge.generateBookmarks]
+label = "Her dosya için bir yer imi ekle"
 
-[merge.generateTableOfContents.tooltip]
-description = "Orijinal dosya adlarına ve sayfa numaralarına göre birleştirilmiş PDF'de tıklanabilir bir içindekiler tablosu oluşturur."
-title = "İçindekiler Tablosu Oluştur"
+[merge.generateBookmarks.tooltip]
+description = "Her birleştirilmiş dosya için PDF'nin yer imi paneline bir yer imi ekler, böylece her dosyanın başlangıcına atlayabilirsiniz."
+title = "Yer imleri"
+
+[merge.generateTableOfContentsPage]
+label = "Her dosyayı listeleyen bir içindekiler sayfası ekle"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Birleştirilmiş PDF'nin başına, her dosyayı ve başladığı sayfayı listeleyen bir sayfa ekler."
+title = "İçindekiler Sayfası"
 
 [merge.removeDigitalSignature]
 label = "Birleştirilen dosyadaki dijital imza kaldırılsın mı?"
@@ -7885,6 +7895,7 @@ markTagged = "Tamamen etiketli olarak işaretle"
 matchScanFont = "Taranan metni {{face}} ile eşle"
 mergeRuns_one = "{{count}} parçayı bir paragrafta birleştir"
 mergeRuns_other = "{{count}} parçayı bir paragrafta birleştir"
+readingOrder = "Okuma sırasını değiştir"
 setColour = "{{run}} üzerinde rengi ayarla"
 setDocumentTitle = "Başlığı ayarla"
 setOutline = "{{run}} üzerinde outline ayarla"
@@ -8016,6 +8027,7 @@ weightThin = "İnce"
 [pdfTextEditor.fonts]
 allPresent = "Tüm harf ve rakamları içerir."
 coverageUnknown = "Hangi harfleri içerdiği kontrol edilemedi."
+embedding = "Yazı tipleri gömülüyor..."
 missing = "Eksik: {{glyphs}}"
 title = "Yazı tipleri"
 
@@ -8330,6 +8342,22 @@ asContents_other = "İçindekiler tablosu ({{count}} öğe)"
 asList_one = "Liste ({{count}} öğe)"
 asList_other = "Liste ({{count}} öğe)"
 cannotEdit = "Bu listenin etiketleri değiştirilemez."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Okuma sırası eylemleri"
+allByLayout = "Tüm sayfaları düzene göre sırala"
+earlier = "Satır {{position}} öne taşı: {{text}}"
+formField = "Form alanı"
+graphic = "Grafik"
+image = "Görüntü"
+later = "Satır {{position}} sonraya taşı: {{text}}"
+moved = "{{count}} içinden {{position}} konumuna taşındı"
+none = "Bu sayfada henüz etiketlenmiş hiçbir şey yok"
+noText = "Metin yok"
+ordering = "Sayfalar sıralanıyor"
+page = "Sayfa {{page}}"
+pageByLayout = "Sayfayı düzene göre sırala"
+title = "Okuma sırası"
 
 [pdfTextEditor.review.summary]
 progress = "Etiketleme ilerlemesi"
@@ -12006,9 +12034,6 @@ resets = "{{date}} tarihinde sıfırlanır"
 
 [portal.usage.sessionExpired]
 body = "Stirling hesap oturumunuzun süresi doldu. Faturalandırmayı görüntülemek için tekrar oturum açın — örneğiniz bağlı kalır."
-
-[portal.users]
-title = "Kullanıcılar"
 
 [portal.users.roles.admin]
 label = "Yönetici (Kuruluş sahibi)"

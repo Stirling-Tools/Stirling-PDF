@@ -69,6 +69,8 @@ export default defineConfig({
       "@userback/widget",
       "@tauri-apps/api/mocks",
       "@tauri-apps/api/app",
+      // Imported only by the PDF render worker, which the entry scan does not crawl.
+      "@embedpdf/engines/pdfium",
     ],
   },
   test: {

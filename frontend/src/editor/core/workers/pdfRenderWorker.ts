@@ -4,6 +4,10 @@
  * the client shuts it down when idle.
  */
 import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
+import {
+  FontFallbackManager,
+  type FontFallbackConfig,
+} from "@embedpdf/engines/pdfium";
 import { initWorkerPdfium } from "@editor/workers/initWorkerPdfium";
 import {
   closeMemoryDocument,
@@ -22,6 +26,8 @@ export type PdfRenderRequest =
       type: "init";
       wasmUrl: string;
       wasmModule: WebAssembly.Module | null;
+      /** Built on the main thread: the font base URL needs the page's origin. */
+      fontFallback: FontFallbackConfig | null;
     }
   | {
       id: number;
@@ -73,12 +79,26 @@ export type PdfRenderResponse =
 const MAX_OPEN_DOCUMENTS = 3;
 
 let modulePromise: Promise<WrappedPdfiumModule> | null = null;
-let wasm: { url: string; module: WebAssembly.Module | null } | null = null;
+let wasm: {
+  url: string;
+  module: WebAssembly.Module | null;
+  fontFallback: FontFallbackConfig | null;
+} | null = null;
+// Kept referenced: PDFium calls back into it for every non-embedded font.
+let fontFallbackManager: FontFallbackManager | null = null;
 const openDocuments = new Map<string, { doc: MemoryDocument; source: Blob }>();
 
 function pdfium(): Promise<WrappedPdfiumModule> {
   if (!wasm) throw new Error("PDF render worker used before init");
-  modulePromise ??= initWorkerPdfium(wasm.url, wasm.module);
+  const { fontFallback } = wasm;
+  modulePromise ??= initWorkerPdfium(wasm.url, wasm.module).then((m) => {
+    // Without it, text in non-embedded fonts (CJK, Arabic) renders blank.
+    if (fontFallback) {
+      fontFallbackManager = new FontFallbackManager(fontFallback);
+      fontFallbackManager.initialize(m);
+    }
+    return m;
+  });
   return modulePromise;
 }
 
@@ -122,7 +142,11 @@ async function handle(
 ): Promise<FirstPageRender | PageRender[] | undefined> {
   switch (request.type) {
     case "init":
-      wasm = { url: request.wasmUrl, module: request.wasmModule };
+      wasm = {
+        url: request.wasmUrl,
+        module: request.wasmModule,
+        fontFallback: request.fontFallback,
+      };
       // Started here so a PDFium that cannot load fails the start, which sends
       // rendering to the main thread, rather than every render after it.
       await pdfium();
