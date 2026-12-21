@@ -41,6 +41,7 @@ import { useWorkbenchViewFileActions } from "@editor/hooks/useWorkbenchViewFileA
 import { CloseFilesConfirmModal } from "@editor/components/shared/CloseFilesConfirmModal";
 import {
   useAutoCropPages,
+  useSaveOutsideAutoCrop,
   type PageCropChange,
 } from "@editor/components/pageTracks/hooks/useAutoCropPages";
 import { alert } from "@editor/components/toast";
@@ -248,7 +249,11 @@ export default function PageTracks() {
     { fileId: FileId; afterFileId: FileId | null }[]
   >([]);
 
-  const { saving, progress, save } = useTrackSave(workspace, changedFileIds, {
+  const {
+    saving,
+    progress,
+    save: saveTracks,
+  } = useTrackSave(workspace, changedFileIds, {
     onVersioned: handleVersioned,
     onMaterialized: ({ dropTrackIds, order, placements }) => {
       dispatch({ type: "reconcileAfterSave", dropTrackIds, order });
@@ -536,7 +541,12 @@ export default function PageTracks() {
     onCrops: applyAutoCrops,
   });
   const runAutoCrop = autoCrop.run;
-  const startAutoCrop = useCallback(() => void runAutoCrop(), [runAutoCrop]);
+  const startAutoCrop = useCallback(() => {
+    if (!saving) void runAutoCrop();
+  }, [runAutoCrop, saving]);
+
+  const autoCropRunning = autoCrop.running;
+  const save = useSaveOutsideAutoCrop(autoCropRunning, saveTracks);
 
   const duplicateSelection = useCallback(
     () => duplicatePages(Array.from(selection.selectedIds)),
@@ -1147,7 +1157,7 @@ export default function PageTracks() {
     canUndo,
     canRedo,
     isDirty,
-    saving,
+    saving: saving || autoCropRunning,
     wrap,
     onToggleWrap: toggleWrap,
     canZoomIn: zoom < maxZoom,
