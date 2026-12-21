@@ -1,7 +1,9 @@
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { analysePages } from "@editor/services/cropPageAnalysis";
 import {
+  clearPageCrop,
   closeDocAndFreeBuffer,
+  croppedPageIndices,
   getPdfiumModule,
   openRawDocumentSafe,
   saveRawDocument,
@@ -26,12 +28,15 @@ export interface AutoCropOptions {
   furniture: Extract<FurnitureMode, "pin" | "drop">;
   /** "selected" falls back to every page while nothing is selected. */
   pages: AutoCropPages;
+  /** Re-crops pages that already have a crop, from the whole page; otherwise they are left as they are. */
+  overwrite: boolean;
 }
 
 export const DEFAULT_AUTO_CROP_OPTIONS: AutoCropOptions = {
   margin: "medium",
   furniture: "pin",
   pages: "all",
+  overwrite: false,
 };
 
 /** In points: about 3 mm, 6 mm (a quarter inch) and 13 mm (half an inch). */
@@ -105,27 +110,53 @@ export async function autoCropPageCrops(
 }
 
 /**
- * `file` with every page's crop box narrowed to its content. Returns `file`
- * itself when no page has anything on it to crop to.
+ * `file` with each page's crop box narrowed to its content. A page that is
+ * already cropped is left as it is, unless `options.overwrite`, which crops
+ * it again from the whole page. Returns `file` itself when no page changes.
  */
 export async function autoCropPdfFile(
   file: File,
   options: AutoCropOptions,
   signal?: AbortSignal,
 ): Promise<File> {
-  const crops = await autoCropPageCrops(
-    await file.arrayBuffer(),
-    options,
-    undefined,
-    signal,
-  );
-  if (crops.size === 0) return file;
   const pdfium = await getPdfiumModule();
   const docPtr = await openRawDocumentSafe(await file.arrayBuffer());
   try {
-    for (const [index, crop] of crops) await setPageCrop(docPtr, index, crop);
+    const cropped = new Set(await croppedPageIndices(docPtr));
+    let analysed = await file.arrayBuffer();
+    let pages: number[] | undefined;
+    if (options.overwrite && cropped.size > 0) {
+      analysed = await withCropsCleared(analysed, cropped);
+    } else if (cropped.size > 0) {
+      pages = Array.from(
+        { length: pdfium.FPDF_GetPageCount(docPtr) },
+        (_, i) => i,
+      ).filter((i) => !cropped.has(i));
+      if (pages.length === 0) return file;
+    }
+    const crops = await autoCropPageCrops(analysed, options, pages, signal);
+    if (crops.size === 0) return file;
+    for (const [index, crop] of crops) {
+      if (cropped.has(index)) await clearPageCrop(docPtr, index);
+      await setPageCrop(docPtr, index, crop);
+    }
     const bytes = await saveRawDocument(docPtr);
     return new File([bytes], file.name, { type: "application/pdf" });
+  } finally {
+    closeDocAndFreeBuffer(pdfium, docPtr);
+  }
+}
+
+/** A copy of `pdf` with these pages' crops cleared, for reading their whole page. */
+async function withCropsCleared(
+  pdf: ArrayBuffer,
+  pages: ReadonlySet<number>,
+): Promise<ArrayBuffer> {
+  const pdfium = await getPdfiumModule();
+  const docPtr = await openRawDocumentSafe(pdf);
+  try {
+    for (const index of pages) await clearPageCrop(docPtr, index);
+    return await saveRawDocument(docPtr);
   } finally {
     closeDocAndFreeBuffer(pdfium, docPtr);
   }

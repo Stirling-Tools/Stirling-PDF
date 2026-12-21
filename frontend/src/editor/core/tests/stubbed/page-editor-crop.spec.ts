@@ -230,4 +230,55 @@ test.describe("Page editor crop", () => {
       .poll(() => thumbnailAspect(page, 0), { timeout: 30_000 })
       .not.toBeCloseTo(before, 2);
   });
+
+  test("the Crop tool's Auto crop leaves cropped pages alone unless told to overwrite them", async ({
+    page,
+  }) => {
+    await page.goto("/crop", {
+      waitUntil: "domcontentloaded",
+      timeout: 120_000,
+    });
+    await uploadFiles(page, [SAMPLE_PDF]);
+    await dismissTourTooltip(page);
+    await switchView(page, "Page Editor");
+    await expect(tile(page, 0).locator("img")).toBeVisible({ timeout: 60_000 });
+
+    const autoCrop = page.getByRole("button", { name: "Auto crop all pages" });
+    const run = page.getByRole("button", { name: "Run", exact: true });
+    const runAutoCrop = async (margin: string, overwrite: boolean) => {
+      await autoCrop.click();
+      await expect(run).toBeVisible();
+      await page.getByText(margin, { exact: true }).click();
+      const box = page.getByRole("checkbox", {
+        name: "Overwrite existing crops",
+      });
+      if ((await box.isChecked()) !== overwrite) {
+        await page.getByText("Overwrite existing crops").click();
+      }
+      await expect(box).toBeChecked({ checked: overwrite });
+      await run.click();
+      await expect(run).toBeHidden();
+    };
+    const backToSettings = async () => {
+      await page.getByText("Select Crop Area").click();
+      await expect(autoCrop).toBeVisible();
+    };
+
+    await runAutoCrop("Large", false);
+    await expect(track(page)).toContainText("v2", { timeout: 90_000 });
+    const large = await thumbnailAspect(page, 0);
+
+    await backToSettings();
+    await runAutoCrop("Small", false);
+    await expect(page.getByRole("button", { name: "Undo" }).last()).toBeVisible(
+      { timeout: 90_000 },
+    );
+    expect(await thumbnailAspect(page, 0)).toBeCloseTo(large, 2);
+
+    await backToSettings();
+    await runAutoCrop("Small", true);
+    await expect
+      .poll(() => thumbnailAspect(page, 0), { timeout: 90_000 })
+      .not.toBeCloseTo(large, 2);
+  });
 });

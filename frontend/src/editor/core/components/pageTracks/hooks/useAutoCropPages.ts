@@ -45,6 +45,26 @@ export async function autoCropFilePages(
 }
 
 /**
+ * The pages a run crops: every PDF page, or the selection when the options
+ * ask for it and something is selected, less those already cropped unless
+ * the options overwrite crops. `alreadyCropped` counts the ones left out.
+ */
+export function autoCropTargets(
+  workspace: TrackWorkspace,
+  selectedIds: ReadonlySet<string>,
+  options: AutoCropOptions,
+): { targets: SourceTrackPage[]; alreadyCropped: number } {
+  const onlySelected = options.pages === "selected" && selectedIds.size > 0;
+  const chosen = allPages(workspace)
+    .filter(isSourcePage)
+    .filter((page) => !onlySelected || selectedIds.has(page.id));
+  const targets = options.overwrite
+    ? chosen
+    : chosen.filter((page) => !page.crop);
+  return { targets, alreadyCropped: chosen.length - targets.length };
+}
+
+/**
  * `changes` less those for pages that were removed, or whose crop was edited,
  * since `before` was taken: auto crop takes long enough on a big file for
  * the user to crop a page by hand meanwhile, and that crop wins.
@@ -86,12 +106,28 @@ export function useAutoCropPages({
   const [options, setOptions] = useState(DEFAULT_AUTO_CROP_OPTIONS);
 
   const run = useCallback(async () => {
-    const onlySelected = options.pages === "selected" && selectedIds.size > 0;
     if (runningRef.current) return;
-    const targets = allPages(workspace)
-      .filter(isSourcePage)
-      .filter((page) => !onlySelected || selectedIds.has(page.id));
-    if (targets.length === 0) return;
+    const { targets, alreadyCropped } = autoCropTargets(
+      workspace,
+      selectedIds,
+      options,
+    );
+    if (targets.length === 0) {
+      if (alreadyCropped) {
+        alert({
+          alertType: "neutral",
+          title: t(
+            "pageTracks.autoCrop.allCroppedTitle",
+            "These pages are already cropped",
+          ),
+          body: t(
+            "pageTracks.autoCrop.allCroppedBody",
+            "Tick “Overwrite existing crops” to crop them again.",
+          ),
+        });
+      }
+      return;
+    }
     const byFile = new Map<FileId, SourceTrackPage[]>();
     for (const page of targets) {
       const list = byFile.get(page.sourceFileId) ?? [];

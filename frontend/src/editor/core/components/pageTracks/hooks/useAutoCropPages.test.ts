@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { dropChangesToEditedPages } from "@editor/components/pageTracks/hooks/useAutoCropPages";
+import {
+  autoCropTargets,
+  dropChangesToEditedPages,
+} from "@editor/components/pageTracks/hooks/useAutoCropPages";
+import { DEFAULT_AUTO_CROP_OPTIONS } from "@editor/services/autoCropService";
 import type {
   PageCrop,
   TrackPage,
@@ -49,5 +53,52 @@ describe("dropChangesToEditedPages", () => {
     expect(dropChangesToEditedPages(changes, before, now)).toEqual([
       { pageId: "p2", crop: AUTO },
     ]);
+  });
+});
+
+describe("autoCropTargets", () => {
+  function source(id: string, crop?: PageCrop): TrackPage {
+    return {
+      kind: "source",
+      id,
+      rotation: 0,
+      width: 612,
+      height: 792,
+      crop,
+      sourceFileId: FILE,
+      sourcePageNumber: 1,
+      sourceContentKey: "k",
+    };
+  }
+  const pages = workspace([source("p1", BY_HAND), source("p2"), page("p3")]);
+  const none = new Set<string>();
+
+  it("leaves pages that are already cropped alone by default", () => {
+    const { targets, alreadyCropped } = autoCropTargets(
+      pages,
+      none,
+      DEFAULT_AUTO_CROP_OPTIONS,
+    );
+    expect(targets.map((target) => target.id)).toEqual(["p2"]);
+    expect(alreadyCropped).toBe(1);
+  });
+
+  it("takes them too when overwriting", () => {
+    const { targets, alreadyCropped } = autoCropTargets(pages, none, {
+      ...DEFAULT_AUTO_CROP_OPTIONS,
+      overwrite: true,
+    });
+    expect(targets.map((target) => target.id)).toEqual(["p1", "p2"]);
+    expect(alreadyCropped).toBe(0);
+  });
+
+  it("counts only the selection when cropping selected pages", () => {
+    const { targets, alreadyCropped } = autoCropTargets(
+      pages,
+      new Set(["p1"]),
+      { ...DEFAULT_AUTO_CROP_OPTIONS, pages: "selected" },
+    );
+    expect(targets).toEqual([]);
+    expect(alreadyCropped).toBe(1);
   });
 });

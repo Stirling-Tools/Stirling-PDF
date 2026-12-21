@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
+import { Checkbox } from "@editor/ui/Checkbox";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import type {
   AutoCropMargin,
@@ -105,6 +106,13 @@ export function AutoCropSettingsPanel({
           />
         </>
       )}
+
+      <Checkbox
+        className={styles.overwrite}
+        label={t("pageTracks.autoCrop.overwrite", "Overwrite existing crops")}
+        checked={options.overwrite}
+        onChange={(event) => set({ overwrite: event.currentTarget.checked })}
+      />
 
       <div className={styles.footer}>
         <Button size="sm" disabled={running} onClick={onRun}>

@@ -17,6 +17,10 @@
   color: var(--c-text-muted);
 }
 
+.overwrite {
+  margin-top: 0.5rem;
+}
+
 .footer {
   display: flex;
   justify-content: flex-end;
