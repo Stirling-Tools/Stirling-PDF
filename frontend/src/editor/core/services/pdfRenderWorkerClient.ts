@@ -14,6 +14,7 @@ import type {
   RenderPdfiumPageOptions,
 } from "@editor/utils/pdfiumRenderCore";
 import { PdfiumOpenError } from "@editor/services/pdfiumService";
+import { getLocalFontFallbackConfig } from "@editor/services/pdfiumFontFallback";
 import {
   pdfiumWasmModulePromise,
   pdfiumWasmUrl,
@@ -136,12 +137,14 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
   };
   worker = target;
   startEagerWasmCompilation();
+  const fontFallback = getLocalFontFallbackConfig();
   ready = pdfiumWasmModulePromise
     .then(async (wasmModule) => {
       try {
         await post(target, {
           type: "init",
           wasmUrl: pdfiumWasmUrl,
+          fontFallback,
           wasmModule,
         });
       } catch (error) {
@@ -151,6 +154,7 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
         await post(target, {
           type: "init",
           wasmUrl: pdfiumWasmUrl,
+          fontFallback,
           wasmModule: null,
         });
       }

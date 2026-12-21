@@ -42,13 +42,16 @@ tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2.2.1"
 keyring = { version = "3.6.1", features = ["apple-native", "windows-native"] }
 tokio = { version = "1.50", features = ["time", "sync"] }
-notify = "8.2"
+notify = "9.0"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "rustls-tls-native-roots"] }
 tiny_http = "0.12"
 url = "2.5"
 urlencoding = "2.1"
 sha2 = "0.11"
 base64 = "0.23"
+ed25519-dalek = "2"
+hex = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 rand = "0.10"
 tempfile = "3.27"
 fontdb = "0.24"
@@ -71,4 +74,13 @@ windows = { version = "0.62", features = [
     "Win32_System_Com",
     "Win32_UI_Shell",
     "Win32_System_ApplicationInstallationAndServicing",
+    # shell_print: headless printing for Explorer's print/printto verbs
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Printing",
+    "Win32_Security",
+    "Win32_Storage_Xps",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
 ] }

@@ -20,6 +20,8 @@ import org.springframework.web.multipart.MultipartFile;
 import io.github.pixee.security.Filenames;
 import io.swagger.v3.oas.annotations.Operation;
 
+import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
@@ -54,8 +56,8 @@ public class PageNumbersController {
     @Operation(
             summary = "Add page numbers to a PDF document",
             description = "This operation takes an input PDF file and adds page numbers to it.")
-    public ResponseEntity<Resource> addPageNumbers(@ModelAttribute AddPageNumbersRequest request)
-            throws IOException {
+    public ResponseEntity<Resource> addPageNumbers(
+            @Valid @ModelAttribute AddPageNumbersRequest request) throws IOException {
 
         MultipartFile file = request.getFileInput();
         String customMargin = request.getCustomMargin();
