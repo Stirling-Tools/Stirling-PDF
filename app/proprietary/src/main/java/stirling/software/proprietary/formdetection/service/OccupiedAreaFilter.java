@@ -3,9 +3,9 @@ package stirling.software.proprietary.formdetection.service;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
@@ -26,11 +26,10 @@ public class OccupiedAreaFilter {
 
     static final double WIDGET_OVERLAP_RATIO = 0.5;
 
-    public List<DetectedField> dropOccupied(PDDocument document, List<DetectedField> detections)
-            throws IOException {
+    public List<DetectedField> dropOccupied(PDDocument document, List<DetectedField> detections) {
         List<DetectedField> kept = new ArrayList<>();
         int pageCount = document.getNumberOfPages();
-        List<List<Box>> widgetsByPage = new ArrayList<>(pageCount);
+        List<Optional<List<Box>>> widgetsByPage = new ArrayList<>(pageCount);
         List<List<Point>> glyphsByPage = new ArrayList<>(pageCount);
         for (int i = 0; i < pageCount; i++) {
             widgetsByPage.add(null);
@@ -43,10 +42,14 @@ public class OccupiedAreaFilter {
                 continue;
             }
             if (widgetsByPage.get(page) == null) {
-                widgetsByPage.set(page, widgetBoxes(document.getPage(page)));
+                widgetsByPage.set(page, widgetBoxes(document, page));
+            }
+            Optional<List<Box>> widgets = widgetsByPage.get(page);
+            if (widgets.isEmpty()) {
+                continue;
             }
             Box box = Box.of(detection.rectInPdfPoints());
-            if (overlapsWidget(box, widgetsByPage.get(page))) {
+            if (overlapsWidget(box, widgets.get())) {
                 continue;
             }
             if ("text".equals(detection.type())) {
@@ -85,9 +88,17 @@ public class OccupiedAreaFilter {
         return false;
     }
 
-    private List<Box> widgetBoxes(PDPage page) throws IOException {
+    private Optional<List<Box>> widgetBoxes(PDDocument document, int pageIndex) {
+        List<PDAnnotation> annotations;
+        try {
+            annotations = document.getPage(pageIndex).getAnnotations();
+        } catch (IOException e) {
+            // Unreadable annotations may hide existing fields, so this page gets no new ones.
+            log.debug("Annotation read failed on page {}: {}", pageIndex + 1, e.getMessage());
+            return Optional.empty();
+        }
         List<Box> boxes = new ArrayList<>();
-        for (PDAnnotation annotation : page.getAnnotations()) {
+        for (PDAnnotation annotation : annotations) {
             if (!(annotation instanceof PDAnnotationWidget)) {
                 continue;
             }
@@ -105,7 +116,7 @@ public class OccupiedAreaFilter {
                 boxes.add(box);
             }
         }
-        return boxes;
+        return Optional.of(boxes);
     }
 
     private List<Point> glyphCentres(PDDocument document, int pageIndex) {

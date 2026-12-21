@@ -37,6 +37,23 @@ export default function DetectionSummaryPanel({
 }) {
   const { t } = useTranslation();
 
+  if (summary.total === 0 && summary.occupied > 0) {
+    return (
+      <Banner
+        tone="info"
+        icon={<Icon name="badge-check" size="1.1rem" />}
+        title={t(
+          "autoFormDetection.summary.allOccupiedTitle",
+          "No new fields added",
+        )}
+        description={t(
+          "autoFormDetection.summary.allOccupiedBody",
+          "Every form area found already has a field or a filled-in value.",
+        )}
+      />
+    );
+  }
+
   if (summary.total === 0) {
     return (
       <Banner

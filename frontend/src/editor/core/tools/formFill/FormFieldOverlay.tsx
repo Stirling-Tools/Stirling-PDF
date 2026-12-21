@@ -17,7 +17,7 @@
  * handles visual rotation via CSS transforms — same as TilingLayer,
  * AnnotationLayer, and LinkLayer.
  */
-import React, { useCallback, useMemo, memo } from "react";
+import React, { useCallback, useId, useMemo, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useDocumentState } from "@embedpdf/core/react";
 import {
@@ -220,6 +220,7 @@ function WidgetInputInner({
   const { t } = useTranslation();
   // Per-field value subscription — only this widget re-renders when its value changes
   const value = useFieldValue(field.name);
+  const errorId = useId();
 
   // Coordinates are in visual CSS space (top-left origin).
   // Multiply by per-axis scale to get rendered pixel coordinates.
@@ -333,7 +334,7 @@ function WidgetInputInner({
               aria-label={field.label || field.name}
               aria-required={field.required}
               aria-invalid={!!error}
-              aria-describedby={error ? `${field.name}-error` : undefined}
+              aria-describedby={error ? errorId : undefined}
               {...captureStopProps}
             />
           ) : (
@@ -347,9 +348,14 @@ function WidgetInputInner({
               aria-label={field.label || field.name}
               aria-required={field.required}
               aria-invalid={!!error}
-              aria-describedby={error ? `${field.name}-error` : undefined}
+              aria-describedby={error ? errorId : undefined}
               {...captureStopProps}
             />
+          )}
+          {error && (
+            <span id={errorId} hidden>
+              {error}
+            </span>
           )}
         </div>
       );

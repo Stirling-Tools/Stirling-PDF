@@ -135,8 +135,9 @@ public class FormDetectionController {
         // here; that is still the file's fault rather than the server's.
         try (PDDocument document = pdfDocumentFactory.load(file)) {
             FormUtils.repairMissingWidgetPageReferences(document);
+            List<DetectedField> unoccupied = OccupiedAreaFilter.dropOccupied(document, detections);
             List<NewFormFieldDefinition> defs = new ArrayList<>();
-            for (DetectedField f : OccupiedAreaFilter.dropOccupied(document, detections)) {
+            for (DetectedField f : unoccupied) {
                 defs.add(toDefinition(f));
             }
             List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
@@ -145,7 +146,9 @@ public class FormDetectionController {
                             document, baseName(file) + ".pdf", tempFileManager);
             return ResponseEntity.status(pdf.getStatusCode())
                     .headers(pdf.getHeaders())
-                    .header(SUMMARY_HEADER, summaryHeader(written))
+                    .header(
+                            SUMMARY_HEADER,
+                            summaryHeader(written, detections.size() - unoccupied.size()))
                     .body(pdf.getBody());
         } catch (IOException e) {
             log.debug("Auto Form Detection could not apply fields: {}", e.getMessage());
@@ -187,9 +190,11 @@ public class FormDetectionController {
 
     /**
      * Compact JSON of the fields actually written, so the panel cannot over-report ones that
-     * addFields skipped, and reports the type each ended up as rather than the detected one.
+     * addFields skipped, and reports the type each ended up as rather than the detected one. {@code
+     * occupied} counts detections left out because the area already holds a field or a value, so
+     * the panel can tell "nothing found" from "nothing new to add".
      */
-    private String summaryHeader(List<FormUtils.CreatedField> written) {
+    private String summaryHeader(List<FormUtils.CreatedField> written, int occupied) {
         Map<String, Integer> byType = new LinkedHashMap<>();
         TreeSet<Integer> pages = new TreeSet<>();
         for (FormUtils.CreatedField f : written) {
@@ -198,9 +203,14 @@ public class FormDetectionController {
         }
         return objectMapper.writeValueAsString(
                 Map.of(
-                        "total", written.size(),
-                        "byType", byType,
-                        "pagesWithFields", pages.size()));
+                        "total",
+                        written.size(),
+                        "byType",
+                        byType,
+                        "pagesWithFields",
+                        pages.size(),
+                        "occupied",
+                        occupied));
     }
 
     private static String baseName(MultipartFile file) {

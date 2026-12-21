@@ -1,6 +1,9 @@
 package stirling.software.proprietary.formdetection.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.util.List;
@@ -134,5 +137,24 @@ class OccupiedAreaFilterTest {
 
             assertEquals(List.of(), OccupiedAreaFilter.dropOccupied(doc, List.of(overGlyph)));
         }
+    }
+
+    @Test
+    void addsNothingOnAPageWhoseAnnotationsCannotBeReadButKeepsOtherPages() throws IOException {
+        PDPage unreadable = mock(PDPage.class);
+        doThrow(new IOException("broken /Annots")).when(unreadable).getAnnotations();
+        PDDocument doc = mock(PDDocument.class);
+        when(doc.getNumberOfPages()).thenReturn(2);
+        when(doc.getPage(0)).thenReturn(unreadable);
+        when(doc.getPage(1)).thenReturn(new PDPage(PDRectangle.LETTER));
+
+        DetectedField onUnreadablePage = field("checkbox", 100, 600, 15, 15);
+        DetectedField onReadablePage =
+                new DetectedField("checkbox", 1, new DetectedField.RectPt(100, 600, 15, 15), 0.9);
+
+        List<DetectedField> kept =
+                OccupiedAreaFilter.dropOccupied(doc, List.of(onUnreadablePage, onReadablePage));
+
+        assertEquals(List.of(onReadablePage), kept);
     }
 }

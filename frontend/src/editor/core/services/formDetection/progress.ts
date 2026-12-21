@@ -2,6 +2,7 @@ export interface DetectionSummary {
   total: number;
   byType: Record<string, number>;
   pagesWithFields: number;
+  occupied: number;
 }
 
 const SUMMARY_EVENT = "stirling:form-detection:summary";
@@ -27,6 +28,7 @@ export function parseSummary(header: unknown): DetectionSummary | null {
       total: raw.total,
       byType: raw.byType ?? {},
       pagesWithFields: raw.pagesWithFields ?? 0,
+      occupied: raw.occupied ?? 0,
     };
   } catch {
     return null;
