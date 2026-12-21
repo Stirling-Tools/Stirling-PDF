@@ -340,22 +340,16 @@ public class MergeController {
                 }
             }
 
-            if (sigFlattenNeeded || !customInfo.isEmpty()) {
-                try (PDDocument mergedDocument = pdfDocumentFactory.load(mt.getFile())) {
-                    if (sigFlattenNeeded) {
-                        flattenSignatureFields(mergedDocument);
-                    }
-                    PdfMetadataService.writeCustomInfo(mergedDocument, customInfo);
-                    outputTempFile = new TempFile(tempFileManager, ".pdf");
-                    try {
-                        mergedDocument.save(outputTempFile.getFile());
-                    } catch (Exception e) {
-                        outputTempFile.close();
-                        outputTempFile = null;
-                        throw e;
-                    }
+            if (sigFlattenNeeded) {
+                outputTempFile = rewriteMerged(mt.getFile(), true, customInfo);
+            } else if (!customInfo.isEmpty()) {
+                try {
+                    outputTempFile = rewriteMerged(mt.getFile(), false, customInfo);
+                } catch (IOException e) {
+                    log.warn("Could not carry custom metadata into the merged PDF", e);
                 }
-            } else {
+            }
+            if (outputTempFile == null) {
                 outputTempFile = new TempFile(tempFileManager, ".pdf");
                 try {
                     Files.copy(
@@ -388,6 +382,25 @@ public class MergeController {
         String mergedFileName = GeneralUtils.generateFilename(firstFilename, "_merged.pdf");
 
         return WebResponseUtils.pdfFileToWebResponse(outputTempFile, mergedFileName);
+    }
+
+    private TempFile rewriteMerged(
+            File merged, boolean flattenSignatures, Map<String, String> customInfo)
+            throws IOException {
+        try (PDDocument mergedDocument = pdfDocumentFactory.load(merged)) {
+            if (flattenSignatures) {
+                flattenSignatureFields(mergedDocument);
+            }
+            PdfMetadataService.writeCustomInfo(mergedDocument, customInfo);
+            TempFile output = new TempFile(tempFileManager, ".pdf");
+            try {
+                mergedDocument.save(output.getFile());
+            } catch (IOException | RuntimeException e) {
+                output.close();
+                throw e;
+            }
+            return output;
+        }
     }
 
     private static void flattenSignatureFields(PDDocument document) throws IOException {
