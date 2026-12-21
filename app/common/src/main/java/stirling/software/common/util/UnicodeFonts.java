@@ -13,6 +13,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
+import org.apache.pdfbox.pdmodel.DefaultResourceCache;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDResources;
@@ -23,9 +24,8 @@ import org.springframework.core.io.ClassPathResource;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * The bundled Noto faces, loaded into one document on demand and embedded as subsets. Faces are
- * tried in a fixed order: Noto Sans, then the script faces, then CJK. Not thread-safe; use one
- * instance per document.
+ * Bundled Noto faces, loaded per document on demand and embedded as subsets; tried Noto Sans, then
+ * script faces, then CJK. Not thread-safe; use one instance per document.
  */
 @Slf4j
 public final class UnicodeFonts {
@@ -81,9 +81,8 @@ public final class UnicodeFonts {
     }
 
     /**
-     * Lists {@code font} in {@code resources} so PDFBox appearance generation draws with this
-     * instance and embeds the glyphs it uses as a subset. Returns the resource name, reusing an
-     * existing one for the same font.
+     * Lists {@code font} in {@code resources} so appearance generation reuses this instance and
+     * subsets the glyphs it draws. Returns the resource name, reusing one already there.
      */
     public String addToResources(PDResources resources, PDType0Font font) throws IOException {
         COSDictionary fontDicts = resources.getCOSObject().getCOSDictionary(COSName.FONT);
@@ -104,6 +103,10 @@ public final class UnicodeFonts {
         }
         COSName name = COSName.getPDFName("StirlingUnicode" + suffix);
         fontDicts.setItem(name, reference);
+        if (document.getResourceCache() == null) {
+            // Big or low-memory loads disable the cache; appearances must get this font back.
+            document.setResourceCache(new DefaultResourceCache());
+        }
         document.getResourceCache().put(reference, font);
         PDAppearanceStream scratch = new PDAppearanceStream(document);
         scratch.setResources(new PDResources());

@@ -73,6 +73,23 @@ class FormFillUnicodeTest {
     }
 
     @Test
+    void fillsWhenTheResourceCacheIsDisabled() throws IOException {
+        byte[] filled;
+        try (PDDocument document = helveticaForm()) {
+            document.setResourceCache(null);
+            FormUtils.applyFieldValues(document, Map.of("name", "Иван"), false, true);
+            filled = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(filled)) {
+            PDAcroForm acroForm = reopened.getDocumentCatalog().getAcroForm();
+            PDTextField name = (PDTextField) acroForm.getField("name");
+            assertThat(name.getValueAsString()).isEqualTo("Иван");
+            assertThat(fieldFont(acroForm, name).isEmbedded()).isTrue();
+        }
+    }
+
+    @Test
     void fieldsInOneScriptShareOneEmbeddedFont() throws IOException {
         byte[] filled = fill(Map.of("name", "Иван", "city", "Москва"));
 
