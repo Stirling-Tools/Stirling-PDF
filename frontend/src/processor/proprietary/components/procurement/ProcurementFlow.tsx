@@ -5,6 +5,7 @@ import { useUI } from "@processor/contexts/UIContext";
 import { useLinkedAccountEmail } from "@processor/hooks/useLinkedAccountEmail";
 import { ProcurementAgreement } from "@processor/components/procurement/ProcurementAgreement";
 import { ScheduleCallModal } from "@processor/components/procurement/ProcurementExtras";
+import { CALENDLY_ENGINEER_URL } from "@processor/components/procurement/CalendlyInline";
 import { QuoteBuilder } from "@processor/components/procurement/QuoteBuilder";
 import type { ProcurementController } from "@processor/components/procurement/useProcurement";
 
@@ -120,6 +121,12 @@ export function ProcurementFlow({
         open={extra === "schedule"}
         onClose={() => setExtra(null)}
         email={scheduleEmail}
+      />
+      <ScheduleCallModal
+        open={extra === "scheduleEngineer"}
+        onClose={() => setExtra(null)}
+        email={scheduleEmail}
+        url={CALENDLY_ENGINEER_URL}
       />
     </>
   );

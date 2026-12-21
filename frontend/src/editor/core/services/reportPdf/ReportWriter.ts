@@ -29,9 +29,11 @@ export interface ReportWriterOptions {
   layout: ReportLayout;
   regular: PdfiumFont;
   bold: PdfiumFont;
-  /** Drawn bottom-left on every page. */
+  /** BCP 47 tag of the report's language, for its capitals. */
+  language: string;
+  /** Drawn bottom-left on every page, bottom-right on a right-to-left one. */
   footerText: string;
-  /** Drawn bottom-right on every page, given the one-based page number. */
+  /** Drawn bottom-right on every page, bottom-left on a right-to-left one, given the one-based page number. */
   pageLabel: (pageNumber: number) => string;
 }
 
@@ -40,6 +42,7 @@ const LINE_HEIGHT = 1.35;
 /**
  * Lays a report down pages, starting a new one before a block would reach the footer. y is the top
  * of the next block in PDF points from the page bottom, and callers move it down as they draw.
+ * Coordinates are always given left to right: a right-to-left document mirrors them as it draws.
  */
 export class ReportWriter {
   y = 0;
@@ -65,6 +68,18 @@ export class ReportWriter {
 
   get currentPage() {
     return this.page;
+  }
+
+  get language() {
+    return this.options.language;
+  }
+
+  /**
+   * True when pages are mirrored. Pieces drawn side by side that must keep their order, such as a
+   * number and its unit, have to be swapped to come out of the mirror in that order.
+   */
+  get rightToLeft() {
+    return this.doc.rightToLeft;
   }
 
   get contentWidth() {

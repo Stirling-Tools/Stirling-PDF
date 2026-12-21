@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { createContext, type ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {

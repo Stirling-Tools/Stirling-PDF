@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { helveticaVariantFor } from "@editor/tools/pdfTextEditor/util/helveticaVariant";
 
@@ -30,6 +29,11 @@ describe("helveticaVariantFor", () => {
     expect(helveticaVariantFor("SomethingMono-BoldItalic")).toBe(
       "Courier-BoldOblique",
     );
+  });
+
+  it("reads Roman as the upright weight of a sans family, not a serif", () => {
+    expect(helveticaVariantFor("HelveticaNeue-Roman")).toBe("Helvetica");
+    expect(helveticaVariantFor("MicrosoftSansSerif")).toBe("Helvetica");
   });
 
   it("monospace classification wins over an incidental serif keyword", () => {

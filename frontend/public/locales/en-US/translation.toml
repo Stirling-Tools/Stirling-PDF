@@ -2,6 +2,7 @@ alphabet = "Alphabet"
 apply = "Apply"
 applyAndContinue = "Save & Leave"
 back = "Back"
+batchStopped = "No files were changed because {{name}} could not be processed."
 black = "Black"
 blue = "Blue"
 cancel = "Cancel"
@@ -270,9 +271,15 @@ saved = "Saved"
 text = "Text"
 
 [addPageNumbers]
+batesDigits = "Digits"
+batesPrefix = "Prefix"
+batesSuffix = "Suffix"
 customNumberDesc = "e.g. Page {n} of {total}"
 fontName = "Font Name"
 fontSize = "Font Size"
+numberingStyle = "Style"
+numberingStyleInfo = "Bates numbering gives every page one running number across all the selected files, in the order shown, with a fixed number of digits, such as ABC000001."
+numberingStyleInfoAutomation = "Bates numbering gives every page a running number with a fixed number of digits, such as ABC000001. In an automation each file is numbered from the start number."
 numberPagesDesc = "All pages"
 pagePreviewAlt = "Page preview"
 pagesToNumberInfo = "Comma-separated page numbers or ranges, such as 1,3,5-8, or a function such as 2n+1. Leave blank to number every page."
@@ -287,7 +294,9 @@ zeroPad = "Zero-pad"
 zeroPadTooltip = "Zero‑pad (Bates Stamp) page numbers to this width (e.g., 3 ⇒ 001). Set 0 to disable."
 
 [addPageNumbers.error]
+batesLimit = "Bates numbers can't go past {{max}}. Choose a lower start number."
 failed = "Add page numbers operation failed"
+pageCount = "Couldn't count the pages of {{name}}."
 
 [addPageNumbers.results]
 title = "Page Number Results"
@@ -297,6 +306,10 @@ title = "Page Number Results"
 4 = "Start at"
 5 = "Pages to Number"
 6 = "Custom Text Format"
+
+[addPageNumbers.styles]
+bates = "Bates"
+pageNumbers = "Page numbers"
 
 [addPageNumbers.variables]
 filename = "File name without the extension"
@@ -697,10 +710,6 @@ label = "Cleanup Interval (minutes)"
 [admin.settings.advanced.tempFileManagement.cleanupSystemTemp]
 description = "Whether to clean broader system temp directory (use with caution)"
 label = "Cleanup System Temp"
-
-[admin.settings.advanced.tempFileManagement.maxAgeHours]
-description = "Maximum age in hours before temp files are cleaned up"
-label = "Max Age (hours)"
 
 [admin.settings.advanced.tempFileManagement.prefix]
 description = "Prefix for temp file names"
@@ -2010,13 +2019,12 @@ tags = "annotate,highlight,draw,markup,comment,notes,review,redline,feedback,mar
 
 [annotation]
 annotationStyle = "Annotation style"
+background = "Background"
 backgroundColor = "Background color"
 borderOff = "Border: Off"
 borderOn = "Border: On"
 changeColor = "Change Color"
-chooseColor = "Choose color"
 circle = "Circle"
-clearBackground = "Remove background"
 clearDocumentAnnotations = "Clear all annotations"
 clearDocumentAnnotationsConfirm = "Clear all"
 clearDocumentAnnotationsDescription = "This removes all annotations currently loaded in the editor. Please save changes to persist this in the PDF."
@@ -2029,16 +2037,17 @@ clearDocumentAnnotationsTitle = "Clear all annotations?"
 clearDocumentAnnotationsUnavailableBody = "The annotation layer is still loading. Try again in a moment."
 clearDocumentAnnotationsUnavailableTitle = "Annotations are not ready"
 color = "Color"
+colorFor = "Color for"
 comment = "Comment"
 comments = "Comments"
 contents = "Text"
+customColor = "Custom color"
 delete = "Delete"
 deleted = "Annotation deleted"
 drawing = "Drawing"
-editSelectDescription = "Click an existing annotation to edit its color, opacity, text, or size."
 editText = "Edit"
+fill = "Fill"
 fillColor = "Fill Color"
-fillOpacity = "Fill Opacity"
 fontSize = "Font size"
 freehandHighlighter = "Freehand Highlighter"
 highlight = "Highlight"
@@ -2048,7 +2057,8 @@ line = "Line"
 lineArrow = "Arrow"
 moreActions = "More actions"
 multiClickShapeHint = "Double-click or press Enter to finish"
-noBackground = "No background"
+noBorder = "None"
+noColor = "None"
 note = "Note"
 notesStamps = "Notes & Stamps"
 opacity = "Opacity"
@@ -2061,20 +2071,20 @@ replaceText = "Replace Text"
 saveChanges = "Save Changes"
 select = "Select"
 selectAndMove = "Select and Edit"
-settings = "Settings"
 shapes = "Shapes"
 square = "Square"
 squiggly = "Squiggly"
 stamp = "Add Image"
 stampSettings = "Stamp Settings"
 strikeout = "Strikeout"
+stroke = "Stroke"
 strokeColor = "Stroke Color"
-strokeOpacity = "Stroke Opacity"
 strokeWidth = "Width"
 text = "Text box"
 textAlignment = "Text Alignment"
 textMarkup = "Text Markup"
 title = "Annotate"
+toolStyle = "{{tool}} style"
 underline = "Underline"
 undoDelete = "Undo"
 width = "Width"
@@ -2083,6 +2093,17 @@ width = "Width"
 center = "Center"
 left = "Left"
 right = "Right"
+
+[annotation.colorName]
+black = "Black"
+blue = "Blue"
+green = "Green"
+orange = "Orange"
+pink = "Pink"
+purple = "Purple"
+red = "Red"
+teal = "Teal"
+yellow = "Yellow"
 
 [app]
 description = "A free, private PDF editor you can run on any infrastructure."
@@ -3505,6 +3526,11 @@ summary_other = "{{count}} images need a description (pages {{pages}})"
 [checkAccessibility.fix]
 annotation = "Describe the annotations"
 annotationOnPage = "Describe the annotation on page {{page}}"
+documentTitle = "Fix the title"
+documentTitleDone = "Title fixed"
+embeddingFonts = "Embedding fonts..."
+embedFonts = "Embed fonts"
+embedFontsSaveFirst = "Save your changes first"
 formField = "Tag the form fields"
 formFieldOnPage = "Tag the form field on page {{page}}"
 heading = "Fix the headings"
@@ -3518,6 +3544,8 @@ markedTagged = "Mark the document as tagged"
 markedTaggedDone = "Marked as tagged"
 markedTaggedUntagged = "Some content isn't tagged yet. Once the document is marked, screen readers may skip it."
 show = "Show tagging tool"
+tabOrder = "Make the tab order follow the tags"
+tabOrderDone = "Tab order follows the tags"
 tagEverything = "Auto-tag"
 tagging = "Tagging... {{percent}}%"
 untagged = "Tag the content"
@@ -3680,6 +3708,10 @@ complete = "Check complete"
 
 [checkAccessibility.steps]
 standard = "Standard"
+
+[checkAccessibility.title]
+label = "Title"
+locked = "This document's title can't be changed here."
 
 [checkAccessibility.where]
 annotation = "Annotation {{n}}"
@@ -4569,6 +4601,9 @@ includeAttachments = "Include email attachments"
 maintainAspectRatio = "Maintain Aspect Ratio"
 maxAttachmentSize = "Maximum attachment size"
 multiple = "Multiple"
+noTablesFound = "No tables found in {{files}}"
+noTablesFoundHint = "Try Lenient table detection, or run OCR first if the pages are scanned."
+nothingToConvert = "Nothing to convert in {{files}}"
 optimizeForEbook = "Optimize PDF for ebook readers"
 optimizeForEbookInfo = "Uses Ghostscript to reduce file size and improve rendering on ebook readers."
 output = "Output"
@@ -4608,6 +4643,10 @@ title = "Convert"
 webOptions = "Web to PDF Options"
 zoomLevel = "Zoom Level"
 
+[convert.csvOptions]
+singleFile = "All tables in one file"
+singleFileDesc = "Put every table in one CSV, with a blank line between tables. When off, each table is its own CSV, zipped when there are several."
+
 [convert.ebookOptions]
 includePageNumbers = "Include page numbers"
 includeTableOfContents = "Include table of contents"
@@ -4640,6 +4679,13 @@ web = "Web"
 any = "Any"
 images = "Images"
 msgOutlook = "MSG (Outlook)"
+
+[convert.tableOptions]
+balanced = "Balanced (recommended)"
+detection = "Table detection"
+detectionDesc = "How sure a grid must look before it counts as a table. Strict leaves out more page headers, letterheads and chart labels; Lenient catches more small tables, along with more of those."
+lenient = "Lenient: finds the most tables"
+strict = "Strict: fewest false tables"
 
 [cookieBanner.popUp]
 acceptAllBtn = "Okay"
@@ -6115,7 +6161,7 @@ title = "Add Image"
 
 [home.addPageNumbers]
 desc = "Add Page numbers throughout a document in a set location"
-tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool"
+tags = "number,pagination,count,add page numbers,page numbering,page numbers,footer,header,number pages,sequential,pagination tool,bates,bates numbering,bates stamp"
 title = "Add Page Numbers"
 
 [home.addPassword]
@@ -6621,12 +6667,19 @@ viewerModeHint = "Merge needs 2 or more files. Head to the file editor to add th
 [merge.error]
 failed = "An error occurred while merging the PDFs."
 
-[merge.generateTableOfContents]
-label = "Generate table of contents in the merged file?"
+[merge.generateBookmarks]
+label = "Add a bookmark for each file"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automatically creates a clickable table of contents in the merged PDF based on the original file names and page numbers."
-title = "Generate Table of Contents"
+[merge.generateBookmarks.tooltip]
+description = "Adds a bookmark for every merged file to the PDF's bookmark panel, so you can jump to the start of each file."
+title = "Bookmarks"
+
+[merge.generateTableOfContentsPage]
+label = "Add a contents page listing each file"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Inserts a page at the start of the merged PDF that lists every file and the page it starts on."
+title = "Contents Page"
 
 [merge.removeDigitalSignature]
 label = "Remove digital signature in the merged file?"
@@ -6846,6 +6899,11 @@ failed = "OCR operation failed"
 
 [ocr.languagePicker]
 additionalLanguages = "Looking for additional languages?"
+downloads = "Downloads when picked"
+fromThisComputer = "Copied from Tesseract on this computer"
+installableName = "{{language}} ({{size}})"
+installFailed = "Couldn't add {{language}}: {{reason}}"
+installHint = "Languages showing a size are added when you pick them."
 loading = "Loading available languages..."
 viewSetupGuide = "View setup guide →"
 
@@ -7846,13 +7904,18 @@ widget = "Form field - not page text, so it can't be edited here"
 [pdfTextEditor.commands]
 conformanceClaimLocked = "This file's PDF/UA claim can't be changed."
 declareConformanceClaim = "Declare PDF/UA-{{part}}"
+documentTitleLocked = "This file's title can't be changed."
 edit = "Edit"
 markTagged = "Mark as fully tagged"
 matchScanFont = "Match scanned text to {{face}}"
 mergeRuns_one = "Merge {{count}} run into a paragraph"
 mergeRuns_other = "Merge {{count}} runs into a paragraph"
+readingOrder = "Change reading order"
 setColour = "Set colour on {{run}}"
+setDocumentTitle = "Set the title"
 setOutline = "Set outline on {{run}}"
+structureTabOrder = "Make the tab order follow the tags"
+tabOrderLocked = "This file's tab order can't be changed."
 tagComment = "Tag comment"
 tagFormField = "Tag form field"
 tagLink = "Tag link"
@@ -7904,6 +7967,12 @@ rulersText = "Rulers along the page edges, and guides that show when things line
 widthGrow = "Grow: the box widens as you type, up to the page edge"
 widthText = "How a text box you add sizes itself as you type."
 widthWrap = "Wrap: the box keeps its width and flows onto new lines"
+
+[pdfTextEditor.embedFontsFirst]
+body = "This file contains non-embedded fonts. In order to embed the fonts and tag the document, it must be saved first. Is that okay?"
+cancel = "Cancel"
+confirm = "Save and auto-tag"
+title = "Save before auto-tagging?"
 
 [pdfTextEditor.error]
 decodeImage = "Could not decode the selected image."
@@ -7979,6 +8048,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Has every letter and number."
 coverageUnknown = "Couldn't check which letters it has."
+embedding = "Embedding fonts..."
 missing = "Missing: {{glyphs}}"
 title = "Fonts"
 
@@ -8013,7 +8083,7 @@ tooltip = "Keyboard shortcuts (?)"
 copyDesc = "Copy selected text"
 cutDesc = "Cut selected (copy + delete)"
 heading = "Clipboard"
-pasteDesc = "Paste clipboard text as new run"
+pasteDesc = "Paste clipboard text or an image"
 pastePlainDesc = "Paste as plain text"
 
 [pdfTextEditor.help.document]
@@ -8268,6 +8338,7 @@ ignored = "Ignored by screen readers"
 imagePlaceholder = "Describe the image"
 imageType = "Image type"
 label = "Accessibility review"
+moreTypes = "More"
 pickHint = "Click a block, an image or a shape on the page, or press the arrow to go to the next one still to tag. Shift-click to tag several at once: shapes selected together are tagged as one graphic."
 readAloudAs = "Read aloud as"
 saveDescription = "Save description"
@@ -8293,6 +8364,22 @@ asContents_other = "Table of contents ({{count}} entries)"
 asList_one = "List ({{count}} item)"
 asList_other = "List ({{count}} items)"
 cannotEdit = "This list's tags can't be changed."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Reading order actions"
+allByLayout = "Order all pages by layout"
+earlier = "Move row {{position}} earlier: {{text}}"
+formField = "Form field"
+graphic = "Graphic"
+image = "Image"
+later = "Move row {{position}} later: {{text}}"
+moved = "Moved to {{position}} of {{count}}"
+none = "Nothing on this page is tagged yet"
+noText = "No text"
+ordering = "Ordering pages"
+page = "Page {{page}}"
+pageByLayout = "Order page by layout"
+title = "Reading order"
 
 [pdfTextEditor.review.summary]
 progress = "Tagging progress"
@@ -9995,7 +10082,6 @@ brandTag = "Enterprise"
 callInfo = "A 15-minute call. Bring your questions on pricing, deployment or security, or plan your rollout together."
 callTitle = "Talk to a solutions engineer"
 deployment = "Deployment"
-footer = "Questions about Stirling Enterprise?"
 home = "Go to Stirling"
 member = "Your team leader runs the Enterprise deal. Once it starts, you can follow its progress here."
 memberDeal = "Your team leader runs this deal. You can follow its progress here."
@@ -11980,9 +12066,6 @@ resets = "Resets {{date}}"
 [portal.usage.sessionExpired]
 body = "Your Stirling account session has expired. Sign in again to view billing — your instance stays linked."
 
-[portal.users]
-title = "Users"
-
 [portal.users.roles.admin]
 label = "Admin (Org owner)"
 summary = "Full governance over the workspace, settings and members."
@@ -12438,7 +12521,13 @@ applyWarning = "⚠️ Permanent application, cannot be undone and the data unde
 colorLabel = "Redaction Color"
 controlsTitle = "Manual Redaction Controls"
 instructions = "Select text or draw areas on the PDF to mark content for redaction."
+save = "Save"
 title = "Redaction Tools"
+
+[redact.manual.saveWarning]
+body = "This can't be undone. The content under your redactions will be permanently removed from this PDF."
+recovery = "The only way to get the unredacted file back is from its version history."
+title = "Save redactions?"
 
 [redact.modeSelector]
 automatic = "Automatic"
@@ -12483,11 +12572,11 @@ text = "Only match complete words, not partial matches. 'John' won't match 'John
 title = "Whole Word Search"
 
 [redact.tooltip.manual.apply]
-bullet1 = "Mark as many areas as needed before applying"
+bullet1 = "Mark as many areas as needed before saving"
 bullet2 = "All pending redactions are applied at once"
-bullet3 = "Redactions cannot be undone after applying"
-text = "After marking content, click 'Apply' to permanently redact all marked areas. The pending count shows how many redactions are ready to be applied."
-title = "Apply Redactions"
+bullet3 = "Redactions cannot be undone after saving. The unredacted file stays in the version history"
+text = "After marking content, click 'Save' to permanently redact all marked areas. You'll be asked to confirm first."
+title = "Save Redactions"
 
 [redact.tooltip.manual.header]
 title = "Manual Redaction Controls"
@@ -13287,6 +13376,9 @@ language = "Language"
 languageDescription = "Choose the display language"
 logout = "Log out"
 managedByAdmin = "Managed by administrator"
+removeMissingRecentFiles = "Remove deleted files from recents"
+removeMissingRecentFilesDescription = "When a file is deleted from disk, remove it from recents even if you edited it here. Files with unsaved changes are kept."
+removeMissingRecentFilesLockedDescription = "Your administrator has set this on this machine. Contact them to change it."
 setAsDefault = "Set as Default"
 theme = "Theme"
 themeAccent = "Accent colour"
@@ -14470,6 +14562,11 @@ placeholderShort = "Search"
 showLess = "Show less"
 showMore = "Show {{count}} more"
 
+[superSearch.accessibility]
+conformanceClaim = "Declare PDF/UA compliance"
+documentTitle = "Set the document title"
+language = "Set the document language"
+
 [superSearch.group]
 docs = "Docs"
 files = "Files"
@@ -15289,7 +15386,6 @@ searchPlaceholder = "Search files"
 title = "Portfolio"
 
 [viewer.redaction]
-applyAll = "Apply Redactions"
 removeMark = "Remove this mark"
 
 [viewer.search]
@@ -15482,7 +15578,7 @@ partial = "Restored {{restored}} of {{total}} files. The rest are no longer stor
 [workbenchBar]
 activeFiles = "Active Files"
 annotate = "Annotate"
-applyRedactionsFirst = "Apply redactions first"
+applyRedactionsFirst = "Save redactions first"
 attachments = "Attachments"
 bookmarks = "Bookmarks"
 closeAll = "Close All Files"
