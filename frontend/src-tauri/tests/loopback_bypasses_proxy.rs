@@ -4,8 +4,15 @@
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
+use std::time::Duration;
 
 use tauri_plugin_http::reqwest::{redirect::Policy, Client};
+
+// Private addresses that need no DNS. Neither has to exist: the proxy answers for the first, and
+// the second only has to not reach the proxy.
+const PROXIED_URL: &str = "http://10.0.0.1/";
+const NO_PROXY_HOST: &str = "10.0.0.2";
+const NO_PROXY_URL: &str = "http://10.0.0.2/";
 
 fn serve(body: &'static str) -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -26,7 +33,8 @@ fn serve(body: &'static str) -> u16 {
 }
 
 async fn body_of(client: &Client, url: &str) -> String {
-    match client.get(url).send().await {
+    let request = client.get(url).timeout(Duration::from_secs(3));
+    match request.send().await {
         Ok(response) => response.text().await.unwrap_or_default(),
         Err(error) => format!("error: {error}"),
     }
@@ -38,7 +46,7 @@ fn loopback_goes_direct_and_other_hosts_keep_the_proxy() {
     let proxy_port = serve("proxy");
     let backend_port = serve("backend");
     std::env::set_var("HTTP_PROXY", format!("http://127.0.0.1:{proxy_port}"));
-    std::env::set_var("NO_PROXY", "direct.invalid");
+    std::env::set_var("NO_PROXY", NO_PROXY_HOST);
 
     app_lib::proxy_env::keep_loopback_direct();
 
@@ -53,8 +61,8 @@ fn loopback_goes_direct_and_other_hosts_keep_the_proxy() {
                 let url = format!("http://{host}:{backend_port}/");
                 assert_eq!(body_of(client, &url).await, "backend", "{url}");
             }
-            assert_eq!(body_of(client, "http://upstream.invalid/").await, "proxy");
-            assert_ne!(body_of(client, "http://direct.invalid/").await, "proxy");
+            assert_eq!(body_of(client, PROXIED_URL).await, "proxy");
         }
+        assert_ne!(body_of(&clients[0], NO_PROXY_URL).await, "proxy");
     });
 }
