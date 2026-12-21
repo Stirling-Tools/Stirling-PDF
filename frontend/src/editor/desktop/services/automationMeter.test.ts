@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, test, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 const mocks = vi.hoisted(() => ({ post: vi.fn(), session: vi.fn() }));

@@ -2,7 +2,6 @@ import { PdfiumFont, PdfiumPage, rgb } from "@editor/services/pdfiumDocBuilder";
 
 interface StatusBadgeOptions {
   page: PdfiumPage;
-  font: PdfiumFont;
   fontBold: PdfiumFont;
   text: string;
   x: number;
@@ -12,7 +11,6 @@ interface StatusBadgeOptions {
 
 export const drawStatusBadge = ({
   page,
-  font,
   fontBold,
   text,
   x,
@@ -22,7 +20,7 @@ export const drawStatusBadge = ({
   const paddingX = 14;
   const paddingY = 6;
   const fontSize = 10;
-  const textWidth = font.widthOfTextAtSize(text, fontSize);
+  const textWidth = fontBold.widthOfTextAtSize(text, fontSize);
   const width = textWidth + paddingX * 2;
   const height = fontSize + paddingY * 2;
 

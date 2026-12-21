@@ -16,10 +16,14 @@ import {
   type CheckAccessibilityOperationHook,
 } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { AccessibilityResults } from "@editor/components/tools/checkAccessibility/AccessibilityResults";
+import { useAutoTagFonts } from "@editor/hooks/tools/checkAccessibility/useAutoTagFonts";
 import type { FileId } from "@editor/types/file";
 import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
-import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  reviewMode,
+  useReviewMode,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { reviewActionsSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
 import {
   ToolPanelFooter,
@@ -44,6 +48,7 @@ const PdfAccessibility = (props: BaseToolProps) => {
   const [selectedFileId, setSelectedFileId] = useState<FileId | null>(null);
   const [reportFooter, setReportFooter] = useState<HTMLElement | null>(null);
   const hasFiles = base.selectedFiles.length > 0;
+  const { reviewing, editingReadingOrder } = useReviewMode();
   useCheckWhenIdle(
     hasFiles,
     base.endpointEnabled,
@@ -51,21 +56,35 @@ const PdfAccessibility = (props: BaseToolProps) => {
     base.handleExecute,
   );
   useReviewInViewer(hasFiles);
+  useAutoTagFonts({
+    results: operation.results,
+    isLoading: operation.isLoading,
+    errorMessage: operation.errorMessage,
+    // A failed lookup never runs the check either, so it settles the same way.
+    endpointEnabled: base.endpointLoading
+      ? null
+      : base.endpointEnabled === true,
+  });
 
   return (
     <Stack gap="sm" p="sm" data-testid="check-accessibility">
-      <Select
-        aria-label={t("checkAccessibility.steps.standard", "Standard")}
-        options={PROFILE_OPTIONS}
-        value={base.params.parameters.profile}
-        onChange={(value) =>
-          value &&
-          base.params.updateParameter("profile", value as AccessibilityProfile)
-        }
-        allowDeselect={false}
-        disabled={operation.isLoading}
-        data-testid="check-accessibility-standard"
-      />
+      {!(reviewing && editingReadingOrder) && (
+        <Select
+          aria-label={t("checkAccessibility.steps.standard", "Standard")}
+          options={PROFILE_OPTIONS}
+          value={base.params.parameters.profile}
+          onChange={(value) =>
+            value &&
+            base.params.updateParameter(
+              "profile",
+              value as AccessibilityProfile,
+            )
+          }
+          allowDeselect={false}
+          disabled={operation.isLoading}
+          data-testid="check-accessibility-standard"
+        />
+      )}
       {!hasFiles && (
         <Text size="sm" c="dimmed">
           {t("checkAccessibility.noFiles", "Select a PDF to check it.")}

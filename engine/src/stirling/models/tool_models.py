@@ -104,7 +104,7 @@ class AddPageNumbersParams(ApiModel):
     )
     starting_number: int = Field(1, description="Starting number for page numbering", ge=1)
     zero_pad: int = Field(
-        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0
+        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0, le=32
     )
 
 
@@ -564,6 +564,12 @@ class EditTableOfContentsParams(ApiModel):
     )
 
 
+class EmbedFontsParams(ApiModel):
+    """
+    Embeds every font the document uses but does not include, drawn from an installed font at the original character widths, so the layout does not move. Page content and tags are left untouched. Fails without changing anything if no installed font has every character a font uses. Input:PDF Output:PDF Type:SISO
+    """
+
+
 class EmlToPdfParams(ApiModel):
     """
     This endpoint converts EML (email) and MSG (Outlook) files to PDF format with extensive customization options. Features include font settings, image constraints, display modes, attachment handling, and HTML debug output. or MSG file, or HTML file. Input:EMAIL Output:PDF Type:SISO
@@ -738,9 +744,17 @@ class MergePdfsParams(ApiModel):
         None, description="JSON array of client-provided IDs for each uploaded file (same order as fileInput)"
     )
     file_order: str | None = None
-    generate_toc: bool = Field(
+    generate_bookmarks: bool = Field(
         False,
         description="Flag indicating whether to generate a table of contents for the merged PDF. If true, a table of contents will be created using the input filenames as chapter names.",
+    )
+    generate_toc: bool | None = Field(
+        None,
+        description="Deprecated. Use generateBookmarks instead. Still accepted so that existing requests keep generating bookmarks.",
+    )
+    generate_toc_page: bool = Field(
+        False,
+        description="Flag indicating whether to generate a table of contents page for the merged PDF. If true, the table of contents page will be generated as the first page of the document.",
     )
     remove_cert_sign: bool = Field(
         True,
@@ -912,14 +926,32 @@ class PdfToCbzParams(ApiModel):
     dpi: int = Field(..., description="The DPI (Dots Per Inch) for rendering PDF pages as images", examples=[150])
 
 
+class TableDetection(StrEnum):
+    """
+    How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+    """
+
+    strict = "STRICT"
+    balanced = "BALANCED"
+    lenient = "LENIENT"
+
+
 class PdfToCsvParams(ApiModel):
     """
-    This operation takes an input PDF file and returns CSV file of whole page. Input:PDF Output:CSV Type:SIMO
+    Extracts the tables from the selected pages of a PDF. By default each table is its own CSV, zipped when there is more than one; with singleFile, every table goes in one CSV with a blank line between tables. Tables are found with or without ruled borders, and a table that continues across pages stays one table. Scanned pages need OCR first. Input:PDF Output:CSV Type:SIMO
     """
 
     page_numbers: str = Field(
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
+    )
+    single_file: bool = Field(
+        False,
+        description="Return every table in one CSV file, separated by a blank line, instead of one CSV per table (zipped when there is more than one)",
+    )
+    table_detection: TableDetection = Field(
+        TableDetection.balanced,
+        description="How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.",
     )
 
 
@@ -1185,6 +1217,10 @@ class PdfToXlsxParams(ApiModel):
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
     )
+    table_detection: TableDetection = Field(
+        TableDetection.balanced,
+        description="How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.",
+    )
 
 
 class PdfToXmlParams(ApiModel):
@@ -1248,19 +1284,6 @@ class Style(ApiModel):
         Strategy.auto,
         description="AUTO removes covered page content and may rasterize affected pages. OVERLAY_ONLY draws text/range/image boxes without removal. IMAGE_FINALIZE rasterizes every output page. Whole-page wipes remove page content in every strategy; convertToImage also controls final rasterization independently.",
     )
-
-
-class RedactionArea(ApiModel):
-    """
-    Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points
-    """
-
-    color: str | None = Field(None, description="The color used to redact the specified area.")
-    height: float | None = Field(None, description="The height of the area to be redacted.")
-    page: int | None = Field(None, description="The page on which the area should be redacted.")
-    width: float | None = Field(None, description="The width of the area to be redacted.")
-    x: float | None = Field(None, description="The left edge point of the area to be redacted.")
-    y: float | None = Field(None, description="The top edge point of the area to be redacted.")
 
 
 class RemoveBlanksParams(ApiModel):
@@ -1332,7 +1355,7 @@ class RenameAttachmentParams(ApiModel):
 
 class RepairParams(ApiModel):
     """
-    This endpoint repairs a given PDF file by running Ghostscript (primary), qpdf (fallback), or PDFBox (if no external tools available). The PDF is first saved to a temporary location, repaired, read back, and then returned as a response. Input:PDF Output:PDF Type:SISO
+    This endpoint repairs a given PDF file in-process with Office Convert, falling back to JPDFium (qpdf-based), then PDFBox, and Ghostscript only when it is installed. No external tool is required. Input:PDF Output:PDF Type:SISO
     """
 
 
@@ -1841,25 +1864,6 @@ class RedactExecuteParams(ApiModel):
     )
 
 
-class RedactParams(ApiModel):
-    """
-    Removes covered page content from selected areas and wipes selected whole pages. An affected page may be rasterized if native region removal cannot safely clear it. convertPDFToImage=true rasterizes every output page. Input:PDF Output:PDF Type:SISO
-    """
-
-    convert_pdf_to_image: bool = Field(
-        False,
-        description="Rasterize every output page, making page text unselectable. Redaction areas already remove covered page content by default.",
-    )
-    page_numbers: str | None = Field(
-        None, description="Pages to wipe completely, e.g. '1,3-5'. Omit to redact only the listed areas."
-    )
-    page_redaction_color: str = Field("#000000", description="The color used to fully redact certain pages")
-    redactions: list[RedactionArea] = Field(
-        ...,
-        description="Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points",
-    )
-
-
 class Model(
     RootModel[
         CbrToPdfParams
@@ -1912,6 +1916,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -1930,7 +1935,6 @@ class Model(
         | AddPasswordParams
         | AddWatermarkParams
         | AutoRedactParams
-        | RedactParams
         | RedactExecuteParams
         | RemoveCertSignParams
         | RemovePasswordParams
@@ -1989,6 +1993,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -2007,7 +2012,6 @@ class Model(
         | AddPasswordParams
         | AddWatermarkParams
         | AutoRedactParams
-        | RedactParams
         | RedactExecuteParams
         | RemoveCertSignParams
         | RemovePasswordParams
@@ -2067,6 +2071,7 @@ type ParamToolModel = (
     | CompressPdfParams
     | CreatePortfolioParams
     | DeleteAttachmentParams
+    | EmbedFontsParams
     | ExtractAttachmentsParams
     | ExtractImageScansParams
     | ExtractImagesParams
@@ -2085,7 +2090,6 @@ type ParamToolModel = (
     | AddPasswordParams
     | AddWatermarkParams
     | AutoRedactParams
-    | RedactParams
     | RedactExecuteParams
     | RemoveCertSignParams
     | RemovePasswordParams
@@ -2146,6 +2150,7 @@ class ToolEndpoint(StrEnum):
     COMPRESS_PDF = "/api/v1/misc/compress-pdf"
     CREATE_PORTFOLIO = "/api/v1/misc/create-portfolio"
     DELETE_ATTACHMENT = "/api/v1/misc/delete-attachment"
+    EMBED_FONTS = "/api/v1/misc/embed-fonts"
     EXTRACT_ATTACHMENTS = "/api/v1/misc/extract-attachments"
     EXTRACT_IMAGE_SCANS = "/api/v1/misc/extract-image-scans"
     EXTRACT_IMAGES = "/api/v1/misc/extract-images"
@@ -2164,7 +2169,6 @@ class ToolEndpoint(StrEnum):
     ADD_PASSWORD = "/api/v1/security/add-password"
     ADD_WATERMARK = "/api/v1/security/add-watermark"
     AUTO_REDACT = "/api/v1/security/auto-redact"
-    REDACT = "/api/v1/security/redact"
     REDACT_EXECUTE = "/api/v1/security/redact-execute"
     REMOVE_CERT_SIGN = "/api/v1/security/remove-cert-sign"
     REMOVE_PASSWORD = "/api/v1/security/remove-password"
@@ -2223,6 +2227,7 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.COMPRESS_PDF: CompressPdfParams,
     ToolEndpoint.CREATE_PORTFOLIO: CreatePortfolioParams,
     ToolEndpoint.DELETE_ATTACHMENT: DeleteAttachmentParams,
+    ToolEndpoint.EMBED_FONTS: EmbedFontsParams,
     ToolEndpoint.EXTRACT_ATTACHMENTS: ExtractAttachmentsParams,
     ToolEndpoint.EXTRACT_IMAGE_SCANS: ExtractImageScansParams,
     ToolEndpoint.EXTRACT_IMAGES: ExtractImagesParams,
@@ -2241,7 +2246,6 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.ADD_PASSWORD: AddPasswordParams,
     ToolEndpoint.ADD_WATERMARK: AddWatermarkParams,
     ToolEndpoint.AUTO_REDACT: AutoRedactParams,
-    ToolEndpoint.REDACT: RedactParams,
     ToolEndpoint.REDACT_EXECUTE: RedactExecuteParams,
     ToolEndpoint.REMOVE_CERT_SIGN: RemoveCertSignParams,
     ToolEndpoint.REMOVE_PASSWORD: RemovePasswordParams,
