@@ -85,7 +85,11 @@ public class UserController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody UsernameAndPass usernameAndPass)
             throws SQLException, UnsupportedProviderException {
-        String username = UsernameRules.normalizeInput(usernameAndPass.getUsername());
+        String rawUsername = usernameAndPass.getUsername();
+        if (UsernameRules.isInputTooLong(rawUsername)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username is too long"));
+        }
+        String username = UsernameRules.normalizeInput(rawUsername);
         String password = usernameAndPass.getPassword();
         try {
             log.debug("Registration attempt for user: {}", username);
@@ -412,6 +416,9 @@ public class UserController {
             @RequestParam(name = "forceMFA", required = false, defaultValue = "false")
                     boolean forceMFA)
             throws IllegalArgumentException, SQLException, UnsupportedProviderException {
+        if (UsernameRules.isInputTooLong(rawUsername)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username is too long"));
+        }
         String username = UsernameRules.normalizeInput(rawUsername);
         if (!userService.isUsernameValid(username)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)

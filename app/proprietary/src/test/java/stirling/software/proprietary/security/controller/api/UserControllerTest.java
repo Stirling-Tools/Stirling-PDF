@@ -3,6 +3,7 @@ package stirling.software.proprietary.security.controller.api;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -91,6 +92,22 @@ class UserControllerTest {
                         loginLandingService,
                         environment);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+    }
+
+    @Test
+    void registerRejectsOversizedInputBeforeCheckingUniqueness() throws Exception {
+        UsernameAndPass payload = new UsernameAndPass();
+        payload.setUsername("a\u0308".repeat(1024) + "a");
+        payload.setPassword("password");
+
+        mockMvc.perform(
+                        post("/api/v1/user/register")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Username is too long"));
+
+        verifyNoInteractions(userService);
     }
 
     @ParameterizedTest

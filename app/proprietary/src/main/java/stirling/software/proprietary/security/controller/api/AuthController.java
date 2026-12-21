@@ -86,20 +86,22 @@ public class AuthController {
             @RequestBody UsernameAndPassMfa request,
             HttpServletRequest httpRequest,
             HttpServletResponse response) {
-        String username = UsernameRules.normalizeLogin(request.getUsername());
-        try {
-            // Check if username/password authentication is allowed
-            if (!securityProperties.isUserPass()) {
-                log.warn(
-                        "Username/password login attempted but not allowed by current login method configuration");
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(
-                                Map.of(
-                                        "error",
-                                        "Username/password authentication is not enabled. Please use the configured authentication method."));
-            }
+        if (!securityProperties.isUserPass()) {
+            log.warn(
+                    "Username/password login attempted but not allowed by current login method configuration");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(
+                            Map.of(
+                                    "error",
+                                    "Username/password authentication is not enabled. Please use the configured authentication method."));
+        }
 
-            // Validate input parameters
+        String rawUsername = request.getUsername();
+        if (UsernameRules.isInputTooLong(rawUsername)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username is too long"));
+        }
+        String username = UsernameRules.normalizeLogin(rawUsername);
+        try {
             if (username == null || username.isEmpty()) {
                 log.warn("Login attempt with null or empty username");
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)

@@ -22,6 +22,10 @@ public final class UsernameRules {
 
     private static final Set<String> RESERVED = Set.of("all_users", "anonymoususer");
 
+    // Reordering long runs of combining marks can be quadratic. Leave room for decomposed
+    // spellings and email addresses before applying the normal account rules to NFC.
+    private static final int MAX_INPUT_LENGTH = 2048;
+
     private static final int FINAL_SIGMA = 0x03C2;
 
     // Default_Ignorable_Code_Point (Unicode 15.1) entries that are letters or marks
@@ -100,6 +104,11 @@ public final class UsernameRules {
                     EnumSet.of(UnicodeScript.LATIN, UnicodeScript.HAN, UnicodeScript.BOPOMOFO));
 
     private UsernameRules() {}
+
+    /** Check the raw UTF-16 length before trimming or normalizing local input. */
+    public static boolean isInputTooLong(String username) {
+        return username != null && username.length() > MAX_INPUT_LENGTH;
+    }
 
     /**
      * Canonicalizes a locally entered name before validation or lookup. External identity claims

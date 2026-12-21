@@ -15,6 +15,23 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class UsernameRulesTest {
 
+    @Test
+    void rawLimitCountsUtf16Units() {
+        String input = "\uD840\uDC00".repeat(1024);
+        assertFalse(UsernameRules.isInputTooLong(input));
+        assertTrue(UsernameRules.isInputTooLong(input + "a"));
+    }
+
+    @Test
+    void rawLimitAllowsDecomposedNamesAndLongEmailAddresses() {
+        String decomposed = Normalizer.normalize("ấ".repeat(50), Normalizer.Form.NFD);
+        String email = "a".repeat(64) + "@" + "b".repeat(252) + ".de";
+        assertFalse(UsernameRules.isInputTooLong(decomposed));
+        assertTrue(UsernameRules.isValid(UsernameRules.normalizeInput(decomposed)));
+        assertFalse(UsernameRules.isInputTooLong(email));
+        assertTrue(UsernameRules.isValid(email));
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {

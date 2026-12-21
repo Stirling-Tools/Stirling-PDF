@@ -179,9 +179,12 @@ public class InitialSecuritySetup {
     }
 
     private void initializeAdminUser() throws SQLException, UnsupportedProviderException {
-        String initialUsername =
-                UsernameRules.normalizeInput(
-                        applicationProperties.getSecurity().getInitialLogin().getUsername());
+        String configuredUsername =
+                applicationProperties.getSecurity().getInitialLogin().getUsername();
+        if (UsernameRules.isInputTooLong(configuredUsername)) {
+            throw new IllegalArgumentException("Initial admin username is too long");
+        }
+        String initialUsername = UsernameRules.normalizeInput(configuredUsername);
         String initialPassword =
                 applicationProperties.getSecurity().getInitialLogin().getPassword();
         if (initialUsername != null

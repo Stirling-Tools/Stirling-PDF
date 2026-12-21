@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -205,6 +206,20 @@ class UserControllerMoreTest {
     @Nested
     @DisplayName("admin/saveUser")
     class SaveUser {
+
+        @Test
+        void rejectsOversizedInputBeforeValidation() throws Exception {
+            mockMvc.perform(
+                            post("/api/v1/user/admin/saveUser")
+                                    .param("username", "a\u0308".repeat(1024) + "a")
+                                    .param("password", "password")
+                                    .param("role", "ROLE_USER")
+                                    .param("authType", "web"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("Username is too long"));
+
+            verifyNoInteractions(userService);
+        }
 
         @Test
         void normalizesBeforeValidationLookupAndSave() throws Exception {
