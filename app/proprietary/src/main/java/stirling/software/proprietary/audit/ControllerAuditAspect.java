@@ -197,15 +197,12 @@ public class ControllerAuditAspect {
             Object result = null;
             try {
                 result = joinPoint.proceed();
+                boolean failed = false;
                 if (result instanceof ResponseEntity<?> entity) {
                     data.put("statusCode", entity.getStatusCode().value());
+                    failed = entity.getStatusCode().isError();
                 }
-                data.put(
-                        "outcome",
-                        result instanceof ResponseEntity<?> entity
-                                        && entity.getStatusCode().isError()
-                                ? "failure"
-                                : "success");
+                data.put("outcome", failed ? "failure" : "success");
             } catch (Throwable ex) {
                 data.put("outcome", "failure");
                 data.put("errorType", ex.getClass().getSimpleName());
@@ -215,14 +212,9 @@ public class ControllerAuditAspect {
                 // Handle timing directly for HTTP requests
                 if (level.includes(AuditLevel.STANDARD)) {
                     data.put("latencyMs", System.currentTimeMillis() - start);
-                    // The exception handler sets the real status after this runs, so the
-                    // response still reads 200 on a thrown failure.
-                    if (resp != null && !data.containsKey("errorType")) {
-                        data.putIfAbsent("statusCode", resp.getStatus());
-                    }
                 }
 
-                // Call auditService but with isHttpRequest=true to skip additional timing
+                // Adds the status code; isHttpRequest=true skips its own timing
                 auditService.addTimingData(data, start, resp, level, true);
 
                 // Merge controller-set policy context + the internal-automation marker (set after

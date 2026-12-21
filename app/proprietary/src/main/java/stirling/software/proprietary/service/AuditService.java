@@ -715,7 +715,8 @@ public class AuditService {
                 data.put("latencyMs", System.currentTimeMillis() - startTime);
             }
 
-            // Add HTTP status code if available
+            // A thrown failure gets its real status from the exception handler later, so the
+            // response would still read 200 here.
             if (response != null && !data.containsKey("errorType")) {
                 try {
                     data.putIfAbsent("statusCode", response.getStatus());
@@ -976,9 +977,8 @@ public class AuditService {
     }
 
     /**
-     * The principal to record for an event captured as {@code captured}: the controller-named
-     * account ({@link AuditContext#REQ_ATTR_PRINCIPAL}) when the request was anonymous, otherwise
-     * {@code captured} unchanged.
+     * The account the controller named ({@link AuditContext#REQ_ATTR_PRINCIPAL}) when the request
+     * is anonymous, otherwise {@code captured}.
      */
     public String resolveEventPrincipal(String captured, HttpServletRequest req) {
         boolean anonymous = captured == null || "anonymousUser".equals(captured);

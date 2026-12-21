@@ -114,14 +114,12 @@ public class AuditAspect {
             // Execute the method
             result = joinPoint.proceed();
 
+            boolean failed = false;
             if (result instanceof ResponseEntity<?> entity) {
                 auditData.put("statusCode", entity.getStatusCode().value());
+                failed = entity.getStatusCode().isError();
             }
-            auditData.put(
-                    "status",
-                    result instanceof ResponseEntity<?> entity && entity.getStatusCode().isError()
-                            ? "failure"
-                            : "success");
+            auditData.put("status", failed ? "failure" : "success");
 
             // Add result only if requested in annotation AND operation result capture is enabled
             boolean includeResult =
@@ -172,6 +170,8 @@ public class AuditAspect {
                             auditedAnnotation);
 
             capturedPrincipal = auditService.resolveEventPrincipal(capturedPrincipal, req);
+            // Keep the stored details in step with the event's principal.
+            auditData.put("principal", capturedPrincipal);
 
             // Check if we should use string type instead
             String typeString = auditedAnnotation.typeString();

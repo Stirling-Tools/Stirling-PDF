@@ -39,6 +39,7 @@ class AuditAspectTest {
 
         assertEquals("failure", data.get("status"));
         assertEquals(401, data.get("statusCode"));
+        assertEquals("alice", data.get("principal"));
     }
 
     @Test
