@@ -60,6 +60,10 @@ import {
   PolicyBlockedError,
 } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
+import {
+  getOpenedRightsManagedPdf,
+  workingCopyOf,
+} from "@editor/services/rightsManagedPdf";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
@@ -130,6 +134,18 @@ async function saveErrorMessage(err: unknown, t: TFunction): Promise<string> {
   // Any other message is internal (a corrupt bundle, an engine failure) and means
   // nothing to the person saving.
   return t("formFill.applyFailed", "Couldn't save the changes");
+}
+
+class RightsManagedExtractError extends Error {}
+
+function assertCanExtract(file: File, t: TFunction): void {
+  if (getOpenedRightsManagedPdf(file)?.protection.permissions.copy === false)
+    throw new RightsManagedExtractError(
+      t(
+        "rightsManagedPdf.copyNotAllowed",
+        "Your permissions on this protected PDF do not allow copying its content, which this tool needs.",
+      ),
+    );
 }
 
 async function applyFormChanges(blob: Blob): Promise<void> {
@@ -266,7 +282,11 @@ const FormFill = (_props: BaseToolProps) => {
     if (!currentFile) return;
     setExtracting(true);
     try {
-      const blob = await extractFormFieldsCsv(currentFile, allValues);
+      assertCanExtract(currentFile, t);
+      const blob = await extractFormFieldsCsv(
+        workingCopyOf(currentFile),
+        allValues,
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -275,17 +295,25 @@ const FormFill = (_props: BaseToolProps) => {
       setTimeout(() => URL.revokeObjectURL(url), 250);
     } catch (err) {
       console.error("[FormFill] CSV extraction failed:", err);
-      setSaveError(t("formFill.extractCsvError", "Couldn't export CSV"));
+      setSaveError(
+        err instanceof RightsManagedExtractError
+          ? err.message
+          : t("formFill.extractCsvError", "Couldn't export CSV"),
+      );
     } finally {
       setExtracting(false);
     }
-  }, [currentFile, allValues]);
+  }, [currentFile, allValues, t]);
 
   const handleExtractXlsx = useCallback(async () => {
     if (!currentFile) return;
     setExtracting(true);
     try {
-      const blob = await extractFormFieldsXlsx(currentFile, allValues);
+      assertCanExtract(currentFile, t);
+      const blob = await extractFormFieldsXlsx(
+        workingCopyOf(currentFile),
+        allValues,
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -294,11 +322,15 @@ const FormFill = (_props: BaseToolProps) => {
       setTimeout(() => URL.revokeObjectURL(url), 250);
     } catch (err) {
       console.error("[FormFill] XLSX extraction failed:", err);
-      setSaveError(t("formFill.extractXlsxError", "Couldn't export XLSX"));
+      setSaveError(
+        err instanceof RightsManagedExtractError
+          ? err.message
+          : t("formFill.extractXlsxError", "Couldn't export XLSX"),
+      );
     } finally {
       setExtracting(false);
     }
-  }, [currentFile, allValues]);
+  }, [currentFile, allValues, t]);
 
   const isActive = selectedTool === "formFill";
   useFormAutoMode(getFormFillFileId(currentFile), isActive);
@@ -341,10 +373,12 @@ const FormFill = (_props: BaseToolProps) => {
     try {
       assertFilesNotBlocked();
       if (mode === "fill") {
-        await applyFormChanges(await submitForm(currentFile, flatten));
+        await applyFormChanges(
+          await submitForm(workingCopyOf(currentFile), flatten),
+        );
         setFlatten(false);
       } else {
-        await commitDesign(currentFile, applyFormChanges);
+        await commitDesign(workingCopyOf(currentFile), applyFormChanges);
       }
       return true;
     } catch (err) {

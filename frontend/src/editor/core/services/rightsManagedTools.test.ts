@@ -85,14 +85,18 @@ const REVIEWED = [
   "/api/v1/misc/repair",
   "/api/v1/misc/replace-invert-pdf",
   "/api/v1/misc/scanner-effect",
+  "/api/v1/misc/show-javascript",
   "/api/v1/misc/unlock-pdf-forms",
   "/api/v1/misc/update-metadata",
+  "/api/v1/security/accessibility-report",
   "/api/v1/security/add-watermark",
   "/api/v1/security/auto-redact",
+  "/api/v1/security/get-info-on-pdf",
   "/api/v1/security/redact",
   "/api/v1/security/redact-execute",
   "/api/v1/security/sanitize-pdf",
   "/api/v1/security/validate-compliance",
+  "/api/v1/security/validate-signature",
 ];
 
 describe("rightsManagedToolRule", () => {
@@ -163,6 +167,25 @@ describe("rightsManagedToolBlockReason", () => {
         "list-only",
       ),
     ).toBeUndefined();
+  });
+
+  it.each([
+    "/api/v1/security/get-info-on-pdf",
+    "/api/v1/security/validate-signature",
+    "/api/v1/security/accessibility-report",
+  ])("lets a view-only file run the report %s", (endpoint) => {
+    openWith("report", { ...FULL, edit: false, copy: false });
+    expect(rightsManagedToolBlockReason(endpoint, "report")).toBeUndefined();
+  });
+
+  it("needs the copy right to show a protected file's JavaScript", () => {
+    openWith("js-copy", { ...FULL, edit: false });
+    openWith("js-no-copy", { ...FULL, copy: false });
+    const endpoint = "/api/v1/misc/show-javascript";
+    expect(rightsManagedToolBlockReason(endpoint, "js-copy")).toBeUndefined();
+    expect(rightsManagedToolBlockReason(endpoint, "js-no-copy")).toBe(
+      "Your permissions on this protected PDF do not allow copying its content, which this tool needs.",
+    );
   });
 
   it("accepts an opened file whose rights cover the tool", () => {

@@ -1,3 +1,4 @@
+import { workingCopyOf } from "@editor/services/rightsManagedPdf";
 import {
   useCallback,
   useEffect,
@@ -80,8 +81,9 @@ export function useTrackThumbnails(): TrackThumbnailStore {
         continue;
       }
 
-      const file = selectors.getFile(page.sourceFileId);
-      if (!file) continue;
+      const stored = selectors.getFile(page.sourceFileId);
+      if (!stored) continue;
+      const file = workingCopyOf(stored);
 
       inFlightRef.current.add(key);
       const rendering = isPageImage(file)

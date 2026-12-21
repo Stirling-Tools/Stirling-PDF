@@ -91,6 +91,9 @@ import { reportFilesRemoved } from "@editor/services/failureReporting";
 import {
   clearRightsManagedPdfs,
   forgetRightsManagedPdfs,
+  getOpenedRightsManagedPdf,
+  subscribeRightsManagedPdfs,
+  type OpenedRightsManagedPdf,
 } from "@editor/services/rightsManagedPdf";
 import {
   addPendingUnlocks,
@@ -870,6 +873,43 @@ function FileContextInner({
       controller.abort();
     };
   }, [activeEncryptedFileId, inspectionAttempt]);
+
+  const rightsManagedPagesRead = useRef(new WeakSet<OpenedRightsManagedPdf>());
+  useEffect(() => {
+    const readOpenedPages = () => {
+      for (const fileId of stateRef.current.files.ids) {
+        const opened = getOpenedRightsManagedPdf(fileId);
+        if (!opened || rightsManagedPagesRead.current.has(opened)) continue;
+        rightsManagedPagesRead.current.add(opened);
+        void generateProcessedFileMetadata(opened.plaintext).then(
+          (metadata) => {
+            const stub = stateRef.current.files.byId[fileId];
+            if (!metadata || !stub) return;
+            if (getOpenedRightsManagedPdf(fileId) !== opened) return;
+            const { thumbnailUrl: _thumbnailUrl, ...pagesOnly } = metadata;
+            dispatch({
+              type: "UPDATE_FILE_RECORD",
+              payload: {
+                id: fileId,
+                updates: {
+                  processedFile: {
+                    ...pagesOnly,
+                    pages: pagesOnly.pages.map(
+                      ({ thumbnail: _thumbnail, ...page }) => page,
+                    ),
+                    isEncrypted: stub.processedFile?.isEncrypted,
+                    rightsManagedPages: true,
+                  },
+                },
+              },
+            });
+          },
+        );
+      }
+    };
+    readOpenedPages();
+    return subscribeRightsManagedPdfs(readOpenedPages);
+  }, [state.files.ids]);
 
   const admitProtectionCopy = useCallback(
     async (fileId: FileId, file: File, copy: File, copyAccess: PdfAccess) => {

@@ -4,6 +4,11 @@ import { FileId } from "@editor/types/file";
 import { PageSize, TrackSource } from "@editor/components/pageTracks/types";
 import { ProcessedFilePage } from "@editor/types/fileContext";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
+import {
+  getOpenedRightsManagedPdf,
+  isKnownRightsManagedPdf,
+  openWithOnlyConnectedAccount,
+} from "@editor/services/rightsManagedPdf";
 import { isPdfFile } from "@editor/utils/fileUtils";
 import { isPageImage } from "@editor/components/pageTracks/trackFileKind";
 import {
@@ -38,7 +43,7 @@ function unrotatedSize(page: ProcessedFilePage): PageSize {
 }
 
 export function useTrackWorkspace(): TrackWorkspaceHook {
-  const { state: fileState } = useFileState();
+  const { state: fileState, selectors } = useFileState();
   const [state, dispatch] = useReducer(
     trackEditorReducer,
     initialTrackEditorState,
@@ -83,6 +88,17 @@ export function useTrackWorkspace(): TrackWorkspaceHook {
         }
         anyEditable = true;
 
+        if (
+          isKnownRightsManagedPdf(fileId) &&
+          !(
+            getOpenedRightsManagedPdf(fileId) &&
+            stub.processedFile?.rightsManagedPages
+          )
+        ) {
+          pending.push(fileId);
+          continue;
+        }
+
         if (stub.processedFile?.isEncrypted && !getPdfAccess(fileId)) {
           pending.push(fileId);
           continue;
@@ -115,6 +131,14 @@ export function useTrackWorkspace(): TrackWorkspaceHook {
   useEffect(() => {
     dispatch({ type: "sync", sources });
   }, [sources]);
+
+  useEffect(() => {
+    for (const fileId of pendingFileIds) {
+      if (!isKnownRightsManagedPdf(fileId)) continue;
+      const file = selectors.getFile(fileId);
+      if (file) void openWithOnlyConnectedAccount(file);
+    }
+  }, [pendingFileIds, selectors]);
 
   const changedFileIds = useMemo(() => changedTrackIds(state), [state]);
 

@@ -69,7 +69,13 @@ const EXCLUDED = new Map<string, () => string>([
   ["/api/v1/convert/pdf/pdfa", forbidsEncryption],
 ]);
 
-const READS_ONLY = new Set(["/api/v1/misc/list-attachments"]);
+const READS_ONLY = new Map<string, boolean>([
+  ["/api/v1/misc/list-attachments", false],
+  ["/api/v1/security/get-info-on-pdf", false],
+  ["/api/v1/security/validate-signature", false],
+  ["/api/v1/security/accessibility-report", false],
+  ["/api/v1/misc/show-javascript", true],
+]);
 
 const EXPORTS_CONTENT = new Set([
   "/api/v1/misc/extract-attachments",
@@ -86,8 +92,9 @@ export function rightsManagedToolRule(
 ): RightsManagedToolRule {
   const excluded = endpoint ? EXCLUDED.get(endpoint) : undefined;
   if (excluded) return { supported: false, reason: excluded() };
-  if (endpoint && READS_ONLY.has(endpoint))
-    return { supported: true, needsCopy: false, readsOnly: true };
+  const readNeedsCopy = endpoint ? READS_ONLY.get(endpoint) : undefined;
+  if (readNeedsCopy !== undefined)
+    return { supported: true, needsCopy: readNeedsCopy, readsOnly: true };
   if (endpoint && EXPORTS_CONTENT.has(endpoint))
     return { supported: true, needsCopy: false, exportsContent: true };
   const spec = endpoint ? toolIOFor(endpoint) : undefined;
@@ -131,8 +138,9 @@ function missingRight(
     return opened.protection.permissions.export
       ? undefined
       : exportNotAllowed();
-  if (rule.readsOnly) return undefined;
   const { edit, copy } = opened.protection.permissions;
+  if (rule.readsOnly)
+    return rule.needsCopy && !copy ? copyNotAllowed() : undefined;
   if (!edit) return editNotAllowed();
   if (rule.needsCopy && !copy) return copyNotAllowed();
   return undefined;

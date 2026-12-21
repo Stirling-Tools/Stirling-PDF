@@ -272,6 +272,32 @@ async function unopenedRightsManagedMessage(): Promise<string> {
   );
 }
 
+export async function openedRightsManagedInput(
+  file: File,
+): Promise<OpenedRightsManagedPdf | null> {
+  const opened = getOpenedRightsManagedPdf(file);
+  if (opened) return opened;
+  if (!isPdf(file) || !(await isMicrosoftProtectedPdf(file))) return null;
+  const openedNow = await openWithOnlyConnectedAccount(file);
+  if (!openedNow) throw new Error(await unopenedRightsManagedMessage());
+  return openedNow;
+}
+
+export interface ReadOnlyInput {
+  file: File;
+  rightsManaged: OpenedRightsManagedPdf | null;
+}
+
+export async function prepareReadOnlyInput(
+  file: File,
+  endpoint: string,
+): Promise<ReadOnlyInput> {
+  const rightsManaged = await openedRightsManagedInput(file);
+  if (!rightsManaged) return { file, rightsManaged };
+  await assertRightsManagedRun(rightsManaged, endpoint);
+  return { file: rightsManaged.plaintext, rightsManaged };
+}
+
 async function preflightRightsManaged(
   files: readonly StirlingFile[],
   endpoint: string | undefined,
@@ -294,9 +320,7 @@ async function preflightRightsManaged(
       ),
     );
   for (const file of protectedFiles) {
-    const opened =
-      getOpenedRightsManagedPdf(file) ??
-      (await openWithOnlyConnectedAccount(file));
+    const opened = await openedRightsManagedInput(file);
     if (!opened) throw new Error(await unopenedRightsManagedMessage());
     await assertRightsManagedRun(opened, endpoint);
   }

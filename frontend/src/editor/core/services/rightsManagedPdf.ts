@@ -217,6 +217,10 @@ export function getOpenedRightsManagedPdf(
   return opened;
 }
 
+export function workingCopyOf<T extends Blob>(file: T): T | File {
+  return getOpenedRightsManagedPdf(file)?.plaintext ?? file;
+}
+
 export function getRightsManagedThumbnail(
   file: Blob | string | null | undefined,
 ): string | undefined {

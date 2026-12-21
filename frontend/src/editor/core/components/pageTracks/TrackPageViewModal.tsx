@@ -1,3 +1,4 @@
+import { workingCopyOf } from "@editor/services/rightsManagedPdf";
 import { useEffect, useState } from "react";
 import { Modal, Loader, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
@@ -60,11 +61,12 @@ export function TrackPageViewModal({
     let cancelled = false;
     setHiRes(null);
     setFailed(false);
-    const file = selectors.getFile(page.sourceFileId);
-    if (!file) {
+    const stored = selectors.getFile(page.sourceFileId);
+    if (!stored) {
       setFailed(true);
       return;
     }
+    const file = workingCopyOf(stored);
     if (isPageImage(file)) {
       const url = URL.createObjectURL(file);
       setHiRes(url);

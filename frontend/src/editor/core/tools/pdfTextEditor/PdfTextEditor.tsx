@@ -11,6 +11,11 @@ import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
+import {
+  getOpenedRightsManagedPdf,
+  isMicrosoftProtectedPdf,
+  protectLikeOriginal,
+} from "@editor/services/rightsManagedPdf";
 import { useFileContext, useFileSelection } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
@@ -238,7 +243,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       toolId: ToolId = "pdfTextEditor",
       isCurrent: () => boolean = () => true,
     ): Promise<File | null> => {
-      const edited = new File([blob], filename, { type: "application/pdf" });
+      let edited = new File([blob], filename, { type: "application/pdf" });
       const sourceId = sourceFileIdRef.current;
       const parentStub = sourceId
         ? selectors.getStirlingFileStub(sourceId)
@@ -252,7 +257,12 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         if (toolId === "ocr")
           assertEditorOcrAllowed(store.document, sourceId, t);
         const sourceAccess = getPdfAccess(sourceId);
-        if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
+        const rightsManaged = getOpenedRightsManagedPdf(sourceId);
+        if (rightsManaged) {
+          assertPdfSessionEditable(sourceAccess);
+          if (!(await isMicrosoftProtectedPdf(edited)))
+            edited = await protectLikeOriginal(rightsManaged, edited);
+        } else if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
           assertPdfSessionEditable(sourceAccess);
           // PDFium native text exports preserve encryption and credentials; regression tests cover each supported cipher.
           rememberPdfAccess(edited, sourceAccess);

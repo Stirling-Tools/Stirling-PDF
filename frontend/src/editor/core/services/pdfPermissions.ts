@@ -57,5 +57,8 @@ export function canPrintPdf(access: PermissionAccess | undefined): boolean {
 }
 
 export function pdfEditingLocked(access: PdfAccess | undefined): boolean {
-  return !access || access.encrypted || signedPdfEditsBlocked(access);
+  if (!access || signedPdfEditsBlocked(access)) return true;
+  if (access.rightsManaged)
+    return !pdfAllows(access, PdfPermissionFlag.ModifyContents);
+  return access.encrypted;
 }
