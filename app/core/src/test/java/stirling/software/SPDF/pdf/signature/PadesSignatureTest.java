@@ -702,6 +702,29 @@ class PadesSignatureTest {
                     throws IOException {
                 return http.fetchCrl(cert, accept);
             }
+
+            @Override
+            public byte[] fetchReasonLimitedCrl(X509Certificate cert, Predicate<byte[]> accept)
+                    throws IOException {
+                return http.fetchReasonLimitedCrl(cert, accept);
+            }
+        };
+    }
+
+    private static RevocationSource ocspOnly() {
+        HttpRevocationSource http = new HttpRevocationSource(url -> true);
+        return new RevocationSource() {
+            @Override
+            public byte[] fetchOcsp(
+                    X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)
+                    throws IOException {
+                return http.fetchOcsp(cert, issuer, accept);
+            }
+
+            @Override
+            public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) {
+                return null;
+            }
         };
     }
 
@@ -827,21 +850,6 @@ class PadesSignatureTest {
     @DisplayName("B-LT is refused when a delegated responder's status cannot be checked")
     void refusesUncheckedDelegatedResponder() throws Exception {
         trust.delegateOcsp(false);
-        HttpRevocationSource http = new HttpRevocationSource(url -> true);
-        RevocationSource ocspOnly =
-                new RevocationSource() {
-                    @Override
-                    public byte[] fetchOcsp(
-                            X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)
-                            throws IOException {
-                        return http.fetchOcsp(cert, issuer, accept);
-                    }
-
-                    @Override
-                    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) {
-                        return null;
-                    }
-                };
 
         assertThatThrownBy(
                         () ->
@@ -849,9 +857,85 @@ class PadesSignatureTest {
                                         blankPdf(),
                                         level(PadesLevel.B_LT),
                                         trust.sealKeyStore(PASSWORD),
-                                        ocspOnly))
+                                        ocspOnly()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("CN=Test OCSP Responder");
+    }
+
+    @Test
+    @DisplayName("an unverifiable delegated responder's answer is dropped for the issuer's CRL")
+    void fallsBackToCrlWhenResponderUnverifiable() throws Exception {
+        X509Certificate responder = trust.delegateOcsp(false, false).cert();
+        byte[] signed = sign(blankPdf(), level(PadesLevel.B_LT));
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            COSDictionary dss = dss(doc);
+            assertThat(dssCertificates(dss)).doesNotContain(responder);
+            assertThat(dss.getCOSArray(COSName.getPDFName("CRLs")).size())
+                    .as("the signer's and the TSA's status, from the intermediate's CRL")
+                    .isEqualTo(2);
+        }
+    }
+
+    @Test
+    @DisplayName("a nocheck delegated responder naming no revocation source is accepted")
+    void acceptsNoCheckResponderWithoutRevocationUrls() throws Exception {
+        X509Certificate responder = trust.delegateOcsp(true, false).cert();
+        byte[] signed =
+                sign(blankPdf(), level(PadesLevel.B_LT), trust.sealKeyStore(PASSWORD), ocspOnly());
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            assertThat(dssCertificates(dss(doc))).contains(responder);
+        }
+    }
+
+    @Test
+    @DisplayName("two delegated responders vouching for each other are not evidence")
+    void refusesResponderCycle() throws Exception {
+        trust.delegateOcspInCycle();
+
+        assertThatThrownBy(
+                        () ->
+                                sign(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.sealKeyStore(PASSWORD),
+                                        ocspOnly()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("depends on itself");
+    }
+
+    @Test
+    @DisplayName("a responder cycle is broken by the responders' own CRLs")
+    void resolvesResponderCycleThroughCrls() throws Exception {
+        trust.delegateOcspInCycle();
+
+        assertThat(
+                        signed(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.sealKeyStore(PASSWORD),
+                                        pades(null))
+                                .level())
+                .isEqualTo(PadesLevel.B_LT);
+    }
+
+    @Test
+    @DisplayName("a revocation published only at a reason-limited CRL location refuses the signer")
+    void refusesRevocationAtReasonLimitedDistributionPoint() throws Exception {
+        KeyStore keyStore = trust.reasonLimitedKeyStore(PASSWORD);
+        trust.revokedSerial = ((X509Certificate) keyStore.getCertificate("seal")).getSerialNumber();
+
+        assertThatThrownBy(
+                        () ->
+                                signed(
+                                        blankPdf(),
+                                        SignatureProfile.automatic(
+                                                PadesLevel.B_B, trust.tsaUrl(), 0),
+                                        keyStore,
+                                        pades(crlOnly())))
+                .isInstanceOf(RevokedCertificateException.class)
+                .hasMessageContaining("Reason-Limited Seal");
     }
 
     private static List<X509Certificate> dssCertificates(COSDictionary dss) throws Exception {

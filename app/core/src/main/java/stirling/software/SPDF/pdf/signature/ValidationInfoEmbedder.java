@@ -7,11 +7,10 @@ import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
+import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -33,6 +32,7 @@ import org.bouncycastle.asn1.cms.AttributeTable;
 import org.bouncycastle.asn1.cms.ContentInfo;
 import org.bouncycastle.asn1.ocsp.OCSPObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.X509ObjectIdentifiers;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -122,71 +122,23 @@ public final class ValidationInfoEmbedder {
 
         completeChains(certs, revocation);
 
-        List<byte[]> ocsps = new ArrayList<>();
-        List<byte[]> crls = new ArrayList<>();
+        Collector collector = new Collector(certs, revocation, new Date());
         List<String> missing = new ArrayList<>();
-        Date now = new Date();
-        Deque<X509Certificate> pending = new ArrayDeque<>(certs.values());
-        while (!pending.isEmpty()) {
-            X509Certificate cert = pending.poll();
-            if (isSelfSigned(cert)) {
-                continue;
+        for (X509Certificate cert : List.copyOf(certs.values())) {
+            List<String> reasons = new ArrayList<>();
+            if (!collector.resolve(cert, new ArrayList<>(), reasons)) {
+                missing.add(
+                        describe(cert)
+                                + " ("
+                                + (reasons.isEmpty()
+                                        ? revocationSources(cert)
+                                        : String.join("; ", reasons))
+                                + ")");
             }
-            X509Certificate issuer = findIssuer(cert, certs.values());
-            if (issuer == null) {
-                missing.add(describe(cert) + " (issuer certificate not found)");
-                continue;
-            }
-            List<String> rejected = new ArrayList<>();
-            List<Admitted> accepted = new ArrayList<>();
-            fetchQuietly(
-                    () ->
-                            revocation.fetchOcsp(
-                                    cert,
-                                    issuer,
-                                    body ->
-                                            admit(
-                                                    body,
-                                                    RevocationEvidence.ocsp(
-                                                            body, cert, issuer, now),
-                                                    cert,
-                                                    rejected,
-                                                    accepted)));
-            if (!accepted.isEmpty()) {
-                ocsps.add(accepted.get(0).body());
-                X509Certificate responder = accepted.get(0).responder();
-                if (responder != null
-                        && certs.putIfAbsent(fingerprint(responder), responder) == null
-                        && responder.getExtensionValue(
-                                        OCSPObjectIdentifiers.id_pkix_ocsp_nocheck.getId())
-                                == null) {
-                    pending.add(responder);
-                }
-                continue;
-            }
-            fetchQuietly(
-                    () ->
-                            revocation.fetchCrl(
-                                    cert,
-                                    body ->
-                                            admit(
-                                                    body,
-                                                    RevocationEvidence.crl(body, cert, issuer, now),
-                                                    cert,
-                                                    rejected,
-                                                    accepted)));
-            if (!accepted.isEmpty()) {
-                crls.add(accepted.get(0).body());
-                continue;
-            }
-            missing.add(
-                    describe(cert)
-                            + " ("
-                            + (rejected.isEmpty()
-                                    ? revocationSources(cert)
-                                    : String.join("; ", rejected))
-                            + ")");
         }
+        List<byte[]> ocsps = collector.ocsps;
+        List<byte[]> crls = collector.crls;
+        collector.responders.forEach(certs::putIfAbsent);
         if (!missing.isEmpty()) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.longTermValidationUnavailable",
@@ -259,18 +211,165 @@ public final class ValidationInfoEmbedder {
         byte[] get() throws IOException;
     }
 
-    private record Admitted(byte[] body, X509Certificate responder) {}
+    /**
+     * Finds revocation evidence certificate by certificate. Evidence signed by a delegated OCSP
+     * responder counts only once the responder's own status is established, unless it carries
+     * id-pkix-ocsp-nocheck (RFC 6960 4.2.2.2.1); a responder whose status cannot be established
+     * makes its response unusable, so the certificate's CRL is tried instead. Responder chains are
+     * bounded in depth and count, and a responder already on the chain cannot vouch for it, so
+     * responders cannot prove each other good in a cycle.
+     */
+    private static final class Collector {
+        private static final int MAX_RESPONDER_DEPTH = 3;
+        private static final int MAX_RESPONDERS = 8;
 
-    // The source's return value is ignored in favour of what this records, so a source that
+        private final Map<String, X509Certificate> certs;
+        private final RevocationSource revocation;
+        private final Date now;
+        private final Set<String> resolved = new HashSet<>();
+        private final List<byte[]> ocsps = new ArrayList<>();
+        private final List<byte[]> crls = new ArrayList<>();
+        private final Map<String, X509Certificate> responders = new LinkedHashMap<>();
+        private int respondersChecked;
+
+        private Collector(
+                Map<String, X509Certificate> certs, RevocationSource revocation, Date now) {
+            this.certs = certs;
+            this.revocation = revocation;
+            this.now = now;
+        }
+
+        private boolean resolve(X509Certificate cert, List<String> path, List<String> reasons)
+                throws CertificateException {
+            String id = fingerprint(cert);
+            if (isSelfSigned(cert) || isNoCheckResponder(cert) || resolved.contains(id)) {
+                return true;
+            }
+            if (path.contains(id)) {
+                reasons.add("its OCSP responder depends on itself for its own status");
+                return false;
+            }
+            if (!path.isEmpty()
+                    && (path.size() > MAX_RESPONDER_DEPTH
+                            || ++respondersChecked > MAX_RESPONDERS)) {
+                reasons.add("too many delegated OCSP responders to check");
+                return false;
+            }
+            X509Certificate issuer = issuerOf(cert);
+            if (issuer == null) {
+                reasons.add("issuer certificate not found");
+                return false;
+            }
+            List<String> nested = new ArrayList<>(path);
+            nested.add(id);
+            byte[][] accepted = new byte[1][];
+            X509Certificate[] responder = new X509Certificate[1];
+            fetchQuietly(
+                    () ->
+                            revocation.fetchOcsp(
+                                    cert,
+                                    issuer,
+                                    body -> {
+                                        RevocationEvidence.Verdict verdict =
+                                                RevocationEvidence.ocsp(body, cert, issuer, now);
+                                        if (!admit(verdict, cert, reasons)) {
+                                            return false;
+                                        }
+                                        X509Certificate signer = verdict.responder();
+                                        if (signer != null
+                                                && !resolveResponder(signer, nested, reasons)) {
+                                            return false;
+                                        }
+                                        accepted[0] = body;
+                                        responder[0] = signer;
+                                        return true;
+                                    }));
+            if (accepted[0] != null) {
+                ocsps.add(accepted[0]);
+                if (responder[0] != null) {
+                    responders.putIfAbsent(fingerprint(responder[0]), responder[0]);
+                }
+                resolved.add(id);
+                return true;
+            }
+            fetchQuietly(
+                    () ->
+                            revocation.fetchCrl(
+                                    cert,
+                                    body -> {
+                                        if (!admit(
+                                                RevocationEvidence.crl(body, cert, issuer, now),
+                                                cert,
+                                                reasons)) {
+                                            return false;
+                                        }
+                                        accepted[0] = body;
+                                        return true;
+                                    }));
+            if (accepted[0] != null) {
+                crls.add(accepted[0]);
+                resolved.add(id);
+                return true;
+            }
+            fetchQuietly(
+                    () ->
+                            revocation.fetchReasonLimitedCrl(
+                                    cert,
+                                    body -> {
+                                        admit(
+                                                RevocationEvidence.crl(body, cert, issuer, now),
+                                                cert,
+                                                new ArrayList<>());
+                                        return false;
+                                    }));
+            return false;
+        }
+
+        private boolean resolveResponder(
+                X509Certificate responder, List<String> path, List<String> reasons) {
+            List<String> responderReasons = new ArrayList<>();
+            try {
+                if (resolve(responder, path, responderReasons)) {
+                    return true;
+                }
+            } catch (CertificateException e) {
+                responderReasons.add("unreadable certificate");
+            } catch (RevokedCertificateException e) {
+                responderReasons.add("revoked");
+            }
+            reasons.add(
+                    "OCSP responder "
+                            + describe(responder)
+                            + " has no usable revocation status of its own ("
+                            + String.join("; ", responderReasons)
+                            + ")");
+            return false;
+        }
+
+        private X509Certificate issuerOf(X509Certificate cert) {
+            X509Certificate issuer = findIssuer(cert, certs.values());
+            return issuer != null ? issuer : findIssuer(cert, responders.values());
+        }
+    }
+
+    private static boolean isNoCheckResponder(X509Certificate cert) {
+        try {
+            List<String> usages = cert.getExtendedKeyUsage();
+            return usages != null
+                    && usages.contains(KeyPurposeId.id_kp_OCSPSigning.getId())
+                    && cert.getExtensionValue(OCSPObjectIdentifiers.id_pkix_ocsp_nocheck.getId())
+                            != null;
+        } catch (CertificateParsingException e) {
+            return false;
+        }
+    }
+
+    // The source's return value is ignored in favour of what the caller records, so a source that
     // skips the check cannot slip unvalidated evidence into the DSS.
     private static boolean admit(
-            byte[] body,
-            RevocationEvidence.Verdict verdict,
-            X509Certificate cert,
-            List<String> rejected,
-            List<Admitted> accepted) {
+            RevocationEvidence.Verdict verdict, X509Certificate cert, List<String> rejected) {
         return switch (verdict.status()) {
-            case GOOD -> accepted.add(new Admitted(body, verdict.responder()));
+            case GOOD -> true;
             case REVOKED ->
                     throw new RevokedCertificateException(
                             "The certificate "

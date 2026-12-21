@@ -91,6 +91,8 @@ final class TestTrustServices implements AutoCloseable {
     volatile boolean forgeTimestamps;
     volatile Extension extraCrlExtension;
     volatile Issued delegatedResponder;
+    volatile Issued cycleResponder;
+    volatile BigInteger revokedSerial;
 
     void resetBehaviour() {
         revokeSeal = false;
@@ -99,6 +101,8 @@ final class TestTrustServices implements AutoCloseable {
         forgeTimestamps = false;
         extraCrlExtension = null;
         delegatedResponder = null;
+        cycleResponder = null;
+        revokedSerial = null;
     }
 
     final Issued root;
@@ -185,13 +189,29 @@ final class TestTrustServices implements AutoCloseable {
 
     /** Has the intermediate's OCSP responses signed by a delegated responder from now on. */
     Issued delegateOcsp(boolean noCheck) throws Exception {
+        return delegateOcsp(noCheck, true);
+    }
+
+    /** As {@link #delegateOcsp(boolean)}, with a responder that may name no OCSP or CRL. */
+    Issued delegateOcsp(boolean noCheck, boolean revocationUrls) throws Exception {
         delegatedResponder =
                 issue(
                         "CN=Test OCSP Responder, O=Stirling Test",
                         intermediate,
                         noCheck ? CertType.OCSP_RESPONDER_NOCHECK : CertType.OCSP_RESPONDER,
-                        true);
+                        revocationUrls);
         return delegatedResponder;
+    }
+
+    /** Two delegated responders, each answering for the other's certificate. */
+    void delegateOcspInCycle() throws Exception {
+        delegateOcsp(false);
+        cycleResponder =
+                issue(
+                        "CN=Test OCSP Responder 2, O=Stirling Test",
+                        intermediate,
+                        CertType.OCSP_RESPONDER,
+                        true);
     }
 
     /** A keystore whose leaf publishes its CRL only for key compromise. */
@@ -330,6 +350,18 @@ final class TestTrustServices implements AutoCloseable {
         return issued;
     }
 
+    private Issued responderFor(Issued issuer, BigInteger serial) {
+        Issued delegate = delegatedResponder;
+        Issued other = cycleResponder;
+        if (delegate == null || issuer != intermediate) {
+            return issuer;
+        }
+        if (other != null && serial.equals(delegate.cert().getSerialNumber())) {
+            return other;
+        }
+        return delegate;
+    }
+
     private void ocsp(HttpExchange exchange) throws IOException {
         ocspRequests.incrementAndGet();
         try (InputStream in = exchange.getRequestBody()) {
@@ -340,10 +372,7 @@ final class TestTrustServices implements AutoCloseable {
                 reply(exchange, 404, "text/plain", "unknown".getBytes());
                 return;
             }
-            Issued responder =
-                    delegatedResponder != null && issuer == intermediate
-                            ? delegatedResponder
-                            : issuer;
+            Issued responder = responderFor(issuer, first.getCertID().getSerialNumber());
             BasicOCSPRespBuilder builder =
                     new BasicOCSPRespBuilder(
                             new JcaRespID(
@@ -403,6 +432,9 @@ final class TestTrustServices implements AutoCloseable {
             builder.setNextUpdate(window[1]);
             if (extraCrlExtension != null) {
                 builder.addExtension(extraCrlExtension);
+            }
+            if (revokedSerial != null && issuer == intermediate) {
+                builder.addCRLEntry(revokedSerial, window[0], CRLReason.keyCompromise);
             }
             if (revokeSeal && issuer == intermediate) {
                 builder.addCRLEntry(

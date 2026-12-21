@@ -126,7 +126,17 @@ public final class HttpRevocationSource implements RevocationSource {
 
     @Override
     public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) throws IOException {
-        for (String url : distributionPoints(cert)) {
+        return fetchCrl(distributionPoints(cert), accept);
+    }
+
+    @Override
+    public byte[] fetchReasonLimitedCrl(X509Certificate cert, Predicate<byte[]> accept)
+            throws IOException {
+        return fetchCrl(reasonLimitedDistributionPoints(cert), accept);
+    }
+
+    private byte[] fetchCrl(List<String> urls, Predicate<byte[]> accept) throws IOException {
+        for (String url : urls) {
             byte[] body = get(url);
             if (body == null) {
                 continue;
@@ -398,9 +408,19 @@ public final class HttpRevocationSource implements RevocationSource {
      * can omit a revoked certificate (RFC 5280 4.2.1.13, 6.3.3).
      */
     static List<String> distributionPoints(X509Certificate cert) throws IOException {
+        return distributionPoints(cert, false);
+    }
+
+    /** The certificate's CRL locations limited to some reasons, from its issuer. */
+    static List<String> reasonLimitedDistributionPoints(X509Certificate cert) throws IOException {
+        return distributionPoints(cert, true);
+    }
+
+    private static List<String> distributionPoints(X509Certificate cert, boolean reasonLimited)
+            throws IOException {
         List<String> urls = new ArrayList<>();
         for (DistributionPoint point : declaredDistributionPoints(cert)) {
-            if (point.getReasons() != null || point.getCRLIssuer() != null) {
+            if ((point.getReasons() != null) != reasonLimited || point.getCRLIssuer() != null) {
                 continue;
             }
             DistributionPointName name = point.getDistributionPoint();

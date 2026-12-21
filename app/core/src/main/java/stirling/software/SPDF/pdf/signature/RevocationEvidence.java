@@ -5,6 +5,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509CRL;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -219,7 +220,8 @@ final class RevocationEvidence {
             return false;
         }
         try {
-            List<String> published = HttpRevocationSource.distributionPoints(cert);
+            List<String> published = new ArrayList<>(HttpRevocationSource.distributionPoints(cert));
+            published.addAll(HttpRevocationSource.reasonLimitedDistributionPoints(cert));
             for (GeneralName general : GeneralNames.getInstance(name.getName()).getNames()) {
                 if (general.getTagNo() == GeneralName.uniformResourceIdentifier
                         && published.contains(general.getName().toString())) {

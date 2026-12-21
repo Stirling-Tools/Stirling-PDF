@@ -21,6 +21,16 @@ public interface RevocationSource {
     /** A DER-encoded CRL from one of the certificate's distribution points. */
     byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) throws IOException;
 
+    /**
+     * A DER-encoded CRL from one of the certificate's distribution points limited to some
+     * revocation reasons, which can prove a revocation it lists but never that the certificate is
+     * good. Tried in turn like {@link #fetchCrl}.
+     */
+    default byte[] fetchReasonLimitedCrl(X509Certificate cert, Predicate<byte[]> accept)
+            throws IOException {
+        return null;
+    }
+
     /** The certificate that issued {@code cert}, from its authority information access. */
     default X509Certificate fetchIssuer(X509Certificate cert) throws IOException {
         return null;
