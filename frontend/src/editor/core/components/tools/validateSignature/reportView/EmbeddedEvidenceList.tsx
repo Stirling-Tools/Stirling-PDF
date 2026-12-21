@@ -24,11 +24,11 @@ const TONE_COLOR: Record<EvidenceTone, string> = {
   neutral: "var(--c-text-muted)",
 };
 
-const EmbeddedEvidenceList = ({
-  signature,
-}: {
+interface EmbeddedEvidenceListProps {
   signature: SignatureValidationSignature;
-}) => {
+}
+
+export function EmbeddedEvidenceList({ signature }: EmbeddedEvidenceListProps) {
   const { t } = useTranslation();
   if (signature.offlineEvidence.length === 0) return null;
 
@@ -69,6 +69,4 @@ const EmbeddedEvidenceList = ({
       })}
     </Stack>
   );
-};
-
-export default EmbeddedEvidenceList;
+}

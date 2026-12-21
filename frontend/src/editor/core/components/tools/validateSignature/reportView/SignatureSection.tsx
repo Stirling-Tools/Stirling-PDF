@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SignatureValidationSignature } from "@editor/types/validateSignature";
 import SignatureStatusBadge from "@editor/components/tools/validateSignature/reportView/SignatureStatusBadge";
 import FieldBlock from "@editor/components/tools/validateSignature/reportView/FieldBlock";
-import EmbeddedEvidenceList from "@editor/components/tools/validateSignature/reportView/EmbeddedEvidenceList";
+import { EmbeddedEvidenceList } from "@editor/components/tools/validateSignature/reportView/EmbeddedEvidenceList";
 import "@editor/components/tools/validateSignature/reportView/styles.css";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { Button } from "@editor/ui/Button";
@@ -72,7 +72,7 @@ const SignatureSection = ({
   ) : (
     <>
       {formatDate(signature.signatureDate)}
-      <SubLine color="var(--c-warning)">
+      <SubLine color="var(--c-warning-text)">
         {t(
           "validateSignature.time.claimed",
           "Signer's own clock, not a trusted timestamp",
@@ -107,9 +107,7 @@ const SignatureSection = ({
           {certificationText(signature, t)}
           {certificationState && (
             <SubLine
-              color={
-                certificationBroken ? "var(--c-danger)" : "var(--c-success)"
-              }
+              color={certificationBroken ? "var(--c-danger-text)" : undefined}
             >
               {certificationState}
             </SubLine>
@@ -201,7 +199,7 @@ const SignatureSection = ({
           <SignatureStatusBadge signature={signature} />
         </Group>
         {signature.errorMessage && (
-          <Text c="var(--c-danger)" size="sm">
+          <Text c="var(--c-danger-text)" size="sm">
             {signature.errorMessage}
           </Text>
         )}
