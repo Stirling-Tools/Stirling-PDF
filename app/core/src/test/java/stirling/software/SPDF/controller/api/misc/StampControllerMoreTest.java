@@ -157,6 +157,42 @@ class StampControllerMoreTest {
             assertValidPdf(response, 3);
         }
 
+        @Test
+        @DisplayName("keeps top-positioned text stamps below the top page margin")
+        void textStampTopPositionDoesNotClip() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setPosition(1);
+            req.setFontSize(40f);
+            req.setOpacity(1f);
+            req.setCustomColor("#000000");
+
+            BufferedImage rendered;
+            try (InputStream is = stampController.addStamp(req).getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                rendered = new PDFRenderer(result).renderImageWithDPI(0, 144);
+            }
+
+            int firstInkRow = rendered.getHeight();
+            for (int y = 0; y < rendered.getHeight(); y++) {
+                for (int x = 0; x < rendered.getWidth(); x++) {
+                    int rgb = rendered.getRGB(x, y) & 0x00FFFFFF;
+                    if (((rgb >> 16) & 0xFF) < 248
+                            || ((rgb >> 8) & 0xFF) < 248
+                            || (rgb & 0xFF) < 248) {
+                        firstInkRow = y;
+                        break;
+                    }
+                }
+                if (firstInkRow != rendered.getHeight()) {
+                    break;
+                }
+            }
+
+            float margin = 0.035f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
+            assertThat(firstInkRow).isGreaterThan((int) Math.floor(margin * 2));
+        }
+
+
         @ParameterizedTest
         @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9})
         @DisplayName("covers each of the 1-9 grid positions")
