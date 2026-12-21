@@ -222,10 +222,9 @@ export function useTrackThumbnails(): TrackThumbnailStore {
           .then(([result]) => (result?.success ? result.thumbnail : null))
           .catch(() => null)
           .then((thumbnail) => {
-            if (!thumbnail) renders.delete(key);
-            else if (renders.get(key) === rendering) {
-              finished.set(key, thumbnail);
-            }
+            if (renders.get(key) !== rendering) return thumbnail;
+            if (thumbnail) finished.set(key, thumbnail);
+            else renders.delete(key);
             return thumbnail;
           });
         renders.set(key, rendering);

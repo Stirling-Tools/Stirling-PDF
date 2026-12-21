@@ -850,10 +850,16 @@ function resolveAnchor(
   return null;
 }
 
+/** Far below a visible change; screen-space round trips drift by about 1e-16. */
+const CROP_EPSILON = 1e-9;
+
 function sameCrop(a: PageCrop | undefined, b: PageCrop | undefined): boolean {
   if (!a || !b) return a === b;
   return (
-    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+    Math.abs(a.x - b.x) < CROP_EPSILON &&
+    Math.abs(a.y - b.y) < CROP_EPSILON &&
+    Math.abs(a.width - b.width) < CROP_EPSILON &&
+    Math.abs(a.height - b.height) < CROP_EPSILON
   );
 }
 

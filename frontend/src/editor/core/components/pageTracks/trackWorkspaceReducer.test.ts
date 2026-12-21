@@ -825,6 +825,27 @@ describe("trackEditorReducer crop", () => {
     expect(next).toBe(state);
   });
 
+  it("ignores a crop that differs only by rounding", () => {
+    let state = twoTracks();
+    const page = pagesOf(state, A)[0].id;
+    state = trackEditorReducer(state, {
+      type: "crop",
+      crops: [
+        { pageId: page, crop: { x: 0.1, y: 0.08, width: 0.8, height: 0.29 } },
+      ],
+    });
+    const next = trackEditorReducer(state, {
+      type: "crop",
+      crops: [
+        {
+          pageId: page,
+          crop: { x: 0.1, y: 0.0799999999999998, width: 0.8, height: 0.29 },
+        },
+      ],
+    });
+    expect(next).toBe(state);
+  });
+
   it("carries the crop onto a duplicate", () => {
     let state = twoTracks();
     const first = pagesOf(state, A)[0].id;
