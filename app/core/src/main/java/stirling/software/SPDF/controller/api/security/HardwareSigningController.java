@@ -125,10 +125,11 @@ public class HardwareSigningController {
         if (!HardwareKeyStoreService.isHardwareSource(certType)) {
             throw new IllegalArgumentException("certType must be a certificate on this device");
         }
-        byte[] content = ExternalSignature.signedContent(fileInput.getBytes());
+        // Opening the key checks the caller is this desktop, before the upload is parsed.
         try (HardwareKeyStoreService.HardwareKey key =
                 hardwareKeyStoreService.openHardwareKey(
                         certType, password, pkcs11LibraryPath, pkcs11Slot, request)) {
+            byte[] content = ExternalSignature.signedContent(fileInput.getBytes());
             String resolved =
                     hardwareKeyStoreService.resolveSigningAlias(
                             key.keyStore(), alias, certType, Boolean.TRUE.equals(requireToken));
