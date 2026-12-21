@@ -12,6 +12,7 @@ import java.security.PrivateKey;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.security.spec.ECGenParameterSpec;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,7 @@ final class TestTrustServices implements AutoCloseable {
     volatile Issued delegatedResponder;
     volatile Issued cycleResponder;
     volatile BigInteger revokedSerial;
+    volatile X509Certificate timestampExtraCert;
 
     void resetBehaviour() {
         revokeSeal = false;
@@ -103,6 +105,7 @@ final class TestTrustServices implements AutoCloseable {
         delegatedResponder = null;
         cycleResponder = null;
         revokedSerial = null;
+        timestampExtraCert = null;
     }
 
     final Issued root;
@@ -184,7 +187,42 @@ final class TestTrustServices implements AutoCloseable {
         SIGNER,
         TSA,
         OCSP_RESPONDER,
-        OCSP_RESPONDER_NOCHECK
+        OCSP_RESPONDER_NOCHECK,
+        SIGNER_NOCHECK
+    }
+
+    /** A keystore whose leaf also carries the OCSP-signing and nocheck extensions. */
+    KeyStore noCheckSignerKeyStore(char[] password) throws Exception {
+        Issued leaf =
+                issue(
+                        "CN=Stirling PDF NoCheck Seal, O=Stirling PDF Inc, C=US",
+                        intermediate,
+                        CertType.SIGNER_NOCHECK,
+                        true);
+        return keyStore(leaf, password, intermediate.cert(), root.cert());
+    }
+
+    /** Has timestamps carry a nocheck responder that names no revocation source. */
+    X509Certificate bundleResponderInTimestamps() throws Exception {
+        timestampExtraCert =
+                issue(
+                                "CN=Test Bundled OCSP Responder, O=Stirling Test",
+                                intermediate,
+                                CertType.OCSP_RESPONDER_NOCHECK,
+                                false)
+                        .cert();
+        return timestampExtraCert;
+    }
+
+    private static KeyStore keyStore(Issued leaf, char[] password, X509Certificate... rest)
+            throws Exception {
+        Certificate[] chain = new Certificate[rest.length + 1];
+        chain[0] = leaf.cert();
+        System.arraycopy(rest, 0, chain, 1, rest.length);
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        ks.load(null, null);
+        ks.setKeyEntry("seal", leaf.key(), password, chain);
+        return ks;
     }
 
     /** Has the intermediate's OCSP responses signed by a delegated responder from now on. */
@@ -289,6 +327,19 @@ final class TestTrustServices implements AutoCloseable {
                         true,
                         new ExtendedKeyUsage(KeyPurposeId.id_kp_timeStamping));
             }
+            case SIGNER_NOCHECK -> {
+                builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
+                builder.addExtension(
+                        Extension.keyUsage,
+                        true,
+                        new KeyUsage(KeyUsage.digitalSignature | KeyUsage.nonRepudiation));
+                builder.addExtension(
+                        Extension.extendedKeyUsage,
+                        false,
+                        new ExtendedKeyUsage(KeyPurposeId.id_kp_OCSPSigning));
+                builder.addExtension(
+                        OCSPObjectIdentifiers.id_pkix_ocsp_nocheck, false, DERNull.INSTANCE);
+            }
             case OCSP_RESPONDER, OCSP_RESPONDER_NOCHECK -> {
                 builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
                 builder.addExtension(
@@ -382,11 +433,10 @@ final class TestTrustServices implements AutoCloseable {
                                             .get(CertificateID.HASH_SHA1)));
             Date[] window = updateWindow();
             for (Req req : request.getRequestList()) {
+                BigInteger requested = req.getCertID().getSerialNumber();
                 CertificateStatus status =
-                        revokeSeal
-                                        && req.getCertID()
-                                                .getSerialNumber()
-                                                .equals(seal.cert().getSerialNumber())
+                        (revokeSeal && requested.equals(seal.cert().getSerialNumber()))
+                                        || requested.equals(revokedSerial)
                                 ? new RevokedStatus(window[0], CRLReason.keyCompromise)
                                 : CertificateStatus.GOOD;
                 builder.addResponse(req.getCertID(), status, window[0], window[1], null);
@@ -466,7 +516,12 @@ final class TestTrustServices implements AutoCloseable {
                                     .build()
                                     .get(new AlgorithmIdentifier(OIWObjectIdentifiers.idSHA1)),
                             new ASN1ObjectIdentifier("1.3.6.1.4.1.99999.1"));
-            generator.addCertificates(new JcaCertStore(List.of(tsa.cert(), intermediate.cert())));
+            List<X509Certificate> tokenCerts =
+                    new ArrayList<>(List.of(tsa.cert(), intermediate.cert()));
+            if (timestampExtraCert != null) {
+                tokenCerts.add(timestampExtraCert);
+            }
+            generator.addCertificates(new JcaCertStore(tokenCerts));
             TimeStampResponse response =
                     new TimeStampResponseGenerator(generator, TSPAlgorithms.ALLOWED)
                             .generate(

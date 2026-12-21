@@ -112,17 +112,20 @@ public final class ValidationInfoEmbedder {
     private static Evidence collect(CMSSignedData cms, RevocationSource revocation)
             throws CertificateException, IOException {
         Map<String, X509Certificate> certs = new LinkedHashMap<>();
+        Map<String, X509Certificate> signingCerts = new LinkedHashMap<>();
         addAll(certs, cms.getCertificates().getMatches(null));
         for (SignerInformation signer : cms.getSignerInfos().getSigners()) {
+            addAll(signingCerts, cms.getCertificates().getMatches(signer.getSID()));
             TimeStampToken token = timestampToken(signer);
             if (token != null) {
                 addAll(certs, token.getCertificates().getMatches(null));
+                addAll(signingCerts, token.getCertificates().getMatches(token.getSID()));
             }
         }
 
         completeChains(certs, revocation);
 
-        Collector collector = new Collector(certs, revocation, new Date());
+        Collector collector = new Collector(certs, signingCerts.keySet(), revocation, new Date());
         List<String> missing = new ArrayList<>();
         for (X509Certificate cert : List.copyOf(certs.values())) {
             List<String> reasons = new ArrayList<>();
@@ -214,16 +217,18 @@ public final class ValidationInfoEmbedder {
     /**
      * Finds revocation evidence certificate by certificate. Evidence signed by a delegated OCSP
      * responder counts only once the responder's own status is established, unless it carries
-     * id-pkix-ocsp-nocheck (RFC 6960 4.2.2.2.1); a responder whose status cannot be established
-     * makes its response unusable, so the certificate's CRL is tried instead. Responder chains are
-     * bounded in depth and count, and a responder already on the chain cannot vouch for it, so
-     * responders cannot prove each other good in a cycle.
+     * id-pkix-ocsp-nocheck (RFC 6960 4.2.2.2.1). The exemption never covers a certificate that
+     * signed the document or its timestamp, whatever extensions it carries; a responder whose
+     * status cannot be established makes its response unusable, so the certificate's CRL is tried
+     * instead. Responder chains are bounded in depth and count, and a responder already on the
+     * chain cannot vouch for it, so responders cannot prove each other good in a cycle.
      */
     private static final class Collector {
         private static final int MAX_RESPONDER_DEPTH = 3;
         private static final int MAX_RESPONDERS = 8;
 
         private final Map<String, X509Certificate> certs;
+        private final Set<String> signingCerts;
         private final RevocationSource revocation;
         private final Date now;
         private final Set<String> resolved = new HashSet<>();
@@ -233,8 +238,12 @@ public final class ValidationInfoEmbedder {
         private int respondersChecked;
 
         private Collector(
-                Map<String, X509Certificate> certs, RevocationSource revocation, Date now) {
+                Map<String, X509Certificate> certs,
+                Set<String> signingCerts,
+                RevocationSource revocation,
+                Date now) {
             this.certs = certs;
+            this.signingCerts = signingCerts;
             this.revocation = revocation;
             this.now = now;
         }
@@ -242,7 +251,9 @@ public final class ValidationInfoEmbedder {
         private boolean resolve(X509Certificate cert, List<String> path, List<String> reasons)
                 throws CertificateException {
             String id = fingerprint(cert);
-            if (isSelfSigned(cert) || isNoCheckResponder(cert) || resolved.contains(id)) {
+            if (isSelfSigned(cert)
+                    || (isNoCheckResponder(cert) && !signingCerts.contains(id))
+                    || resolved.contains(id)) {
                 return true;
             }
             if (path.contains(id)) {
@@ -355,7 +366,8 @@ public final class ValidationInfoEmbedder {
     private static boolean isNoCheckResponder(X509Certificate cert) {
         try {
             List<String> usages = cert.getExtendedKeyUsage();
-            return usages != null
+            return cert.getBasicConstraints() == -1
+                    && usages != null
                     && usages.contains(KeyPurposeId.id_kp_OCSPSigning.getId())
                     && cert.getExtensionValue(OCSPObjectIdentifiers.id_pkix_ocsp_nocheck.getId())
                             != null;

@@ -938,6 +938,35 @@ class PadesSignatureTest {
                 .hasMessageContaining("Reason-Limited Seal");
     }
 
+    @Test
+    @DisplayName("a nocheck responder bundled with the signer needs no revocation evidence")
+    void acceptsBundledNoCheckResponder() throws Exception {
+        X509Certificate responder = trust.bundleResponderInTimestamps();
+        byte[] signed = sign(blankPdf(), level(PadesLevel.B_LT));
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            assertThat(dssCertificates(dss(doc))).contains(responder);
+        }
+    }
+
+    @Test
+    @DisplayName("a signer carrying the nocheck extension is still checked for revocation")
+    void refusesRevokedSignerWithNoCheck() throws Exception {
+        KeyStore keyStore = trust.noCheckSignerKeyStore(PASSWORD);
+        trust.revokedSerial = ((X509Certificate) keyStore.getCertificate("seal")).getSerialNumber();
+
+        assertThatThrownBy(
+                        () ->
+                                signed(
+                                        blankPdf(),
+                                        SignatureProfile.automatic(
+                                                PadesLevel.B_B, trust.tsaUrl(), 0),
+                                        keyStore,
+                                        pades(null)))
+                .isInstanceOf(RevokedCertificateException.class)
+                .hasMessageContaining("NoCheck Seal");
+    }
+
     private static List<X509Certificate> dssCertificates(COSDictionary dss) throws Exception {
         CertificateFactory factory = CertificateFactory.getInstance("X.509");
         List<X509Certificate> certs = new ArrayList<>();
