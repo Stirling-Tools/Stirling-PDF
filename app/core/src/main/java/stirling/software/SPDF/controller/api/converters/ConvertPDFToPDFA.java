@@ -319,19 +319,24 @@ public class ConvertPDFToPDFA {
         }
     }
 
-    private static byte[] restoreCustomInfo(Path source, byte[] converted) throws IOException {
-        Map<String, String> customInfo;
-        try (PDDocument original = Loader.loadPDF(source.toFile())) {
-            customInfo = PdfMetadataService.readCustomInfo(original);
-        }
-        if (customInfo.isEmpty()) {
+    private static byte[] restoreCustomInfo(Path source, byte[] converted) {
+        try {
+            Map<String, String> customInfo;
+            try (PDDocument original = Loader.loadPDF(source.toFile())) {
+                customInfo = PdfMetadataService.readCustomInfo(original);
+            }
+            if (customInfo.isEmpty()) {
+                return converted;
+            }
+            try (PDDocument document = Loader.loadPDF(converted)) {
+                PdfMetadataService.writeCustomInfo(document, customInfo);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                document.save(out, CompressParameters.NO_COMPRESSION);
+                return out.toByteArray();
+            }
+        } catch (IOException e) {
+            log.warn("Could not carry custom metadata into the PDF/X output", e);
             return converted;
-        }
-        try (PDDocument document = Loader.loadPDF(converted)) {
-            PdfMetadataService.writeCustomInfo(document, customInfo);
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            document.save(out, CompressParameters.NO_COMPRESSION);
-            return out.toByteArray();
         }
     }
 
