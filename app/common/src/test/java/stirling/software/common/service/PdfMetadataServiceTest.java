@@ -482,6 +482,19 @@ class PdfMetadataServiceTest {
         }
 
         @Test
+        @DisplayName("readCustomInfo leaves out PDF/X conformance declarations")
+        void skipsPdfxDeclarations() throws Exception {
+            try (PDDocument pdf = new PDDocument()) {
+                PDDocumentInformation info = pdf.getDocumentInformation();
+                info.setCustomMetadataValue("GTS_PDFXVersion", "PDF/X-3:2002");
+                info.setCustomMetadataValue("GTS_PDFXConformance", "PDF/X-3:2002");
+                info.setCustomMetadataValue("Department", "Finance");
+                assertEquals(
+                        Map.of("Department", "Finance"), PdfMetadataService.readCustomInfo(pdf));
+            }
+        }
+
+        @Test
         @DisplayName("readCustomInfo is empty for a document with only standard entries")
         void emptyWithoutCustomEntries() throws Exception {
             try (PDDocument pdf = new PDDocument()) {

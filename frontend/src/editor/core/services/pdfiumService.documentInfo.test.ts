@@ -89,6 +89,19 @@ describe("document Info copy", () => {
     }
   });
 
+  it("leaves out PDF/X conformance declarations", async () => {
+    const info = await infoOf(
+      await newDocumentBytes(
+        new Map([
+          ["GTS_PDFXVersion", "PDF/X-3:2002"],
+          ["Department", "Finance"],
+        ]),
+      ),
+    );
+    expect(info.has("GTS_PDFXVersion")).toBe(false);
+    expect(info.get("Department")).toBe("Finance");
+  });
+
   it("tells documents with custom entries from ones without", async () => {
     const m = await getPdfiumModule();
     const plainPtr = await openRawDocumentSafe(

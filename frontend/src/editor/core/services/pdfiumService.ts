@@ -625,6 +625,8 @@ export function writeUtf16(m: WrappedPdfiumModule, str: string): number {
   return ptr;
 }
 
+const PDFX_DECLARATION_PREFIX = "GTS_PDFX";
+
 function readMetaKeyName(
   m: WrappedPdfiumModule,
   docPtr: number,
@@ -672,7 +674,9 @@ export function readDocumentInfo(
   const count = Number(m.EPDF_GetMetaKeyCount(docPtr, false));
   for (let index = 0; index < count; index++) {
     const key = readMetaKeyName(m, docPtr, index);
-    if (!key || key === "Trapped") continue;
+    if (!key || key === "Trapped" || key.startsWith(PDFX_DECLARATION_PREFIX)) {
+      continue;
+    }
     const value = readMetaText(m, docPtr, key);
     if (value) entries.set(key, value);
   }
