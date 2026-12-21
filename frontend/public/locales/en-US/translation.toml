@@ -3245,6 +3245,39 @@ location = "Location:"
 reason = "Reason:"
 signedBy = "Digitally signed by {{name}}"
 
+[certSign.standard]
+certifyLabel = "Certification"
+certifyNote = "A certified PDF shows as certified by you, and viewers flag any change you did not allow. Further signatures are always allowed. Only the first signature in a PDF can certify it."
+levelLabel = "PAdES signature level"
+stepTitle = "Advanced"
+tsaNote = "Only a hash of the signature is sent to the timestamp server, never the document."
+
+[certSign.standard.certify]
+annotations = "Allow forms and comments"
+forms = "Allow form filling"
+noChanges = "No changes allowed"
+none = "Don't certify"
+
+[certSign.standard.level]
+archive = "Long-term archive (B-LTA)"
+automatic = "Automatic (recommended)"
+basic = "Basic (B-B)"
+longTerm = "Long-term (B-LT)"
+timestamped = "Timestamped (B-T)"
+
+[certSign.standard.levelHelp]
+archive = "Also seals that validation data with a document timestamp, the level archives and eIDAS long-term preservation ask for."
+automatic = "Adds a trusted timestamp and the validation data for offline checks when your certificate and network allow it, and says which level it reached."
+basic = "Valid while the certificate is valid. The signing time comes from the signing clock, not a trusted source."
+longTerm = "Also embeds the certificate chain and revocation responses, so the signature can be checked offline after the certificate expires. Needs a certificate from a CA that publishes OCSP or CRLs."
+timestamped = "A timestamp server proves when you signed. Only a hash of the signature is sent to it."
+
+[certSign.standard.result]
+noLongTerm = "The certificate's CA publishes no revocation data this server could reach, so the signature can't be checked offline after the certificate expires."
+noTimestamp = "The timestamp server couldn't be reached, so the signature has no trusted signing time."
+reached = "Signed at {{level}}."
+reachedPerFile = "Signed at {{files}}."
+
 [changeCreds]
 changeUsername = "Update your username. You will be logged out after updating."
 credsUpdated = "Account updated"

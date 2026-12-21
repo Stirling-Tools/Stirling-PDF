@@ -7,6 +7,15 @@ import {
 
 export type StampGraphic = "NAME" | "IMAGE" | "NONE";
 
+/** PAdES baseline levels (ETSI EN 319 142-1); each adds to the one before. */
+export type PadesLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
+
+/** A PAdES level, or AUTO for the highest one up to B-LT the certificate and network allow. */
+export type SignatureLevel = "AUTO" | PadesLevel;
+
+/** 0 signs; 1 to 3 certify, allowing no changes, form filling and signing, or also comments. */
+export type CertificationLevel = 0 | 1 | 2 | 3;
+
 export interface CertSignParameters extends BaseParameters {
   // Where the signing certificate comes from:
   //  MANUAL = upload a keystore file, AUTO = server certificate,
@@ -56,6 +65,12 @@ export interface CertSignParameters extends BaseParameters {
   fieldName?: string;
   /** Box on pageNumber in PDF user space; unset leaves the server's default corner. */
   stampBox?: PdfBox;
+
+  /** Unset uses the server's configured default level. */
+  signatureLevel?: SignatureLevel;
+  /** Time-stamp authority for B-T and above; unset uses the server's default. */
+  tsaUrl?: string;
+  certificationLevel: CertificationLevel;
 }
 
 export const defaultParameters: CertSignParameters = {
@@ -70,6 +85,7 @@ export const defaultParameters: CertSignParameters = {
   stampGraphic: "NAME",
   showWatermark: true,
   showCertificateDetails: false,
+  certificationLevel: 0,
 };
 
 export type CertSignParametersHook = BaseParametersHook<CertSignParameters>;

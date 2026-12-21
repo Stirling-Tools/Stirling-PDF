@@ -91,6 +91,7 @@ class SigningFinalizationServiceMoreTest {
                         objectMapper,
                         pdfSigningService,
                         encryption,
+                        new ApplicationProperties(),
                         serverCertificateService,
                         userServerCertificateService);
         var submission =
@@ -117,7 +118,8 @@ class SigningFinalizationServiceMoreTest {
                         any(),
                         any(),
                         any(),
-                        anyBoolean()))
+                        anyBoolean(),
+                        any()))
                 .thenAnswer(
                         inv -> {
                             java.security.KeyStore keystore = inv.getArgument(1);
@@ -142,6 +144,7 @@ class SigningFinalizationServiceMoreTest {
                         objectMapper,
                         pdfSigningService,
                         encryption,
+                        new ApplicationProperties(),
                         serverCertificateService,
                         userServerCertificateService);
         WorkflowParticipant p = participant(1L, ParticipantStatus.SIGNED);
@@ -172,6 +175,7 @@ class SigningFinalizationServiceMoreTest {
                         objectMapper,
                         pdfSigningService,
                         metadataEncryptionService,
+                        new ApplicationProperties(),
                         serverCertificateService,
                         userServerCertificateService);
         // Keystores are stored encrypted at rest; these fixtures store them as plain Base64 (the
@@ -300,7 +304,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenReturn(signedOut);
 
             byte[] original = singlePagePdf();
@@ -317,7 +322,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean());
+                            anyBoolean(),
+                            any());
         }
 
         @Test
@@ -347,7 +353,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenReturn("ok".getBytes());
 
             service.finalizeDocument(session, singlePagePdf());
@@ -363,7 +370,8 @@ class SigningFinalizationServiceMoreTest {
                             eq("Participant 1"),
                             eq("London"),
                             eq("I approve"),
-                            anyBoolean());
+                            anyBoolean(),
+                            any());
         }
     }
 
@@ -408,7 +416,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean());
+                            anyBoolean(),
+                            any());
         }
 
         @Test
@@ -434,7 +443,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean());
+                            anyBoolean(),
+                            any());
         }
 
         @Test
@@ -466,7 +476,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenAnswer(inv -> inv.getArgument(0));
             when(metadataEncryptionService.decrypt("testpass")).thenReturn("testpass");
         }
@@ -544,7 +555,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenAnswer(inv -> inv.getArgument(0));
 
             byte[] result = service.finalizeDocument(session, original);
@@ -561,7 +573,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean());
+                            anyBoolean(),
+                            any());
         }
     }
 
@@ -664,7 +677,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenReturn("jks-signed".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());
@@ -736,7 +750,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenReturn("server-signed".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());
@@ -810,7 +825,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenReturn("user-signed".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());
@@ -846,7 +862,8 @@ class SigningFinalizationServiceMoreTest {
                             any(),
                             any(),
                             any(),
-                            anyBoolean()))
+                            anyBoolean(),
+                            any()))
                     .thenReturn("ok".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());

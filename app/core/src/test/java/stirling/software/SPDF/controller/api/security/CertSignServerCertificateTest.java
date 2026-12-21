@@ -21,6 +21,8 @@ import org.springframework.http.ResponseEntity;
 
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
+import stirling.software.SPDF.service.PadesSignatureService;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.SignatureLogoStore;
@@ -34,7 +36,9 @@ class CertSignServerCertificateTest {
                 service,
                 mock(TempFileManager.class),
                 mock(HardwareKeyStoreService.class),
-                mock(SignatureLogoStore.class));
+                mock(SignatureLogoStore.class),
+                mock(PadesSignatureService.class),
+                new ApplicationProperties());
     }
 
     private static X509Certificate certificate() throws Exception {

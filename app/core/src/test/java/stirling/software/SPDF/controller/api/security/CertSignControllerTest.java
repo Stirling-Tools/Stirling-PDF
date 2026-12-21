@@ -62,6 +62,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
@@ -74,7 +75,11 @@ import org.springframework.web.multipart.MultipartFile;
 import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
+import stirling.software.SPDF.pdf.signature.HttpRevocationSource;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
+import stirling.software.SPDF.service.PadesSignatureService;
+import stirling.software.SPDF.service.TimestampAuthorityService;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.TempFile;
@@ -99,6 +104,21 @@ class CertSignControllerTest {
     @Mock private HardwareKeyStoreService hardwareKeyStoreService;
     @Mock private SignatureLogoStore signatureLogoStore;
     @Mock private HttpServletRequest httpRequest;
+
+    @Spy
+    private PadesSignatureService padesSignatureService =
+            new PadesSignatureService(
+                    new TimestampAuthorityService(new ApplicationProperties()),
+                    new HttpRevocationSource(url -> false),
+                    org.mockito.Mockito.mock(TempFileManager.class));
+
+    @Spy private ApplicationProperties applicationProperties = offlineSigningProperties();
+
+    private static ApplicationProperties offlineSigningProperties() {
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getSecurity().getSigning().setDefaultLevel("B-B");
+        return properties;
+    }
 
     @InjectMocks private CertSignController certSignController;
 

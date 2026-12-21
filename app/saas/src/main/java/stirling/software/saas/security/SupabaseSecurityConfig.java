@@ -436,7 +436,8 @@ public class SupabaseSecurityConfig {
                         "Mcp-Session-Id",
                         "X-Stirling-Skipped-Field-Edits",
                         "X-Stirling-Skipped-Field-Edits-Total",
-                        "X-Stirling-Detected-Fields"));
+                        "X-Stirling-Detected-Fields",
+                        "X-Stirling-Signature-Level"));
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource allowListed = new UrlBasedCorsConfigurationSource();

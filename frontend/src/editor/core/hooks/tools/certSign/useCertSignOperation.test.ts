@@ -2,8 +2,13 @@ import { describe, expect, test } from "vitest";
 import {
   buildCertSignFormData,
   certSignFromApiParams,
+  certSignOperationConfig,
   certSignToApiParams,
 } from "@editor/hooks/tools/certSign/useCertSignOperation";
+import {
+  clearSignatureLevels,
+  currentSignatureLevels,
+} from "@editor/hooks/tools/certSign/signatureLevelResults";
 import {
   CertSignParameters,
   defaultParameters,
@@ -361,5 +366,102 @@ describe("buildCertSignFormData - reviewed signer", () => {
     );
     expect(api.expectedCertificateSha256).toBeUndefined();
     expect(api.requireToken).toBeUndefined();
+  });
+});
+
+describe("buildCertSignFormData - signature standard", () => {
+  test("with no level chosen, nothing is sent so the server default applies", () => {
+    const formData = buildCertSignFormData(params({ signMode: "AUTO" }), pdf());
+
+    expect(formData.get("signatureLevel")).toBeNull();
+    expect(formData.get("tsaUrl")).toBeNull();
+    expect(formData.get("certificationLevel")).toBeNull();
+  });
+
+  test("automatic sends AUTO and the chosen TSA", () => {
+    const formData = buildCertSignFormData(
+      params({
+        signMode: "AUTO",
+        signatureLevel: "AUTO",
+        tsaUrl: "http://timestamp.sectigo.com",
+      }),
+      pdf(),
+    );
+
+    expect(formData.get("signatureLevel")).toBe("AUTO");
+    expect(formData.get("tsaUrl")).toBe("http://timestamp.sectigo.com");
+  });
+
+  test("B-B never sends a TSA", () => {
+    const formData = buildCertSignFormData(
+      params({
+        signMode: "AUTO",
+        signatureLevel: "B-B",
+        tsaUrl: "http://timestamp.digicert.com",
+      }),
+      pdf(),
+    );
+
+    expect(formData.get("signatureLevel")).toBe("B-B");
+    expect(formData.get("tsaUrl")).toBeNull();
+  });
+
+  test("an explicit level sends the level, TSA and certification", () => {
+    const formData = buildCertSignFormData(
+      params({
+        signMode: "AUTO",
+        signatureLevel: "B-LTA",
+        tsaUrl: "http://timestamp.sectigo.com",
+        certificationLevel: 2,
+      }),
+      pdf(),
+    );
+
+    expect(formData.get("signatureLevel")).toBe("B-LTA");
+    expect(formData.get("tsaUrl")).toBe("http://timestamp.sectigo.com");
+    expect(formData.get("certificationLevel")).toBe("2");
+  });
+
+  test("level, TSA and certification round-trip through the request model", () => {
+    const original = params({
+      signMode: "AUTO",
+      signatureLevel: "B-LT",
+      tsaUrl: "http://ts.ssl.com",
+      certificationLevel: 1,
+    });
+
+    expect(certSignFromApiParams(certSignToApiParams(original))).toMatchObject({
+      signatureLevel: "B-LT",
+      tsaUrl: "http://ts.ssl.com",
+      certificationLevel: 1,
+    });
+  });
+});
+
+describe("certSignOperationConfig - signature level header", () => {
+  test("records the level the server reached for the signed file", async () => {
+    clearSignatureLevels();
+    const handler = certSignOperationConfig.responseHandler!;
+    const files = await handler(
+      new Blob(["%PDF-1.7"], { type: "application/pdf" }),
+      [pdf()],
+      { "x-stirling-signature-level": "B-T" },
+    );
+
+    expect(files[0].name).toBe("doc.pdf");
+    expect(currentSignatureLevels()).toEqual([
+      { fileName: "doc.pdf", level: "B-T" },
+    ]);
+  });
+
+  test("ignores a missing or unknown header", async () => {
+    clearSignatureLevels();
+    const handler = certSignOperationConfig.responseHandler!;
+    await handler(new Blob(["%PDF"]), [pdf()], {
+      "x-stirling-signature-level": "X",
+    });
+    await handler(new Blob(["%PDF"]), [pdf()]);
+
+    expect(currentSignatureLevels()).toEqual([]);
   });
 });
