@@ -70,6 +70,7 @@ import {
 } from "@editor/components/pageTracks/hooks/usePinchZoom";
 import {
   restoreZoomAnchor,
+  isGestureLive,
   zoomGestureAnchor,
   type ZoomAnchor,
   type ZoomGesture,
@@ -389,7 +390,14 @@ export default function PageTracks() {
   const clampAnchorRef = useRef<ZoomAnchor | null>(null);
   useEffect(() => {
     if (zoom <= maxZoom) return;
-    clampAnchorRef.current = zoomGestureRef.current?.anchor ?? null;
+    // Only a pinch still under way: one that has ended would scroll back to
+    // its page on a later resize. Placement is not checked, as the scrollbar
+    // that lowered the cap can itself move the page.
+    const gesture = zoomGestureRef.current;
+    clampAnchorRef.current =
+      gesture && isGestureLive(gesture, performance.now())
+        ? gesture.anchor
+        : null;
     setZoom(maxZoom);
   }, [zoom, maxZoom]);
   useLayoutEffect(() => {

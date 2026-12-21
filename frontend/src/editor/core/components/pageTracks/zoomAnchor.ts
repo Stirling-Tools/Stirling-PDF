@@ -41,7 +41,7 @@ export function zoomGestureAnchor(
 ): ZoomAnchor | null {
   if (
     gesture &&
-    now - gesture.time < GESTURE_GAP_MS &&
+    isGestureLive(gesture, now) &&
     Math.abs(gesture.anchor.at.clientX - at.clientX) < SAME_POINT_PX &&
     Math.abs(gesture.anchor.at.clientY - at.clientY) < SAME_POINT_PX &&
     samePlacement(gesture.placed, placementOf(scroller, gesture.anchor.pageId))
@@ -49,6 +49,11 @@ export function zoomGestureAnchor(
     return gesture.anchor;
   }
   return captureZoomAnchor(scroller, at);
+}
+
+/** Whether a zoom at `now` still belongs to the pinch `gesture` recorded. */
+export function isGestureLive(gesture: ZoomGesture, now: number): boolean {
+  return now - gesture.time < GESTURE_GAP_MS;
 }
 
 const tileSelector = (pageId: string) =>
