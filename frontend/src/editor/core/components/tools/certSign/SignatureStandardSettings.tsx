@@ -5,6 +5,8 @@ import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import { FALLBACK_TSA_PRESETS } from "@editor/hooks/tools/timestampPdf/useTimestampPdfParameters";
 import {
   normaliseSignatureLevel,
+  PADES_LEVELS,
+  SIGNATURE_LEVELS,
   type CertificationLevel,
   type CertSignParameters,
   type PadesLevel,
@@ -20,19 +22,17 @@ interface SignatureStandardSettingsProps {
   disabled?: boolean;
 }
 
-const PADES_LEVELS: readonly PadesLevel[] = ["B-B", "B-T", "B-LT", "B-LTA"];
-const LEVELS: readonly SignatureLevel[] = ["AUTO", ...PADES_LEVELS];
 const CERTIFICATION_LEVELS: readonly CertificationLevel[] = [0, 1, 2, 3];
 
 function rank(level: PadesLevel): number {
   return PADES_LEVELS.indexOf(level);
 }
 
-const SignatureStandardSettings = ({
+export function SignatureStandardSettings({
   parameters,
   onParameterChange,
   disabled = false,
-}: SignatureStandardSettingsProps) => {
+}: SignatureStandardSettingsProps) {
   const { t } = useTranslation();
   const { config } = useAppConfig();
 
@@ -100,7 +100,7 @@ const SignatureStandardSettings = ({
       <Stack gap={4}>
         <Select
           label={t("certSign.standard.levelLabel", "PAdES signature level")}
-          data={LEVELS.map((option) => ({
+          data={SIGNATURE_LEVELS.map((option) => ({
             value: option,
             label: levelLabels[option],
             disabled: option !== "AUTO" && rank(option) < minimumRank,
@@ -157,6 +157,4 @@ const SignatureStandardSettings = ({
       />
     </Stack>
   );
-};
-
-export default SignatureStandardSettings;
+}

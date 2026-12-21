@@ -2,7 +2,10 @@ import { useTranslation } from "react-i18next";
 import { Banner } from "@editor/ui/Banner";
 import { Icon } from "@editor/ui/Icon";
 import type { SignatureLevelResult } from "@editor/hooks/tools/certSign/signatureLevelResults";
-import type { PadesLevel } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import {
+  PADES_LEVELS,
+  type PadesLevel,
+} from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 interface SignatureLevelNoticeProps {
   results: SignatureLevelResult[];
@@ -37,7 +40,7 @@ export function SignatureLevelNotice({
   const levels = new Set(results.map((result) => result.level));
   const lowest = results
     .map((result) => result.level)
-    .sort((a, b) => levelOrder(a) - levelOrder(b))[0];
+    .sort((a, b) => PADES_LEVELS.indexOf(a) - PADES_LEVELS.indexOf(b))[0];
   const reached =
     levels.size === 1
       ? t("certSign.standard.result.reached", {
@@ -59,8 +62,4 @@ export function SignatureLevelNotice({
       description={reason ? `${reached} ${reason}` : reached}
     />
   );
-}
-
-function levelOrder(level: PadesLevel): number {
-  return ["B-B", "B-T", "B-LT", "B-LTA"].indexOf(level);
 }

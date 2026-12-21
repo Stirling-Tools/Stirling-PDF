@@ -9,7 +9,7 @@ import CertificateFilesSettings from "@editor/components/tools/certSign/Certific
 import HardwareCertificateSettings from "@editor/components/tools/certSign/HardwareCertificateSettings";
 import SignatureAppearanceSettings from "@editor/components/tools/certSign/SignatureAppearanceSettings";
 import SignaturePlacementSettings from "@editor/components/tools/certSign/SignaturePlacementSettings";
-import SignatureStandardSettings from "@editor/components/tools/certSign/SignatureStandardSettings";
+import { SignatureStandardSettings } from "@editor/components/tools/certSign/SignatureStandardSettings";
 import { SignatureLevelNotice } from "@editor/components/tools/certSign/SignatureLevelNotice";
 import { signatureLevelsFor } from "@editor/hooks/tools/certSign/signatureLevelResults";
 import {

@@ -1,8 +1,9 @@
-import type { PadesLevel } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import {
+  PADES_LEVELS,
+  type PadesLevel,
+} from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 export const SIGNATURE_LEVEL_HEADER = "x-stirling-signature-level";
-
-const PADES_LEVELS: readonly PadesLevel[] = ["B-B", "B-T", "B-LT", "B-LTA"];
 
 export interface SignatureLevelResult {
   fileName: string;

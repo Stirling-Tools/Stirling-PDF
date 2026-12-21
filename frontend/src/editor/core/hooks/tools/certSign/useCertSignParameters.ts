@@ -13,12 +13,12 @@ export type PadesLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
 /** A PAdES level, or AUTO for the highest one up to B-LT the certificate and network allow. */
 export type SignatureLevel = "AUTO" | PadesLevel;
 
-const SIGNATURE_LEVELS: readonly SignatureLevel[] = [
+/** Lowest to highest, so a level's index is its rank. */
+export const PADES_LEVELS: readonly PadesLevel[] = ["B-B", "B-T", "B-LT", "B-LTA"];
+
+export const SIGNATURE_LEVELS: readonly SignatureLevel[] = [
   "AUTO",
-  "B-B",
-  "B-T",
-  "B-LT",
-  "B-LTA",
+  ...PADES_LEVELS,
 ];
 
 /**
