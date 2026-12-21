@@ -73,9 +73,15 @@ const SignatureStandardSettings = ({
   };
   const certificationLabels: Record<CertificationLevel, string> = {
     0: t("certSign.standard.certify.none", "Don't certify"),
-    1: t("certSign.standard.certify.noChanges", "No changes allowed"),
-    2: t("certSign.standard.certify.forms", "Allow form filling"),
-    3: t("certSign.standard.certify.annotations", "Allow forms and comments"),
+    1: t(
+      "certSign.standard.certify.noChanges",
+      "No changes or further signatures",
+    ),
+    2: t("certSign.standard.certify.forms", "Allow signing and form filling"),
+    3: t(
+      "certSign.standard.certify.annotations",
+      "Allow signing, forms and comments",
+    ),
   };
 
   const presets = config?.timestampTsaPresets ?? FALLBACK_TSA_PRESETS;
@@ -132,7 +138,7 @@ const SignatureStandardSettings = ({
           t("certSign.standard.certifyLabel", "Certification"),
           t(
             "certSign.standard.certifyNote",
-            "A certified PDF shows as certified by you, and viewers flag any change you did not allow. No changes allowed also blocks further signatures. Only the first signature in a PDF can certify it.",
+            "A certified PDF shows as certified by you, and viewers flag any change you did not allow. Only the first signature in a PDF can certify it.",
           ),
         )}
         data={CERTIFICATION_LEVELS.map((option) => ({
