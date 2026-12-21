@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -70,6 +71,7 @@ import {
 import {
   restoreZoomAnchor,
   zoomGestureAnchor,
+  type ZoomAnchor,
   type ZoomGesture,
 } from "@editor/components/pageTracks/zoomAnchor";
 import {
@@ -329,9 +331,6 @@ export default function PageTracks() {
     () => setZoom((z) => clampZoom(z / ZOOM_BUTTON_FACTOR, maxZoom)),
     [maxZoom],
   );
-  useEffect(() => {
-    setZoom((z) => Math.min(z, maxZoom));
-  }, [maxZoom]);
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -384,6 +383,26 @@ export default function PageTracks() {
     [maxZoom],
   );
   usePinchZoom(scrollerRef, pinchZoom);
+
+  // The cap shrinks when a classic scrollbar appears mid-pinch and narrows the
+  // lanes, so the clamp keeps the pinch's page under the pointer as well.
+  const clampAnchorRef = useRef<ZoomAnchor | null>(null);
+  useEffect(() => {
+    if (zoom <= maxZoom) return;
+    clampAnchorRef.current = zoomGestureRef.current?.anchor ?? null;
+    setZoom(maxZoom);
+  }, [zoom, maxZoom]);
+  useLayoutEffect(() => {
+    const anchor = clampAnchorRef.current;
+    const scroller = scrollerRef.current;
+    clampAnchorRef.current = null;
+    if (!anchor || !scroller) return;
+    const placed = restoreZoomAnchor(scroller, anchor);
+    const gesture = zoomGestureRef.current;
+    if (gesture?.anchor === anchor) {
+      zoomGestureRef.current = { ...gesture, placed, time: performance.now() };
+    }
+  }, [zoom]);
 
   // Ctrl/Cmd + '+' / '-' zoom, '0' resets. Matches the Multi-Tool shortcuts.
   useEffect(() => {

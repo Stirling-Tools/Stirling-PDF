@@ -1179,15 +1179,22 @@ test.describe("Page Editor tracks", () => {
       )
       .toBeGreaterThan(0.85);
 
-    const under = await page.evaluate(
-      ({ x, y }) =>
-        document
-          .elementFromPoint(x, y)
-          ?.closest("[data-page-id]")
-          ?.getAttribute("data-page-id") ?? null,
-      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-    );
-    expect(under).toBe(secondId);
+    // Polled: WebKit on Linux can acknowledge a wheel event before the page
+    // has handled it, so the last zoom steps may still be landing here.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            ({ x, y }) =>
+              document
+                .elementFromPoint(x, y)
+                ?.closest("[data-page-id]")
+                ?.getAttribute("data-page-id") ?? null,
+            { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+          ),
+        { timeout: 10_000 },
+      )
+      .toBe(secondId);
 
     // The page grows with its tile past its thumbnail's own size, from a
     // sharper render, even at a device pixel ratio of 1.
