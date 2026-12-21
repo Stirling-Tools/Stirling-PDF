@@ -613,6 +613,7 @@ export const PageView = memo(function PageView({
             cells are edited through their own run. */}
         {!reviewing && (
           <TableOverlay
+            editorDocument={document}
             page={page}
             transform={transform}
             scale={cssScale}

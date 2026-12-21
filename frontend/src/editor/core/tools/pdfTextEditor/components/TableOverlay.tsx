@@ -3,6 +3,7 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import type { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
+import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import type {
   PageRect,
   PageSnapshot,
@@ -69,6 +70,7 @@ const toolbarStyle: React.CSSProperties = {
 };
 
 interface TableOverlayProps {
+  editorDocument?: EditorDocument;
   page: PageSnapshot;
   transform: DisplayTransform;
   scale: number;
@@ -140,6 +142,7 @@ export function dispatchTableEdit(
 
 /** Draws recognized + inserted tables and their editing affordances. */
 export function TableOverlay({
+  editorDocument,
   page,
   transform,
   scale,
@@ -182,6 +185,7 @@ export function TableOverlay({
           transform={transform}
           scale={scale}
           store={store}
+          editorDocument={editorDocument}
         />
       ))}
     </>
@@ -453,12 +457,14 @@ function EditableTable({
   transform,
   scale,
   store,
+  editorDocument,
 }: {
   table: TableSnapshot;
   page: PageSnapshot;
   transform: DisplayTransform;
   scale: number;
   store: EditorStore;
+  editorDocument?: EditorDocument;
 }) {
   const { t } = useTranslation();
   const box = rectToCss(table.bounds, transform, scale, page.height);
@@ -595,7 +601,7 @@ function EditableTable({
                 const input = e.currentTarget;
                 const text = input.textContent?.trim() ?? "";
                 if (!text) return;
-                const cmd = cellTextDrawable(text)
+                const cmd = cellTextDrawable(text, editorDocument)
                   ? new FillTableCellCommand({
                       tableId: table.id,
                       row: cell.row,

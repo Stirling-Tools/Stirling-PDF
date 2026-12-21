@@ -33,12 +33,14 @@ vi.mock("@editor/services/selfHostedServerMonitor", () => ({
   },
 }));
 
-const { forgetServerFontList } = vi.hoisted(() => ({
+const { forgetServerFontList, clearFontFetchCache } = vi.hoisted(() => ({
   forgetServerFontList: vi.fn(),
+  clearFontFetchCache: vi.fn(),
 }));
 vi.mock("@editor/tools/pdfTextEditor/util/serverFonts", () => ({
   forgetServerFontList,
 }));
+vi.mock("@editor/services/fontFetch", () => ({ clearFontFetchCache }));
 
 function renderWithConsumer(queryFn: () => Promise<string>) {
   const client = new QueryClient({
@@ -66,6 +68,7 @@ describe("DesktopQueryCacheReset", () => {
     modeListeners.clear();
     serverListeners.clear();
     forgetServerFontList.mockClear();
+    clearFontFetchCache.mockClear();
   });
 
   it("forgets the editor's server font list when the backend changes", async () => {
@@ -77,9 +80,13 @@ describe("DesktopQueryCacheReset", () => {
 
     modeListeners.forEach((l) => l({ mode: "selfhosted" }));
     expect(forgetServerFontList).toHaveBeenCalledTimes(1);
+    expect(clearFontFetchCache).toHaveBeenCalledTimes(1);
 
+    // A reachability flip on the same server still resets queries and the
+    // backend-specific manifest, but keeps static content-addressed bytes.
     serverListeners.forEach((l) => l({ status: "offline" }));
     expect(forgetServerFontList).toHaveBeenCalledTimes(2);
+    expect(clearFontFetchCache).toHaveBeenCalledTimes(1);
   });
 
   it("refetches a mounted query when the connection mode changes", async () => {

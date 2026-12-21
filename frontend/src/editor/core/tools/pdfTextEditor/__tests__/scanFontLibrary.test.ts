@@ -25,6 +25,7 @@ import {
   scanScriptsOf,
 } from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
 import { fontPath } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
+import { clearFontFetchCache } from "@editor/services/fontFetch";
 
 const SERVED: Array<[family: string, style: string, file: string]> = [
   ["Carlito", "Regular", "Carlito-Regular.ttf"],
@@ -109,6 +110,7 @@ beforeEach(() => {
   get.mockReset();
   jarFetch.mockReset();
   vi.stubGlobal("fetch", jarFetch);
+  clearFontFetchCache();
   forgetServerFontList();
   resetLocalFontsCache();
   _resetScanFacesForTests();
@@ -138,9 +140,6 @@ describe("bundled scan faces", () => {
   });
 
   it("loads a face again after its download failed", async () => {
-    jarFetch.mockImplementationOnce(
-      async () => new Response(null, { status: 404 }),
-    );
     serve(ALL_FAMILIES, new Set(["Caladea-Regular.ttf"]));
     await loadBundledScanFaces();
     expect(labels()).not.toContain("Cambria (Caladea)");
@@ -150,20 +149,22 @@ describe("bundled scan faces", () => {
     expect(labels()).toContain("Cambria (Caladea)");
   });
 
-  it("falls back to the app's own copy when the server has no font list", async () => {
-    get.mockRejectedValue(new Error("not found"));
+  it("retries an advertised bold cut after its download failed", async () => {
+    serve(ALL_FAMILIES, new Set(["Carlito-Bold.ttf"]));
     await loadBundledScanFaces();
+    expect(labels()).toContain("Calibri (Carlito)");
+    expect(downloads("Carlito-Bold.ttf")).toBe(2);
 
-    expect(labels()).toEqual(
-      expect.arrayContaining(BUNDLED_SCAN_FONTS.map((spec) => spec.label)),
-    );
-    expect(getExternalFontBytes("Carlito Bold")?.byteLength).toBe(
-      bytesOf("Carlito-Bold.ttf").byteLength,
-    );
+    serve();
+    await loadBundledScanFaces();
+    expect(downloads("Carlito-Bold.ttf")).toBe(3);
+    expect(
+      scanFaces().find((face) => face.label === "Calibri (Carlito)")?.bold,
+    ).toBe("Carlito Bold");
   });
 
-  it("falls back to the app's own copy for the fonts an older server lacks", async () => {
-    serve(["DejaVu Sans", "DejaVu Serif"]);
+  it("falls back to the static font files when the server manifest is unavailable", async () => {
+    get.mockRejectedValue(new Error("not found"));
     await loadBundledScanFaces();
 
     expect(labels()).toEqual(
@@ -172,10 +173,36 @@ describe("bundled scan faces", () => {
     expect(jarFetch.mock.calls.map(([url]) => url.split("/").pop())).toEqual(
       expect.arrayContaining(["Carlito-Regular.ttf", "Caladea-Bold.ttf"]),
     );
+  });
+
+  it("retries after a failed manifest and static files", async () => {
+    get.mockRejectedValue(new Error("not found"));
+    jarFetch.mockImplementation(
+      async () => new Response(null, { status: 404 }),
+    );
+    await loadBundledScanFaces();
+
+    expect(scanFaces().filter((face) => face.source === "bundled")).toEqual([]);
+
+    serve();
+    await loadBundledScanFaces();
+
+    expect(labels()).toEqual(
+      expect.arrayContaining(BUNDLED_SCAN_FONTS.map((spec) => spec.label)),
+    );
+  });
+
+  it("only offers the bundled faces the server manifest contains", async () => {
+    serve(["DejaVu Sans", "DejaVu Serif"]);
+    await loadBundledScanFaces();
+
+    expect(labels()).not.toContain("Calibri (Carlito)");
+    expect(labels()).toContain("DejaVu Sans");
+    expect(jarFetch).not.toHaveBeenCalled();
     expect(downloads("DejaVuSans.ttf")).toBe(1);
   });
 
-  it("lets the page draw the app's own copy, its bold cut under the regular family", async () => {
+  it("lets the page draw the server face, its bold cut under the regular family", async () => {
     const added: Array<[string, string]> = [];
     vi.stubGlobal(
       "FontFace",
@@ -198,18 +225,18 @@ describe("bundled scan faces", () => {
       },
     });
     try {
-      get.mockRejectedValue(new Error("not found"));
+      serve();
       await loadBundledScanFaces();
       await vi.waitFor(() =>
         expect(added).toEqual(
           expect.arrayContaining([
-            ["Carlito", "400"],
-            ["Carlito", "700"],
+            [`serverface-${idOf("Carlito-Regular.ttf")}`, "1 1000"],
+            [`serverface-${idOf("Carlito-Bold.ttf")}`, "1 1000"],
           ]),
         ),
       );
-      expect(scanFaceCssFamily("Carlito Bold")).toMatch(
-        /^"Carlito Bold", "Carlito", /,
+      expect(scanFaceCssFamily("Carlito Bold")).toContain(
+        `"serverface-${idOf("Carlito-Bold.ttf")}"`,
       );
     } finally {
       Reflect.deleteProperty(document, "fonts");
@@ -230,6 +257,47 @@ describe("bundled scan faces", () => {
 });
 
 describe("bundled scan faces across a server reset", () => {
+  it("clears static bundled faces when their CSS registrations are removed", async () => {
+    const removed: string[] = [];
+    const added: string[] = [];
+    vi.stubGlobal(
+      "FontFace",
+      class {
+        constructor(
+          readonly family: string,
+          _bytes: ArrayBuffer,
+          _descriptors: { weight: string },
+        ) {}
+        load() {
+          return Promise.resolve(this);
+        }
+      },
+    );
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: {
+        add: (face: { family: string }) => added.push(face.family),
+        delete: (face: { family: string }) => removed.push(face.family),
+      },
+    });
+    try {
+      get.mockRejectedValue(new Error("not found"));
+      await loadBundledScanFaces();
+      await vi.waitFor(() => expect(added.length).toBeGreaterThan(0));
+      expect(labels()).toContain("Calibri (Carlito)");
+
+      forgetServerFontList();
+      const before = scanFacesGeneration();
+      await loadScriptScanFaces(scanScriptsOf("ー"));
+
+      expect(labels()).not.toContain("Calibri (Carlito)");
+      expect(removed.length).toBeGreaterThan(0);
+      expect(scanFacesGeneration()).toBeGreaterThan(before);
+    } finally {
+      Reflect.deleteProperty(document, "fonts");
+    }
+  });
+
   it("keeps the faces of the load that started after the reset", async () => {
     jarFetch.mockImplementation(
       async () => new Response(null, { status: 404 }),
@@ -258,16 +326,6 @@ describe("script scan faces", () => {
     expect(labels()).toContain("Droid Sans Fallback Full");
   });
 
-  it("recognizes the bundled Droid face for Korean, Japanese and Chinese text", async () => {
-    for (const text of ["한국어", "日本語", "中文"]) {
-      _resetScanFacesForTests();
-      forgetServerFontList();
-      serve(["Droid Sans Fallback Full"]);
-      await loadScriptScanFaces(scanScriptsOf(text));
-      expect(labels()).toContain("Droid Sans Fallback Full");
-    }
-  });
-
   it("loads the server's Japanese font once for Japanese text", async () => {
     serve();
     await loadScriptScanFaces(scanScriptsOf("請求書 お支払い ください"));
@@ -278,6 +336,50 @@ describe("script scan faces", () => {
     );
     expect(downloads("NotoSansJP-Regular.ttf")).toBe(1);
     expect(downloads("NotoSansSC-Regular.ttf")).toBe(0);
+  });
+
+  it("recognizes the bundled Droid face for Korean, Japanese and Chinese text", async () => {
+    for (const text of ["한국어", "日本語", "中文"]) {
+      _resetScanFacesForTests();
+      forgetServerFontList();
+      serve(["Droid Sans Fallback Full"]);
+      await loadScriptScanFaces(scanScriptsOf(text));
+      expect(labels()).toContain("Droid Sans Fallback Full");
+    }
+  });
+
+  it("waits for the shared script download before resolving every requester", async () => {
+    let release: (() => void) | undefined;
+    const droid = idOf("DroidSansFallbackFull.ttf");
+    get.mockImplementation(async (url: string) => {
+      if (url === SERVER_FONTS_URL)
+        return { data: manifest(["Droid Sans Fallback Full"]) };
+      if (url.endsWith(droid)) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return { data: bytesOf("DroidSansFallbackFull.ttf") };
+      }
+      throw new Error("unavailable");
+    });
+    let koreanDone = false;
+    let japaneseDone = false;
+    const korean = loadScriptScanFaces(scanScriptsOf("한국어")).then(() => {
+      koreanDone = true;
+    });
+    const japanese = loadScriptScanFaces(scanScriptsOf("請求書")).then(() => {
+      japaneseDone = true;
+    });
+
+    await vi.waitFor(() => expect(release).toBeDefined());
+    await Promise.resolve();
+    expect(koreanDone).toBe(false);
+    expect(japaneseDone).toBe(false);
+    expect(downloads("DroidSansFallbackFull.ttf")).toBe(1);
+
+    release!();
+    await Promise.all([korean, japanese]);
+    expect(labels()).toContain("Droid Sans Fallback Full");
   });
 
   it("loads one Chinese font for Chinese text", async () => {
@@ -460,5 +562,18 @@ describe("device scan faces", () => {
       { family: "Heiti TC", style: "Regular", file: "DejaVuSans.ttf" },
     ]);
     expect(await loadDeviceScanFaces()).toBe(1);
+  });
+});
+
+describe("script detection", () => {
+  it("recognises astral Han and Bopomofo", () => {
+    expect(scanScriptsOf("𠮷")).toContain("han");
+    expect(scanScriptsOf("ㄅㄆㄇ")).toContain("bopomofo");
+  });
+
+  it("recognises the Japanese shared marks as kana", () => {
+    expect(scanScriptsOf("ー")).toContain("kana");
+    expect(scanScriptsOf("・")).toContain("kana");
+    expect(scanScriptsOf("゠")).toContain("kana");
   });
 });

@@ -2,7 +2,6 @@ package stirling.software.SPDF.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
@@ -99,8 +98,8 @@ class WebMvcConfigTest {
     class AddInterceptors {
 
         @Test
-        @DisplayName("registers both interceptors in order")
-        void registersBothInterceptors() {
+        @DisplayName("registers endpoint, metrics and static Vary interceptors in order")
+        void registersAllInterceptors() {
             InterceptorRegistry registry = mock(InterceptorRegistry.class);
             InterceptorRegistration registration = mock(InterceptorRegistration.class);
             when(registry.addInterceptor(any())).thenReturn(registration);
@@ -109,6 +108,7 @@ class WebMvcConfigTest {
 
             verify(registry).addInterceptor(endpointInterceptor);
             verify(registry).addInterceptor(pdfMetricsInterceptor);
+            verify(registry, times(3)).addInterceptor(any());
         }
     }
 
@@ -213,6 +213,29 @@ class WebMvcConfigTest {
             mvc.perform(get("/fonts/DejaVuSans.ttf")).andExpect(status().isOk());
             mvc.perform(get("/favicon.ico")).andExpect(content().string("custom-icon"));
             mvc.perform(get("/js/custom.js")).andExpect(content().string("js"));
+        }
+
+        @Test
+        @DisplayName("preserves CORS and Accept-Encoding Vary values on identity fonts")
+        void identityFontResponseVariesByOriginAndAcceptEncoding(@TempDir Path root)
+                throws Exception {
+            MockMvc mvc = resourceMvc(root);
+
+            mvc.perform(
+                            get("/fonts/DejaVuSans.ttf")
+                                    .header(HttpHeaders.ORIGIN, "https://app.example.com")
+                                    .header(HttpHeaders.ACCEPT_ENCODING, "identity"))
+                    .andExpect(status().isOk())
+                    .andExpect(
+                            result -> {
+                                String vary =
+                                        String.join(
+                                                ",",
+                                                result.getResponse().getHeaders(HttpHeaders.VARY));
+                                assertThat(vary)
+                                        .containsIgnoringCase(HttpHeaders.ORIGIN)
+                                        .containsIgnoringCase(HttpHeaders.ACCEPT_ENCODING);
+                            });
         }
 
         @Test
@@ -321,13 +344,16 @@ class WebMvcConfigTest {
     class AddCorsMappings {
 
         private CorsRegistry registry;
-        private CorsRegistration registration;
+        private CorsRegistration fontRegistration;
+        private CorsRegistration apiRegistration;
 
         @BeforeEach
         void initRegistry() {
             registry = mock(CorsRegistry.class);
-            registration = mock(CorsRegistration.class, RETURNS_DEEP_STUBS);
-            when(registry.addMapping(anyString())).thenReturn(registration);
+            fontRegistration = mock(CorsRegistration.class, RETURNS_DEEP_STUBS);
+            apiRegistration = mock(CorsRegistration.class, RETURNS_DEEP_STUBS);
+            when(registry.addMapping("/fonts/**")).thenReturn(fontRegistration);
+            when(registry.addMapping("/**")).thenReturn(apiRegistration);
         }
 
         @Test
@@ -342,10 +368,19 @@ class WebMvcConfigTest {
             config.addCorsMappings(registry);
 
             verify(registry).addMapping("/**");
+            ArgumentCaptor<String[]> patterns = ArgumentCaptor.forClass(String[].class);
+            verify(apiRegistration).allowedOriginPatterns(patterns.capture());
+            assertThat(patterns.getValue())
+                    .contains(
+                            "http://localhost:*",
+                            "https://localhost:*",
+                            "tauri://localhost",
+                            "http://tauri.localhost",
+                            "https://tauri.localhost");
         }
 
         @Test
-        @DisplayName("uses configured origins and appends Tauri origins when present")
+        @DisplayName("adds Tauri origins only to the public fonts mapping")
         void configuredOriginsBranch() {
             when(applicationProperties.getSystem()).thenReturn(system);
             when(system.getCorsAllowedOrigins())
@@ -353,7 +388,18 @@ class WebMvcConfigTest {
 
             config.addCorsMappings(registry);
 
-            verify(registry).addMapping("/**");
+            ArgumentCaptor<String[]> fontPatterns = ArgumentCaptor.forClass(String[].class);
+            verify(fontRegistration).allowedOriginPatterns(fontPatterns.capture());
+            assertThat(fontPatterns.getValue())
+                    .contains(
+                            "https://app.example.com",
+                            "tauri://localhost",
+                            "http://tauri.localhost",
+                            "https://tauri.localhost");
+
+            ArgumentCaptor<String[]> apiPatterns = ArgumentCaptor.forClass(String[].class);
+            verify(apiRegistration).allowedOriginPatterns(apiPatterns.capture());
+            assertThat(apiPatterns.getValue()).containsExactly("https://app.example.com");
             // origins consulted twice (presence check + value use)
             verify(system, atLeastOnce()).getCorsAllowedOrigins();
         }
@@ -372,7 +418,13 @@ class WebMvcConfigTest {
 
             config.addCorsMappings(registry);
 
-            verify(registry).addMapping("/**");
+            ArgumentCaptor<String[]> fontPatterns = ArgumentCaptor.forClass(String[].class);
+            verify(fontRegistration).allowedOriginPatterns(fontPatterns.capture());
+            assertThat(fontPatterns.getValue())
+                    .containsOnlyOnce(
+                            "tauri://localhost",
+                            "http://tauri.localhost",
+                            "https://tauri.localhost");
         }
 
         @Test
@@ -383,7 +435,9 @@ class WebMvcConfigTest {
 
             config.addCorsMappings(registry);
 
-            verify(registry).addMapping("/**");
+            ArgumentCaptor<String[]> patterns = ArgumentCaptor.forClass(String[].class);
+            verify(apiRegistration).allowedOriginPatterns(patterns.capture());
+            assertThat(patterns.getValue()).containsExactly("*");
         }
 
         @Test
@@ -459,13 +513,30 @@ class WebMvcConfigTest {
             assertThat(resolve("br;q=nope, gzip, br")).isEqualTo("br");
         }
 
+        @Test
+        @DisplayName("leaves an unencoded resource unwrapped so the response owns Vary")
+        void identityResponseIsNotWrapped() {
+            Resource resource = resolvedResource("identity");
+            assertThat(resource).isNotInstanceOf(HttpResource.class);
+        }
+
+        @Test
+        @DisplayName("encoded responses keep their content encoding and drop duplicate Vary")
+        void encodedResponseSetsContentEncoding() throws IOException {
+            writeVariants();
+            Resource resource = resolvedResource("br");
+            assertThat(resource).isInstanceOf(HttpResource.class);
+            HttpHeaders headers = ((HttpResource) resource).getResponseHeaders();
+            assertThat(headers.getFirst(HttpHeaders.CONTENT_ENCODING)).isEqualTo("br");
+            assertThat(headers.get(HttpHeaders.VARY)).isNull();
+        }
+
         private void writeVariants() throws IOException {
             Files.writeString(tempDir.resolve("app.js.br"), "br");
             Files.writeString(tempDir.resolve("app.js.gz"), "gz");
         }
 
-        /** Content-Encoding of the resolved resource, or null when it is unencoded. */
-        private String resolve(String acceptEncoding) {
+        private Resource resolvedResource(String acceptEncoding) {
             MockHttpServletRequest request = new MockHttpServletRequest();
             request.addHeader(HttpHeaders.ACCEPT_ENCODING, acceptEncoding);
             Resource resource =
@@ -490,6 +561,12 @@ class WebMvcConfigTest {
                                 }
                             });
             assertThat(resource).isNotNull();
+            return resource;
+        }
+
+        /** Content-Encoding of the resolved resource, or null when it is unencoded. */
+        private String resolve(String acceptEncoding) {
+            Resource resource = resolvedResource(acceptEncoding);
             if (resource instanceof HttpResource httpResource) {
                 return httpResource.getResponseHeaders().getFirst(HttpHeaders.CONTENT_ENCODING);
             }

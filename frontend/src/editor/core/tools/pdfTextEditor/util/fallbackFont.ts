@@ -8,12 +8,10 @@ import {
   visibleCodePoints,
 } from "@editor/tools/pdfTextEditor/util/deviceFontEmbed";
 import { writeUtf16 } from "@editor/services/pdfiumService";
-import { BASE_PATH } from "@editor/constants/app";
+import { fetchFontBytes } from "@editor/services/fontFetch";
+import { serverFontsGeneration } from "@editor/tools/pdfTextEditor/util/serverFonts";
 
-/** Client-side Unicode fallback font. */
-// BASE_PATH-prefixed: a bare "/fonts/..." 404s on subpath deployments
-// (context-path / RUN_SUBPATH installs), permanently disabling the fallback.
-const FALLBACK_FONT_URL = `${BASE_PATH}/fonts/NotoSans-Regular.ttf`;
+/** Client-side Unicode fallback font, served by the backend's `/fonts/**` route. */
 const FALLBACK_FONT_ID = "__unicode_fallback";
 // FPDF_FONT_TRUETYPE; the trailing `true` makes it a composite (CID) font so
 // FPDFText_SetText can address Unicode code points beyond 255.
@@ -22,20 +20,55 @@ const FPDF_FONT_TRUETYPE = 2;
 let bytesPromise: Promise<Uint8Array | null> | null = null;
 let cachedBytes: Uint8Array | null = null;
 let fallbackCoverage: Map<number, number> | null = null;
+const docCoverage = new WeakMap<EditorDocument, Map<number, number>>();
+let loadedGeneration = -1;
 
-// True if the fallback font has a glyph for every non-whitespace code point of
-// `text`.
-function fallbackFontCovers(text: string): boolean {
+function syncGeneration(): number {
+  const generation = serverFontsGeneration();
+  if (loadedGeneration !== generation) {
+    const hadFallback = !!bytesPromise || !!cachedBytes;
+    loadedGeneration = generation;
+    bytesPromise = null;
+    cachedBytes = null;
+    fallbackCoverage = null;
+    if (hadFallback) {
+      queueMicrotask(() => {
+        if (loadedGeneration === generation && !bytesPromise) {
+          void preloadFallbackFontBytes();
+        }
+      });
+    }
+  }
+  return generation;
+}
+
+function coverageForCachedBytes(): Map<number, number> | null {
   if (!fallbackCoverage && cachedBytes) {
     fallbackCoverage = parseTrueTypeCmap(cachedBytes);
   }
-  const coverage = fallbackCoverage;
+  return fallbackCoverage;
+}
+
+// True if the fallback font has a glyph for every non-whitespace code point of
+// `text`.
+function fallbackFontCovers(
+  text: string,
+  coverage: Map<number, number> | null = coverageForCachedBytes(),
+): boolean {
   if (!coverage) return true;
   return visibleCodePoints(text).every((cp) => coverage.has(cp));
 }
 
-/** True when the fallback font has loaded and has a glyph for every visible character of `text`. */
-export function fallbackFontDraws(text: string): boolean {
+/**
+ * True when the fallback face can draw every visible character of `text`.
+ * A document that already owns the embedded face stays drawable after a
+ * server-font reset clears the session cache.
+ */
+export function fallbackFontDraws(text: string, doc?: EditorDocument): boolean {
+  syncGeneration();
+  const ownedCoverage =
+    doc && doc.ownedFont(FALLBACK_FONT_ID) ? docCoverage.get(doc) : undefined;
+  if (ownedCoverage) return fallbackFontCovers(text, ownedCoverage);
   return isFallbackFontReady() && fallbackFontCovers(text);
 }
 
@@ -45,28 +78,31 @@ interface ExtendedPdfiumRuntime {
 
 /** Fetch the bundled fallback TTF once. Safe to call repeatedly. */
 export function preloadFallbackFontBytes(): Promise<Uint8Array | null> {
+  const generation = syncGeneration();
   if (bytesPromise) return bytesPromise;
-  bytesPromise = (async () => {
-    try {
-      const res = await fetch(FALLBACK_FONT_URL);
-      if (!res.ok) {
-        // Don't cache the failure: a transient 404/503 would otherwise
-        // disable the Unicode fallback for the whole session.
-        bytesPromise = null;
-        return null;
-      }
-      cachedBytes = new Uint8Array(await res.arrayBuffer());
-      return cachedBytes;
-    } catch {
-      bytesPromise = null;
+  let job: Promise<Uint8Array | null> | undefined = undefined;
+  job = (async () => {
+    // Use the authenticated static route rather than the manifest-backed API:
+    // desktop API requests may accept self-signed servers, and this face is
+    // embedded in edited PDFs. It also shares the byte cache with reports.
+    const bytes = await fetchFontBytes("NotoSans-Regular.ttf");
+    if (generation !== serverFontsGeneration()) return null;
+    if (!bytes) {
+      // Don't cache the failure: a transient 404/503 would otherwise
+      // disable the Unicode fallback for the whole session.
+      if (bytesPromise === job) bytesPromise = null;
       return null;
     }
+    cachedBytes = bytes;
+    return cachedBytes;
   })();
-  return bytesPromise;
+  bytesPromise = job;
+  return job;
 }
 
 /** Test/debug hook: bytes are loaded and a fallback emit is possible. */
 export function isFallbackFontReady(): boolean {
+  syncGeneration();
   return !!cachedBytes && cachedBytes.length > 0;
 }
 
@@ -102,6 +138,11 @@ export function loadFallbackFontInto(doc: EditorDocument): number {
       return 0;
     }
     doc.recordEmbeddedFontFile(bytes);
+    const coverage = fallbackCoverage ?? parseTrueTypeCmap(bytes);
+    if (coverage) {
+      fallbackCoverage = coverage;
+      docCoverage.set(doc, coverage);
+    }
     doc.registerOwnedFont(
       new FontRef({
         id: FALLBACK_FONT_ID,
@@ -161,7 +202,7 @@ export function emitFallbackTextObject(
 ): number {
   const fb = loadFallbackFontInto(doc);
   if (!fb) return 0;
-  if (!fallbackFontCovers(text)) return 0;
+  if (!fallbackFontCovers(text, docCoverage.get(doc))) return 0;
   const m = doc.module;
   const create = (m as unknown as CreateTextObjModule)
     .FPDFPageObj_CreateTextObj;

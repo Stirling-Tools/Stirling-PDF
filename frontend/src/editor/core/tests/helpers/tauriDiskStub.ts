@@ -1,6 +1,8 @@
 // oxlint-disable typescript/no-explicit-any -- impersonates Tauri's untyped
 // `__TAURI_INTERNALS__` bridge; typing it would re-declare Tauri's private IPC.
 import type { Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
 
 // Runs the real desktop build against an in-memory disk the test mutates
 // between steps, so the disk-link paths execute for real without a Tauri
@@ -213,6 +215,61 @@ export async function installTauri(page: Page, options: TauriStubOptions = {}) {
       }
     };
   }, options);
+
+  // The fake bundled backend stands in for the real one's static /fonts route,
+  // including the CORS header its webview fetches rely on.
+  const fontsDir = path.resolve(
+    import.meta.dirname,
+    "../../../../../../app/core/src/main/resources/static/fonts",
+  );
+  await page.route("http://127.0.0.1:8080/fonts/**", async (route) => {
+    const cors = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": "*",
+    };
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    let name = "";
+    try {
+      name = decodeURIComponent(
+        new URL(route.request().url()).pathname.slice("/fonts/".length),
+      );
+    } catch {
+      await route.fulfill({ status: 404, headers: cors });
+      return;
+    }
+    const file = path.resolve(fontsDir, name);
+    if (
+      !name ||
+      name.includes("/") ||
+      name.includes("\\") ||
+      !file.startsWith(`${fontsDir}${path.sep}`) ||
+      !/\.(ttf|otf|woff2)$/i.test(name)
+    ) {
+      await route.fulfill({ status: 404, headers: cors });
+      return;
+    }
+    try {
+      const body = fs.readFileSync(file);
+      let contentType = "font/ttf";
+      if (name.endsWith(".otf")) contentType = "font/otf";
+      else if (name.endsWith(".woff2")) contentType = "font/woff2";
+      await route.fulfill({
+        status: 200,
+        headers: {
+          ...cors,
+          "content-type": contentType,
+          "cache-control": "no-cache",
+        },
+        body,
+      });
+    } catch {
+      await route.fulfill({ status: 404, headers: cors });
+    }
+  });
 }
 
 export async function setDisk(page: Page, disk: Record<string, DiskEntry>) {

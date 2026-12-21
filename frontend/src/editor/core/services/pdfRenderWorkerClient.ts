@@ -14,7 +14,10 @@ import type {
   RenderPdfiumPageOptions,
 } from "@editor/utils/pdfiumRenderCore";
 import { PdfiumOpenError } from "@editor/services/pdfiumService";
-import { getLocalFontFallbackConfig } from "@editor/services/pdfiumFontFallback";
+import {
+  getLocalFontFallbackConfig,
+  resolveLocalFontFallbackConfig,
+} from "@editor/services/pdfiumFontFallback";
 import {
   pdfiumWasmModulePromise,
   pdfiumWasmUrl,
@@ -41,6 +44,7 @@ let ready: Promise<void> | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
+let initializedFontBaseUrl: string | undefined;
 let unavailable = false;
 
 /** The worker could not be started in this page (a content security policy,
@@ -68,6 +72,7 @@ function shutdown(reason?: unknown): void {
   worker?.terminate();
   worker = null;
   ready = null;
+  initializedFontBaseUrl = undefined;
   for (const { reject } of pending.values()) {
     reject(reason ?? new Error("PDF render worker stopped"));
   }
@@ -137,9 +142,11 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
   };
   worker = target;
   startEagerWasmCompilation();
-  const fontFallback = getLocalFontFallbackConfig();
-  ready = pdfiumWasmModulePromise
-    .then(async (wasmModule) => {
+  ready = Promise.all([
+    pdfiumWasmModulePromise,
+    resolveLocalFontFallbackConfig(),
+  ])
+    .then(async ([wasmModule, fontFallback]) => {
       try {
         await post(target, {
           type: "init",
@@ -158,6 +165,7 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
           wasmModule: null,
         });
       }
+      if (worker === target) initializedFontBaseUrl = fontFallback.baseUrl;
       starting = false;
     })
     .catch((error: unknown) => {
@@ -171,10 +179,26 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
   return { target, ready };
 }
 
+function fontBaseChanged(): boolean {
+  return (
+    worker !== null &&
+    initializedFontBaseUrl !== undefined &&
+    initializedFontBaseUrl !== getLocalFontFallbackConfig().baseUrl
+  );
+}
+
 /** Rejects with {@link RenderWorkerUnavailable} when the worker cannot start. */
 async function request<T>(body: RequestBody): Promise<T> {
+  const fontBaseChange = () =>
+    shutdown(new RenderWorkerUnavailable(new Error("font base changed")));
+  if (fontBaseChanged()) fontBaseChange();
   const { target, ready: started } = startWorker();
   await started;
+  if (worker !== target) return request(body);
+  if (fontBaseChanged()) {
+    fontBaseChange();
+    return request(body);
+  }
   return (await post(target, body)) as T;
 }
 

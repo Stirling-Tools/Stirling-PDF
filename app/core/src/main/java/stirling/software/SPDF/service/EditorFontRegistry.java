@@ -3,6 +3,7 @@ package stirling.software.SPDF.service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.SoftReference;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
@@ -416,18 +417,29 @@ public class EditorFontRegistry {
         snapshot = new Snapshot(new EditorFontManifest(List.copyOf(families)), etagOf(families));
     }
 
-    private static String etagOf(List<EditorFontFamily> families) {
+    static String etagOf(List<EditorFontFamily> families) {
         MessageDigest digest = EditorFontReader.newDigest();
         for (EditorFontFamily family : families) {
-            digest.update(family.family().getBytes(StandardCharsets.UTF_8));
+            digestString(digest, family.family());
             for (EditorFontFace face : family.faces()) {
-                digest.update((byte) 0);
-                digest.update(face.id().getBytes(StandardCharsets.UTF_8));
-                digest.update(face.style().getBytes(StandardCharsets.UTF_8));
+                digestString(digest, face.id());
+                digestString(digest, face.style());
+                digest.update((byte) (face.bold() ? 1 : 0));
+                digest.update((byte) (face.italic() ? 1 : 0));
+                digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(face.weight()).array());
+                digestString(digest, face.postscriptName());
+                digestString(digest, face.format());
+                digest.update(ByteBuffer.allocate(Long.BYTES).putLong(face.size()).array());
             }
             digest.update((byte) 1);
         }
         return HexFormat.of().formatHex(digest.digest()).substring(0, 32);
+    }
+
+    private static void digestString(MessageDigest digest, String value) {
+        byte[] bytes = (value == null ? "" : value).getBytes(StandardCharsets.UTF_8);
+        digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
+        digest.update(bytes);
     }
 
     private static Snapshot emptySnapshot() {

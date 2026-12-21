@@ -274,23 +274,67 @@ function compressStaticCopyPlugin(): PluginOption {
       await walk(distDir);
 
       await compressFiles(files, distDir);
+    },
+  };
+}
 
-      // The TTFs are only ever requested through the backend, which serves the
-      // .br/.gz siblings and falls back to its own classpath copy of the raw
-      // file. Shipping the raw set in dist would duplicate ~100 MB for nothing.
-      // Kept: NotoSans-Regular.ttf, which the text editor's Unicode fallback
-      // fetches directly, and the viewer's Latin fallback faces
-      // (services/pdfiumFontFallback.ts). Static hosts have no classpath to
-      // fall back to.
-      const keptFonts =
-        /^(NotoSans-Regular|Liberation(Sans|Serif|Mono)-(Regular|Bold|Italic|BoldItalic)|DejaVuSans(-Bold|-Oblique|-BoldOblique)?)\.ttf$/;
-      const fontsDir = path.join(distDir, "fonts");
-      const fontEntries = await fs.readdir(fontsDir).catch(() => []);
-      await Promise.all(
-        fontEntries
-          .filter((name) => name.endsWith(".ttf") && !keptFonts.test(name))
-          .map((name) => fs.rm(path.join(fontsDir, name), { force: true })),
-      );
+/**
+ * Serves the backend's bundled fonts from `app/core/src/main/resources/static/fonts`
+ * during `vite` and `vite preview`. Production serves the same files through the
+ * backend `/fonts/**` handler; this keeps dev and backend-free E2E previews from
+ * copying or duplicating a second font set into the frontend.
+ */
+function backendFontsPlugin(runSubpath: string): PluginOption {
+  const fontsDir = resolve(
+    __dirname,
+    "../app/core/src/main/resources/static/fonts",
+  );
+  const prefixes = ["/fonts/"];
+  if (runSubpath) prefixes.push(`/${runSubpath}/fonts/`);
+  const contentTypes: Record<string, string> = {
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".woff2": "font/woff2",
+  };
+  const notFound = (res: Parameters<Connect.NextHandleFunction>[1]) => {
+    res.statusCode = 404;
+    res.end();
+  };
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const url = req.url ?? "";
+    const query = url.indexOf("?");
+    const pathname = query === -1 ? url : url.slice(0, query);
+    const prefix = prefixes.find((candidate) => pathname.startsWith(candidate));
+    if (!prefix) return next();
+    let name: string;
+    try {
+      name = decodeURIComponent(pathname.slice(prefix.length));
+    } catch {
+      return notFound(res);
+    }
+    if (!name || name.includes("/") || name.includes("\\"))
+      return notFound(res);
+    const file = resolve(fontsDir, name);
+    if (!file.startsWith(`${fontsDir}${path.sep}`)) return notFound(res);
+    const contentType = contentTypes[path.extname(name).toLowerCase()];
+    if (!contentType) return notFound(res);
+    fs.readFile(file)
+      .then((bytes) => {
+        res.statusCode = 200;
+        res.setHeader("Content-Type", contentType);
+        res.setHeader("Content-Length", String(bytes.length));
+        res.setHeader("Cache-Control", "no-cache");
+        res.end(bytes);
+      })
+      .catch(() => notFound(res));
+  };
+  return {
+    name: "backend-fonts",
+    configureServer(server) {
+      server.middlewares.use(serve);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serve);
     },
   };
 }
@@ -588,8 +632,9 @@ export default defineConfig(async ({ mode, command }) => {
 
   // Shared between `vite` (dev) and `vite preview` (production-build serve, used
   // in CI/E2E) so the live test suite still resolves /api → :8080. /fonts is
-  // deliberately absent: the stubbed suite runs backend-free and proxying font
-  // requests would turn a static 404 into a connection error.
+  // deliberately absent: backendFontsPlugin serves it straight from the backend
+  // resource directory, so the backend-free stubbed suite never hits a missing
+  // proxy target.
   const backendProxyConfig =
     effectiveMode === "desktop"
       ? undefined
@@ -626,6 +671,7 @@ export default defineConfig(async ({ mode, command }) => {
       iconSvgr(),
       react(),
       ...(runSubpath ? [subpathBareRedirectPlugin(runSubpath)] : []),
+      backendFontsPlugin(runSubpath),
       tsconfigPaths({
         projects: [tsconfigProject],
       }),
@@ -674,7 +720,13 @@ export default defineConfig(async ({ mode, command }) => {
           {
             // pdfjs-dist standard font data (Helvetica/Times/etc.) needed so
             // workers can substitute non-embedded base 14 fonts without DOM access.
-            src: "node_modules/pdfjs-dist/standard_fonts/*",
+            // The four LiberationSans TTFs are byte-identical to the backend
+            // font set, so the worker loads those from /fonts and only the Foxit
+            // faces and licences ship here.
+            src: [
+              "node_modules/pdfjs-dist/standard_fonts/Foxit*",
+              "node_modules/pdfjs-dist/standard_fonts/LICENSE_*",
+            ],
             dest: "pdfjs/standard_fonts",
           },
           {
@@ -683,15 +735,6 @@ export default defineConfig(async ({ mode, command }) => {
             // and useLogoAssets resolve against.
             src: "src/editor/core/assets/brand/modern-logo/*",
             dest: "modern-logo",
-          },
-          // The web compression pass writes the .br/.gz siblings the backend
-          // JAR serves from classpath:/static/fonts/. Desktop keeps the whole
-          // set in its bundle: PDFium loads these with a blocking request from
-          // every new viewer worker, and fetching them from the bundled
-          // backend held text back for seconds on each opened file.
-          {
-            src: "../app/core/src/main/resources/static/fonts/*.ttf",
-            dest: "fonts",
           },
         ],
       }),

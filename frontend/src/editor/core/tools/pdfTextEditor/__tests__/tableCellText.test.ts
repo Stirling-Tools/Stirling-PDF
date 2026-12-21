@@ -12,6 +12,16 @@ import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import { preloadFallbackFontBytes } from "@editor/tools/pdfTextEditor/util/fallbackFont";
 
+vi.mock(
+  "@editor/tools/pdfTextEditor/util/serverFonts",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("@editor/tools/pdfTextEditor/util/serverFonts")
+    >()),
+    loadServerFontBytes: async () => null,
+  }),
+);
+
 const SAMPLE = path.join(
   import.meta.dirname,
   "../../../tests/test-fixtures/paragraph-sample.pdf",

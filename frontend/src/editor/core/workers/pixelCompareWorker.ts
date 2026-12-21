@@ -379,6 +379,7 @@ self.addEventListener(
       errors: errorTemplates,
       diffColor,
       diffColorAlt,
+      liberationFonts,
     } = message.payload;
     const errorStrings: ErrorStrings = { ...DEFAULT_ERRORS, ...errorTemplates };
     const OffscreenCanvasFactory = createOffscreenCanvasFactory(errorStrings);
@@ -391,7 +392,9 @@ self.addEventListener(
     let compDoc: PDFDocumentProxy | null = null;
 
     try {
-      // Resolve pdfjs CMap/standard-font URLs against the worker's origin + subpath.
+      // Resolve pdfjs asset paths against the worker's origin + subpath; the
+      // LiberationSans faces arrive from the main thread so they use the same
+      // backend/TLS path as every other font read.
       const assetsBase = new URL(
         `${import.meta.env.BASE_URL}pdfjs/`,
         self.location.origin,
@@ -404,6 +407,25 @@ self.addEventListener(
           cMapUrl: `${assetsBase}cmaps/`,
           cMapPacked: true,
           standardFontDataUrl: `${assetsBase}standard_fonts/`,
+          StandardFontDataFactory: class {
+            async fetch({ filename }: { filename?: string }) {
+              if (!filename)
+                throw new Error("Font filename must be specified.");
+              if (filename.startsWith("LiberationSans-")) {
+                const bytes = liberationFonts[filename];
+                if (!bytes) {
+                  throw new Error(`Unable to load font data: ${filename}`);
+                }
+                return bytes;
+              }
+              const url = `${assetsBase}standard_fonts/${filename}`;
+              const response = await fetch(url);
+              if (!response.ok) {
+                throw new Error(`Unable to load font data at: ${url}`);
+              }
+              return new Uint8Array(await response.arrayBuffer());
+            }
+          },
           // Force glyph-path rendering. The default path uses the FontFace / document.fonts
           // APIs which reference `globalThis.document` — undefined in a DedicatedWorker, so
           // text either silently fails to install or renders as placeholder glyphs.

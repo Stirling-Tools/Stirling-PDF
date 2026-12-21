@@ -1,5 +1,10 @@
 package stirling.software.SPDF.config;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -11,21 +16,26 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.AbstractResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.CorsRegistration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.EncodedResourceResolver;
 import org.springframework.web.servlet.resource.HttpResource;
+import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 import org.springframework.web.servlet.resource.ResourceResolver;
 import org.springframework.web.servlet.resource.ResourceResolverChain;
 import org.springframework.web.util.UriUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -66,11 +76,23 @@ public class WebMvcConfig implements WebMvcConfigurer {
                     "Login");
     private static final String PRIVATE_FONTS_FOLDER = "fonts";
     private static final int MAX_DECODE_PASSES = 4;
+    private static final String[] TAURI_ORIGIN_PATTERNS = {
+        "tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"
+    };
+    private static final String[] TAURI_LOCAL_ORIGIN_PATTERNS = {
+        "http://localhost:*",
+        "https://localhost:*",
+        "tauri://*",
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "https://tauri.localhost"
+    };
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(endpointInterceptor);
         registry.addInterceptor(pdfMetricsInterceptor);
+        registry.addInterceptor(new VaryAcceptEncodingInterceptor());
     }
 
     @Override
@@ -195,7 +217,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                             coding.resolver()
                                     .resolveResource(request, requestPath, locations, chain);
                     if (isEncodedWith(resolved, coding.name())) {
-                        return resolved;
+                        return withoutVary(resolved);
                     }
                 }
             }
@@ -208,6 +230,22 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 List<? extends Resource> locations,
                 ResourceResolverChain chain) {
             return chain.resolveUrlPath(resourcePath, locations);
+        }
+
+        private static Resource withoutVary(Resource resource) {
+            if (!(resource instanceof HttpResource httpResource)) {
+                return resource;
+            }
+            HttpHeaders headers = new HttpHeaders();
+            httpResource
+                    .getResponseHeaders()
+                    .forEach(
+                            (name, values) -> {
+                                if (!HttpHeaders.VARY.equalsIgnoreCase(name)) {
+                                    headers.addAll(name, values);
+                                }
+                            });
+            return new ResponseHeadersResource(resource, headers);
         }
 
         private static boolean accepts(HttpServletRequest request, String coding) {
@@ -247,6 +285,99 @@ public class WebMvcConfig implements WebMvcConfigurer {
                             httpResource
                                     .getResponseHeaders()
                                     .getFirst(HttpHeaders.CONTENT_ENCODING));
+        }
+    }
+
+    /**
+     * Adds {@code Vary: Accept-Encoding} to static responses without replacing the Vary values CORS
+     * adds ({@code Origin}, request-method and request-header variations).
+     */
+    private static final class VaryAcceptEncodingInterceptor implements HandlerInterceptor {
+        @Override
+        public boolean preHandle(
+                HttpServletRequest request, HttpServletResponse response, Object handler) {
+            if (handler instanceof ResourceHttpRequestHandler) {
+                response.addHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT_ENCODING);
+            }
+            return true;
+        }
+    }
+
+    /** Applies response headers after stripping Vary, which the interceptor owns. */
+    private static final class ResponseHeadersResource extends AbstractResource
+            implements HttpResource {
+
+        private final Resource delegate;
+        private final HttpHeaders headers;
+
+        ResponseHeadersResource(Resource delegate, HttpHeaders headers) {
+            this.delegate = delegate;
+            this.headers = headers;
+        }
+
+        @Override
+        public HttpHeaders getResponseHeaders() {
+            return headers;
+        }
+
+        @Override
+        public boolean exists() {
+            return delegate.exists();
+        }
+
+        @Override
+        public boolean isReadable() {
+            return delegate.isReadable();
+        }
+
+        @Override
+        public boolean isOpen() {
+            return delegate.isOpen();
+        }
+
+        @Override
+        public URL getURL() throws IOException {
+            return delegate.getURL();
+        }
+
+        @Override
+        public URI getURI() throws IOException {
+            return delegate.getURI();
+        }
+
+        @Override
+        public File getFile() throws IOException {
+            return delegate.getFile();
+        }
+
+        @Override
+        public long contentLength() throws IOException {
+            return delegate.contentLength();
+        }
+
+        @Override
+        public long lastModified() throws IOException {
+            return delegate.lastModified();
+        }
+
+        @Override
+        public Resource createRelative(String relativePath) throws IOException {
+            return delegate.createRelative(relativePath);
+        }
+
+        @Override
+        public String getFilename() {
+            return delegate.getFilename();
+        }
+
+        @Override
+        public String getDescription() {
+            return delegate.getDescription();
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            return delegate.getInputStream();
         }
     }
 
@@ -349,125 +480,61 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 Boolean.parseBoolean(System.getProperty("STIRLING_PDF_TAURI_MODE", "false"));
 
         // Check if user has configured custom origins
-        boolean hasConfiguredOrigins =
-                applicationProperties.getSystem() != null
-                        && applicationProperties.getSystem().getCorsAllowedOrigins() != null
-                        && !applicationProperties.getSystem().getCorsAllowedOrigins().isEmpty();
+        var system = applicationProperties.getSystem();
+        List<String> configuredOrigins = system == null ? null : system.getCorsAllowedOrigins();
+        boolean hasConfiguredOrigins = configuredOrigins != null && !configuredOrigins.isEmpty();
 
         if (isTauriMode) {
-            // Automatically enable CORS for Tauri desktop app
-            // Tauri v1 uses tauri://localhost, v2 uses http(s)://tauri.localhost
+            // Tauri desktop app talks to its own loopback backend.
             logger.info("Tauri mode detected - enabling CORS for Tauri protocols (v1 and v2)");
-            registry.addMapping("/**")
-                    .allowedOriginPatterns(
-                            "http://localhost:*",
-                            "https://localhost:*",
-                            "tauri://*", // Add this for Tauri apps
-                            "tauri://localhost",
-                            "http://tauri.localhost",
-                            "https://tauri.localhost")
-                    .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                    .allowedHeaders(
-                            "Authorization",
-                            "Content-Type",
-                            "X-Requested-With",
-                            "Accept",
-                            "Origin",
-                            "X-API-KEY",
-                            "X-CSRF-TOKEN",
-                            "X-XSRF-TOKEN",
-                            "X-Browser-Id")
-                    .exposedHeaders(
-                            "WWW-Authenticate",
-                            "X-Total-Count",
-                            "X-Page-Number",
-                            "X-Page-Size",
-                            "Content-Disposition",
-                            "Content-Type",
-                            "X-Stirling-Skipped-Field-Edits",
-                            "X-Stirling-Skipped-Field-Edits-Total",
-                            "X-Stirling-Detected-Fields")
-                    .allowCredentials(true)
-                    .maxAge(3600);
+            configureCors(registry.addMapping("/**"), TAURI_LOCAL_ORIGIN_PATTERNS);
         } else if (hasConfiguredOrigins) {
-            // Use user-configured origins + always include Tauri origins for desktop app support
-            logger.info(
-                    "Configuring CORS with allowed origins: {}",
-                    applicationProperties.getSystem().getCorsAllowedOrigins());
-
-            // Combine user-configured origins with Tauri origins
-            List<String> allOrigins =
-                    new ArrayList<>(applicationProperties.getSystem().getCorsAllowedOrigins());
-
-            // Always include Tauri origins for desktop app compatibility
-            // Tauri v1 uses tauri://localhost, v2 uses http(s)://tauri.localhost
-            if (!allOrigins.contains("tauri://localhost")) {
-                allOrigins.add("tauri://localhost");
+            logger.info("Configuring CORS with allowed origins: {}", configuredOrigins);
+            // Desktop webviews read public fonts from a connected server; allow
+            // Tauri origins only on that public route, not on operator APIs.
+            List<String> fontOrigins = new ArrayList<>(configuredOrigins);
+            for (String tauriOrigin : TAURI_ORIGIN_PATTERNS) {
+                if (!fontOrigins.contains(tauriOrigin)) {
+                    fontOrigins.add(tauriOrigin);
+                }
             }
-            if (!allOrigins.contains("http://tauri.localhost")) {
-                allOrigins.add("http://tauri.localhost");
-            }
-            if (!allOrigins.contains("https://tauri.localhost")) {
-                allOrigins.add("https://tauri.localhost");
-            }
-
-            String[] allowedOrigins = allOrigins.toArray(new String[0]);
-
-            registry.addMapping("/**")
-                    .allowedOriginPatterns(allowedOrigins)
-                    .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                    .allowedHeaders(
-                            "Authorization",
-                            "Content-Type",
-                            "X-Requested-With",
-                            "Accept",
-                            "Origin",
-                            "X-API-KEY",
-                            "X-CSRF-TOKEN",
-                            "X-XSRF-TOKEN",
-                            "X-Browser-Id")
-                    .exposedHeaders(
-                            "WWW-Authenticate",
-                            "X-Total-Count",
-                            "X-Page-Number",
-                            "X-Page-Size",
-                            "Content-Disposition",
-                            "Content-Type",
-                            "X-Stirling-Skipped-Field-Edits",
-                            "X-Stirling-Skipped-Field-Edits-Total",
-                            "X-Stirling-Detected-Fields")
-                    .allowCredentials(true)
-                    .maxAge(3600);
+            configureCors(registry.addMapping("/fonts/**"), fontOrigins.toArray(String[]::new));
+            configureCors(registry.addMapping("/**"), configuredOrigins.toArray(String[]::new));
         } else {
             // Default to allowing all origins when nothing is configured
             logger.debug(
                     "No CORS allowed origins configured in settings.yml"
                             + " (system.corsAllowedOrigins); WebMvcConfig allowing all origins.");
-            registry.addMapping("/**")
-                    .allowedOriginPatterns("*")
-                    .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                    .allowedHeaders(
-                            "Authorization",
-                            "Content-Type",
-                            "X-Requested-With",
-                            "Accept",
-                            "Origin",
-                            "X-API-KEY",
-                            "X-CSRF-TOKEN",
-                            "X-XSRF-TOKEN",
-                            "X-Browser-Id")
-                    .exposedHeaders(
-                            "WWW-Authenticate",
-                            "X-Total-Count",
-                            "X-Page-Number",
-                            "X-Page-Size",
-                            "Content-Disposition",
-                            "Content-Type",
-                            "X-Stirling-Skipped-Field-Edits",
-                            "X-Stirling-Skipped-Field-Edits-Total",
-                            "X-Stirling-Detected-Fields")
-                    .allowCredentials(true)
-                    .maxAge(3600);
+            configureCors(registry.addMapping("/**"), new String[] {"*"});
         }
+    }
+
+    private static void configureCors(
+            CorsRegistration registration, String[] allowedOriginPatterns) {
+        registration
+                .allowedOriginPatterns(allowedOriginPatterns)
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                .allowedHeaders(
+                        "Authorization",
+                        "Content-Type",
+                        "X-Requested-With",
+                        "Accept",
+                        "Origin",
+                        "X-API-KEY",
+                        "X-CSRF-TOKEN",
+                        "X-XSRF-TOKEN",
+                        "X-Browser-Id")
+                .exposedHeaders(
+                        "WWW-Authenticate",
+                        "X-Total-Count",
+                        "X-Page-Number",
+                        "X-Page-Size",
+                        "Content-Disposition",
+                        "Content-Type",
+                        "X-Stirling-Skipped-Field-Edits",
+                        "X-Stirling-Skipped-Field-Edits-Total",
+                        "X-Stirling-Detected-Fields")
+                .allowCredentials(true)
+                .maxAge(3600);
     }
 }

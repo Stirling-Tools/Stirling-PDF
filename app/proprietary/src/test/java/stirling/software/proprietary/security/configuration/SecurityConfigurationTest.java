@@ -148,21 +148,30 @@ class SecurityConfigurationTest {
             CorsConfigurationSource source = newConfig(true).corsConfigurationSource();
             assertThat(source).isInstanceOf(UrlBasedCorsConfigurationSource.class);
 
-            CorsConfiguration cfg = configFor(source);
+            CorsConfiguration cfg = configFor(source, "/**");
             assertThat(cfg.getAllowedOriginPatterns()).containsExactly("*");
             assertThat(cfg.getAllowCredentials()).isTrue();
             assertThat(cfg.getAllowedMethods()).contains("OPTIONS");
         }
 
         @Test
-        @DisplayName("corsConfigurationSource uses configured origin patterns when present")
+        @DisplayName("corsConfigurationSource keeps Tauri origins on the font route only")
         void corsUsesConfiguredOrigins() {
             applicationProperties
                     .getSystem()
                     .setCorsAllowedOrigins(List.of("https://app.example.com"));
 
-            CorsConfiguration cfg = configFor(newConfig(true).corsConfigurationSource());
-            assertThat(cfg.getAllowedOriginPatterns()).containsExactly("https://app.example.com");
+            CorsConfigurationSource source = newConfig(true).corsConfigurationSource();
+            CorsConfiguration api = configFor(source, "/**");
+            assertThat(api.getAllowedOriginPatterns()).containsExactly("https://app.example.com");
+
+            CorsConfiguration fonts = configFor(source, "/fonts/**");
+            assertThat(fonts.getAllowedOriginPatterns())
+                    .containsExactly(
+                            "https://app.example.com",
+                            "tauri://localhost",
+                            "http://tauri.localhost",
+                            "https://tauri.localhost");
         }
 
         @Test
@@ -194,8 +203,8 @@ class SecurityConfigurationTest {
             assertThat(filter).isNotNull();
         }
 
-        private CorsConfiguration configFor(CorsConfigurationSource source) {
-            return ((UrlBasedCorsConfigurationSource) source).getCorsConfigurations().get("/**");
+        private CorsConfiguration configFor(CorsConfigurationSource source, String path) {
+            return ((UrlBasedCorsConfigurationSource) source).getCorsConfigurations().get(path);
         }
     }
 

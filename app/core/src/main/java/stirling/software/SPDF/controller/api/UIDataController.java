@@ -216,7 +216,6 @@ public class UIDataController {
 
     private List<FontResource> getFontNames() {
         List<FontResource> fontNames = new ArrayList<>();
-        fontNames.addAll(getFontNamesFromLocation("classpath:static/fonts/*.woff2"));
         fontNames.addAll(
                 getFontNamesFromLocation(
                         "file:"

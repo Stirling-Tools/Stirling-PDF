@@ -1,7 +1,7 @@
-import { getFontBaseUrl } from "@editor/services/fontBaseUrl";
 import {
   faceStyleFlags,
   retryLocalFonts,
+  getLocalFontBytes,
   loadLocalFontBytes,
   loadedLocalFonts,
   normaliseName,
@@ -13,9 +13,11 @@ import { localFontPermission } from "@editor/tools/pdfTextEditor/util/localFontS
 import {
   loadServerFontBytes,
   loadServerFonts,
+  loadedServerFonts,
   serverFontCssFamily,
   serverFontsGeneration,
 } from "@editor/tools/pdfTextEditor/util/serverFonts";
+import { fetchFontBytes } from "@editor/services/fontFetch";
 import {
   embeddingForbidden,
   hasTrueTypeOutlines,
@@ -168,6 +170,7 @@ export type Script =
   | "arabic"
   | "hebrew"
   | "thai"
+  | "bopomofo"
   | "devanagari"
   | "malayalam"
   | "tibetan";
@@ -184,7 +187,7 @@ interface ScriptFonts {
 const SCRIPTS: ScriptFonts[] = [
   {
     script: "greekCyrillic",
-    chars: /[\u0370-\u03ff\u0400-\u04ff]/,
+    chars: /[\p{Script=Greek}\p{Script=Cyrillic}]/u,
     server: /^Liberation (Sans|Serif|Mono)$/,
     device: [],
     clones: {
@@ -201,7 +204,7 @@ const SCRIPTS: ScriptFonts[] = [
   },
   {
     script: "hangul",
-    chars: /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/,
+    chars: /\p{Script=Hangul}/u,
     server: /\b(KR|Korean|Droid)\b/i,
     device: [
       "Malgun Gothic",
@@ -217,7 +220,7 @@ const SCRIPTS: ScriptFonts[] = [
   },
   {
     script: "kana",
-    chars: /[\u3040-\u30ff]/,
+    chars: /[\p{Script=Hiragana}\p{Script=Katakana}\u30a0\u30fb\u30fc]/u,
     server: /\b(JP|Japanese|Droid)\b/i,
     device: [
       "Yu Gothic",
@@ -233,7 +236,7 @@ const SCRIPTS: ScriptFonts[] = [
   },
   {
     script: "han",
-    chars: /[\u3400-\u4dbf\u4e00-\u9fff]/,
+    chars: /\p{Script=Han}/u,
     server: /\b(SC|TC|HK|JP|Chinese|Droid)\b/i,
     servedBy: "kana",
     device: [
@@ -251,6 +254,19 @@ const SCRIPTS: ScriptFonts[] = [
       "Droid Sans Fallback Full",
       "WenQuanYi Micro Hei",
       "AR PL UMing CN",
+    ],
+  },
+  {
+    script: "bopomofo",
+    chars: /\p{Script=Bopomofo}/u,
+    server: /\b(Droid|TC|HK|Chinese)\b/i,
+    device: [
+      "Microsoft JhengHei",
+      "PMingLiU",
+      "MingLiU",
+      "Heiti TC",
+      "STHeiti",
+      "Droid Sans Fallback Full",
     ],
   },
   {
@@ -372,7 +388,7 @@ let bundled: Face[] = [];
 let scriptFaces: Face[] = [];
 const neededScripts = new Set<Script>();
 const scriptJobs = new Map<Script, Promise<void>>();
-const serverFamiliesTaken = new Set<string>();
+const serverFamilyLoads = new Map<string, Promise<Face | "unusable" | null>>();
 let serverFontsSeen = serverFontsGeneration();
 let device: Face[] = [];
 let deviceRead = false;
@@ -487,51 +503,62 @@ async function loadFace(
   return faceFromBytes(spec, regular, boldBytes) ?? "unusable";
 }
 
-const cssFacesAdded = new Set<string>();
+const cssFacesAdded = new Map<string, FontFace>();
+const cssFacesPending = new Map<string, Promise<void>>();
 
-async function addCssFace(
+function addCssFace(
   family: string,
   bytes: Uint8Array,
   bold: boolean,
 ): Promise<void> {
   const key = `${family}|${bold}`;
-  if (cssFacesAdded.has(key) || typeof FontFace === "undefined") return;
+  if (cssFacesAdded.has(key) || typeof FontFace === "undefined")
+    return Promise.resolve();
   const fonts = typeof document === "undefined" ? undefined : document.fonts;
-  if (!fonts) return;
-  cssFacesAdded.add(key);
-  try {
-    const face = new FontFace(family, bytes.slice().buffer, {
-      weight: bold ? "700" : "400",
-    });
-    await face.load();
-    fonts.add(face);
-  } catch {
-    cssFacesAdded.delete(key);
-  }
+  if (!fonts) return Promise.resolve();
+  const pending = cssFacesPending.get(key);
+  if (pending) return pending;
+  let job: Promise<void> | undefined = undefined;
+  job = (async () => {
+    try {
+      const face = new FontFace(family, bytes.slice().buffer, {
+        weight: bold ? "700" : "400",
+      });
+      await face.load();
+      // A reset while the face was loading drops the pending entry; do not
+      // attach the stale face after it.
+      if (cssFacesPending.get(key) !== job || cssFacesAdded.has(key)) return;
+      fonts.add(face);
+      cssFacesAdded.set(key, face);
+    } catch {
+      return;
+    }
+  })().finally(() => {
+    if (cssFacesPending.get(key) === job) cssFacesPending.delete(key);
+  });
+  cssFacesPending.set(key, job);
+  return job;
 }
 
-async function loadJarFontBytes(
+function forgetBundledCssFaces(): void {
+  const fonts = typeof document === "undefined" ? undefined : document.fonts;
+  for (const face of cssFacesAdded.values()) fonts?.delete(face);
+  cssFacesAdded.clear();
+  cssFacesPending.clear();
+}
+
+async function loadBundledStaticBytes(
   spec: BundledScanFont,
   family: string,
 ): Promise<Uint8Array | null> {
-  const base = getFontBaseUrl();
-  if (!base) return null;
   const bold = family !== spec.family;
-  try {
-    const res = await fetch(`${base}/${spec.files[bold ? 1 : 0]}`);
-    const bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-    if (!bytes || bytes.length === 0) return null;
-    registerFontBytes(family, bytes);
-    void addCssFace(spec.family, bytes, bold);
-    return bytes;
-  } catch {
-    return null;
-  }
-}
-
-function bundledFontBytes(spec: BundledScanFont): FontBytesLoader {
-  return async (family) =>
-    (await loadServerFontBytes(family)) ?? loadJarFontBytes(spec, family);
+  const bytes =
+    getLocalFontBytes(family) ??
+    (await fetchFontBytes(spec.files[bold ? 1 : 0]));
+  if (!bytes) return null;
+  registerFontBytes(family, bytes);
+  void addCssFace(spec.family, bytes, bold);
+  return bytes;
 }
 
 function isFace(face: Face | "unusable" | null): face is Face {
@@ -543,34 +570,57 @@ function forgetFacesOfResetServer(): void {
   serverFontsSeen = serverFontsGeneration();
   bundledJob = null;
   scriptJobs.clear();
-  serverFamiliesTaken.clear();
-  if (scriptFaces.length === 0) return;
+  serverFamilyLoads.clear();
+  forgetBundledCssFaces();
+  const hadFaces = bundled.length > 0 || scriptFaces.length > 0;
+  bundled = [];
   scriptFaces = [];
-  notify();
+  if (hadFaces) notify();
 }
 
 export function loadBundledScanFaces(): Promise<void> {
   forgetFacesOfResetServer();
   if (bundledJob) return bundledJob;
   let job: Promise<void> | null = null;
+  let incomplete = false;
   const started = serverFontsGeneration();
   job = (async () => {
     const faces = await Promise.all(
-      BUNDLED_SCAN_FONTS.map((spec) =>
-        loadFace(
+      BUNDLED_SCAN_FONTS.map((spec) => {
+        const load: FontBytesLoader = async (family) => {
+          const bytes = await loadServerFontBytes(family);
+          if (bytes) return bytes;
+          // The manifest is authoritative when present; only fall back to the
+          // static `/fonts/<file>` route when the server could not provide a
+          // manifest (for example a backend-free preview or an older server).
+          if (loadedServerFonts()) {
+            if (
+              family !== spec.family &&
+              loadedServerFonts()?.some(
+                (font) =>
+                  font.family === spec.family && faceStyleFlags(font).bold,
+              )
+            ) {
+              incomplete = true;
+            }
+            return null;
+          }
+          return loadBundledStaticBytes(spec, family);
+        };
+        return loadFace(
           {
             label: spec.label,
             family: spec.family,
             bold: spec.bold,
             source: "bundled",
           },
-          bundledFontBytes(spec),
-        ),
-      ),
+          load,
+        );
+      }),
     );
     if (bundledJob !== job || started !== serverFontsGeneration()) return;
     bundled = faces.filter(isFace);
-    if (faces.includes(null)) bundledJob = null;
+    if (faces.includes(null) || incomplete) bundledJob = null;
     notify();
   })();
   bundledJob = job;
@@ -596,28 +646,38 @@ async function loadServerScript(script: ScriptFonts): Promise<boolean> {
       continue;
     }
     const key = normaliseName(family);
-    if (serverFamiliesTaken.has(key)) continue;
-    serverFamiliesTaken.add(key);
-    const clone = script.clones?.[family];
-    const face = await loadFace(
-      {
-        label: clone?.label ?? family,
-        family,
-        bold: `${family} Bold`,
-        source: "bundled",
-        twin: clone?.twin,
-      },
-      loadServerFontBytes,
-      fonts.some((f) => f.family === family && faceStyleFlags(f).bold),
-    );
-    if (started !== serverFontsGeneration()) return false;
-    if (face === null) {
-      serverFamiliesTaken.delete(key);
-      return false;
+    let pending = serverFamilyLoads.get(key);
+    if (!pending) {
+      const clone = script.clones?.[family];
+      pending = loadFace(
+        {
+          label: clone?.label ?? family,
+          family,
+          bold: `${family} Bold`,
+          source: "bundled",
+          twin: clone?.twin,
+        },
+        loadServerFontBytes,
+        fonts.some((f) => f.family === family && faceStyleFlags(f).bold),
+      ).then((face) => {
+        if (started !== serverFontsGeneration()) return null;
+        if (face === null) {
+          serverFamilyLoads.delete(key);
+          return null;
+        }
+        if (face === "unusable") return face;
+        if (!hasFaceFor(family)) {
+          scriptFaces = [...scriptFaces, face];
+          notify();
+        }
+        return face;
+      });
+      serverFamilyLoads.set(key, pending);
     }
+    const face = await pending;
+    if (started !== serverFontsGeneration()) return false;
+    if (face === null) return false;
     if (face === "unusable") continue;
-    scriptFaces = [...scriptFaces, face];
-    notify();
     if (!script.clones) break;
   }
   return true;
@@ -665,7 +725,7 @@ export function _resetScanFacesForTests(): void {
   scriptFaces = [];
   neededScripts.clear();
   scriptJobs.clear();
-  serverFamiliesTaken.clear();
+  serverFamilyLoads.clear();
   serverFontsSeen = serverFontsGeneration();
   device = [];
   deviceRead = false;
@@ -673,6 +733,7 @@ export function _resetScanFacesForTests(): void {
   bundledJob = null;
   deviceJob = null;
   cssFacesAdded.clear();
+  cssFacesPending.clear();
   notify();
 }
 
@@ -704,7 +765,7 @@ async function readDeviceFaces(
 ): Promise<Face[]> {
   const faces = [...known];
   for (const family of families) {
-    if (serverFamiliesTaken.has(normaliseName(family)) || hasFaceFor(family)) {
+    if (serverFamilyLoads.has(normaliseName(family)) || hasFaceFor(family)) {
       deviceFamiliesRead.add(family);
       continue;
     }

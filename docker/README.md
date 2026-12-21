@@ -63,7 +63,7 @@ docker-compose -f docker/compose/docker-compose.fat.yml up --build
 
 ## Configuration
 
-- **Backend URL**: Set `VITE_API_BASE_URL` environment variable for custom backend locations
+- **Backend URL**: Set `VITE_API_BASE_URL` environment variable for custom backend locations; the frontend image proxies `/api/` and `/fonts/` to it. Static hosting without nginx must route `/fonts/` to the backend too (or serve with the backend) so the bundled fonts are reachable.
 - **Custom Ports**: Modify port mappings in docker-compose files
 - **Memory Limits**: Adjust memory limits per variant (2G ultra-lite, 4G standard, 6G fat)
 

@@ -1,4 +1,4 @@
-import { BASE_PATH } from "@editor/constants/app";
+import { fetchFontBytes } from "@editor/services/fontFetch";
 import {
   loadServerFontBytes,
   serverFaceFor,
@@ -28,8 +28,8 @@ import {
  * The fonts a generated report is set in: Noto Sans for Latin, Greek and Cyrillic, Droid Sans
  * Fallback Full for CJK, and the Noto face of every other script the report needs, shaped with
  * HarfBuzz so each script's letters join, stack and reorder as its font's rules say. Fonts come
- * from the server's editor font list, which bundles these faces; Noto Sans Regular also ships with
- * the frontend, so a report always has Latin.
+ * from the server's editor font list, with Noto Sans Regular also served from the backend's
+ * `/fonts` route as the Latin fallback.
  *
  * Marked for deletion once the app is on Embed PDF V3, which shapes, embeds and subsets fonts
  * itself. Goes with harfbuzz.ts, reportFonts.test.ts and the glyph path in pdfiumDocBuilder.ts.
@@ -94,7 +94,6 @@ const SCRIPT_FACES: readonly ScriptFace[] = [
 ];
 
 const BASE_FAMILY = "Noto Sans";
-const BUNDLED_REGULAR = `${BASE_PATH}/fonts/NotoSans-Regular.ttf`;
 
 // Marks and joiners belong to the letter before them, whatever face covers them alone.
 const STAYS_WITH_LETTER = /\p{M}|\u200C|\u200D|[\uFE00-\uFE0F]/u;
@@ -423,12 +422,8 @@ export function scriptFacesFor(language: string, text: string): ScriptFace[] {
 }
 
 async function fetchBundledRegular(): Promise<Uint8Array | null> {
-  try {
-    const response = await fetch(BUNDLED_REGULAR);
-    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
-  } catch {
-    return null;
-  }
+  // Resolve per call: on desktop the backend port is discovered after startup.
+  return fetchFontBytes("NotoSans-Regular.ttf");
 }
 
 /** A regular and a bold font for a report. */

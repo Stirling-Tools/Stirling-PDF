@@ -4,6 +4,7 @@ import { connectionModeService } from "@editor/services/connectionModeService";
 import { selfHostedServerMonitor } from "@editor/services/selfHostedServerMonitor";
 import { clearPolicies } from "@editor/services/policyStorage";
 import { resetPolicyRuns } from "@editor/components/policies/policyRunStore";
+import { clearFontFetchCache } from "@editor/services/fontFetch";
 import { forgetServerFontList } from "@editor/tools/pdfTextEditor/util/serverFonts";
 
 /**
@@ -17,14 +18,18 @@ export function DesktopQueryCacheReset() {
   useEffect(() => {
     // resetQueries, not clear(): clear() evicts without notifying mounted
     // observers, so a panel keeps rendering the old backend's answer.
-    const reset = () => {
+    const reset = (backendChanged: boolean) => {
+      // Static font bytes stay valid across a reachability flap of the same
+      // server; the per-backend manifest does not, because offline font reads
+      // route to the bundled backend.
+      if (backendChanged) clearFontFetchCache();
       forgetServerFontList();
       void queryClient.resetQueries();
     };
     const unsubscribeMode = connectionModeService.subscribeToModeChanges(() => {
       clearPolicies();
       resetPolicyRuns();
-      reset();
+      reset(true);
     });
 
     // idle/checking say nothing about reachability — treating them as "not
@@ -34,7 +39,7 @@ export function DesktopQueryCacheReset() {
       ({ status }) => {
         if (status !== "online" && status !== "offline") return;
         const isOffline = status === "offline";
-        if (wasOffline !== null && wasOffline !== isOffline) reset();
+        if (wasOffline !== null && wasOffline !== isOffline) reset(false);
         wasOffline = isOffline;
       },
     );

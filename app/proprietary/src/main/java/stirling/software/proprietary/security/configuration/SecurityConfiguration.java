@@ -1,5 +1,6 @@
 package stirling.software.proprietary.security.configuration;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -167,19 +168,38 @@ public class SecurityConfiguration {
             configuredOrigins = applicationProperties.getSystem().getCorsAllowedOrigins();
         }
 
-        CorsConfiguration cfg = new CorsConfiguration();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         if (configuredOrigins != null && !configuredOrigins.isEmpty()) {
-            cfg.setAllowedOriginPatterns(configuredOrigins);
+            // Desktop webviews read public fonts from a connected server; allow
+            // Tauri origins only on that public route, not on operator APIs.
+            List<String> fontOrigins = new ArrayList<>(configuredOrigins);
+            for (String desktopOrigin :
+                    List.of(
+                            "tauri://localhost",
+                            "http://tauri.localhost",
+                            "https://tauri.localhost")) {
+                if (!fontOrigins.contains(desktopOrigin)) {
+                    fontOrigins.add(desktopOrigin);
+                }
+            }
+            source.registerCorsConfiguration("/fonts/**", corsConfiguration(fontOrigins));
+            source.registerCorsConfiguration("/**", corsConfiguration(configuredOrigins));
             log.debug(
                     "CORS configured with allowed origin patterns from settings.yml: {}",
                     configuredOrigins);
         } else {
             // Default to allowing all origins when nothing is configured
-            cfg.setAllowedOriginPatterns(List.of("*"));
+            source.registerCorsConfiguration("/**", corsConfiguration(List.of("*")));
             log.info(
                     "No CORS allowed origins configured in settings.yml"
                             + " (system.corsAllowedOrigins); allowing all origins.");
         }
+        return source;
+    }
+
+    private static CorsConfiguration corsConfiguration(List<String> origins) {
+        CorsConfiguration cfg = new CorsConfiguration();
+        cfg.setAllowedOriginPatterns(origins);
 
         // Explicitly configure supported HTTP methods (include OPTIONS for preflight)
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -216,10 +236,7 @@ public class SecurityConfiguration {
 
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", cfg);
-        return source;
+        return cfg;
     }
 
     @Bean

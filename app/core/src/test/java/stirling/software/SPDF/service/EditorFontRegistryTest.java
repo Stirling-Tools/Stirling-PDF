@@ -271,6 +271,17 @@ class EditorFontRegistryTest {
     }
 
     @Test
+    void skipsACustomFontWithCffOutlines() throws IOException {
+        try (InputStream in =
+                EditorFontRegistryTest.class.getResourceAsStream("/fonts/NotoSansTC-Regular.ttf")) {
+            assertThat(in).as("CFF font fixture").isNotNull();
+            Files.write(root.resolve("NotoSansTC-Regular.ttf"), in.readAllBytes());
+        }
+
+        assertThat(registry.snapshot().manifest().families()).isEmpty();
+    }
+
+    @Test
     void customFolderReplacesABundledFamily() throws IOException {
         Path custom = root.resolve("DejaVuSans.ttf");
         copyFixture("DejaVuSans.ttf", custom);
@@ -308,6 +319,48 @@ class EditorFontRegistryTest {
                         file ->
                                 assertThat(file.resource().getFilename())
                                         .isEqualTo("DejaVuSans-Bold.ttf"));
+    }
+
+    @Test
+    void etagIncludesAllManifestFaceMetadata() {
+        EditorFontFace base =
+                new EditorFontFace(
+                        "a".repeat(64), "Regular", false, false, 400, "Acme-Regular", "ttf", 123);
+        EditorFontFamily baseFamily = new EditorFontFamily("Acme", List.of(base));
+        String etag = EditorFontRegistry.etagOf(List.of(baseFamily));
+
+        assertThat(
+                        EditorFontRegistry.etagOf(
+                                List.of(
+                                        new EditorFontFamily(
+                                                "Acme",
+                                                List.of(
+                                                        new EditorFontFace(
+                                                                base.id(),
+                                                                base.style(),
+                                                                true,
+                                                                base.italic(),
+                                                                base.weight(),
+                                                                base.postscriptName(),
+                                                                base.format(),
+                                                                base.size()))))))
+                .isNotEqualTo(etag);
+        assertThat(
+                        EditorFontRegistry.etagOf(
+                                List.of(
+                                        new EditorFontFamily(
+                                                "Acme",
+                                                List.of(
+                                                        new EditorFontFace(
+                                                                base.id(),
+                                                                base.style(),
+                                                                base.bold(),
+                                                                base.italic(),
+                                                                base.weight(),
+                                                                "Other-Regular",
+                                                                base.format(),
+                                                                base.size()))))))
+                .isNotEqualTo(etag);
     }
 
     @Test

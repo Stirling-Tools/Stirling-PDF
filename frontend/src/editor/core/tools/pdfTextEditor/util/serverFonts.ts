@@ -40,6 +40,7 @@ const faceIdByName = new Map<string, string>();
 const bytesPending = new Map<string, Promise<Uint8Array | null>>();
 const facePending = new Map<string, Promise<Uint8Array | null>>();
 const cssFacesRegistered = new Map<string, FontFace>();
+const cssFacePending = new Map<string, Promise<void>>();
 
 function readFace(value: unknown): ServerFontFace | null {
   if (!value || typeof value !== "object") return null;
@@ -106,9 +107,20 @@ function forgetFaceBindings(listed: Set<string>): void {
     if (serverFaceFor(name)?.id !== id) faceIdByName.delete(name);
   }
   bytesPending.clear();
+  const fonts = documentFonts();
+  for (const [id, css] of cssFacesRegistered) {
+    if (!listed.has(id)) {
+      fonts?.delete(css);
+      cssFacesRegistered.delete(id);
+    }
+  }
   for (const id of bytesByFaceId.keys()) {
     if (!listed.has(id)) bytesByFaceId.delete(id);
   }
+}
+
+function manifestFaceIds(): Set<string> {
+  return new Set([...faceByFont.values()].map((face) => face.id));
 }
 
 function notifyListeners(): void {
@@ -178,6 +190,7 @@ export function forgetServerFontList(): void {
   faceIdByName.clear();
   bytesPending.clear();
   facePending.clear();
+  cssFacePending.clear();
   const fonts = documentFonts();
   for (const css of cssFacesRegistered.values()) fonts?.delete(css);
   cssFacesRegistered.clear();
@@ -267,6 +280,9 @@ async function downloadFace(id: string): Promise<Uint8Array | null> {
       if (started !== generation) return null;
       const bytes = new Uint8Array(res.data);
       if (bytes.length > 0) {
+        // The manifest can refresh while this download is in flight; never
+        // cache bytes for a face it no longer advertises.
+        if (!manifestFaceIds().has(id)) return null;
         bytesByFaceId.set(id, bytes);
         return bytes;
       }
@@ -278,27 +294,34 @@ async function downloadFace(id: string): Promise<Uint8Array | null> {
   return null;
 }
 
-async function registerCssFace(
+function registerCssFace(
   face: ServerFontFace,
   bytes: Uint8Array,
 ): Promise<void> {
-  if (cssFacesRegistered.has(face.id)) return;
-  if (typeof FontFace === "undefined") return;
+  if (cssFacesRegistered.has(face.id)) return Promise.resolve();
+  if (typeof FontFace === "undefined") return Promise.resolve();
   const fonts = documentFonts();
-  if (!fonts) return;
-  const started = generation;
-  try {
-    const css = new FontFace(cssFamilyForFace(face.id), bytes.slice(), {
-      style: face.italic ? "italic" : "normal",
-      weight: "1 1000",
-    });
-    await css.load();
-    if (started !== generation || cssFacesRegistered.has(face.id)) return;
-    fonts.add(css);
-    cssFacesRegistered.set(face.id, css);
-  } catch {
-    return;
-  }
+  if (!fonts) return Promise.resolve();
+  return shared(cssFacePending, face.id, async () => {
+    const started = generation;
+    try {
+      const css = new FontFace(cssFamilyForFace(face.id), bytes.slice(), {
+        style: face.italic ? "italic" : "normal",
+        weight: "1 1000",
+      });
+      await css.load();
+      if (
+        started !== generation ||
+        cssFacesRegistered.has(face.id) ||
+        !manifestFaceIds().has(face.id)
+      )
+        return;
+      fonts.add(css);
+      cssFacesRegistered.set(face.id, css);
+    } catch {
+      return;
+    }
+  });
 }
 
 export async function loadServerFontBytes(

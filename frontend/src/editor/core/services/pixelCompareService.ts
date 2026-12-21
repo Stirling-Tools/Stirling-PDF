@@ -1,4 +1,5 @@
 import PixelCompareWorkerCtor from "@editor/workers/pixelCompareWorker?worker";
+import { fetchFontBytes } from "@editor/services/fontFetch";
 import {
   ADDITION_HIGHLIGHT,
   REMOVAL_HIGHLIGHT,
@@ -42,6 +43,62 @@ export const revokePixelResult = (
   }
 };
 
+const LIBERATION_SANS_FILES = [
+  "LiberationSans-Regular.ttf",
+  "LiberationSans-Bold.ttf",
+  "LiberationSans-Italic.ttf",
+  "LiberationSans-BoldItalic.ttf",
+];
+
+async function loadLiberationSansFonts(): Promise<Record<string, Uint8Array>> {
+  const loaded = await Promise.all(
+    LIBERATION_SANS_FILES.map(async (file) => {
+      const bytes = await fetchFontBytes(file);
+      return [file, bytes] as const;
+    }),
+  );
+  const fonts: Record<string, Uint8Array> = {};
+  const missing: string[] = [];
+  for (const [file, bytes] of loaded) {
+    if (bytes) fonts[file] = bytes;
+    else missing.push(file);
+  }
+  if (missing.length > 0) {
+    throw new Error(`Unable to load font data: ${missing.join(", ")}`);
+  }
+  return fonts;
+}
+
+function withCancellation<T>(
+  promise: Promise<T>,
+  signal?: { cancelled: boolean },
+): Promise<T> {
+  if (!signal) return promise;
+  if (signal.cancelled) return Promise.reject(new Error("CANCELLED"));
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const finish = (action: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== null) clearInterval(timer);
+      action();
+    };
+    timer = setInterval(() => {
+      if (signal.cancelled) {
+        finish(() => reject(new Error("CANCELLED")));
+      }
+    }, 50);
+    promise.then(
+      (value) =>
+        finish(() =>
+          signal.cancelled ? reject(new Error("CANCELLED")) : resolve(value),
+        ),
+      (error) => finish(() => reject(error)),
+    );
+  });
+}
+
 export interface RunPixelCompareArgs {
   baseFile: File;
   comparisonFile: File;
@@ -78,6 +135,11 @@ export const runPixelCompare = async ({
   diffColor = DEFAULT_DIFF_COLOR,
   diffColorAlt = DEFAULT_DIFF_COLOR_ALT,
 }: RunPixelCompareArgs): Promise<CompareResultPixelData> => {
+  if (signal?.cancelled) throw new Error("CANCELLED");
+  const liberationFonts = await withCancellation(
+    loadLiberationSansFonts(),
+    signal,
+  );
   if (signal?.cancelled) throw new Error("CANCELLED");
 
   const worker = new PixelCompareWorkerCtor();
@@ -207,6 +269,7 @@ export const runPixelCompare = async ({
       payload: {
         baseFile,
         comparisonFile,
+        liberationFonts,
         dpi,
         threshold,
         concurrency,

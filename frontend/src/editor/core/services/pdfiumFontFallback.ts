@@ -1,4 +1,7 @@
-import { getFontBaseUrl } from "@editor/services/fontBaseUrl";
+import {
+  getFontBaseUrl,
+  resolveFontBaseUrl,
+} from "@editor/services/fontBaseUrl";
 import type {
   FontEntry,
   FontFallbackConfig,
@@ -29,13 +32,22 @@ export type LocalFontFallbackConfig = FontFallbackConfig & {
  *
  * Must always return the object: the EmbedPDF engine selects its jsDelivr
  * defaults when `fontFallback` is omitted, and disables fallback entirely when
- * it is `null`. Keeping the files here and the base on our own `/fonts` route
- * is what keeps that CDN out of the render path. Charsets without a face
- * (SYMBOL) resolve to `defaultFont`.
+ * it is `null`. The files live in the backend's bundled font set and are
+ * served from `/fonts`; keeping the base on that route is what keeps the CDN
+ * out of the render path. Charsets without a face (SYMBOL) resolve to
+ * `defaultFont`.
  */
 export function getLocalFontFallbackConfig(): LocalFontFallbackConfig {
+  return buildFontFallbackConfig(getFontBaseUrl());
+}
+
+export async function resolveLocalFontFallbackConfig(): Promise<LocalFontFallbackConfig> {
+  return buildFontFallbackConfig(await resolveFontBaseUrl());
+}
+
+function buildFontFallbackConfig(baseUrl: string): LocalFontFallbackConfig {
   return {
-    baseUrl: getFontBaseUrl(),
+    baseUrl,
     defaultFont: "NotoSans-Regular.ttf",
     fonts: {
       [FontCharset.ANSI]: METRIC_COMPATIBLE_SANS,

@@ -206,6 +206,11 @@ export interface PixelCompareWorkerRequest {
     // the whole PDF into memory on the main thread before posting.
     baseFile: File;
     comparisonFile: File;
+    /**
+     * Liberation Sans faces fetched on the main thread so desktop uses its
+     * native TLS/CORS policy instead of the worker's page fetch.
+     */
+    liberationFonts: Record<string, Uint8Array>;
     dpi: number;
     threshold: number;
     concurrency?: number;

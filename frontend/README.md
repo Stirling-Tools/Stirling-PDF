@@ -34,6 +34,8 @@ These files contain non-secret defaults and are checked into Git, so most dev wo
 
 To override values locally (API keys, machine-specific settings), create an uncommitted sibling `.env.local` / `.env.desktop.local` / `.env.saas.local`. Vite automatically layers these on top of the committed files.
 
+The frontend bundle carries no fallback font files: it loads them from the backend's `/fonts/**` route. A deployment that serves `dist/` without the embedded backend must proxy `/fonts/` to the backend (the nginx container does) or set the API base URL to the backend origin.
+
 ## Docker Setup
 
 For Docker deployments and configuration, see the [Docker README](../docker/README.md).

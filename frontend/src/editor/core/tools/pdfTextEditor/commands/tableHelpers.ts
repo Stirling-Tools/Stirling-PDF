@@ -416,8 +416,8 @@ const leavesBase14 = (text: string): boolean =>
   [...sanitizeForBase14(text)].length < [...text].length;
 
 /** True when cell text can be drawn whole: the standard fonts encode every character, or the fallback face has loaded and covers them. */
-export function cellTextDrawable(text: string): boolean {
-  return !leavesBase14(text) || fallbackFontDraws(text);
+export function cellTextDrawable(text: string, doc?: EditorDocument): boolean {
+  return !leavesBase14(text) || fallbackFontDraws(text, doc);
 }
 
 /**

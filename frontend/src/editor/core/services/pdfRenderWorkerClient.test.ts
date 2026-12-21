@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // policy, say) must hand rendering back to the main thread for good; one that
 // crashes after starting is replaced on the next request instead.
 
-type Behaviour = "throw" | "fail-init" | "crash-on-render" | "ok";
+type Behaviour =
+  | "throw"
+  | "fail-init"
+  | "crash-on-render"
+  | "stall-render"
+  | "ok";
 
 const behaviours = vi.hoisted(() => [] as Behaviour[]);
 const created = vi.hoisted(() => ({ count: 0 }));
@@ -13,6 +18,20 @@ const workers = vi.hoisted(
 );
 const wasm = vi.hoisted(() => ({ promise: Promise.resolve(null) }));
 const posted = vi.hoisted(() => [] as Record<string, unknown>[]);
+const fontBase = vi.hoisted(() => ({ url: "http://127.0.0.1:54321/fonts" }));
+
+vi.mock("@editor/services/pdfiumFontFallback", () => {
+  const config = () => ({
+    baseUrl: fontBase.url,
+    defaultFont: "NotoSans-Regular.ttf",
+    fonts: {},
+    fontFamilies: {},
+  });
+  return {
+    getLocalFontFallbackConfig: config,
+    resolveLocalFontFallbackConfig: async () => config(),
+  };
+});
 
 vi.mock("@editor/workers/pdfRenderWorker?worker", () => ({
   default: class {
@@ -27,6 +46,7 @@ vi.mock("@editor/workers/pdfRenderWorker?worker", () => ({
     }
     postMessage(message: { id: number; type: string }) {
       posted.push(message);
+      if (this.behaviour === "stall-render" && message.type !== "init") return;
       queueMicrotask(() => {
         if (
           (this.behaviour === "fail-init" && message.type === "init") ||
@@ -92,6 +112,7 @@ beforeEach(() => {
   created.count = 0;
   workers.length = 0;
   posted.length = 0;
+  fontBase.url = "http://127.0.0.1:54321/fonts";
   wasm.promise = Promise.resolve(null);
   vi.stubGlobal("Worker", class {});
   vi.stubGlobal("OffscreenCanvas", class {});
@@ -113,6 +134,37 @@ describe("pdf render worker client", () => {
       defaultFont: expect.any(String),
       baseUrl: expect.stringMatching(/\/fonts$/),
     });
+  });
+
+  it("restarts the worker when the font base changes after startup", async () => {
+    const client = await loadClient();
+    await render(client);
+    expect(created.count).toBe(1);
+
+    fontBase.url = "https://pdf.example.test/fonts";
+    await render(client);
+    expect(created.count).toBe(2);
+    const inits = posted.filter((message) => message.type === "init");
+    expect(inits.at(-1)?.fontFallback).toMatchObject({
+      baseUrl: "https://pdf.example.test/fonts",
+    });
+  });
+
+  it("rejects a pending render as recoverable when the font base changes", async () => {
+    behaviours.push("stall-render", "ok");
+    const client = await loadClient();
+    const pending = render(client);
+    await vi.waitFor(() =>
+      expect(posted.some((message) => message.type === "firstPage")).toBe(true),
+    );
+
+    fontBase.url = "https://pdf.example.test/fonts";
+    const replacement = render(client);
+    await expect(pending).rejects.toBeInstanceOf(
+      client.RenderWorkerUnavailable,
+    );
+    await expect(replacement).resolves.toMatchObject({ pageCount: 1 });
+    expect(created.count).toBe(2);
   });
 
   it("gives up on the worker when it cannot be constructed", async () => {
