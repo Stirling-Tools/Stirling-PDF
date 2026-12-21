@@ -100,6 +100,9 @@ class HttpRevocationSourceTest {
         OutputStream out = exchange.getResponseBody();
         out.write(Arrays.copyOf(crl, 16));
         out.flush();
+        hits.computeIfAbsent(
+                        exchange.getRequestURI().getPath() + "#stalled", k -> new AtomicInteger())
+                .incrementAndGet();
         try {
             releaseStalledBodies.await();
         } catch (InterruptedException e) {
@@ -218,10 +221,17 @@ class HttpRevocationSourceTest {
         HttpRevocationSource bounded =
                 new HttpRevocationSource(url -> true, Duration.ofMillis(500));
         X509Certificate cert = leaf(List.of(), List.of(base + "/stall"));
+        int stalledBefore = hitsOn("/stall#stalled");
 
         long started = System.nanoTime();
         assertThat(bounded.fetchCrl(cert, ANY)).isNull();
-        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+        Duration elapsed = Duration.ofNanos(System.nanoTime() - started);
+
+        assertThat(hitsOn("/stall#stalled") - stalledBefore)
+                .as("the server sent part of the body before stalling")
+                .isEqualTo(1);
+        assertThat(elapsed).isGreaterThanOrEqualTo(Duration.ofMillis(500));
+        assertThat(elapsed).isLessThan(Duration.ofSeconds(5));
     }
 
     @Test
