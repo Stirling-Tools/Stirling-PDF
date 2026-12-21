@@ -29,7 +29,11 @@ function participant(
   };
 }
 
-function renderSession(participants: ParticipantInfo[], finalized = false) {
+function renderSession(
+  participants: ParticipantInfo[],
+  finalized = false,
+  awaitingDeviceSignatures: number[] = [],
+) {
   const onFinalize = vi.fn();
   const session: SessionDetail = {
     sessionId: "session",
@@ -41,6 +45,7 @@ function renderSession(participants: ParticipantInfo[], finalized = false) {
     updatedAt: "2026-09-24",
     finalized,
     participants,
+    awaitingDeviceSignatures,
   };
   render(
     <MantineProvider>
@@ -91,6 +96,20 @@ describe("signing finalization confirmation", () => {
       dialog.getByRole("button", { name: "Confirm and finalize" }),
     );
     expect(onFinalize).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists signers still due on their devices as left out", () => {
+    renderSession(
+      [participant(1, "Alice", "SIGNED"), participant(2, "Bob", "SIGNED")],
+      false,
+      [2],
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Finalize without device signatures" }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("Alice")).toBeInTheDocument();
+    expect(dialog.getByText(/^Bob .* Pending$/)).toBeInTheDocument();
   });
 
   it("allows cancelling without finalizing", () => {

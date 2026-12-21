@@ -4,6 +4,7 @@ import { Button } from "@editor/ui/Button";
 import { Modal } from "@editor/ui/Modal";
 import { StatusBadge } from "@editor/ui/StatusBadge";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Icon } from "@editor/ui/Icon";
 import type { SessionDetail } from "@editor/types/signingSession";
 import "@editor/components/shared/signing/signingDetail.css";
@@ -19,6 +20,54 @@ interface SessionActionsPanelProps {
   disabled?: boolean;
 }
 
+interface FinalizeState {
+  signed: number;
+  allSigned: boolean;
+  awaitingDevices: number;
+}
+
+function finalizeHint(t: TFunction, state: FinalizeState): string {
+  if (state.awaitingDevices > 0) {
+    return t(
+      "signingDetail.awaitingDevicesHint",
+      "Waiting for {{count}} participants to sign on their own devices. You can wait, or finalize without their signatures.",
+      { count: state.awaitingDevices },
+    );
+  }
+  if (state.signed === 0) {
+    return t(
+      "certSign.collab.finalize.requiresSignature",
+      "At least one participant must sign before you can finalize.",
+    );
+  }
+  if (state.allSigned) {
+    return t(
+      "signingDetail.allSigned",
+      "Everyone has signed. Review the document, then finalize.",
+    );
+  }
+  return t(
+    "signingDetail.earlyHint",
+    "You can finalize now with the signatures received, or wait for the remaining participants.",
+  );
+}
+
+function finalizeLabel(t: TFunction, state: FinalizeState): string {
+  if (state.awaitingDevices > 0) {
+    return t(
+      "certSign.collab.finalize.withoutDevices",
+      "Finalize without device signatures",
+    );
+  }
+  if (state.allSigned) {
+    return t("certSign.collab.finalize.button", "Finalize and Load Signed PDF");
+  }
+  return t(
+    "certSign.collab.finalize.early",
+    "Finalize with Current Signatures",
+  );
+}
+
 export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
   session,
   onFinalize,
@@ -29,10 +78,17 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
 }) => {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
-  const included = session.participants.filter((p) => p.status === "SIGNED");
-  const excluded = session.participants.filter((p) => p.status !== "SIGNED");
-  const allSigned = included.length > 0 && excluded.length === 0;
-  const awaitingDevices = session.awaitingDeviceSignatures?.length ?? 0;
+  const signed = session.participants.filter((p) => p.status === "SIGNED");
+  // Finishing now drops the signatures still due from participants' devices.
+  const waitingOnDevice = new Set(session.awaitingDeviceSignatures ?? []);
+  const included = signed.filter((p) => !waitingOnDevice.has(p.id));
+  const excluded = session.participants.filter((p) => !included.includes(p));
+  const state: FinalizeState = {
+    signed: signed.length,
+    allSigned:
+      signed.length > 0 && signed.length === session.participants.length,
+    awaitingDevices: waitingOnDevice.size,
+  };
 
   return (
     <div className="signing-detail__section">
@@ -47,26 +103,7 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
               "signingDetail.finalReady",
               "Your signed PDF is ready to open in the workbench.",
             )
-          : awaitingDevices > 0
-            ? t(
-                "signingDetail.awaitingDevicesHint",
-                "Waiting for {{count}} participants to sign on their own devices. You can wait, or finalize without their signatures.",
-                { count: awaitingDevices },
-              )
-            : included.length === 0
-              ? t(
-                  "certSign.collab.finalize.requiresSignature",
-                  "At least one participant must sign before you can finalize.",
-                )
-              : allSigned
-                ? t(
-                    "signingDetail.allSigned",
-                    "Everyone has signed. Review the document, then finalize.",
-                  )
-                : t(
-                    "signingDetail.earlyHint",
-                    "You can finalize now with the signatures received, or wait for the remaining participants.",
-                  )}
+          : finalizeHint(t, state)}
       </p>
       {session.finalized ? (
         <Button
@@ -86,23 +123,10 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
             leftSection={<Icon name="circle-check" size={18} />}
             fullWidth
             onClick={() => setConfirming(true)}
-            disabled={included.length === 0 || disabled}
+            disabled={signed.length === 0 || disabled}
             loading={finalizing}
           >
-            {awaitingDevices > 0
-              ? t(
-                  "certSign.collab.finalize.withoutDevices",
-                  "Finalize without device signatures",
-                )
-              : allSigned
-                ? t(
-                    "certSign.collab.finalize.button",
-                    "Finalize and Load Signed PDF",
-                  )
-                : t(
-                    "certSign.collab.finalize.early",
-                    "Finalize with Current Signatures",
-                  )}
+            {finalizeLabel(t, state)}
           </Button>
           <Modal
             open={confirming}
@@ -121,7 +145,7 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
                   {t("cancel", "Cancel")}
                 </Button>
                 <Button
-                  disabled={included.length === 0 || disabled || finalizing}
+                  disabled={signed.length === 0 || disabled || finalizing}
                   onClick={() => {
                     setConfirming(false);
                     onFinalize();
