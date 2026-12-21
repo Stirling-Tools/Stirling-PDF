@@ -92,6 +92,18 @@ class StampControllerMoreTest {
                 "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, buildPdf(pageCount));
     }
 
+    /** Build a blank one-page A4 PDF so rendered ink can only come from the stamp. */
+    private static MockMultipartFile blankPdfFile() throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            document.addPage(new PDPage(PDRectangle.A4));
+            document.save(baos);
+            return new MockMultipartFile(
+                    "fileInput", "blank.pdf", MediaType.APPLICATION_PDF_VALUE, baos.toByteArray());
+        }
+    }
+
+
     /** Build a small PNG image as a multipart file. */
     private static MockMultipartFile pngImage(String name) throws IOException {
         BufferedImage img = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
@@ -159,10 +171,11 @@ class StampControllerMoreTest {
 
         @ParameterizedTest
         @ValueSource(ints = {1, 2, 3})
-        @DisplayName("keeps top-positioned text stamps below the top page margin")
+        @DisplayName("keeps visible top-positioned text stamps below the top page margin")
         void textStampTopPositionDoesNotClip(int position) throws Exception {
-            AddStampRequest req = baseRequest(pdfFile(1));
+            AddStampRequest req = baseRequest(blankPdfFile());
             req.setPosition(position);
+            req.setStampText("APPROVED");
             req.setFontSize(40f);
             req.setOpacity(1f);
             req.setCustomColor("#000000");
@@ -174,25 +187,28 @@ class StampControllerMoreTest {
             }
 
             int firstInkRow = rendered.getHeight();
+            int visibleInkPixels = 0;
             for (int y = 0; y < rendered.getHeight(); y++) {
                 for (int x = 0; x < rendered.getWidth(); x++) {
                     int rgb = rendered.getRGB(x, y) & 0x00FFFFFF;
                     if (((rgb >> 16) & 0xFF) < 248
                             || ((rgb >> 8) & 0xFF) < 248
                             || (rgb & 0xFF) < 248) {
-                        firstInkRow = y;
-                        break;
+                        firstInkRow = Math.min(firstInkRow, y);
+                        visibleInkPixels++;
                     }
-                }
-                if (firstInkRow != rendered.getHeight()) {
-                    break;
                 }
             }
 
             float margin = 0.035f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
-            assertThat(firstInkRow).isGreaterThan((int) Math.floor(margin * 2));
-        }
+            int marginPixels = (int) Math.floor(margin * 2);
+            int topBandEnd = marginPixels + (int) (req.getFontSize() * 2);
 
+            assertThat(visibleInkPixels).as("the text stamp must be visible").isPositive();
+            assertThat(firstInkRow)
+                    .as("the first stamp pixels must be below the top margin and within the top band")
+                    .isBetween(marginPixels, topBandEnd);
+        }
 
         @ParameterizedTest
         @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9})
