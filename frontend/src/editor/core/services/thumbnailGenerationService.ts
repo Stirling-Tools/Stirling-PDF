@@ -88,8 +88,10 @@ export class ThumbnailGenerationService {
       return this.getCachedPDFDocument(fileId, pdfArrayBuffer);
     }
 
+    // Every cached document can be in use; the cache then runs over its size
+    // until renders finish, rather than waiting on renders that wait on this.
     while (this.pdfDocumentCache.size >= this.maxPdfCacheSize) {
-      this.evictLeastRecentlyUsedPDF();
+      if (!this.evictLeastRecentlyUsedPDF()) break;
     }
 
     const open = openRawDocumentSafe(
@@ -124,12 +126,10 @@ export class ThumbnailGenerationService {
     }
   }
 
-  /**
-   * Evict the least recently used PDF document
-   */
-  private evictLeastRecentlyUsedPDF(): void {
+  /** Closes the least recently used document no render holds; false when every one is held. */
+  private evictLeastRecentlyUsedPDF(): boolean {
     let oldestEntry: [FileId, CachedPDFDocument] | null = null;
-    let oldestTime = Date.now();
+    let oldestTime = Infinity;
 
     for (const [key, value] of this.pdfDocumentCache.entries()) {
       if (value.lastUsed < oldestTime && value.refCount === 0) {
@@ -138,10 +138,10 @@ export class ThumbnailGenerationService {
       }
     }
 
-    if (oldestEntry) {
-      void closeRawDocument(oldestEntry[1].docPtr);
-      this.pdfDocumentCache.delete(oldestEntry[0]);
-    }
+    if (!oldestEntry) return false;
+    void closeRawDocument(oldestEntry[1].docPtr);
+    this.pdfDocumentCache.delete(oldestEntry[0]);
+    return true;
   }
 
   /**
