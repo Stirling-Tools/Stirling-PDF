@@ -245,7 +245,10 @@ test.describe("Page editor crop", () => {
 
     const autoCrop = page.getByRole("button", { name: "Auto crop all pages" });
     const run = page.getByRole("button", { name: "Run", exact: true });
+    // Shown only once a run has finished: reopening the settings clears it.
+    const review = page.getByText("Edit your new file(s)");
     const runAutoCrop = async (margin: string, overwrite: boolean) => {
+      await expect(autoCrop).toBeEnabled();
       await autoCrop.click();
       await expect(run).toBeVisible();
       await page.getByText(margin, { exact: true }).click();
@@ -258,12 +261,11 @@ test.describe("Page editor crop", () => {
       await expect(box).toBeChecked({ checked: overwrite });
       await run.click();
       await expect(run).toBeHidden();
-      // Done once the review replaces the settings; it would collapse them
-      // again if they were reopened before it lands.
-      await expect(autoCrop).toBeHidden({ timeout: 90_000 });
+      await expect(review).toBeVisible({ timeout: 90_000 });
     };
     const backToSettings = async () => {
       await page.getByText("Select Crop Area").click();
+      await expect(review).toBeHidden();
       await expect(autoCrop).toBeVisible();
     };
 
