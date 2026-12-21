@@ -427,7 +427,7 @@ export interface CropPdfForm {
    */
   height?: number;
   /**
-   * Whether to crop pages that already have a crop box. When false, a page whose crop box is smaller than its media box is left as it is.
+   * Whether to crop pages that already have a crop box. When false, a page whose crop box is inset from its media box by more than half a point on any side is left as it is.
    */
   overwriteExistingCrops?: boolean;
   /**

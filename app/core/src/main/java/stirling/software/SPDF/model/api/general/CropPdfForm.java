@@ -68,7 +68,8 @@ public class CropPdfForm extends PDFWithPageNums {
     @Schema(
             description =
                     "Whether to crop pages that already have a crop box. When false, a page whose"
-                            + " crop box is smaller than its media box is left as it is.",
+                            + " crop box is inset from its media box by more than half a point on"
+                            + " any side is left as it is.",
             type = "boolean",
             defaultValue = "true")
     private boolean overwriteExistingCrops = true;
