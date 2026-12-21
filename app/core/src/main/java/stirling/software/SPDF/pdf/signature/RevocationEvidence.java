@@ -7,7 +7,14 @@ import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
+import org.bouncycastle.asn1.ASN1OctetString;
+import org.bouncycastle.asn1.x509.DistributionPointName;
+import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.GeneralName;
+import org.bouncycastle.asn1.x509.GeneralNames;
+import org.bouncycastle.asn1.x509.IssuingDistributionPoint;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -26,7 +33,7 @@ import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
  * signed by it, and current. A response that is merely parseable is not evidence: embedding a stale
  * or foreign one would report B-LT for a signature that validators cannot check offline.
  *
- * <p>Indirect and delta CRLs are not understood and count as unusable.
+ * <p>Indirect, delta and partial-scope CRLs are not understood and count as unusable.
  */
 final class RevocationEvidence {
 
@@ -104,7 +111,76 @@ final class RevocationEvidence {
         if (!current(crl.getThisUpdate(), crl.getNextUpdate(), now)) {
             return Verdict.unusable("CRL is out of date");
         }
+        String gap = scopeGap(crl, cert);
+        if (gap != null) {
+            return Verdict.unusable(gap);
+        }
         return crl.isRevoked(cert) ? Verdict.revoked() : Verdict.good();
+    }
+
+    // A CRL that is a delta, or whose issuing distribution point narrows it to some reasons,
+    // certificate types or another distribution point, can omit a revoked certificate, so its
+    // silence is not evidence the certificate is good (RFC 5280 5.2.4, 5.2.5, 6.3.3).
+    private static String scopeGap(X509CRL crl, X509Certificate cert) {
+        if (crl.getExtensionValue(Extension.deltaCRLIndicator.getId()) != null) {
+            return "CRL is a delta CRL, which only lists changes since its base CRL";
+        }
+        Set<String> critical = crl.getCriticalExtensionOIDs();
+        if (critical != null) {
+            for (String oid : critical) {
+                if (!oid.equals(Extension.issuingDistributionPoint.getId())) {
+                    return "CRL has a critical extension this server does not understand";
+                }
+            }
+        }
+        byte[] encoded = crl.getExtensionValue(Extension.issuingDistributionPoint.getId());
+        if (encoded == null) {
+            return null;
+        }
+        IssuingDistributionPoint point;
+        try {
+            point =
+                    IssuingDistributionPoint.getInstance(
+                            ASN1OctetString.getInstance(encoded).getOctets());
+        } catch (Exception e) {
+            return "CRL scope is unreadable";
+        }
+        boolean authority = cert.getBasicConstraints() != -1;
+        if (point.isIndirectCRL()) {
+            return "CRL is an indirect CRL";
+        }
+        if (point.getOnlySomeReasons() != null) {
+            return "CRL covers only some revocation reasons";
+        }
+        if (point.onlyContainsAttributeCerts()
+                || (point.onlyContainsCACerts() && !authority)
+                || (point.onlyContainsUserCerts() && authority)) {
+            return "CRL does not cover this kind of certificate";
+        }
+        DistributionPointName name = point.getDistributionPoint();
+        if (name != null && !coversDistributionPoint(name, cert)) {
+            return "CRL is for another distribution point";
+        }
+        return null;
+    }
+
+    private static boolean coversDistributionPoint(
+            DistributionPointName name, X509Certificate cert) {
+        if (name.getType() != DistributionPointName.FULL_NAME) {
+            return false;
+        }
+        try {
+            List<String> published = HttpRevocationSource.distributionPoints(cert);
+            for (GeneralName general : GeneralNames.getInstance(name.getName()).getNames()) {
+                if (general.getTagNo() == GeneralName.uniformResourceIdentifier
+                        && published.contains(general.getName().toString())) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            return false;
+        }
+        return false;
     }
 
     private static SingleResp matching(

@@ -26,10 +26,14 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
 import org.bouncycastle.asn1.ASN1InputStream;
+import org.bouncycastle.asn1.ASN1Integer;
 import org.bouncycastle.asn1.cms.AttributeTable;
 import org.bouncycastle.asn1.cms.CMSAttributes;
 import org.bouncycastle.asn1.cms.ContentInfo;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.IssuingDistributionPoint;
+import org.bouncycastle.asn1.x509.ReasonFlags;
 import org.bouncycastle.cms.CMSProcessableByteArray;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.SignerInformation;
@@ -676,6 +680,84 @@ class PadesSignatureTest {
                                         pades(null))
                                 .level())
                 .isEqualTo(PadesLevel.B_T);
+    }
+
+    private static RevocationSource crlOnly() {
+        HttpRevocationSource http = new HttpRevocationSource(url -> true);
+        return new RevocationSource() {
+            @Override
+            public byte[] fetchOcsp(
+                    X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept) {
+                return null;
+            }
+
+            @Override
+            public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept)
+                    throws IOException {
+                return http.fetchCrl(cert, accept);
+            }
+        };
+    }
+
+    @Test
+    @DisplayName("a delta CRL is not complete evidence, so B-LT is refused without OCSP")
+    void refusesDeltaCrl() throws Exception {
+        trust.extraCrlExtension =
+                new Extension(Extension.deltaCRLIndicator, true, new ASN1Integer(1).getEncoded());
+
+        assertThatThrownBy(
+                        () ->
+                                sign(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.sealKeyStore(PASSWORD),
+                                        crlOnly()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("delta CRL");
+    }
+
+    @Test
+    @DisplayName("automatic falls back to B-T when the only CRLs are delta CRLs")
+    void automaticFallsBackFromDeltaCrl() throws Exception {
+        trust.extraCrlExtension =
+                new Extension(Extension.deltaCRLIndicator, true, new ASN1Integer(1).getEncoded());
+
+        assertThat(
+                        signed(
+                                        blankPdf(),
+                                        SignatureProfile.automatic(
+                                                PadesLevel.B_B, trust.tsaUrl(), 0),
+                                        trust.sealKeyStore(PASSWORD),
+                                        pades(crlOnly()))
+                                .level())
+                .isEqualTo(PadesLevel.B_T);
+    }
+
+    @Test
+    @DisplayName("a CRL limited to some revocation reasons is refused as B-LT evidence")
+    void refusesPartialReasonCrl() throws Exception {
+        trust.extraCrlExtension =
+                new Extension(
+                        Extension.issuingDistributionPoint,
+                        true,
+                        new IssuingDistributionPoint(
+                                        null,
+                                        false,
+                                        false,
+                                        new ReasonFlags(ReasonFlags.keyCompromise),
+                                        false,
+                                        false)
+                                .getEncoded());
+
+        assertThatThrownBy(
+                        () ->
+                                sign(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.sealKeyStore(PASSWORD),
+                                        crlOnly()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("only some revocation reasons");
     }
 
     @Test

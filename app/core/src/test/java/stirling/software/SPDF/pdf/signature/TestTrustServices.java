@@ -86,12 +86,14 @@ final class TestTrustServices implements AutoCloseable {
     volatile boolean staleEvidence;
     volatile boolean ocspSignedByStranger;
     volatile boolean forgeTimestamps;
+    volatile Extension extraCrlExtension;
 
     void resetBehaviour() {
         revokeSeal = false;
         staleEvidence = false;
         ocspSignedByStranger = false;
         forgeTimestamps = false;
+        extraCrlExtension = null;
     }
 
     final Issued root;
@@ -335,6 +337,9 @@ final class TestTrustServices implements AutoCloseable {
                                     issuer.cert().getSubjectX500Principal().getEncoded()),
                             window[0]);
             builder.setNextUpdate(window[1]);
+            if (extraCrlExtension != null) {
+                builder.addExtension(extraCrlExtension);
+            }
             if (revokeSeal && issuer == intermediate) {
                 builder.addCRLEntry(
                         seal.cert().getSerialNumber(), window[0], CRLReason.keyCompromise);
