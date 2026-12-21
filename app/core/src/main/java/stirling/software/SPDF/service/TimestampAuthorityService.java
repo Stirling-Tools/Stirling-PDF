@@ -69,7 +69,9 @@ public class TimestampAuthorityService {
     }
 
     /**
-     * The TSA URL to use for {@code requested}, or the configured default when it is blank.
+     * The allowlist entry matching {@code requested}, or the configured default when it is blank.
+     * Returns the server's own entry rather than the caller's string, so nothing the caller adds
+     * beyond what the match compares (a query, a fragment) reaches the TSA.
      *
      * @throws IllegalArgumentException when the URL is not on the allowlist
      */
@@ -85,7 +87,7 @@ public class TimestampAuthorityService {
         String normalised = normalise(url);
         for (String allowed : allowedUrls(config)) {
             if (normalise(allowed).equals(normalised)) {
-                return url.strip();
+                return allowed;
             }
         }
         throw new IllegalArgumentException(
@@ -135,7 +137,7 @@ public class TimestampAuthorityService {
                         NISTObjectIdentifiers.id_sha256,
                         sha256Digest,
                         BigInteger.valueOf(RANDOM.nextLong() & Long.MAX_VALUE));
-        byte[] responseBytes = post(tsaUrl, request.getEncoded());
+        byte[] responseBytes = post(resolveUrl(tsaUrl), request.getEncoded());
         try {
             TimeStampResponse response = new TimeStampResponse(responseBytes);
             response.validate(request);
