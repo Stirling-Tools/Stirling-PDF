@@ -326,14 +326,15 @@ export default function PageTracks() {
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const contentRef = useRef<HTMLDivElement | null>(null);
+  // State rather than a ref: the editor can mount on its empty state, and the
+  // observer has to attach once the tracks render.
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
   // Bumped whenever the stacked height of the tracks changes, so every lane
   // re-measures its offset within the scroller: one track growing shifts the
   // ones below it, and their row positions depend on that offset.
   const [layoutVersion, setLayoutVersion] = useState(0);
 
   useEffect(() => {
-    const content = contentRef.current;
     if (!content || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       setLayoutVersion((version) => version + 1);
@@ -342,7 +343,7 @@ export default function PageTracks() {
     observer.observe(content);
     setMaxZoom(fitOnePageZoom(content));
     return () => observer.disconnect();
-  }, []);
+  }, [content]);
 
   // flushSync commits the zoomed layout, the lanes' virtualiser re-measure
   // included, before the anchor is read back, all within the frame: restoring
@@ -1282,7 +1283,7 @@ export default function PageTracks() {
             }}
           >
             <div
-              ref={contentRef}
+              ref={setContent}
               className={styles.scrollerContent}
               onClick={(event) => {
                 if (event.target === event.currentTarget) clearSelection();
