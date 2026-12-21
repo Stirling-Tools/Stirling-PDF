@@ -26,8 +26,21 @@ public class OccupiedAreaFilter {
 
     static final double WIDGET_OVERLAP_RATIO = 0.5;
 
+    /**
+     * {@code occupied} counts detections over an existing field or value; {@code unchecked} counts
+     * those dropped because their page's annotations could not be read, so they were never compared
+     * with existing fields.
+     */
+    public record Result(List<DetectedField> kept, int occupied, int unchecked) {}
+
     public List<DetectedField> dropOccupied(PDDocument document, List<DetectedField> detections) {
+        return filter(document, detections).kept();
+    }
+
+    public Result filter(PDDocument document, List<DetectedField> detections) {
         List<DetectedField> kept = new ArrayList<>();
+        int occupied = 0;
+        int unchecked = 0;
         int pageCount = document.getNumberOfPages();
         List<Optional<List<Box>>> widgetsByPage = new ArrayList<>(pageCount);
         List<List<Point>> glyphsByPage = new ArrayList<>(pageCount);
@@ -46,10 +59,12 @@ public class OccupiedAreaFilter {
             }
             Optional<List<Box>> widgets = widgetsByPage.get(page);
             if (widgets.isEmpty()) {
+                unchecked++;
                 continue;
             }
             Box box = Box.of(detection.rectInPdfPoints());
             if (overlapsWidget(box, widgets.get())) {
+                occupied++;
                 continue;
             }
             if ("text".equals(detection.type())) {
@@ -57,12 +72,13 @@ public class OccupiedAreaFilter {
                     glyphsByPage.set(page, glyphCentres(document, page));
                 }
                 if (containsGlyph(box, glyphsByPage.get(page))) {
+                    occupied++;
                     continue;
                 }
             }
             kept.add(detection);
         }
-        return kept;
+        return new Result(kept, occupied, unchecked);
     }
 
     private boolean overlapsWidget(Box box, List<Box> widgets) {

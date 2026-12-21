@@ -86,6 +86,7 @@ describe("processAutoFormDetection", () => {
         byType: { text: 8, checkbox: 3 },
         pagesWithFields: 1,
         occupied: 0,
+        unchecked: 0,
       },
     ]);
   });

@@ -135,9 +135,9 @@ public class FormDetectionController {
         // here; that is still the file's fault rather than the server's.
         try (PDDocument document = pdfDocumentFactory.load(file)) {
             FormUtils.repairMissingWidgetPageReferences(document);
-            List<DetectedField> unoccupied = OccupiedAreaFilter.dropOccupied(document, detections);
+            OccupiedAreaFilter.Result filtered = OccupiedAreaFilter.filter(document, detections);
             List<NewFormFieldDefinition> defs = new ArrayList<>();
-            for (DetectedField f : unoccupied) {
+            for (DetectedField f : filtered.kept()) {
                 defs.add(toDefinition(f));
             }
             List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
@@ -146,9 +146,7 @@ public class FormDetectionController {
                             document, baseName(file) + ".pdf", tempFileManager);
             return ResponseEntity.status(pdf.getStatusCode())
                     .headers(pdf.getHeaders())
-                    .header(
-                            SUMMARY_HEADER,
-                            summaryHeader(written, detections.size() - unoccupied.size()))
+                    .header(SUMMARY_HEADER, summaryHeader(written, filtered))
                     .body(pdf.getBody());
         } catch (IOException e) {
             log.debug("Auto Form Detection could not apply fields: {}", e.getMessage());
@@ -191,10 +189,11 @@ public class FormDetectionController {
     /**
      * Compact JSON of the fields actually written, so the panel cannot over-report ones that
      * addFields skipped, and reports the type each ended up as rather than the detected one. {@code
-     * occupied} counts detections left out because the area already holds a field or a value, so
-     * the panel can tell "nothing found" from "nothing new to add".
+     * occupied} and {@code unchecked} carry the filter's counts, so the panel can tell "nothing
+     * found" from "nothing new to add" and flag pages it could not check.
      */
-    private String summaryHeader(List<FormUtils.CreatedField> written, int occupied) {
+    private String summaryHeader(
+            List<FormUtils.CreatedField> written, OccupiedAreaFilter.Result filtered) {
         Map<String, Integer> byType = new LinkedHashMap<>();
         TreeSet<Integer> pages = new TreeSet<>();
         for (FormUtils.CreatedField f : written) {
@@ -210,7 +209,9 @@ public class FormDetectionController {
                         "pagesWithFields",
                         pages.size(),
                         "occupied",
-                        occupied));
+                        filtered.occupied(),
+                        "unchecked",
+                        filtered.unchecked()));
     }
 
     private static String baseName(MultipartFile file) {

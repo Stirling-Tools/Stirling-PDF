@@ -54,11 +54,10 @@ class OccupiedAreaFilterTest {
             DetectedField checkboxOnWidget = field("checkbox", 100, 600, 15, 15);
             DetectedField elsewhere = field("text", 100, 400, 200, 20);
 
-            List<DetectedField> kept =
-                    OccupiedAreaFilter.dropOccupied(
-                            doc, List.of(onWidget, checkboxOnWidget, elsewhere));
+            OccupiedAreaFilter.Result result =
+                    OccupiedAreaFilter.filter(doc, List.of(onWidget, checkboxOnWidget, elsewhere));
 
-            assertEquals(List.of(elsewhere), kept);
+            assertEquals(new OccupiedAreaFilter.Result(List.of(elsewhere), 2, 0), result);
         }
     }
 
@@ -152,9 +151,9 @@ class OccupiedAreaFilterTest {
         DetectedField onReadablePage =
                 new DetectedField("checkbox", 1, new DetectedField.RectPt(100, 600, 15, 15), 0.9);
 
-        List<DetectedField> kept =
-                OccupiedAreaFilter.dropOccupied(doc, List.of(onUnreadablePage, onReadablePage));
+        OccupiedAreaFilter.Result result =
+                OccupiedAreaFilter.filter(doc, List.of(onUnreadablePage, onReadablePage));
 
-        assertEquals(List.of(onReadablePage), kept);
+        assertEquals(new OccupiedAreaFilter.Result(List.of(onReadablePage), 0, 1), result);
     }
 }
