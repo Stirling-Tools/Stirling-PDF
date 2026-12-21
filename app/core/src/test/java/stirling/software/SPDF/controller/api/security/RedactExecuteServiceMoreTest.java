@@ -61,11 +61,10 @@ import stirling.software.jpdfium.redact.RedactResult;
 /**
  * Gap-coverage tests for {@link RedactExecuteService}. Drives the full {@code execute()} pipeline
  * end to end: a mocked {@link CustomPDFDocumentFactory} hands back a freshly parsed in-memory PDF
- * on each load (so the overlay-only reload branch works), while a real {@link
- * ManualRedactionService} and {@link TextRedactionService} do the actual content-stream and overlay
- * work. The existing {@code RedactExecuteServiceTest} only covers {@code collectRangeBlocks}; these
- * tests cover the public {@code execute()} entry point, the per-operation dispatch methods, and the
- * static helpers.
+ * on each load, while a real {@link ManualRedactionService} and {@link TextRedactionService} do the
+ * actual content-stream and overlay work. The existing {@code RedactExecuteServiceTest} only covers
+ * {@code collectRangeBlocks}; these tests cover the public {@code execute()} entry point, the
+ * per-operation dispatch methods, and the static helpers.
  */
 @DisplayName("RedactExecuteService additional coverage")
 class RedactExecuteServiceMoreTest {
@@ -121,8 +120,7 @@ class RedactExecuteServiceMoreTest {
 
     /**
      * Wires the mocked factory so every {@code load()} call returns a brand-new PDDocument parsed
-     * from {@code pdfBytes}. execute() may load twice (initial scan + clean overlay reload), so a
-     * fresh document each time is essential.
+     * from {@code pdfBytes}.
      */
     private void factoryReturns(byte[] pdfBytes) throws IOException {
         lenient()
@@ -348,6 +346,50 @@ class RedactExecuteServiceMoreTest {
             try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
                 redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
                         .thenThrow(new RedactUnverifiableException("text page unavailable"));
+
+                assertThatThrownBy(() -> service.execute(req))
+                        .isInstanceOf(ToolFailedException.class)
+                        .satisfies(
+                                e ->
+                                        assertThat(((ToolFailedException) e).getErrorCode())
+                                                .isEqualTo("E083"));
+            }
+        }
+
+        @Test
+        @DisplayName("an engine crash fails the request instead of returning a box-only redaction")
+        void engineCrashFailsTheRequest() throws IOException {
+            byte[] pdf = singlePageTextPdf("Hide the SECRET word");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setTextValues(List.of("SECRET"));
+
+            try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
+                redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
+                        .thenThrow(new IllegalStateException("worker died"));
+
+                assertThatThrownBy(() -> service.execute(req))
+                        .isInstanceOf(ToolFailedException.class)
+                        .satisfies(
+                                e ->
+                                        assertThat(((ToolFailedException) e).getErrorCode())
+                                                .isEqualTo("E083"));
+            }
+        }
+
+        @Test
+        @DisplayName("a null engine result fails the request instead of returning box-only")
+        void nullEngineResultFailsTheRequest() throws IOException {
+            byte[] pdf = singlePageTextPdf("Order 12345 confirmed");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setRegexPatterns(List.of("\\d+"));
+
+            try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
+                redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
+                        .thenReturn(null);
 
                 assertThatThrownBy(() -> service.execute(req))
                         .isInstanceOf(ToolFailedException.class)

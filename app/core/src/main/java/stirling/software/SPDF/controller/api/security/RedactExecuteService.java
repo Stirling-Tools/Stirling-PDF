@@ -122,23 +122,11 @@ class RedactExecuteService {
                     foundTexts.size());
 
             // Text removal (content-stream rewriting) — skipped in overlay-only mode.
-            boolean needsOverlayOnly = overlayOnly;
             if (hasTextOps && !foundTexts.isEmpty() && !overlayOnly) {
-                needsOverlayOnly = applyTextRemoval(document, request);
+                applyTextRemoval(document, request);
             } else if (overlayOnly) {
                 log.info(
                         "[redact/execute] overlay-only mode requested — skipping content-stream rewriting");
-            }
-
-            // Reload fresh document on fallback so we overlay onto clean content.
-            if (needsOverlayOnly && !foundTexts.isEmpty()) {
-                log.info("[redact/execute] reloading document for clean overlay pass");
-                document.close();
-                document = pdfDocumentFactory.load(request.getFileInput());
-                foundTexts.clear();
-                if (hasTextOps) {
-                    foundTexts.putAll(collectTextMatches(document, request));
-                }
             }
 
             // Non-text operations.
@@ -167,7 +155,7 @@ class RedactExecuteService {
                             style.getColor(),
                             style.getPadding(),
                             convertToImage,
-                            !needsOverlayOnly);
+                            !overlayOnly);
             return new Outcome(out, totalMatches, textOnly);
 
         } catch (IllegalArgumentException | ToolFailedException e) {
@@ -261,10 +249,10 @@ class RedactExecuteService {
     // -----------------------------------------------------------------------
 
     /**
-     * Attempts content-stream text removal for all text/regex targets. Returns {@code true} if the
-     * document fell back to overlay-only mode.
+     * Removes all text/regex targets from the content streams, or fails: a box-only fallback would
+     * leave the matched text extractable under a 200.
      */
-    private boolean applyTextRemoval(PDDocument document, RedactExecuteRequest request)
+    private void applyTextRemoval(PDDocument document, RedactExecuteRequest request)
             throws ToolFailedException {
         try {
             boolean fallback = false;
@@ -292,19 +280,13 @@ class RedactExecuteService {
             }
 
             if (fallback) {
-                log.warn(
-                        "[redact/execute] font compatibility issue — falling back to overlay-only");
-            } else {
-                log.info("[redact/execute] content-stream text removal applied successfully");
+                throw ExceptionUtils.createRedactionUnverifiableException(null);
             }
-            return fallback;
+            log.info("[redact/execute] content-stream text removal applied successfully");
         } catch (ToolFailedException e) {
             throw e;
         } catch (Exception e) {
-            log.warn(
-                    "[redact/execute] text removal failed, falling back to overlay: {}",
-                    e.getMessage());
-            return true;
+            throw ExceptionUtils.createRedactionUnverifiableException(e);
         }
     }
 
