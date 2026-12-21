@@ -2,18 +2,24 @@ package stirling.software.SPDF.pdf.signature;
 
 import java.io.IOException;
 import java.security.cert.X509Certificate;
+import java.util.function.Predicate;
 
 /**
  * Supplies the evidence long-term validation needs: revocation data and issuer certificates a
  * signer's chain left out. Each method returns null if none is available.
+ *
+ * <p>Revocation fetches try each published location in turn and return the first candidate {@code
+ * accept} admits, so a stale or wrongly signed answer from one responder does not hide a usable one
+ * from the next. An exception {@code accept} throws ends the search and propagates.
  */
 public interface RevocationSource {
 
     /** A DER-encoded, successful OCSPResponse covering {@code cert}. */
-    byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer) throws IOException;
+    byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)
+            throws IOException;
 
-    /** A DER-encoded CRL from the certificate's distribution point. */
-    byte[] fetchCrl(X509Certificate cert) throws IOException;
+    /** A DER-encoded CRL from one of the certificate's distribution points. */
+    byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) throws IOException;
 
     /** The certificate that issued {@code cert}, from its authority information access. */
     default X509Certificate fetchIssuer(X509Certificate cert) throws IOException {

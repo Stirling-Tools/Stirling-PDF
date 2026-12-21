@@ -35,6 +35,20 @@ class TimestampAuthorityServiceTest {
     }
 
     @Test
+    @DisplayName("an allowlisted URL that differs from another only by its query keeps its query")
+    void keepsExactAllowlistEntry() {
+        TimestampAuthorityService service =
+                service(
+                        "https://tsa.example.com/rfc3161?policy=qualified",
+                        List.of("https://tsa.example.com/rfc3161"));
+
+        assertThat(service.resolveUrl(null))
+                .isEqualTo("https://tsa.example.com/rfc3161?policy=qualified");
+        assertThat(service.resolveUrl("https://tsa.example.com/rfc3161"))
+                .isEqualTo("https://tsa.example.com/rfc3161");
+    }
+
+    @Test
     @DisplayName("a blank request resolves to the configured default")
     void blankUsesDefault() {
         assertThat(service("http://timestamp.digicert.com", List.of()).resolveUrl(" "))

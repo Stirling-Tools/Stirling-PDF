@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.AccessDescription;
@@ -54,6 +55,8 @@ class HttpRevocationSourceTest {
     private static final ConcurrentHashMap<String, AtomicInteger> hits = new ConcurrentHashMap<>();
     private static final CountDownLatch releaseStalledBodies = new CountDownLatch(1);
 
+    private static final Predicate<byte[]> ANY = body -> true;
+
     private final HttpRevocationSource source = new HttpRevocationSource(url -> true);
 
     @BeforeAll
@@ -77,7 +80,9 @@ class HttpRevocationSourceTest {
         server.createContext("/error", exchange -> reply(exchange, 500, crl));
         server.createContext(
                 "/huge", exchange -> reply(exchange, 200, new byte[4 * 1024 * 1024 + 1]));
-        server.createContext("/stall", HttpRevocationSourceTest::stallMidBody);
+        server.createContext("/stall", exchange -> stall(exchange, 200));
+        server.createContext("/unavailable-stall", exchange -> stall(exchange, 503));
+        server.createContext("/crl-mirror", exchange -> reply(exchange, 200, crl));
         server.setExecutor(Executors.newCachedThreadPool());
         server.start();
     }
@@ -88,10 +93,10 @@ class HttpRevocationSourceTest {
         server.stop(0);
     }
 
-    private static void stallMidBody(com.sun.net.httpserver.HttpExchange exchange)
+    private static void stall(com.sun.net.httpserver.HttpExchange exchange, int status)
             throws IOException {
         exchange.getRequestBody().readAllBytes();
-        exchange.sendResponseHeaders(200, 0);
+        exchange.sendResponseHeaders(status, 0);
         OutputStream out = exchange.getResponseBody();
         out.write(Arrays.copyOf(crl, 16));
         out.flush();
@@ -192,8 +197,8 @@ class HttpRevocationSourceTest {
                                 base + "/crl"));
         int before = hitsOn("/crl");
 
-        assertThat(source.fetchOcsp(cert, issuer)).isNull();
-        byte[] fetched = source.fetchCrl(cert);
+        assertThat(source.fetchOcsp(cert, issuer, ANY)).isNull();
+        byte[] fetched = source.fetchCrl(cert, ANY);
 
         assertThat(fetched).isEqualTo(crl);
         assertThat(hitsOn("/crl") - before).isEqualTo(1);
@@ -203,7 +208,7 @@ class HttpRevocationSourceTest {
     @DisplayName("a response over the size limit is discarded")
     void sizeCap() throws Exception {
         X509Certificate cert = leaf(List.of(), List.of(base + "/huge"));
-        assertThat(source.fetchCrl(cert)).isNull();
+        assertThat(source.fetchCrl(cert, ANY)).isNull();
         assertThat(hitsOn("/huge")).isPositive();
     }
 
@@ -215,8 +220,34 @@ class HttpRevocationSourceTest {
         X509Certificate cert = leaf(List.of(), List.of(base + "/stall"));
 
         long started = System.nanoTime();
-        assertThat(bounded.fetchCrl(cert)).isNull();
+        assertThat(bounded.fetchCrl(cert, ANY)).isNull();
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+    }
+
+    @Test
+    @DisplayName("a rejected status is dropped at its headers, without waiting for the body")
+    void rejectedStatusSkipsBody() throws Exception {
+        HttpRevocationSource bounded =
+                new HttpRevocationSource(url -> true, Duration.ofSeconds(10));
+        X509Certificate cert = leaf(List.of(), List.of(base + "/unavailable-stall", base + "/crl"));
+
+        long started = System.nanoTime();
+        assertThat(bounded.fetchCrl(cert, ANY)).isEqualTo(crl);
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(3));
+    }
+
+    @Test
+    @DisplayName("evidence the caller rejects is passed over for the next distribution point")
+    void rejectedEvidenceTriesNextUrl() throws Exception {
+        X509Certificate cert = leaf(List.of(), List.of(base + "/crl", base + "/crl-mirror"));
+        int mirrorBefore = hitsOn("/crl-mirror");
+        AtomicInteger offered = new AtomicInteger();
+
+        byte[] fetched = source.fetchCrl(cert, body -> offered.incrementAndGet() > 1);
+
+        assertThat(fetched).isEqualTo(crl);
+        assertThat(offered).hasValue(2);
+        assertThat(hitsOn("/crl-mirror") - mirrorBefore).isEqualTo(1);
     }
 
     @Test
@@ -224,16 +255,16 @@ class HttpRevocationSourceTest {
     void nonOkStatus() throws Exception {
         X509Certificate cert =
                 leaf(List.of(base + "/error"), List.of(base + "/error", base + "/crl"));
-        assertThat(source.fetchOcsp(cert, issuer)).isNull();
-        assertThat(source.fetchCrl(cert)).isEqualTo(crl);
+        assertThat(source.fetchOcsp(cert, issuer, ANY)).isNull();
+        assertThat(source.fetchCrl(cert, ANY)).isEqualTo(crl);
     }
 
     @Test
     @DisplayName("a certificate without an OCSP responder falls back to its CRL")
     void crlWhenNoOcsp() throws Exception {
         X509Certificate cert = leaf(List.of(), List.of(base + "/crl"));
-        assertThat(source.fetchOcsp(cert, issuer)).isNull();
-        byte[] fetched = source.fetchCrl(cert);
+        assertThat(source.fetchOcsp(cert, issuer, ANY)).isNull();
+        byte[] fetched = source.fetchCrl(cert, ANY);
         assertThat(
                         CertificateFactory.getInstance("X.509")
                                 .generateCRL(new java.io.ByteArrayInputStream(fetched)))
@@ -253,8 +284,8 @@ class HttpRevocationSourceTest {
                                 "http://224.0.0.1/crl",
                                 base + "/crl"));
 
-        assertThat(source.fetchOcsp(cert, issuer)).isNull();
-        assertThat(source.fetchCrl(cert)).isEqualTo(crl);
+        assertThat(source.fetchOcsp(cert, issuer, ANY)).isNull();
+        assertThat(source.fetchCrl(cert, ANY)).isEqualTo(crl);
     }
 
     @Test

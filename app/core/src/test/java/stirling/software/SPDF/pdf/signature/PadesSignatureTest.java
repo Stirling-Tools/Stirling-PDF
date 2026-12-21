@@ -16,6 +16,7 @@ import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
@@ -348,13 +349,14 @@ class PadesSignatureTest {
         RevocationSource down =
                 new RevocationSource() {
                     @Override
-                    public byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer)
+                    public byte[] fetchOcsp(
+                            X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)
                             throws IOException {
                         throw new IOException("responder down");
                     }
 
                     @Override
-                    public byte[] fetchCrl(X509Certificate cert) {
+                    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) {
                         return null;
                     }
                 };
@@ -394,13 +396,17 @@ class PadesSignatureTest {
         RevocationSource crlOnly =
                 new RevocationSource() {
                     @Override
-                    public byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer) {
+                    public byte[] fetchOcsp(
+                            X509Certificate cert,
+                            X509Certificate issuer,
+                            Predicate<byte[]> accept) {
                         return null;
                     }
 
                     @Override
-                    public byte[] fetchCrl(X509Certificate cert) throws IOException {
-                        return http.fetchCrl(cert);
+                    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept)
+                            throws IOException {
+                        return http.fetchCrl(cert, accept);
                     }
                 };
         byte[] signed =
@@ -412,6 +418,48 @@ class PadesSignatureTest {
             assertThat(dss.getCOSArray(COSName.getPDFName("CRLs")).size())
                     .as("signer, intermediate and TSA certificates")
                     .isEqualTo(3);
+        }
+    }
+
+    @Test
+    @DisplayName("out-of-date evidence from one source is passed over for a current one")
+    void triesNextEvidenceAfterStale() throws Exception {
+        HttpRevocationSource http = new HttpRevocationSource(url -> true);
+        RevocationSource staleThenCurrent =
+                new RevocationSource() {
+                    @Override
+                    public byte[] fetchOcsp(
+                            X509Certificate cert,
+                            X509Certificate issuer,
+                            Predicate<byte[]> accept) {
+                        return null;
+                    }
+
+                    @Override
+                    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept)
+                            throws IOException {
+                        trust.staleEvidence = true;
+                        byte[] stale = http.fetchCrl(cert, body -> true);
+                        trust.staleEvidence = false;
+                        byte[] current = http.fetchCrl(cert, body -> true);
+                        for (byte[] candidate : List.of(stale, current)) {
+                            if (accept.test(candidate)) {
+                                return candidate;
+                            }
+                        }
+                        return null;
+                    }
+                };
+
+        byte[] signed =
+                sign(
+                        blankPdf(),
+                        level(PadesLevel.B_LT),
+                        trust.sealKeyStore(PASSWORD),
+                        staleThenCurrent);
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            assertThat(dss(doc).getCOSArray(COSName.getPDFName("CRLs")).size()).isEqualTo(3);
         }
     }
 
@@ -446,13 +494,14 @@ class PadesSignatureTest {
     private static final RevocationSource REVOCATION_DOWN =
             new RevocationSource() {
                 @Override
-                public byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer)
+                public byte[] fetchOcsp(
+                        X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)
                         throws IOException {
                     throw new IOException("responder down");
                 }
 
                 @Override
-                public byte[] fetchCrl(X509Certificate cert) {
+                public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) {
                     return null;
                 }
             };

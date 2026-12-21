@@ -88,8 +88,12 @@ public class TimestampAuthorityService {
             throw new IllegalArgumentException(
                     "No time-stamp authority is configured (security.timestamp.defaultTsaUrl).");
         }
+        Set<String> allowedUrls = allowedUrls(config);
+        if (allowedUrls.contains(url.strip())) {
+            return url.strip();
+        }
         String normalised = normalise(url);
-        for (String allowed : allowedUrls(config)) {
+        for (String allowed : allowedUrls) {
             if (normalise(allowed).equals(normalised)) {
                 return allowed;
             }

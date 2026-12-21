@@ -135,17 +135,38 @@ public final class ValidationInfoEmbedder {
                 continue;
             }
             List<String> rejected = new ArrayList<>();
-            byte[] ocsp = fetchQuietly(() -> revocation.fetchOcsp(cert, issuer));
-            if (ocsp != null
-                    && usable(RevocationEvidence.ocsp(ocsp, cert, issuer, now), cert, rejected)) {
-                ocsps.add(ocsp);
-                addAll(responderCerts, responderCertificates(ocsp));
+            List<byte[]> accepted = new ArrayList<>();
+            fetchQuietly(
+                    () ->
+                            revocation.fetchOcsp(
+                                    cert,
+                                    issuer,
+                                    body ->
+                                            admit(
+                                                    body,
+                                                    RevocationEvidence.ocsp(
+                                                            body, cert, issuer, now),
+                                                    cert,
+                                                    rejected,
+                                                    accepted)));
+            if (!accepted.isEmpty()) {
+                ocsps.add(accepted.get(0));
+                addAll(responderCerts, responderCertificates(accepted.get(0)));
                 continue;
             }
-            byte[] crl = fetchQuietly(() -> revocation.fetchCrl(cert));
-            if (crl != null
-                    && usable(RevocationEvidence.crl(crl, cert, issuer, now), cert, rejected)) {
-                crls.add(crl);
+            fetchQuietly(
+                    () ->
+                            revocation.fetchCrl(
+                                    cert,
+                                    body ->
+                                            admit(
+                                                    body,
+                                                    RevocationEvidence.crl(body, cert, issuer, now),
+                                                    cert,
+                                                    rejected,
+                                                    accepted)));
+            if (!accepted.isEmpty()) {
+                crls.add(accepted.get(0));
                 continue;
             }
             missing.add(
@@ -229,10 +250,16 @@ public final class ValidationInfoEmbedder {
         byte[] get() throws IOException;
     }
 
-    private static boolean usable(
-            RevocationEvidence.Verdict verdict, X509Certificate cert, List<String> rejected) {
+    // The source's return value is ignored in favour of what this records, so a source that
+    // skips the check cannot slip unvalidated evidence into the DSS.
+    private static boolean admit(
+            byte[] body,
+            RevocationEvidence.Verdict verdict,
+            X509Certificate cert,
+            List<String> rejected,
+            List<byte[]> accepted) {
         return switch (verdict.status()) {
-            case GOOD -> true;
+            case GOOD -> accepted.add(body);
             case REVOKED ->
                     throw new RevokedCertificateException(
                             "The certificate "

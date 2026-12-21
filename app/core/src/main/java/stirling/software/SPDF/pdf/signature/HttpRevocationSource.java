@@ -95,7 +95,8 @@ public final class HttpRevocationSource implements RevocationSource {
     }
 
     @Override
-    public byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer) throws IOException {
+    public byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)
+            throws IOException {
         List<String> urls = accessLocations(cert, X509ObjectIdentifiers.id_ad_ocsp);
         if (urls.isEmpty()) {
             return null;
@@ -111,11 +112,11 @@ public final class HttpRevocationSource implements RevocationSource {
             OCSPReq request = new OCSPReqBuilder().addRequest(id).build();
             for (String url : urls) {
                 byte[] body = post(url, request.getEncoded());
-                if (body != null && coversCertificate(body, id)) {
+                if (body != null && coversCertificate(body, id) && accept.test(body)) {
                     return body;
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             throw e;
         } catch (Exception e) {
             throw new IOException("OCSP request failed: " + e.getMessage(), e);
@@ -124,7 +125,7 @@ public final class HttpRevocationSource implements RevocationSource {
     }
 
     @Override
-    public byte[] fetchCrl(X509Certificate cert) throws IOException {
+    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) throws IOException {
         for (String url : distributionPoints(cert)) {
             byte[] body = get(url);
             if (body == null) {
@@ -132,9 +133,12 @@ public final class HttpRevocationSource implements RevocationSource {
             }
             try {
                 CertificateFactory.getInstance("X.509").generateCRL(new ByteArrayInputStream(body));
-                return body;
             } catch (GeneralSecurityException e) {
                 log.warn("Ignoring unparseable CRL from {}: {}", url, e.getMessage());
+                continue;
+            }
+            if (accept.test(body)) {
+                return body;
             }
         }
         return null;
@@ -227,7 +231,7 @@ public final class HttpRevocationSource implements RevocationSource {
                         info ->
                                 info.statusCode() == 200
                                         ? new CappedBody(MAX_RESPONSE_BYTES)
-                                        : HttpResponse.BodySubscribers.replacing(null));
+                                        : new DiscardedBody());
         try {
             HttpResponse<byte[]> response =
                     exchange.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
@@ -248,6 +252,30 @@ public final class HttpRevocationSource implements RevocationSource {
             Thread.currentThread().interrupt();
             throw new IOException("Interrupted while fetching " + url, e);
         }
+    }
+
+    /** Drops a rejected response at its headers instead of waiting for, or reading, its body. */
+    private static final class DiscardedBody implements HttpResponse.BodySubscriber<byte[]> {
+        private final CompletableFuture<byte[]> result = CompletableFuture.completedFuture(null);
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return result;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            subscription.cancel();
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> items) {}
+
+        @Override
+        public void onError(Throwable throwable) {}
+
+        @Override
+        public void onComplete() {}
     }
 
     /** Collects a response body, failing once it passes {@code limit} bytes. */
