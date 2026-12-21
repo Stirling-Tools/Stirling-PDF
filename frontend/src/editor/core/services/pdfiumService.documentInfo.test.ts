@@ -94,12 +94,24 @@ describe("document Info copy", () => {
       await newDocumentBytes(
         new Map([
           ["GTS_PDFXVersion", "PDF/X-3:2002"],
-          ["Department", "Finance"],
+          ["GTS_PDFXCustomerTag", "Batch 7"],
         ]),
       ),
     );
     expect(info.has("GTS_PDFXVersion")).toBe(false);
-    expect(info.get("Department")).toBe("Finance");
+    expect(info.get("GTS_PDFXCustomerTag")).toBe("Batch 7");
+  });
+
+  it("does not count a PDF/X declaration as custom entries to copy", async () => {
+    const m = await getPdfiumModule();
+    const ptr = await openRawDocumentSafe(
+      await newDocumentBytes(new Map([["GTS_PDFXVersion", "PDF/X-3:2002"]])),
+    );
+    try {
+      expect(hasCustomDocumentInfo(m, ptr)).toBe(false);
+    } finally {
+      await closeRawDocument(ptr);
+    }
   });
 
   it("tells documents with custom entries from ones without", async () => {

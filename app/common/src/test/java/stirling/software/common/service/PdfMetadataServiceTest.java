@@ -488,9 +488,10 @@ class PdfMetadataServiceTest {
                 PDDocumentInformation info = pdf.getDocumentInformation();
                 info.setCustomMetadataValue("GTS_PDFXVersion", "PDF/X-3:2002");
                 info.setCustomMetadataValue("GTS_PDFXConformance", "PDF/X-3:2002");
-                info.setCustomMetadataValue("Department", "Finance");
+                info.setCustomMetadataValue("GTS_PDFXCustomerTag", "Batch 7");
                 assertEquals(
-                        Map.of("Department", "Finance"), PdfMetadataService.readCustomInfo(pdf));
+                        Map.of("GTS_PDFXCustomerTag", "Batch 7"),
+                        PdfMetadataService.readCustomInfo(pdf));
             }
         }
 

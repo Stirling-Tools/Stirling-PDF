@@ -36,7 +36,8 @@ public class PdfMetadataService {
                     "ModDate",
                     "Trapped");
 
-    private static final String PDFX_DECLARATION_PREFIX = "GTS_PDFX";
+    private static final Set<String> PDFX_DECLARATION_KEYS =
+            Set.of("GTS_PDFXVersion", "GTS_PDFXConformance");
 
     private final ApplicationProperties applicationProperties;
     private final String stirlingPDFLabel;
@@ -220,7 +221,7 @@ public class PdfMetadataService {
         Map<String, String> entries = new LinkedHashMap<>();
         PDDocumentInformation info = pdf.getDocumentInformation();
         for (String key : info.getMetadataKeys()) {
-            if (STANDARD_INFO_KEYS.contains(key) || key.startsWith(PDFX_DECLARATION_PREFIX)) {
+            if (STANDARD_INFO_KEYS.contains(key) || PDFX_DECLARATION_KEYS.contains(key)) {
                 continue;
             }
             String value = info.getCustomMetadataValue(key);

@@ -625,18 +625,22 @@ export function writeUtf16(m: WrappedPdfiumModule, str: string): number {
   return ptr;
 }
 
-const PDFX_DECLARATION_PREFIX = "GTS_PDFX";
+const PDFX_DECLARATION_KEYS = new Set([
+  "GTS_PDFXVersion",
+  "GTS_PDFXConformance",
+]);
 
 function readMetaKeyName(
   m: WrappedPdfiumModule,
   docPtr: number,
   index: number,
+  customOnly: boolean,
 ): string | null {
-  const len = m.EPDF_GetMetaKeyName(docPtr, index, false, 0, 0);
+  const len = m.EPDF_GetMetaKeyName(docPtr, index, customOnly, 0, 0);
   if (!len) return null;
   const buf = m.pdfium.wasmExports.malloc(len);
   try {
-    m.EPDF_GetMetaKeyName(docPtr, index, false, buf, len);
+    m.EPDF_GetMetaKeyName(docPtr, index, customOnly, buf, len);
     return m.pdfium.UTF8ToString(buf);
   } finally {
     m.pdfium.wasmExports.free(buf);
@@ -659,11 +663,20 @@ function readMetaText(
   }
 }
 
+function isCopiedKey(key: string): boolean {
+  return key !== "Trapped" && !PDFX_DECLARATION_KEYS.has(key);
+}
+
 export function hasCustomDocumentInfo(
   m: WrappedPdfiumModule,
   docPtr: number,
 ): boolean {
-  return Number(m.EPDF_GetMetaKeyCount(docPtr, true)) > 0;
+  const count = Number(m.EPDF_GetMetaKeyCount(docPtr, true));
+  for (let index = 0; index < count; index++) {
+    const key = readMetaKeyName(m, docPtr, index, true);
+    if (key && isCopiedKey(key) && readMetaText(m, docPtr, key)) return true;
+  }
+  return false;
 }
 
 export function readDocumentInfo(
@@ -673,10 +686,8 @@ export function readDocumentInfo(
   const entries = new Map<string, string>();
   const count = Number(m.EPDF_GetMetaKeyCount(docPtr, false));
   for (let index = 0; index < count; index++) {
-    const key = readMetaKeyName(m, docPtr, index);
-    if (!key || key === "Trapped" || key.startsWith(PDFX_DECLARATION_PREFIX)) {
-      continue;
-    }
+    const key = readMetaKeyName(m, docPtr, index, false);
+    if (!key || !isCopiedKey(key)) continue;
     const value = readMetaText(m, docPtr, key);
     if (value) entries.set(key, value);
   }
