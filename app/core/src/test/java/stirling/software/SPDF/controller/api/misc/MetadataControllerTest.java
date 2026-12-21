@@ -5,11 +5,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.pdfbox.Loader;
@@ -19,6 +22,11 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDMetadata;
+import org.apache.xmpbox.XMPMetadata;
+import org.apache.xmpbox.schema.AdobePDFSchema;
+import org.apache.xmpbox.schema.DublinCoreSchema;
+import org.apache.xmpbox.xml.XmpSerializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +44,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.common.util.XmpUtils;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -457,5 +466,291 @@ class MetadataControllerTest {
         try (InputStream content = response.getBody().getInputStream()) {
             return Loader.loadPDF(content.readAllBytes());
         }
+    }
+
+    @Test
+    void metadataMirrorsTheInfoValuesIntoTheExistingXmpPacket() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        source.getDocumentInformation().setTitle("Old Title");
+        source.getDocumentInformation().setAuthor("Old Author");
+        attachXmp(source, "Old Title", "Old Author", "Old Subject", "old,keywords");
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setTitle("New Title");
+        request.setAuthor("New Author");
+        request.setSubject("New Subject");
+        request.setKeywords("new,keywords");
+        request.setProducer("New Producer");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            assertEquals("New Title", result.getDocumentInformation().getTitle());
+            XMPMetadata xmp = XmpUtils.parse(result.getDocumentCatalog().getMetadata(), false);
+            DublinCoreSchema dc = xmp.getDublinCoreSchema();
+            assertEquals("New Title", dc.getTitle());
+            assertEquals(List.of("New Author"), dc.getCreators());
+            assertEquals("New Subject", dc.getDescription());
+            assertEquals("new,keywords", xmp.getAdobePDFSchema().getKeywords());
+            assertEquals("New Producer", xmp.getAdobePDFSchema().getProducer());
+        }
+    }
+
+    @Test
+    void metadataClearsTheXmpValuesTheRequestOmits() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        attachXmp(source, "Old Title", "Old Author", "Old Subject", "old,keywords");
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setTitle("New Title");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            String packet = xmpPacket(result);
+            assertTrue(packet.contains("New Title"));
+            assertFalse(packet.contains("Old Title"));
+            assertFalse(packet.contains("Old Author"));
+            assertFalse(packet.contains("Old Subject"));
+            assertFalse(packet.contains("old,keywords"));
+        }
+    }
+
+    @Test
+    void keepOmittedLeavesTheXmpValuesOfFieldsTheRequestOmits() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        source.getDocumentInformation().setTitle("Info Title");
+        source.getDocumentInformation().setSubject("Info Subject");
+        attachXmp(source, "Xmp Only Title", "Xmp Only Author", "Xmp Only Subject", "xmp,keywords");
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setKeepOmitted(true);
+        request.setAuthor("New Author");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            XMPMetadata xmp = XmpUtils.parse(result.getDocumentCatalog().getMetadata(), false);
+            DublinCoreSchema dc = xmp.getDublinCoreSchema();
+            assertEquals("Xmp Only Title", dc.getTitle());
+            assertEquals(List.of("New Author"), dc.getCreators());
+            assertEquals("Xmp Only Subject", dc.getDescription());
+            assertEquals("xmp,keywords", xmp.getAdobePDFSchema().getKeywords());
+        }
+    }
+
+    @Test
+    void metadataLeavesADocumentWithoutAnXmpPacketAlone() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setTitle("New Title");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            assertEquals("New Title", result.getDocumentInformation().getTitle());
+            assertNull(result.getDocumentCatalog().getMetadata());
+        }
+    }
+
+    @Test
+    void deleteAllAlsoRemovesTheXmpPacket() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        attachXmp(source, "Old Title", "Old Author", "Old Subject", "old,keywords");
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setDeleteAll(true);
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            assertNull(result.getDocumentCatalog().getMetadata());
+        }
+    }
+
+    @Test
+    void leavesAPacketWithAnUnmanagedSchemaAlone() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        attachRawXmp(
+                source,
+                """
+                <?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+                <x:xmpmeta xmlns:x="adobe:ns:meta/">
+                 <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"
+                      xmlns:custom="http://example.com/custom/1.0/">
+                   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">Custom Title</rdf:li></rdf:Alt></dc:title>
+                   <custom:items><rdf:Seq><rdf:li>A</rdf:li><rdf:li>B</rdf:li></rdf:Seq></custom:items>
+                  </rdf:Description>
+                 </rdf:RDF>
+                </x:xmpmeta>
+                <?xpacket end="w"?>
+                """);
+
+        String original = xmpPacket(source);
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setTitle("New Title");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            assertEquals(original, xmpPacket(result));
+            String packet = xmpPacket(result);
+            assertTrue(packet.contains("custom:items"));
+            assertTrue(packet.contains("Custom Title"));
+            assertEquals("New Title", result.getDocumentInformation().getTitle());
+        }
+    }
+
+    @Test
+    void leavesAPacketWithAnUnmanagedAttributeNamespaceAlone() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        attachRawXmp(
+                source,
+                """
+                <?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+                <x:xmpmeta xmlns:x="adobe:ns:meta/">
+                 <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"
+                      xmlns:custom="http://example.com/custom/1.0/" custom:note="Other">
+                   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">Custom Title</rdf:li></rdf:Alt></dc:title>
+                  </rdf:Description>
+                 </rdf:RDF>
+                </x:xmpmeta>
+                <?xpacket end="w"?>
+                """);
+
+        String original = xmpPacket(source);
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setTitle("New Title");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            assertEquals(original, xmpPacket(result));
+            String packet = xmpPacket(result);
+            assertTrue(packet.contains("custom:note=\"Other\""));
+            assertTrue(packet.contains("Custom Title"));
+        }
+    }
+
+    @Test
+    void leavesThePacketAloneWhenAValueIsNotRepresentableInXml() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        attachXmp(source, "Old Title", "Old Author", "Old Subject", "old,keywords");
+        String original = xmpPacket(source);
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setTitle("a\u0001b");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            assertEquals(original, xmpPacket(result));
+            assertEquals("a\u0001b", result.getDocumentInformation().getTitle());
+        }
+    }
+
+    @Test
+    void addsAnAuthorToAPacketThatHasNoCreator() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        attachRawXmp(
+                source,
+                """
+                <?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+                <x:xmpmeta xmlns:x="adobe:ns:meta/">
+                 <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+                   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">Old Title</rdf:li></rdf:Alt></dc:title>
+                  </rdf:Description>
+                 </rdf:RDF>
+                </x:xmpmeta>
+                <?xpacket end="w"?>
+                """);
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setAuthor("New Author");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            XMPMetadata xmp = XmpUtils.parse(result.getDocumentCatalog().getMetadata(), false);
+            assertEquals(List.of("New Author"), xmp.getDublinCoreSchema().getCreators());
+        }
+    }
+
+    @Test
+    void replacesEveryTitleAlternative() throws Exception {
+        PDDocument source = new PDDocument();
+        source.addPage(new PDPage());
+        attachRawXmp(
+                source,
+                """
+                <?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+                <x:xmpmeta xmlns:x="adobe:ns:meta/">
+                 <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
+                   <dc:title><rdf:Alt>
+                    <rdf:li xml:lang="x-default">Old Title</rdf:li>
+                    <rdf:li xml:lang="ar">عنوان قديم</rdf:li>
+                   </rdf:Alt></dc:title>
+                  </rdf:Description>
+                 </rdf:RDF>
+                </x:xmpmeta>
+                <?xpacket end="w"?>
+                """);
+
+        MetadataRequest request = new MetadataRequest();
+        request.setFileInput(mockFile);
+        request.setTitle("New Title");
+        request.setAllRequestParams(new HashMap<>());
+
+        try (PDDocument result = writeMetadata(source, request)) {
+            String packet = xmpPacket(result);
+            assertTrue(packet.contains("New Title"));
+            assertFalse(packet.contains("Old Title"));
+            assertFalse(packet.contains("عنوان قديم"));
+        }
+    }
+
+    private static void attachRawXmp(PDDocument document, String xml) throws IOException {
+        PDMetadata pdMetadata = new PDMetadata(document);
+        pdMetadata.importXMPMetadata(xml.getBytes(StandardCharsets.UTF_8));
+        document.getDocumentCatalog().setMetadata(pdMetadata);
+    }
+
+    private static String xmpPacket(PDDocument document) throws IOException {
+        try (InputStream in = document.getDocumentCatalog().getMetadata().createInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void attachXmp(
+            PDDocument document, String title, String author, String subject, String keywords)
+            throws Exception {
+        XMPMetadata xmp = XMPMetadata.createXMPMetadata();
+        DublinCoreSchema dc = xmp.createAndAddDublinCoreSchema();
+        dc.setTitle(title);
+        dc.addCreator(author);
+        dc.setDescription(subject);
+        AdobePDFSchema pdf = xmp.createAndAddAdobePDFSchema();
+        pdf.setKeywords(keywords);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new XmpSerializer().serialize(xmp, out, true);
+        PDMetadata pdMetadata = new PDMetadata(document);
+        pdMetadata.importXMPMetadata(out.toByteArray());
+        document.getDocumentCatalog().setMetadata(pdMetadata);
     }
 }
