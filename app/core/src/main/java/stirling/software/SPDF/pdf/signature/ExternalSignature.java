@@ -78,7 +78,8 @@ public final class ExternalSignature {
             SignerInformation signer = signers.iterator().next();
             // Validators show the certificate the CMS names, so it must be the declared one.
             if (!signer.getSID().match(new JcaX509CertificateHolder(certificate))
-                    || !signer.verify(new JcaSimpleSignerInfoVerifierBuilder().build(certificate))) {
+                    || !signer.verify(
+                            new JcaSimpleSignerInfoVerifierBuilder().build(certificate))) {
                 throw invalid("the device signature was not made with the declared certificate");
             }
         } catch (CMSException

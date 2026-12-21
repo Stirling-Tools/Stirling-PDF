@@ -105,7 +105,9 @@ describe("signing finalization confirmation", () => {
       [2],
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Finalize without device signatures" }),
+      screen.getByRole("button", {
+        name: "Finalize without device signatures",
+      }),
     );
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("Alice")).toBeInTheDocument();

@@ -189,7 +189,8 @@ class PdfSigningServiceAppearanceTest {
                                                 .JcaDigestCalculatorProviderBuilder()
                                         .build())
                         .build(signer, impostor));
-        generator.addCertificate(new org.bouncycastle.cert.jcajce.JcaX509CertificateHolder(impostor));
+        generator.addCertificate(
+                new org.bouncycastle.cert.jcajce.JcaX509CertificateHolder(impostor));
         byte[] cms =
                 generator
                         .generate(
