@@ -294,7 +294,9 @@ class WorkflowSessionServiceTest {
 
         Map<String, Object> meta = participant.getParticipantMetadata();
         assertThat(meta).containsEntry("stampAppearance", Map.of("fieldName", "Signature1"));
-        assertThat((Map<?, ?>) meta.get("certificateSubmission"))
+        @SuppressWarnings("unchecked")
+        Map<String, Object> cert = (Map<String, Object>) meta.get("certificateSubmission");
+        assertThat(cert)
                 .containsEntry("certType", "USER_CERT")
                 .containsEntry("reason", "Approved")
                 .containsEntry("location", "Leeds");
