@@ -12,8 +12,12 @@ import { applyAdjustmentsToCanvas } from "@editor/components/tools/adjustContras
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { createFileFromApiResponse } from "@editor/utils/fileResponseUtils";
 import {
+  closeRawDocument,
   getPdfiumModule,
+  openRawDocumentSafe,
+  readDocumentInfo,
   saveRawDocument,
+  writeDocumentInfo,
 } from "@editor/services/pdfiumService";
 import { copyRgbaToBgraHeap } from "@editor/utils/pdfiumBitmapUtils";
 import type { PDFDocumentProxy } from "pdfjs-dist";
@@ -41,6 +45,13 @@ async function buildAdjustedPdfForFile(
 ): Promise<File> {
   const m = await getPdfiumModule();
   const arrayBuffer = await file.arrayBuffer();
+  const srcDocPtr = await openRawDocumentSafe(arrayBuffer);
+  let documentInfo: Map<string, string>;
+  try {
+    documentInfo = readDocumentInfo(m, srcDocPtr);
+  } finally {
+    await closeRawDocument(srcDocPtr);
+  }
   const pdf = await pdfWorkerManager.createDocument(arrayBuffer, {});
   const pageCount = pdf.numPages;
 
@@ -48,6 +59,7 @@ async function buildAdjustedPdfForFile(
   if (!docPtr) throw new Error("PDFium: failed to create document");
 
   try {
+    writeDocumentInfo(m, docPtr, documentInfo);
     for (let p = 1; p <= pageCount; p++) {
       const srcCanvas = await renderPdfPageToCanvas(pdf, p, 2);
       const adjusted = applyAdjustmentsToCanvas(srcCanvas, params);

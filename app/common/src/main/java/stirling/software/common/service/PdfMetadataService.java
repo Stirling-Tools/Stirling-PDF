@@ -5,6 +5,9 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
@@ -20,6 +23,18 @@ public class PdfMetadataService {
 
     /** ({@code {labels}}). Written by the classify-and-label tool. */
     public static final String CLASSIFICATION_KEY = "StirlingPDFClassification";
+
+    private static final Set<String> STANDARD_INFO_KEYS =
+            Set.of(
+                    "Title",
+                    "Author",
+                    "Subject",
+                    "Keywords",
+                    "Creator",
+                    "Producer",
+                    "CreationDate",
+                    "ModDate",
+                    "Trapped");
 
     private final ApplicationProperties applicationProperties;
     private final String stirlingPDFLabel;
@@ -197,5 +212,33 @@ public class PdfMetadataService {
         PDDocumentInformation info = pdf.getDocumentInformation();
         info.setCustomMetadataValue(CLASSIFICATION_KEY, classificationJson);
         pdf.setDocumentInformation(info);
+    }
+
+    public static Map<String, String> readCustomInfo(PDDocument pdf) {
+        Map<String, String> entries = new LinkedHashMap<>();
+        PDDocumentInformation info = pdf.getDocumentInformation();
+        for (String key : info.getMetadataKeys()) {
+            if (STANDARD_INFO_KEYS.contains(key)) {
+                continue;
+            }
+            String value = info.getCustomMetadataValue(key);
+            if (value != null) {
+                entries.put(key, value);
+            }
+        }
+        return entries;
+    }
+
+    public static void writeCustomInfo(PDDocument pdf, Map<String, String> entries) {
+        if (entries.isEmpty()) {
+            return;
+        }
+        PDDocumentInformation info = pdf.getDocumentInformation();
+        entries.forEach(info::setCustomMetadataValue);
+        pdf.setDocumentInformation(info);
+    }
+
+    public static void copyCustomInfo(PDDocument source, PDDocument target) {
+        writeCustomInfo(target, readCustomInfo(source));
     }
 }

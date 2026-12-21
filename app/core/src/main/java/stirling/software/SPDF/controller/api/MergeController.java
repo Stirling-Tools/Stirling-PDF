@@ -44,6 +44,7 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.*;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.PdfMerge;
@@ -294,6 +295,8 @@ public class MergeController {
                 }
             }
 
+            Map<String, String> customInfo = firstCustomInfo(inputPaths, invalidIndexes);
+
             int tocOffset = 0;
             if (generateTocPage) {
                 File tocDocument = generateToc(toFileWithPageCount(files, inputPaths));
@@ -337,19 +340,12 @@ public class MergeController {
                 }
             }
 
-            if (sigFlattenNeeded) {
+            if (sigFlattenNeeded || !customInfo.isEmpty()) {
                 try (PDDocument mergedDocument = pdfDocumentFactory.load(mt.getFile())) {
-                    PDDocumentCatalog catalog = mergedDocument.getDocumentCatalog();
-                    PDAcroForm acroForm = catalog.getAcroForm();
-                    if (acroForm != null) {
-                        List<PDField> fieldsToRemove =
-                                acroForm.getFields().stream()
-                                        .filter(PDSignatureField.class::isInstance)
-                                        .toList();
-                        if (!fieldsToRemove.isEmpty()) {
-                            acroForm.flatten(fieldsToRemove, false);
-                        }
+                    if (sigFlattenNeeded) {
+                        flattenSignatureFields(mergedDocument);
                     }
+                    PdfMetadataService.writeCustomInfo(mergedDocument, customInfo);
                     outputTempFile = new TempFile(tempFileManager, ".pdf");
                     try {
                         mergedDocument.save(outputTempFile.getFile());
@@ -392,6 +388,35 @@ public class MergeController {
         String mergedFileName = GeneralUtils.generateFilename(firstFilename, "_merged.pdf");
 
         return WebResponseUtils.pdfFileToWebResponse(outputTempFile, mergedFileName);
+    }
+
+    private static void flattenSignatureFields(PDDocument document) throws IOException {
+        PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
+        if (acroForm == null) {
+            return;
+        }
+        List<PDField> fieldsToRemove =
+                acroForm.getFields().stream().filter(PDSignatureField.class::isInstance).toList();
+        if (!fieldsToRemove.isEmpty()) {
+            acroForm.flatten(fieldsToRemove, false);
+        }
+    }
+
+    private Map<String, String> firstCustomInfo(List<Path> inputPaths, List<Integer> skip) {
+        for (int index = 0; index < inputPaths.size(); index++) {
+            if (skip.contains(index)) {
+                continue;
+            }
+            try (PDDocument doc = pdfDocumentFactory.load(inputPaths.get(index).toFile(), true)) {
+                Map<String, String> customInfo = PdfMetadataService.readCustomInfo(doc);
+                if (!customInfo.isEmpty()) {
+                    return customInfo;
+                }
+            } catch (IOException e) {
+                log.debug("Unable to read custom metadata from merge input: {}", e.getMessage());
+            }
+        }
+        return Map.of();
     }
 
     private MultipartFileWithPdfPageCount[] toFileWithPageCount(

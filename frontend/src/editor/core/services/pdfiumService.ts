@@ -625,6 +625,83 @@ export function writeUtf16(m: WrappedPdfiumModule, str: string): number {
   return ptr;
 }
 
+function readMetaKeyName(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  index: number,
+): string | null {
+  const len = m.EPDF_GetMetaKeyName(docPtr, index, false, 0, 0);
+  if (!len) return null;
+  const buf = m.pdfium.wasmExports.malloc(len);
+  try {
+    m.EPDF_GetMetaKeyName(docPtr, index, false, buf, len);
+    return m.pdfium.UTF8ToString(buf);
+  } finally {
+    m.pdfium.wasmExports.free(buf);
+  }
+}
+
+function readMetaText(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  key: string,
+): string {
+  const len = m.FPDF_GetMetaText(docPtr, key, 0, 0);
+  if (len <= 2) return "";
+  const buf = m.pdfium.wasmExports.malloc(len);
+  try {
+    m.FPDF_GetMetaText(docPtr, key, buf, len);
+    return readUtf16(m, buf, len);
+  } finally {
+    m.pdfium.wasmExports.free(buf);
+  }
+}
+
+export function hasCustomDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+): boolean {
+  return Number(m.EPDF_GetMetaKeyCount(docPtr, true)) > 0;
+}
+
+export function readDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+): Map<string, string> {
+  const entries = new Map<string, string>();
+  const count = Number(m.EPDF_GetMetaKeyCount(docPtr, false));
+  for (let index = 0; index < count; index++) {
+    const key = readMetaKeyName(m, docPtr, index);
+    if (!key || key === "Trapped") continue;
+    const value = readMetaText(m, docPtr, key);
+    if (value) entries.set(key, value);
+  }
+  return entries;
+}
+
+export function writeDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  entries: Map<string, string>,
+): void {
+  for (const [key, value] of entries) {
+    const valuePtr = writeUtf16(m, value);
+    try {
+      m.EPDF_SetMetaText(docPtr, key, valuePtr);
+    } finally {
+      m.pdfium.wasmExports.free(valuePtr);
+    }
+  }
+}
+
+export function copyDocumentInfo(
+  m: WrappedPdfiumModule,
+  srcDocPtr: number,
+  destDocPtr: number,
+): void {
+  writeDocumentInfo(m, destDocPtr, readDocumentInfo(m, srcDocPtr));
+}
+
 export interface PdfiumFormField {
   name: string;
   type: PDF_FORM_FIELD_TYPE;

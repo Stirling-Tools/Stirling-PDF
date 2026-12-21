@@ -7,6 +7,8 @@ import {
   setPageRotation,
   degreesToPdfiumRotation,
   addNewPage,
+  copyDocumentInfo,
+  hasCustomDocumentInfo,
 } from "@editor/services/pdfiumService";
 import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import { PDFDocument, PDFPage } from "@editor/types/pageEditor";
@@ -131,6 +133,12 @@ export class PDFExportService {
         }
       }
 
+      const loadedPtrs = [...loadedDocs.values()];
+      const infoSource =
+        loadedPtrs.find((docPtr) => hasCustomDocumentInfo(m, docPtr)) ??
+        loadedPtrs[0];
+      if (infoSource != null) copyDocumentInfo(m, infoSource, destDocPtr);
+
       // A page that cannot be written is a hard error: dropping it silently
       // loses data, and still advancing insertIdx would set every later page's
       // rotation on the wrong index. insertIdx only moves once a page lands.
@@ -221,6 +229,7 @@ export class PDFExportService {
     }
 
     try {
+      copyDocumentInfo(m, srcDocPtr, destDocPtr);
       const srcPageCount = m.FPDF_GetPageCount(srcDocPtr);
       // A page that cannot be written is a hard error: dropping it silently
       // loses data, and still advancing insertIdx would set every later page's
