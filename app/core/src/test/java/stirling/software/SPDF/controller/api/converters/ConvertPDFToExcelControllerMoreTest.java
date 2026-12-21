@@ -231,6 +231,23 @@ class ConvertPDFToExcelControllerMoreTest {
         assertThat(settings.getValue().sheets().name()).isEqualTo(layout.name());
     }
 
+    @Test
+    void emptySheetLayoutFallsBackToTable() throws Exception {
+        PdfToExcelRequest request = new PdfToExcelRequest();
+        request.setFileInput(pdf("data.pdf"));
+        request.setPageNumbers("all");
+        request.setSheetLayout(null);
+        when(pdfDocumentFactory.load(request)).thenReturn(blankPages(1));
+
+        controller.pdfToExcel(request);
+
+        ArgumentCaptor<OfficeConvert.Settings> settings =
+                ArgumentCaptor.forClass(OfficeConvert.Settings.class);
+        verify(officeConversionService)
+                .convertPages(any(), any(), any(), eq("xlsx"), settings.capture());
+        assertThat(settings.getValue().sheets()).isEqualTo(PdfToXlsx.Sheets.TABLE);
+    }
+
     @Nested
     @DisplayName("no-content branches")
     class NoContent {

@@ -93,6 +93,7 @@ public class ConvertPDFToExcelController {
 
     private static PdfToXlsx.Sheets sheets(PdfToExcelRequest.SheetLayout layout) {
         return switch (layout) {
+            case null -> PdfToXlsx.Sheets.TABLE;
             case TABLE -> PdfToXlsx.Sheets.TABLE;
             case PAGE -> PdfToXlsx.Sheets.PAGE;
             case SINGLE -> PdfToXlsx.Sheets.SINGLE;
