@@ -26,7 +26,7 @@ import ConvertFromCbrSettings from "@editor/components/tools/convert/ConvertFrom
 import ConvertToCbrSettings from "@editor/components/tools/convert/ConvertToCbrSettings";
 import ConvertToCsvSettings from "@editor/components/tools/convert/ConvertToCsvSettings";
 import ConvertTableDetectionSettings from "@editor/components/tools/convert/ConvertTableDetectionSettings";
-import ConvertToExcelSettings from "@editor/components/tools/convert/ConvertToExcelSettings";
+import { ConvertToExcelSettings } from "@editor/components/tools/convert/ConvertToExcelSettings";
 import ConvertFromEbookSettings from "@editor/components/tools/convert/ConvertFromEbookSettings";
 import ConvertFromSvgSettings from "@editor/components/tools/convert/ConvertFromSvgSettings";
 import ConvertToEpubSettings from "@editor/components/tools/convert/ConvertToEpubSettings";

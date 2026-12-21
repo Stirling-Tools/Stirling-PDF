@@ -20,11 +20,11 @@ interface ConvertToExcelSettingsProps {
 const isSheetLayout = (value: string | null): value is SheetLayout =>
   SHEET_LAYOUTS.some((layout) => layout === value);
 
-const ConvertToExcelSettings = ({
+export function ConvertToExcelSettings({
   parameters,
   onParameterChange,
   disabled = false,
-}: ConvertToExcelSettingsProps) => {
+}: ConvertToExcelSettingsProps) {
   const { t } = useTranslation();
 
   return (
@@ -65,6 +65,4 @@ const ConvertToExcelSettings = ({
       }}
     />
   );
-};
-
-export default ConvertToExcelSettings;
+}
