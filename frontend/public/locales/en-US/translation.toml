@@ -13676,6 +13676,13 @@ people = "People"
 teams = "Teams"
 title = "Workspace"
 
+[setup.companySso]
+company = "Work email or company sign-in link"
+link = "Connect account in browser"
+linkRequired = "Your work email already has a Stirling account. Connect it in your browser, then sign in here again."
+openFailed = "Could not open your browser to connect your account."
+waiting = "Finish signing in with your browser."
+
 [setup.error]
 loginIncomplete = "Failed to complete login"
 noSaasServer = "No SaaS server configured"

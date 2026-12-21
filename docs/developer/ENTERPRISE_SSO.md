@@ -15,8 +15,9 @@ Enterprise SaaS teams can set up SAML with Microsoft Entra ID or another SAML 2.
 | SAML-07 | Expiry blocks setup and new joins or rejoins, even during a login. Existing members keep their sign-in policy and can still link accounts. Renewal restores joining. |
 | SAML-08 | Both setup guides cover provider values, a stable identity and email, assignment, XML export, the company link and optional work email routing. Switching or closing a guide preserves the draft. Active settings show assigned domains or how to request one. |
 | SAML-09 | A new team counts its owner's seat. Unlimited teams show seats in use without a purchase button. |
+| SAML-10 | The desktop cloud login screen offers company SSO by work email or company link. A desktop app provisioned with the company sign-in link offers only that company's SSO and withholds the app until the server admits the session. |
 
-Directory sync, a revoked-user list, desktop company login and enterprise OAuth2/OIDC are outside this MVP. Leaders must remove IdP application access when removing a member. Certificate rotation and recovery remain support-assisted.
+Directory sync, a revoked-user list and enterprise OAuth2/OIDC are outside this MVP. Leaders must remove IdP application access when removing a member. Certificate rotation and recovery remain support-assisted.
 
 See the [customer guide](https://github.com/Stirling-Tools/Stirling-Tools.github.io/blob/436fd9a7fbf43bcb72a267b80a150b40df822dbd/docs/Cloud/Company-SSO.md) for provider setup, sign-in and rollout.
 
@@ -41,6 +42,31 @@ Membership removal does not cancel a sign-in already authenticated at the IdP bu
 Java resolves the canonical user before provisioning or authorizing requests. Supabase's PostgREST pre-request hook validates admission and maps the transaction's subject to the canonical UUID for existing RPCs and RLS. The signed token itself is unchanged. Storage has separate restrictive admission and canonical avatar policies because PostgREST hooks do not cover Storage. Billing edge functions call a user-scoped admission RPC before service-role queries. This repository has no company Realtime integration: any future Realtime publication must enforce equivalent RLS rather than relying on the pre-request hook.
 
 Previously fetched avatars can remain available after removal. Supabase caches authenticated downloads until JWT expiry. A CDN purge can take up to 60 seconds and does not clear browser caches. Signed-URL caches can also outlive token expiry. This MVP denies new origin authorization and signing, but does not promise immediate revocation of cached avatars or downloaded copies. Sensitive files requiring immediate revocation need a separate download path that checks current membership before serving bytes. See [Supabase Smart CDN](https://supabase.com/docs/guides/storage/cdn/smart-cdn) and [private-file access after removal](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout).
+
+## Company SSO on desktop (SAML-10)
+
+**Continue with company SSO** on the desktop cloud login screen accepts a work email, once its [domain is assigned](#assign-a-work-email-domain-saml-03), or the company sign-in link.
+
+### Lock the app to one company
+
+Copy the **Company sign-in link** from **Settings → Workspace → Single Sign On** and supply it when deploying the desktop app.
+
+| Deployment | Setting |
+| --- | --- |
+| Windows MSI, including Intune | `STIRLING_COMPANY_SSO_URL="https://<app>/company-sso?connection=<id>"` |
+| `stirling-provisioning.json` on any platform | `"companySsoUrl": "https://<app>/company-sso?connection=<id>"` |
+
+For example, the Intune install command line:
+
+```bat
+msiexec /i Stirling-PDF.msi /qn ALLUSERS=1 STIRLING_COMPANY_SSO_URL="https://<app>/company-sso?connection=<id>"
+```
+
+The link implies `cloudOnly` and `requireSignIn`, and cannot be combined with a self-hosted server URL. It stays in force across updates. Clear it with `STIRLING_COMPANY_SSO_URL=none` or an empty `companySsoUrl`. The installer rejects an invalid link.
+
+Sign-in runs in the system browser, so the identity provider's MFA and device policies apply. The app reads only the connection ID and always uses the Stirling Cloud address it was built with. A session from another sign-in method or another company is not accepted, including one stored before the policy arrived. Members whose work email already has a Stirling account are sent to the company page once to connect it.
+
+The app enforces this policy on the device. Also select **Require company SSO** to block other sign-in methods on the server. Desktop versions without company sign-in lose access to Stirling Cloud when SSO is required, so update every device first.
 
 ## Deployment and review
 

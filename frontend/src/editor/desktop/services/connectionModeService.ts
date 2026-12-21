@@ -25,6 +25,8 @@ export interface ConnectionConfig {
   require_sign_in?: boolean;
   /** Restricts account connections to Stirling Cloud, independently of guest access. */
   cloud_only?: boolean;
+  /** When set, only this company SSO connection may sign in; implies the two policies above. */
+  company_sso_connection?: string | null;
   /** Keeps documents on this device while allowing account and billing requests. */
   local_processing_only?: boolean;
 }
