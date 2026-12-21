@@ -157,11 +157,12 @@ class StampControllerMoreTest {
             assertValidPdf(response, 3);
         }
 
-        @Test
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2, 3})
         @DisplayName("keeps top-positioned text stamps below the top page margin")
-        void textStampTopPositionDoesNotClip() throws Exception {
+        void textStampTopPositionDoesNotClip(int position) throws Exception {
             AddStampRequest req = baseRequest(pdfFile(1));
-            req.setPosition(1);
+            req.setPosition(position);
             req.setFontSize(40f);
             req.setOpacity(1f);
             req.setCustomColor("#000000");
