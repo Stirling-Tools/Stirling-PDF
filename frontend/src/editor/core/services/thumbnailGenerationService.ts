@@ -59,8 +59,12 @@ export class ThumbnailGenerationService {
   // PDF document cache to reuse PDF instances and avoid creating multiple workers
   private pdfDocumentCache = new Map<FileId, CachedPDFDocument>();
   private maxPdfCacheSize = 10; // Keep up to 10 PDF documents cached
-  /** Opens still in flight, so a second render of the same file waits for the first open rather than leaking its own. */
-  private pdfDocumentOpenings = new Map<FileId, Promise<number>>();
+  /** Opens still in flight, so a second render of the same file waits for the first open rather than leaking its own.
+   *  Tagged with the forget generation it started in: a render after forgetFile must not join an open of the old bytes. */
+  private pdfDocumentOpenings = new Map<
+    FileId,
+    { generation: number | undefined; open: Promise<number> }
+  >();
   /** Bumped by forgetFile so a worker render still running for the file stops. */
   private forgetGenerations = new Map<FileId, number>();
 
@@ -68,13 +72,12 @@ export class ThumbnailGenerationService {
     // PDF rendering requires DOM access, so we use optimized main thread processing
   }
 
-  /**
-   * Get or create a cached PDFium document pointer.
-   */
+  /** A cached PDFium document for the file, holding a reference the caller
+   *  releases. Null when forgetFile ran while it opened: it is closed then. */
   private async getCachedPDFDocument(
     fileId: FileId,
     pdfArrayBuffer: ArrayBuffer,
-  ): Promise<number> {
+  ): Promise<number | null> {
     const cached = this.pdfDocumentCache.get(fileId);
     if (cached) {
       cached.lastUsed = Date.now();
@@ -82,9 +85,10 @@ export class ThumbnailGenerationService {
       return cached.docPtr;
     }
 
+    const generation = this.forgetGenerations.get(fileId);
     const opening = this.pdfDocumentOpenings.get(fileId);
-    if (opening) {
-      await opening;
+    if (opening && opening.generation === generation) {
+      await opening.open;
       return this.getCachedPDFDocument(fileId, pdfArrayBuffer);
     }
 
@@ -98,12 +102,18 @@ export class ThumbnailGenerationService {
       pdfArrayBuffer,
       getPdfAccess(fileId)?.password,
     );
-    this.pdfDocumentOpenings.set(fileId, open);
+    this.pdfDocumentOpenings.set(fileId, { generation, open });
     let docPtr: number;
     try {
       docPtr = await open;
     } finally {
-      this.pdfDocumentOpenings.delete(fileId);
+      if (this.pdfDocumentOpenings.get(fileId)?.open === open) {
+        this.pdfDocumentOpenings.delete(fileId);
+      }
+    }
+    if (this.forgetGenerations.get(fileId) !== generation) {
+      void closeRawDocument(docPtr);
+      return null;
     }
 
     this.pdfDocumentCache.set(fileId, {
@@ -268,6 +278,7 @@ export class ThumbnailGenerationService {
     }) => void,
   ): Promise<ThumbnailResult[]> {
     const docPtr = await this.getCachedPDFDocument(fileId, pdfArrayBuffer);
+    if (docPtr === null) return [];
 
     const allResults: ThumbnailResult[] = [];
     let completed = 0;

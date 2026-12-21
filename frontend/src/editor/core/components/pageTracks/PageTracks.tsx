@@ -326,6 +326,13 @@ export default function PageTracks() {
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  // Also held in state, like `content` below, so the pinch listener attaches
+  // when the tracks render after an empty start.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const attachScroller = useCallback((element: HTMLDivElement | null) => {
+    scrollerRef.current = element;
+    setScroller(element);
+  }, []);
   // State rather than a ref: the editor can mount on its empty state, and the
   // observer has to attach once the tracks render.
   const [content, setContent] = useState<HTMLDivElement | null>(null);
@@ -375,7 +382,7 @@ export default function PageTracks() {
     },
     [maxZoom],
   );
-  usePinchZoom(scrollerRef, pinchZoom);
+  usePinchZoom(scroller, pinchZoom);
 
   // The cap shrinks when a classic scrollbar appears mid-pinch and narrows the
   // lanes, so the clamp keeps the pinch's page under the pointer as well.
@@ -1275,7 +1282,7 @@ export default function PageTracks() {
           onDragCancel={handleDragCancel}
         >
           <div
-            ref={scrollerRef}
+            ref={attachScroller}
             className={styles.scroller}
             data-scrolling-container="true"
             onClick={(event) => {

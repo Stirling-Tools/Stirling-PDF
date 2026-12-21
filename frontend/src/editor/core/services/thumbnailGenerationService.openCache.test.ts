@@ -14,7 +14,11 @@ import { ThumbnailGenerationService } from "@editor/services/thumbnailGeneration
 import type { FileId } from "@editor/types/file";
 
 type CacheInternals = {
-  getCachedPDFDocument: (fileId: FileId, bytes: ArrayBuffer) => Promise<number>;
+  getCachedPDFDocument: (
+    fileId: FileId,
+    bytes: ArrayBuffer,
+  ) => Promise<number | null>;
+  forgetFile: (fileId: FileId) => void;
   pdfDocumentCache: Map<FileId, { docPtr: number; refCount: number }>;
 };
 
@@ -36,6 +40,35 @@ describe("the main-thread document cache", () => {
     expect(await second).toBe(7);
     expect(pdfium.openRawDocumentSafe).toHaveBeenCalledTimes(1);
     expect(service.pdfDocumentCache.get(file)?.refCount).toBe(2);
+  });
+
+  it("keeps a render after forgetFile off an open of the old bytes", async () => {
+    let finishOld: (docPtr: number) => void = () => {};
+    pdfium.openRawDocumentSafe
+      .mockImplementationOnce(
+        () => new Promise<number>((resolve) => (finishOld = resolve)),
+      )
+      .mockImplementationOnce(async () => 9);
+    pdfium.closeRawDocument.mockClear();
+    const service =
+      new ThumbnailGenerationService() as unknown as CacheInternals;
+    const file = "f" as FileId;
+    const oldBytes = new ArrayBuffer(8);
+    const newBytes = new ArrayBuffer(16);
+
+    const stale = service.getCachedPDFDocument(file, oldBytes);
+    service.forgetFile(file);
+    const fresh = service.getCachedPDFDocument(file, newBytes);
+    finishOld(7);
+
+    expect(await stale).toBeNull();
+    expect(await fresh).toBe(9);
+    expect(pdfium.openRawDocumentSafe).toHaveBeenLastCalledWith(
+      newBytes,
+      undefined,
+    );
+    expect(pdfium.closeRawDocument).toHaveBeenCalledWith(7);
+    expect(service.pdfDocumentCache.get(file)?.docPtr).toBe(9);
   });
 
   it("opens past a full cache when every cached file is in use", async () => {
