@@ -198,7 +198,7 @@ Stirling-PDF offers several Docker versions:
 
 - Full: All features included
 - Ultra-Lite: Basic PDF operations only
-- Fat: Includes additional libraries and fonts predownloaded
+- Fat: Includes the bundled AI engine and preloaded form-detection model for air-gapped use
 
 ### Example Docker Compose Files
 

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stirling-PDF - Fat version (embedded frontend)
-# Extra fonts for air-gapped environments
+# Air-gapped variant with the bundled AI engine and preloaded model
 # Uses pre-built base image for fast builds
 
 ARG BASE_VERSION=1.2.0@sha256:2e97e233a716a4f32acb14c6af93999d6d9735a4e4b711338a24c8574a8c409f
@@ -189,7 +189,7 @@ ENV VERSION_TAG=$VERSION_TAG \
 
 # Metadata labels
 LABEL org.opencontainers.image.title="Stirling-PDF Fat" \
-      org.opencontainers.image.description="Fat version with extra fonts for air-gapped environments, includes Tesseract, OCRmyPDF" \
+      org.opencontainers.image.description="Fat version for air-gapped environments with bundled AI engine and preloaded model, includes Tesseract, OCRmyPDF" \
       org.opencontainers.image.source="https://github.com/Stirling-Tools/Stirling-PDF" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.vendor="Stirling-Tools" \
