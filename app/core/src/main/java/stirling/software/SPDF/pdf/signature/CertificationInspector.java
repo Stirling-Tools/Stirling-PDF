@@ -5,9 +5,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HexFormat;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -38,9 +40,9 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDTerminalField;
  * <p>Compares the certified revision with the whole file: page count, each page's dictionary and
  * everything it draws, annotations, form field values, signature fields and the catalog. Document
  * Security Store updates and document timestamps are allowed at every level. Not compared: the
- * catalog's XMP metadata, the trailer's Info dictionary and the AcroForm's own entries, so changes
- * there are not reported. A change that leaves the compared objects equal (an object rewritten with
- * the same content) is not a violation.
+ * catalog's XMP metadata, version and extensions, the trailer's Info dictionary and the AcroForm's
+ * own entries, so changes there are not reported. A change that leaves the compared objects equal
+ * (an object rewritten with the same content) is not a violation.
  */
 public final class CertificationInspector {
 
@@ -53,8 +55,19 @@ public final class CertificationInspector {
 
     private static final Set<COSName> BACK_REFERENCES =
             Set.of(COSName.PARENT, COSName.P, COSName.ANNOTS);
+    // Version and extensions too: LT producers declare the DSS extension (ESIC) with it.
     private static final Set<COSName> UNCOMPARED_CATALOG_ENTRIES =
-            Set.of(COSName.ACRO_FORM, COSName.PAGES, COSName.METADATA, COSName.getPDFName("DSS"));
+            Set.of(
+                    COSName.ACRO_FORM,
+                    COSName.PAGES,
+                    COSName.METADATA,
+                    COSName.getPDFName("DSS"),
+                    COSName.VERSION,
+                    COSName.getPDFName("Extensions"));
+    private static final List<COSName> INHERITABLE =
+            List.of(COSName.RESOURCES, COSName.MEDIA_BOX, COSName.CROP_BOX, COSName.ROTATE);
+    // Caps /Parent walks, which a crafted file can make loop.
+    private static final int MAX_PARENT_DEPTH = 64;
 
     private CertificationInspector() {}
 
@@ -162,7 +175,7 @@ public final class CertificationInspector {
             for (int i = 0; i < count; i++) {
                 COSDictionary was = before.getPage(i).getCOSObject();
                 COSDictionary is = after.getPage(i).getCOSObject();
-                if (!hash(was, Set.of()).equals(hash(is, Set.of()))) {
+                if (!pageHash(was).equals(pageHash(is))) {
                     violations.add(PAGE_CONTENT);
                 }
                 compareAnnotations(annotations(was), annotations(is));
@@ -286,27 +299,34 @@ public final class CertificationInspector {
     }
 
     private static boolean isSignatureWidget(COSDictionary annotation) {
-        for (COSDictionary node = annotation;
-                node != null;
-                node = node.getCOSDictionary(COSName.PARENT)) {
-            COSName type = node.getCOSName(COSName.FT);
-            if (type != null) {
-                return COSName.SIG.equals(type);
-            }
-        }
-        return false;
+        return COSName.SIG.equals(inherited(annotation, COSName.FT));
     }
 
     private static COSBase signatureValue(COSDictionary annotation) {
-        for (COSDictionary node = annotation;
-                node != null;
-                node = node.getCOSDictionary(COSName.PARENT)) {
-            COSBase value = node.getDictionaryObject(COSName.V);
+        return inherited(annotation, COSName.V);
+    }
+
+    private static COSBase inherited(COSDictionary node, COSName key) {
+        for (int depth = 0; node != null && depth < MAX_PARENT_DEPTH; depth++) {
+            COSBase value = node.getDictionaryObject(key);
             if (value != null) {
                 return value;
             }
+            node = node.getCOSDictionary(COSName.PARENT);
         }
         return null;
+    }
+
+    // The hash skips /Parent, so fold in what the page inherits from the page tree.
+    private static String pageHash(COSDictionary page) throws IOException {
+        COSDictionary effective = new COSDictionary(page);
+        for (COSName key : INHERITABLE) {
+            COSBase value = inherited(page, key);
+            if (value != null) {
+                effective.setItem(key, value);
+            }
+        }
+        return hash(effective, Set.of());
     }
 
     private static boolean isDocumentTimestamp(COSBase value) {
@@ -334,6 +354,10 @@ public final class CertificationInspector {
     // left out: following them would pull the whole page tree, and its annotations, into every
     // hash, and annotations are compared on their own.
     private static final class Hasher {
+        private record Node(COSBase base, Set<COSName> skip) {}
+
+        private record Raw(COSStream stream) {}
+
         private final MessageDigest digest;
         private final Map<COSBase, Integer> seen = new IdentityHashMap<>();
 
@@ -341,16 +365,43 @@ public final class CertificationInspector {
             this.digest = digest;
         }
 
+        // An explicit stack, not recursion: a long outline /Next chain overflows the call stack.
         void write(COSBase base, Set<COSName> skip) throws IOException {
+            Deque<Object> work = new ArrayDeque<>();
+            work.push(new Node(base, skip));
+            while (!work.isEmpty()) {
+                Object next = work.pop();
+                if (next instanceof String text) {
+                    token(text);
+                } else if (next instanceof Raw raw) {
+                    try (InputStream in = raw.stream().createRawInputStream()) {
+                        byte[] buffer = new byte[8192];
+                        for (int read; (read = in.read(buffer)) > 0; ) {
+                            digest.update(buffer, 0, read);
+                        }
+                    }
+                } else {
+                    List<Object> parts = visit((Node) next);
+                    for (int i = parts.size() - 1; i >= 0; i--) {
+                        work.push(parts.get(i));
+                    }
+                }
+            }
+        }
+
+        // Writes the node's opening token and returns what follows it, in order.
+        private List<Object> visit(Node node) {
+            COSBase base = node.base();
             COSBase value = base instanceof COSObject object ? object.getObject() : base;
+            List<Object> parts = new ArrayList<>();
             if (value == null) {
                 token("null");
-                return;
+                return parts;
             }
             Integer index = seen.get(value);
             if (index != null) {
                 token("@" + index);
-                return;
+                return parts;
             }
             if (value instanceof COSDictionary dictionary) {
                 seen.put(value, seen.size());
@@ -358,28 +409,23 @@ public final class CertificationInspector {
                 List<COSName> keys = new ArrayList<>(dictionary.keySet());
                 Collections.sort(keys);
                 for (COSName key : keys) {
-                    if (skip.contains(key) || BACK_REFERENCES.contains(key)) {
+                    if (node.skip().contains(key) || BACK_REFERENCES.contains(key)) {
                         continue;
                     }
-                    token("/" + key.getName());
-                    write(dictionary.getItem(key), Set.of());
+                    parts.add("/" + key.getName());
+                    parts.add(new Node(dictionary.getItem(key), Set.of()));
                 }
                 if (value instanceof COSStream stream) {
-                    try (InputStream in = stream.createRawInputStream()) {
-                        byte[] buffer = new byte[8192];
-                        for (int read; (read = in.read(buffer)) > 0; ) {
-                            digest.update(buffer, 0, read);
-                        }
-                    }
+                    parts.add(new Raw(stream));
                 }
-                token("}");
+                parts.add("}");
             } else if (value instanceof COSArray array) {
                 seen.put(value, seen.size());
                 token("[");
                 for (COSBase item : array) {
-                    write(item, Set.of());
+                    parts.add(new Node(item, Set.of()));
                 }
-                token("]");
+                parts.add("]");
             } else if (value instanceof COSString string) {
                 token("(" + HexFormat.of().formatHex(string.getBytes()) + ")");
             } else if (value instanceof COSName name) {
@@ -387,6 +433,7 @@ public final class CertificationInspector {
             } else {
                 token(value.toString());
             }
+            return parts;
         }
 
         private void token(String text) {

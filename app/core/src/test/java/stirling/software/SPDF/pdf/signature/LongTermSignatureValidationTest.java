@@ -16,6 +16,7 @@ import java.util.List;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -26,6 +27,8 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationText;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 import org.junit.jupiter.api.AfterAll;
@@ -324,6 +327,72 @@ class LongTermSignatureValidationTest {
 
         assertThat(certifying(validate(longer)).getCertificationViolations())
                 .contains(CertificationInspector.PAGES);
+    }
+
+    @Test
+    @DisplayName("P=1: declaring the DSS extension in the catalog is allowed")
+    void noChangesAllowsExtensionDeclaration() throws Exception {
+        byte[] declared;
+        try (PDDocument doc =
+                Loader.loadPDF(
+                        sign(
+                                blankPdf(),
+                                SignatureProfile.strict(PadesLevel.B_LT, trust.tsaUrl(), 1)))) {
+            COSDictionary esic = new COSDictionary();
+            esic.setName(COSName.getPDFName("BaseVersion"), "1.7");
+            esic.setInt(COSName.getPDFName("ExtensionLevel"), 5);
+            COSDictionary extensions = new COSDictionary();
+            extensions.setItem(COSName.getPDFName("ESIC"), esic);
+            COSDictionary catalog = doc.getDocumentCatalog().getCOSObject();
+            catalog.setItem(COSName.getPDFName("Extensions"), extensions);
+            catalog.setNeedToBeUpdated(true);
+            declared = saveIncremental(doc);
+        }
+
+        SignatureValidationResult certifying = certifying(validate(declared));
+
+        assertThat(certifying.getCertificationViolations()).isEmpty();
+        assertThat(certifying.isCoversEntireDocument()).isTrue();
+    }
+
+    @Test
+    @DisplayName("P=2: rotating every page from the page tree root breaks the certification")
+    void formFillingRefusesInheritedRotation() throws Exception {
+        byte[] rotated;
+        try (PDDocument doc = Loader.loadPDF(certify(blankPdf(), 2))) {
+            doc.getPages().getCOSObject().setInt(COSName.ROTATE, 90);
+            doc.getPages().getCOSObject().setNeedToBeUpdated(true);
+            rotated = saveIncremental(doc);
+        }
+
+        SignatureValidationResult certifying = certifying(validate(rotated));
+
+        assertThat(certifying.getCertificationViolations())
+                .containsExactly(CertificationInspector.PAGE_CONTENT);
+        assertThat(certifying.isCoversEntireDocument()).isFalse();
+    }
+
+    @Test
+    @DisplayName("B-LT: a long outline does not stop the revisions being compared")
+    void longOutlineIsCompared() throws Exception {
+        byte[] outlined;
+        try (PDDocument doc = Loader.loadPDF(blankPdf())) {
+            PDDocumentOutline outline = new PDDocumentOutline();
+            doc.getDocumentCatalog().setDocumentOutline(outline);
+            for (int i = 0; i < 20_000; i++) {
+                PDOutlineItem item = new PDOutlineItem();
+                item.setTitle("Item " + i);
+                outline.addLast(item);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            outlined = out.toByteArray();
+        }
+
+        SignatureValidationResult result = only(validate(sign(outlined, level(PadesLevel.B_LT))));
+
+        assertThat(result.getPadesLevel()).isEqualTo("B-LT");
+        assertThat(result.isCoversEntireDocument()).isTrue();
     }
 
     private static SignatureProfile level(PadesLevel level) {
