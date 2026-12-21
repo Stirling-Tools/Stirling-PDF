@@ -74,8 +74,10 @@ public class TimestampAuthorityService {
 
     /**
      * The allowlist entry matching {@code requested}, or the configured default when it is blank.
-     * Returns the server's own entry rather than the caller's string, so nothing the caller adds
-     * beyond what the match compares (a query, a fragment) reaches the TSA.
+     * An exact match wins, so entries that differ only by query stay distinct; otherwise the first
+     * entry equal after normalisation. Always returns the server's own entry rather than the
+     * caller's string, so nothing the caller adds beyond what the match compares (a query, a
+     * fragment) reaches the TSA.
      *
      * @throws IllegalArgumentException when the URL is not on the allowlist
      */
@@ -89,8 +91,11 @@ public class TimestampAuthorityService {
                     "No time-stamp authority is configured (security.timestamp.defaultTsaUrl).");
         }
         Set<String> allowedUrls = allowedUrls(config);
-        if (allowedUrls.contains(url.strip())) {
-            return url.strip();
+        String exact = url.strip();
+        for (String allowed : allowedUrls) {
+            if (allowed.equals(exact)) {
+                return allowed;
+            }
         }
         String normalised = normalise(url);
         for (String allowed : allowedUrls) {
