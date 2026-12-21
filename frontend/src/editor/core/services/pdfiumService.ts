@@ -667,31 +667,52 @@ function isCopiedKey(key: string): boolean {
   return key !== "Trapped" && !PDFX_DECLARATION_KEYS.has(key);
 }
 
-export function hasCustomDocumentInfo(
+function readInfoEntries(
   m: WrappedPdfiumModule,
   docPtr: number,
-): boolean {
-  const count = Number(m.EPDF_GetMetaKeyCount(docPtr, true));
+  customOnly: boolean,
+): Map<string, string> {
+  const entries = new Map<string, string>();
+  const count = Number(m.EPDF_GetMetaKeyCount(docPtr, customOnly));
   for (let index = 0; index < count; index++) {
-    const key = readMetaKeyName(m, docPtr, index, true);
-    if (key && isCopiedKey(key) && readMetaText(m, docPtr, key)) return true;
+    const key = readMetaKeyName(m, docPtr, index, customOnly);
+    if (!key || !isCopiedKey(key)) continue;
+    const value = readMetaText(m, docPtr, key);
+    if (value) entries.set(key, value);
   }
-  return false;
+  return entries;
 }
 
 export function readDocumentInfo(
   m: WrappedPdfiumModule,
   docPtr: number,
 ): Map<string, string> {
-  const entries = new Map<string, string>();
-  const count = Number(m.EPDF_GetMetaKeyCount(docPtr, false));
-  for (let index = 0; index < count; index++) {
-    const key = readMetaKeyName(m, docPtr, index, false);
-    if (!key || !isCopiedKey(key)) continue;
-    const value = readMetaText(m, docPtr, key);
-    if (value) entries.set(key, value);
+  return readInfoEntries(m, docPtr, false);
+}
+
+export function combinedDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtrs: number[],
+): Map<string, string> {
+  if (docPtrs.length === 0) return new Map();
+  const combined = readDocumentInfo(m, docPtrs[0]);
+  let agreed: Map<string, string> | null = null;
+  for (const docPtr of docPtrs) {
+    const custom = readInfoEntries(m, docPtr, true);
+    if (docPtr === docPtrs[0]) {
+      for (const key of custom.keys()) combined.delete(key);
+    }
+    if (custom.size === 0) continue;
+    if (agreed === null) {
+      agreed = custom;
+    } else {
+      for (const [key, value] of agreed) {
+        if (custom.get(key) !== value) agreed.delete(key);
+      }
+    }
   }
-  return entries;
+  for (const [key, value] of agreed ?? []) combined.set(key, value);
+  return combined;
 }
 
 export function writeDocumentInfo(

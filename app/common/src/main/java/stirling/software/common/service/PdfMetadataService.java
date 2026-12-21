@@ -6,9 +6,11 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -239,6 +241,33 @@ public class PdfMetadataService {
         PDDocumentInformation info = pdf.getDocumentInformation();
         entries.forEach(info::setCustomMetadataValue);
         pdf.setDocumentInformation(info);
+    }
+
+    public static void replaceCustomInfo(PDDocument pdf, Map<String, String> entries) {
+        PDDocumentInformation info = pdf.getDocumentInformation();
+        for (String key : readCustomInfo(pdf).keySet()) {
+            if (!entries.containsKey(key)) {
+                info.getCOSObject().removeItem(COSName.getPDFName(key));
+            }
+        }
+        entries.forEach(info::setCustomMetadataValue);
+        pdf.setDocumentInformation(info);
+    }
+
+    public static Map<String, String> agreedCustomInfo(List<Map<String, String>> sources) {
+        Map<String, String> agreed = null;
+        for (Map<String, String> source : sources) {
+            if (source.isEmpty()) {
+                continue;
+            }
+            if (agreed == null) {
+                agreed = new LinkedHashMap<>(source);
+            } else {
+                agreed.entrySet()
+                        .removeIf(entry -> !entry.getValue().equals(source.get(entry.getKey())));
+            }
+        }
+        return agreed == null ? Map.of() : agreed;
     }
 
     public static void copyCustomInfo(PDDocument source, PDDocument target) {

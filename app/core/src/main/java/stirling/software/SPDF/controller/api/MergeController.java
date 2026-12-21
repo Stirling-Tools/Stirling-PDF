@@ -295,7 +295,15 @@ public class MergeController {
                 }
             }
 
-            Map<String, String> customInfo = firstCustomInfo(inputPaths, invalidIndexes);
+            List<Map<String, String>> inputCustomInfo =
+                    readInputCustomInfo(inputPaths, invalidIndexes);
+            boolean customInfoNeedsRewrite =
+                    inputCustomInfo == null
+                            || inputCustomInfo.stream().anyMatch(entries -> !entries.isEmpty());
+            Map<String, String> customInfo =
+                    inputCustomInfo == null
+                            ? Map.of()
+                            : PdfMetadataService.agreedCustomInfo(inputCustomInfo);
 
             int tocOffset = 0;
             if (generateTocPage) {
@@ -342,10 +350,10 @@ public class MergeController {
 
             if (sigFlattenNeeded) {
                 outputTempFile = rewriteMerged(mt.getFile(), true, customInfo);
-            } else if (!customInfo.isEmpty()) {
+            } else if (customInfoNeedsRewrite) {
                 try {
                     outputTempFile = rewriteMerged(mt.getFile(), false, customInfo);
-                } catch (IOException e) {
+                } catch (IOException | RuntimeException e) {
                     log.warn("Could not carry custom metadata into the merged PDF", e);
                 }
             }
@@ -387,20 +395,18 @@ public class MergeController {
     private TempFile rewriteMerged(
             File merged, boolean flattenSignatures, Map<String, String> customInfo)
             throws IOException {
-        try (PDDocument mergedDocument = pdfDocumentFactory.load(merged)) {
+        TempFile output = new TempFile(tempFileManager, ".pdf");
+        try (PDDocument mergedDocument = pdfDocumentFactory.load(merged, !flattenSignatures)) {
             if (flattenSignatures) {
                 flattenSignatureFields(mergedDocument);
             }
-            PdfMetadataService.writeCustomInfo(mergedDocument, customInfo);
-            TempFile output = new TempFile(tempFileManager, ".pdf");
-            try {
-                mergedDocument.save(output.getFile());
-            } catch (IOException | RuntimeException e) {
-                output.close();
-                throw e;
-            }
-            return output;
+            PdfMetadataService.replaceCustomInfo(mergedDocument, customInfo);
+            mergedDocument.save(output.getFile());
+        } catch (IOException | RuntimeException e) {
+            output.close();
+            throw e;
         }
+        return output;
     }
 
     private static void flattenSignatureFields(PDDocument document) throws IOException {
@@ -415,21 +421,21 @@ public class MergeController {
         }
     }
 
-    private Map<String, String> firstCustomInfo(List<Path> inputPaths, List<Integer> skip) {
+    private List<Map<String, String>> readInputCustomInfo(
+            List<Path> inputPaths, List<Integer> skip) {
+        List<Map<String, String>> sources = new ArrayList<>();
         for (int index = 0; index < inputPaths.size(); index++) {
             if (skip.contains(index)) {
                 continue;
             }
             try (PDDocument doc = pdfDocumentFactory.load(inputPaths.get(index).toFile(), true)) {
-                Map<String, String> customInfo = PdfMetadataService.readCustomInfo(doc);
-                if (!customInfo.isEmpty()) {
-                    return customInfo;
-                }
-            } catch (IOException e) {
+                sources.add(PdfMetadataService.readCustomInfo(doc));
+            } catch (IOException | RuntimeException e) {
                 log.debug("Unable to read custom metadata from merge input: {}", e.getMessage());
+                return null;
             }
         }
-        return Map.of();
+        return sources;
     }
 
     private MultipartFileWithPdfPageCount[] toFileWithPageCount(

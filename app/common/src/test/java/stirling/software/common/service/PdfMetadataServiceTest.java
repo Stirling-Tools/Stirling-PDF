@@ -522,6 +522,47 @@ class PdfMetadataServiceTest {
         }
 
         @Test
+        @DisplayName("agreedCustomInfo keeps entries every input with custom entries shares")
+        void agreedKeepsSharedEntries() {
+            Map<String, String> label =
+                    Map.of(LABEL_PREFIX + "Name", "Confidential", LABEL_PREFIX + "Enabled", "true");
+            Map<String, String> labelAndDept = new java.util.HashMap<>(label);
+            labelAndDept.put("Department", "Finance");
+            assertEquals(
+                    label,
+                    PdfMetadataService.agreedCustomInfo(
+                            java.util.List.of(label, Map.of(), labelAndDept)));
+        }
+
+        @Test
+        @DisplayName("agreedCustomInfo drops entries the inputs disagree on")
+        void agreedDropsConflicts() {
+            assertEquals(
+                    Map.of(),
+                    PdfMetadataService.agreedCustomInfo(
+                            java.util.List.of(
+                                    Map.of(LABEL_PREFIX + "Name", "Public"),
+                                    Map.of(LABEL_PREFIX + "Name", "Confidential"))));
+            assertEquals(
+                    Map.of(),
+                    PdfMetadataService.agreedCustomInfo(
+                            java.util.List.of(
+                                    Map.of("MSIP_Label_a_Enabled", "true"),
+                                    Map.of("MSIP_Label_b_Enabled", "true"))));
+        }
+
+        @Test
+        @DisplayName("replaceCustomInfo removes custom entries that are not in the new set")
+        void replaceRemovesOtherCustomEntries() throws Exception {
+            try (PDDocument pdf = labelled()) {
+                PdfMetadataService.replaceCustomInfo(pdf, Map.of("Department", "Finance"));
+                assertEquals(
+                        Map.of("Department", "Finance"), PdfMetadataService.readCustomInfo(pdf));
+                assertEquals("Report", pdf.getDocumentInformation().getTitle());
+            }
+        }
+
+        @Test
         @DisplayName("writeCustomInfo replaces an existing value and keeps other entries")
         void writeReplacesExistingValue() throws Exception {
             try (PDDocument target = new PDDocument()) {

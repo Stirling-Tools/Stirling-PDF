@@ -4,9 +4,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   addNewPage,
   closeRawDocument,
+  combinedDocumentInfo,
   copyDocumentInfo,
   getPdfiumModule,
-  hasCustomDocumentInfo,
   openRawDocumentSafe,
   readDocumentInfo,
   saveRawDocument,
@@ -102,35 +102,37 @@ describe("document Info copy", () => {
     expect(info.get("GTS_PDFXCustomerTag")).toBe("Batch 7");
   });
 
-  it("does not count a PDF/X declaration as custom entries to copy", async () => {
+  async function combinedInfoOf(
+    sources: Map<string, string>[],
+  ): Promise<Map<string, string>> {
     const m = await getPdfiumModule();
-    const ptr = await openRawDocumentSafe(
-      await newDocumentBytes(new Map([["GTS_PDFXVersion", "PDF/X-3:2002"]])),
-    );
+    const ptrs: number[] = [];
     try {
-      expect(hasCustomDocumentInfo(m, ptr)).toBe(false);
+      for (const entries of sources) {
+        ptrs.push(await openRawDocumentSafe(await newDocumentBytes(entries)));
+      }
+      return combinedDocumentInfo(m, ptrs);
     } finally {
-      await closeRawDocument(ptr);
+      for (const ptr of ptrs) await closeRawDocument(ptr);
     }
+  }
+
+  it("combines sources that agree on their custom entries", async () => {
+    const info = await combinedInfoOf([
+      new Map([["Title", "Plain"]]),
+      labelled,
+      new Map([...labelled, ["Department", "Finance"]]),
+    ]);
+    expect(info.get("Title")).toBe("Plain");
+    expect(info.get(`${LABEL}Name`)).toBe("Confidential");
+    expect(info.has("Department")).toBe(false);
   });
 
-  it("tells documents with custom entries from ones without", async () => {
-    const m = await getPdfiumModule();
-    const plainPtr = await openRawDocumentSafe(
-      await newDocumentBytes(new Map([["Title", "Plain"]])),
-    );
-    try {
-      expect(hasCustomDocumentInfo(m, plainPtr)).toBe(false);
-    } finally {
-      await closeRawDocument(plainPtr);
-    }
-    const labelledPtr = await openRawDocumentSafe(
-      await newDocumentBytes(labelled),
-    );
-    try {
-      expect(hasCustomDocumentInfo(m, labelledPtr)).toBe(true);
-    } finally {
-      await closeRawDocument(labelledPtr);
-    }
+  it("drops custom entries the sources disagree on", async () => {
+    const info = await combinedInfoOf([
+      new Map([[`${LABEL}Name`, "Public"]]),
+      new Map([[`${LABEL}Name`, "Confidential"]]),
+    ]);
+    expect(info.has(`${LABEL}Name`)).toBe(false);
   });
 });

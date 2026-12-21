@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -64,26 +65,25 @@ public class PortfolioController {
 
         try (PDDocument document =
                 portfolioService.createPortfolio(files, request.getCoverTitle())) {
-            PdfMetadataService.writeCustomInfo(document, firstCustomInfo(files));
+            PdfMetadataService.writeCustomInfo(document, agreedCustomInfo(files));
             return WebResponseUtils.pdfDocToWebResponse(document, "portfolio.pdf", tempFileManager);
         }
     }
 
-    private Map<String, String> firstCustomInfo(List<MultipartFile> files) {
+    private Map<String, String> agreedCustomInfo(List<MultipartFile> files) {
+        List<Map<String, String>> sources = new ArrayList<>();
         for (MultipartFile file : files) {
             if (!isPdf(file)) {
                 continue;
             }
             try (PDDocument source = pdfDocumentFactory.load(file, true)) {
-                Map<String, String> customInfo = PdfMetadataService.readCustomInfo(source);
-                if (!customInfo.isEmpty()) {
-                    return customInfo;
-                }
-            } catch (IOException e) {
+                sources.add(PdfMetadataService.readCustomInfo(source));
+            } catch (IOException | RuntimeException e) {
                 log.debug("Unable to read custom metadata from portfolio item: {}", e.getMessage());
+                return Map.of();
             }
         }
-        return Map.of();
+        return PdfMetadataService.agreedCustomInfo(sources);
     }
 
     private static boolean isPdf(MultipartFile file) {

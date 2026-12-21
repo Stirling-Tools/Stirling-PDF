@@ -7,8 +7,9 @@ import {
   setPageRotation,
   degreesToPdfiumRotation,
   addNewPage,
+  combinedDocumentInfo,
   copyDocumentInfo,
-  hasCustomDocumentInfo,
+  writeDocumentInfo,
 } from "@editor/services/pdfiumService";
 import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import { PDFDocument, PDFPage } from "@editor/types/pageEditor";
@@ -133,11 +134,11 @@ export class PDFExportService {
         }
       }
 
-      const loadedPtrs = [...loadedDocs.values()];
-      const infoSource =
-        loadedPtrs.find((docPtr) => hasCustomDocumentInfo(m, docPtr)) ??
-        loadedPtrs[0];
-      if (infoSource != null) copyDocumentInfo(m, infoSource, destDocPtr);
+      writeDocumentInfo(
+        m,
+        destDocPtr,
+        combinedDocumentInfo(m, [...loadedDocs.values()]),
+      );
 
       // A page that cannot be written is a hard error: dropping it silently
       // loses data, and still advancing insertIdx would set every later page's
