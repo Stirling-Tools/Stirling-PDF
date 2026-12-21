@@ -3,6 +3,7 @@ package stirling.software.SPDF.pdf.signature;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
 import java.util.Collection;
 import java.util.HexFormat;
@@ -10,6 +11,7 @@ import java.util.HexFormat;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateHolder;
 import org.bouncycastle.cms.CMSException;
 import org.bouncycastle.cms.CMSProcessableByteArray;
 import org.bouncycastle.cms.CMSSignedData;
@@ -70,13 +72,19 @@ public final class ExternalSignature {
         try {
             CMSSignedData signed = new CMSSignedData(new CMSProcessableByteArray(content), cms);
             Collection<SignerInformation> signers = signed.getSignerInfos().getSigners();
-            if (signers.size() != 1
-                    || !signers.iterator()
-                            .next()
-                            .verify(new JcaSimpleSignerInfoVerifierBuilder().build(certificate))) {
+            if (signers.size() != 1) {
                 throw invalid("the device signature was not made with the declared certificate");
             }
-        } catch (CMSException | OperatorCreationException | RuntimeException e) {
+            SignerInformation signer = signers.iterator().next();
+            // Validators show the certificate the CMS names, so it must be the declared one.
+            if (!signer.getSID().match(new JcaX509CertificateHolder(certificate))
+                    || !signer.verify(new JcaSimpleSignerInfoVerifierBuilder().build(certificate))) {
+                throw invalid("the device signature was not made with the declared certificate");
+            }
+        } catch (CMSException
+                | CertificateEncodingException
+                | OperatorCreationException
+                | RuntimeException e) {
             if (e instanceof IllegalArgumentException illegal) {
                 throw illegal;
             }

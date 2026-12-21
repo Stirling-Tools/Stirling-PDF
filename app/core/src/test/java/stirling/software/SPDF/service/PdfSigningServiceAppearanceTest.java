@@ -159,6 +159,49 @@ class PdfSigningServiceAppearanceTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void aDeviceSignatureNamingAnotherCertificateForTheSameKeyIsRefused() throws Exception {
+        String alias = keystore.aliases().nextElement();
+        X509Certificate certificate = (X509Certificate) keystore.getCertificate(alias);
+        java.security.PrivateKey key = (java.security.PrivateKey) keystore.getKey(alias, pin());
+        org.bouncycastle.operator.ContentSigner signer =
+                new org.bouncycastle.operator.jcajce.JcaContentSignerBuilder("SHA256withRSA")
+                        .build(key);
+        X509Certificate impostor =
+                new org.bouncycastle.cert.jcajce.JcaX509CertificateConverter()
+                        .getCertificate(
+                                new org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder(
+                                                new javax.security.auth.x500.X500Principal(
+                                                        "CN=Someone Else"),
+                                                java.math.BigInteger.valueOf(42),
+                                                certificate.getNotBefore(),
+                                                certificate.getNotAfter(),
+                                                new javax.security.auth.x500.X500Principal(
+                                                        "CN=Someone Else"),
+                                                certificate.getPublicKey())
+                                        .build(signer));
+        byte[] prepared = service.prepareDeviceSignature(pdf(false), certificate, stamp(null, 0));
+        org.bouncycastle.cms.CMSSignedDataGenerator generator =
+                new org.bouncycastle.cms.CMSSignedDataGenerator();
+        generator.addSignerInfoGenerator(
+                new org.bouncycastle.cms.jcajce.JcaSignerInfoGeneratorBuilder(
+                                new org.bouncycastle.operator.jcajce
+                                                .JcaDigestCalculatorProviderBuilder()
+                                        .build())
+                        .build(signer, impostor));
+        generator.addCertificate(new org.bouncycastle.cert.jcajce.JcaX509CertificateHolder(impostor));
+        byte[] cms =
+                generator
+                        .generate(
+                                new CMSProcessableByteArray(
+                                        ExternalSignature.signedContent(prepared)),
+                                false)
+                        .getEncoded();
+
+        assertThatThrownBy(() -> service.embedDeviceSignature(prepared, cms, certificate))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static char[] pin() {
         return "password".toCharArray();
     }
