@@ -170,17 +170,18 @@ class StampControllerMoreTest {
 
         @ParameterizedTest
         @CsvSource({
-                "1, 0, APPROVED",
-                "2, 0, APPROVED",
-                "3, 0, APPROVED",
-                "1, 30, APPROVED",
-                "2, 30, APPROVED",
-                "3, 30, APPROVED",
-                "1, -90, j",
-                "1, 90, f"
+            "1, 0, APPROVED",
+            "2, 0, APPROVED",
+            "3, 0, APPROVED",
+            "1, 30, APPROVED",
+            "2, 30, APPROVED",
+            "3, 30, APPROVED",
+            "1, -90, j",
+            "1, 90, f"
         })
         @DisplayName("keeps visible top-positioned text stamps below the top page margin")
-        void textStampTopPositionDoesNotClip(int position, float rotation, String stampText) throws Exception {
+        void textStampTopPositionDoesNotClip(int position, float rotation, String stampText)
+                throws Exception {
             AddStampRequest req = baseRequest(blankPdfFile());
             req.setPosition(position);
             req.setStampText(stampText);
