@@ -258,13 +258,11 @@ test.describe("Page editor crop", () => {
       await expect(box).toBeChecked({ checked: overwrite });
       await run.click();
       await expect(run).toBeHidden();
+      // Done once the review replaces the settings; it would collapse them
+      // again if they were reopened before it lands.
+      await expect(autoCrop).toBeHidden({ timeout: 90_000 });
     };
     const backToSettings = async () => {
-      // The review lands after the new version does, and collapses the
-      // settings again if they were opened before it.
-      await expect(
-        page.getByRole("button", { name: "Undo" }).last(),
-      ).toBeVisible({ timeout: 90_000 });
       await page.getByText("Select Crop Area").click();
       await expect(autoCrop).toBeVisible();
     };
@@ -275,9 +273,6 @@ test.describe("Page editor crop", () => {
 
     await backToSettings();
     await runAutoCrop("Small", false);
-    await expect(page.getByRole("button", { name: "Undo" }).last()).toBeVisible(
-      { timeout: 90_000 },
-    );
     expect(await thumbnailAspect(page, 0)).toBeCloseTo(large, 2);
 
     await backToSettings();
