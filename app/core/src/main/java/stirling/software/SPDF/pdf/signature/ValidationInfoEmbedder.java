@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -123,6 +124,7 @@ public final class ValidationInfoEmbedder {
         List<byte[]> crls = new ArrayList<>();
         List<String> missing = new ArrayList<>();
         Map<String, X509Certificate> responderCerts = new LinkedHashMap<>();
+        Date now = new Date();
         for (X509Certificate cert : certs.values()) {
             if (isSelfSigned(cert)) {
                 continue;
@@ -132,18 +134,27 @@ public final class ValidationInfoEmbedder {
                 missing.add(describe(cert) + " (issuer certificate not found)");
                 continue;
             }
+            List<String> rejected = new ArrayList<>();
             byte[] ocsp = fetchQuietly(() -> revocation.fetchOcsp(cert, issuer));
-            if (ocsp != null) {
+            if (ocsp != null
+                    && usable(RevocationEvidence.ocsp(ocsp, cert, issuer, now), cert, rejected)) {
                 ocsps.add(ocsp);
                 addAll(responderCerts, responderCertificates(ocsp));
                 continue;
             }
             byte[] crl = fetchQuietly(() -> revocation.fetchCrl(cert));
-            if (crl != null) {
+            if (crl != null
+                    && usable(RevocationEvidence.crl(crl, cert, issuer, now), cert, rejected)) {
                 crls.add(crl);
-            } else {
-                missing.add(describe(cert) + " (" + revocationSources(cert) + ")");
+                continue;
             }
+            missing.add(
+                    describe(cert)
+                            + " ("
+                            + (rejected.isEmpty()
+                                    ? revocationSources(cert)
+                                    : String.join("; ", rejected))
+                            + ")");
         }
         if (!missing.isEmpty()) {
             throw ExceptionUtils.createIllegalArgumentException(
@@ -216,6 +227,22 @@ public final class ValidationInfoEmbedder {
 
     private interface Fetch {
         byte[] get() throws IOException;
+    }
+
+    private static boolean usable(
+            RevocationEvidence.Verdict verdict, X509Certificate cert, List<String> rejected) {
+        return switch (verdict.status()) {
+            case GOOD -> true;
+            case REVOKED ->
+                    throw new RevokedCertificateException(
+                            "The certificate "
+                                    + describe(cert)
+                                    + " is revoked, so a signature made with it is not valid.");
+            case UNUSABLE -> {
+                rejected.add(verdict.reason());
+                yield false;
+            }
+        };
     }
 
     private static byte[] fetchQuietly(Fetch fetch) {

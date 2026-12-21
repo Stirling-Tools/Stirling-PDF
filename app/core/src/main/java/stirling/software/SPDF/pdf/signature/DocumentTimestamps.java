@@ -5,7 +5,9 @@ import java.util.Calendar;
 
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
+import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 
 import stirling.software.SPDF.service.TimestampAuthorityService;
 
@@ -28,5 +30,19 @@ public final class DocumentTimestamps {
         signature.setSignDate(Calendar.getInstance());
         document.addSignature(
                 signature, content -> timestampAuthority.timestamp(content, tsaUrl).getEncoded());
+        dropAppearance(document, signature);
+    }
+
+    // Validators treat a new field's appearance as a form change, which DocMDP P=1 forbids, so the
+    // empty stream PDFBox adds would make the archive timestamp break a no-changes certification.
+    private static void dropAppearance(PDDocument document, PDSignature signature)
+            throws IOException {
+        for (PDSignatureField field : document.getSignatureFields()) {
+            if (field.getCOSObject().getDictionaryObject(COSName.V) == signature.getCOSObject()) {
+                for (PDAnnotationWidget widget : field.getWidgets()) {
+                    widget.getCOSObject().removeItem(COSName.AP);
+                }
+            }
+        }
     }
 }

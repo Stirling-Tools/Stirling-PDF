@@ -27,6 +27,7 @@ import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.AuthorityInformationAccess;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.CRLDistPoint;
+import org.bouncycastle.asn1.x509.CRLReason;
 import org.bouncycastle.asn1.x509.DistributionPoint;
 import org.bouncycastle.asn1.x509.DistributionPointName;
 import org.bouncycastle.asn1.x509.ExtendedKeyUsage;
@@ -49,6 +50,7 @@ import org.bouncycastle.cert.ocsp.CertificateStatus;
 import org.bouncycastle.cert.ocsp.OCSPReq;
 import org.bouncycastle.cert.ocsp.OCSPRespBuilder;
 import org.bouncycastle.cert.ocsp.Req;
+import org.bouncycastle.cert.ocsp.RevokedStatus;
 import org.bouncycastle.cert.ocsp.jcajce.JcaRespID;
 import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoGeneratorBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
@@ -79,6 +81,18 @@ final class TestTrustServices implements AutoCloseable {
     final AtomicInteger issuerRequests = new AtomicInteger();
     final AtomicInteger ocspRequests = new AtomicInteger();
     final AtomicInteger timestampRequests = new AtomicInteger();
+
+    volatile boolean revokeSeal;
+    volatile boolean staleEvidence;
+    volatile boolean ocspSignedByStranger;
+    volatile boolean forgeTimestamps;
+
+    void resetBehaviour() {
+        revokeSeal = false;
+        staleEvidence = false;
+        ocspSignedByStranger = false;
+        forgeTimestamps = false;
+    }
 
     final Issued root;
     final Issued intermediate;
@@ -271,12 +285,21 @@ final class TestTrustServices implements AutoCloseable {
                                     new JcaDigestCalculatorProviderBuilder()
                                             .build()
                                             .get(CertificateID.HASH_SHA1)));
+            Date[] window = updateWindow();
             for (Req req : request.getRequestList()) {
-                builder.addResponse(req.getCertID(), CertificateStatus.GOOD);
+                CertificateStatus status =
+                        revokeSeal
+                                        && req.getCertID()
+                                                .getSerialNumber()
+                                                .equals(seal.cert().getSerialNumber())
+                                ? new RevokedStatus(window[0], CRLReason.keyCompromise)
+                                : CertificateStatus.GOOD;
+                builder.addResponse(req.getCertID(), status, window[0], window[1], null);
             }
             BasicOCSPResp basic =
                     builder.build(
-                            new JcaContentSignerBuilder("SHA256withECDSA").build(issuer.key()),
+                            new JcaContentSignerBuilder("SHA256withECDSA")
+                                    .build(ocspSignedByStranger ? seal.key() : issuer.key()),
                             new X509CertificateHolder[] {
                                 new JcaX509CertificateHolder(issuer.cert())
                             },
@@ -305,12 +328,17 @@ final class TestTrustServices implements AutoCloseable {
                                                     .equals(id))
                             .findFirst()
                             .orElseThrow();
+            Date[] window = updateWindow();
             X509v2CRLBuilder builder =
                     new X509v2CRLBuilder(
                             X500Name.getInstance(
                                     issuer.cert().getSubjectX500Principal().getEncoded()),
-                            new Date());
-            builder.setNextUpdate(new Date(System.currentTimeMillis() + 7L * 24 * 3600 * 1000));
+                            window[0]);
+            builder.setNextUpdate(window[1]);
+            if (revokeSeal && issuer == intermediate) {
+                builder.addCRLEntry(
+                        seal.cert().getSerialNumber(), window[0], CRLReason.keyCompromise);
+            }
             byte[] body =
                     builder.build(
                                     new JcaContentSignerBuilder("SHA256withECDSA")
@@ -329,7 +357,10 @@ final class TestTrustServices implements AutoCloseable {
             TimeStampTokenGenerator generator =
                     new TimeStampTokenGenerator(
                             new JcaSimpleSignerInfoGeneratorBuilder()
-                                    .build("SHA256withECDSA", tsa.key(), tsa.cert()),
+                                    .build(
+                                            "SHA256withECDSA",
+                                            forgeTimestamps ? seal.key() : tsa.key(),
+                                            tsa.cert()),
                             new JcaDigestCalculatorProviderBuilder()
                                     .build()
                                     .get(new AlgorithmIdentifier(OIWObjectIdentifiers.idSHA1)),
@@ -345,6 +376,14 @@ final class TestTrustServices implements AutoCloseable {
         } catch (Exception e) {
             reply(exchange, 500, "text/plain", e.toString().getBytes());
         }
+    }
+
+    private Date[] updateWindow() {
+        long now = System.currentTimeMillis();
+        long day = 24L * 3600 * 1000;
+        return staleEvidence
+                ? new Date[] {new Date(now - 3 * day), new Date(now - day)}
+                : new Date[] {new Date(now), new Date(now + 7 * day)};
     }
 
     private static void reply(HttpExchange exchange, int status, String type, byte[] body)

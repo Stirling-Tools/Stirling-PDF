@@ -11,10 +11,14 @@ import java.security.KeyPairGenerator;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.ECGenParameterSpec;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.bouncycastle.asn1.x500.X500Name;
@@ -48,6 +52,7 @@ class HttpRevocationSourceTest {
     private static X509Certificate issuer;
     private static byte[] crl;
     private static final ConcurrentHashMap<String, AtomicInteger> hits = new ConcurrentHashMap<>();
+    private static final CountDownLatch releaseStalledBodies = new CountDownLatch(1);
 
     private final HttpRevocationSource source = new HttpRevocationSource(url -> true);
 
@@ -72,12 +77,30 @@ class HttpRevocationSourceTest {
         server.createContext("/error", exchange -> reply(exchange, 500, crl));
         server.createContext(
                 "/huge", exchange -> reply(exchange, 200, new byte[4 * 1024 * 1024 + 1]));
+        server.createContext("/stall", HttpRevocationSourceTest::stallMidBody);
+        server.setExecutor(Executors.newCachedThreadPool());
         server.start();
     }
 
     @AfterAll
     static void stop() {
+        releaseStalledBodies.countDown();
         server.stop(0);
+    }
+
+    private static void stallMidBody(com.sun.net.httpserver.HttpExchange exchange)
+            throws IOException {
+        exchange.getRequestBody().readAllBytes();
+        exchange.sendResponseHeaders(200, 0);
+        OutputStream out = exchange.getResponseBody();
+        out.write(Arrays.copyOf(crl, 16));
+        out.flush();
+        try {
+            releaseStalledBodies.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        exchange.close();
     }
 
     private static void reply(com.sun.net.httpserver.HttpExchange exchange, int status, byte[] body)
@@ -182,6 +205,18 @@ class HttpRevocationSourceTest {
         X509Certificate cert = leaf(List.of(), List.of(base + "/huge"));
         assertThat(source.fetchCrl(cert)).isNull();
         assertThat(hitsOn("/huge")).isPositive();
+    }
+
+    @Test
+    @DisplayName("a responder that stalls mid-body is abandoned at the deadline")
+    void stalledBodyHitsDeadline() throws Exception {
+        HttpRevocationSource bounded =
+                new HttpRevocationSource(url -> true, Duration.ofMillis(500));
+        X509Certificate cert = leaf(List.of(), List.of(base + "/stall"));
+
+        long started = System.nanoTime();
+        assertThat(bounded.fetchCrl(cert)).isNull();
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
     }
 
     @Test

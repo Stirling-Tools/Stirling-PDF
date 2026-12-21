@@ -272,15 +272,12 @@ export const certSignOperationConfig = defineSingleFileTool({
   endpoint: ENDPOINT,
   defaultParameters,
   responseHandler: (blob, originalFiles, headers) => {
-    const original = originalFiles[0];
-    const name = original?.name ?? "signed.pdf";
-    recordSignatureLevel(name, headers);
-    return [
-      new File([blob], name, {
-        type: blob.type || "application/pdf",
-        lastModified: Date.now(),
-      }),
-    ];
+    const output = new File([blob], originalFiles[0]?.name ?? "signed.pdf", {
+      type: blob.type || "application/pdf",
+      lastModified: Date.now(),
+    });
+    recordSignatureLevel(output, headers);
+    return [output];
   },
 });
 

@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -24,9 +25,12 @@ import org.bouncycastle.asn1.cms.Attribute;
 import org.bouncycastle.asn1.cms.AttributeTable;
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.cms.SignerInformationStore;
+import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder;
+import org.bouncycastle.tsp.TSPException;
 import org.bouncycastle.tsp.TimeStampRequest;
 import org.bouncycastle.tsp.TimeStampRequestGenerator;
 import org.bouncycastle.tsp.TimeStampResponse;
@@ -150,6 +154,7 @@ public class TimestampAuthorityService {
                                         ? ""
                                         : " (" + response.getStatusString() + ")"));
             }
+            verifySigner(token, tsaUrl);
             log.info(
                     "RFC 3161 timestamp obtained from {} at {}",
                     tsaUrl,
@@ -160,6 +165,29 @@ public class TimestampAuthorityService {
         } catch (Exception e) {
             throw new IOException(
                     "Failed to obtain RFC 3161 timestamp from " + tsaUrl + ": " + e.getMessage(),
+                    e);
+        }
+    }
+
+    /**
+     * Checks the token is signed by the timestamping certificate it carries (RFC 3161 2.3: critical
+     * id-kp-timeStamping, valid at the token's time). Whether that certificate chains to a trusted
+     * root is the validator's decision: allowlisted TSAs include ones outside the JVM trust store.
+     */
+    private static void verifySigner(TimeStampToken token, String tsaUrl) throws Exception {
+        @SuppressWarnings("unchecked")
+        Collection<X509CertificateHolder> matches =
+                token.getCertificates().getMatches(token.getSID());
+        if (matches.isEmpty()) {
+            throw new IOException(
+                    "TSA server " + tsaUrl + " did not include its signing certificate");
+        }
+        try {
+            token.validate(
+                    new JcaSimpleSignerInfoVerifierBuilder().build(matches.iterator().next()));
+        } catch (TSPException e) {
+            throw new IOException(
+                    "TSA server " + tsaUrl + " returned an invalid timestamp: " + e.getMessage(),
                     e);
         }
     }

@@ -11,11 +11,11 @@ import SignatureAppearanceSettings from "@editor/components/tools/certSign/Signa
 import SignaturePlacementSettings from "@editor/components/tools/certSign/SignaturePlacementSettings";
 import SignatureStandardSettings from "@editor/components/tools/certSign/SignatureStandardSettings";
 import { SignatureLevelNotice } from "@editor/components/tools/certSign/SignatureLevelNotice";
+import { signatureLevelsFor } from "@editor/hooks/tools/certSign/signatureLevelResults";
 import {
-  clearSignatureLevels,
-  useSignatureLevelResults,
-} from "@editor/hooks/tools/certSign/signatureLevelResults";
-import { useCertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
+  normaliseSignatureLevel,
+  useCertSignParameters,
+} from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { useCertSignOperation } from "@editor/hooks/tools/certSign/useCertSignOperation";
 import { useCertSignStampPlacement } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
 import { useCertificateTypeTips } from "@editor/components/tooltips/useCertificateTypeTips";
@@ -53,10 +53,7 @@ const CertSign = (props: BaseToolProps) => {
   );
 
   const { config } = useAppConfig();
-  const signatureLevels = useSignatureLevelResults();
-  useEffect(() => {
-    if (!base.hasResults) clearSignatureLevels();
-  }, [base.hasResults]);
+  const signatureLevels = signatureLevelsFor(base.operation.files);
 
   // "Upload" is always available; the source chooser is only meaningful when a
   // server certificate or a hardware token gives the user an actual alternative.
@@ -344,7 +341,7 @@ const CertSign = (props: BaseToolProps) => {
           results={signatureLevels}
           automatic={
             (base.params.parameters.signatureLevel ??
-              config?.signingDefaultLevel?.toUpperCase() ??
+              normaliseSignatureLevel(config?.signingDefaultLevel) ??
               "AUTO") === "AUTO"
           }
         />

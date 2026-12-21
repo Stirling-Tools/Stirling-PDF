@@ -17,6 +17,7 @@ import stirling.software.SPDF.pdf.signature.CreateSignatureBase;
 import stirling.software.SPDF.pdf.signature.DocumentTimestamps;
 import stirling.software.SPDF.pdf.signature.HttpRevocationSource;
 import stirling.software.SPDF.pdf.signature.RevocationSource;
+import stirling.software.SPDF.pdf.signature.RevokedCertificateException;
 import stirling.software.SPDF.pdf.signature.ValidationInfoEmbedder;
 import stirling.software.common.service.SsrfProtectionService;
 import stirling.software.common.signing.PadesLevel;
@@ -144,7 +145,7 @@ public class PadesSignatureService {
             try (OutputStream dssOut = Files.newOutputStream(withDss.getPath())) {
                 ValidationInfoEmbedder.embed(signedPdf.toFile(), dssOut, revocationSource);
             } catch (IllegalArgumentException e) {
-                if (!profile.accepts(PadesLevel.B_T)) {
+                if (e instanceof RevokedCertificateException || !profile.accepts(PadesLevel.B_T)) {
                     throw e;
                 }
                 log.info("Keeping the signature at B-T: {}", e.getMessage());

@@ -1,14 +1,15 @@
 package stirling.software.SPDF.pdf.signature;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
@@ -18,6 +19,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
@@ -68,10 +75,23 @@ public final class HttpRevocationSource implements RevocationSource {
                     .followRedirects(HttpClient.Redirect.NEVER)
                     .build();
 
+    private static final Duration DEADLINE = Duration.ofSeconds(20);
+
     private final Predicate<String> urlPolicy;
+    private final Duration deadline;
 
     public HttpRevocationSource(Predicate<String> urlPolicy) {
+        this(urlPolicy, DEADLINE);
+    }
+
+    /**
+     * @param deadline the most one exchange may take, body included: the request timeout only
+     *     covers the wait for headers, so a responder that stalls mid-body would otherwise block
+     *     signing indefinitely
+     */
+    HttpRevocationSource(Predicate<String> urlPolicy, Duration deadline) {
         this.urlPolicy = urlPolicy;
+        this.deadline = deadline;
     }
 
     @Override
@@ -201,30 +221,79 @@ public final class HttpRevocationSource implements RevocationSource {
     }
 
     private byte[] send(HttpRequest request, String url) throws IOException {
+        CompletableFuture<HttpResponse<byte[]>> exchange =
+                CLIENT.sendAsync(
+                        request,
+                        info ->
+                                info.statusCode() == 200
+                                        ? new CappedBody(MAX_RESPONSE_BYTES)
+                                        : HttpResponse.BodySubscribers.replacing(null));
         try {
-            HttpResponse<InputStream> response =
-                    CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream body = response.body()) {
-                if (response.statusCode() != 200) {
-                    log.warn(
-                            "Revocation fetch from {} returned HTTP {}",
-                            url,
-                            response.statusCode());
-                    return null;
-                }
-                byte[] bytes = body.readNBytes(MAX_RESPONSE_BYTES + 1);
-                if (bytes.length > MAX_RESPONSE_BYTES) {
-                    log.warn("Revocation response from {} exceeds the size limit", url);
-                    return null;
-                }
-                return bytes;
+            HttpResponse<byte[]> response =
+                    exchange.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
+            if (response.statusCode() != 200) {
+                log.warn("Revocation fetch from {} returned HTTP {}", url, response.statusCode());
+                return null;
             }
+            return response.body();
+        } catch (TimeoutException e) {
+            exchange.cancel(true);
+            log.warn("Revocation fetch from {} took longer than {}", url, deadline);
+            return null;
+        } catch (ExecutionException e) {
+            log.warn("Revocation fetch from {} failed: {}", url, e.getCause().getMessage());
+            return null;
         } catch (InterruptedException e) {
+            exchange.cancel(true);
             Thread.currentThread().interrupt();
             throw new IOException("Interrupted while fetching " + url, e);
-        } catch (IOException e) {
-            log.warn("Revocation fetch from {} failed: {}", url, e.getMessage());
-            return null;
+        }
+    }
+
+    /** Collects a response body, failing once it passes {@code limit} bytes. */
+    private static final class CappedBody implements HttpResponse.BodySubscriber<byte[]> {
+        private final int limit;
+        private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        private final CompletableFuture<byte[]> result = new CompletableFuture<>();
+        private Flow.Subscription subscription;
+
+        CappedBody(int limit) {
+            this.limit = limit;
+        }
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return result;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription subscription) {
+            this.subscription = subscription;
+            subscription.request(Long.MAX_VALUE);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> items) {
+            for (ByteBuffer item : items) {
+                byte[] chunk = new byte[item.remaining()];
+                item.get(chunk);
+                buffer.writeBytes(chunk);
+            }
+            if (buffer.size() > limit) {
+                subscription.cancel();
+                result.completeExceptionally(
+                        new IOException("response exceeds " + limit + " bytes"));
+            }
+        }
+
+        @Override
+        public void onError(Throwable throwable) {
+            result.completeExceptionally(throwable);
+        }
+
+        @Override
+        public void onComplete() {
+            result.complete(buffer.toByteArray());
         }
     }
 

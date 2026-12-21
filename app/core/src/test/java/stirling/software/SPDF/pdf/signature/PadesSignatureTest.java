@@ -570,6 +570,107 @@ class PadesSignatureTest {
                 .isEqualTo(PadesLevel.B_B);
     }
 
+    @Test
+    @DisplayName("the archive timestamp adds no appearance, so a no-changes certification holds")
+    void archiveTimestampKeepsNoChangesCertification() throws Exception {
+        byte[] signed =
+                sign(blankPdf(), SignatureProfile.strict(PadesLevel.B_LTA, trust.tsaUrl(), 1));
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            var timestampField =
+                    doc.getSignatureFields().stream()
+                            .filter(
+                                    f ->
+                                            f.getSignature() != null
+                                                    && "ETSI.RFC3161"
+                                                            .equals(
+                                                                    f.getSignature()
+                                                                            .getSubFilter()))
+                            .findFirst()
+                            .orElseThrow();
+            assertThat(timestampField.getWidgets())
+                    .allSatisfy(
+                            w -> assertThat(w.getCOSObject().containsKey(COSName.AP)).isFalse());
+            COSDictionary perms =
+                    doc.getDocumentCatalog().getCOSObject().getCOSDictionary(COSName.PERMS);
+            assertThat(perms.getDictionaryObject(COSName.DOCMDP)).isNotNull();
+        }
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void resetTrustServices() {
+        trust.resetBehaviour();
+    }
+
+    @Test
+    @DisplayName("out-of-date OCSP responses and CRLs are not long-term evidence")
+    void refusesStaleEvidence() {
+        trust.staleEvidence = true;
+
+        assertThatThrownBy(() -> sign(blankPdf(), level(PadesLevel.B_LT)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("OCSP response is out of date")
+                .hasMessageContaining("CRL is out of date");
+    }
+
+    @Test
+    @DisplayName("automatic keeps B-T when the only evidence is out of date")
+    void automaticFallsBackFromStaleEvidence() throws Exception {
+        trust.staleEvidence = true;
+
+        assertThat(
+                        signed(
+                                        blankPdf(),
+                                        SignatureProfile.automatic(
+                                                PadesLevel.B_B, trust.tsaUrl(), 0),
+                                        trust.sealKeyStore(PASSWORD),
+                                        pades(null))
+                                .level())
+                .isEqualTo(PadesLevel.B_T);
+    }
+
+    @Test
+    @DisplayName(
+            "an OCSP response not signed by the issuer is not evidence; the CRL is used instead")
+    void ignoresOcspFromUntrustedSigner() throws Exception {
+        trust.ocspSignedByStranger = true;
+        byte[] signed = sign(blankPdf(), level(PadesLevel.B_LT));
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            COSDictionary dss = dss(doc);
+            assertThat(dss.getCOSArray(COSName.getPDFName("OCSPs")).size()).isZero();
+            assertThat(dss.getCOSArray(COSName.getPDFName("CRLs")).size()).isEqualTo(3);
+        }
+    }
+
+    @Test
+    @DisplayName("a revoked signing certificate is refused, even by automatic")
+    void refusesRevokedCertificate() {
+        trust.revokeSeal = true;
+
+        assertThatThrownBy(
+                        () ->
+                                signed(
+                                        blankPdf(),
+                                        SignatureProfile.automatic(
+                                                PadesLevel.B_B, trust.tsaUrl(), 0),
+                                        trust.sealKeyStore(PASSWORD),
+                                        pades(null)))
+                .isInstanceOf(RevokedCertificateException.class)
+                .hasMessageContaining("CN=Stirling PDF Test Seal")
+                .hasMessageContaining("revoked");
+    }
+
+    @Test
+    @DisplayName("a timestamp not signed by its timestamping certificate is refused")
+    void refusesForgedTimestamp() {
+        trust.forgeTimestamps = true;
+
+        assertThatThrownBy(() -> sign(blankPdf(), level(PadesLevel.B_T)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("invalid timestamp");
+    }
+
     private static int eofCount(byte[] pdf) {
         String text = new String(pdf, java.nio.charset.StandardCharsets.ISO_8859_1);
         int count = 0;

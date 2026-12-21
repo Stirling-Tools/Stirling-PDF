@@ -13,6 +13,28 @@ export type PadesLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
 /** A PAdES level, or AUTO for the highest one up to B-LT the certificate and network allow. */
 export type SignatureLevel = "AUTO" | PadesLevel;
 
+const SIGNATURE_LEVELS: readonly SignatureLevel[] = [
+  "AUTO",
+  "B-B",
+  "B-T",
+  "B-LT",
+  "B-LTA",
+];
+
+/**
+ * Reads a level the way the server's signing policy does: case-insensitive, `_` for `-`, and
+ * `AUTOMATIC` for `AUTO`. Blank and unknown values give null.
+ */
+export function normaliseSignatureLevel(
+  value: string | null | undefined,
+): SignatureLevel | null {
+  const level = value?.trim().toUpperCase().replaceAll("_", "-");
+  const named = level === "AUTOMATIC" ? "AUTO" : level;
+  return (SIGNATURE_LEVELS as readonly string[]).includes(named ?? "")
+    ? (named as SignatureLevel)
+    : null;
+}
+
 /** 0 signs; 1 to 3 certify, allowing no changes, form filling and signing, or also comments. */
 export type CertificationLevel = 0 | 1 | 2 | 3;
 

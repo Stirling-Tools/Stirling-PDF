@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import { FALLBACK_TSA_PRESETS } from "@editor/hooks/tools/timestampPdf/useTimestampPdfParameters";
-import type {
-  CertificationLevel,
-  CertSignParameters,
-  PadesLevel,
-  SignatureLevel,
+import {
+  normaliseSignatureLevel,
+  type CertificationLevel,
+  type CertSignParameters,
+  type PadesLevel,
+  type SignatureLevel,
 } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 interface SignatureStandardSettingsProps {
@@ -23,15 +24,6 @@ const PADES_LEVELS: readonly PadesLevel[] = ["B-B", "B-T", "B-LT", "B-LTA"];
 const LEVELS: readonly SignatureLevel[] = ["AUTO", ...PADES_LEVELS];
 const CERTIFICATION_LEVELS: readonly CertificationLevel[] = [0, 1, 2, 3];
 
-function asSignatureLevel(
-  value: string | null | undefined,
-): SignatureLevel | null {
-  const normalised = value?.trim().toUpperCase().replace("_", "-");
-  return (LEVELS as readonly string[]).includes(normalised ?? "")
-    ? (normalised as SignatureLevel)
-    : null;
-}
-
 function rank(level: PadesLevel): number {
   return PADES_LEVELS.indexOf(level);
 }
@@ -44,8 +36,9 @@ const SignatureStandardSettings = ({
   const { t } = useTranslation();
   const { config } = useAppConfig();
 
-  const serverDefault = asSignatureLevel(config?.signingDefaultLevel) ?? "AUTO";
-  const minimum = asSignatureLevel(config?.signingMinimumLevel);
+  const serverDefault =
+    normaliseSignatureLevel(config?.signingDefaultLevel) ?? "AUTO";
+  const minimum = normaliseSignatureLevel(config?.signingMinimumLevel);
   const minimumRank = minimum && minimum !== "AUTO" ? rank(minimum) : 0;
   const level = parameters.signatureLevel ?? serverDefault;
 
@@ -108,7 +101,7 @@ const SignatureStandardSettings = ({
           }))}
           value={level}
           onChange={(value) => {
-            const chosen = asSignatureLevel(value);
+            const chosen = normaliseSignatureLevel(value);
             if (chosen) onParameterChange("signatureLevel", chosen);
           }}
           allowDeselect={false}
@@ -139,7 +132,7 @@ const SignatureStandardSettings = ({
           t("certSign.standard.certifyLabel", "Certification"),
           t(
             "certSign.standard.certifyNote",
-            "A certified PDF shows as certified by you, and viewers flag any change you did not allow. Further signatures are always allowed. Only the first signature in a PDF can certify it.",
+            "A certified PDF shows as certified by you, and viewers flag any change you did not allow. No changes allowed also blocks further signatures. Only the first signature in a PDF can certify it.",
           ),
         )}
         data={CERTIFICATION_LEVELS.map((option) => ({

@@ -3247,7 +3247,7 @@ signedBy = "Digitally signed by {{name}}"
 
 [certSign.standard]
 certifyLabel = "Certification"
-certifyNote = "A certified PDF shows as certified by you, and viewers flag any change you did not allow. Further signatures are always allowed. Only the first signature in a PDF can certify it."
+certifyNote = "A certified PDF shows as certified by you, and viewers flag any change you did not allow. No changes allowed also blocks further signatures. Only the first signature in a PDF can certify it."
 levelLabel = "PAdES signature level"
 stepTitle = "Advanced"
 tsaNote = "Only a hash of the signature is sent to the timestamp server, never the document."

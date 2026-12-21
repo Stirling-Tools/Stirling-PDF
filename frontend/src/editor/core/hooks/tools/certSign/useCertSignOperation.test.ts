@@ -5,13 +5,11 @@ import {
   certSignOperationConfig,
   certSignToApiParams,
 } from "@editor/hooks/tools/certSign/useCertSignOperation";
-import {
-  clearSignatureLevels,
-  currentSignatureLevels,
-} from "@editor/hooks/tools/certSign/signatureLevelResults";
+import { signatureLevelsFor } from "@editor/hooks/tools/certSign/signatureLevelResults";
 import {
   CertSignParameters,
   defaultParameters,
+  normaliseSignatureLevel,
 } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 const pdf = () =>
@@ -439,29 +437,63 @@ describe("buildCertSignFormData - signature standard", () => {
 });
 
 describe("certSignOperationConfig - signature level header", () => {
-  test("records the level the server reached for the signed file", async () => {
-    clearSignatureLevels();
-    const handler = certSignOperationConfig.responseHandler!;
-    const files = await handler(
-      new Blob(["%PDF-1.7"], { type: "application/pdf" }),
-      [pdf()],
-      { "x-stirling-signature-level": "B-T" },
+  const sign = (headers?: Record<string, unknown>) =>
+    Promise.resolve(
+      certSignOperationConfig.responseHandler!(
+        new Blob(["%PDF-1.7"], { type: "application/pdf" }),
+        [pdf()],
+        headers,
+      ),
     );
 
+  test("records the level the server reached for the signed output", async () => {
+    const files = await sign({ "x-stirling-signature-level": "B-T" });
+
     expect(files[0].name).toBe("doc.pdf");
-    expect(currentSignatureLevels()).toEqual([
+    expect(signatureLevelsFor(files)).toEqual([
       { fileName: "doc.pdf", level: "B-T" },
     ]);
   });
 
-  test("ignores a missing or unknown header", async () => {
-    clearSignatureLevels();
-    const handler = certSignOperationConfig.responseHandler!;
-    await handler(new Blob(["%PDF"]), [pdf()], {
-      "x-stirling-signature-level": "X",
-    });
-    await handler(new Blob(["%PDF"]), [pdf()]);
+  test("outputs with the same name keep their own levels", async () => {
+    const [first] = await sign({ "x-stirling-signature-level": "B-B" });
+    const [second] = await sign({ "x-stirling-signature-level": "B-LT" });
 
-    expect(currentSignatureLevels()).toEqual([]);
+    expect(signatureLevelsFor([first, second]).map((r) => r.level)).toEqual([
+      "B-B",
+      "B-LT",
+    ]);
+  });
+
+  test("only outputs the run kept are reported", async () => {
+    const [discarded] = await sign({ "x-stirling-signature-level": "B-B" });
+    const [kept] = await sign({ "x-stirling-signature-level": "B-LT" });
+
+    expect(discarded).not.toBe(kept);
+    expect(signatureLevelsFor([kept])).toEqual([
+      { fileName: "doc.pdf", level: "B-LT" },
+    ]);
+  });
+
+  test("ignores a missing or unknown header", async () => {
+    const [unknown] = await sign({ "x-stirling-signature-level": "X" });
+    const [missing] = await sign();
+
+    expect(signatureLevelsFor([unknown, missing])).toEqual([]);
+  });
+});
+
+describe("normaliseSignatureLevel", () => {
+  test.each([
+    ["AUTO", "AUTO"],
+    [" automatic ", "AUTO"],
+    ["b_lt", "B-LT"],
+    ["B-LTA", "B-LTA"],
+  ])("reads %j as %s", (value, expected) => {
+    expect(normaliseSignatureLevel(value)).toBe(expected);
+  });
+
+  test.each([undefined, "", "  ", "B-X"])("gives null for %j", (value) => {
+    expect(normaliseSignatureLevel(value)).toBeNull();
   });
 });
