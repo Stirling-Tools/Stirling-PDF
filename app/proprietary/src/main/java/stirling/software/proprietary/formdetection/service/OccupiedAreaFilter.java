@@ -16,9 +16,11 @@ import org.apache.pdfbox.util.Matrix;
 import org.apache.pdfbox.util.Vector;
 
 import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.proprietary.formdetection.model.DetectedField;
 
+@Slf4j
 @UtilityClass
 public class OccupiedAreaFilter {
 
@@ -106,13 +108,19 @@ public class OccupiedAreaFilter {
         return boxes;
     }
 
-    private List<Point> glyphCentres(PDDocument document, int pageIndex) throws IOException {
+    private List<Point> glyphCentres(PDDocument document, int pageIndex) {
         PDRectangle crop = document.getPage(pageIndex).getCropBox();
         GlyphCollector collector = new GlyphCollector(crop.getLowerLeftX(), crop.getLowerLeftY());
         collector.setSortByPosition(false);
         collector.setStartPage(pageIndex + 1);
         collector.setEndPage(pageIndex + 1);
-        collector.getText(document);
+        try {
+            collector.getText(document);
+        } catch (IOException e) {
+            // Unreadable text must not fail the apply; keep this page's detections instead.
+            log.debug("Glyph scan failed on page {}: {}", pageIndex + 1, e.getMessage());
+            return List.of();
+        }
         return collector.centres;
     }
 

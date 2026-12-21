@@ -330,6 +330,10 @@ function WidgetInputInner({
                 overflow: "auto",
                 paddingTop: `${Math.max(1, 2 * scaleY)}px`,
               }}
+              aria-label={field.label || field.name}
+              aria-required={field.required}
+              aria-invalid={!!error}
+              aria-describedby={error ? `${field.name}-error` : undefined}
               {...captureStopProps}
             />
           ) : (
