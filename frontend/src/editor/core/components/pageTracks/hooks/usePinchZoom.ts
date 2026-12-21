@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 /** Zoom per pixel of wheel delta: a typical trackpad pinch is a few hundred. */
 const ZOOM_PER_PIXEL = 0.012;
@@ -19,14 +19,13 @@ export interface ZoomPoint {
  * fast pinch renders once a frame. `onZoom` gets the factor and the pointer.
  */
 export function usePinchZoom(
-  ref: RefObject<HTMLElement | null>,
+  element: HTMLElement | null,
   onZoom: (factor: number, at: ZoomPoint) => void,
 ) {
   const onZoomRef = useRef(onZoom);
   onZoomRef.current = onZoom;
 
   useEffect(() => {
-    const element = ref.current;
     if (!element) return;
     let delta = 0;
     let point: ZoomPoint = { clientX: 0, clientY: 0 };
@@ -56,5 +55,5 @@ export function usePinchZoom(
       element.removeEventListener("wheel", handleWheel);
       if (frame != null) cancelAnimationFrame(frame);
     };
-  }, [ref]);
+  }, [element]);
 }
