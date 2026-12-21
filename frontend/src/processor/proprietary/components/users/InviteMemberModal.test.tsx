@@ -159,6 +159,27 @@ describe("InviteMemberModal — direct account creation", () => {
     );
   });
 
+  it("normalizes the username before checking its length and preserves the password", async () => {
+    const user = userEvent.setup();
+    const username = "ä".repeat(50);
+    const password = "pa\u0308ssword";
+    vi.mocked(createMember).mockResolvedValueOnce(username);
+    renderModal({
+      canDirectCreate: true,
+      canEmailInvite: false,
+      initialValue: "a\u0308".repeat(50),
+    });
+
+    await user.type(await screen.findByLabelText(/Password/), password);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() =>
+      expect(createMember).toHaveBeenCalledWith(
+        expect.objectContaining({ username, password }),
+      ),
+    );
+  });
+
   it("rejects usernames that the backend username pattern rejects", async () => {
     const user = userEvent.setup();
     renderModal({ canDirectCreate: true, canEmailInvite: false });

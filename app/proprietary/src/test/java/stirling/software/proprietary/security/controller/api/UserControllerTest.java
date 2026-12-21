@@ -93,12 +93,13 @@ class UserControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
-    @Test
-    void registerRejectsExistingUser() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"josé@example.com", "jose\u0301@example.com"})
+    void registerRejectsExistingUser(String username) throws Exception {
         UsernameAndPass payload = new UsernameAndPass();
-        payload.setUsername("existing@example.com");
+        payload.setUsername(username);
         payload.setPassword("pw");
-        when(userService.usernameExistsIgnoreCase("existing@example.com")).thenReturn(true);
+        when(userService.usernameExistsIgnoreCase("josé@example.com")).thenReturn(true);
 
         mockMvc.perform(
                         post("/api/v1/user/register")

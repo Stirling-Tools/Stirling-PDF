@@ -101,6 +101,19 @@ public final class UsernameRules {
 
     private UsernameRules() {}
 
+    /**
+     * Canonicalizes a locally entered name before validation or lookup. External identity claims
+     * must pass validation as supplied to avoid linking distinct identities to one account.
+     */
+    public static String normalizeInput(String username) {
+        return username == null ? null : Normalizer.normalize(username, Normalizer.Form.NFC);
+    }
+
+    /** Password login ignores surrounding whitespace, including when counting failed attempts. */
+    public static String normalizeLogin(String username) {
+        return username == null ? null : normalizeInput(username.trim());
+    }
+
     public static boolean isValid(String username) {
         if (username == null || !hasSafeCharacters(username)) {
             return false;

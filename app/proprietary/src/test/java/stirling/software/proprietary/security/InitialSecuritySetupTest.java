@@ -19,6 +19,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -94,12 +96,14 @@ class InitialSecuritySetupTest {
         verify(licenseSettingsService).updateLicenseMaxUsers();
     }
 
-    @Test
-    void initCreatesConfiguredAdminWhenNoBackup()
+    @ParameterizedTest
+    @CsvSource({"admin,admin", "Jose\u0301,José"})
+    void initCreatesConfiguredAdminWhenNoBackup(String configured, String expected)
             throws SQLException, UnsupportedProviderException {
+        applicationProperties.getSecurity().getInitialLogin().setUsername(configured);
         when(userService.hasUsers()).thenReturn(false);
         when(databaseService.hasBackup()).thenReturn(false);
-        when(userService.findByUsernameIgnoreCase("admin")).thenReturn(Optional.empty());
+        when(userService.findByUsernameIgnoreCase(expected)).thenReturn(Optional.empty());
         Team defaultTeam = new Team();
         defaultTeam.setName(TeamService.DEFAULT_TEAM_NAME);
         when(teamService.getOrCreateDefaultTeam()).thenReturn(defaultTeam);
@@ -112,7 +116,7 @@ class InitialSecuritySetupTest {
         ArgumentCaptor<SaveUserRequest> captor = ArgumentCaptor.forClass(SaveUserRequest.class);
         verify(userService).saveUserCore(captor.capture());
         SaveUserRequest saved = captor.getValue();
-        assertThat(saved.getUsername()).isEqualTo("admin");
+        assertThat(saved.getUsername()).isEqualTo(expected);
         assertThat(saved.getPassword()).isEqualTo("password");
     }
 

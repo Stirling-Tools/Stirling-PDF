@@ -19,11 +19,14 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -169,6 +172,45 @@ class AuthControllerLoginTest {
                 .andExpect(jsonPath("$.error").value("Invalid username or password"));
 
         verify(loginAttemptService).loginFailed("user@example.com");
+    }
+
+    @Test
+    void unknownUserCountsAgainstTheNormalizedLoginName() throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        payload.setUsername(" Jose\u0301 ");
+        when(userDetailsService.loadUserByUsername("José"))
+                .thenThrow(new UsernameNotFoundException("unknown"));
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isUnauthorized());
+
+        verify(loginAttemptService).loginFailed("José");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"äää", " a\u0308a\u0308a\u0308 "})
+    void equivalentUsernamesUseTheSameAccountAndAttemptCounter(String username) throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        payload.setUsername(username);
+        payload.setPassword("pa\u0308ssword");
+        User user = buildUser();
+        user.setUsername("äää");
+        when(userDetailsService.loadUserByUsername("äää")).thenReturn(user);
+        when(userService.isPasswordCorrect(user, "pa\u0308ssword")).thenReturn(true);
+        when(jwtService.generateToken(eq("äää"), any())).thenReturn("token");
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("äää"));
+
+        verify(loginAttemptService).isBlocked("äää");
+        verify(loginAttemptService).loginSucceeded("äää");
     }
 
     @Test
