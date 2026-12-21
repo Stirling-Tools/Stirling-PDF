@@ -365,7 +365,8 @@ public class StampController {
             y = overrideY;
         } else {
             x = calculatePositionX(pageSize, position, maxLineWidth, margin);
-            y = calculatePositionY(pageSize, position, totalTextHeight, margin);
+            float ascentHeight = (ascent / 1000) * effectiveFontSize;
+            y = calculatePositionY(pageSize, position, totalTextHeight, margin, ascentHeight);
         }
 
         contentStream.beginText();
@@ -724,10 +725,14 @@ public class StampController {
     }
 
     private float calculatePositionY(
-            PDRectangle pageSize, int position, float height, float margin) {
+            PDRectangle pageSize,
+            int position,
+            float height,
+            float margin,
+            float ascentHeight) {
         return switch ((position - 1) / 3) {
-            case 0: // Top - first line near the top
-                yield pageSize.getUpperRightY() - margin;
+            case 0: // Top - position the text baseline below the top margin
+                yield pageSize.getUpperRightY() - margin - ascentHeight;
             case 1: // Middle - center of text block at page center
                 yield (pageSize.getHeight() + height) / 2;
             case 2: // Bottom - first line positioned so last line is at bottom margin
