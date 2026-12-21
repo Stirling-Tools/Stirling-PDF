@@ -37,4 +37,43 @@ describe("the main-thread document cache", () => {
     expect(pdfium.openRawDocumentSafe).toHaveBeenCalledTimes(1);
     expect(service.pdfDocumentCache.get(file)?.refCount).toBe(2);
   });
+
+  it("opens past a full cache when every cached file is in use", async () => {
+    let next = 1;
+    pdfium.openRawDocumentSafe.mockImplementation(async () => next++);
+    const service =
+      new ThumbnailGenerationService() as unknown as CacheInternals;
+
+    for (let i = 0; i < 10; i++) {
+      await service.getCachedPDFDocument(
+        `held${i}` as FileId,
+        new ArrayBuffer(8),
+      );
+    }
+    const docPtr = await service.getCachedPDFDocument(
+      "extra" as FileId,
+      new ArrayBuffer(8),
+    );
+
+    expect(docPtr).toBe(11);
+    expect(pdfium.closeRawDocument).not.toHaveBeenCalled();
+    expect(service.pdfDocumentCache.size).toBe(11);
+  });
+
+  it("closes the least recently used idle file to make room", async () => {
+    let next = 1;
+    pdfium.openRawDocumentSafe.mockImplementation(async () => next++);
+    pdfium.closeRawDocument.mockClear();
+    const service =
+      new ThumbnailGenerationService() as unknown as CacheInternals;
+
+    for (let i = 0; i < 10; i++) {
+      await service.getCachedPDFDocument(`f${i}` as FileId, new ArrayBuffer(8));
+    }
+    for (const entry of service.pdfDocumentCache.values()) entry.refCount = 0;
+    await service.getCachedPDFDocument("extra" as FileId, new ArrayBuffer(8));
+
+    expect(pdfium.closeRawDocument).toHaveBeenCalledTimes(1);
+    expect(service.pdfDocumentCache.size).toBe(10);
+  });
 });

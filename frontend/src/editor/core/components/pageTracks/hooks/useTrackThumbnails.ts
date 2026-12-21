@@ -77,8 +77,8 @@ export function useTrackThumbnails(): TrackThumbnailStore {
   const elementByKeyRef = useRef(new Map<string, Element>());
   // Map order is use order, oldest first.
   const sharpRef = useRef(new Map<string, Promise<string | null>>());
-  /** Finished renders by source page; each must also be in sharpRef, so eviction drops it. */
-  const sharpestRef = useRef(new Map<string, SharpRender>());
+  /** Finished renders by sharpRef key; each must also be in sharpRef, so eviction drops it. */
+  const finishedRef = useRef(new Map<string, string>());
 
   const scheduleNotify = useCallback(() => {
     if (notifyTimerRef.current != null) return;
@@ -203,7 +203,7 @@ export function useTrackThumbnails(): TrackThumbnailStore {
         const pageKey = sourcePageKey(page);
         const key = `${pageKey}@${scale}`;
         const renders = sharpRef.current;
-        const sharpest = sharpestRef.current;
+        const finished = finishedRef.current;
         const cached = renders.get(key);
         if (cached) {
           renders.delete(key);
@@ -223,11 +223,8 @@ export function useTrackThumbnails(): TrackThumbnailStore {
           .catch(() => null)
           .then((thumbnail) => {
             if (!thumbnail) renders.delete(key);
-            else if (
-              renders.get(key) === rendering &&
-              (sharpest.get(pageKey)?.scale ?? 0) <= scale
-            ) {
-              sharpest.set(pageKey, { scale, src: thumbnail });
+            else if (renders.get(key) === rendering) {
+              finished.set(key, thumbnail);
             }
             return thumbnail;
           });
@@ -236,21 +233,30 @@ export function useTrackThumbnails(): TrackThumbnailStore {
           const oldest = renders.keys().next().value;
           if (oldest === undefined) break;
           renders.delete(oldest);
-          const cut = oldest.lastIndexOf("@");
-          const oldestPage = oldest.slice(0, cut);
-          if (
-            sharpest.get(oldestPage)?.scale === Number(oldest.slice(cut + 1))
-          ) {
-            sharpest.delete(oldestPage);
-          }
+          finished.delete(oldest);
         }
         return rendering;
       },
       sharpestRender: (page) =>
-        sharpestRef.current.get(sourcePageKey(page)) ?? null,
+        sharpestFinishedRender(finishedRef.current, sourcePageKey(page)),
     }),
     [],
   );
+}
+
+/** The highest-scale render of `pageKey` among `finished`, keyed `${pageKey}@${scale}`. */
+export function sharpestFinishedRender(
+  finished: ReadonlyMap<string, string>,
+  pageKey: string,
+): SharpRender | null {
+  let sharpest: SharpRender | null = null;
+  for (const [key, src] of finished) {
+    const cut = key.lastIndexOf("@");
+    if (key.slice(0, cut) !== pageKey) continue;
+    const scale = Number(key.slice(cut + 1));
+    if (!sharpest || scale > sharpest.scale) sharpest = { scale, src };
+  }
+  return sharpest;
 }
 
 /** Subscribes a single tile to its own page's thumbnail. */
