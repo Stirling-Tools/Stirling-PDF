@@ -148,6 +148,18 @@ bootJar {
     // Exclude source maps from production JAR, dev-only debugging artifacts, not needed at runtime
     exclude 'static/**/*.map'
 
+    // Docker images put the shared faces on the system classpath instead of
+    // carrying a second copy inside the application JAR.
+    if (project.findProperty('excludeBundledFonts')?.toString() == 'true') {
+        exclude 'static/fonts/*.ttf'
+        exclude 'static/fonts/*.br'
+    }
+    // Desktop embeds the raw set and serves it locally; precompressed siblings
+    // would only grow the installed bundle.
+    if (project.findProperty('desktopBundle')?.toString() == 'true') {
+        exclude 'static/fonts/*.br'
+    }
+
     manifest {
         attributes(
             'Implementation-Title': 'Stirling-PDF',
@@ -164,6 +176,8 @@ springBoot {
 
 // Frontend build tasks - only enabled with -PbuildWithFrontend=true
 def buildWithFrontend = project.hasProperty('buildWithFrontend') && project.property('buildWithFrontend') == 'true'
+// Desktop embeds the raw font set locally and does not need brotli sidecars.
+def desktopBundle = project.findProperty('desktopBundle')?.toString() == 'true'
 // The processor ships in every editor build by default; -PbuildWithPortal=false leaves it out.
 // An explicit -PbuildWithPortal=true also forces the editor build.
 def buildWithPortal = project.findProperty('buildWithPortal')?.toString() != 'false'
@@ -299,10 +313,11 @@ tasks.register('copyFrontendAssets', Copy) {
         // Exclude files that conflict with backend static resources
         exclude 'robots.txt'  // Backend already has this
         exclude 'favicon.ico' // Backend already has this
-        // The raw TTFs are already git-tracked under static/fonts and copied by
-        // processResources; only the precompressed siblings add anything, and
-        // copying the raw set back would dirty the source tree on every build.
+        // The raw TTFs and their .br sidecars are generated or copied by the
+        // backend; frontend copies would duplicate entries in resources.
         exclude 'fonts/*.ttf'
+        exclude 'fonts/*.br'
+        exclude 'fonts/*.gz'
     }
     into resourcesStaticDir
     duplicatesStrategy = DuplicatesStrategy.INCLUDE  // Let frontend overwrite when needed
@@ -354,6 +369,50 @@ tasks.register('copyBackendOnlySamples', Copy) {
     into(new File(resourcesStaticDir, 'samples'))
     dependsOn cleanFrontendAssets
     onlyIf { !buildWithFrontend }
+}
+
+// Precompressed font siblings live in generated resources so every web JAR
+// serves brotli without duplicating the sidecars in git. Desktop does not need
+// them, and machines without Node keep building uncompressed resources.
+def generatedFontBrotliDir = layout.buildDirectory.dir('generated/fontBrotli')
+tasks.register('precompressFonts') {
+    group = 'build'
+    description = 'Generate brotli sidecars for bundled fonts'
+    inputs.files(fileTree(new File(resourcesStaticDir, 'fonts'), { include '*.ttf' }))
+    inputs.property('desktopBundle', desktopBundle)
+    inputs.file(file('../../scripts/precompress-fonts.mjs'))
+    outputs.dir(generatedFontBrotliDir)
+    doLast {
+        def outputDir = generatedFontBrotliDir.get().asFile
+        delete(outputDir)
+        outputDir.mkdirs()
+        if (desktopBundle) return
+        try {
+            def probe = new ProcessBuilder('node', '--version').redirectErrorStream(true).start()
+            probe.inputStream.close()
+            if (probe.waitFor() != 0) throw new IOException('node --version failed')
+        } catch (Exception ignored) {
+            logger.warn('Node.js not found; skipping bundled font brotli precompression')
+            return
+        }
+        def process = new ProcessBuilder(
+                'node',
+                file('../../scripts/precompress-fonts.mjs').absolutePath,
+                new File(resourcesStaticDir, 'fonts').absolutePath,
+                outputDir.absolutePath)
+                .inheritIO()
+                .start()
+        def exitCode = process.waitFor()
+        if (exitCode != 0) {
+            throw new GradleException("precompress-fonts failed with exit code ${exitCode}")
+        }
+    }
+}
+sourceSets.main.resources.srcDir(generatedFontBrotliDir)
+processResources.dependsOn precompressFonts
+tasks.named('precompressFonts').configure {
+    mustRunAfter tasks.matching { it.name.startsWith('spotless') }
+    mustRunAfter 'cleanFrontendAssets', 'copyFrontendAssets', 'copyApiLandingPage', 'copyBackendOnlySamples'
 }
 
 // Ensure copyFrontendAssets runs after spotless tasks

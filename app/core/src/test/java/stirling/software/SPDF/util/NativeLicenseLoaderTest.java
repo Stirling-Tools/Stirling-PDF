@@ -117,6 +117,38 @@ class NativeLicenseLoaderTest {
     }
 
     @Test
+    void bundledFontNoticesResolveTheirLicenseTexts() {
+        List<Dependency> dependencies =
+                NativeLicenseLoader.loadNativeLicenses(
+                        NativeLicenseLoaderTest.class.getClassLoader());
+        Map<String, Dependency> byName =
+                dependencies.stream().collect(Collectors.toMap(Dependency::getModuleName, d -> d));
+
+        for (String name :
+                List.of(
+                        "DejaVu Fonts (Sans, Serif, Sans Mono)",
+                        "Liberation Mono and Liberation Serif",
+                        "Liberation Sans",
+                        "Noto Sans (Latin, Greek, Cyrillic)",
+                        "Noto Sans Arabic",
+                        "Noto Sans Devanagari",
+                        "Noto Sans Hebrew",
+                        "Noto Sans Malayalam",
+                        "Noto Sans Thai",
+                        "Noto Serif Tibetan",
+                        "Caladea",
+                        "Carlito",
+                        "Droid Sans Fallback Full")) {
+            Dependency dependency = byName.get(name);
+            assertNotNull(dependency, name);
+            assertNotNull(dependency.getModuleLicenseText(), name + " license text");
+            assertTrue(
+                    dependency.getModuleLicenseText().length() > 100,
+                    name + " should carry the full license text");
+        }
+    }
+
+    @Test
     void discoversNoticesFromAnyJarUsingTheLayout() throws Exception {
         List<Dependency> dependencies;
         try (URLClassLoader loader = isolatedLoader("vips-sim")) {

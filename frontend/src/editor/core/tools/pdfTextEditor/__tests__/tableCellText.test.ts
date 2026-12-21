@@ -18,7 +18,7 @@ const SAMPLE = path.join(
 );
 const FALLBACK_FONT = path.join(
   import.meta.dirname,
-  "../../../../../../public/fonts/NotoSans-Regular.ttf",
+  "../../../../../../../app/core/src/main/resources/static/fonts/NotoSans-Regular.ttf",
 );
 const CYRILLIC = "Привет мир";
 

@@ -37,9 +37,7 @@ public final class SignatureTextWriter {
     private static final List<String> FACES =
             List.of(
                     "static/fonts/NotoSans-Regular.ttf",
-                    "static/fonts/NotoSansSC-Regular.ttf",
-                    "static/fonts/NotoSansJP-Regular.ttf",
-                    "static/fonts/NotoSansKR-Regular.ttf",
+                    "static/fonts/DroidSansFallbackFull.ttf",
                     "static/fonts/NotoSansArabic-Regular.ttf",
                     "static/fonts/NotoSansHebrew-Regular.ttf",
                     "static/fonts/NotoSansThai-Regular.ttf",

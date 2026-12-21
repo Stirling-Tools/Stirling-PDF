@@ -216,6 +216,9 @@ if [ -f "${AOT_FP}" ]; then
   FP+="oops:${COMPRESSED_OOPS_FLAG:-none};"
   if [ -f /app/app.jar ]; then
     FP+="app:$(stat -c '%s-%Y' /app/app.jar 2>/dev/null || echo unknown);"
+    if [ -d /usr/share/fonts/truetype/stirling ]; then
+      FP+="fonts:$(ls -la /usr/share/fonts/truetype/stirling/static/fonts 2>/dev/null | md5sum 2>/dev/null | cut -c1-16 || echo unknown);"
+    fi
   elif [ -f /app.jar ]; then
     FP+="app:$(stat -c '%s-%Y' /app.jar 2>/dev/null || echo unknown);"
   elif [ -d /app/lib ]; then
@@ -254,7 +257,11 @@ fi
 hdr "JAR Layout"
 if [ -f /app/app.jar ] && [ -d /app/lib ]; then
   pass "Spring Boot 4 layered layout: /app/app.jar + /app/lib/"
-  info "  Classpath: -cp /app/app.jar:/app/lib/* stirling.software.SPDF.SPDFApplication"
+  LAYERED_CLASSPATH="/app/app.jar:/app/lib/*"
+  if [ -d /usr/share/fonts/truetype/stirling ]; then
+    LAYERED_CLASSPATH="${LAYERED_CLASSPATH}:/usr/share/fonts/truetype/stirling"
+  fi
+  info "  Classpath: -cp $LAYERED_CLASSPATH stirling.software.SPDF.SPDFApplication"
   JAR_LAYOUT="layered"
 elif [ -f /app.jar ]; then
   pass "Single JAR layout: /app.jar"
@@ -313,7 +320,7 @@ if [ "$RUN_SMOKE_TEST" = true ]; then
       -Dstirling.datasource.url="jdbc:h2:mem:aotsmoke;DB_CLOSE_DELAY=-1;MODE=PostgreSQL")
 
     case "$JAR_LAYOUT" in
-      layered)  SMOKE_CMD+=(-cp "/app/app.jar:/app/lib/*" stirling.software.SPDF.SPDFApplication) ;;
+      layered)  SMOKE_CMD+=(-cp "$LAYERED_CLASSPATH" stirling.software.SPDF.SPDFApplication) ;;
       single)   SMOKE_CMD+=(-jar /app.jar) ;;
       exploded) SMOKE_CMD+=(-cp /app org.springframework.boot.loader.launch.JarLauncher) ;;
     esac

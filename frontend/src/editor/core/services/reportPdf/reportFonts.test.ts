@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Marked for deletion with reportFonts.ts once the app is on Embed PDF V3.
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { ShapingFont } from "@editor/services/pdfiumDocBuilder";
 import {
@@ -9,7 +10,12 @@ import {
   shapingScriptOf,
 } from "@editor/services/reportPdf/reportFonts";
 
-const NOTO_SANS = readFileSync("public/fonts/NotoSans-Regular.ttf");
+const NOTO_SANS = readFileSync(
+  path.join(
+    import.meta.dirname,
+    "../../../../../../app/core/src/main/resources/static/fonts/NotoSans-Regular.ttf",
+  ),
+);
 
 vi.mock("@editor/tools/pdfTextEditor/util/serverFonts", () => ({
   loadServerFontBytes: async (family: string) =>
@@ -22,7 +28,10 @@ describe("scriptFacesFor", () => {
     const families = scriptFacesFor("zh-BO", "report.pdf").map((f) => f.family);
 
     expect(families).toEqual(
-      expect.arrayContaining(["Noto Serif Tibetan", "Noto Sans SC"]),
+      expect.arrayContaining([
+        "Noto Serif Tibetan",
+        "Droid Sans Fallback Full",
+      ]),
     );
   });
 
@@ -30,6 +39,13 @@ describe("scriptFacesFor", () => {
     const families = scriptFacesFor("zh-CN", "report.pdf").map((f) => f.family);
 
     expect(families).not.toContain("Noto Serif Tibetan");
+  });
+
+  it("loads Droid for CJK punctuation and symbols Noto Sans lacks", () => {
+    for (const text of ["A → B", "Status: 完了。", "Note ① ✓ ★"]) {
+      const families = scriptFacesFor("en-US", text).map((f) => f.family);
+      expect(families, text).toContain("Droid Sans Fallback Full");
+    }
   });
 });
 

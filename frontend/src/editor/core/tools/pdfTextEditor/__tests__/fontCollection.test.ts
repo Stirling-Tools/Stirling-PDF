@@ -20,6 +20,10 @@ const FONTS = path.join(
   import.meta.dirname,
   "../../../../../../../app/core/src/main/resources/static/fonts",
 );
+const FIXTURE_FONTS = path.join(
+  import.meta.dirname,
+  "../../../../../../../app/core/src/test/resources/fonts",
+);
 
 function collect(fonts: Uint8Array[]): Uint8Array {
   const header = 12 + fonts.length * 4;
@@ -44,7 +48,16 @@ function collect(fonts: Uint8Array[]): Uint8Array {
 }
 
 const read = async (file: string) =>
-  new Uint8Array(await readFile(path.join(FONTS, file)));
+  new Uint8Array(
+    await readFile(
+      path.join(
+        /^NotoSans(?:SC|TC|JP|KR)-Regular\.ttf$/i.test(file)
+          ? FIXTURE_FONTS
+          : FONTS,
+        file,
+      ),
+    ),
+  );
 
 describe("fontFace", () => {
   test("returns a plain font file unchanged", async () => {
