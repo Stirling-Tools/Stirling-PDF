@@ -3520,6 +3520,9 @@ annotation = "注釈を説明"
 annotationOnPage = "{{page}} ページの注釈を説明"
 documentTitle = "タイトルを修正"
 documentTitleDone = "タイトルを修正しました"
+embeddingFonts = "フォントを埋め込んでいます..."
+embedFonts = "フォントを埋め込む"
+embedFontsSaveFirst = "先に変更を保存してください"
 formField = "フォームフィールドにタグ付け"
 formFieldOnPage = "{{page}} ページのフォームフィールドにタグ付け"
 heading = "見出しを修正"
@@ -6656,12 +6659,19 @@ viewerModeHint = "結合には2つ以上のファイルが必要です。ファ�
 [merge.error]
 failed = "PDF の結合中にエラーが発生しました。"
 
-[merge.generateTableOfContents]
-label = "結合後のファイルに目次を生成しますか？"
+[merge.generateBookmarks]
+label = "各ファイルにブックマークを追加"
 
-[merge.generateTableOfContents.tooltip]
-description = "元のファイル名とページ番号に基づいて、結合後の PDF にクリック可能な目次を自動作成します。"
-title = "目次を生成"
+[merge.generateBookmarks.tooltip]
+description = "結合される各ファイルのブックマークをPDFのブックマークパネルに追加し、各ファイルの先頭へ移動できるようにします。"
+title = "ブックマーク"
+
+[merge.generateTableOfContentsPage]
+label = "各ファイルを一覧表示する目次ページを追加"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "結合後のPDFの先頭に、すべてのファイルとその開始ページを一覧表示するページを挿入します。"
+title = "目次ページ"
 
 [merge.removeDigitalSignature]
 label = "結合後のファイルの電子署名を削除しますか？"
@@ -7885,6 +7895,7 @@ markTagged = "完全にタグ付け済みとしてマーク"
 matchScanFont = "スキャンテキストを {{face}} に合わせる"
 mergeRuns_one = "{{count}} 個のランを段落に結合"
 mergeRuns_other = "{{count}} 個のランを段落に結合"
+readingOrder = "読み上げ順序を変更"
 setColour = "{{run}} に色を設定"
 setDocumentTitle = "タイトルを設定"
 setOutline = "{{run}} にアウトラインを設定"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "すべての文字と数字が含まれています。"
 coverageUnknown = "どの文字が含まれているかを確認できませんでした。"
+embedding = "フォントを埋め込んでいます..."
 missing = "不足: {{glyphs}}"
 title = "フォント"
 
@@ -8330,6 +8342,22 @@ asContents_other = "目次（{{count}} 項目）"
 asList_one = "リスト（{{count}} 項目）"
 asList_other = "リスト（{{count}} 項目）"
 cannotEdit = "このリストのタグは変更できません。"
+
+[pdfTextEditor.review.readingOrder]
+actions = "読み上げ順序の操作"
+allByLayout = "すべてのページをレイアウト順に並べる"
+earlier = "行 {{position}} を前へ移動: {{text}}"
+formField = "フォームフィールド"
+graphic = "グラフィック"
+image = "画像"
+later = "行 {{position}} を後へ移動: {{text}}"
+moved = "{{count}} 件中 {{position}} に移動しました"
+none = "このページにはまだタグ付けされたものがありません"
+noText = "テキストなし"
+ordering = "ページを並べ替えています"
+page = "ページ {{page}}"
+pageByLayout = "ページをレイアウト順に並べる"
+title = "読み上げ順序"
 
 [pdfTextEditor.review.summary]
 progress = "タグ付けの進捗"
@@ -12006,9 +12034,6 @@ resets = "{{date}} にリセット"
 
 [portal.usage.sessionExpired]
 body = "Stirling アカウントのセッションが期限切れです。請求を表示するには再度サインインしてください。インスタンスのリンクは維持されます。"
-
-[portal.users]
-title = "ユーザー"
 
 [portal.users.roles.admin]
 label = "管理者（組織オーナー）"

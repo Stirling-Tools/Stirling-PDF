@@ -108,7 +108,7 @@ function isStandard14(fontId: string): boolean {
   // family first so the `pdf:<ptr>:` prefix can't defeat the prefix match.
   const f = stripSubsetTag(familyOf(fontId))
     .toLowerCase()
-    .replace(/[-_\s]/g, "");
+    .replace(/[-_,\s]/g, "");
   if (NON_BASE14_MODIFIERS.some((mod) => f.includes(mod))) return false;
   // Exact match, or a base-14 root whose remainder is ONLY a recognised style
   // suffix (Bold/Italic/Oblique/MT/PS...).

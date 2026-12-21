@@ -3520,6 +3520,9 @@ annotation = "Descrivi le annotazioni"
 annotationOnPage = "Descrivi l'annotazione a pagina {{page}}"
 documentTitle = "Correggi il titolo"
 documentTitleDone = "Titolo corretto"
+embeddingFonts = "Incorporamento dei font..."
+embedFonts = "Incorpora font"
+embedFontsSaveFirst = "Salva prima le modifiche"
 formField = "Applica tag ai campi del modulo"
 formFieldOnPage = "Applica tag al campo del modulo a pagina {{page}}"
 heading = "Correggi i titoli"
@@ -6656,12 +6659,19 @@ viewerModeHint = "L'unione richiede 2 o più file. Vai all'editor file per aggiu
 [merge.error]
 failed = "Si è verificato un errore durante l’unione dei PDF."
 
-[merge.generateTableOfContents]
-label = "Generare l'indice nel file unito?"
+[merge.generateBookmarks]
+label = "Aggiungi un segnalibro per ogni file"
 
-[merge.generateTableOfContents.tooltip]
-description = "Crea automaticamente un indice cliccabile nel PDF unito basato sui nomi dei file originali e sui numeri di pagina."
-title = "Genera indice"
+[merge.generateBookmarks.tooltip]
+description = "Aggiunge un segnalibro per ogni file unito al pannello dei segnalibri del PDF, così puoi passare all'inizio di ciascun file."
+title = "Segnalibri"
+
+[merge.generateTableOfContentsPage]
+label = "Aggiungi una pagina del sommario che elenchi ogni file"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Inserisce una pagina all'inizio del PDF unito che elenca ogni file e la pagina da cui inizia."
+title = "Pagina del sommario"
 
 [merge.removeDigitalSignature]
 label = "Rimuovere la firma digitale nel file unito?"
@@ -7885,6 +7895,7 @@ markTagged = "Segna come completamente taggato"
 matchScanFont = "Abbina il testo scansionato a {{face}}"
 mergeRuns_one = "Unisci {{count}} run in un paragrafo"
 mergeRuns_other = "Unisci {{count}} run in un paragrafo"
+readingOrder = "Modifica ordine di lettura"
 setColour = "Imposta colore su {{run}}"
 setDocumentTitle = "Imposta il titolo"
 setOutline = "Imposta contorno su {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Sottile"
 [pdfTextEditor.fonts]
 allPresent = "Contiene tutte le lettere e i numeri."
 coverageUnknown = "Impossibile verificare quali lettere contiene."
+embedding = "Incorporamento dei font..."
 missing = "Mancanti: {{glyphs}}"
 title = "Font"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Indice ({{count}} voci)"
 asList_one = "Elenco ({{count}} elemento)"
 asList_other = "Elenco ({{count}} elementi)"
 cannotEdit = "I tag di questo elenco non possono essere modificati."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Azioni per l'ordine di lettura"
+allByLayout = "Ordina tutte le pagine per layout"
+earlier = "Sposta la riga {{position}} prima: {{text}}"
+formField = "Campo modulo"
+graphic = "Grafica"
+image = "Immagine"
+later = "Sposta la riga {{position}} dopo: {{text}}"
+moved = "Spostato alla posizione {{position}} di {{count}}"
+none = "Nessun elemento in questa pagina è ancora taggato"
+noText = "Nessun testo"
+ordering = "Ordinamento delle pagine"
+page = "Pagina {{page}}"
+pageByLayout = "Ordina pagina per layout"
+title = "Ordine di lettura"
 
 [pdfTextEditor.review.summary]
 progress = "Avanzamento dei tag"
@@ -12006,9 +12034,6 @@ resets = "Si reimposta il {{date}}"
 
 [portal.usage.sessionExpired]
 body = "La sessione del tuo account Stirling è scaduta. Accedi di nuovo per visualizzare la fatturazione — la tua istanza resta collegata."
-
-[portal.users]
-title = "Utenti"
 
 [portal.users.roles.admin]
 label = "Admin (proprietario org)"

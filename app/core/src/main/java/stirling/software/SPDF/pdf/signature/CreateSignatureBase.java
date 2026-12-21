@@ -131,9 +131,9 @@ public abstract class CreateSignatureBase implements SignatureInterface {
         Certificate cert = null;
         while (cert == null && aliases.hasMoreElements()) {
             String alias = aliases.nextElement();
-            privateKey = (PrivateKey) keystore.getKey(alias, pin);
             Certificate[] certChain = resolveChain(keystore, alias);
             if (certChain != null) {
+                privateKey = (PrivateKey) keystore.getKey(alias, pin);
                 certificateChain = certChain;
                 cert = certChain[0];
                 checkValidity(cert);

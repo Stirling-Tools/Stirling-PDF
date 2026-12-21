@@ -3520,6 +3520,9 @@ annotation = "Déan cur síos ar na hanótálacha"
 annotationOnPage = "Déan cur síos ar an anótáil ar leathanach {{page}}"
 documentTitle = "Ceartaigh an teideal"
 documentTitleDone = "Teideal ceartaithe"
+embeddingFonts = "Clónna á leabú..."
+embedFonts = "Leabaigh clónna"
+embedFontsSaveFirst = "Sábháil do chuid athruithe ar dtús"
 formField = "Clibeáil na réimsí foirme"
 formFieldOnPage = "Clibeáil an réimse foirme ar leathanach {{page}}"
 heading = "Deisigh na ceannteidil"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Teastaíonn 2 chomhad nó níos mó ón gcumasc. Téigh chuig 
 [merge.error]
 failed = "Tharla earráid agus na PDFanna á gcumasc."
 
-[merge.generateTableOfContents]
-label = "Giniúint clár ábhair sa chomhad cumaiscthe?"
+[merge.generateBookmarks]
+label = "Cuir leabharmharc le gach comhad"
 
-[merge.generateTableOfContents.tooltip]
-description = "Cruthaíonn sé clár ábhair in‑in‑cliceáil go huathoibríoch sa PDF cumaiscthe bunaithe ar na hainmneacha comhaid bunaidh agus ar uimhreacha leathanaigh."
-title = "Giniúint Cláir Ábhair"
+[merge.generateBookmarks.tooltip]
+description = "Cuireann sé leabharmharc le haghaidh gach comhaid chumaiscthe le painéal leabharmharcanna an PDF, ionas gur féidir leat léim go tús gach comhaid."
+title = "Leabharmharcanna"
+
+[merge.generateTableOfContentsPage]
+label = "Cuir leathanach ábhair leis a liostaíonn gach comhad"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Cuireann sé leathanach isteach ag tús an PDF chumaiscthe a liostaíonn gach comhad agus an leathanach ar a dtosaíonn sé."
+title = "Leathanach Ábhair"
 
 [merge.removeDigitalSignature]
 label = "Bain síniú digiteach sa chomhad cumaiscthe?"
@@ -7885,6 +7895,7 @@ markTagged = "Marcáil mar chlibeáilte go hiomlán"
 matchScanFont = "Meaitseáil téacs scanáilte le {{face}}"
 mergeRuns_one = "Cumaisc {{count}} rith i mír"
 mergeRuns_other = "Cumaisc {{count}} rith i mír"
+readingOrder = "Athraigh ord léitheoireachta"
 setColour = "Socraigh dath ar {{run}}"
 setDocumentTitle = "Socraigh an teideal"
 setOutline = "Socraigh imlíne ar {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Tanaí"
 [pdfTextEditor.fonts]
 allPresent = "Tá gach litir agus uimhir ann."
 coverageUnknown = "Níorbh fhéidir a sheiceáil cé na litreacha atá ann."
+embedding = "Clónna á leabú..."
 missing = "Ar iarraidh: {{glyphs}}"
 title = "Clónna"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Clár ábhair ({{count}} iontrálacha)"
 asList_one = "Liosta ({{count}} mír)"
 asList_other = "Liosta ({{count}} míreanna)"
 cannotEdit = "Ní féidir clibeanna an liosta seo a athrú."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Gníomhartha ord léitheoireachta"
+allByLayout = "Cuir gach leathanach in ord de réir leagan amach"
+earlier = "Bog ró {{position}} níos luaithe: {{text}}"
+formField = "Réimse foirme"
+graphic = "Grafaic"
+image = "Íomhá"
+later = "Bog ró {{position}} níos déanaí: {{text}}"
+moved = "Bogtha go {{position}} as {{count}}"
+none = "Níl aon rud ar an leathanach seo clibeáilte fós"
+noText = "Gan téacs"
+ordering = "Leathanaigh á gcur in ord"
+page = "Leathanach {{page}}"
+pageByLayout = "Cuir leathanach in ord de réir leagan amach"
+title = "Ord léitheoireachta"
 
 [pdfTextEditor.review.summary]
 progress = "Dul chun cinn clibeála"
@@ -12006,9 +12034,6 @@ resets = "Athshocraítear {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Tá seisiún do chuntais Stirling imithe in éag. Sínigh isteach arís chun billeáil a fheiceáil — fanann d’instance nasctha."
-
-[portal.users]
-title = "Úsáideoirí"
 
 [portal.users.roles.admin]
 label = "Riarachán (Úinéir eagraíochta)"
