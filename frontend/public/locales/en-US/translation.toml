@@ -15133,11 +15133,11 @@ grantProcessor = "Grant Processor to team"
 revokeProcessor = "Revoke Processor from team"
 
 [validateSignature]
-date = "Date"
 downloadCsv = "Download CSV"
 downloadJson = "Download JSON"
 downloadPdf = "Download PDF Report"
 finalizing = "Preparing downloads..."
+hideDetails = "Hide details"
 location = "Location"
 noResults = "Run the validation to generate a report."
 noSignatures = "No digital signatures found in this document"
@@ -15146,6 +15146,7 @@ processing = "Validating signatures..."
 reason = "Reason"
 results = "Validation Results"
 selectCustomCert = "Trusted certificate"
+showDetails = "Show details"
 signatureDate = "Signature Date"
 signer = "Signer"
 submit = "Validate Signatures"
@@ -15182,12 +15183,63 @@ unexpected = "Unexpected error during validation."
 certExpired = "Certificate expired"
 certRevocationUnknown = "Certificate revocation status unknown"
 certRevoked = "Certificate revoked"
+certificationBroken = "Changed beyond what the certification allows"
 chainInvalid = "Certificate chain invalid"
 documentModified = "Document modified after signing - content was added outside the signed area"
 revocationNotChecked = "Revocation was not checked"
 selfSigned = "Self-signed - signer identity not verified"
 signatureInvalid = "Signature cryptographic check failed"
 trustInvalid = "Certificate not trusted"
+
+[validateSignature.longTerm]
+certificationLabel = "Certification"
+evidenceLabel = "Embedded revocation data"
+levelLabel = "PAdES level"
+offlineLabel = "Offline validation"
+
+[validateSignature.longTerm.certification]
+annotations = "Certified: filling, signing, comments allowed"
+broken = "Broken by later changes: {{changes}}"
+formFilling = "Certified: form filling and signing allowed"
+intact = "Later changes stay within these permissions"
+noChanges = "Certified: no changes allowed"
+none = "Not a certification signature"
+scope = "Compared with the certified revision: pages, page content, annotations, form fields, signatures and document-level objects. Not compared: XMP metadata, the document information dictionary and form-wide settings."
+
+[validateSignature.longTerm.evidence]
+crl = "CRL embedded"
+issuerMissing = "Issuing certificate not embedded"
+missing = "No revocation data embedded"
+ocsp = "OCSP response embedded"
+revoked = "Embedded data shows it revoked"
+selfSigned = "Root certificate, needs no revocation data"
+
+[validateSignature.longTerm.level]
+bb = "B-B: signed, no trusted timestamp"
+blt = "B-LT: B-T plus revocation data"
+blta = "B-LTA: B-LT plus archive timestamp"
+bt = "B-T: signed with a trusted timestamp"
+documentTimestamp = "Document timestamp"
+notPades = "Not a PAdES signature"
+
+[validateSignature.longTerm.offline]
+complete = "Yes, all revocation data is embedded"
+none = "No: revocation needs the CA online"
+partial = "Partly: some revocation data missing"
+
+[validateSignature.longTerm.role]
+ca = "Certificate authority"
+responder = "OCSP responder"
+signer = "Signer"
+timestamp = "Timestamp authority"
+
+[validateSignature.longTerm.violation]
+annotations = "comments or other annotations changed"
+document = "document-level objects changed"
+formFields = "form fields added, removed or filled"
+pageContent = "page content changed"
+pages = "pages added or removed"
+signatures = "signatures added"
 
 [validateSignature.report]
 continued = "Continued"
@@ -15217,6 +15269,14 @@ fileSize = "File Size"
 signatureCount = "Total Signatures"
 signatureDate = "Signature Date"
 
+[validateSignature.revocation]
+good = "Not revoked"
+label = "Online revocation check"
+notChecked = "Not checked"
+revoked = "Revoked"
+softFail = "Could not reach the revocation service"
+unknown = "Unknown"
+
 [validateSignature.settings]
 certHint = "Upload a trusted X.509 certificate to validate against a custom trust source."
 certOnly = "Signatures are checked against this certificate only ({{size}} KB)."
@@ -15233,6 +15293,18 @@ invalid = "Invalid"
 untrustedShort = "Unverified"
 valid = "Valid"
 validUntrusted = "Valid, signer not verified"
+
+[validateSignature.time]
+checkedLabel = "Certificates checked"
+claimed = "Signer's own clock, not a trusted timestamp"
+label = "Signed at"
+trusted = "Trusted timestamp from"
+
+[validateSignature.time.source]
+current = "Now, as there is no trusted signing time"
+documentTimestamp = "At the document timestamp"
+signingTime = "At the signing time the signer claimed"
+timestamp = "At the signature timestamp"
 
 [viewer]
 cannotPreviewFile = "Cannot Preview File"

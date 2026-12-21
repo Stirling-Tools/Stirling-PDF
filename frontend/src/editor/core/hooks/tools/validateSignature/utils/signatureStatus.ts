@@ -88,6 +88,15 @@ export const computeSignatureStatus = (
     );
   }
 
+  if (signature.certifying && signature.certificationViolations.length > 0) {
+    trustIssues.push(
+      t(
+        "validateSignature.issue.certificationBroken",
+        "Changed beyond what the certification allows",
+      ),
+    );
+  }
+
   // Aggregate all issues for details UI (ignore missing metadata fields; they are optional)
   issues.push(...trustIssues);
 

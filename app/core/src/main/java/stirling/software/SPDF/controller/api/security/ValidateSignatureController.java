@@ -52,6 +52,8 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.config.swagger.JsonDataResponse;
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
+import stirling.software.SPDF.pdf.signature.CertificationInspector;
+import stirling.software.SPDF.pdf.signature.LongTermValidationInspector;
 import stirling.software.SPDF.service.CertificateValidationService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.SecurityApi;
@@ -137,11 +139,16 @@ public class ValidateSignatureController {
                     }
                 }
             }
-            boolean documentCovered = maxCovered <= 0 || maxCovered >= fileLength;
+            byte[] pdf = signatures.isEmpty() ? null : readAll(file);
+            boolean documentCovered =
+                    maxCovered <= 0
+                            || maxCovered >= fileLength
+                            || onlyValidationDataAfter(pdf, document, maxCovered);
 
             for (PDSignature sig : signatures) {
                 SignatureValidationResult result = new SignatureValidationResult();
                 result.setCoversEntireDocument(documentCovered);
+                describeLongTermState(result, pdf, document, sig);
 
                 try {
                     // Opened one after the other: an S3 stream left unread while the other is
@@ -369,6 +376,55 @@ public class ValidateSignatureController {
         }
 
         return ResponseEntity.ok(results);
+    }
+
+    // A B-LT signature is followed by the revision that adds its DSS, which is not unsigned
+    // content.
+    private static boolean onlyValidationDataAfter(
+            byte[] pdf, PDDocument document, long signedLength) {
+        try {
+            return CertificationInspector.onlyValidationDataAfter(pdf, document, signedLength);
+        } catch (Exception e) {
+            log.warn("Could not read the revisions after the last signature: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private static byte[] readAll(MultipartFile file) throws IOException {
+        try (InputStream in = file.getInputStream()) {
+            return in.readAllBytes();
+        }
+    }
+
+    // Reported alongside the cryptographic checks, never instead of them: a file this cannot read
+    // still gets its signature validated.
+    private static void describeLongTermState(
+            SignatureValidationResult result, byte[] pdf, PDDocument document, PDSignature sig) {
+        try {
+            LongTermValidationInspector.Report report =
+                    LongTermValidationInspector.inspect(pdf, document, sig);
+            result.setPadesLevel(report.padesLevel());
+            result.setDssPresent(report.dssPresent());
+            result.setOfflineEvidenceComplete(report.evidenceComplete());
+            result.setOfflineEvidence(report.evidence());
+            if (report.timestampAuthority() != null) {
+                result.setTimestampAuthority(signerName(null, report.timestampAuthority()));
+            }
+            if (report.timestampTime() != null) {
+                result.setTimestampTime(report.timestampTime().toInstant().toString());
+            }
+        } catch (Exception e) {
+            log.warn("Could not read the long-term validation data: {}", e.getMessage());
+        }
+        try {
+            CertificationInspector.Certification certification =
+                    CertificationInspector.inspect(pdf, document, sig);
+            result.setCertifying(certification.certifying());
+            result.setCertificationLevel(certification.level());
+            result.setCertificationViolations(certification.violations());
+        } catch (Exception e) {
+            log.warn("Could not compare revisions against the certification: {}", e.getMessage());
+        }
     }
 
     /**

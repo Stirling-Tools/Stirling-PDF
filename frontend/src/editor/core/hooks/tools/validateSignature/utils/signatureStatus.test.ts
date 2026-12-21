@@ -99,4 +99,31 @@ describe("computeSignatureStatus - trust surfacing", () => {
     expect(status.kind).toBe("invalid");
     expect(status.details).toContain("boom");
   });
+
+  test("a certification broken by later changes -> warning with the reason", () => {
+    const status = computeSignatureStatus(
+      sig({
+        certifying: true,
+        certificationLevel: 1,
+        certificationViolations: ["signatures"],
+      }),
+      t,
+    );
+    expect(status.kind).toBe("warning");
+    expect(status.details).toContain(
+      "Changed beyond what the certification allows",
+    );
+  });
+
+  test("an intact certification keeps the signature valid", () => {
+    const status = computeSignatureStatus(
+      sig({
+        certifying: true,
+        certificationLevel: 2,
+        certificationViolations: [],
+      }),
+      t,
+    );
+    expect(status.kind).toBe("valid");
+  });
 });

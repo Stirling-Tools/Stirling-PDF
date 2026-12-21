@@ -20,6 +20,12 @@ import {
 } from "@editor/services/reportPdf/reportLanguage";
 import { wrapText } from "@editor/services/reportPdf/reportText";
 import { statusKindToPdfColor } from "@editor/hooks/tools/validateSignature/utils/pdfPalette";
+import {
+  certificationStateText,
+  certificationText,
+  offlineEvidenceText,
+  padesLevelText,
+} from "@editor/hooks/tools/validateSignature/utils/longTermValidation";
 
 interface DrawSignatureSectionOptions {
   pager: ReportPager;
@@ -140,8 +146,10 @@ export const drawSignatureSection = ({
       value: signature.signerName || "-",
     },
     {
-      label: t("validateSignature.date", "Date"),
-      value: formatDate(signature.signatureDate),
+      label: t("validateSignature.time.label", "Signed at"),
+      value: signature.timestampTime
+        ? `${formatDate(signature.timestampTime)} (${t("validateSignature.time.trusted", "Trusted timestamp from")} ${signature.timestampAuthority || "-"})`
+        : `${formatDate(signature.signatureDate)} (${t("validateSignature.time.claimed", "Signer's own clock, not a trusted timestamp")})`,
     },
     {
       label: t("validateSignature.reason", "Reason"),
@@ -150,6 +158,26 @@ export const drawSignatureSection = ({
     {
       label: t("validateSignature.location", "Location"),
       value: signature.location || "-",
+    },
+    {
+      label: t("validateSignature.longTerm.levelLabel", "PAdES level"),
+      value: padesLevelText(signature, t),
+    },
+    {
+      label: t("validateSignature.longTerm.offlineLabel", "Offline validation"),
+      value: offlineEvidenceText(signature, t),
+    },
+    {
+      label: t(
+        "validateSignature.longTerm.certificationLabel",
+        "Certification",
+      ),
+      value: [
+        certificationText(signature, t),
+        certificationStateText(signature, t),
+      ]
+        .filter(Boolean)
+        .join(". "),
     },
   ];
 

@@ -1,5 +1,6 @@
 package stirling.software.SPDF.model.api.security;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import lombok.Data;
@@ -47,4 +48,28 @@ public class SignatureValidationResult {
     private String version; // Certificate version
     private List<String> keyUsages; // List of key usage purposes
     private boolean isSelfSigned; // Whether the certificate is self-signed
+
+    // ETSI EN 319 142-1 label (B-B, B-T, B-LT, B-LTA); null for a document timestamp or a signature
+    // whose subfilter is not ETSI.CAdES.detached.
+    private String padesLevel;
+
+    private boolean certifying;
+    // DocMDP /P: 1 no changes, 2 form filling and signing, 3 also annotations; null unless
+    // certifying.
+    private Integer certificationLevel;
+    // What later revisions changed beyond certificationLevel; empty when within it. Codes: pages,
+    // page-content, annotations, form-fields, signatures, document.
+    private List<String> certificationViolations = new ArrayList<>();
+
+    // Common name of the TSA behind a verified signature timestamp, or of a document timestamp;
+    // null when the signature has neither.
+    private String timestampAuthority;
+    // The TSA's genTime as an ISO-8601 instant: unlike signatureDate, not the signer's own claim.
+    private String timestampTime;
+
+    private boolean dssPresent;
+    // True when the file alone holds an issuer and current OCSP or CRL evidence for every
+    // certificate this signature and its timestamp rely on.
+    private boolean offlineEvidenceComplete;
+    private List<EmbeddedRevocationEvidence> offlineEvidence = new ArrayList<>();
 }

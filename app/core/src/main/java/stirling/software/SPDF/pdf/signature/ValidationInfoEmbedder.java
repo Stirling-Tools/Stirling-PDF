@@ -403,7 +403,7 @@ public final class ValidationInfoEmbedder {
         }
     }
 
-    private static TimeStampToken timestampToken(SignerInformation signer) {
+    static TimeStampToken timestampToken(SignerInformation signer) {
         AttributeTable unsigned = signer.getUnsignedAttributes();
         if (unsigned == null) {
             return null;
@@ -445,7 +445,7 @@ public final class ValidationInfoEmbedder {
         }
     }
 
-    private static boolean isSelfSigned(X509Certificate cert) {
+    static boolean isSelfSigned(X509Certificate cert) {
         if (!cert.getSubjectX500Principal().equals(cert.getIssuerX500Principal())) {
             return false;
         }
@@ -457,8 +457,7 @@ public final class ValidationInfoEmbedder {
         }
     }
 
-    private static X509Certificate findIssuer(
-            X509Certificate cert, Iterable<X509Certificate> candidates) {
+    static X509Certificate findIssuer(X509Certificate cert, Iterable<X509Certificate> candidates) {
         for (X509Certificate candidate : candidates) {
             if (!candidate.getSubjectX500Principal().equals(cert.getIssuerX500Principal())) {
                 continue;
@@ -474,7 +473,7 @@ public final class ValidationInfoEmbedder {
     }
 
     // /Contents is zero-padded to its reserved size; read just the CMS object at its start.
-    private static CMSSignedData parseCms(byte[] contents) throws IOException {
+    static CMSSignedData parseCms(byte[] contents) throws IOException {
         try (ASN1InputStream in = new ASN1InputStream(new ByteArrayInputStream(contents))) {
             return new CMSSignedData(ContentInfo.getInstance(in.readObject()));
         } catch (Exception e) {
@@ -482,7 +481,7 @@ public final class ValidationInfoEmbedder {
         }
     }
 
-    private static String sha1Hex(byte[] contents) throws NoSuchAlgorithmException {
+    static String sha1Hex(byte[] contents) throws NoSuchAlgorithmException {
         return HexFormat.of()
                 .withUpperCase()
                 .formatHex(MessageDigest.getInstance("SHA-1").digest(contents));

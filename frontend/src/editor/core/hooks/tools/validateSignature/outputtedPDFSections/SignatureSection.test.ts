@@ -78,6 +78,15 @@ function signature(
     keyUsages: ["digitalSignature"],
     selfSigned: false,
     errorMessage: null,
+    padesLevel: "B-LT",
+    certifying: false,
+    certificationLevel: null,
+    certificationViolations: [],
+    dssPresent: true,
+    offlineEvidenceComplete: true,
+    offlineEvidence: [],
+    timestampAuthority: null,
+    timestampTime: null,
     ...overrides,
   };
 }

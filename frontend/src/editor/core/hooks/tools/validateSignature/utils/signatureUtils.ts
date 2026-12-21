@@ -1,4 +1,7 @@
-import {
+import type {
+  CertificationViolation,
+  EmbeddedRevocationEvidence,
+  PadesLevel,
   SignatureValidationBackendResult,
   SignatureValidationSignature,
 } from "@editor/types/validateSignature";
@@ -56,6 +59,44 @@ export const keyUsagesToString = (keyUsages: string[] | undefined): string => {
   return keyUsages.join("; ");
 };
 
+const PADES_LEVELS: readonly PadesLevel[] = ["B-B", "B-T", "B-LT", "B-LTA"];
+
+const CERTIFICATION_VIOLATIONS: readonly CertificationViolation[] = [
+  "pages",
+  "page-content",
+  "annotations",
+  "form-fields",
+  "signatures",
+  "document",
+];
+
+const toPadesLevel = (value: string | null | undefined): PadesLevel | null =>
+  PADES_LEVELS.find((level) => level === value) ?? null;
+
+const toCertificationLevel = (
+  value: number | null | undefined,
+): 1 | 2 | 3 | null =>
+  value === 1 || value === 2 || value === 3 ? value : null;
+
+const toViolations = (
+  values: string[] | null | undefined,
+): CertificationViolation[] =>
+  (values ?? []).flatMap((value) => {
+    const known = CERTIFICATION_VIOLATIONS.find((v) => v === value);
+    return known ? [known] : [];
+  });
+
+const toEvidence = (
+  values: EmbeddedRevocationEvidence[] | null | undefined,
+): EmbeddedRevocationEvidence[] =>
+  Array.isArray(values)
+    ? values.map((entry) => ({
+        subjectDN: coerceString(entry.subjectDN),
+        role: entry.role,
+        status: entry.status,
+      }))
+    : [];
+
 export const normalizeBackendResult = (
   item: SignatureValidationBackendResult,
   stirlingFile: StirlingFile,
@@ -95,4 +136,15 @@ export const normalizeBackendResult = (
     : [],
   selfSigned: Boolean(item.selfSigned),
   errorMessage: item.errorMessage ? coerceString(item.errorMessage) : null,
+  padesLevel: toPadesLevel(item.padesLevel),
+  certifying: Boolean(item.certifying),
+  certificationLevel: toCertificationLevel(item.certificationLevel),
+  certificationViolations: toViolations(item.certificationViolations),
+  dssPresent: Boolean(item.dssPresent),
+  offlineEvidenceComplete: Boolean(item.offlineEvidenceComplete),
+  offlineEvidence: toEvidence(item.offlineEvidence),
+  timestampAuthority: item.timestampAuthority
+    ? coerceString(item.timestampAuthority)
+    : null,
+  timestampTime: item.timestampTime ? coerceString(item.timestampTime) : null,
 });

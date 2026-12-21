@@ -1,3 +1,29 @@
+export type PadesLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
+
+export type CertificationViolation =
+  | "pages"
+  | "page-content"
+  | "annotations"
+  | "form-fields"
+  | "signatures"
+  | "document";
+
+export type EmbeddedEvidenceStatus =
+  | "ocsp"
+  | "crl"
+  | "revoked"
+  | "self-signed"
+  | "missing"
+  | "issuer-missing";
+
+export type EmbeddedEvidenceRole = "signer" | "ca" | "timestamp" | "responder";
+
+export interface EmbeddedRevocationEvidence {
+  subjectDN: string;
+  role: EmbeddedEvidenceRole;
+  status: EmbeddedEvidenceStatus;
+}
+
 export interface SignatureValidationBackendResult {
   valid: boolean;
   chainValid: boolean;
@@ -24,6 +50,15 @@ export interface SignatureValidationBackendResult {
   keyUsages?: string[] | null;
   selfSigned?: boolean | null;
   errorMessage?: string | null;
+  padesLevel?: string | null;
+  certifying?: boolean | null;
+  certificationLevel?: number | null;
+  certificationViolations?: string[] | null;
+  dssPresent?: boolean | null;
+  offlineEvidenceComplete?: boolean | null;
+  offlineEvidence?: EmbeddedRevocationEvidence[] | null;
+  timestampAuthority?: string | null;
+  timestampTime?: string | null;
 }
 
 export interface SignatureValidationSignature {
@@ -53,6 +88,19 @@ export interface SignatureValidationSignature {
   keyUsages: string[];
   selfSigned: boolean;
   errorMessage: string | null;
+  /** Null for a document timestamp, or a signature that is not PAdES. */
+  padesLevel: PadesLevel | null;
+  certifying: boolean;
+  /** DocMDP permissions: 1 no changes, 2 form filling and signing, 3 also annotations. */
+  certificationLevel: 1 | 2 | 3 | null;
+  certificationViolations: CertificationViolation[];
+  dssPresent: boolean;
+  offlineEvidenceComplete: boolean;
+  offlineEvidence: EmbeddedRevocationEvidence[];
+  /** Common name of the TSA behind a verified signature or document timestamp. */
+  timestampAuthority: string | null;
+  /** The TSA's time, ISO-8601; unlike signatureDate, not the signer's own claim. */
+  timestampTime: string | null;
 }
 
 export interface SignatureValidationFileResult {
