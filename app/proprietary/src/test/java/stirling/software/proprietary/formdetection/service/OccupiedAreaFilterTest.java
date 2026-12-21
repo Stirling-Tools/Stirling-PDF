@@ -14,6 +14,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFreeText;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.util.Matrix;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,24 @@ class OccupiedAreaFilterTest {
     }
 
     @Test
+    void dropsADetectionUnderTextTypedAsAFreeTextAnnotation() throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.LETTER);
+            doc.addPage(page);
+            PDAnnotationFreeText typed = new PDAnnotationFreeText();
+            typed.setRectangle(new PDRectangle(104, 602, 90, 16));
+            page.getAnnotations().add(typed);
+
+            DetectedField overTyped = field("text", 100, 600, 200, 20);
+            DetectedField empty = field("text", 100, 400, 200, 20);
+
+            assertEquals(
+                    new OccupiedAreaFilter.Result(List.of(empty), 1, 0),
+                    OccupiedAreaFilter.filter(doc, List.of(overTyped, empty)));
+        }
+    }
+
+    @Test
     void dropsATextDetectionOverAValueAlreadyDrawnOnThePage() throws IOException {
         try (PDDocument doc = docWithText(PDRectangle.LETTER, "dfadf", 105, 605)) {
             DetectedField overValue = field("text", 100, 598, 200, 22);
@@ -69,7 +88,7 @@ class OccupiedAreaFilterTest {
 
             assertEquals(
                     List.of(empty),
-                    OccupiedAreaFilter.dropOccupied(doc, List.of(overValue, empty)));
+                    OccupiedAreaFilter.filter(doc, List.of(overValue, empty)).kept());
         }
     }
 
@@ -79,7 +98,7 @@ class OccupiedAreaFilterTest {
             DetectedField overLine = field("text", 100, 598, 200, 22);
 
             assertEquals(
-                    List.of(overLine), OccupiedAreaFilter.dropOccupied(doc, List.of(overLine)));
+                    List.of(overLine), OccupiedAreaFilter.filter(doc, List.of(overLine)).kept());
         }
     }
 
@@ -89,7 +108,7 @@ class OccupiedAreaFilterTest {
             DetectedField checkbox = field("checkbox", 100, 600, 12, 12);
 
             assertEquals(
-                    List.of(checkbox), OccupiedAreaFilter.dropOccupied(doc, List.of(checkbox)));
+                    List.of(checkbox), OccupiedAreaFilter.filter(doc, List.of(checkbox)).kept());
         }
     }
 
@@ -102,7 +121,7 @@ class OccupiedAreaFilterTest {
 
             assertEquals(
                     List.of(empty),
-                    OccupiedAreaFilter.dropOccupied(doc, List.of(overValue, empty)));
+                    OccupiedAreaFilter.filter(doc, List.of(overValue, empty)).kept());
         }
     }
 
@@ -124,7 +143,7 @@ class OccupiedAreaFilterTest {
 
             assertEquals(
                     List.of(emptyAbove),
-                    OccupiedAreaFilter.dropOccupied(doc, List.of(emptyAbove, overValue)));
+                    OccupiedAreaFilter.filter(doc, List.of(emptyAbove, overValue)).kept());
         }
     }
 
@@ -134,7 +153,7 @@ class OccupiedAreaFilterTest {
             doc.getPage(0).setRotation(90);
             DetectedField overGlyph = field("text", 106, 604, 10, 12);
 
-            assertEquals(List.of(), OccupiedAreaFilter.dropOccupied(doc, List.of(overGlyph)));
+            assertEquals(List.of(), OccupiedAreaFilter.filter(doc, List.of(overGlyph)).kept());
         }
     }
 

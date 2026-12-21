@@ -9,6 +9,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFreeText;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
@@ -32,10 +33,6 @@ public class OccupiedAreaFilter {
      * with existing fields.
      */
     public record Result(List<DetectedField> kept, int occupied, int unchecked) {}
-
-    public List<DetectedField> dropOccupied(PDDocument document, List<DetectedField> detections) {
-        return filter(document, detections).kept();
-    }
 
     public Result filter(PDDocument document, List<DetectedField> detections) {
         List<DetectedField> kept = new ArrayList<>();
@@ -115,7 +112,9 @@ public class OccupiedAreaFilter {
         }
         List<Box> boxes = new ArrayList<>();
         for (PDAnnotation annotation : annotations) {
-            if (!(annotation instanceof PDAnnotationWidget)) {
+            // Text typed onto a flat form (Fill & Sign, Add Text) is a FreeText annotation.
+            if (!(annotation instanceof PDAnnotationWidget
+                    || annotation instanceof PDAnnotationFreeText)) {
                 continue;
             }
             PDRectangle rect = annotation.getRectangle();
@@ -143,7 +142,7 @@ public class OccupiedAreaFilter {
         collector.setEndPage(pageIndex + 1);
         try {
             collector.getText(document);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             // Unreadable text must not fail the apply; keep this page's detections instead.
             log.debug("Glyph scan failed on page {}: {}", pageIndex + 1, e.getMessage());
             return List.of();
