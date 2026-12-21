@@ -9,19 +9,25 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.MessageDigest;
+import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
+import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
@@ -758,6 +764,106 @@ class PadesSignatureTest {
                                         crlOnly()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("only some revocation reasons");
+    }
+
+    @Test
+    @DisplayName("a revocation listed on a reason-limited CRL still refuses the signer")
+    void refusesRevocationOnPartialReasonCrl() throws Exception {
+        trust.revokeSeal = true;
+        trust.extraCrlExtension =
+                new Extension(
+                        Extension.issuingDistributionPoint,
+                        true,
+                        new IssuingDistributionPoint(
+                                        null,
+                                        false,
+                                        false,
+                                        new ReasonFlags(ReasonFlags.keyCompromise),
+                                        false,
+                                        false)
+                                .getEncoded());
+
+        assertThatThrownBy(
+                        () ->
+                                signed(
+                                        blankPdf(),
+                                        SignatureProfile.automatic(
+                                                PadesLevel.B_B, trust.tsaUrl(), 0),
+                                        trust.sealKeyStore(PASSWORD),
+                                        pades(crlOnly())))
+                .isInstanceOf(RevokedCertificateException.class)
+                .hasMessageContaining("CN=Stirling PDF Test Seal");
+    }
+
+    @Test
+    @DisplayName("a delegated OCSP responder's own revocation status is embedded")
+    void embedsDelegatedResponderEvidence() throws Exception {
+        X509Certificate responder = trust.delegateOcsp(false).cert();
+        byte[] signed = sign(blankPdf(), level(PadesLevel.B_LT));
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            COSDictionary dss = dss(doc);
+            assertThat(dssCertificates(dss)).contains(responder);
+            assertThat(dss.getCOSArray(COSName.getPDFName("CRLs")).size())
+                    .as("the responder's status, from its issuer's CRL")
+                    .isEqualTo(1);
+        }
+    }
+
+    @Test
+    @DisplayName("a delegated OCSP responder marked nocheck needs no revocation evidence")
+    void skipsEvidenceForNoCheckResponder() throws Exception {
+        X509Certificate responder = trust.delegateOcsp(true).cert();
+        byte[] signed = sign(blankPdf(), level(PadesLevel.B_LT));
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            COSDictionary dss = dss(doc);
+            assertThat(dssCertificates(dss)).contains(responder);
+            assertThat(dss.getCOSArray(COSName.getPDFName("CRLs")).size()).isZero();
+        }
+    }
+
+    @Test
+    @DisplayName("B-LT is refused when a delegated responder's status cannot be checked")
+    void refusesUncheckedDelegatedResponder() throws Exception {
+        trust.delegateOcsp(false);
+        HttpRevocationSource http = new HttpRevocationSource(url -> true);
+        RevocationSource ocspOnly =
+                new RevocationSource() {
+                    @Override
+                    public byte[] fetchOcsp(
+                            X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)
+                            throws IOException {
+                        return http.fetchOcsp(cert, issuer, accept);
+                    }
+
+                    @Override
+                    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) {
+                        return null;
+                    }
+                };
+
+        assertThatThrownBy(
+                        () ->
+                                sign(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.sealKeyStore(PASSWORD),
+                                        ocspOnly))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("CN=Test OCSP Responder");
+    }
+
+    private static List<X509Certificate> dssCertificates(COSDictionary dss) throws Exception {
+        CertificateFactory factory = CertificateFactory.getInstance("X.509");
+        List<X509Certificate> certs = new ArrayList<>();
+        for (COSBase entry : dss.getCOSArray(COSName.getPDFName("Certs"))) {
+            try (InputStream in =
+                    ((COSStream) ((COSObject) entry).getObject()).createInputStream()) {
+                certs.add((X509Certificate) factory.generateCertificate(in));
+            }
+        }
+        return certs;
     }
 
     @Test

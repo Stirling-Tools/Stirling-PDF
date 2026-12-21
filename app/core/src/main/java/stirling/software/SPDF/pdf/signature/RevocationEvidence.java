@@ -33,7 +33,9 @@ import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
  * signed by it, and current. A response that is merely parseable is not evidence: embedding a stale
  * or foreign one would report B-LT for a signature that validators cannot check offline.
  *
- * <p>Indirect, delta and partial-scope CRLs are not understood and count as unusable.
+ * <p>Indirect and delta CRLs are not understood and count as unusable. A CRL limited to some
+ * revocation reasons can still prove a revocation it lists, but its silence never proves the
+ * certificate good.
  */
 final class RevocationEvidence {
 
@@ -45,17 +47,22 @@ final class RevocationEvidence {
         UNUSABLE
     }
 
-    record Verdict(Status status, String reason) {
-        static Verdict good() {
-            return new Verdict(Status.GOOD, null);
+    /**
+     * @param responder the delegated OCSP responder that signed the evidence, which needs its own
+     *     revocation evidence unless it carries id-pkix-ocsp-nocheck; null when the issuer signed
+     *     it
+     */
+    record Verdict(Status status, String reason, X509Certificate responder) {
+        static Verdict good(X509Certificate responder) {
+            return new Verdict(Status.GOOD, null, responder);
         }
 
         static Verdict revoked() {
-            return new Verdict(Status.REVOKED, "revoked");
+            return new Verdict(Status.REVOKED, "revoked", null);
         }
 
         static Verdict unusable(String reason) {
-            return new Verdict(Status.UNUSABLE, reason);
+            return new Verdict(Status.UNUSABLE, reason, null);
         }
     }
 
@@ -72,15 +79,19 @@ final class RevocationEvidence {
             if (single == null) {
                 return Verdict.unusable("OCSP response is for another certificate");
             }
-            if (!signedByIssuerOrDelegate(basic, issuer, now)) {
+            Signer signer = signer(basic, issuer, now);
+            if (signer == null) {
                 return Verdict.unusable("OCSP response is not signed by the certificate's issuer");
+            }
+            if (signer.delegate() != null && signer.delegate().equals(cert)) {
+                return Verdict.unusable("OCSP responder vouches for its own certificate");
             }
             if (!current(single.getThisUpdate(), single.getNextUpdate(), now)) {
                 return Verdict.unusable("OCSP response is out of date");
             }
             Object status = single.getCertStatus();
             if (status == null) {
-                return Verdict.good();
+                return Verdict.good(signer.delegate());
             }
             return status instanceof RevokedStatus
                     ? Verdict.revoked()
@@ -115,19 +126,20 @@ final class RevocationEvidence {
         if (gap != null) {
             return Verdict.unusable(gap);
         }
-        return crl.isRevoked(cert) ? Verdict.revoked() : Verdict.good();
+        if (crl.isRevoked(cert)) {
+            return Verdict.revoked();
+        }
+        String partial = reasonGap(crl, cert);
+        return partial != null ? Verdict.unusable(partial) : Verdict.good(null);
     }
 
-    // A CRL that is a delta, or whose scope is narrowed to some reasons, certificate types or
-    // another distribution point by its own issuing distribution point or by the certificate's
-    // distribution points, can omit a revoked certificate, so its silence is not evidence the
-    // certificate is good (RFC 5280 5.2.4, 5.2.5, 6.3.3).
+    // A delta CRL can carry removeFromCRL entries, and an indirect CRL's entries may belong to
+    // another issuer, so neither its entries nor its silence are read. A CRL for other certificate
+    // types or another distribution point says nothing about this certificate (RFC 5280 5.2.4,
+    // 5.2.5, 6.3.3).
     private static String scopeGap(X509CRL crl, X509Certificate cert) {
         if (crl.getExtensionValue(Extension.deltaCRLIndicator.getId()) != null) {
             return "CRL is a delta CRL, which only lists changes since its base CRL";
-        }
-        if (onlyPartialDistributionPoints(cert)) {
-            return "the certificate's CRL distribution points cover only some revocation reasons";
         }
         Set<String> critical = crl.getCriticalExtensionOIDs();
         if (critical != null) {
@@ -141,20 +153,13 @@ final class RevocationEvidence {
         if (encoded == null) {
             return null;
         }
-        IssuingDistributionPoint point;
-        try {
-            point =
-                    IssuingDistributionPoint.getInstance(
-                            ASN1OctetString.getInstance(encoded).getOctets());
-        } catch (Exception e) {
+        IssuingDistributionPoint point = issuingDistributionPoint(crl);
+        if (point == null) {
             return "CRL scope is unreadable";
         }
         boolean authority = cert.getBasicConstraints() != -1;
         if (point.isIndirectCRL()) {
             return "CRL is an indirect CRL";
-        }
-        if (point.getOnlySomeReasons() != null) {
-            return "CRL covers only some revocation reasons";
         }
         if (point.onlyContainsAttributeCerts()
                 || (point.onlyContainsCACerts() && !authority)
@@ -166,6 +171,37 @@ final class RevocationEvidence {
             return "CRL is for another distribution point";
         }
         return null;
+    }
+
+    // A CRL narrowed to some revocation reasons, by its own issuing distribution point or by the
+    // certificate's distribution points, can omit a revoked certificate, so its silence is not
+    // evidence the certificate is good.
+    private static String reasonGap(X509CRL crl, X509Certificate cert) {
+        if (onlyPartialDistributionPoints(cert)) {
+            return "the certificate's CRL distribution points cover only some revocation reasons";
+        }
+        if (crl.getExtensionValue(Extension.issuingDistributionPoint.getId()) == null) {
+            return null;
+        }
+        IssuingDistributionPoint point = issuingDistributionPoint(crl);
+        if (point == null) {
+            return "CRL scope is unreadable";
+        }
+        return point.getOnlySomeReasons() != null
+                ? "CRL covers only some revocation reasons"
+                : null;
+    }
+
+    private static IssuingDistributionPoint issuingDistributionPoint(X509CRL crl) {
+        try {
+            return IssuingDistributionPoint.getInstance(
+                    ASN1OctetString.getInstance(
+                                    crl.getExtensionValue(
+                                            Extension.issuingDistributionPoint.getId()))
+                            .getOctets());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static boolean onlyPartialDistributionPoints(X509Certificate cert) {
@@ -209,10 +245,11 @@ final class RevocationEvidence {
         return null;
     }
 
-    private static boolean signedByIssuerOrDelegate(
-            BasicOCSPResp basic, X509Certificate issuer, Date now) {
+    private record Signer(X509Certificate delegate) {}
+
+    private static Signer signer(BasicOCSPResp basic, X509Certificate issuer, Date now) {
         if (verifies(basic, verifier(issuer))) {
-            return true;
+            return new Signer(null);
         }
         for (X509CertificateHolder holder : basic.getCerts()) {
             try {
@@ -229,13 +266,13 @@ final class RevocationEvidence {
                 responder.verify(issuer.getPublicKey());
                 responder.checkValidity(now);
                 if (verifies(basic, verifier(responder))) {
-                    return true;
+                    return new Signer(responder);
                 }
             } catch (Exception e) {
                 // Not this certificate: try the next one the response carries.
             }
         }
-        return false;
+        return null;
     }
 
     private static ContentVerifierProvider verifier(X509Certificate cert) {

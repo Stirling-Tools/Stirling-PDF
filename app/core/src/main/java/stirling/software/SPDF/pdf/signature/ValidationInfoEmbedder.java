@@ -8,8 +8,10 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -29,12 +31,11 @@ import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.cms.Attribute;
 import org.bouncycastle.asn1.cms.AttributeTable;
 import org.bouncycastle.asn1.cms.ContentInfo;
+import org.bouncycastle.asn1.ocsp.OCSPObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x509.X509ObjectIdentifiers;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
-import org.bouncycastle.cert.ocsp.BasicOCSPResp;
-import org.bouncycastle.cert.ocsp.OCSPResp;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.tsp.TimeStampToken;
@@ -46,7 +47,8 @@ import stirling.software.common.util.ExceptionUtils;
 /**
  * Adds a Document Security Store (ISO 32000-2 12.8.4.3, PAdES B-LT) for the last signature in a
  * PDF: every certificate in its chain and its timestamp's chain, with an OCSP response or CRL for
- * each certificate below a self-signed root. Issuers the signer left out are fetched from the
+ * each certificate below a self-signed root, and for each delegated OCSP responder that signed one
+ * unless it carries id-pkix-ocsp-nocheck. Issuers the signer left out are fetched from the
  * certificate's authority information access. The update is appended incrementally, so the existing
  * signature stays valid, including under DocMDP certification.
  *
@@ -123,9 +125,10 @@ public final class ValidationInfoEmbedder {
         List<byte[]> ocsps = new ArrayList<>();
         List<byte[]> crls = new ArrayList<>();
         List<String> missing = new ArrayList<>();
-        Map<String, X509Certificate> responderCerts = new LinkedHashMap<>();
         Date now = new Date();
-        for (X509Certificate cert : certs.values()) {
+        Deque<X509Certificate> pending = new ArrayDeque<>(certs.values());
+        while (!pending.isEmpty()) {
+            X509Certificate cert = pending.poll();
             if (isSelfSigned(cert)) {
                 continue;
             }
@@ -135,7 +138,7 @@ public final class ValidationInfoEmbedder {
                 continue;
             }
             List<String> rejected = new ArrayList<>();
-            List<byte[]> accepted = new ArrayList<>();
+            List<Admitted> accepted = new ArrayList<>();
             fetchQuietly(
                     () ->
                             revocation.fetchOcsp(
@@ -150,8 +153,15 @@ public final class ValidationInfoEmbedder {
                                                     rejected,
                                                     accepted)));
             if (!accepted.isEmpty()) {
-                ocsps.add(accepted.get(0));
-                addAll(responderCerts, responderCertificates(accepted.get(0)));
+                ocsps.add(accepted.get(0).body());
+                X509Certificate responder = accepted.get(0).responder();
+                if (responder != null
+                        && certs.putIfAbsent(fingerprint(responder), responder) == null
+                        && responder.getExtensionValue(
+                                        OCSPObjectIdentifiers.id_pkix_ocsp_nocheck.getId())
+                                == null) {
+                    pending.add(responder);
+                }
                 continue;
             }
             fetchQuietly(
@@ -166,7 +176,7 @@ public final class ValidationInfoEmbedder {
                                                     rejected,
                                                     accepted)));
             if (!accepted.isEmpty()) {
-                crls.add(accepted.get(0));
+                crls.add(accepted.get(0).body());
                 continue;
             }
             missing.add(
@@ -185,7 +195,6 @@ public final class ValidationInfoEmbedder {
                             + " (system.html.urlSecurity), or a lower signature level.",
                     String.join("; ", missing));
         }
-        responderCerts.forEach(certs::putIfAbsent);
 
         List<byte[]> encoded = new ArrayList<>();
         for (X509Certificate cert : certs.values()) {
@@ -250,6 +259,8 @@ public final class ValidationInfoEmbedder {
         byte[] get() throws IOException;
     }
 
+    private record Admitted(byte[] body, X509Certificate responder) {}
+
     // The source's return value is ignored in favour of what this records, so a source that
     // skips the check cannot slip unvalidated evidence into the DSS.
     private static boolean admit(
@@ -257,9 +268,9 @@ public final class ValidationInfoEmbedder {
             RevocationEvidence.Verdict verdict,
             X509Certificate cert,
             List<String> rejected,
-            List<byte[]> accepted) {
+            List<Admitted> accepted) {
         return switch (verdict.status()) {
-            case GOOD -> accepted.add(body);
+            case GOOD -> accepted.add(new Admitted(body, verdict.responder()));
             case REVOKED ->
                     throw new RevokedCertificateException(
                             "The certificate "
@@ -302,18 +313,6 @@ public final class ValidationInfoEmbedder {
             log.warn("Unreadable signature timestamp: {}", e.getMessage());
             return null;
         }
-    }
-
-    private static List<X509CertificateHolder> responderCertificates(byte[] ocsp) {
-        try {
-            Object object = new OCSPResp(ocsp).getResponseObject();
-            if (object instanceof BasicOCSPResp basic) {
-                return List.of(basic.getCerts());
-            }
-        } catch (Exception e) {
-            log.warn("Unreadable OCSP response: {}", e.getMessage());
-        }
-        return List.of();
     }
 
     private static void addAll(

@@ -20,6 +20,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.DERNull;
+import org.bouncycastle.asn1.ocsp.OCSPObjectIdentifiers;
 import org.bouncycastle.asn1.oiw.OIWObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.AccessDescription;
@@ -88,6 +90,7 @@ final class TestTrustServices implements AutoCloseable {
     volatile boolean ocspSignedByStranger;
     volatile boolean forgeTimestamps;
     volatile Extension extraCrlExtension;
+    volatile Issued delegatedResponder;
 
     void resetBehaviour() {
         revokeSeal = false;
@@ -95,6 +98,7 @@ final class TestTrustServices implements AutoCloseable {
         ocspSignedByStranger = false;
         forgeTimestamps = false;
         extraCrlExtension = null;
+        delegatedResponder = null;
     }
 
     final Issued root;
@@ -174,7 +178,20 @@ final class TestTrustServices implements AutoCloseable {
     private enum CertType {
         CA,
         SIGNER,
-        TSA
+        TSA,
+        OCSP_RESPONDER,
+        OCSP_RESPONDER_NOCHECK
+    }
+
+    /** Has the intermediate's OCSP responses signed by a delegated responder from now on. */
+    Issued delegateOcsp(boolean noCheck) throws Exception {
+        delegatedResponder =
+                issue(
+                        "CN=Test OCSP Responder, O=Stirling Test",
+                        intermediate,
+                        noCheck ? CertType.OCSP_RESPONDER_NOCHECK : CertType.OCSP_RESPONDER,
+                        true);
+        return delegatedResponder;
     }
 
     /** A keystore whose leaf publishes its CRL only for key compromise. */
@@ -252,6 +269,19 @@ final class TestTrustServices implements AutoCloseable {
                         true,
                         new ExtendedKeyUsage(KeyPurposeId.id_kp_timeStamping));
             }
+            case OCSP_RESPONDER, OCSP_RESPONDER_NOCHECK -> {
+                builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
+                builder.addExtension(
+                        Extension.keyUsage, true, new KeyUsage(KeyUsage.digitalSignature));
+                builder.addExtension(
+                        Extension.extendedKeyUsage,
+                        false,
+                        new ExtendedKeyUsage(KeyPurposeId.id_kp_OCSPSigning));
+                if (type == CertType.OCSP_RESPONDER_NOCHECK) {
+                    builder.addExtension(
+                            OCSPObjectIdentifiers.id_pkix_ocsp_nocheck, false, DERNull.INSTANCE);
+                }
+            }
         }
         if (revocationUrls) {
             builder.addExtension(
@@ -310,10 +340,14 @@ final class TestTrustServices implements AutoCloseable {
                 reply(exchange, 404, "text/plain", "unknown".getBytes());
                 return;
             }
+            Issued responder =
+                    delegatedResponder != null && issuer == intermediate
+                            ? delegatedResponder
+                            : issuer;
             BasicOCSPRespBuilder builder =
                     new BasicOCSPRespBuilder(
                             new JcaRespID(
-                                    issuer.cert().getPublicKey(),
+                                    responder.cert().getPublicKey(),
                                     new JcaDigestCalculatorProviderBuilder()
                                             .build()
                                             .get(CertificateID.HASH_SHA1)));
@@ -331,9 +365,9 @@ final class TestTrustServices implements AutoCloseable {
             BasicOCSPResp basic =
                     builder.build(
                             new JcaContentSignerBuilder("SHA256withECDSA")
-                                    .build(ocspSignedByStranger ? seal.key() : issuer.key()),
+                                    .build(ocspSignedByStranger ? seal.key() : responder.key()),
                             new X509CertificateHolder[] {
-                                new JcaX509CertificateHolder(issuer.cert())
+                                new JcaX509CertificateHolder(responder.cert())
                             },
                             new Date());
             byte[] body =
