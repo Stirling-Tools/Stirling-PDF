@@ -15181,9 +15181,9 @@ unexpected = "Unexpected error during validation."
 
 [validateSignature.issue]
 certExpired = "Certificate expired"
+certificationBroken = "Changed beyond what the certification allows"
 certRevocationUnknown = "Certificate revocation status unknown"
 certRevoked = "Certificate revoked"
-certificationBroken = "Changed beyond what the certification allows"
 chainInvalid = "Certificate chain invalid"
 documentModified = "Document modified after signing - content was added outside the signed area"
 revocationNotChecked = "Revocation was not checked"
