@@ -761,6 +761,44 @@ class PadesSignatureTest {
     }
 
     @Test
+    @DisplayName("a CRL published only for some reasons is not B-LT evidence")
+    void refusesReasonLimitedDistributionPoint() {
+        assertThatThrownBy(
+                        () ->
+                                sign(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.reasonLimitedKeyStore(PASSWORD),
+                                        crlOnly()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Reason-Limited Seal");
+    }
+
+    @Test
+    @DisplayName("automatic falls back to B-T when the CRL is published only for some reasons")
+    void automaticFallsBackFromReasonLimitedDistributionPoint() throws Exception {
+        assertThat(
+                        signed(
+                                        blankPdf(),
+                                        SignatureProfile.automatic(
+                                                PadesLevel.B_B, trust.tsaUrl(), 0),
+                                        trust.reasonLimitedKeyStore(PASSWORD),
+                                        pades(crlOnly()))
+                                .level())
+                .isEqualTo(PadesLevel.B_T);
+    }
+
+    @Test
+    @DisplayName("a reason-limited distribution point is never fetched")
+    void skipsReasonLimitedDistributionPoint() throws Exception {
+        X509Certificate limited =
+                (X509Certificate) trust.reasonLimitedKeyStore(PASSWORD).getCertificate("seal");
+
+        assertThat(HttpRevocationSource.declaredDistributionPoints(limited)).hasSize(1);
+        assertThat(HttpRevocationSource.distributionPoints(limited)).isEmpty();
+    }
+
+    @Test
     @DisplayName(
             "an OCSP response not signed by the issuer is not evidence; the CRL is used instead")
     void ignoresOcspFromUntrustedSigner() throws Exception {

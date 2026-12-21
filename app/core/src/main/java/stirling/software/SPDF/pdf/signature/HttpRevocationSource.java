@@ -392,16 +392,17 @@ public final class HttpRevocationSource implements RevocationSource {
         return urls;
     }
 
+    /**
+     * The certificate's CRL locations whose CRLs cover every revocation reason and come from its
+     * issuer. Points limited to some reasons or naming another CRL issuer are left out: their CRL
+     * can omit a revoked certificate (RFC 5280 4.2.1.13, 6.3.3).
+     */
     static List<String> distributionPoints(X509Certificate cert) throws IOException {
-        byte[] ext = cert.getExtensionValue(Extension.cRLDistributionPoints.getId());
         List<String> urls = new ArrayList<>();
-        if (ext == null) {
-            return urls;
-        }
-        CRLDistPoint points =
-                CRLDistPoint.getInstance(
-                        ASN1Primitive.fromByteArray(ASN1OctetString.getInstance(ext).getOctets()));
-        for (DistributionPoint point : points.getDistributionPoints()) {
+        for (DistributionPoint point : declaredDistributionPoints(cert)) {
+            if (point.getReasons() != null || point.getCRLIssuer() != null) {
+                continue;
+            }
             DistributionPointName name = point.getDistributionPoint();
             if (name != null && name.getType() == DistributionPointName.FULL_NAME) {
                 for (GeneralName general : GeneralNames.getInstance(name.getName()).getNames()) {
@@ -410,6 +411,19 @@ public final class HttpRevocationSource implements RevocationSource {
             }
         }
         return urls;
+    }
+
+    static List<DistributionPoint> declaredDistributionPoints(X509Certificate cert)
+            throws IOException {
+        byte[] ext = cert.getExtensionValue(Extension.cRLDistributionPoints.getId());
+        if (ext == null) {
+            return List.of();
+        }
+        return List.of(
+                CRLDistPoint.getInstance(
+                                ASN1Primitive.fromByteArray(
+                                        ASN1OctetString.getInstance(ext).getOctets()))
+                        .getDistributionPoints());
     }
 
     private static void addUri(GeneralName name, List<String> urls) {

@@ -118,12 +118,16 @@ final class RevocationEvidence {
         return crl.isRevoked(cert) ? Verdict.revoked() : Verdict.good();
     }
 
-    // A CRL that is a delta, or whose issuing distribution point narrows it to some reasons,
-    // certificate types or another distribution point, can omit a revoked certificate, so its
-    // silence is not evidence the certificate is good (RFC 5280 5.2.4, 5.2.5, 6.3.3).
+    // A CRL that is a delta, or whose scope is narrowed to some reasons, certificate types or
+    // another distribution point by its own issuing distribution point or by the certificate's
+    // distribution points, can omit a revoked certificate, so its silence is not evidence the
+    // certificate is good (RFC 5280 5.2.4, 5.2.5, 6.3.3).
     private static String scopeGap(X509CRL crl, X509Certificate cert) {
         if (crl.getExtensionValue(Extension.deltaCRLIndicator.getId()) != null) {
             return "CRL is a delta CRL, which only lists changes since its base CRL";
+        }
+        if (onlyPartialDistributionPoints(cert)) {
+            return "the certificate's CRL distribution points cover only some revocation reasons";
         }
         Set<String> critical = crl.getCriticalExtensionOIDs();
         if (critical != null) {
@@ -162,6 +166,15 @@ final class RevocationEvidence {
             return "CRL is for another distribution point";
         }
         return null;
+    }
+
+    private static boolean onlyPartialDistributionPoints(X509Certificate cert) {
+        try {
+            return !HttpRevocationSource.declaredDistributionPoints(cert).isEmpty()
+                    && HttpRevocationSource.distributionPoints(cert).isEmpty();
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     private static boolean coversDistributionPoint(

@@ -36,6 +36,7 @@ import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
+import org.bouncycastle.asn1.x509.ReasonFlags;
 import org.bouncycastle.asn1.x509.X509ObjectIdentifiers;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.X509v2CRLBuilder;
@@ -176,7 +177,36 @@ final class TestTrustServices implements AutoCloseable {
         TSA
     }
 
+    /** A keystore whose leaf publishes its CRL only for key compromise. */
+    KeyStore reasonLimitedKeyStore(char[] password) throws Exception {
+        Issued limited =
+                issue(
+                        "CN=Stirling PDF Reason-Limited Seal, O=Stirling PDF Inc, C=US",
+                        intermediate,
+                        CertType.SIGNER,
+                        true,
+                        new ReasonFlags(ReasonFlags.keyCompromise));
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        ks.load(null, null);
+        ks.setKeyEntry(
+                "seal",
+                limited.key(),
+                password,
+                new Certificate[] {limited.cert(), intermediate.cert(), root.cert()});
+        return ks;
+    }
+
     private Issued issue(String subject, Issued issuer, CertType type, boolean revocationUrls)
+            throws Exception {
+        return issue(subject, issuer, type, revocationUrls, null);
+    }
+
+    private Issued issue(
+            String subject,
+            Issued issuer,
+            CertType type,
+            boolean revocationUrls,
+            ReasonFlags crlReasons)
             throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
         generator.initialize(new ECGenParameterSpec("secp256r1"));
@@ -254,7 +284,7 @@ final class TestTrustServices implements AutoCloseable {
                                                                 baseUrl
                                                                         + "/crl/"
                                                                         + issuerName.hashCode()))),
-                                        null,
+                                        crlReasons,
                                         null)
                             }));
         }
