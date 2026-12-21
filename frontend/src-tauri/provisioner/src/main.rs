@@ -21,6 +21,8 @@ struct ProvisioningConfig<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     block_signed_pdf_edits: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    license_key: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     remove_missing_recent_files: Option<bool>,
     /// Optional headless-install update policy.
     /// One of `"prompt"` (default), `"auto"`, or `"disabled"`.
@@ -75,6 +77,7 @@ fn main() -> Result<(), String> {
     let mut block_signed_pdf_edits_arg: Option<String> = None;
     let mut remove_missing_recent_files_arg: Option<String> = None;
     let mut update_mode_arg: Option<String> = None;
+    let mut license_key_arg: Option<String> = None;
 
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -134,6 +137,9 @@ fn main() -> Result<(), String> {
                     .ok_or_else(|| "--update-mode requires a value".to_string())?;
                 update_mode_arg = Some(value);
             }
+            "--license-key" => {
+                license_key_arg = Some(args.next().ok_or("--license-key requires a value")?);
+            }
             _ => {
                 return Err(format!("Unknown argument: {}", arg));
             }
@@ -161,6 +167,11 @@ fn main() -> Result<(), String> {
         .transpose()?
         .flatten();
 
+    let license_key = license_key_arg
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+
     let require_sign_in = parse_policy_bool(require_sign_in_arg.as_deref())?;
     let cloud_only = parse_policy_bool(cloud_only_arg.as_deref())?;
     let local_processing_only = parse_policy_bool(local_processing_only_arg.as_deref())?;
@@ -178,6 +189,7 @@ fn main() -> Result<(), String> {
         && cloud_only.is_none()
         && local_processing_only.is_none()
         && block_signed_pdf_edits.is_none()
+        && license_key.is_none()
         && remove_missing_recent_files.is_none()
     {
         return Ok(());
@@ -202,6 +214,7 @@ fn main() -> Result<(), String> {
         local_processing_only,
         login_agreement_enabled: login_agreement,
         block_signed_pdf_edits,
+        license_key,
         remove_missing_recent_files,
         update_mode,
     };
@@ -278,6 +291,7 @@ mod tests {
             local_processing_only: Some(true),
             login_agreement_enabled: None,
             block_signed_pdf_edits: None,
+            license_key: None,
             remove_missing_recent_files: None,
             update_mode: None,
         };
@@ -297,6 +311,7 @@ mod tests {
             local_processing_only: None,
             login_agreement_enabled: None,
             block_signed_pdf_edits: parse_policy_bool(Some("true")).unwrap(),
+            license_key: None,
             remove_missing_recent_files: None,
             update_mode: None,
         };

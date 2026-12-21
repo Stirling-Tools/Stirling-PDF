@@ -4,7 +4,7 @@ import logging
 from collections.abc import Iterable
 from typing import Literal, Protocol, overload
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
 
@@ -127,6 +127,12 @@ class PdfEditSelectionAgent:
         return result.output
 
 
+def _step_for_prompt(step: ToolOperationStep) -> str:
+    """Leaves secrets out: the model copies whatever stands in for one, and any stand-in could be a real password."""
+    secrets = {name for name, value in step.parameters if isinstance(value, SecretStr)}
+    return step.model_dump_json(exclude={"parameters": secrets})
+
+
 class ParameterSelector(Protocol):
     async def select(
         self,
@@ -189,7 +195,7 @@ class PdfEditParameterSelector:
         operation_list = ", ".join(operation.name for operation in operation_plan)
         generated_steps_text = (
             "\n".join(
-                f"- Step {step_index + 1}: {step.model_dump_json()}" for step_index, step in enumerate(generated_steps)
+                f"- Step {step_index + 1}: {_step_for_prompt(step)}" for step_index, step in enumerate(generated_steps)
             )
             if generated_steps
             else "None"
@@ -418,17 +424,17 @@ class PdfEditAgent:
             f"User request: {request.user_message}"
         )
 
-    # Hidden from the AI planner only; still live for the manual UI, direct API and pipelines.
-    # AUTO_REDACT and REDACT pre-date the unified operation model and take a less expressive
-    # schema, so AI redaction is channelled through REDACT_EXECUTE. Add an endpoint here when a
+    # Hidden from the AI planner only; still live for direct API and pipeline callers.
+    # AUTO_REDACT pre-dates the unified operation model and takes a less expressive schema,
+    # so AI redaction is channelled through REDACT_EXECUTE. Add an endpoint here when a
     # legacy one has a preferred replacement the AI should use exclusively.
-    _AGENT_HIDDEN_ENDPOINTS: frozenset[ToolEndpoint] = frozenset({ToolEndpoint.AUTO_REDACT, ToolEndpoint.REDACT})
+    _AGENT_HIDDEN_ENDPOINTS: frozenset[ToolEndpoint] = frozenset({ToolEndpoint.AUTO_REDACT})
 
     def _classify_operations(self, request: PdfEditRequest) -> tuple[list[ToolEndpoint], list[ToolEndpoint]]:
         """Split the universe of operations into (supported, unavailable) from the agent's
         point of view. Endpoints in `_AGENT_HIDDEN_ENDPOINTS` are filtered out regardless
         of enabled state — they exist on the server but only callers outside the AI
-        pipeline (the manual redact UI, direct API consumers) can invoke them.
+        pipeline (direct API consumers and pipelines) can invoke them.
         """
         enabled_set = set(request.enabled_endpoints)
         supported = [op for op in request.enabled_endpoints if op not in self._AGENT_HIDDEN_ENDPOINTS]

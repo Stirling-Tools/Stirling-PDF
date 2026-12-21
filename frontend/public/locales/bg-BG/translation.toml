@@ -3520,6 +3520,9 @@ annotation = "Опишете анотациите"
 annotationOnPage = "Опишете анотацията на страница {{page}}"
 documentTitle = "Коригирайте заглавието"
 documentTitleDone = "Заглавието е коригирано"
+embeddingFonts = "Вграждане на шрифтове..."
+embedFonts = "Вгради шрифтове"
+embedFontsSaveFirst = "Първо запазете промените си"
 formField = "Тагнете полетата на формуляра"
 formFieldOnPage = "Тагнете полето на формуляра на страница {{page}}"
 heading = "Коригирайте заглавията"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Сливането изисква 2 или повече фай
 [merge.error]
 failed = "Възникна грешка при сливането на PDFs."
 
-[merge.generateTableOfContents]
-label = "Генериране на съдържание в слетия файл?"
+[merge.generateBookmarks]
+label = "Добавяне на отметка за всеки файл"
 
-[merge.generateTableOfContents.tooltip]
-description = "Автоматично създава интерактивно съдържание в слетия PDF на база оригиналните имена на файлове и номера на страници."
-title = "Генериране на съдържание"
+[merge.generateBookmarks.tooltip]
+description = "Добавя отметка за всеки обединен файл в панела с отметки на PDF, за да можете да преминете към началото на всеки файл."
+title = "Отметки"
+
+[merge.generateTableOfContentsPage]
+label = "Добавяне на страница със съдържание, изброяваща всеки файл"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Вмъква страница в началото на обединения PDF, която изброява всеки файл и страницата, от която започва."
+title = "Страница със съдържание"
 
 [merge.removeDigitalSignature]
 label = "Премахване на цифровия подпис в слетия файл?"
@@ -7885,6 +7895,7 @@ markTagged = "Отбележи като напълно тагнат"
 matchScanFont = "Напасни сканирания текст към {{face}}"
 mergeRuns_one = "Слей {{count}} run в абзац"
 mergeRuns_other = "Слей {{count}} runs в абзац"
+readingOrder = "Промяна на реда на четене"
 setColour = "Задай цвят на {{run}}"
 setDocumentTitle = "Задайте заглавието"
 setOutline = "Задай контур на {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Много тънък"
 [pdfTextEditor.fonts]
 allPresent = "Съдържа всички букви и цифри."
 coverageUnknown = "Не можа да се провери кои букви съдържа."
+embedding = "Вграждане на шрифтове..."
 missing = "Липсват: {{glyphs}}"
 title = "Шрифтове"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Съдържание ({{count}} записа)"
 asList_one = "Списък ({{count}} елемент)"
 asList_other = "Списък ({{count}} елемента)"
 cannotEdit = "Етикетите на този списък не могат да бъдат променяни."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Действия за реда на четене"
+allByLayout = "Подреди всички страници според оформлението"
+earlier = "Премести ред {{position}} по-рано: {{text}}"
+formField = "Поле на формуляр"
+graphic = "Графика"
+image = "Изображение"
+later = "Премести ред {{position}} по-късно: {{text}}"
+moved = "Преместено на {{position}} от {{count}}"
+none = "Все още нищо на тази страница не е тагнато"
+noText = "Няма текст"
+ordering = "Подреждане на страниците"
+page = "Страница {{page}}"
+pageByLayout = "Подреди страницата според оформлението"
+title = "Ред на четене"
 
 [pdfTextEditor.review.summary]
 progress = "Напредък на етикетирането"
@@ -12006,9 +12034,6 @@ resets = "Нулира се на {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Сесията на вашия Stirling акаунт е изтекла. Влезте отново, за да видите таксуването — вашата инстанция остава свързана."
-
-[portal.users]
-title = "Потребители"
 
 [portal.users.roles.admin]
 label = "Администратор (собственик на организация)"
