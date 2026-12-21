@@ -77,6 +77,9 @@ public final class HttpRevocationSource implements RevocationSource {
 
     private static final Duration DEADLINE = Duration.ofSeconds(20);
 
+    // CAs publish one or two locations; a crafted certificate must not queue dozens of fetches.
+    private static final int MAX_URLS_PER_LOOKUP = 3;
+
     private final Predicate<String> urlPolicy;
     private final Duration deadline;
 
@@ -110,7 +113,7 @@ public final class HttpRevocationSource implements RevocationSource {
                             new JcaX509CertificateHolder(issuer),
                             cert.getSerialNumber());
             OCSPReq request = new OCSPReqBuilder().addRequest(id).build();
-            for (String url : urls) {
+            for (URI url : fetchable(urls)) {
                 byte[] body = post(url, request.getEncoded());
                 if (body != null && coversCertificate(body, id) && accept.test(body)) {
                     return body;
@@ -136,7 +139,7 @@ public final class HttpRevocationSource implements RevocationSource {
     }
 
     private byte[] fetchCrl(List<String> urls, Predicate<byte[]> accept) throws IOException {
-        for (String url : urls) {
+        for (URI url : fetchable(urls)) {
             byte[] body = get(url);
             if (body == null) {
                 continue;
@@ -156,12 +159,12 @@ public final class HttpRevocationSource implements RevocationSource {
 
     @Override
     public X509Certificate fetchIssuer(X509Certificate cert) throws IOException {
-        for (String url : accessLocations(cert, X509ObjectIdentifiers.id_ad_caIssuers)) {
+        for (URI url : fetchable(accessLocations(cert, X509ObjectIdentifiers.id_ad_caIssuers))) {
             byte[] body = get(url);
             if (body == null) {
                 continue;
             }
-            for (X509Certificate candidate : parseCertificates(body, url)) {
+            for (X509Certificate candidate : parseCertificates(body, url.toString())) {
                 if (candidate.getSubjectX500Principal().equals(cert.getIssuerX500Principal())) {
                     try {
                         cert.verify(candidate.getPublicKey());
@@ -211,30 +214,22 @@ public final class HttpRevocationSource implements RevocationSource {
         return false;
     }
 
-    private byte[] post(String url, byte[] payload) throws IOException {
-        URI uri = httpUri(url);
-        if (uri == null) {
-            return null;
-        }
+    private byte[] post(URI uri, byte[] payload) throws IOException {
         HttpRequest request =
                 HttpRequest.newBuilder(uri)
                         .timeout(TIMEOUT)
                         .header("Content-Type", "application/ocsp-request")
                         .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
                         .build();
-        return send(request, url);
+        return send(request, uri);
     }
 
-    private byte[] get(String url) throws IOException {
-        URI uri = httpUri(url);
-        if (uri == null) {
-            return null;
-        }
+    private byte[] get(URI uri) throws IOException {
         HttpRequest request = HttpRequest.newBuilder(uri).timeout(TIMEOUT).GET().build();
-        return send(request, url);
+        return send(request, uri);
     }
 
-    private byte[] send(HttpRequest request, String url) throws IOException {
+    private byte[] send(HttpRequest request, URI url) throws IOException {
         CompletableFuture<HttpResponse<byte[]>> exchange =
                 CLIENT.sendAsync(
                         request,
@@ -333,6 +328,21 @@ public final class HttpRevocationSource implements RevocationSource {
         public void onComplete() {
             result.complete(buffer.toByteArray());
         }
+    }
+
+    /** The first locations this source may contact, so skipped ones do not use up the cap. */
+    private List<URI> fetchable(List<String> urls) {
+        List<URI> fetchable = new ArrayList<>();
+        for (String url : urls) {
+            if (fetchable.size() == MAX_URLS_PER_LOOKUP) {
+                break;
+            }
+            URI uri = httpUri(url);
+            if (uri != null) {
+                fetchable.add(uri);
+            }
+        }
+        return fetchable;
     }
 
     private URI httpUri(String url) {

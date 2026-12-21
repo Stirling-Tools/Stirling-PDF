@@ -261,6 +261,26 @@ class HttpRevocationSourceTest {
     }
 
     @Test
+    @DisplayName("a certificate listing many locations gets only the first few fetched")
+    void capsLocationsPerLookup() throws Exception {
+        X509Certificate cert =
+                leaf(
+                        List.of(),
+                        List.of(
+                                "ldap://ldap.example/crl",
+                                base + "/error?1",
+                                base + "/error?2",
+                                base + "/error?3",
+                                base + "/crl"));
+        int errorsBefore = hitsOn("/error");
+        int crlBefore = hitsOn("/crl");
+
+        assertThat(source.fetchCrl(cert, ANY)).isNull();
+        assertThat(hitsOn("/error") - errorsBefore).isEqualTo(3);
+        assertThat(hitsOn("/crl") - crlBefore).isZero();
+    }
+
+    @Test
     @DisplayName("a non-200 response is ignored and the next URL is tried")
     void nonOkStatus() throws Exception {
         X509Certificate cert =
