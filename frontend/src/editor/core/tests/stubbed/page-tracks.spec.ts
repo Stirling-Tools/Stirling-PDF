@@ -1188,6 +1188,26 @@ test.describe("Page Editor tracks", () => {
       { x: box.x + box.width / 2, y: box.y + box.height / 2 },
     );
     expect(under).toBe(secondId);
+
+    // The page grows with its tile past its thumbnail's own size, from a
+    // sharper render, even at a device pixel ratio of 1.
+    await expect
+      .poll(
+        () =>
+          second.evaluate((tile) => {
+            const image = tile.querySelector("img");
+            const box = image?.closest("span")?.parentElement;
+            if (!image || !box) return 0;
+            const shown = image.getBoundingClientRect();
+            const room = box.getBoundingClientRect();
+            return Math.max(
+              shown.width / room.width,
+              shown.height / room.height,
+            );
+          }),
+        { timeout: 30_000 },
+      )
+      .toBeGreaterThan(0.95);
   });
 
   test("the hover controls scale with the page on zoom", async ({ page }) => {

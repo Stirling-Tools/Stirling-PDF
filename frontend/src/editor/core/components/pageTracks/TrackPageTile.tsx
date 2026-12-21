@@ -145,7 +145,8 @@ function TrackPageTileImpl({
 
   const thumbnail = useTrackThumbnail(thumbnails, page);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const sharpImage = useSharpTileImage(thumbnails, page, image);
+  const [pageBox, setPageBox] = useState<HTMLDivElement | null>(null);
+  const sharpImage = useSharpTileImage(thumbnails, page, image, pageBox);
   const handleCrop = useCallback(
     (crop: PageCrop | null) =>
       onCrop(
@@ -272,7 +273,7 @@ function TrackPageTileImpl({
         }
       }}
     >
-      <div className={styles.thumbBox}>
+      <div className={styles.thumbBox} data-page-area>
         <div className={styles.tileCheckbox} onClick={stop}>
           <Checkbox
             checked={selected}
@@ -283,7 +284,7 @@ function TrackPageTileImpl({
           />
         </div>
 
-        <div className={styles.pageShadow}>
+        <div ref={setPageBox} className={styles.pageShadow}>
           {page.kind === "blank" ? (
             <BlankPagePreview page={page} placement="tile" />
           ) : thumbnail ? (

@@ -59,6 +59,8 @@ export class ThumbnailGenerationService {
   // PDF document cache to reuse PDF instances and avoid creating multiple workers
   private pdfDocumentCache = new Map<FileId, CachedPDFDocument>();
   private maxPdfCacheSize = 10; // Keep up to 10 PDF documents cached
+  /** Opens still in flight, so a second render of the same file waits for the first open rather than leaking its own. */
+  private pdfDocumentOpenings = new Map<FileId, Promise<number>>();
   /** Bumped by forgetFile so a worker render still running for the file stops. */
   private forgetGenerations = new Map<FileId, number>();
 
@@ -80,14 +82,27 @@ export class ThumbnailGenerationService {
       return cached.docPtr;
     }
 
+    const opening = this.pdfDocumentOpenings.get(fileId);
+    if (opening) {
+      await opening;
+      return this.getCachedPDFDocument(fileId, pdfArrayBuffer);
+    }
+
     while (this.pdfDocumentCache.size >= this.maxPdfCacheSize) {
       this.evictLeastRecentlyUsedPDF();
     }
 
-    const docPtr = await openRawDocumentSafe(
+    const open = openRawDocumentSafe(
       pdfArrayBuffer,
       getPdfAccess(fileId)?.password,
     );
+    this.pdfDocumentOpenings.set(fileId, open);
+    let docPtr: number;
+    try {
+      docPtr = await open;
+    } finally {
+      this.pdfDocumentOpenings.delete(fileId);
+    }
 
     this.pdfDocumentCache.set(fileId, {
       docPtr,

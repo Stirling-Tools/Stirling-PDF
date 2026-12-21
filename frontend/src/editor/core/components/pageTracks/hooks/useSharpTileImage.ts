@@ -19,6 +19,20 @@ function scaleFor(devicePixelsPerPoint: number): number {
   return Math.min(MAX_SCALE, Math.ceil(devicePixelsPerPoint * 2) / 2);
 }
 
+/**
+ * The height, in CSS pixels, the page fills in its tile's box at its own
+ * proportions. Not the image's current height: the image is never stretched
+ * past its natural size, so a scale-1 thumbnail stops growing at one CSS
+ * pixel per point, and at a device pixel ratio of 1 it would never look soft.
+ */
+export function fittedPageHeight(
+  box: { width: number; height: number },
+  natural: { width: number; height: number },
+): number {
+  if (natural.width <= 0 || natural.height <= 0) return 0;
+  return Math.min(box.height, (box.width * natural.height) / natural.width);
+}
+
 interface Shown {
   key: string;
   scale: number;
@@ -28,15 +42,20 @@ interface Shown {
 /**
  * A sharper image for a PDF page tile drawn larger than its thumbnail, or
  * null while the thumbnail is sharp enough. A sharper image already shown is
- * kept while the tile shrinks, until the thumbnail is enough again.
+ * kept while the tile shrinks, until the thumbnail is enough again. `box` is
+ * the element whose size limits the image, before the image is turned.
  */
 export function useSharpTileImage(
   store: TrackThumbnailStore,
   page: TrackPage,
   image: HTMLImageElement | null,
+  box: HTMLElement | null,
 ): string | null {
   const key = isSourcePage(page) ? sourcePageKey(page) : null;
   const heightPt = page.height;
+  // The image is turned in CSS, so a quarter-turned page is limited by the
+  // box's height across and its width down (see .thumbQuarterTurn).
+  const quarterTurn = Math.abs(Math.round(page.rotation / 90)) % 2 === 1;
   const [wanted, setWanted] = useState(0);
   const [shown, setShown] = useState<Shown | null>(null);
   const pageRef = useRef(page);
@@ -45,7 +64,7 @@ export function useSharpTileImage(
   shownRef.current = shown;
 
   useEffect(() => {
-    if (!image || !key || heightPt <= 0) {
+    if (!image || !box || !key || heightPt <= 0) {
       setWanted(0);
       return;
     }
@@ -53,19 +72,26 @@ export function useSharpTileImage(
     const settle = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        setWanted(
-          scaleFor((image.offsetHeight * window.devicePixelRatio) / heightPt),
-        );
+        const height =
+          fittedPageHeight(
+            quarterTurn
+              ? { width: box.clientHeight, height: box.clientWidth }
+              : { width: box.clientWidth, height: box.clientHeight },
+            { width: image.naturalWidth, height: image.naturalHeight },
+          ) || image.offsetHeight;
+        setWanted(scaleFor((height * window.devicePixelRatio) / heightPt));
       }, SETTLE_MS);
     };
     const observer = new ResizeObserver(settle);
-    observer.observe(image);
+    observer.observe(box);
+    image.addEventListener("load", settle);
     settle();
     return () => {
       observer.disconnect();
+      image.removeEventListener("load", settle);
       window.clearTimeout(timer);
     };
-  }, [image, key, heightPt]);
+  }, [image, box, key, heightPt, quarterTurn]);
 
   useEffect(() => {
     const current = pageRef.current;

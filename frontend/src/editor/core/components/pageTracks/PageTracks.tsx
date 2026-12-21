@@ -364,12 +364,15 @@ export default function PageTracks() {
         at,
         now,
       );
-      zoomGestureRef.current = anchor && { anchor, time: now };
       flushSync(() => {
         setZoomAnchorPageId(anchor?.pageId ?? null);
         setZoom((z) => clampZoom(z * factor, maxZoom));
       });
-      if (anchor) restoreZoomAnchor(scroller, anchor);
+      zoomGestureRef.current = anchor && {
+        anchor,
+        time: now,
+        placed: restoreZoomAnchor(scroller, anchor),
+      };
     },
     [maxZoom],
   );
