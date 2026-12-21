@@ -3,7 +3,7 @@ import { compression, defineAlgorithm } from "vite-plugin-compression2";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path, { resolve } from "node:path";
-import { constants, brotliCompress, gzip } from "node:zlib";
+import { constants, brotliCompress } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createLogger, defineConfig, loadEnv } from "vite";
@@ -16,7 +16,6 @@ import { iconSvgr } from "./scripts/icons/svgrOptions.mts";
 import { embedpdfEnginesPlugin } from "./scripts/embedpdfEnginesPatch.mts";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 
-const gzipPromise = promisify(gzip);
 const brotliPromise = promisify(brotliCompress);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -102,43 +101,34 @@ async function compressFile(file: string, distDir: string): Promise<void> {
   const gzPath = `${resolved}.gz`;
   const brPath = `${resolved}.br`;
 
-  // The bundler pass wrote some siblings; the walk runs over an existing dist,
-  // so a stale one has to be replaced rather than trusted. Each encoding is
-  // checked independently: a fresh .br next to a stale .gz is not a pair.
-  const source = await fs.stat(resolved);
-  const [gzFresh, brFresh] = await Promise.all([
-    isFresh(gzPath, source.mtimeMs),
-    isFresh(brPath, source.mtimeMs),
-  ]);
-  if (gzFresh && brFresh) return;
+  // Only brotli ships: every browser this esnext bundle targets accepts it,
+  // and a second gzip sibling would duplicate the whole web payload. Drop any
+  // stale gzip sibling left by an older build.
+  await fs.rm(gzPath, { force: true });
 
-  // A source that shrank below the threshold must not keep serving the variants
+  // The bundler pass wrote some siblings; the walk runs over an existing dist,
+  // so a stale one has to be replaced rather than trusted.
+  const source = await fs.stat(resolved);
+  if (await isFresh(brPath, source.mtimeMs)) return;
+
+  // A source that shrank below the threshold must not keep serving the variant
   // left over from when it was larger.
   if (source.size < 1024) {
-    await Promise.all([
-      fs.rm(gzPath, { force: true }),
-      fs.rm(brPath, { force: true }),
-    ]);
+    await fs.rm(brPath, { force: true });
     return;
   }
 
   const content = await fs.readFile(resolved);
-  const [gzipped, brotlied] = await Promise.all([
-    gzipPromise(content, { level: 9 }),
-    brotliPromise(content, {
-      params: {
-        [constants.BROTLI_PARAM_QUALITY]: 11,
-      },
-    }),
-  ]);
-  await Promise.all([
-    writeVariantIfSmaller(gzPath, gzipped, content.length),
-    writeVariantIfSmaller(brPath, brotlied, content.length),
-  ]);
+  const brotlied = await brotliPromise(content, {
+    params: {
+      [constants.BROTLI_PARAM_QUALITY]: 11,
+    },
+  });
+  await writeVariantIfSmaller(brPath, brotlied, content.length);
 }
 
-// Batching bounds the zlib queue: 16 files with both encoders in flight is up
-// to 32 jobs against the 16-thread libuv pool set by the build entrypoints.
+// Batching bounds the zlib queue: 16 files with one encoder in flight against
+// the 16-thread libuv pool set by the build entrypoints.
 const COMPRESSION_BATCH_FILES = 16;
 
 async function compressFiles(files: string[], distDir: string): Promise<void> {
@@ -372,13 +362,9 @@ function prerenderOgPlugin(options: {
             : " (root-relative URLs)"),
       );
 
-      // prerenderOg rewrote index.html, so the bundler's siblings for the
-      // original shell are stale.
-      await Promise.all(
-        ["index.html.br", "index.html.gz"].map((name) =>
-          fs.rm(path.join(distDir, name), { force: true }),
-        ),
-      );
+      // prerenderOg rewrote index.html, so the bundler's sibling for the
+      // original shell is stale.
+      await fs.rm(path.join(distDir, "index.html.br"), { force: true });
 
       const lateFiles: string[] = [path.join(distDir, "index.html")];
 
@@ -462,6 +448,28 @@ function removeDesktopOgImagesPlugin(): PluginOption {
         recursive: true,
         force: true,
       });
+    },
+  };
+}
+
+/**
+ * Fontsource lists a WOFF fallback after every WOFF2 URL. Every browser this
+ * esnext bundle supports reads WOFF2, so the fallback files are dead weight and
+ * small faces get inlined as extra base64 in the CSS; keep only WOFF2.
+ */
+function woff2OnlyFontsourcePlugin(): PluginOption {
+  return {
+    name: "woff2-only-fontsource",
+    apply: "build",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/[\\/]@fontsource[\\/]/.test(id) || !id.endsWith(".css"))
+        return null;
+      const stripped = code.replace(
+        /,\s*url\(\s*\.\/files\/[^)]*\.woff\s*\)\s*format\(\s*['"]woff['"]\s*\)/g,
+        "",
+      );
+      return stripped === code ? null : { code: stripped, map: null };
     },
   };
 }
@@ -623,6 +631,7 @@ export default defineConfig(async ({ mode, command }) => {
     },
     plugins: [
       embedpdfEnginesPlugin(),
+      woff2OnlyFontsourcePlugin(),
       iconSvgr(),
       react(),
       ...(runSubpath ? [subpathBareRedirectPlugin(runSubpath)] : []),

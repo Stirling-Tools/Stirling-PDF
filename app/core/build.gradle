@@ -330,9 +330,9 @@ tasks.register('cleanFrontendAssets', Delete) {
     delete new File(resourcesStaticDir, 'processor')
     // Generated SEO sitemap (only emitted when a canonical domain is set at build).
     delete fileTree(dir: resourcesStaticDir, includes: ['sitemap.xml', 'sitemap.xml.br', 'sitemap.xml.gz'])
-    // Precompressed siblings of the tracked TTFs; only a frontend build produces
-    // them, and the backend-only JAR (desktop bundles it) serves the raw fonts.
-    delete fileTree(dir: new File(resourcesStaticDir, 'fonts'), includes: ['*.br', '*.gz'])
+    // Precompressed web siblings are generated only by a frontend build; clear
+    // all of them so a branch switch or older build cannot leave stale copies.
+    delete fileTree(dir: resourcesStaticDir, includes: ['**/*.br', '**/*.gz'])
 }
 
 tasks.register('copyApiLandingPage', Copy) {

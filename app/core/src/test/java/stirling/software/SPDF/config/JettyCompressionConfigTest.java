@@ -65,6 +65,22 @@ class JettyCompressionConfigTest {
     }
 
     @Test
+    void compressionConfigCoversModernJavaScriptAndFontMimeTypes() {
+        java.util.ResourceBundle properties = java.util.ResourceBundle.getBundle("application");
+        String mimeTypes = properties.getString("server.compression.mime-types");
+        assertThat(mimeTypes.split(","))
+                .contains(
+                        "text/javascript",
+                        "application/toml",
+                        "application/manifest+json",
+                        "application/problem+json",
+                        "application/wasm",
+                        "font/ttf");
+        assertThat(properties.getString("spring.web.resources.mime-mappings.toml"))
+                .isEqualTo("application/toml");
+    }
+
+    @Test
     void responsesOutsideConfiguredMimeTypesStayUncompressed() throws Exception {
         start(true);
 
