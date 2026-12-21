@@ -95,6 +95,7 @@ final class TestTrustServices implements AutoCloseable {
     volatile Issued cycleResponder;
     volatile BigInteger revokedSerial;
     volatile X509Certificate timestampExtraCert;
+    volatile boolean revokeSealOnOcspOnly;
 
     void resetBehaviour() {
         revokeSeal = false;
@@ -106,6 +107,7 @@ final class TestTrustServices implements AutoCloseable {
         cycleResponder = null;
         revokedSerial = null;
         timestampExtraCert = null;
+        revokeSealOnOcspOnly = false;
     }
 
     final Issued root;
@@ -435,7 +437,8 @@ final class TestTrustServices implements AutoCloseable {
             for (Req req : request.getRequestList()) {
                 BigInteger requested = req.getCertID().getSerialNumber();
                 CertificateStatus status =
-                        (revokeSeal && requested.equals(seal.cert().getSerialNumber()))
+                        ((revokeSeal || revokeSealOnOcspOnly)
+                                                && requested.equals(seal.cert().getSerialNumber()))
                                         || requested.equals(revokedSerial)
                                 ? new RevokedStatus(window[0], CRLReason.keyCompromise)
                                 : CertificateStatus.GOOD;

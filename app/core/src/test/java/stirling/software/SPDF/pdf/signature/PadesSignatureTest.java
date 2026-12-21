@@ -967,6 +967,38 @@ class PadesSignatureTest {
                 .hasMessageContaining("NoCheck Seal");
     }
 
+    @Test
+    @DisplayName("a revoked answer from an unverifiable responder gives way to the issuer's CRL")
+    void ignoresRevokedAnswerFromUnverifiableResponder() throws Exception {
+        trust.delegateOcsp(false, false);
+        trust.revokeSealOnOcspOnly = true;
+
+        assertThat(
+                        signed(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.sealKeyStore(PASSWORD),
+                                        pades(null))
+                                .level())
+                .isEqualTo(PadesLevel.B_LT);
+    }
+
+    @Test
+    @DisplayName("a revoked answer from a verified delegated responder refuses the signer")
+    void refusesRevokedAnswerFromVerifiedResponder() throws Exception {
+        trust.delegateOcsp(false);
+        trust.revokeSealOnOcspOnly = true;
+
+        assertThatThrownBy(
+                        () ->
+                                signed(
+                                        blankPdf(),
+                                        level(PadesLevel.B_LT),
+                                        trust.sealKeyStore(PASSWORD),
+                                        pades(null)))
+                .isInstanceOf(RevokedCertificateException.class);
+    }
+
     private static List<X509Certificate> dssCertificates(COSDictionary dss) throws Exception {
         CertificateFactory factory = CertificateFactory.getInstance("X.509");
         List<X509Certificate> certs = new ArrayList<>();

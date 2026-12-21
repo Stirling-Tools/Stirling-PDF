@@ -283,12 +283,12 @@ public final class ValidationInfoEmbedder {
                                     body -> {
                                         RevocationEvidence.Verdict verdict =
                                                 RevocationEvidence.ocsp(body, cert, issuer, now);
-                                        if (!admit(verdict, cert, reasons)) {
-                                            return false;
-                                        }
                                         X509Certificate signer = verdict.responder();
                                         if (signer != null
                                                 && !resolveResponder(signer, nested, reasons)) {
+                                            return false;
+                                        }
+                                        if (!admit(verdict, cert, reasons)) {
                                             return false;
                                         }
                                         accepted[0] = body;

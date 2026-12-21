@@ -58,8 +58,8 @@ final class RevocationEvidence {
             return new Verdict(Status.GOOD, null, responder);
         }
 
-        static Verdict revoked() {
-            return new Verdict(Status.REVOKED, "revoked", null);
+        static Verdict revoked(X509Certificate responder) {
+            return new Verdict(Status.REVOKED, "revoked", responder);
         }
 
         static Verdict unusable(String reason) {
@@ -95,7 +95,7 @@ final class RevocationEvidence {
                 return Verdict.good(signer.delegate());
             }
             return status instanceof RevokedStatus
-                    ? Verdict.revoked()
+                    ? Verdict.revoked(signer.delegate())
                     : Verdict.unusable("OCSP responder does not know the certificate");
         } catch (Exception e) {
             return Verdict.unusable("OCSP response is unreadable");
@@ -128,7 +128,7 @@ final class RevocationEvidence {
             return Verdict.unusable(gap);
         }
         if (crl.isRevoked(cert)) {
-            return Verdict.revoked();
+            return Verdict.revoked(null);
         }
         String partial = reasonGap(crl, cert);
         return partial != null ? Verdict.unusable(partial) : Verdict.good(null);
