@@ -40,8 +40,8 @@ const CropAutomationSettings = ({
   return (
     <Stack gap="md">
       <CropPageSelection
-        value={parameters.pageNumbers ?? "all"}
-        onChange={(value) => onParameterChange("pageNumbers", value)}
+        parameters={parameters}
+        onParameterChange={onParameterChange}
         disabled={disabled}
       />
       <CropCoordinateInputs

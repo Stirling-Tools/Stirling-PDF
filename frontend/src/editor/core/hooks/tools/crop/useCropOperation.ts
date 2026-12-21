@@ -25,7 +25,8 @@ type CropApiParams = ToolApiParams[typeof ENDPOINT];
 export const cropToApiParams = (parameters: CropParameters): CropApiParams => {
   const apiParams: CropApiParams = {
     autoCrop: parameters.autoCrop,
-    pageNumbers: parameters.pageNumbers,
+    pageNumbers: parameters.applyToAll ? "all" : parameters.pageNumbers,
+    overwriteExistingCrops: parameters.overwriteExistingCrops,
   };
 
   if (!parameters.autoCrop) {
@@ -43,16 +44,23 @@ export const cropToApiParams = (parameters: CropParameters): CropApiParams => {
 // AI-authored step can be re-rendered in the settings UI.
 export const cropFromApiParams = (
   apiParams: CropApiParams,
-): Partial<CropParameters> => ({
-  autoCrop: apiParams.autoCrop ?? defaultParameters.autoCrop,
-  pageNumbers: apiParams.pageNumbers ?? defaultParameters.pageNumbers,
-  cropArea: {
-    x: apiParams.x ?? DEFAULT_CROP_AREA.x,
-    y: apiParams.y ?? DEFAULT_CROP_AREA.y,
-    width: apiParams.width ?? DEFAULT_CROP_AREA.width,
-    height: apiParams.height ?? DEFAULT_CROP_AREA.height,
-  },
-});
+): Partial<CropParameters> => {
+  const pages = apiParams.pageNumbers?.trim() ?? "";
+  const applyToAll = pages === "" || pages.toLowerCase() === "all";
+  return {
+    autoCrop: apiParams.autoCrop ?? defaultParameters.autoCrop,
+    applyToAll,
+    pageNumbers: applyToAll ? defaultParameters.pageNumbers : pages,
+    // Absent is the server's default, which crops already cropped pages again.
+    overwriteExistingCrops: apiParams.overwriteExistingCrops ?? true,
+    cropArea: {
+      x: apiParams.x ?? DEFAULT_CROP_AREA.x,
+      y: apiParams.y ?? DEFAULT_CROP_AREA.y,
+      width: apiParams.width ?? DEFAULT_CROP_AREA.width,
+      height: apiParams.height ?? DEFAULT_CROP_AREA.height,
+    },
+  };
+};
 
 // Static configuration that can be used by both the hook and automation executor
 export const buildCropFormData = (

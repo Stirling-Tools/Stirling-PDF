@@ -427,6 +427,10 @@ export interface CropPdfForm {
    */
   height?: number;
   /**
+   * Whether to crop pages that already have a crop box. When false, a page whose crop box is smaller than its media box is left as it is.
+   */
+  overwriteExistingCrops?: boolean;
+  /**
    * Pages to crop (e.g. '1, 3, 5-8' or 'all'). Omit or leave blank for all pages.
    */
   pageNumbers?: string;

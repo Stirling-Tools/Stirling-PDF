@@ -167,8 +167,8 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   return (
     <Stack gap="md" data-tour="crop-settings">
       <CropPageSelection
-        value={parameters.parameters.pageNumbers}
-        onChange={(value) => parameters.updateParameter("pageNumbers", value)}
+        parameters={parameters.parameters}
+        onParameterChange={parameters.updateParameter}
         disabled={disabled}
       />
 

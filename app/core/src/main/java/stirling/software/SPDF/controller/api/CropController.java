@@ -51,6 +51,8 @@ public class CropController {
     private static final String TEMP_INPUT_PREFIX = "crop_input";
     private static final String TEMP_OUTPUT_PREFIX = "crop_output";
     private static final String PDF_EXTENSION = ".pdf";
+    // Producers round boxes to whole points, so an inset smaller than this is not a crop.
+    private static final float UNCROPPED_TOLERANCE = 0.5f;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
@@ -161,7 +163,24 @@ public class CropController {
             throw new IllegalArgumentException(
                     "pageNumbers '" + pageNumbers + "' does not select any page");
         }
+        if (!request.isOverwriteExistingCrops()) {
+            for (int i = selected.nextSetBit(0); i >= 0; i = selected.nextSetBit(i + 1)) {
+                if (hasCropBox(document.getPage(i))) {
+                    selected.clear(i);
+                }
+            }
+        }
         return selected;
+    }
+
+    private static boolean hasCropBox(PDPage page) {
+        PDRectangle media = page.getMediaBox();
+        // getCropBox clips to the media box, so an oversized crop box reads as uncropped.
+        PDRectangle crop = page.getCropBox();
+        return crop.getLowerLeftX() - media.getLowerLeftX() > UNCROPPED_TOLERANCE
+                || crop.getLowerLeftY() - media.getLowerLeftY() > UNCROPPED_TOLERANCE
+                || media.getUpperRightX() - crop.getUpperRightX() > UNCROPPED_TOLERANCE
+                || media.getUpperRightY() - crop.getUpperRightY() > UNCROPPED_TOLERANCE;
     }
 
     @AutoJobPostMapping(

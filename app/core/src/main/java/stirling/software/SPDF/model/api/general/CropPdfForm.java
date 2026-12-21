@@ -64,4 +64,12 @@ public class CropPdfForm extends PDFWithPageNums {
 
     @Schema(description = "Enable auto-crop to detect and remove white space", type = "boolean")
     private boolean autoCrop = false;
+
+    @Schema(
+            description =
+                    "Whether to crop pages that already have a crop box. When false, a page whose"
+                            + " crop box is smaller than its media box is left as it is.",
+            type = "boolean",
+            defaultValue = "true")
+    private boolean overwriteExistingCrops = true;
 }

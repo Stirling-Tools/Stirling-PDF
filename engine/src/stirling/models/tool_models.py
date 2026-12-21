@@ -482,6 +482,10 @@ class CropParams(ApiModel):
 
     auto_crop: bool | None = Field(None, description="Enable auto-crop to detect and remove white space")
     height: float | None = Field(None, description="The height of the crop area")
+    overwrite_existing_crops: bool = Field(
+        True,
+        description="Whether to crop pages that already have a crop box. When false, a page whose crop box is smaller than its media box is left as it is.",
+    )
     page_numbers: str = Field(
         "all", description="Pages to crop (e.g. '1, 3, 5-8' or 'all'). Omit or leave blank for all pages."
     )

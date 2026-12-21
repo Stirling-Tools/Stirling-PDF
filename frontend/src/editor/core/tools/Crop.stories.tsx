@@ -34,8 +34,16 @@ function waitForCropArea(context: PlayContext) {
   return waitForPanelText(context, "Crop Area Selection");
 }
 
+async function applyToSelected(context: PlayContext) {
+  const panel = await waitForCropArea(context);
+  await userEvent.click(
+    panel.getByRole("radio", { name: "Apply to selected" }),
+  );
+  return panel;
+}
+
 async function enterPages(context: PlayContext, pages: string) {
-  await waitForCropArea(context);
+  await applyToSelected(context);
   return typeInto(context, "Pages to Crop", pages);
 }
 
@@ -149,9 +157,21 @@ export const SelectCropAreaTooltip: Story = {
 
 export const PagesToCropTooltip: Story = {
   play: openTooltip(
-    { info: /^Crop the selected area on specific pages/ },
-    { after: waitForCropArea },
+    { info: /^Page numbers and ranges to crop/ },
+    { after: applyToSelected },
   ),
+};
+
+export const OverwriteCurrentCrops: Story = {
+  play: async (context) => {
+    const panel = await waitForCropArea(context);
+    const overwrite = panel.getByRole("checkbox", {
+      name: "Overwrite current crop boundaries",
+    });
+    await expect(overwrite).not.toBeChecked();
+    await userEvent.click(overwrite);
+    await expect(overwrite).toBeChecked();
+  },
 };
 
 export const Results: Story = {
