@@ -334,7 +334,7 @@ public class ConvertPDFToPDFA {
                 document.save(out, CompressParameters.NO_COMPRESSION);
                 return out.toByteArray();
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             log.warn("Could not carry custom metadata into the PDF/X output", e);
             return converted;
         }

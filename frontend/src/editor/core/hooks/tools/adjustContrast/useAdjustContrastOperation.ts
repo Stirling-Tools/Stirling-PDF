@@ -38,6 +38,24 @@ async function renderPdfPageToCanvas(
   return canvas;
 }
 
+// Best-effort: a file PDFium cannot open still renders through pdf.js.
+async function readSourceInfo(
+  bytes: ArrayBuffer,
+): Promise<Map<string, string>> {
+  try {
+    const m = await getPdfiumModule();
+    const docPtr = await openRawDocumentSafe(bytes);
+    try {
+      return readDocumentInfo(m, docPtr);
+    } finally {
+      await closeRawDocument(docPtr);
+    }
+  } catch (error) {
+    console.warn("[adjustContrast] Could not read document info", error);
+    return new Map();
+  }
+}
+
 // Render, adjust, and assemble all pages of a single PDF into a new PDF using PDFium
 async function buildAdjustedPdfForFile(
   file: File,
@@ -45,13 +63,7 @@ async function buildAdjustedPdfForFile(
 ): Promise<File> {
   const m = await getPdfiumModule();
   const arrayBuffer = await file.arrayBuffer();
-  const srcDocPtr = await openRawDocumentSafe(arrayBuffer);
-  let documentInfo: Map<string, string>;
-  try {
-    documentInfo = readDocumentInfo(m, srcDocPtr);
-  } finally {
-    await closeRawDocument(srcDocPtr);
-  }
+  const documentInfo = await readSourceInfo(arrayBuffer);
   const pdf = await pdfWorkerManager.createDocument(arrayBuffer, {});
   const pageCount = pdf.numPages;
 
