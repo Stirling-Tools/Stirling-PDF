@@ -3520,6 +3520,9 @@ annotation = "อธิบายคำอธิบายประกอบ"
 annotationOnPage = "อธิบายคำอธิบายประกอบในหน้า {{page}}"
 documentTitle = "แก้ไขชื่อเรื่อง"
 documentTitleDone = "แก้ไขชื่อเรื่องแล้ว"
+embeddingFonts = "กำลังฝังฟอนต์..."
+embedFonts = "ฝังฟอนต์"
+embedFontsSaveFirst = "บันทึกการเปลี่ยนแปลงของคุณก่อน"
 formField = "แท็กช่องแบบฟอร์ม"
 formFieldOnPage = "แท็กช่องแบบฟอร์มในหน้า {{page}}"
 heading = "แก้ไขหัวข้อ"
@@ -6656,12 +6659,19 @@ viewerModeHint = "การรวมต้องใช้ไฟล์ 2 ไฟ�
 [merge.error]
 failed = "เกิดข้อผิดพลาดระหว่างการผสาน PDF"
 
-[merge.generateTableOfContents]
-label = "สร้างสารบัญในไฟล์ที่ผสานหรือไม่?"
+[merge.generateBookmarks]
+label = "เพิ่มบุ๊กมาร์กสำหรับแต่ละไฟล์"
 
-[merge.generateTableOfContents.tooltip]
-description = "สร้างสารบัญที่คลิกได้อัตโนมัติใน PDF ที่ผสาน โดยอิงจากชื่อไฟล์เดิมและหมายเลขหน้า"
-title = "สร้างสารบัญ"
+[merge.generateBookmarks.tooltip]
+description = "เพิ่มบุ๊กมาร์กสำหรับไฟล์ที่ผสานทุกไฟล์ไปยังแผงบุ๊กมาร์กของ PDF เพื่อให้คุณข้ามไปยังจุดเริ่มต้นของแต่ละไฟล์ได้"
+title = "บุ๊กมาร์ก"
+
+[merge.generateTableOfContentsPage]
+label = "เพิ่มหน้าสารบัญที่แสดงรายการแต่ละไฟล์"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "แทรกหน้าที่จุดเริ่มต้นของ PDF ที่ผสาน ซึ่งแสดงรายการทุกไฟล์และหน้าที่ไฟล์นั้นเริ่มต้น"
+title = "หน้าสารบัญ"
 
 [merge.removeDigitalSignature]
 label = "ลบลายเซ็นดิจิทัลในไฟล์ที่ผสานหรือไม่?"
@@ -7885,6 +7895,7 @@ markTagged = "ทำเครื่องหมายว่าแท็กคร
 matchScanFont = "จับคู่ข้อความที่สแกนกับ {{face}}"
 mergeRuns_one = "รวม {{count}} run เป็นย่อหน้า"
 mergeRuns_other = "รวม {{count}} runs เป็นย่อหน้า"
+readingOrder = "เปลี่ยนลำดับการอ่าน"
 setColour = "ตั้งค่าสีบน {{run}}"
 setDocumentTitle = "ตั้งชื่อเรื่อง"
 setOutline = "ตั้งค่า outline บน {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "บางมาก"
 [pdfTextEditor.fonts]
 allPresent = "มีตัวอักษรและตัวเลขครบทุกตัว"
 coverageUnknown = "ไม่สามารถตรวจสอบได้ว่ามีอักขระใดบ้าง"
+embedding = "กำลังฝังฟอนต์..."
 missing = "ขาด: {{glyphs}}"
 title = "ฟอนต์"
 
@@ -8330,6 +8342,22 @@ asContents_other = "สารบัญ ({{count}} รายการ)"
 asList_one = "รายการ ({{count}} รายการ)"
 asList_other = "รายการ ({{count}} รายการ)"
 cannotEdit = "ไม่สามารถเปลี่ยนแท็กของรายการนี้ได้"
+
+[pdfTextEditor.review.readingOrder]
+actions = "การดำเนินการลำดับการอ่าน"
+allByLayout = "จัดลำดับทุกหน้าตามเลย์เอาต์"
+earlier = "ย้ายแถว {{position}} ไปก่อนหน้า: {{text}}"
+formField = "ฟิลด์ฟอร์ม"
+graphic = "กราฟิก"
+image = "รูปภาพ"
+later = "ย้ายแถว {{position}} ไปภายหลัง: {{text}}"
+moved = "ย้ายไปยังตำแหน่ง {{position}} จาก {{count}}"
+none = "ยังไม่มีสิ่งใดบนหน้านี้ที่ถูกแท็ก"
+noText = "ไม่มีข้อความ"
+ordering = "กำลังจัดลำดับหน้า"
+page = "หน้า {{page}}"
+pageByLayout = "จัดลำดับหน้าตามเลย์เอาต์"
+title = "ลำดับการอ่าน"
 
 [pdfTextEditor.review.summary]
 progress = "ความคืบหน้าการแท็ก"
@@ -12006,9 +12034,6 @@ resets = "รีเซ็ต {{date}}"
 
 [portal.usage.sessionExpired]
 body = "เซสชันบัญชี Stirling ของคุณหมดอายุ ลงชื่อเข้าใช้อีกครั้งเพื่อดูการเรียกเก็บเงิน — instance ของคุณยังคงเชื่อมโยงอยู่"
-
-[portal.users]
-title = "ผู้ใช้"
 
 [portal.users.roles.admin]
 label = "Admin (เจ้าขององค์กร)"

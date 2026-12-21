@@ -3520,6 +3520,9 @@ annotation = "Descreva as anotações"
 annotationOnPage = "Descreva a anotação na página {{page}}"
 documentTitle = "Corrigir o título"
 documentTitleDone = "Título corrigido"
+embeddingFonts = "Incorporando fontes..."
+embedFonts = "Incorporar fontes"
+embedFontsSaveFirst = "Salve suas alterações primeiro"
 formField = "Marque os campos do formulário"
 formFieldOnPage = "Marque o campo do formulário na página {{page}}"
 heading = "Corrija os títulos"
@@ -6656,12 +6659,19 @@ viewerModeHint = "A mesclagem precisa de 2 ou mais arquivos. Vá para o editor d
 [merge.error]
 failed = "Ocorreu um erro ao mesclar os PDFs."
 
-[merge.generateTableOfContents]
-label = "Gerar sumário no arquivo mesclado?"
+[merge.generateBookmarks]
+label = "Adicionar um marcador para cada arquivo"
 
-[merge.generateTableOfContents.tooltip]
-description = "Cria automaticamente um sumário clicável no PDF mesclado com base nos nomes originais dos arquivos e nos números de página."
-title = "Gerar sumário"
+[merge.generateBookmarks.tooltip]
+description = "Adiciona um marcador para cada arquivo mesclado ao painel de marcadores do PDF, para que você possa ir para o início de cada arquivo."
+title = "Marcadores"
+
+[merge.generateTableOfContentsPage]
+label = "Adicionar uma página de sumário listando cada arquivo"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Insere uma página no início do PDF mesclado que lista todos os arquivos e a página em que começam."
+title = "Página de sumário"
 
 [merge.removeDigitalSignature]
 label = "Remover a assinatura digital no arquivo mesclado?"
@@ -7885,6 +7895,7 @@ markTagged = "Marcar como totalmente com tags"
 matchScanFont = "Combinar texto digitalizado com {{face}}"
 mergeRuns_one = "Mesclar {{count}} run em um parágrafo"
 mergeRuns_other = "Mesclar {{count}} runs em um parágrafo"
+readingOrder = "Alterar ordem de leitura"
 setColour = "Definir cor em {{run}}"
 setDocumentTitle = "Definir o título"
 setOutline = "Definir contorno em {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Fina"
 [pdfTextEditor.fonts]
 allPresent = "Tem todas as letras e números."
 coverageUnknown = "Não foi possível verificar quais letras ele possui."
+embedding = "Incorporando fontes..."
 missing = "Faltando: {{glyphs}}"
 title = "Fontes"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Sumário ({{count}} entradas)"
 asList_one = "Lista ({{count}} item)"
 asList_other = "Lista ({{count}} itens)"
 cannotEdit = "As marcações desta lista não podem ser alteradas."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Ações da ordem de leitura"
+allByLayout = "Ordenar todas as páginas pelo layout"
+earlier = "Mover a linha {{position}} para cima: {{text}}"
+formField = "Campo de formulário"
+graphic = "Gráfico"
+image = "Imagem"
+later = "Mover a linha {{position}} para baixo: {{text}}"
+moved = "Movido para {{position}} de {{count}}"
+none = "Nada nesta página foi marcado ainda"
+noText = "Sem texto"
+ordering = "Ordenando páginas"
+page = "Página {{page}}"
+pageByLayout = "Ordenar página pelo layout"
+title = "Ordem de leitura"
 
 [pdfTextEditor.review.summary]
 progress = "Progresso da marcação"
@@ -12006,9 +12034,6 @@ resets = "Redefine em {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Sua sessão da conta Stirling expirou. Entre novamente para ver o faturamento — sua instância permanece vinculada."
-
-[portal.users]
-title = "Usuários"
 
 [portal.users.roles.admin]
 label = "Admin (proprietário da organização)"

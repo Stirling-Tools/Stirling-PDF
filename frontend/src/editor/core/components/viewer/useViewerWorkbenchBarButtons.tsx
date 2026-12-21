@@ -118,7 +118,7 @@ export function useViewerWorkbenchBarButtons(
   const panLabel = t("workbenchBar.panMode", "Pan Mode");
   const applyRedactionsLabel = t(
     "workbenchBar.applyRedactionsFirst",
-    "Apply redactions first",
+    "Save redactions first",
   );
   const pageViewLabel = t("workbenchBar.pageView", "View");
   const annotationVisibilityLabel = t(

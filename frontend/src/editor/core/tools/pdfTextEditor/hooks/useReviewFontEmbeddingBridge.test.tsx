@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
@@ -23,7 +23,10 @@ vi.mock("@editor/services/policyFileGuard", () => ({
   assertFilesNotBlocked: () => {},
 }));
 vi.mock("@editor/hooks/useEndpointConfig", () => ({
-  useEndpointEnabled: () => ({ enabled: mocks.enabled }),
+  useEndpointEnabled: () => ({
+    enabled: mocks.enabled,
+    loading: mocks.enabled === null,
+  }),
 }));
 vi.mock("@editor/tools/pdfTextEditor/util/exportPdf", () => ({
   exportToBlob: mocks.exportPdf,
@@ -72,8 +75,9 @@ async function setup({ unsaved = false, signed = false } = {}) {
   await store.setDocument(makeDoc({ signed }));
   const onComplete = vi.fn(async (_file: File, isCurrent: () => boolean) => {
     expect(isCurrent()).toBe(true);
+    return true;
   });
-  const { rerender } = renderHook(() =>
+  const { result, rerender } = renderHook(() =>
     useReviewFontEmbeddingBridge({
       store,
       state: { ...store.getState(), dirty: unsaved },
@@ -83,7 +87,7 @@ async function setup({ unsaved = false, signed = false } = {}) {
       onComplete,
     }),
   );
-  return { store, onComplete, rerender };
+  return { store, onComplete, result, rerender };
 }
 
 beforeEach(() => {
@@ -185,5 +189,39 @@ describe("useReviewFontEmbeddingBridge", () => {
       expect(reviewFontEmbedding.get().open?.editable).toBe(false),
     );
     expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("embeds when asked directly, the caller having saved, and says the file is still open", async () => {
+    const { onComplete, result } = await setup({ unsaved: true });
+
+    expect(result.current.available).toBe(true);
+    let stillOpen = false;
+    await act(async () => {
+      stillOpen = await result.current.embed();
+    });
+    expect(stillOpen).toBe(true);
+    expect(onComplete).toHaveBeenCalled();
+  });
+
+  it("keeps the document open after a refusal, so what asked can go on with it", async () => {
+    mocks.post.mockRejectedValue(new Error("No installed font has them"));
+    const { store, result } = await setup();
+
+    let stillOpen = false;
+    await act(async () => {
+      stillOpen = await result.current.embed();
+    });
+    expect(stillOpen).toBe(true);
+    expect(store.getState().error).toBe("No installed font has them");
+  });
+
+  it("cannot say whether it can embed until the endpoint lookup answers", async () => {
+    mocks.enabled = null;
+    const { result, rerender } = await setup();
+    expect(result.current.available).toBeNull();
+
+    mocks.enabled = false;
+    rerender();
+    expect(result.current.available).toBe(false);
   });
 });

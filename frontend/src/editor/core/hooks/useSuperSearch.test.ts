@@ -118,6 +118,7 @@ vi.mock("@editor/data/processorSearchIndex", () => ({
 import type { TFunction } from "i18next";
 import {
   assembleSuperSearchGroups,
+  rankAccessibilityResults,
   rankProcessorResults,
   rankSettingsResults,
 } from "@editor/hooks/useSuperSearch";
@@ -154,6 +155,53 @@ describe("useSuperSearch helpers", () => {
 
     expect(groups.map((group) => group.id)).toEqual(["processor", "tools"]);
     expect(groups.map((group) => group.label)).toEqual(["Processor", "Tools"]);
+  });
+
+  it("finds a review action by what it fixes and opens the review there", () => {
+    const openAccessibility = vi.fn();
+
+    const results = rankAccessibilityResults("alt text", t, openAccessibility);
+
+    expect(results[0]).toMatchObject({
+      key: "accessibility:image",
+      group: "tools",
+      title: "Describe the images",
+      subtitle: "PDF accessibility",
+    });
+    void results[0]?.onSelect();
+    expect(openAccessibility).toHaveBeenCalledWith({
+      kind: "review",
+      start: "image",
+    });
+  });
+
+  it("opens auto-tagging as a tagging of every page", () => {
+    const openAccessibility = vi.fn();
+
+    const [first] = rankAccessibilityResults("auto-tag", t, openAccessibility);
+    void first?.onSelect();
+
+    expect(openAccessibility).toHaveBeenCalledWith({
+      kind: "review",
+      start: "untagged",
+      autoTag: true,
+    });
+  });
+
+  it("opens a document setting at its control in the report", () => {
+    const openAccessibility = vi.fn();
+
+    const [first] = rankAccessibilityResults(
+      "document title",
+      t,
+      openAccessibility,
+    );
+    void first?.onSelect();
+
+    expect(openAccessibility).toHaveBeenCalledWith({
+      kind: "report",
+      control: "documentTitle",
+    });
   });
 
   it("prefers row-level setting hits and skips duplicate content matches", () => {
