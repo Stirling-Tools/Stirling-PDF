@@ -260,6 +260,11 @@ test.describe("Page editor crop", () => {
       await expect(run).toBeHidden();
     };
     const backToSettings = async () => {
+      // The review lands after the new version does, and collapses the
+      // settings again if they were opened before it.
+      await expect(
+        page.getByRole("button", { name: "Undo" }).last(),
+      ).toBeVisible({ timeout: 90_000 });
       await page.getByText("Select Crop Area").click();
       await expect(autoCrop).toBeVisible();
     };
