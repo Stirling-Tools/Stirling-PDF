@@ -731,3 +731,115 @@ describe("trackEditorReducer renameTrack", () => {
     ).toBe(state);
   });
 });
+
+describe("trackEditorReducer crop", () => {
+  const half = { x: 0, y: 0, width: 0.5, height: 1 };
+
+  it("sets and clears a page's crop as undoable edits that mark the track changed", () => {
+    let state = twoTracks();
+    const first = pagesOf(state, A)[0].id;
+    state = trackEditorReducer(state, {
+      type: "crop",
+      crops: [{ pageId: first, crop: half }],
+    });
+    expect(pagesOf(state, A)[0].crop).toEqual(half);
+    expect(changedTrackIds(state)).toEqual([A]);
+
+    state = trackEditorReducer(state, {
+      type: "crop",
+      crops: [{ pageId: first, crop: null }],
+    });
+    expect(pagesOf(state, A)[0]).not.toHaveProperty("crop");
+    expect(changedTrackIds(state)).toEqual([]);
+
+    state = trackEditorReducer(state, { type: "undo" });
+    expect(pagesOf(state, A)[0].crop).toEqual(half);
+  });
+
+  it("crops every listed source page in one step and skips blank pages", () => {
+    let state = twoTracks();
+    state = trackEditorReducer(state, {
+      type: "insertBlank",
+      fileId: A,
+      beforePageId: null,
+    });
+    const pages = pagesOf(state, A);
+    state = trackEditorReducer(state, {
+      type: "crop",
+      crops: pages.map((page) => ({ pageId: page.id, crop: half })),
+    });
+    for (const page of pagesOf(state, A)) {
+      if (page.kind === "blank") expect(page).not.toHaveProperty("crop");
+      else expect(page.crop).toEqual(half);
+    }
+    state = trackEditorReducer(state, { type: "undo" });
+    expect(pagesOf(state, A).some((page) => page.crop)).toBe(false);
+  });
+
+  it("gives each page an on-screen crop in its own frame", () => {
+    let state = sync(initialTrackEditorState, [source(A, 2, [0, 90])]);
+    const [upright, turned] = pagesOf(state, A);
+    // The bottom fifth, as both pages look on screen.
+    const seen = { x: 0, y: 0, width: 1, height: 0.8 };
+    state = trackEditorReducer(state, {
+      type: "cropAsSeen",
+      pageIds: [upright.id, turned.id],
+      crop: { crop: seen, size: { width: 0, height: 0 } },
+    });
+    const [croppedUpright, croppedTurned] = pagesOf(state, A);
+    expect(croppedUpright.crop).toEqual(seen);
+    // Shown turned clockwise, the on-screen bottom is the page's own right.
+    expect(croppedTurned.crop?.x).toBeCloseTo(0);
+    expect(croppedTurned.crop?.y).toBeCloseTo(0);
+    expect(croppedTurned.crop?.width).toBeCloseTo(0.8);
+    expect(croppedTurned.crop?.height).toBeCloseTo(1);
+  });
+
+  it("cuts the same distance in points off pages of other sizes", () => {
+    const LETTER = { width: 612, height: 792 };
+    const LEGAL = { width: 612, height: 1008 };
+    let state = sync(initialTrackEditorState, [
+      source(A, 3, [0, 0, 90], "v1", [LETTER, LEGAL, LETTER]),
+    ]);
+    const [letter, legal, turned] = pagesOf(state, A);
+    // 79.2pt off the bottom of the Letter page, as seen.
+    state = trackEditorReducer(state, {
+      type: "cropAsSeen",
+      pageIds: [letter.id, legal.id, turned.id],
+      crop: { crop: { x: 0, y: 0, width: 1, height: 0.9 }, size: LETTER },
+    });
+    const [croppedLetter, croppedLegal, croppedTurned] = pagesOf(state, A);
+    expect(croppedLetter.crop?.height).toBeCloseTo(0.9);
+    expect(croppedLegal.crop?.height).toBeCloseTo(1 - 79.2 / 1008);
+    // Shown turned, its on-screen bottom is its own right edge, 612pt across.
+    expect(croppedTurned.crop?.width).toBeCloseTo(1 - 79.2 / 612);
+    expect(croppedTurned.crop?.height).toBeCloseTo(1);
+  });
+
+  it("ignores a crop that changes nothing", () => {
+    const state = twoTracks();
+    const next = trackEditorReducer(state, {
+      type: "crop",
+      crops: [{ pageId: pagesOf(state, A)[0].id, crop: null }],
+    });
+    expect(next).toBe(state);
+  });
+
+  it("carries the crop onto a duplicate", () => {
+    let state = twoTracks();
+    const first = pagesOf(state, A)[0].id;
+    state = trackEditorReducer(state, {
+      type: "crop",
+      crops: [{ pageId: first, crop: half }],
+    });
+    state = trackEditorReducer(state, { type: "duplicate", pageIds: [first] });
+    expect(pagesOf(state, A)[1].crop).toEqual(half);
+  });
+
+  it("counts a crop in the track signature", () => {
+    const [page] = pagesOf(twoTracks(), A);
+    expect(trackSignature([page])).not.toBe(
+      trackSignature([{ ...page, crop: half }]),
+    );
+  });
+});

@@ -109,9 +109,13 @@
   flex: 0 0 auto;
 }
 
+/* The bottom padding leaves room for a hovered page's action pill, which hangs
+   below the page (see .pagePill): the lane scrolls sideways, so it clips
+   anything below it. Scales with the pill. */
 .lane {
   position: relative;
-  padding: 0.75rem var(--pt-lane-pad-x);
+  padding: 0.75rem var(--pt-lane-pad-x)
+    calc(0.5rem + 1.5rem * var(--pt-control-zoom, 1));
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -251,6 +255,26 @@
   max-height: var(--pt-tile-w);
 }
 
+/*
+ * A page of known size fills its box at its own proportions, as .blankPage
+ * does, whatever the image's own size: a soft thumbnail shown while a sharper
+ * render loads then stays the size of the page instead of shrinking to its
+ * pixels and growing back. object-fit guards against a thumbnail whose
+ * proportions differ from the recorded page size.
+ */
+.thumbFitted {
+  --thumb-bw: var(--pt-tile-w);
+  --thumb-bh: var(--pt-tile-h);
+  width: min(var(--thumb-bw), calc(var(--thumb-bh) * var(--thumb-ar)));
+  height: min(var(--thumb-bh), calc(var(--thumb-bw) / var(--thumb-ar)));
+  object-fit: contain;
+}
+
+.thumbFitted.thumbQuarterTurn {
+  --thumb-bw: var(--pt-tile-h);
+  --thumb-bh: var(--pt-tile-w);
+}
+
 .thumbPending {
   width: 60%;
   height: 78%;
@@ -318,7 +342,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(0.75rem * var(--pt-zoom, 1));
+  font-size: calc(0.75rem * var(--pt-control-zoom, 1));
   color: var(--c-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -362,13 +386,13 @@
 
 .shiftLeft {
   left: 0;
-  transform: translateY(-50%) scale(var(--pt-zoom, 1));
+  transform: translateY(-50%) scale(var(--pt-control-zoom, 1));
   transform-origin: left center;
 }
 
 .shiftRight {
   right: 0;
-  transform: translateY(-50%) scale(var(--pt-zoom, 1));
+  transform: translateY(-50%) scale(var(--pt-control-zoom, 1));
   transform-origin: right center;
 }
 
@@ -392,7 +416,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(0.375rem * var(--pt-zoom, 1));
+  gap: calc(0.375rem * var(--pt-control-zoom, 1));
   opacity: 0;
   transition: opacity 0.12s ease;
 }
@@ -420,15 +444,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(1.5rem * var(--pt-zoom, 1));
-  height: calc(1.5rem * var(--pt-zoom, 1));
+  width: calc(1.5rem * var(--pt-control-zoom, 1));
+  height: calc(1.5rem * var(--pt-control-zoom, 1));
   padding: 0;
   border: 1px solid var(--c-primary);
   border-radius: 999px;
   background: var(--c-surface);
   color: var(--c-primary);
   box-shadow: var(--shadow-sm);
-  font-size: calc(0.875rem * var(--pt-zoom, 1));
+  font-size: calc(0.875rem * var(--pt-control-zoom, 1));
   cursor: pointer;
 }
 
@@ -443,20 +467,26 @@
  * six actions on a 20rem file card, and three at that scale would overflow a
  * page tile a third of the width.
  *
- * Scaled by --pt-zoom (the compound selector outranks the shared .hoverMenu's
- * own transform, which centres it) so the controls keep their proportion to the
- * tile at every zoom instead of swamping a shrunken page. Anchored bottom-centre
- * so it stays put over the page while it scales.
+ * Scaled by --pt-control-zoom (the compound selector outranks the shared
+ * .hoverMenu's own transform, which centres it) so the controls keep their
+ * proportion to the tile instead of swamping a shrunken page, up to a cap past
+ * which a page zoomed to fill the view keeps them at a usable size. Hung below the page,
+ * over its number, and anchored top-centre so it stays there as it scales:
+ * over the page it would cover the bottom crop handles.
  *
  * Wider than the tile, it overhangs the gaps on both sides; see the hovered
  * tile's z-index for how those clicks stay reachable.
  */
 .tile .pagePill {
+  top: calc(100% + 0.25rem);
+  bottom: auto;
   gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
+  /* With the offset above, exactly fills the footer and the row gap below it,
+     so in wrap mode the pill stops at the next row's top edge. */
+  padding: 0.125rem 0.5rem;
   z-index: 2;
-  transform: translateX(-50%) scale(var(--pt-zoom, 1));
-  transform-origin: center bottom;
+  transform: translateX(-50%) scale(var(--pt-control-zoom, 1));
+  transform-origin: center top;
 }
 
 /* CSS-hover driven visibility, matching the file cards in Active Files. The
@@ -614,4 +644,97 @@
   font-size: 0.75rem;
   font-weight: 600;
   box-shadow: 0 6px 16px rgb(0 0 0 / 25%);
+}
+
+/*
+ * A page's crop, laid over its thumbnail in the page's unrotated frame and
+ * turned with it. The frame itself lets clicks through to the tile (selection,
+ * drag); only the corner handles take the pointer.
+ */
+.cropFrame {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* A layer of its own beneath the tile's checkbox and shift arrows (z-index
+   2), which the frame above would dim. Clipped to the page so the dimming
+   stops at its edge, which is also why the handles are not in it: they would
+   be clipped in half. */
+.cropShade {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 0.375rem;
+}
+
+.cropShade > div {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
+}
+
+.cropFrame[hidden] {
+  display: none;
+}
+
+.cropArea {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed transparent;
+  transition: border-color 0.12s ease;
+}
+
+.cropFrame[data-cropped] .cropArea {
+  border: 1.5px solid var(--c-primary);
+}
+
+.tile:hover .cropArea,
+.cropFrame[data-dragging] .cropArea,
+.cropFrame[data-previewing] .cropArea {
+  border-style: dashed;
+  border-color: var(--c-primary);
+}
+
+.cropHandle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border: 2px solid var(--c-primary);
+  border-radius: 2px;
+  background: var(--c-surface);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.tile:hover .cropHandle,
+.cropFrame[data-dragging] .cropHandle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cropHandle[data-corner="nw"] {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+
+.cropHandle[data-corner="ne"] {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+
+.cropHandle[data-corner="se"] {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+
+.cropHandle[data-corner="sw"] {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
 }

@@ -6,7 +6,11 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import {
+  defaultRangeExtractor,
+  useVirtualizer,
+  type Range,
+} from "@tanstack/react-virtual";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -16,6 +20,7 @@ import { SelectByNumberPopover } from "@editor/components/pageTracks/SelectByNum
 import { TrackNameField } from "@editor/components/pageTracks/TrackNameField";
 import { FileId } from "@editor/types/file";
 import { Track } from "@editor/components/pageTracks/types";
+import type { SeenCrop } from "@editor/components/pageTracks/pageCrop";
 import { TrackThumbnailStore } from "@editor/components/pageTracks/hooks/useTrackThumbnails";
 import { PageClickModifiers } from "@editor/components/pageTracks/hooks/useTrackSelection";
 import TrackPageTile from "@editor/components/pageTracks/TrackPageTile";
@@ -110,6 +115,8 @@ export interface TrackRowProps {
   wrap: boolean;
   /** Scales the page tiles (and their gaps) without resizing the rest of the UI. */
   zoom: number;
+  /** A page whose tile stays rendered wherever it lies, so a zoom can find it after the pages reflow and scroll back to it. */
+  zoomAnchorPageId: string | null;
   /** The scrolling container wrap-mode rows are virtualised against. */
   scrollerRef: React.RefObject<HTMLDivElement | null>;
   /** Bumped by the parent when the stacked track heights change, forcing this
@@ -139,6 +146,8 @@ export interface TrackRowProps {
   onRotate: (pageIds: string[], delta: number) => void;
   onDelete: (pageIds: string[]) => void;
   onDuplicate: (pageIds: string[]) => void;
+  /** Sets a page's crop, as seen on screen, or clears it with null. A selected page's goes to the whole selection. */
+  onCrop: (pageId: string, crop: SeenCrop | null) => void;
   onShiftPage: (pageId: string, by: -1 | 1) => void;
   /** Asks to close the file; the parent confirms before anything closes. */
   onClose: (fileId: FileId) => void;
@@ -153,6 +162,7 @@ function TrackRowImpl({
   dropHint,
   wrap,
   zoom,
+  zoomAnchorPageId,
   scrollerRef,
   layoutVersion,
   isNew,
@@ -170,6 +180,7 @@ function TrackRowImpl({
   onRotate,
   onDelete,
   onDuplicate,
+  onCrop,
   onShiftPage,
   onClose,
 }: TrackRowProps) {
@@ -214,8 +225,9 @@ function TrackRowImpl({
     const px = rootFontSizePx();
     const tileWidthRem = TRACK_GEOMETRY.tileWidthRem * zoom;
     const tileHeightRem = TRACK_GEOMETRY.tileCanvasHeightRem * zoom;
-    const tileFooterRem = TRACK_GEOMETRY.tileFooterHeightRem * zoom;
-    const gapRem = TRACK_GEOMETRY.gapRem * zoom;
+    const controlZoom = Math.min(zoom, TRACK_GEOMETRY.controlZoomMax);
+    const tileFooterRem = TRACK_GEOMETRY.tileFooterHeightRem * controlZoom;
+    const gapRem = TRACK_GEOMETRY.gapRem * controlZoom;
     return {
       gapPx: gapRem * px,
       lanePadPx: TRACK_GEOMETRY.lanePaddingXRem * px,
@@ -226,6 +238,7 @@ function TrackRowImpl({
       rowStride: (tileHeightRem + tileFooterRem + gapRem) * px,
       cssVars: {
         "--pt-zoom": `${zoom}`,
+        "--pt-control-zoom": `${controlZoom}`,
         "--pt-tile-w": `${tileWidthRem}rem`,
         "--pt-tile-h": `${tileHeightRem}rem`,
         "--pt-tile-footer-h": `${tileFooterRem}rem`,
@@ -274,6 +287,13 @@ function TrackRowImpl({
   // Spread the spare width so a wrapped row fills the lane edge to edge instead
   // of bunching left. The stride is per-column (not per-row), so a short last
   // row still lines its tiles up under the columns above it.
+  // A single column, as at full zoom, sits in the middle of the lane rather
+  // than against its left edge.
+  const wrapIndent =
+    wrap && columns === 1
+      ? Math.max(0, (laneWidth - geometry.tileWidthPx) / 2)
+      : 0;
+
   const wrapColStride = useMemo(() => {
     if (!wrap || columns <= 1) return geometry.colStride;
     const gap = (laneWidth - columns * geometry.tileWidthPx) / (columns - 1);
@@ -315,8 +335,24 @@ function TrackRowImpl({
     scrollerRef,
   ]);
 
+  const anchorIndex =
+    zoomAnchorPageId == null
+      ? -1
+      : track.pages.findIndex((page) => page.id === zoomAnchorPageId);
+  // -1 when absent, which a row division keeps at -1.
+  const anchorItem = wrap ? Math.floor(anchorIndex / columns) : anchorIndex;
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const items = defaultRangeExtractor(range);
+      if (anchorItem < 0 || items.includes(anchorItem)) return items;
+      return [...items, anchorItem].sort((a, b) => a - b);
+    },
+    [anchorItem],
+  );
+
   const virtualizer = useVirtualizer({
     count: wrap ? rowCount : pageCount,
+    rangeExtractor,
     horizontal: !wrap,
     getScrollElement: () => (wrap ? scrollerRef.current : laneRef.current),
     estimateSize: () => (wrap ? geometry.rowStride : geometry.colStride),
@@ -569,6 +605,7 @@ function TrackRowImpl({
                         onRotate={onRotate}
                         onDelete={onDelete}
                         onDuplicate={onDuplicate}
+                        onCrop={onCrop}
                         onShift={onShiftPage}
                       />
                       <GapHandle
@@ -620,7 +657,7 @@ function TrackRowImpl({
                         trackFileId={track.fileId}
                         position={pageIndex + 1}
                         isLast={pageIndex === pageCount - 1}
-                        offsetX={col * wrapColStride}
+                        offsetX={wrapIndent + col * wrapColStride}
                         offsetY={rowTop}
                         selected={selectedIds.has(page.id)}
                         dragging={draggingIds.has(page.id)}
@@ -638,13 +675,15 @@ function TrackRowImpl({
                         onRotate={onRotate}
                         onDelete={onDelete}
                         onDuplicate={onDuplicate}
+                        onCrop={onCrop}
                         onShift={onShiftPage}
                       />
                       <GapHandle
                         left={
-                          col > 0
+                          wrapIndent +
+                          (col > 0
                             ? col * wrapColStride - gapBefore / 2
-                            : -geometry.lanePadPx / 2
+                            : -geometry.lanePadPx / 2)
                         }
                         top={rowTop}
                         width={col > 0 ? gapBefore : geometry.lanePadPx}
@@ -660,6 +699,7 @@ function TrackRowImpl({
                         <GapHandle
                           // In the last column the only room is the lane's padding.
                           left={
+                            wrapIndent +
                             col * wrapColStride +
                             geometry.tileWidthPx +
                             (col < columns - 1

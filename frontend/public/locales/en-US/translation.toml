@@ -7473,6 +7473,10 @@ zoomOut = "Zoom out"
 message = "Are you sure you want to close all files?"
 unsaved = "These files have unsaved changes."
 
+[pageTracks.crop]
+handle = "Drag to crop the page"
+remove = "Remove crop"
+
 [pageTracks.delete]
 page = "Delete page"
 
