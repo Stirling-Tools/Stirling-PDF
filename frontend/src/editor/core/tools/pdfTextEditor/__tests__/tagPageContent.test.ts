@@ -1314,7 +1314,7 @@ describe("tagAllPages and reading order across pages", () => {
   });
 });
 
-describe("tagAllPages and the tagged flag", () => {
+describe("tagAllPages and the document-wide settings", () => {
   test("marks the document fully tagged in the same undo step", async () => {
     const store = await storeFor(pagePdf(COLUMNS));
     const doc = store.document!;
@@ -1325,6 +1325,21 @@ describe("tagAllPages and the tagged flag", () => {
     store.undo();
     expect(doc.markedTagged()).toBe(false);
     expect(hasUntaggedContent(doc, 0)).toBe(true);
+    store.dispose();
+  });
+
+  test("has every page tab in structure order in the same undo step", async () => {
+    const store = await storeFor(pagePdf(COLUMNS));
+    const doc = store.document!;
+    expect(doc.tabOrderFollowsStructure()).toBe(false);
+    await tagAllPages(store);
+    expect(doc.tabOrderFollowsStructure()).toBe(true);
+    expect(new TextDecoder().decode(await savedBytes(doc))).toContain(
+      "/Tabs /S",
+    );
+
+    store.undo();
+    expect(doc.tabOrderFollowsStructure()).toBe(false);
     store.dispose();
   });
 });

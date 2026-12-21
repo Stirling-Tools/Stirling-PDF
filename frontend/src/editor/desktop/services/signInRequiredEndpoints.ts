@@ -20,6 +20,7 @@ const SIGN_IN_REQUIRED_ENDPOINTS: ReadonlySet<string> = new Set([
   "eml-to-pdf",
   "ebook-to-pdf",
   "extract-image-scans",
+  "ocr-pdf",
 ]);
 
 let offlineLicense: Promise<boolean> | null = null;
