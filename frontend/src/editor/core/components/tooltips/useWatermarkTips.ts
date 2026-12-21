@@ -8,8 +8,8 @@ const useSharedWatermarkContent = () => {
   const languageSupportTip: TooltipTip = {
     title: t("watermark.tooltip.language.title", "Language Support"),
     description: t(
-      "watermark.tooltip.language.text",
-      "Choose the appropriate language setting to ensure proper font rendering for your text.",
+      "watermark.tooltip.language.scripts",
+      "Bundled fonts cover Latin, Cyrillic, Greek, Arabic, Hebrew, Thai, Devanagari, Malayalam, Chinese, Japanese and Korean. The right font is chosen automatically for each character. Arabic letters and letters in some Indian scripts appear separately rather than joined.",
     ),
   };
 

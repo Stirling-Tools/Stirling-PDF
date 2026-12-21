@@ -59,9 +59,12 @@ public class AddStampRequest extends PDFWithPageNums {
     private float rotation = 0f;
 
     @Schema(
-            description = "Font script matching stampText; roman for Latin text",
+            description =
+                    "Deprecated and ignored: fallback fonts are selected automatically for each"
+                            + " character. Kept for backwards compatibility.",
             allowableValues = {"roman", "arabic", "japanese", "korean", "chinese", "thai"},
-            defaultValue = "roman")
+            defaultValue = "roman",
+            deprecated = true)
     private String alphabet = "roman";
 
     @Schema(

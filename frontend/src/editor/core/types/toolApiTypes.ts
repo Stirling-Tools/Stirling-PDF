@@ -123,7 +123,8 @@ export interface AddPasswordRequest {
 }
 export interface AddStampRequest {
   /**
-   * Font script matching stampText; roman for Latin text
+   * @deprecated
+   * Deprecated and ignored: fallback fonts are selected automatically for each character. Kept for backwards compatibility.
    */
   alphabet?: "roman" | "arabic" | "japanese" | "korean" | "chinese" | "thai";
   /**
@@ -174,7 +175,8 @@ export interface AddStampRequest {
 }
 export interface AddWatermarkRequest {
   /**
-   * Font script matching watermarkText; roman for Latin text
+   * @deprecated
+   * Deprecated and ignored: fallback fonts are selected automatically for each character. Kept for backwards compatibility.
    */
   alphabet?: "roman" | "arabic" | "japanese" | "korean" | "chinese" | "thai";
   /**

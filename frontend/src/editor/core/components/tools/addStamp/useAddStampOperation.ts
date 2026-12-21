@@ -38,7 +38,6 @@ export const addStampToApiParams = (
     customColor: parameters.customColor.startsWith("#")
       ? parameters.customColor
       : `#${parameters.customColor}`,
-    alphabet: parameters.alphabet,
   };
 
   if (stampType !== "image") {
@@ -64,7 +63,6 @@ export const addStampFromApiParams = (
     overrideX: apiParams.overrideX,
     overrideY: apiParams.overrideY,
     customColor: apiParams.customColor,
-    alphabet: apiParams.alphabet,
   };
 
   if (apiParams.opacity !== undefined) {

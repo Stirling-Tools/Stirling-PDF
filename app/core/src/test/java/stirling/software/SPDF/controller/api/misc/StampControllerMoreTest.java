@@ -8,6 +8,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.imageio.ImageIO;
 
@@ -20,6 +22,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -239,24 +242,84 @@ class StampControllerMoreTest {
     }
 
     @Nested
-    @DisplayName("Alphabet font selection")
-    class AlphabetSelection {
+    @DisplayName("Automatic per-character font selection")
+    class AutomaticFontSelection {
 
-        // Only alphabets whose fonts are bundled under static/fonts are exercised here. Each case
-        // stamps text in its own script so the embedded font has glyphs for every character.
+        // Legacy alphabet values are still accepted for compatibility but no longer choose the
+        // font: every script is selected per character, including mixed-script lines.
         @ParameterizedTest
         @CsvSource({
             "roman,Confidential",
             "unknown,Confidential",
             "arabic,ابج", // Arabic letters present in NotoSansArabic
-            "thai,กขค" // Thai letters present in NotoSansThai
+            "thai,กขค", // Thai letters present in NotoSansThai
+            "japanese,日本語", // CJK letters present in DroidSansFallbackFull
+            "korean,한국어",
+            "chinese,中文",
+            "roman,日本語",
+            "korean,Signed 中文"
         })
-        @DisplayName("loads the matching embedded font for supported alphabets")
+        @DisplayName("draws each script regardless of the legacy alphabet value")
         void supportedAlphabets(String alphabet, String stampText) throws Exception {
             AddStampRequest req = baseRequest(pdfFile(1));
             req.setAlphabet(alphabet);
             req.setStampText(stampText);
             assertValidPdf(stampController.addStamp(req), 1);
+        }
+
+        @Test
+        @DisplayName("keeps the minus sign in a Japanese stamp")
+        void japaneseStampKeepsMinusSign() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setStampText("温度 −5");
+
+            ResponseEntity<Resource> response = stampController.addStamp(req);
+
+            try (InputStream is = response.getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                assertThat(new PDFTextStripper().getText(result)).contains("温度").contains("−5");
+            }
+        }
+
+        @Test
+        @DisplayName("rejects characters no bundled font can draw instead of substituting '?'")
+        void unsupportedCharacterRejected() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setStampText("Signed by \uD83D\uDE00");
+
+            assertThatThrownBy(() -> stampController.addStamp(req))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("U+1F600");
+        }
+
+        @Test
+        @DisplayName("spaces multiline stamps by the selected face's ascent and descent")
+        void multilineStampUsesFontLineHeight() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setStampText("กู\nก้");
+            req.setFontSize(20f);
+
+            ResponseEntity<Resource> response = stampController.addStamp(req);
+            List<Float> baselines = new ArrayList<>();
+            try (InputStream is = response.getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                PDFTextStripper stripper =
+                        new PDFTextStripper() {
+                            @Override
+                            protected void writeString(String text, List<TextPosition> glyphs) {
+                                for (TextPosition glyph : glyphs) {
+                                    if ("ก".equals(glyph.getUnicode())) {
+                                        baselines.add(glyph.getYDirAdj());
+                                    }
+                                }
+                            }
+                        };
+                stripper.getText(result);
+            }
+
+            assertThat(baselines).hasSize(2);
+            // NotoSansThai's hhea ascender/descender span 1.372em; the old fixed 1.2em overlapped.
+            assertThat(Math.abs(baselines.get(1) - baselines.get(0))).isBetween(26f, 29f);
         }
 
         @Test

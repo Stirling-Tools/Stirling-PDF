@@ -153,7 +153,7 @@ class AddPasswordParams(ApiModel):
 
 class Alphabet(StrEnum):
     """
-    Font script matching stampText; roman for Latin text
+    Deprecated and ignored: fallback fonts are selected automatically for each character. Kept for backwards compatibility.
     """
 
     roman = "roman"
@@ -206,7 +206,11 @@ class AddStampParams(ApiModel):
     This endpoint adds a stamp to a given PDF file. Users can specify the stamp type (text, image or qr), rotation, opacity, width spacer, and height spacer. Input:PDF Output:PDF Type:SISO
     """
 
-    alphabet: Alphabet = Field(Alphabet.roman, description="Font script matching stampText; roman for Latin text")
+    alphabet: Alphabet = Field(
+        Alphabet.roman,
+        deprecated=True,
+        description="Deprecated and ignored: fallback fonts are selected automatically for each character. Kept for backwards compatibility.",
+    )
     custom_color: str = Field("#d3d3d3", description="Hex colour of the stamp text, e.g. #FF0000")
     custom_margin: CustomMargin1 = Field(
         CustomMargin1.medium, description="Margin between the stamp and the page edge when placed by position"
@@ -242,19 +246,6 @@ class AddStampParams(ApiModel):
     )
 
 
-class Alphabet1(StrEnum):
-    """
-    Font script matching watermarkText; roman for Latin text
-    """
-
-    roman = "roman"
-    arabic = "arabic"
-    japanese = "japanese"
-    korean = "korean"
-    chinese = "chinese"
-    thai = "thai"
-
-
 class WatermarkType(StrEnum):
     """
     The watermark type (text or image). When omitted, image is used if watermarkImage is supplied, otherwise text.
@@ -269,7 +260,11 @@ class AddWatermarkParams(ApiModel):
     This endpoint adds a watermark to a given PDF file. Users can specify the watermark type (text or image), rotation, opacity, width spacer, and height spacer. Input:PDF Output:PDF Type:SISO
     """
 
-    alphabet: Alphabet1 = Field(Alphabet1.roman, description="Font script matching watermarkText; roman for Latin text")
+    alphabet: Alphabet = Field(
+        Alphabet.roman,
+        deprecated=True,
+        description="Deprecated and ignored: fallback fonts are selected automatically for each character. Kept for backwards compatibility.",
+    )
     convert_pdf_to_image: bool = Field(
         False, description="Turn pages into images so the watermark is hard to remove; text becomes unselectable"
     )

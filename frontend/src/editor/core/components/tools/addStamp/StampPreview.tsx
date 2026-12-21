@@ -10,9 +10,9 @@ import { useThumbnailGeneration } from "@editor/hooks/useThumbnailGeneration";
 import {
   A4_ASPECT_RATIO,
   getFirstSelectedPage,
-  getFontFamily,
   computeStampPreviewStyle,
-  getAlphabetPreviewScale,
+  STAMP_PREVIEW_FONT_FAMILY,
+  stampPreviewFontSize,
 } from "@editor/components/tools/addStamp/StampPreviewUtils";
 import styles from "@editor/components/tools/addStamp/StampPreview.module.css";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
@@ -407,8 +407,8 @@ export default function StampPreview({
                 key={idx}
                 className={styles.textLine}
                 style={{
-                  fontFamily: getFontFamily(parameters.alphabet),
-                  fontSize: `${Math.max(1, (parameters.fontSize * getAlphabetPreviewScale(parameters.alphabet)) / 2)}px`,
+                  fontFamily: STAMP_PREVIEW_FONT_FAMILY,
+                  fontSize: `${stampPreviewFontSize(parameters.fontSize)}px`,
                   whiteSpace: "nowrap",
                 }}
               >

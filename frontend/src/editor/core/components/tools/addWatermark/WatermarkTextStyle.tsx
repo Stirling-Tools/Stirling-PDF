@@ -1,7 +1,6 @@
-import { Stack, Select, ColorInput } from "@mantine/core";
+import { Stack, ColorInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { AddWatermarkParameters } from "@editor/hooks/tools/addWatermark/useAddWatermarkParameters";
-import { alphabetOptions } from "@editor/constants/addWatermarkConstants";
 import { Z_INDEX_AUTOMATE_DROPDOWN } from "@editor/styles/zIndex";
 
 interface WatermarkTextStyleProps {
@@ -29,21 +28,6 @@ const WatermarkTextStyle = ({
         disabled={disabled}
         format="hex"
         popoverProps={{
-          withinPortal: true,
-          zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
-        }}
-      />
-
-      <Select
-        label={t("watermark.settings.alphabet", "Alphabet")}
-        value={parameters.alphabet}
-        onChange={(value) => value && onParameterChange("alphabet", value)}
-        data={alphabetOptions.map((option) => ({
-          value: option.value,
-          label: t(option.labelKey, option.label),
-        }))}
-        disabled={disabled}
-        comboboxProps={{
           withinPortal: true,
           zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
         }}

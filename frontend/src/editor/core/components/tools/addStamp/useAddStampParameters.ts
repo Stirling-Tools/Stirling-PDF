@@ -8,7 +8,6 @@ export interface AddStampParameters extends BaseParameters {
   stampType?: "text" | "image" | "qr";
   stampText: string;
   stampImage?: File;
-  alphabet: "roman" | "arabic" | "japanese" | "korean" | "chinese" | "thai";
   fontSize: number;
   rotation: number;
   opacity: number;
@@ -38,7 +37,6 @@ export const isQrContentWithinLimit = (content: string): boolean =>
 export const defaultParameters: AddStampParameters = {
   stampType: "text",
   stampText: "",
-  alphabet: "roman",
   fontSize: 40,
   rotation: 0,
   opacity: 50,

@@ -1,6 +1,7 @@
 package stirling.software.SPDF.pdf.signature;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -78,6 +79,16 @@ class SignatureTextWriterTest {
     }
 
     @Test
+    void traditionalChineseUsesThePanCjkFallback() throws Exception {
+        Rendered rendered = render("Signed by 龍門");
+        assertEquals("Signed by 龍門", rendered.text());
+        assertTrue(
+                rendered.faces().stream()
+                        .anyMatch(face -> face.startsWith("DroidSansFallbackFull")),
+                rendered.faces().toString());
+    }
+
+    @Test
     void hangulAndArabicUseTheirScriptFaces() throws Exception {
         Rendered rendered = render("홍길동 محمد");
         assertTrue(
@@ -93,6 +104,92 @@ class SignatureTextWriterTest {
     void aCharacterNoFaceCoversIsDrawnAsAQuestionMark() throws Exception {
         Rendered rendered = render("Signed by 😀");
         assertEquals("Signed by ?", rendered.text());
+    }
+
+    @Test
+    void malayalamDevanagariAndTibetanUseTheirScriptFaces() throws Exception {
+        Rendered rendered = render("Signed by മലയാളം हिन्दी བོད");
+        assertTrue(rendered.text().contains("മലയാളം"), rendered.text());
+        assertTrue(rendered.text().contains("བོད"), rendered.text());
+        assertTrue(
+                rendered.faces().stream().anyMatch(face -> face.startsWith("NotoSansMalayalam")),
+                rendered.faces().toString());
+        assertTrue(
+                rendered.faces().stream().anyMatch(face -> face.startsWith("NotoSansDevanagari")),
+                rendered.faces().toString());
+        assertTrue(
+                rendered.faces().stream().anyMatch(face -> face.startsWith("NotoSerifTibetan")),
+                rendered.faces().toString());
+    }
+
+    @Test
+    void variationSelectorsAreIgnored() throws Exception {
+        Rendered rendered = render("葛\uDB40\uDD00");
+        assertEquals("葛", rendered.text());
+        try (PDDocument document = new PDDocument()) {
+            SignatureTextWriter strict = new SignatureTextWriter(document, true);
+            assertEquals(strict.width("葛", 10), strict.width("葛\uDB40\uDD00", 10), 0.001f);
+        }
+    }
+
+    @Test
+    void visibleArabicFormatCharactersArePreservedInStrictMode() throws Exception {
+        Rendered rendered = render("\u0627\u06DD\u0600");
+        assertEquals("\u0627\u06DD\u0600", rendered.text());
+        assertTrue(
+                rendered.faces().stream().anyMatch(face -> face.startsWith("NotoSansArabic")),
+                rendered.faces().toString());
+        try (PDDocument document = new PDDocument()) {
+            SignatureTextWriter strict = new SignatureTextWriter(document, true);
+            assertTrue(strict.width("\u0627\u06DD\u0600", 10) > 0);
+        }
+    }
+
+    @Test
+    void decomposedHangulComposesToPrecomposed() throws Exception {
+        try (PDDocument document = new PDDocument()) {
+            SignatureTextWriter writer = new SignatureTextWriter(document);
+            assertEquals(writer.width("한", 10), writer.width("\u1112\u1161\u11AB", 10), 0.001f);
+        }
+        Rendered rendered = render("\u1112\u1161\u11AB");
+        assertEquals("한", rendered.text());
+    }
+
+    @Test
+    void lineHeightFollowsTheFacesDrawingTheLines() throws Exception {
+        try (PDDocument document = new PDDocument()) {
+            SignatureTextWriter writer = new SignatureTextWriter(document);
+            assertEquals(13.620f, writer.lineHeight(List.of("Signed by Ada"), 10), 0.01);
+            assertEquals(14.492f, writer.lineHeight(List.of("日本語"), 10), 0.01);
+            assertEquals(13.721f, writer.lineHeight(List.of("กู"), 10), 0.01);
+            assertEquals(14.532f, writer.lineHeight(List.of("Ada", "日本語"), 10), 0.01);
+        }
+    }
+
+    @Test
+    void lineHeightBoundsInkOutsideFaceMetricsAcrossMixedLines() throws Exception {
+        try (PDDocument document = new PDDocument()) {
+            SignatureTextWriter writer = new SignatureTextWriter(document);
+            // U+0944 uses Noto Sans Devanagari, whose -0.408 em hhea descender
+            // is deeper than its -0.393 em glyph ink; U+0E4C's glyph yMax is
+            // 1.1157 em in the Thai face. The baselines must clear both.
+            assertEquals(30.484f, writer.lineHeight(List.of("\u0944", "\u0E01\u0E4C"), 20), 0.02);
+            assertTrue(
+                    writer.lineHeight(List.of("\u0944"), 20) >= (0.408f + 0.393f) * 20,
+                    "single-face line must still clear its own descender ink");
+        }
+    }
+
+    @Test
+    void strictWriterRejectsCharactersNoFaceCovers() throws Exception {
+        try (PDDocument document = new PDDocument()) {
+            SignatureTextWriter writer = new SignatureTextWriter(document, true);
+            IllegalArgumentException error =
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> writer.width("Signed by \uD83D\uDE00", 10));
+            assertTrue(error.getMessage().contains("U+1F600"), error.getMessage());
+        }
     }
 
     @Test

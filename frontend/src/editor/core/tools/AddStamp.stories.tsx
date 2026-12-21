@@ -181,13 +181,6 @@ export const VariableHelp: Story = {
   },
 };
 
-export const AlphabetMenu: Story = {
-  play: async (context) => {
-    const options = await openSelect(context, "Alphabet");
-    await expect(options.getAllByRole("option").length).toBeGreaterThan(1);
-  },
-};
-
 export const QrCodeStamp: Story = {
   play: async (context) => {
     await chooseQr(context);

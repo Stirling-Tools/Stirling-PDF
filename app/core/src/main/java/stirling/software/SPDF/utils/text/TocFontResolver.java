@@ -3,6 +3,7 @@ package stirling.software.SPDF.utils.text;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.Bidi;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,6 +21,9 @@ public class TocFontResolver {
     private static final String FONT_THAI = "static/fonts/NotoSansThai-Regular.ttf";
     private static final String FONT_HEBREW = "static/fonts/NotoSansHebrew-Regular.ttf";
     private static final String FONT_ARABIC = "static/fonts/NotoSansArabic-Regular.ttf";
+    private static final String FONT_DEVANAGARI = "static/fonts/NotoSansDevanagari-Regular.ttf";
+    private static final String FONT_MALAYALAM = "static/fonts/NotoSansMalayalam-Regular.ttf";
+    private static final String FONT_TIBETAN = "static/fonts/NotoSerifTibetan-Regular.ttf";
     private static final String ELLIPSIS = "…";
     private static final String BRACKETS = "()[]{}<>«»";
     private static final String MIRRORED_BRACKETS = ")(][}{><»«";
@@ -48,12 +52,15 @@ public class TocFontResolver {
         if (text == null || text.isEmpty()) {
             return runs;
         }
-        text = toVisualOrder(text);
+        text = toVisualOrder(Normalizer.normalize(text, Normalizer.Form.NFC));
         StringBuilder buffer = new StringBuilder();
         PDFont current = null;
         for (int i = 0; i < text.length(); ) {
             int codePoint = text.codePointAt(i);
             i += Character.charCount(codePoint);
+            if (isIgnorable(codePoint)) {
+                continue;
+            }
 
             PDFont font = fontFor(codePoint, current);
             String character = font == null ? "?" : Character.toString(codePoint);
@@ -167,18 +174,33 @@ public class TocFontResolver {
         if (isCjkPunctuation(codePoint)) {
             return FONT_CJK;
         }
+        if (script == Character.UnicodeScript.COMMON && isArabicFormatCharacter(codePoint)) {
+            return FONT_ARABIC;
+        }
         return switch (script) {
-            case HAN, HIRAGANA, KATAKANA, HANGUL -> FONT_CJK;
+            case HAN, HIRAGANA, KATAKANA, HANGUL, BOPOMOFO -> FONT_CJK;
             case THAI -> FONT_THAI;
             case HEBREW -> FONT_HEBREW;
             case ARABIC -> FONT_ARABIC;
+            case DEVANAGARI -> FONT_DEVANAGARI;
+            case MALAYALAM -> FONT_MALAYALAM;
+            case TIBETAN -> FONT_TIBETAN;
             default -> FONT_DEFAULT;
         };
+    }
+
+    private static boolean isIgnorable(int codePoint) {
+        return UnicodeIgnorables.isDefaultIgnorable(codePoint);
     }
 
     private static boolean isCjkPunctuation(int codePoint) {
         Character.UnicodeBlock block = Character.UnicodeBlock.of(codePoint);
         return block == Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION
                 || block == Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS;
+    }
+
+    private static boolean isArabicFormatCharacter(int codePoint) {
+        return Character.UnicodeBlock.of(codePoint) == Character.UnicodeBlock.ARABIC
+                && Character.getType(codePoint) == Character.FORMAT;
     }
 }

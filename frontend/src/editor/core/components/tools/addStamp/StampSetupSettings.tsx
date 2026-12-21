@@ -19,10 +19,8 @@ import {
 import ButtonSelector from "@editor/components/shared/ButtonSelector";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import { StampVariablePicker } from "@editor/components/tools/addStamp/StampVariablePicker";
-import { getDefaultFontSizeForAlphabet } from "@editor/components/tools/addStamp/StampPreviewUtils";
 import { useFileWithUrl } from "@editor/hooks/useFileWithUrl";
 import { Z_INDEX_AUTOMATE_DROPDOWN } from "@editor/styles/zIndex";
-import { alphabetOptions } from "@editor/constants/addWatermarkConstants";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 const STAMP_TEMPLATES = [
@@ -315,27 +313,6 @@ const StampSetupSettings = ({
           <StampTextPreview
             stampText={parameters.stampText}
             filename={filename}
-          />
-
-          <Select
-            label={t("AddStampRequest.alphabet", "Alphabet")}
-            value={parameters.alphabet}
-            onChange={(v) => {
-              const nextAlphabet =
-                (v as AddStampParameters["alphabet"]) || "roman";
-              onParameterChange("alphabet", nextAlphabet);
-              const nextDefault = getDefaultFontSizeForAlphabet(nextAlphabet);
-              onParameterChange("fontSize", nextDefault);
-            }}
-            data={alphabetOptions.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey, option.label),
-            }))}
-            disabled={disabled}
-            comboboxProps={{
-              withinPortal: true,
-              zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
-            }}
           />
         </>
       )}

@@ -18,24 +18,23 @@ export const marginFactorMap: Record<
 
 export const A4_ASPECT_RATIO = 0.707; // width/height used elsewhere in legacy UI
 
-// Get font family based on selected alphabet (matching backend logic)
-export const getFontFamily = (alphabet: string): string => {
-  switch (alphabet) {
-    case "arabic":
-      return "Noto Sans Arabic, Arial Unicode MS, sans-serif";
-    case "japanese":
-      return "Noto Sans JP, Yu Gothic, Hiragino Sans, sans-serif";
-    case "korean":
-      return "Noto Sans KR, Malgun Gothic, Dotum, sans-serif";
-    case "chinese":
-      return "Noto Sans SC, Microsoft YaHei, SimSun, sans-serif";
-    case "thai":
-      return "Noto Sans Thai, Tahoma, sans-serif";
-    case "roman":
-    default:
-      return "Noto Sans, Arial, Helvetica, sans-serif";
-  }
-};
+// Font stack for the preview only; the server chooses a face per character from its
+// bundled fallback set. Include CJK, Arabic and Thai system families so every script
+// the backend draws is visible in the browser preview too.
+export const STAMP_PREVIEW_FONT_FAMILY =
+  "'Noto Sans', 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Noto Sans CJK SC', 'Noto Sans CJK TC', 'Noto Sans Arabic', 'Noto Sans Thai', 'Droid Sans Fallback Full', 'Yu Gothic', 'Malgun Gothic', 'Microsoft YaHei', 'Leelawadee UI', Tahoma, 'Arial Unicode MS', sans-serif";
+
+// Preview-only tuning shared by all scripts. The backend renders at the requested
+// size with the selected face's metrics; these factors compensate for browser px/pt
+// scaling and keep the default Latin preview matching the previous layout.
+const PREVIEW_SCALE = 1 / 1.18;
+const PREVIEW_ROW_OFFSET_REM: readonly [number, number, number] = [0, 1, 2.2];
+const PREVIEW_LINE_HEIGHT = 1.28;
+const PREVIEW_CAP_HEIGHT_RATIO = 0.7;
+const PREVIEW_WIDTH_ADJUSTMENT = 0.9;
+
+export const stampPreviewFontSize = (fontSize: number): number =>
+  Math.max(1, (fontSize * PREVIEW_SCALE) / 2);
 
 // Lightweight parser: returns first page number from CSV/range input, otherwise 1
 export const getFirstSelectedPage = (input: string): number => {
@@ -58,73 +57,6 @@ export const getFirstSelectedPage = (input: string): number => {
 export type StampPreviewStyle = {
   container: CSSProperties;
   item: CSSProperties;
-};
-
-// Unified per-alphabet preview adjustments
-export type Alphabet =
-  | "roman"
-  | "arabic"
-  | "japanese"
-  | "korean"
-  | "chinese"
-  | "thai";
-export type AlphabetTweaks = {
-  scale: number;
-  rowOffsetRem: [number, number, number];
-  lineHeight: number;
-  capHeightRatio: number;
-  defaultFontSize: number;
-};
-export const ALPHABET_PREVIEW_TWEAKS: Record<Alphabet, AlphabetTweaks> = {
-  // [top, middle, bottom] row offsets in rem
-  roman: {
-    scale: 1.0 / 1.18,
-    rowOffsetRem: [0, 1, 2.2],
-    lineHeight: 1.28,
-    capHeightRatio: 0.7,
-    defaultFontSize: 80,
-  },
-  arabic: {
-    scale: 1.2,
-    rowOffsetRem: [0, 1.5, 2.5],
-    lineHeight: 1,
-    capHeightRatio: 0.68,
-    defaultFontSize: 80,
-  },
-  japanese: {
-    scale: 1 / 1.2,
-    rowOffsetRem: [-0.1, 1, 2],
-    lineHeight: 1,
-    capHeightRatio: 0.72,
-    defaultFontSize: 80,
-  },
-  korean: {
-    scale: 1.0 / 1.05,
-    rowOffsetRem: [-0.2, 0.5, 1.4],
-    lineHeight: 1,
-    capHeightRatio: 0.72,
-    defaultFontSize: 80,
-  },
-  chinese: {
-    scale: 1 / 1.2,
-    rowOffsetRem: [0, 2, 2.8],
-    lineHeight: 1,
-    capHeightRatio: 0.72,
-    defaultFontSize: 30,
-  }, // temporary default font size so that it fits on the PDF
-  thai: {
-    scale: 1 / 1.2,
-    rowOffsetRem: [-1, 0, 0.8],
-    lineHeight: 1,
-    capHeightRatio: 0.66,
-    defaultFontSize: 80,
-  },
-};
-export const getAlphabetPreviewScale = (alphabet: string): number =>
-  ALPHABET_PREVIEW_TWEAKS[alphabet as Alphabet]?.scale ?? 1.0;
-
-export const getDefaultFontSizeForAlphabet = (alphabet: string): number => {
-  return ALPHABET_PREVIEW_TWEAKS[alphabet as Alphabet]?.defaultFontSize ?? 80;
 };
 
 export function computeStampPreviewStyle(
@@ -152,7 +84,7 @@ export function computeStampPreviewStyle(
   const heightPtsContent =
     parameters.stampType !== "text"
       ? parameters.fontSize
-      : parameters.fontSize * getAlphabetPreviewScale(parameters.alphabet);
+      : parameters.fontSize * PREVIEW_SCALE;
   let widthPtsContent = heightPtsContent;
 
   if (parameters.stampType === "image" && imageMeta) {
@@ -162,36 +94,16 @@ export function computeStampPreviewStyle(
     // Use Canvas 2D to measure text width for better fidelity than DOM spans
     const textLine = (parameters.stampText || "").split("\n")[0] ?? "";
     const fontPx = heightPtsContent * scaleY; // Convert point size to px using vertical scale
-    const fontFamily = getFontFamily(parameters.alphabet);
 
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      ctx.font = `${fontPx}px ${fontFamily}`;
+      ctx.font = `${fontPx}px ${STAMP_PREVIEW_FONT_FAMILY}`;
       const metrics = ctx.measureText(textLine);
       const measuredWidthPx = metrics.width;
       // Convert measured px width back to PDF points using horizontal scale
       widthPtsContent = measuredWidthPx / scaleX;
-
-      let adjustmentFactor: number;
-      switch (parameters.alphabet) {
-        case "roman":
-          adjustmentFactor = 0.9;
-          break;
-        case "arabic":
-        case "thai":
-          adjustmentFactor = 0.92;
-          break;
-        case "japanese":
-        case "korean":
-        case "chinese":
-          adjustmentFactor = 0.88;
-          break;
-        default:
-          adjustmentFactor = 0.93;
-          break;
-      }
-      widthPtsContent *= adjustmentFactor;
+      widthPtsContent *= PREVIEW_WIDTH_ADJUSTMENT;
     }
   }
 
@@ -217,8 +129,7 @@ export function computeStampPreviewStyle(
     // For text, backend positions using cap height, not full font size
     const heightForY =
       parameters.stampType === "text"
-        ? heightPtsContent *
-          (ALPHABET_PREVIEW_TWEAKS[parameters.alphabet]?.capHeightRatio ?? 0.7)
+        ? heightPtsContent * PREVIEW_CAP_HEIGHT_RATIO
         : heightPtsContent;
     switch (Math.floor((position - 1) / 3)) {
       case 0: // Top
@@ -243,9 +154,7 @@ export function computeStampPreviewStyle(
           getComputedStyle(document.documentElement).fontSize || "16",
         ) || 16;
       const rowIndex = Math.floor((position - 1) / 3); // 0 top, 1 middle, 2 bottom
-      const offsets = ALPHABET_PREVIEW_TWEAKS[parameters.alphabet]
-        ?.rowOffsetRem ?? [0, 0, 0];
-      const offsetRem = offsets[rowIndex] ?? 0;
+      const offsetRem = PREVIEW_ROW_OFFSET_REM[rowIndex] ?? 0;
       yPx += offsetRem * rootFontSizePx;
     } catch (e) {
       // no-op
@@ -299,7 +208,7 @@ export function computeStampPreviewStyle(
       display: "flex",
       flexDirection: "column",
       justifyContent: "flex-start",
-      lineHeight: ALPHABET_PREVIEW_TWEAKS[parameters.alphabet]?.lineHeight ?? 1,
+      lineHeight: PREVIEW_LINE_HEIGHT,
       alignItems,
       cursor: showQuickGrid ? "default" : "move",
       pointerEvents: showQuickGrid ? "none" : "auto",

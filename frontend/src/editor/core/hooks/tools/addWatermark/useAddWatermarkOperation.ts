@@ -32,10 +32,6 @@ export const addWatermarkToApiParams = (
     opacity: parameters.opacity / 100,
     widthSpacer: parameters.widthSpacer,
     heightSpacer: parameters.heightSpacer,
-    // The UI types alphabet as a free string; the wire always sends it (empty
-    // string when unset) so the value is passed through and cast to the model
-    // enum to preserve existing behaviour.
-    alphabet: (parameters.alphabet || "") as AddWatermarkApiParams["alphabet"],
     customColor: parameters.customColor || "",
     convertPDFToImage: parameters.convertPDFToImage ?? false,
   };
@@ -59,7 +55,6 @@ export const addWatermarkFromApiParams = (
     rotation: apiParams.rotation,
     widthSpacer: apiParams.widthSpacer,
     heightSpacer: apiParams.heightSpacer,
-    alphabet: apiParams.alphabet ?? defaultParameters.alphabet,
     customColor: apiParams.customColor ?? defaultParameters.customColor,
     convertPDFToImage:
       apiParams.convertPDFToImage ?? defaultParameters.convertPDFToImage,

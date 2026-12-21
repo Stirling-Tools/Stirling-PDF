@@ -362,7 +362,6 @@ tags = "stamp,mark,seal,approved,rejected,confidential,stamp tool,rubber stamp,d
 
 [AddStampRequest]
 adjustSetting = "Setting to adjust"
-alphabet = "Alphabet"
 customColor = "Custom Text Color"
 customDateDesc = "Custom format"
 customPosition = "Drag the stamp to the desired location in the preview window."
@@ -1999,14 +1998,6 @@ wrapUp = "That's the admin tour! You've seen the enterprise features that make S
 [adminUserSettings]
 admin = "Admin"
 title = "User Control Settings"
-
-[alphabetOptions]
-arabic = "Arabic"
-chinese = "Chinese (Simplified)"
-japanese = "Japanese"
-korean = "Korean"
-roman = "Roman"
-thai = "Thai"
 
 [analytics]
 learnMore = "Learn more about our analytics"
@@ -15440,7 +15431,6 @@ failed = "An error occurred while adding watermark to the PDF."
 title = "Watermark Results"
 
 [watermark.settings]
-alphabet = "Font/Language"
 color = "Watermark Color"
 convertToImage = "Flatten PDF pages to images"
 opacity = "Opacity"
@@ -15507,7 +15497,7 @@ text = "Adjust the size of your watermark (text or image)."
 title = "Size Control"
 
 [watermark.tooltip.language]
-text = "Choose the appropriate language setting to ensure proper font rendering for your text."
+scripts = "Bundled fonts cover Latin, Cyrillic, Greek, Arabic, Hebrew, Thai, Devanagari, Malayalam, Chinese, Japanese and Korean. The right font is chosen automatically for each character. Arabic letters and letters in some Indian scripts appear separately rather than joined."
 title = "Language Support"
 
 [watermark.tooltip.spacing]

@@ -31,9 +31,12 @@ public class AddWatermarkRequest extends PDFFile {
     private MultipartFile watermarkImage;
 
     @Schema(
-            description = "Font script matching watermarkText; roman for Latin text",
+            description =
+                    "Deprecated and ignored: fallback fonts are selected automatically for each"
+                            + " character. Kept for backwards compatibility.",
             allowableValues = {"roman", "arabic", "japanese", "korean", "chinese", "thai"},
-            defaultValue = "roman")
+            defaultValue = "roman",
+            deprecated = true)
     private String alphabet = "roman";
 
     @Schema(
