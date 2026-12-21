@@ -22,6 +22,7 @@ import {
   TrackThumbnailStore,
   useTrackThumbnail,
 } from "@editor/components/pageTracks/hooks/useTrackThumbnails";
+import { useSharpTileImage } from "@editor/components/pageTracks/hooks/useSharpTileImage";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
 import { BlankPagePreview } from "@editor/components/pageTracks/BlankPagePreview";
 
@@ -144,6 +145,7 @@ function TrackPageTileImpl({
 
   const thumbnail = useTrackThumbnail(thumbnails, page);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const sharpImage = useSharpTileImage(thumbnails, page, image);
   const handleCrop = useCallback(
     (crop: PageCrop | null) =>
       onCrop(
@@ -294,7 +296,7 @@ function TrackPageTileImpl({
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                src={thumbnail}
+                src={sharpImage ?? thumbnail}
                 alt=""
                 draggable={false}
                 data-original-rotation={page.rotation}

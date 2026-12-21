@@ -15,6 +15,7 @@ import {
 } from "@editor/components/pageTracks/types";
 import { isPageImage } from "@editor/components/pageTracks/trackFileKind";
 import { generateImageThumbnail } from "@editor/utils/thumbnailUtils";
+import { thumbnailGenerationService } from "@editor/services/thumbnailGenerationService";
 
 /** Pre-load a screen's worth either side so sideways scrolling stays smooth. */
 const ROOT_MARGIN = "300px";
@@ -23,6 +24,8 @@ const NOTIFY_MS = 60;
 /** Longest side of an image page's tile, in pixels: near the 842px a PDF A4
  *  page renders its tile at, so an image is as sharp as its neighbours. */
 const IMAGE_PAGE_THUMBNAIL_SIZE = 1024;
+/** Sharp renders kept for zoomed-in tiles; each can be several megabytes. */
+const MAX_SHARP_RENDERS = 24;
 
 export interface TrackThumbnailStore {
   subscribe: (listener: () => void) => () => void;
@@ -30,6 +33,13 @@ export interface TrackThumbnailStore {
   /** Ref callback for a page tile, driving lazy loading via intersection.
    *  A blank page has nothing to render and is not observed. */
   observe: (page: TrackPage) => (element: HTMLElement | null) => void;
+  /**
+   * A render of a PDF page at `scale` PDF pixels per point, sharper than its
+   * thumbnail (scale 1), for a tile zoomed in past it. Resolves null for a
+   * page that has no file or is an image. Only the most recent renders are
+   * kept, so a cached one can be gone by the next call.
+   */
+  renderSharp: (page: SourceTrackPage, scale: number) => Promise<string | null>;
 }
 
 /**
@@ -42,6 +52,8 @@ export interface TrackThumbnailStore {
  */
 export function useTrackThumbnails(): TrackThumbnailStore {
   const selectors = useFileSelectors();
+  const selectorsRef = useRef(selectors);
+  selectorsRef.current = selectors;
   const { requestThumbnail, getThumbnailFromCache, addThumbnailToCache } =
     useThumbnailGeneration();
 
@@ -53,6 +65,8 @@ export function useTrackThumbnails(): TrackThumbnailStore {
   const observerRef = useRef<IntersectionObserver | null>(null);
   const pageByElementRef = useRef(new Map<Element, SourceTrackPage>());
   const elementByKeyRef = useRef(new Map<string, Element>());
+  // Map order is use order, oldest first.
+  const sharpRef = useRef(new Map<string, Promise<string | null>>());
 
   const scheduleNotify = useCallback(() => {
     if (notifyTimerRef.current != null) return;
@@ -172,6 +186,38 @@ export function useTrackThumbnails(): TrackThumbnailStore {
         elementByKeyRef.current.set(key, element);
         pageByElementRef.current.set(element, page);
         observer?.observe(element);
+      },
+      renderSharp: (page, scale) => {
+        const key = `${sourcePageKey(page)}@${scale}`;
+        const renders = sharpRef.current;
+        const cached = renders.get(key);
+        if (cached) {
+          renders.delete(key);
+          renders.set(key, cached);
+          return cached;
+        }
+        const file = selectorsRef.current.getFile(page.sourceFileId);
+        if (!file || isPageImage(file)) return Promise.resolve(null);
+        const rendering = thumbnailGenerationService
+          .generateThumbnails(
+            page.sourceFileId,
+            file,
+            [page.sourcePageNumber],
+            { scale, quality: 0.9 },
+          )
+          .then(([result]) => (result?.success ? result.thumbnail : null))
+          .catch(() => null)
+          .then((thumbnail) => {
+            if (!thumbnail) renders.delete(key);
+            return thumbnail;
+          });
+        renders.set(key, rendering);
+        while (renders.size > MAX_SHARP_RENDERS) {
+          const oldest = renders.keys().next().value;
+          if (oldest === undefined) break;
+          renders.delete(oldest);
+        }
+        return rendering;
       },
     }),
     [],

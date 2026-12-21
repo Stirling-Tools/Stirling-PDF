@@ -1133,6 +1133,46 @@ test.describe("Page Editor tracks", () => {
     );
   });
 
+  test("pinching zooms in until one page fills the lane, keeping the page under the pointer", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    const second = tiles.nth(1);
+    await expect(second).toBeVisible({ timeout: 30_000 });
+    const box = await second.boundingBox();
+    if (!box) throw new Error("tile is not laid out");
+    const secondId = await second.getAttribute("data-page-id");
+
+    // A trackpad pinch arrives as ctrl + wheel.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.keyboard.down("Control");
+    for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -25);
+    await page.keyboard.up("Control");
+
+    await expect
+      .poll(
+        async () => {
+          const tile = await tiles.first().boundingBox();
+          const laneBox = await rotated.boundingBox();
+          return tile && laneBox ? tile.width / laneBox.width : 0;
+        },
+        { timeout: 30_000 },
+      )
+      .toBeGreaterThan(0.85);
+
+    const under = await page.evaluate(
+      ({ x, y }) =>
+        document
+          .elementFromPoint(x, y)
+          ?.closest("[data-page-id]")
+          ?.getAttribute("data-page-id") ?? null,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(under).toBe(secondId);
+  });
+
   test("the hover controls scale with the page on zoom", async ({ page }) => {
     await openPageEditor(page);
     const rotated = track(page, "rotated-pages.pdf");
