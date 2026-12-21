@@ -18,6 +18,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -30,7 +31,11 @@ import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
+import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 import org.bouncycastle.asn1.ASN1InputStream;
 import org.bouncycastle.asn1.ASN1Integer;
 import org.bouncycastle.asn1.cms.AttributeTable;
@@ -134,6 +139,16 @@ class PadesSignatureTest {
             KeyStore keyStore,
             PadesSignatureService service)
             throws Exception {
+        return signed(pdf, requested, keyStore, service, null);
+    }
+
+    private static Signed signed(
+            byte[] pdf,
+            SignatureProfile requested,
+            KeyStore keyStore,
+            PadesSignatureService service,
+            String fieldName)
+            throws Exception {
         SignatureProfile profile = service.resolve(requested);
         CertSignController.CreateSignature signer =
                 new CertSignController.CreateSignature(keyStore, PASSWORD);
@@ -145,10 +160,10 @@ class PadesSignatureTest {
                     new MockMultipartFile("file", "in.pdf", "application/pdf", pdf),
                     out,
                     signer,
-                    false,
+                    fieldName != null,
                     null,
                     null,
-                    null,
+                    fieldName,
                     "Stirling",
                     "Online",
                     "Approved",
@@ -333,6 +348,49 @@ class PadesSignatureTest {
             assertThat(signatures).hasSize(2);
             verifiedSigner(twice, signatures.get(0));
             verifiedSigner(twice, signatures.get(1));
+        }
+    }
+
+    @Test
+    @DisplayName("B-LT covers the new signature when it fills a field listed before a signed one")
+    void longTermCoversSignatureInEarlierField() throws Exception {
+        byte[] fields;
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            PDAcroForm form = new PDAcroForm(doc);
+            doc.getDocumentCatalog().setAcroForm(form);
+            for (String name : List.of("First", "Second")) {
+                PDSignatureField field = new PDSignatureField(form);
+                field.setPartialName(name);
+                PDAnnotationWidget widget = field.getWidgets().getFirst();
+                widget.setRectangle(new PDRectangle(50, name.equals("First") ? 50 : 200, 200, 80));
+                widget.setPage(page);
+                page.getAnnotations().add(widget);
+                form.getFields().add(field);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            fields = out.toByteArray();
+        }
+        KeyStore keyStore = trust.sealKeyStore(PASSWORD);
+        byte[] secondSigned =
+                signed(fields, SignatureProfile.BASELINE, keyStore, pades(null), "Second").pdf();
+        byte[] signed =
+                signed(secondSigned, level(PadesLevel.B_LT), keyStore, pades(null), "First").pdf();
+
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            PDSignature first =
+                    ((PDSignatureField)
+                                    doc.getDocumentCatalog().getAcroForm(null).getField("First"))
+                            .getSignature();
+            String vriKey =
+                    HexFormat.of()
+                            .withUpperCase()
+                            .formatHex(
+                                    MessageDigest.getInstance("SHA-1").digest(first.getContents()));
+            assertThat(dss(doc).getCOSDictionary(COSName.getPDFName("VRI")).keySet())
+                    .containsExactly(COSName.getPDFName(vriKey));
         }
     }
 
