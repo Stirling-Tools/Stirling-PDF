@@ -17,6 +17,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -677,6 +678,42 @@ class RearrangePagesPDFControllerTest {
             assertEquals(
                     List.of("Page 4", "Page 1", "Page 2", "Page 3", "", "Page 5", "Page 6", ""),
                     reloadTexts(response));
+        }
+    }
+
+    @Test
+    void testRearrangePages_SideStitchBooklet_BlankPagesKeepRotationAndCropBox()
+            throws IOException {
+        MockMultipartFile file = createMockPdf();
+        RearrangePagesRequest request = new RearrangePagesRequest();
+        request.setFileInput(file);
+        request.setPageNumbers("");
+        request.setCustomMode("SIDE_STITCH_BOOKLET_SORT");
+
+        try (PDDocument realDoc = buildNumberedPdf(6)) {
+            for (int i = 0; i < realDoc.getNumberOfPages(); i++) {
+                PDPage page = realDoc.getPage(i);
+                page.setRotation(90);
+                page.setCropBox(new PDRectangle(10, 20, 580, 760));
+            }
+            when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+            ResponseEntity<Resource> response = controller.rearrangePages(request);
+            assertEquals(200, response.getStatusCode().value());
+
+            try (var in = response.getBody().getInputStream();
+                    var baos = new ByteArrayOutputStream()) {
+                in.transferTo(baos);
+                try (PDDocument out = Loader.loadPDF(baos.toByteArray())) {
+                    assertTrue(out.getNumberOfPages() > 6);
+                    for (int i = 0; i < out.getNumberOfPages(); i++) {
+                        PDPage page = out.getPage(i);
+                        assertEquals(90, page.getRotation(), "page " + i + " rotation");
+                        assertEquals(
+                                580f, page.getCropBox().getWidth(), 0.5f, "page " + i + " crop");
+                    }
+                }
+            }
         }
     }
 

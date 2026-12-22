@@ -321,10 +321,24 @@ public class RearrangePagesPDFController {
                 Set<Integer> seenIndices = new HashSet<>();
                 for (Integer idx : newPageOrder) {
                     if (idx >= totalPages) {
-                        // Padding slot (side-stitch booklet): a blank page the size of the
-                        // last real page, instead of repeating the last page's content.
-                        PDRectangle box = document.getPage(totalPages - 1).getMediaBox();
-                        newPages.add(new PDPage(new PDRectangle(box.getWidth(), box.getHeight())));
+                        // Padding slot (side-stitch booklet): a blank page shaped like the
+                        // last real page, instead of repeating the last page's content. The
+                        // rotation and crop box come along so a rotated or cropped booklet does
+                        // not gain upright, uncropped blanks in the middle of it.
+                        PDPage lastPage = document.getPage(totalPages - 1);
+                        PDRectangle box = lastPage.getMediaBox();
+                        PDPage blank = new PDPage(new PDRectangle(box.getWidth(), box.getHeight()));
+                        blank.setRotation(lastPage.getRotation());
+                        PDRectangle crop = lastPage.getCropBox();
+                        if (crop != null) {
+                            blank.setCropBox(
+                                    new PDRectangle(
+                                            crop.getLowerLeftX(),
+                                            crop.getLowerLeftY(),
+                                            crop.getWidth(),
+                                            crop.getHeight()));
+                        }
+                        newPages.add(blank);
                         continue;
                     }
                     PDPage page = document.getPage(idx);
