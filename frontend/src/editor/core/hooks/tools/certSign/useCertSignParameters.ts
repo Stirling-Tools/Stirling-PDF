@@ -14,7 +14,12 @@ export type PadesLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
 export type SignatureLevel = "AUTO" | PadesLevel;
 
 /** Lowest to highest, so a level's index is its rank. */
-export const PADES_LEVELS: readonly PadesLevel[] = ["B-B", "B-T", "B-LT", "B-LTA"];
+export const PADES_LEVELS: readonly PadesLevel[] = [
+  "B-B",
+  "B-T",
+  "B-LT",
+  "B-LTA",
+];
 
 export const SIGNATURE_LEVELS: readonly SignatureLevel[] = [
   "AUTO",
