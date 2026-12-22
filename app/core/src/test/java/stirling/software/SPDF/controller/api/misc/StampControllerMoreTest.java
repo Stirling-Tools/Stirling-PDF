@@ -225,6 +225,46 @@ class StampControllerMoreTest {
         }
 
         @ParameterizedTest
+        @CsvSource({"1, 180", "3, 180", "1, 90", "3, 90", "1, -90", "3, -90", "1, 30", "3, -30"})
+        @DisplayName("keeps wide rotated top-row text stamps fully on the page")
+        void textStampTopPositionKeepsAllInkOnPage(int position, float rotation) throws Exception {
+            int unrotatedInk = renderStampInkPixels(position, 0f);
+            int rotatedInk = renderStampInkPixels(position, rotation);
+
+            assertThat(unrotatedInk).as("the reference stamp must be visible").isPositive();
+            // Rotation keeps the glyph area, so clipped ink shows up as a lower pixel count.
+            assertThat(rotatedInk)
+                    .as("no ink may be lost off the page edges")
+                    .isBetween((int) (unrotatedInk * 0.94), (int) (unrotatedInk * 1.06));
+        }
+
+        private int renderStampInkPixels(int position, float rotation) throws Exception {
+            AddStampRequest req = baseRequest(blankPdfFile());
+            req.setPosition(position);
+            req.setStampText("Confidential");
+            req.setRotation(rotation);
+            req.setFontSize(40f);
+            req.setOpacity(1f);
+            req.setCustomColor("#000000");
+
+            BufferedImage rendered;
+            try (InputStream is = stampController.addStamp(req).getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                rendered = new PDFRenderer(result).renderImageWithDPI(0, 144);
+            }
+
+            int inkPixels = 0;
+            for (int y = 0; y < rendered.getHeight(); y++) {
+                for (int x = 0; x < rendered.getWidth(); x++) {
+                    if ((rendered.getRGB(x, y) & 0xFF) < 248) {
+                        inkPixels++;
+                    }
+                }
+            }
+            return inkPixels;
+        }
+
+        @ParameterizedTest
         @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9})
         @DisplayName("covers each of the 1-9 grid positions")
         void textStampAllPositions(int position) throws Exception {
