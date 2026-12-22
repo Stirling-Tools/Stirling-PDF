@@ -75,7 +75,7 @@ public final class ValidationInfoEmbedder {
     public static void embed(File signedPdf, OutputStream output, RevocationSource revocation)
             throws IOException {
         try (PDDocument doc = Loader.loadPDF(signedPdf)) {
-            PDSignature signature = doc.getLastSignatureDictionary();
+            PDSignature signature = newestSignature(doc);
             if (signature == null) {
                 throw new IOException("The document has no signature to add validation data for");
             }
@@ -104,6 +104,22 @@ public final class ValidationInfoEmbedder {
         } catch (CertificateException | NoSuchAlgorithmException e) {
             throw new IOException("Could not build validation data: " + e.getMessage(), e);
         }
+    }
+
+    // Field order is not signing order: a signature put in an earlier empty field is listed first,
+    // so take the one whose byte range ends last, which covers the newest revision.
+    private static PDSignature newestSignature(PDDocument doc) {
+        PDSignature newest = null;
+        long newestEnd = -1;
+        for (PDSignature signature : doc.getSignatureDictionaries()) {
+            int[] range = signature.getByteRange();
+            long end = range.length == 4 ? (long) range[2] + range[3] : -1;
+            if (end > newestEnd) {
+                newest = signature;
+                newestEnd = end;
+            }
+        }
+        return newest;
     }
 
     private record Evidence(

@@ -82,6 +82,12 @@ public class PadesSignatureService {
         if (!profile.timestamped()) {
             return profile.withTsaUrl(null);
         }
+        if (profile.automatic()
+                && !profile.floor().includes(PadesLevel.B_T)
+                && !timestampAuthority.hasUrl(profile.tsaUrl())) {
+            // No TSA requested or configured: automatic signing stays offline instead of failing.
+            return SignatureProfile.strict(profile.floor(), null, profile.certificationLevel());
+        }
         return profile.withTsaUrl(timestampAuthority.resolveUrl(profile.tsaUrl()));
     }
 
