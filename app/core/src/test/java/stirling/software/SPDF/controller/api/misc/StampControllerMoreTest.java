@@ -268,14 +268,19 @@ class StampControllerMoreTest {
 
             float margin = 0.035f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
             int marginPixels = (int) Math.floor(margin * 2);
+            // Glyph side bearings put the ink a few pixels inside the margin edge.
+            int bearingSlackPixels = 20;
+            assertThat(lastInkColumn).as("the text stamp must be visible").isNotNegative();
             if (position == 1) {
                 assertThat(firstInkColumn)
                         .as("top-left text starts at the left margin")
-                        .isGreaterThanOrEqualTo(marginPixels - 2);
+                        .isBetween(marginPixels - 2, marginPixels + bearingSlackPixels);
             } else {
                 assertThat(lastInkColumn)
                         .as("top-right text ends at the right margin")
-                        .isLessThanOrEqualTo(rendered.getWidth() - marginPixels + 2);
+                        .isBetween(
+                                rendered.getWidth() - marginPixels - bearingSlackPixels,
+                                rendered.getWidth() - marginPixels + 2);
             }
         }
 
