@@ -18,6 +18,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDMetadata;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.DublinCoreSchema;
+import org.apache.xmpbox.schema.XMPBasicSchema;
 import org.apache.xmpbox.xml.DomXmpParser;
 import org.apache.xmpbox.xml.XmpSerializer;
 import org.junit.jupiter.api.BeforeEach;
@@ -318,6 +319,37 @@ class MetadataControllerXmpTest {
                     DublinCoreSchema written = new DomXmpParser().parse(in).getDublinCoreSchema();
                     assertEquals("New Title", written.getTitle());
                     assertNull(written.getTitle("de-DE"), "the old alternative must not survive");
+                }
+            }
+        }
+    }
+
+    @Test
+    void theCreatorFieldReachesTheXmpCreatorTool() throws Exception {
+        MockMultipartFile file = mockFile();
+        try (PDDocument doc = new PDDocument()) {
+            doc.addPage(new PDPage());
+            XMPMetadata xmp = XMPMetadata.createXMPMetadata();
+            xmp.createAndAddXMPBasicSchema().setCreatorTool("Old Tool");
+            ByteArrayOutputStream packet = new ByteArrayOutputStream();
+            new XmpSerializer().serialize(xmp, packet, true);
+            PDMetadata metadata = new PDMetadata(doc);
+            metadata.importXMPMetadata(packet.toByteArray());
+            doc.getDocumentCatalog().setMetadata(metadata);
+
+            when(pdfDocumentFactory.load(file, true)).thenReturn(doc);
+
+            MetadataRequest request = new MetadataRequest();
+            request.setFileInput(file);
+            request.setCreator("New Tool");
+
+            ResponseEntity<Resource> response = controller.metadata(request);
+            assertEquals(200, response.getStatusCode().value());
+
+            try (PDDocument out = Loader.loadPDF(bytesOf(response))) {
+                try (var in = out.getDocumentCatalog().getMetadata().createInputStream()) {
+                    XMPBasicSchema written = new DomXmpParser().parse(in).getXMPBasicSchema();
+                    assertEquals("New Tool", written.getCreatorTool());
                 }
             }
         }

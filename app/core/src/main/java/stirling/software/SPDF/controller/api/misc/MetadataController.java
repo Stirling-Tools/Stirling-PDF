@@ -100,6 +100,7 @@ public class MetadataController {
             String subject,
             String keywords,
             String producer,
+            String creator,
             String creationDate,
             String modificationDate) {}
 
@@ -158,6 +159,10 @@ public class MetadataController {
         XMPBasicSchema basic = xmp.getXMPBasicSchema();
         if (basic == null) {
             basic = xmp.createAndAddXMPBasicSchema();
+        }
+        if (request.creator() != null || !keepOmitted) {
+            setOrClearText(
+                    basic, XMPBasicSchema.CREATORTOOL, request.creator(), basic::setCreatorTool);
         }
         setOrClearDate(
                 basic,
@@ -310,6 +315,7 @@ public class MetadataController {
             String requestSubject = subject;
             String requestKeywords = keywords;
             String requestProducer = producer;
+            String requestCreator = creator;
             String requestCreationDate = creationDate;
             String requestModificationDate = modificationDate;
             if (keepOmitted) {
@@ -401,6 +407,7 @@ public class MetadataController {
                             requestSubject,
                             requestKeywords,
                             requestProducer,
+                            requestCreator,
                             requestCreationDate,
                             requestModificationDate));
             return WebResponseUtils.pdfDocToWebResponse(
