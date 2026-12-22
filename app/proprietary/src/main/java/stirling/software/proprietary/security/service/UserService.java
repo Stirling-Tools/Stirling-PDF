@@ -134,6 +134,8 @@ public class UserService implements UserServiceInterface {
         if (!isUsernameValid(username)) {
             return;
         }
+        // Validated above, so a lookalike form has already been refused; fold decomposed input.
+        username = UsernameRules.normalize(username);
 
         // Find user by SSO provider ID first
         Optional<User> existingUser;
@@ -452,6 +454,7 @@ public class UserService implements UserServiceInterface {
         if (!isUsernameValid(newUsername)) {
             throw new IllegalArgumentException(getInvalidUsernameMessage());
         }
+        newUsername = UsernameRules.normalize(newUsername);
         String previousUsername = user.getUsername();
         orgOwnerService.renamed(user.getId(), newUsername);
         user.setUsername(newUsername);
@@ -565,11 +568,12 @@ public class UserService implements UserServiceInterface {
         if (!isUsernameValid(request.getUsername())) {
             throw new IllegalArgumentException(getInvalidUsernameMessage());
         }
+        String username = UsernameRules.normalize(request.getUsername());
 
         enforceUserLimit(request);
 
         User user = new User();
-        user.setUsername(request.getUsername());
+        user.setUsername(username);
 
         // Set password if provided
         if (request.getPassword() != null && !request.getPassword().isEmpty()) {

@@ -193,6 +193,24 @@ class UserServiceTest {
     }
 
     @Test
+    void saveUserCoreStoresDecomposedUsernameInNfcForm()
+            throws SQLException, UnsupportedProviderException {
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        User fromNfd =
+                userService.saveUserCore(
+                        SaveUserRequest.builder().username("a\u0308li").password("plain").build());
+        User fromNfc =
+                userService.saveUserCore(
+                        SaveUserRequest.builder().username("\u00E4li").password("plain").build());
+
+        assertEquals("\u00E4li", fromNfd.getUsername());
+        // Same stored name for both spellings, so the unique index refuses the second account.
+        assertEquals(fromNfc.getUsername(), fromNfd.getUsername());
+    }
+
+    @Test
     void saveUserCore_withoutTeam_usesDefaultTeam()
             throws SQLException, UnsupportedProviderException {
         Team defaultTeam = new Team();

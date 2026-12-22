@@ -2,6 +2,8 @@ package stirling.software.proprietary.security.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.text.Normalizer;
@@ -108,8 +110,11 @@ class UsernameRulesTest {
     }
 
     @Test
-    void rejectsDecomposedFormSoOneNameCannotBeTwoAccounts() {
-        assertFalse(UsernameRules.isValid(Normalizer.normalize("José", Normalizer.Form.NFD)));
+    void acceptsDecomposedFormBecauseItFoldsOntoOneAccount() {
+        String decomposed = Normalizer.normalize("José", Normalizer.Form.NFD);
+        // Accepted, and the stored form is the precomposed one, so one unique index covers both.
+        assertTrue(UsernameRules.isValid(decomposed));
+        assertEquals("José", UsernameRules.normalize(decomposed));
         assertFalse(UsernameRules.isValid(null));
     }
 
@@ -134,6 +139,28 @@ class UsernameRulesTest {
             Integer seen = upperByFold.putIfAbsent(Character.toLowerCase(upper), upper);
             assertTrue(seen == null || seen.intValue() == upper, hex(cp));
         }
+    }
+
+    @Test
+    void decomposedInputIsAcceptedAndFoldsOntoThePrecomposedName() {
+        String nfd = "a\u0308li"; // a + combining diaeresis
+        String nfc = "\u00E4li"; // precomposed
+        assertFalse(Normalizer.isNormalized(nfd, Normalizer.Form.NFC));
+        assertNotEquals(nfd, nfc);
+
+        assertEquals(nfc, UsernameRules.normalize(nfd));
+        assertEquals(nfc, UsernameRules.normalize(nfc));
+        // Both spellings name the same account, so one unique index covers them.
+        assertEquals(UsernameRules.normalize(nfd), UsernameRules.normalize(nfc));
+
+        assertTrue(UsernameRules.isValid(nfd), "decomposed input is valid once normalized");
+        assertTrue(UsernameRules.isValid(nfc));
+    }
+
+    @Test
+    void normalizeLeavesNullOrPlainAsciiNamesAlone() {
+        assertNull(UsernameRules.normalize(null));
+        assertEquals("validUser", UsernameRules.normalize("validUser"));
     }
 
     private static String hex(int cp) {
