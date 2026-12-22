@@ -3,6 +3,7 @@ package stirling.software.SPDF.controller.api.misc;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -94,7 +95,8 @@ public class MetadataController {
      * keep the old title or author. Documents without an XMP stream are left untouched, and an XMP
      * packet that cannot be parsed is left as it is instead of failing the request.
      */
-    private void syncXmpWithInformation(PDDocument document, PDDocumentInformation info) {
+    private void syncXmpWithInformation(
+            PDDocument document, PDDocumentInformation info, boolean keepOmitted) {
         PDMetadata metadata = document.getDocumentCatalog().getMetadata();
         if (metadata == null) {
             return;
@@ -111,21 +113,35 @@ public class MetadataController {
         if (dc == null) {
             dc = xmp.createAndAddDublinCoreSchema();
         }
-        dc.setTitle(info.getTitle() == null ? "" : info.getTitle());
-        for (String existing : java.util.List.copyOf(dc.getCreators())) {
-            dc.removeCreator(existing);
+        if (!keepOmitted || info.getTitle() != null) {
+            dc.setTitle(info.getTitle() == null ? "" : info.getTitle());
         }
-        if (info.getAuthor() != null) {
-            dc.addCreator(info.getAuthor());
+        // getCreators() is null when dc:creator is absent, so copy defensively.
+        List<String> creators = dc.getCreators();
+        if (!keepOmitted || info.getAuthor() != null) {
+            if (creators != null) {
+                for (String existing : List.copyOf(creators)) {
+                    dc.removeCreator(existing);
+                }
+            }
+            if (info.getAuthor() != null) {
+                dc.addCreator(info.getAuthor());
+            }
         }
-        dc.setDescription(info.getSubject() == null ? "" : info.getSubject());
+        if (!keepOmitted || info.getSubject() != null) {
+            dc.setDescription(info.getSubject() == null ? "" : info.getSubject());
+        }
 
         AdobePDFSchema pdf = xmp.getAdobePDFSchema();
         if (pdf == null) {
             pdf = xmp.createAndAddAdobePDFSchema();
         }
-        pdf.setKeywords(info.getKeywords() == null ? "" : info.getKeywords());
-        pdf.setProducer(info.getProducer() == null ? "" : info.getProducer());
+        if (!keepOmitted || info.getKeywords() != null) {
+            pdf.setKeywords(info.getKeywords() == null ? "" : info.getKeywords());
+        }
+        if (!keepOmitted || info.getProducer() != null) {
+            pdf.setProducer(info.getProducer() == null ? "" : info.getProducer());
+        }
 
         XMPBasicSchema basic = xmp.getXMPBasicSchema();
         if (basic == null) {
@@ -279,7 +295,7 @@ public class MetadataController {
             }
 
             document.setDocumentInformation(info);
-            syncXmpWithInformation(document, info);
+            syncXmpWithInformation(document, info, keepOmitted);
             return WebResponseUtils.pdfDocToWebResponse(
                     document,
                     GeneralUtils.removeExtension(

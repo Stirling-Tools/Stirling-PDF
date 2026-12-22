@@ -120,6 +120,71 @@ class MetadataControllerXmpTest {
         }
     }
 
+    /** A document whose XMP has a title but no dc:creator at all. */
+    private PDDocument documentWithTitleOnlyXmp(String title) throws Exception {
+        PDDocument doc = new PDDocument();
+        doc.addPage(new PDPage());
+        XMPMetadata xmp = XMPMetadata.createXMPMetadata();
+        DublinCoreSchema dc = xmp.createAndAddDublinCoreSchema();
+        dc.setTitle(title);
+        ByteArrayOutputStream packet = new ByteArrayOutputStream();
+        new XmpSerializer().serialize(xmp, packet, true);
+        PDMetadata metadata = new PDMetadata(doc);
+        metadata.importXMPMetadata(packet.toByteArray());
+        doc.getDocumentCatalog().setMetadata(metadata);
+        return doc;
+    }
+
+    @Test
+    void updateMetadataCopesWithXmpWithoutCreator() throws Exception {
+        MockMultipartFile file = mockFile();
+        try (PDDocument doc = documentWithTitleOnlyXmp("Old Title")) {
+            when(pdfDocumentFactory.load(file, true)).thenReturn(doc);
+
+            MetadataRequest request = new MetadataRequest();
+            request.setFileInput(file);
+            request.setTitle("New Title");
+
+            ResponseEntity<Resource> response = controller.metadata(request);
+            assertEquals(200, response.getStatusCode().value());
+
+            try (PDDocument out = Loader.loadPDF(bytesOf(response))) {
+                try (var in = out.getDocumentCatalog().getMetadata().createInputStream()) {
+                    DublinCoreSchema dc = new DomXmpParser().parse(in).getDublinCoreSchema();
+                    assertEquals("New Title", dc.getTitle());
+                    List<String> creators = dc.getCreators();
+                    assertTrue(creators == null || creators.isEmpty());
+                }
+            }
+        }
+    }
+
+    @Test
+    void keepOmittedKeepsXmpOnlyValues() throws Exception {
+        MockMultipartFile file = mockFile();
+        try (PDDocument doc = documentWithTitleOnlyXmp("Xmp Only Title")) {
+            when(pdfDocumentFactory.load(file, true)).thenReturn(doc);
+
+            MetadataRequest request = new MetadataRequest();
+            request.setFileInput(file);
+            request.setKeywords("only-keywords");
+            request.setKeepOmitted(true);
+
+            ResponseEntity<Resource> response = controller.metadata(request);
+            assertEquals(200, response.getStatusCode().value());
+
+            try (PDDocument out = Loader.loadPDF(bytesOf(response))) {
+                try (var in = out.getDocumentCatalog().getMetadata().createInputStream()) {
+                    DublinCoreSchema dc = new DomXmpParser().parse(in).getDublinCoreSchema();
+                    assertEquals(
+                            "Xmp Only Title",
+                            dc.getTitle(),
+                            "keepOmitted must not blank an XMP title the Info dictionary lacks");
+                }
+            }
+        }
+    }
+
     @Test
     void updateMetadataLeavesDocumentsWithoutXmpUntouched() throws Exception {
         MockMultipartFile file = mockFile();
