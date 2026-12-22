@@ -356,6 +356,30 @@ class LongTermSignatureValidationTest {
     }
 
     @Test
+    @DisplayName("P=1: a later revision cannot raise the certification level")
+    void laterRevisionCannotRaiseLevel() throws Exception {
+        byte[] raised;
+        try (PDDocument doc = Loader.loadPDF(certify(blankPdf(), 1))) {
+            COSArray references =
+                    doc.getLastSignatureDictionary()
+                            .getCOSObject()
+                            .getCOSArray(COSName.getPDFName("Reference"));
+            COSDictionary reference = (COSDictionary) references.getObject(0);
+            COSDictionary params = reference.getCOSDictionary(COSName.getPDFName("TransformParams"));
+            params.setInt(COSName.P, 3);
+            reference.setNeedToBeUpdated(true);
+            params.setNeedToBeUpdated(true);
+            raised = saveIncremental(doc);
+        }
+
+        SignatureValidationResult certifying = certifying(validate(addComment(raised)));
+
+        assertThat(certifying.getCertificationLevel()).isEqualTo(1);
+        assertThat(certifying.getCertificationViolations())
+                .contains(CertificationInspector.ANNOTATIONS);
+    }
+
+    @Test
     @DisplayName("P=2: rotating every page from the page tree root breaks the certification")
     void formFillingRefusesInheritedRotation() throws Exception {
         byte[] rotated;

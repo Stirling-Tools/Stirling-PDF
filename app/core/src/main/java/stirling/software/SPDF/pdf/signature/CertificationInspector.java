@@ -95,9 +95,26 @@ public final class CertificationInspector {
             return new Certification(true, level, List.of());
         }
         try (PDDocument certified = Loader.loadPDF(Arrays.copyOf(pdf, (int) end))) {
+            // A later revision can redefine /P or add /Perms; only the signed revision counts.
+            Integer signedLevel = signedLevel(certified, signature);
+            if (signedLevel == null) {
+                return Certification.NONE;
+            }
             return new Certification(
-                    true, level, List.copyOf(new Comparison(certified, document, level).run()));
+                    true,
+                    signedLevel,
+                    List.copyOf(new Comparison(certified, document, signedLevel).run()));
         }
+    }
+
+    private static Integer signedLevel(PDDocument revision, PDSignature signature)
+            throws IOException {
+        for (PDSignature candidate : revision.getSignatureDictionaries()) {
+            if (Arrays.equals(candidate.getByteRange(), signature.getByteRange())) {
+                return docMdpLevel(revision, candidate);
+            }
+        }
+        return null;
     }
 
     /**
