@@ -7,6 +7,7 @@ import React, {
   useRef,
 } from "react";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
+import { SignatureFieldPickerProvider } from "@editor/contexts/SignatureFieldPickerContext";
 import type {
   SignatureAPI,
   HistoryAPI,
@@ -25,9 +26,13 @@ interface SignatureState {
   signatureConfig: SignParameters | null;
   // Whether we're in signature placement mode
   isPlacementMode: boolean;
+  // Whether that mode is stamp placement, which the viewer re-arms when it remounts
+  isStampPlacementRequested: boolean;
   // Whether signatures have been applied (allows export)
   signaturesApplied: boolean;
-  // Size (in screen units) we want newly placed signatures to use
+  // Size (in PDF units) we want newly placed signatures to use
+  placementSize: { width: number; height: number } | null;
+  // Size (in screen units) used by the general annotation stamp flow
   placementPreviewSize: { width: number; height: number } | null;
   placedSignatures: PlacedSignature[];
   // Whether the viewer's signature API is mounted on a loaded document
@@ -49,6 +54,7 @@ interface SignatureActions {
   storeImageData: (id: string, data: string) => void;
   getImageData: (id: string) => string | undefined;
   setSignaturesApplied: (applied: boolean) => void;
+  setPlacementSize: (size: { width: number; height: number } | null) => void;
   setPlacementPreviewSize: (
     size: { width: number; height: number } | null,
   ) => void;
@@ -75,12 +81,26 @@ const SignatureContext = createContext<SignatureContextValue | undefined>(
 const initialState: SignatureState = {
   signatureConfig: null,
   isPlacementMode: false,
+  isStampPlacementRequested: false,
   signaturesApplied: true, // Start as true (no signatures placed yet)
+  placementSize: null,
   placementPreviewSize: null,
   placedSignatures: [],
   isSignatureApiReady: false,
   isApplyingSignatures: false,
 };
+
+const hasSameSignatureAppearance = (
+  previous: SignParameters | null,
+  next: SignParameters | null,
+): boolean =>
+  previous?.signatureType === next?.signatureType &&
+  previous?.signatureData === next?.signatureData &&
+  previous?.signerName === next?.signerName &&
+  previous?.fontFamily === next?.fontFamily &&
+  previous?.fontSize === next?.fontSize &&
+  previous?.textColor === next?.textColor &&
+  previous?.textAlign === next?.textAlign;
 
 // Provider component
 export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
@@ -98,6 +118,9 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
     setState((prev) => ({
       ...prev,
       signatureConfig: config,
+      placementSize: hasSameSignatureAppearance(prev.signatureConfig, config)
+        ? prev.placementSize
+        : null,
     }));
   }, []);
 
@@ -108,33 +131,41 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
     }));
   }, []);
 
+  const setActiveMode = useCallback((enabled: boolean, stamp: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      isPlacementMode: enabled,
+      isStampPlacementRequested: stamp,
+    }));
+  }, []);
+
   const activateDrawMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.activateDrawMode();
-      setPlacementMode(true);
+      setActiveMode(true, false);
     }
-  }, [setPlacementMode]);
+  }, [setActiveMode]);
 
   const deactivateDrawMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.deactivateTools();
     }
-    setPlacementMode(false);
-  }, [setPlacementMode]);
+    setActiveMode(false, false);
+  }, [setActiveMode]);
 
   const activateSignaturePlacementMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.activateSignaturePlacementMode();
-      setPlacementMode(true);
+      setActiveMode(true, true);
     }
-  }, [setPlacementMode]);
+  }, [setActiveMode]);
 
   const activateDeleteMode = useCallback(() => {
     if (signatureApiRef.current) {
       signatureApiRef.current.activateDeleteMode();
-      setPlacementMode(true);
+      setActiveMode(true, false);
     }
-  }, [setPlacementMode]);
+  }, [setActiveMode]);
 
   const updateDrawSettings = useCallback((color: string, size: number) => {
     if (signatureApiRef.current) {
@@ -169,10 +200,10 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
     }));
   }, []);
 
-  const setPlacementPreviewSize = useCallback(
+  const setPlacementSize = useCallback(
     (size: { width: number; height: number } | null) => {
       setState((prev) => {
-        const prevSize = prev.placementPreviewSize;
+        const prevSize = prev.placementSize;
         const same =
           (prevSize === null && size === null) ||
           (prevSize !== null &&
@@ -186,9 +217,16 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
 
         return {
           ...prev,
-          placementPreviewSize: size,
+          placementSize: size,
         };
       });
+    },
+    [],
+  );
+
+  const setPlacementPreviewSize = useCallback(
+    (size: { width: number; height: number } | null) => {
+      setState((prev) => ({ ...prev, placementPreviewSize: size }));
     },
     [],
   );
@@ -229,6 +267,7 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
     storeImageData,
     getImageData,
     setSignaturesApplied,
+    setPlacementSize,
     setPlacementPreviewSize,
     setPlacedSignatures,
     setSignatureApiReady,
@@ -237,7 +276,7 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
 
   return (
     <SignatureContext.Provider value={contextValue}>
-      {children}
+      <SignatureFieldPickerProvider>{children}</SignatureFieldPickerProvider>
     </SignatureContext.Provider>
   );
 };

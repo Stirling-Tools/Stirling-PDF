@@ -141,7 +141,7 @@ export function LinkButton({
           </button>
         </Tooltip>
       </Popover.Target>
-      <Popover.Dropdown>
+      <Popover.Dropdown aria-label={t("viewer.comments.addLink", "Add link")}>
         <Stack gap="xs">
           <TextInput
             placeholder="https://..."

@@ -1,35 +1,30 @@
-import { useState } from "react";
-import type { TFunction } from "i18next";
-import { Badge, Collapse, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { Badge, Box, Group, ScrollArea, Stack, Text } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
-import { Tooltip as InfoTooltip } from "@editor/components/shared/Tooltip";
-import { Button } from "@editor/ui/Button";
-import { Checkbox } from "@editor/ui/Checkbox";
-import { Icon } from "@editor/ui/Icon";
-import {
-  Field,
-  Section,
-  SectionLabel,
-  StatRow,
-} from "@editor/tools/pdfTextEditor/components/inspector/InspectorPrimitives";
-import { LanguagePicker } from "@editor/tools/pdfTextEditor/components/inspector/LanguagePicker";
-import type { DocumentLanguageControl } from "@editor/tools/pdfTextEditor/hooks/useDocumentLanguage";
+import type { TFunction } from "i18next";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Icon, type IconName } from "@editor/ui/Icon";
+import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
+import { useDocumentActions } from "@editor/tools/pdfTextEditor/hooks/useDocumentActions";
+import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import {
   analyzePageFonts,
+  pageFontKey,
+  UNNAMED_FONT,
   type PageFont,
 } from "@editor/tools/pdfTextEditor/util/pageFonts";
-import { DocumentSettings } from "@editor/tools/pdfTextEditor/components/inspector/DocumentSettings";
+import {
+  ReadingSettings,
+  RulersSetting,
+} from "@editor/tools/pdfTextEditor/components/inspector/DocumentSettings";
 import type {
   GroupingMode,
   PageSnapshot,
   WidthMode,
 } from "@editor/tools/pdfTextEditor/types";
-import type { AccessibilityReview } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
-import { NextToReviewButton } from "@editor/tools/pdfTextEditor/components/inspector/NextToReviewButton";
-import type { HeadingOutline } from "@editor/tools/pdfTextEditor/util/headingOutline";
-import { HeadingOutlineSection } from "@editor/tools/pdfTextEditor/components/inspector/HeadingOutlineSection";
 
 interface Props {
+  store: EditorStore;
   pages: PageSnapshot[];
   groupingMode: GroupingMode;
   widthMode: WidthMode;
@@ -37,421 +32,179 @@ interface Props {
   onSetGroupingMode: (mode: GroupingMode) => void;
   onSetWidthMode: (mode: WidthMode) => void;
   onSetShowRulers: (show: boolean) => void;
-  /** Images and text needing attention; null when there is nothing to review. */
-  accessibilityReview: AccessibilityReview | null;
-  onSelectNextToReview: () => void;
-  /** Read pages with content left untagged. */
-  untaggedPages: number;
-  onTagUntaggedContent: () => void;
-  /** Whether the file declares itself tagged; null when that can't be changed. */
-  markedTagged: boolean | null;
-  onSetMarkedTagged: (marked: boolean) => void;
-  /** Whether the saved file will hold any tags. */
-  hasTags: boolean;
-  /** Null when there is nothing to check. */
-  headingOutline: HeadingOutline | null;
-  onSelectHeading: (index: number) => void;
-  /** Null when the language cannot be edited here. */
-  documentLanguage: DocumentLanguageControl | null;
 }
 
-/** Facts about the open document. Nothing here acts on a selection. */
+/**
+ * The open document's fonts, locks and settings. Nothing here acts on the
+ * selection. Always open, so its settings are one glance away.
+ */
 export function DocumentInspector({
+  store,
   pages,
-  accessibilityReview,
-  onSelectNextToReview,
-  untaggedPages,
-  onTagUntaggedContent,
-  markedTagged,
-  onSetMarkedTagged,
-  hasTags,
-  headingOutline,
-  onSelectHeading,
-  documentLanguage,
-  ...settings
+  groupingMode,
+  widthMode,
+  onSetGroupingMode,
+  onSetWidthMode,
+  showRulers,
+  onSetShowRulers,
 }: Props) {
   const { t } = useTranslation();
-  const runs = pages.reduce((n, p) => n + p.runs.length, 0);
-  const images = pages.reduce((n, p) => n + p.images.length, 0);
+  const actions = useDocumentActions(store);
   return (
-    <Stack gap={0} data-testid="pdf-editor-document-panel">
-      <Section first>
-        <SectionLabel>
-          {t("pdfTextEditor.inspector.document", "Document")}
-        </SectionLabel>
-        <Stack gap={4}>
-          <StatRow
-            label={t("pdfTextEditor.inspector.pages", "Pages")}
-            value={pages.length}
-          />
-          <StatRow
-            label={t("pdfTextEditor.inspector.textBoxes", "Text boxes")}
-            value={runs}
-          />
-          <StatRow
-            label={t("pdfTextEditor.inspector.images", "Images")}
-            value={images}
-          />
-        </Stack>
-        {documentLanguage && (
-          <DocumentLanguageField control={documentLanguage} />
-        )}
-      </Section>
-      {accessibilityReview && (
-        <AccessibilitySection
-          review={accessibilityReview}
-          onNext={onSelectNextToReview}
-          untaggedPages={untaggedPages}
-          onTagUntagged={onTagUntaggedContent}
-          markedTagged={markedTagged}
-          onSetMarkedTagged={onSetMarkedTagged}
-          hasTags={hasTags}
-        />
-      )}
-      {headingOutline && (
-        <HeadingOutlineSection
-          outline={headingOutline}
-          onSelect={onSelectHeading}
-        />
-      )}
-      <FontsSection pages={pages} />
-      <DocumentSettings {...settings} />
-    </Stack>
-  );
-}
-
-/**
- * The language every text is read in unless its own element says otherwise.
- * Flagged while unset: PDF/UA and WCAG 3.1.1 require it, and a screen reader
- * left to guess reads the whole document in the wrong voice.
- */
-function DocumentLanguageField({
-  control,
-}: {
-  control: DocumentLanguageControl;
-}) {
-  const { t } = useTranslation();
-  const label = t("pdfTextEditor.inspector.language.documentLabel", "Language");
-  return (
-    <Stack gap={4} mt="sm">
-      <Field label={label} hint={documentLanguageHint(t, control)}>
-        <LanguagePicker
-          own={control.language}
-          inherited={null}
-          placeholder={t(
-            "pdfTextEditor.inspector.language.placeholder",
-            "Select language",
-          )}
-          onChange={control.onSet}
-          label={label}
-          testId="pdf-editor-document-language-picker"
-          disabled={!control.editable}
-        />
-      </Field>
-      {control.language === null && (
-        <Text
-          size="xs"
-          c="yellow.8"
-          data-testid="pdf-editor-document-language-missing"
-        >
-          {t(
-            "pdfTextEditor.inspector.language.missing",
-            "No language set. Screen readers will guess, and may read the whole document in the wrong voice.",
-          )}
-        </Text>
-      )}
-    </Stack>
-  );
-}
-
-function documentLanguageHint(
-  t: TFunction,
-  control: DocumentLanguageControl,
-): string {
-  return control.editable
-    ? t(
-        "pdfTextEditor.inspector.language.documentHint",
-        "The language screen readers use unless a part of the text sets its own.",
-      )
-    : t(
-        "pdfTextEditor.inspector.language.documentLocked",
-        "An encrypted document's language can't be changed here.",
-      );
-}
-
-function AccessibilitySection({
-  review,
-  onNext,
-  untaggedPages,
-  onTagUntagged,
-  markedTagged,
-  onSetMarkedTagged,
-  hasTags,
-}: {
-  review: AccessibilityReview;
-  onNext: () => void;
-  untaggedPages: number;
-  onTagUntagged: () => void;
-  markedTagged: boolean | null;
-  onSetMarkedTagged: (marked: boolean) => void;
-  hasTags: boolean;
-}) {
-  const { t } = useTranslation();
-  const pending = review.needsDescription + review.untagged;
-  return (
-    <Section testId="pdf-editor-document-accessibility">
-      <SectionLabel info={<DocumentAccessibilityInfo />}>
-        {t("pdfTextEditor.inspector.accessibility.heading", "Accessibility")}
-      </SectionLabel>
-      <Stack gap="xs">
-        <Stack gap={4} data-testid="pdf-editor-document-accessibility-summary">
-          <StatRow
-            label={t(
-              "pdfTextEditor.inspector.accessibility.missingDescriptions",
-              "Missing descriptions",
-            )}
-            value={review.needsDescription}
-          />
-          <StatRow
-            label={t(
-              "pdfTextEditor.inspector.accessibility.untaggedImages",
-              "Untagged images",
-            )}
-            value={review.untagged}
-          />
-          <UntaggableRow count={review.untaggable} />
-          <StatRow
-            label={t(
-              "pdfTextEditor.inspector.accessibility.untaggedPages",
-              "Pages to tag",
-            )}
-            value={untaggedPages}
-          />
-        </Stack>
-        <TagUntaggedButton
-          untaggedPages={untaggedPages}
-          onClick={onTagUntagged}
-        />
-        <MarkedTaggedCheckbox
-          marked={markedTagged}
-          onChange={onSetMarkedTagged}
-          untaggedPages={untaggedPages}
-          hasTags={hasTags}
-        />
-        {pending > 0 && (
-          <NextToReviewButton
-            onClick={onNext}
-            testId="pdf-editor-document-accessibility-next"
-          />
-        )}
-      </Stack>
-    </Section>
-  );
-}
-
-/**
- * Tags every page's untagged content as a starting point. Absent once there
- * is none, as Next is once nothing needs attention.
- */
-function TagUntaggedButton({
-  untaggedPages,
-  onClick,
-}: {
-  untaggedPages: number;
-  onClick: () => void;
-}) {
-  const { t } = useTranslation();
-  if (untaggedPages === 0) return null;
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      accent="neutral"
-      fullWidth
-      justify="start"
-      leftSection={<Icon name="tag" size={20} />}
-      onClick={onClick}
-      data-testid="pdf-editor-document-accessibility-tag-untagged"
-    >
-      {t(
-        "pdfTextEditor.inspector.accessibility.tagUntagged",
-        "Auto-tag document",
-      )}
-    </Button>
-  );
-}
-
-/**
- * The file's claim to be tagged, which readers that honour it read the tags
- * by. Separate from the tags so a half-tagged file does not make the rest of
- * its content unreadable. Absent when the file's flag can't be changed.
- */
-function MarkedTaggedCheckbox({
-  marked,
-  onChange,
-  untaggedPages,
-  hasTags,
-}: {
-  marked: boolean | null;
-  onChange: (marked: boolean) => void;
-  untaggedPages: number;
-  hasTags: boolean;
-}) {
-  const { t } = useTranslation();
-  if (marked === null) return null;
-  return (
-    <Stack gap={4}>
-      <Checkbox
-        checked={marked}
-        onChange={(event) => onChange(event.currentTarget.checked)}
-        label={t(
-          "pdfTextEditor.inspector.accessibility.markedTagged",
-          "Document is fully tagged",
-        )}
-        data-testid="pdf-editor-document-accessibility-marked"
-      />
-      <MarkedTaggedWarning
-        marked={marked}
-        untaggedPages={untaggedPages}
-        hasTags={hasTags}
-      />
-    </Stack>
-  );
-}
-
-/** Why the flag disagrees with the tags; absent when it does not. */
-function MarkedTaggedWarning({
-  marked,
-  untaggedPages,
-  hasTags,
-}: {
-  marked: boolean;
-  untaggedPages: number;
-  hasTags: boolean;
-}) {
-  const { t } = useTranslation();
-  const warning = marked
-    ? untaggedPages > 0 &&
-      t(
-        "pdfTextEditor.inspector.accessibility.markedWithUntagged",
-        "Some content has no tags, so screen readers may skip it.",
-      )
-    : hasTags &&
-      t(
-        "pdfTextEditor.inspector.accessibility.unmarkedWithTags",
-        "Some PDF viewers will use the tags anyway and may skip content without them.",
-      );
-  if (!warning) return null;
-  return (
-    <Text
-      size="xs"
-      style={{ color: "var(--c-danger)" }}
-      data-testid="pdf-editor-document-accessibility-marked-warning"
-    >
-      {warning}
-    </Text>
-  );
-}
-
-/** What the section's controls do, behind the (i) the image section uses too. */
-function DocumentAccessibilityInfo() {
-  const { t } = useTranslation();
-  return (
-    <InfoTooltip
-      sidebarTooltip
-      pinOnClick
-      header={{
-        title: t(
-          "pdfTextEditor.inspector.accessibility.heading",
-          "Accessibility",
-        ),
+    <Box
+      pt="xs"
+      data-testid="pdf-editor-document-panel"
+      style={{
+        // With the step's own 0.5rem, headings line up with the sections above.
+        paddingInline: "0.5rem",
+        borderTop: "1px solid var(--mantine-color-default-border)",
       }}
-      tips={[
-        {
-          title: t(
-            "pdfTextEditor.inspector.accessibility.tagUntagged",
-            "Auto-tag document",
-          ),
-          description: t(
-            "pdfTextEditor.inspector.accessibility.tagUntaggedHint",
-            "Automatically adds accessibility tags throughout the document. The result is rough: check headings, lists and reading order afterwards.",
-          ),
-        },
-        {
-          title: t(
-            "pdfTextEditor.inspector.accessibility.markedTagged",
-            "Document is fully tagged",
-          ),
-          description: t(
-            "pdfTextEditor.inspector.accessibility.markedTaggedHint",
-            "Tells PDF readers to use the accessibility tags. Tick it once everything is tagged.",
-          ),
-        },
-      ]}
     >
-      <span
-        style={{ display: "flex", color: "var(--icon-files-color)" }}
-        data-testid="pdf-editor-document-accessibility-info"
-      >
-        <Icon name="info" size={14} />
-      </span>
-    </InfoTooltip>
+      <Box p="0.5rem">
+        <Text fw={500} size="sm" mb="sm">
+          {t("pdfTextEditor.inspector.document", "Document")}
+        </Text>
+        <Stack gap="lg" pl="sm">
+          <RulersSetting
+            showRulers={showRulers}
+            onSetShowRulers={onSetShowRulers}
+          />
+          <LockedRow pages={pages} onUnlockAll={actions.unlockAll} />
+          <FontsBlock pages={pages} />
+          <ReadingSettings
+            groupingMode={groupingMode}
+            widthMode={widthMode}
+            onSetGroupingMode={onSetGroupingMode}
+            onSetWidthMode={onSetWidthMode}
+          />
+        </Stack>
+      </Box>
+    </Box>
   );
 }
 
-/**
- * Untagged images nothing here can tag, kept apart so the rows Next works
- * through can reach zero. Absent in the usual file, which has none.
- */
-function UntaggableRow({ count }: { count: number }) {
-  const { t } = useTranslation();
-  if (count === 0) return null;
+/** An icon button for a document-wide change, named by its tooltip. */
+function ChangeButton({
+  icon,
+  label,
+  onClick,
+  testId,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  testId: string;
+}) {
   return (
-    <StatRow
-      label={t(
-        "pdfTextEditor.inspector.accessibility.untaggableImages",
-        "Can't be tagged here",
-      )}
-      value={count}
-    />
+    <Tooltip position="left" content={label} arrow>
+      <ActionIcon
+        size="sm"
+        variant="secondary"
+        accent="neutral"
+        onClick={onClick}
+        aria-label={label}
+        data-testid={testId}
+        style={{ flexShrink: 0 }}
+      >
+        <Icon name={icon} size={16} />
+      </ActionIcon>
+    </Tooltip>
   );
 }
 
-const FONT_STATUS_COLOR = {
-  standard: "green",
-  embedded: "blue",
-  subset: "yellow",
-} as const;
+/** About four fonts; more scroll inside the list, so the panel itself never has to. */
+const FONT_LIST_MAX_HEIGHT = "12rem";
 
-/**
- * Font coverage, collapsed to a single status row.
- *
- * The old panel banner fired on every document to say nothing was wrong. Here
- * the headline is one pill; the per-font detail is one click away, and the row
- * only opens itself when a font is actually missing glyphs.
- */
-function FontsSection({ pages }: { pages: PageSnapshot[] }) {
+/** Thin enough to fit in the panel's side margin. */
+const FONT_LIST_SCROLLBAR = 6;
+
+/** Every font in use, its status and how often it is used. */
+function FontsBlock({ pages }: { pages: PageSnapshot[] }) {
   const { t } = useTranslation();
   // Pure: the font list AND coverage both come from snapshot data + the cmap
   // cache the loader primed during its serialized read.
   const fonts = analyzePageFonts(pages);
+  if (fonts.length === 0) return null;
+  const uses = new Map<string, number>();
+  for (const page of pages)
+    for (const run of page.runs) {
+      const key = pageFontKey(run.fontId, run.fontSubset);
+      uses.set(key, (uses.get(key) ?? 0) + 1);
+    }
+  return (
+    <Stack gap="xs" data-testid="pdf-editor-fonts-panel">
+      <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+        <Text
+          size="sm"
+          fw={500}
+          c="var(--c-text-muted)"
+          style={{ whiteSpace: "nowrap" }}
+        >
+          {t("pdfTextEditor.fonts.title", "Fonts")} · {fonts.length}
+        </Text>
+        <ToolInfoTooltip
+          title={t("pdfTextEditor.fonts.title", "Fonts")}
+          label={t(
+            "pdfTextEditor.document.tooltip.fontsText",
+            "Every font the document uses, and how often. Standard fonts match anything you type. Embedded fonts match too, unless they are missing a letter. A subset holds only some letters, so new letters may look different.",
+          )}
+          ariaLabel={t("common.aboutField", "About {{field}}", {
+            field: t("pdfTextEditor.fonts.title", "Fonts"),
+          })}
+        />
+        <CoveragePill fonts={fonts} />
+      </Group>
+      <ScrollArea.Autosize
+        mah={FONT_LIST_MAX_HEIGHT}
+        type="auto"
+        offsetScrollbars
+        scrollbarSize={FONT_LIST_SCROLLBAR}
+        // The scrollbar sits in the panel's margin, so the rows keep the
+        // heading's width.
+        style={{ marginRight: -FONT_LIST_SCROLLBAR }}
+        // Nothing in the list takes focus, so the list does, to scroll by key.
+        viewportProps={{ tabIndex: 0 }}
+      >
+        <Stack role="list" gap="sm">
+          {fonts.map((font) => (
+            <FontRow
+              key={font.key}
+              font={font}
+              uses={uses.get(font.key) ?? 0}
+            />
+          ))}
+        </Stack>
+      </ScrollArea.Autosize>
+    </Stack>
+  );
+}
+
+function coverageTone(
+  fontsWithGaps: number,
+  allConfirmedFull: boolean,
+): "warn" | "ok" | "info" {
+  if (fontsWithGaps > 0) return "warn";
+  if (allConfirmedFull) return "ok";
+  return "info";
+}
+
+/** One pill for how well the fonts cover new typing, its detail on hover. */
+function CoveragePill({ fonts }: { fonts: PageFont[] }) {
+  const { t } = useTranslation();
   const withGaps = fonts.filter(
     (f) => f.coverage.known && f.coverage.missing.length > 0,
   );
-  const [open, setOpen] = useState(false);
-  if (fonts.length === 0) return null;
-
-  const allConfirmedFull =
-    fonts.length > 0 &&
-    fonts.every((f) => f.coverage.known && f.coverage.missing.length === 0);
-  const tone = withGaps.length > 0 ? "warn" : allConfirmedFull ? "ok" : "info";
+  const allConfirmedFull = fonts.every(
+    (f) => f.coverage.known && f.coverage.missing.length === 0,
+  );
+  const tone = coverageTone(withGaps.length, allConfirmedFull);
   const summary = {
     ok: {
       color: "green",
       label: t("pdfTextEditor.fonts.pill.ok", "All glyphs"),
       hint: t(
         "pdfTextEditor.fonts.compat.ok",
-        "Every font includes the full alphabet and digits - type freely.",
+        "You can type any letter or number in these fonts.",
       ),
     },
     info: {
@@ -459,7 +212,7 @@ function FontsSection({ pages }: { pages: PageSnapshot[] }) {
       label: t("pdfTextEditor.fonts.pill.info", "Embedded"),
       hint: t(
         "pdfTextEditor.fonts.compat.info",
-        "Existing text edits perfectly. A new character an embedded font doesn't include falls back to a standard font.",
+        "New letters you type may look slightly different.",
       ),
     },
     warn: {
@@ -469,72 +222,48 @@ function FontsSection({ pages }: { pages: PageSnapshot[] }) {
       }),
       hint: t(
         "pdfTextEditor.fonts.compat.warnOther",
-        "{{count}} fonts missing some letters or numbers - typing those uses a standard fallback font.",
-        { count: withGaps.length },
+        "Some fonts are missing letters. Those will look slightly different when typed.",
       ),
     },
   }[tone];
-
-  const expanded = open || tone === "warn";
   return (
-    <Section testId="pdf-editor-fonts-panel">
-      <Button
-        variant="tertiary"
-        accent="neutral"
-        size="sm"
-        fullWidth
-        justify="between"
-        px="none"
-        onClick={() => setOpen((v) => !v)}
-        data-testid="pdf-editor-fonts-toggle"
-        rightSection={
-          expanded ? (
-            <Icon name="chevron-down" size={20} />
-          ) : (
-            <Icon name="chevron-right" size={20} />
-          )
-        }
+    <Tooltip content={summary.hint} maxWidth={230} arrow position="left">
+      <Badge
+        size="xs"
+        color={summary.color}
+        variant="light"
+        // Focusable so keyboard users can reach its explanation.
+        tabIndex={0}
+        style={{ cursor: "help" }}
+        data-testid="pdf-editor-font-compat"
+        data-compat={tone}
       >
-        <Group gap="xs" wrap="nowrap">
-          <Text
-            size="xs"
-            fw={600}
-            c="dimmed"
-            tt="uppercase"
-            style={{ letterSpacing: "0.5px" }}
-          >
-            {t("pdfTextEditor.fonts.title", "Fonts")} · {fonts.length}
-          </Text>
-          <Tooltip
-            label={summary.hint}
-            multiline
-            w={230}
-            withArrow
-            position="left"
-          >
-            <Badge
-              size="xs"
-              color={summary.color}
-              variant="light"
-              style={{ cursor: "help" }}
-              data-testid="pdf-editor-font-compat"
-              data-compat={tone}
-            >
-              {summary.label}
-            </Badge>
-          </Tooltip>
-        </Group>
-      </Button>
-      <Collapse in={expanded}>
-        <Stack gap="xs" mt="xs">
-          {fonts.map((f) => (
-            <FontRow key={f.key} font={f} />
-          ))}
-        </Stack>
-      </Collapse>
-    </Section>
+        {summary.label}
+      </Badge>
+    </Tooltip>
   );
 }
+
+const FONT_STATUS: Record<
+  PageFont["status"],
+  { label: string; hint: string; color: string }
+> = {
+  standard: {
+    label: "Standard",
+    hint: "A common font. Anything you type will match.",
+    color: "green",
+  },
+  embedded: {
+    label: "Embedded",
+    hint: "Included in this PDF. Letters it is missing will look different when typed.",
+    color: "blue",
+  },
+  subset: {
+    label: "Subset",
+    hint: "Only part of this font is included. Some letters you type may look different.",
+    color: "yellow",
+  },
+};
 
 /** Compact list of missing a-zA-Z0-9, e.g. "q W 7" (capped for width). */
 function formatMissing(missing: string[]): string {
@@ -542,56 +271,170 @@ function formatMissing(missing: string[]): string {
   return missing.length > 12 ? `${shown} +${missing.length - 12}` : shown;
 }
 
-function FontRow({ font }: { font: PageFont }) {
-  const { t } = useTranslation();
+/** 1234 as "1.2K": a font used across a long document still fits its row. */
+function compactCount(count: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { notation: "compact" }).format(count);
+}
+
+function FontRow({ font, uses }: { font: PageFont; uses: number }) {
+  const { t, i18n } = useTranslation();
   const { known, missing } = font.coverage;
-  const hasGap = known && missing.length > 0;
+  const name =
+    font.name === UNNAMED_FONT
+      ? t("pdfTextEditor.document.unnamedFont", "Embedded font")
+      : font.name;
   return (
-    <Stack gap={2}>
-      <Group justify="space-between" wrap="nowrap" gap="xs">
+    <Stack role="listitem" gap={2} style={{ minWidth: 0 }}>
+      <Tooltip content={name} arrow position="left">
         <Text
-          size="xs"
+          size="sm"
           style={{
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }}
-          title={font.name}
         >
-          {font.name}
+          {name}
         </Text>
-        <Badge
+      </Tooltip>
+      <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
+        <FontStatusTag font={font} name={name} />
+        <Text
           size="xs"
-          color={FONT_STATUS_COLOR[font.status]}
-          variant="light"
-          style={{ flexShrink: 0 }}
-          data-testid={`pdf-editor-font-${font.status}`}
+          c="dimmed"
+          style={{
+            minWidth: 0,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
         >
-          {t(
-            `pdfTextEditor.fonts.status.${font.status}.label`,
-            font.status === "standard"
-              ? "Standard"
-              : font.status === "embedded"
-                ? "Embedded"
-                : "Subset",
-          )}
-        </Badge>
+          {t("pdfTextEditor.document.usedTimes", {
+            defaultValue_one: "Used once",
+            defaultValue_other: "Used {{uses}} times",
+            count: uses,
+            uses: compactCount(uses, i18n.language),
+          })}
+        </Text>
       </Group>
-      {known &&
-        (hasGap ? (
-          <Text size="xs" c="yellow.8" data-testid="pdf-editor-font-missing">
-            {t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
-              glyphs: formatMissing(missing),
-            })}
-          </Text>
-        ) : (
-          <Text size="xs" c="dimmed" data-testid="pdf-editor-font-full">
-            {t(
-              "pdfTextEditor.fonts.allPresent",
-              "All letters & numbers present",
-            )}
-          </Text>
-        ))}
+      {known && missing.length > 0 && (
+        <Text
+          size="xs"
+          c="var(--c-warning-text)"
+          data-testid="pdf-editor-font-missing"
+        >
+          {t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
+            glyphs: formatMissing(missing),
+          })}
+        </Text>
+      )}
     </Stack>
+  );
+}
+
+function coverageText(known: boolean, missing: string[], t: TFunction): string {
+  if (!known) {
+    return t(
+      "pdfTextEditor.fonts.coverageUnknown",
+      "Couldn't check which letters it has.",
+    );
+  }
+  if (missing.length > 0) {
+    return t("pdfTextEditor.fonts.missing", "Missing: {{glyphs}}", {
+      glyphs: formatMissing(missing),
+    });
+  }
+  return t("pdfTextEditor.fonts.allPresent", "Has every letter and number.");
+}
+
+/** The font's status as a tag, with everything known about the font on hover. */
+function FontStatusTag({ font, name }: { font: PageFont; name: string }) {
+  const { t } = useTranslation();
+  const status = FONT_STATUS[font.status];
+  const { known, missing } = font.coverage;
+  const coverage = coverageText(known, missing, t);
+  return (
+    <Tooltip
+      maxWidth={240}
+      arrow
+      position="left"
+      content={
+        <Stack gap={4}>
+          <Text size="xs" fw={600}>
+            {name}
+          </Text>
+          <Text size="xs">
+            {t(`pdfTextEditor.fonts.status.${font.status}.hint`, status.hint)}
+          </Text>
+          <Text size="xs">{coverage}</Text>
+        </Stack>
+      }
+    >
+      <Badge
+        size="xs"
+        color={status.color}
+        variant="light"
+        tabIndex={0}
+        style={{ cursor: "help", flexShrink: 0 }}
+        data-testid={`pdf-editor-font-${font.status}`}
+      >
+        {t(`pdfTextEditor.fonts.status.${font.status}.label`, status.label)}
+      </Badge>
+    </Tooltip>
+  );
+}
+
+/** How many items are locked, and a way to free them all. Absent when none are. */
+function LockedRow({
+  pages,
+  onUnlockAll,
+}: {
+  pages: PageSnapshot[];
+  onUnlockAll: () => void;
+}) {
+  const { t } = useTranslation();
+  const locked =
+    pages.flatMap((p) => p.runs).filter((r) => r.locked).length +
+    pages.flatMap((p) => p.images).filter((i) => i.locked).length;
+  if (locked === 0) return null;
+  return (
+    <Group
+      justify="space-between"
+      wrap="nowrap"
+      gap="sm"
+      data-testid="pdf-editor-document-locked"
+    >
+      <Group gap={8} wrap="nowrap">
+        <Icon name="lock" size={16} style={{ color: "var(--c-text-muted)" }} />
+        <Text size="sm">
+          {t("pdfTextEditor.document.locked", {
+            defaultValue: "{{count}} locked",
+            count: locked,
+          })}
+        </Text>
+        <ToolInfoTooltip
+          title={t(
+            "pdfTextEditor.document.tooltip.lockedTitle",
+            "Locked items",
+          )}
+          label={t(
+            "pdfTextEditor.document.tooltip.lockedText",
+            "Locked text and images can't be moved or changed. Unlock all frees every one of them.",
+          )}
+          ariaLabel={t("common.aboutField", "About {{field}}", {
+            field: t(
+              "pdfTextEditor.document.tooltip.lockedTitle",
+              "Locked items",
+            ),
+          })}
+        />
+      </Group>
+      <ChangeButton
+        icon="lock-open"
+        label={t("pdfTextEditor.document.unlockAll", "Unlock all")}
+        onClick={onUnlockAll}
+        testId="pdf-editor-unlock-all"
+      />
+    </Group>
   );
 }

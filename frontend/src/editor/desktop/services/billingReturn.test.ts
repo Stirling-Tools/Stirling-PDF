@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
 import { STRIPE_RETURN_EVENT } from "@editor/constants/billingEvents";
 

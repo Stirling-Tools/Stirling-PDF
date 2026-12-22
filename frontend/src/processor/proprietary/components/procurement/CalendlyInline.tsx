@@ -20,6 +20,11 @@ export const CALENDLY_URL: string =
   import.meta.env.VITE_CALENDLY_URL ||
   "https://calendly.com/d/cm4p-zz5-yy8/stirling-pdf-15-minute-group-discussion";
 
+// The solutions engineers' calendar, booked from a deal's "Talk to a solutions engineer" card.
+export const CALENDLY_ENGINEER_URL: string =
+  import.meta.env.VITE_CALENDLY_ENGINEER_URL ||
+  "https://calendly.com/d/d2tq-jmg-4sr/stirling-pdf-product-team";
+
 // Calendly takes bare hex (no leading #). Its embed always renders form inputs on a white background
 // regardless of these params, so a dark background_color leaves light input text on white — unreadable.
 // We therefore keep the widget on one light, high-contrast palette in both portal themes; it reads as a

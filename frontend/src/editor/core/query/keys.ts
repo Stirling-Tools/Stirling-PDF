@@ -12,6 +12,10 @@ export const qk = {
   formDetectionModelStatus: () =>
     ["editor", "formDetectionModelStatus"] as const,
   groupEnabled: (group: string) => ["editor", "groupEnabled", group] as const,
+  ocrLanguages: (endpoint: string) =>
+    ["editor", "ocrLanguages", endpoint] as const,
+  /** Languages the app's own OCR backend can add, from the desktop installer. */
+  ocrLanguageCatalog: () => ["editor", "ocrLanguageCatalog"] as const,
   signingSessions: (userId: string | null) =>
     ["editor", "signingSessions", userId] as const,
   /** The PAYG wallet: usage, allowance and cap for the signed-in team. */
@@ -34,6 +38,8 @@ export const qk = {
   teams: () => ["editor", "teams"] as const,
   toolRecommendations: (context: string, limit: number, completions: number) =>
     ["editor", "toolRecommendations", context, limit, completions] as const,
+  toolWorkflows: (userId: string | null, limit: number) =>
+    ["editor", "toolWorkflows", userId, limit] as const,
   users: () => ["editor", "users"] as const,
   /** Historical billing belongs to the account, independently of its current team. */
   legacySubscriptions: (userId: string | null) =>

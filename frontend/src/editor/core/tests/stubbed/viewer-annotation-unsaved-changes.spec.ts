@@ -8,7 +8,10 @@ const SAMPLE_PDF = path.join(
 
 async function loadViewer(page: import("@playwright/test").Page) {
   await page.goto("/editor");
-  await page.locator('input[type="file"]').first().setInputFiles(SAMPLE_PDF);
+  await page
+    .locator('[data-testid="file-input"], [data-testid="landing-file-input"]')
+    .first()
+    .setInputFiles(SAMPLE_PDF);
   const firstPage = page.locator('[data-page-index="0"]').first();
   await expect(firstPage).toBeVisible({ timeout: 30_000 });
   await expect(firstPage.locator(".pdf-selection-layer")).toBeAttached({
@@ -109,7 +112,7 @@ test("entering manual redact mode preserves annotations through the save guard",
     .poll(() => viewerCursor(page), { timeout: 15_000 })
     .toBe("crosshair");
 
-  await expect(
-    page.getByRole("button", { name: "Save Changes" }).first(),
-  ).toBeDisabled({ timeout: 10_000 });
+  await expect(page.getByTestId("redaction-save")).toBeDisabled({
+    timeout: 10_000,
+  });
 });

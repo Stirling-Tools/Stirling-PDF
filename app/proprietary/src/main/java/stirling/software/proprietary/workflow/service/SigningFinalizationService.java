@@ -820,7 +820,7 @@ public class SigningFinalizationService {
                         password != null ? password.toCharArray() : new char[0],
                         showSignature != null ? showSignature : false,
                         pageNumber != null ? pageNumber - 1 : null,
-                        participant.getName() != null ? participant.getName() : "Shared Signing",
+                        participant.getName(),
                         location != null ? location : "",
                         reason != null ? reason : "Document Signing",
                         showLogo != null ? showLogo : false);
@@ -1186,6 +1186,9 @@ public class SigningFinalizationService {
         List<WetSignatureMetadata> signatures = new ArrayList<>();
 
         for (WorkflowParticipant participant : session.getParticipants()) {
+            if (participant.getStatus() != ParticipantStatus.SIGNED) {
+                continue;
+            }
             // Reload from DB for fresh metadata
             WorkflowParticipant fresh;
             try {

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useEditorKeyboardShortcuts } from "@editor/tools/pdfTextEditor/hooks/useEditorKeyboardShortcuts";
@@ -12,6 +13,7 @@ function setup() {
   } as unknown as EditorStore;
   const cbs = {
     store,
+    enabled: true,
     onUndo: vi.fn(),
     onRedo: vi.fn(),
     onSave: vi.fn(),
