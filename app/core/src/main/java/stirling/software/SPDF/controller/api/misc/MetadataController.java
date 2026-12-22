@@ -2,12 +2,12 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import javax.xml.transform.TransformerException;
 
@@ -19,7 +19,8 @@ import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.AdobePDFSchema;
 import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.apache.xmpbox.schema.XMPBasicSchema;
-import org.apache.xmpbox.xml.DomXmpParser;
+import org.apache.xmpbox.schema.XMPSchema;
+import org.apache.xmpbox.type.AbstractField;
 import org.apache.xmpbox.xml.XmpParsingException;
 import org.apache.xmpbox.xml.XmpSerializer;
 import org.springframework.core.io.Resource;
@@ -48,6 +49,7 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.util.XmpUtils;
 import stirling.software.common.util.propertyeditor.StringToMapPropertyEditor;
 
 @MiscApi
@@ -91,19 +93,27 @@ public class MetadataController {
     }
 
     /**
-     * Copies the document information into the existing XMP packet, so readers that show XMP do not
-     * keep the old title or author. Documents without an XMP stream are left untouched, and an XMP
-     * packet that cannot be parsed is left as it is instead of failing the request.
+     * Mirrors the values the request set into the existing XMP packet, so readers that show XMP do
+     * not keep the old title or author. Fields the request leaves out are cleared, unless
+     * keepOmitted asks for them to stay. Documents without an XMP stream are left untouched, and an
+     * XMP packet that cannot be parsed is left as it is instead of failing the request.
      */
     private void syncXmpWithInformation(
-            PDDocument document, PDDocumentInformation info, boolean keepOmitted) {
+            PDDocument document,
+            PDDocumentInformation info,
+            boolean keepOmitted,
+            String title,
+            String author,
+            String subject,
+            String keywords,
+            String producer) {
         PDMetadata metadata = document.getDocumentCatalog().getMetadata();
         if (metadata == null) {
             return;
         }
         XMPMetadata xmp;
-        try (InputStream in = metadata.createInputStream()) {
-            xmp = new DomXmpParser().parse(in);
+        try {
+            xmp = XmpUtils.parse(metadata, false);
         } catch (IOException | XmpParsingException e) {
             log.debug("Leaving the existing XMP packet unchanged: {}", e.getMessage());
             return;
@@ -113,34 +123,34 @@ public class MetadataController {
         if (dc == null) {
             dc = xmp.createAndAddDublinCoreSchema();
         }
-        if (!keepOmitted || info.getTitle() != null) {
-            dc.setTitle(info.getTitle() == null ? "" : info.getTitle());
+        if (title != null || !keepOmitted) {
+            setOrClearText(dc, DublinCoreSchema.TITLE, title, dc::setTitle);
         }
-        // getCreators() is null when dc:creator is absent, so copy defensively.
-        List<String> creators = dc.getCreators();
-        if (!keepOmitted || info.getAuthor() != null) {
+        if (author != null || !keepOmitted) {
+            // getCreators() is null when dc:creator is absent, so copy defensively.
+            List<String> creators = dc.getCreators();
             if (creators != null) {
                 for (String existing : List.copyOf(creators)) {
                     dc.removeCreator(existing);
                 }
             }
-            if (info.getAuthor() != null) {
-                dc.addCreator(info.getAuthor());
+            if (author != null && !author.isEmpty()) {
+                dc.addCreator(author);
             }
         }
-        if (!keepOmitted || info.getSubject() != null) {
-            dc.setDescription(info.getSubject() == null ? "" : info.getSubject());
+        if (subject != null || !keepOmitted) {
+            setOrClearText(dc, DublinCoreSchema.DESCRIPTION, subject, dc::setDescription);
         }
 
         AdobePDFSchema pdf = xmp.getAdobePDFSchema();
         if (pdf == null) {
             pdf = xmp.createAndAddAdobePDFSchema();
         }
-        if (!keepOmitted || info.getKeywords() != null) {
-            pdf.setKeywords(info.getKeywords() == null ? "" : info.getKeywords());
+        if (keywords != null || !keepOmitted) {
+            setOrClearText(pdf, AdobePDFSchema.KEYWORDS, keywords, pdf::setKeywords);
         }
-        if (!keepOmitted || info.getProducer() != null) {
-            pdf.setProducer(info.getProducer() == null ? "" : info.getProducer());
+        if (producer != null || !keepOmitted) {
+            setOrClearText(pdf, AdobePDFSchema.PRODUCER, producer, pdf::setProducer);
         }
 
         XMPBasicSchema basic = xmp.getXMPBasicSchema();
@@ -159,6 +169,25 @@ public class MetadataController {
             metadata.importXMPMetadata(out.toByteArray());
         } catch (IOException | TransformerException e) {
             log.debug("Could not write the XMP packet back: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Writes a text property, or removes it when the request emptied the field: an empty element
+     * still reads as a value, so a cleared field leaves nothing behind.
+     */
+    private static void setOrClearText(
+            XMPSchema schema, String name, String value, Consumer<String> setter) {
+        if (value != null && !value.isEmpty()) {
+            setter.accept(value);
+            return;
+        }
+        AbstractField property = schema.getProperty(name);
+        if (property == null) {
+            property = schema.getProperty(schema.getPrefix() + ":" + name);
+        }
+        if (property != null) {
+            schema.removeProperty(property);
         }
     }
 
@@ -215,6 +244,13 @@ public class MetadataController {
             subject = checkUndefined(subject);
             title = checkUndefined(title);
             trapped = checkUndefined(trapped);
+            // The XMP packet mirrors what the request asked for, so the sync below sees these
+            // values: after the keepOmitted fallbacks an omitted field would look supplied.
+            String requestTitle = title;
+            String requestAuthor = author;
+            String requestSubject = subject;
+            String requestKeywords = keywords;
+            String requestProducer = producer;
             if (keepOmitted) {
                 author = author != null ? author : info.getAuthor();
                 creator = creator != null ? creator : info.getCreator();
@@ -295,7 +331,15 @@ public class MetadataController {
             }
 
             document.setDocumentInformation(info);
-            syncXmpWithInformation(document, info, keepOmitted);
+            syncXmpWithInformation(
+                    document,
+                    info,
+                    keepOmitted,
+                    requestTitle,
+                    requestAuthor,
+                    requestSubject,
+                    requestKeywords,
+                    requestProducer);
             return WebResponseUtils.pdfDocToWebResponse(
                     document,
                     GeneralUtils.removeExtension(

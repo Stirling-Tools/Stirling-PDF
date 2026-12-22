@@ -186,6 +186,63 @@ class MetadataControllerXmpTest {
     }
 
     @Test
+    void keepOmittedKeepsXmpValuesTheInfoDictionaryStillHas() throws Exception {
+        MockMultipartFile file = mockFile();
+        try (PDDocument doc = documentWithXmp("Xmp Title", "Xmp Author")) {
+            doc.getDocumentInformation().setTitle("Info Title");
+            doc.getDocumentInformation().setAuthor("Info Author");
+            when(pdfDocumentFactory.load(file, true)).thenReturn(doc);
+
+            MetadataRequest request = new MetadataRequest();
+            request.setFileInput(file);
+            request.setKeywords("only-keywords");
+            request.setKeepOmitted(true);
+
+            ResponseEntity<Resource> response = controller.metadata(request);
+            assertEquals(200, response.getStatusCode().value());
+
+            try (PDDocument out = Loader.loadPDF(bytesOf(response))) {
+                try (var in = out.getDocumentCatalog().getMetadata().createInputStream()) {
+                    DublinCoreSchema dc = new DomXmpParser().parse(in).getDublinCoreSchema();
+                    assertEquals(
+                            "Xmp Title",
+                            dc.getTitle(),
+                            "keepOmitted must not copy the Info title over the XMP one");
+                    assertEquals(List.of("Xmp Author"), dc.getCreators());
+                }
+            }
+        }
+    }
+
+    @Test
+    void emptyFieldsClearTheirXmpValues() throws Exception {
+        MockMultipartFile file = mockFile();
+        try (PDDocument doc = documentWithXmp("Old Title", "Old Author")) {
+            when(pdfDocumentFactory.load(file, true)).thenReturn(doc);
+
+            MetadataRequest request = new MetadataRequest();
+            request.setFileInput(file);
+            request.setTitle("");
+            request.setAuthor("");
+            request.setSubject("Kept Subject");
+
+            ResponseEntity<Resource> response = controller.metadata(request);
+            assertEquals(200, response.getStatusCode().value());
+
+            try (PDDocument out = Loader.loadPDF(bytesOf(response))) {
+                try (var in = out.getDocumentCatalog().getMetadata().createInputStream()) {
+                    DublinCoreSchema dc = new DomXmpParser().parse(in).getDublinCoreSchema();
+                    assertNotNull(dc);
+                    assertNull(dc.getTitle(), "a cleared title must not leave an empty one");
+                    List<String> creators = dc.getCreators();
+                    assertTrue(creators == null || creators.isEmpty(), "creators: " + creators);
+                    assertEquals("Kept Subject", dc.getDescription());
+                }
+            }
+        }
+    }
+
+    @Test
     void updateMetadataLeavesDocumentsWithoutXmpUntouched() throws Exception {
         MockMultipartFile file = mockFile();
         try (PDDocument doc = new PDDocument()) {
