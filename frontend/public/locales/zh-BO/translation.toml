@@ -3520,6 +3520,9 @@ annotation = "描述批注"
 annotationOnPage = "描述第 {{page}} 页上的批注"
 documentTitle = "修复标题"
 documentTitleDone = "标题已修复"
+embeddingFonts = "正在嵌入字体..."
+embedFonts = "嵌入字体"
+embedFontsSaveFirst = "请先保存更改"
 formField = "为表单字段添加标签"
 formFieldOnPage = "为第 {{page}} 页的表单字段添加标签"
 heading = "修复标题"
@@ -6656,12 +6659,19 @@ viewerModeHint = "合并需要 2 个或更多文件。请前往文件编辑器�
 [merge.error]
 failed = "合并 PDF 时发生错误。"
 
-[merge.generateTableOfContents]
-label = "在合并后的文件中生成目录？"
+[merge.generateBookmarks]
+label = "为每个文件添加书签"
 
-[merge.generateTableOfContents.tooltip]
-description = "根据原始文件名与页码在合并的 PDF 中自动创建可点击的目录。"
-title = "生成目录"
+[merge.generateBookmarks.tooltip]
+description = "为每个合并的文件向 PDF 的书签面板添加书签，以便您跳转到每个文件的开头。"
+title = "书签"
+
+[merge.generateTableOfContentsPage]
+label = "添加列出每个文件的目录页"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "在合并后的 PDF 开头插入一个页面，列出每个文件及其起始页。"
+title = "目录页"
 
 [merge.removeDigitalSignature]
 label = "在合并后的文件中移除数字签名？"
@@ -7885,6 +7895,7 @@ markTagged = "标记为已完全加标签"
 matchScanFont = "将扫描文本匹配到 {{face}}"
 mergeRuns_one = "将 {{count}} 个 run 合并到一个段落"
 mergeRuns_other = "将 {{count}} 个 runs 合并到一个段落"
+readingOrder = "更改阅读顺序"
 setColour = "设置 {{run}} 的颜色"
 setDocumentTitle = "设置标题"
 setOutline = "设置 {{run}} 的轮廓"
@@ -8016,6 +8027,7 @@ weightThin = "极细"
 [pdfTextEditor.fonts]
 allPresent = "包含所有字母和数字。"
 coverageUnknown = "无法检查其包含哪些字母。"
+embedding = "正在嵌入字体..."
 missing = "缺失：{{glyphs}}"
 title = "字体"
 
@@ -8330,6 +8342,22 @@ asContents_other = "目录（{{count}} 个条目）"
 asList_one = "列表（{{count}} 项）"
 asList_other = "列表（{{count}} 项）"
 cannotEdit = "此列表的标记无法更改。"
+
+[pdfTextEditor.review.readingOrder]
+actions = "阅读顺序操作"
+allByLayout = "按布局排列所有页面"
+earlier = "将第 {{position}} 行前移：{{text}}"
+formField = "表单字段"
+graphic = "图形"
+image = "图像"
+later = "将第 {{position}} 行后移：{{text}}"
+moved = "已移动到第 {{position}} 个，共 {{count}} 个"
+none = "此页面尚未标记任何内容"
+noText = "无文本"
+ordering = "正在排列页面"
+page = "第 {{page}} 页"
+pageByLayout = "按布局排列页面"
+title = "阅读顺序"
 
 [pdfTextEditor.review.summary]
 progress = "标记进度"
@@ -12006,9 +12034,6 @@ resets = "{{date}} 重置"
 
 [portal.usage.sessionExpired]
 body = "您的 Stirling 账户会话已过期。请重新登录以查看计费——您的实例仍保持关联。"
-
-[portal.users]
-title = "用户"
 
 [portal.users.roles.admin]
 label = "管理员（组织所有者）"

@@ -3520,6 +3520,9 @@ annotation = "Deskribatu anotazioak"
 annotationOnPage = "Deskribatu {{page}}. orrialdeko anotazioa"
 documentTitle = "Konpondu izenburua"
 documentTitleDone = "Izenburua konponduta"
+embeddingFonts = "Letra-tipoak txertatzen..."
+embedFonts = "Txertatu letra-tipoak"
+embedFontsSaveFirst = "Gorde lehenik aldaketak"
 formField = "Etiketatu inprimaki-eremuak"
 formFieldOnPage = "Etiketatu {{page}}. orrialdeko inprimaki-eremua"
 heading = "Zuzendu izenburuak"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Bateratzeko 2 fitxategi edo gehiago behar dira. Joan fitxategi
 [merge.error]
 failed = "Errore bat gertatu da PDFak batzean."
 
-[merge.generateTableOfContents]
-label = "Sortu eduki-taula bateratutako fitxategian?"
+[merge.generateBookmarks]
+label = "Gehitu laster-marka bat fitxategi bakoitzerako"
 
-[merge.generateTableOfContents.tooltip]
-description = "Automatikoki sortzen du klikagarri den eduki-taula PDF bateratuan jatorrizko fitxategi-izen eta orri-zenbakietan oinarrituta."
-title = "Sortu eduki-taula"
+[merge.generateBookmarks.tooltip]
+description = "Batutako fitxategi bakoitzerako laster-marka bat gehitzen du PDFaren laster-marken panelean, fitxategi bakoitzaren hasierara joan ahal izateko."
+title = "Laster-markak"
+
+[merge.generateTableOfContentsPage]
+label = "Gehitu fitxategi bakoitza zerrendatzen duen edukien orri bat"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Batutako PDFaren hasieran orri bat txertatzen du, fitxategi guztiak eta bakoitza zein orrialdetan hasten den zerrendatzeko."
+title = "Edukien orria"
 
 [merge.removeDigitalSignature]
 label = "Kendu sinadura digitala bateratutako fitxategitik?"
@@ -7885,6 +7895,7 @@ markTagged = "Markatu erabat etiketatuta bezala"
 matchScanFont = "Parekatu eskaner bidezko testua {{face}}(r)ekin"
 mergeRuns_one = "Bateratu {{count}} run paragrafo batean"
 mergeRuns_other = "Bateratu {{count}} run paragrafo batean"
+readingOrder = "Aldatu irakurketa-ordena"
 setColour = "Ezarri kolorea {{run}}-n"
 setDocumentTitle = "Ezarri izenburua"
 setOutline = "Ezarri outline {{run}}-n"
@@ -8016,6 +8027,7 @@ weightThin = "Mehea"
 [pdfTextEditor.fonts]
 allPresent = "Letra eta zenbaki guztiak ditu."
 coverageUnknown = "Ezin izan da zein letrak dituen egiaztatu."
+embedding = "Letra-tipoak txertatzen..."
 missing = "Falta dira: {{glyphs}}"
 title = "Letra-tipoak"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Aurkibidea ({{count}} sarrera)"
 asList_one = "Zerrenda ({{count}} elementu)"
 asList_other = "Zerrenda ({{count}} elementu)"
 cannotEdit = "Zerrenda honen etiketak ezin dira aldatu."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Irakurketa-ordenaren ekintzak"
+allByLayout = "Ordenatu orrialde guztiak diseinuaren arabera"
+earlier = "Mugitu {{position}} errenkada aurrerago: {{text}}"
+formField = "Inprimaki-eremua"
+graphic = "Grafikoa"
+image = "Irudia"
+later = "Mugitu {{position}} errenkada atzerago: {{text}}"
+moved = "Mugituta: {{position}} / {{count}}"
+none = "Orrialde honetako ezer ez dago etiketatuta oraindik"
+noText = "Testurik ez"
+ordering = "Orrialdeak ordenatzen"
+page = "{{page}}. orrialdea"
+pageByLayout = "Ordenatu orria diseinuaren arabera"
+title = "Irakurketa-ordena"
 
 [pdfTextEditor.review.summary]
 progress = "Etiketatzearen aurrerapena"
@@ -12006,9 +12034,6 @@ resets = "Berrezartzea: {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Zure Stirling kontuaren saioa iraungi da. Hasi saioa berriro fakturazioa ikusteko — zure instantziak lotuta jarraitzen du."
-
-[portal.users]
-title = "Erabiltzaileak"
 
 [portal.users.roles.admin]
 label = "Admin (erakundearen jabea)"

@@ -3520,6 +3520,9 @@ annotation = "Описати анотації"
 annotationOnPage = "Описати анотацію на сторінці {{page}}"
 documentTitle = "Виправити заголовок"
 documentTitleDone = "Заголовок виправлено"
+embeddingFonts = "Вбудовування шрифтів..."
+embedFonts = "Вбудувати шрифти"
+embedFontsSaveFirst = "Спочатку збережіть зміни"
 formField = "Позначити поля форми тегами"
 formFieldOnPage = "Позначити поле форми на сторінці {{page}} тегами"
 heading = "Виправити заголовки"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Для об’єднання потрібно 2 або біл�
 [merge.error]
 failed = "Під час об’єднання PDF сталася помилка."
 
-[merge.generateTableOfContents]
-label = "Згенерувати зміст в об’єднаному файлі?"
+[merge.generateBookmarks]
+label = "Додати закладку для кожного файлу"
 
-[merge.generateTableOfContents.tooltip]
-description = "Автоматично створює клікабельний зміст в об’єднаному PDF на основі оригінальних назв файлів і номерів сторінок."
-title = "Створити зміст"
+[merge.generateBookmarks.tooltip]
+description = "Додає закладку для кожного об’єднаного файлу на панель закладок PDF, щоб ви могли перейти до початку кожного файлу."
+title = "Закладки"
+
+[merge.generateTableOfContentsPage]
+label = "Додати сторінку змісту зі списком кожного файлу"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Вставляє сторінку на початку об’єднаного PDF зі списком кожного файлу та сторінки, з якої він починається."
+title = "Сторінка змісту"
 
 [merge.removeDigitalSignature]
 label = "Видалити цифровий підпис в об’єднаному файлі?"
@@ -7885,6 +7895,7 @@ markTagged = "Позначити як повністю розмічений"
 matchScanFont = "Зіставити сканований текст із {{face}}"
 mergeRuns_one = "Об’єднати {{count}} фрагмент в абзац"
 mergeRuns_other = "Об’єднати {{count}} фрагментів в абзац"
+readingOrder = "Змінити порядок читання"
 setColour = "Установити колір для {{run}}"
 setDocumentTitle = "Встановити заголовок"
 setOutline = "Установити контур для {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Тонкий"
 [pdfTextEditor.fonts]
 allPresent = "Містить усі літери та цифри."
 coverageUnknown = "Не вдалося перевірити, які в нього є літери."
+embedding = "Вбудовування шрифтів..."
 missing = "Відсутні: {{glyphs}}"
 title = "Шрифти"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Зміст ({{count}} записів)"
 asList_one = "Список ({{count}} пункт)"
 asList_other = "Список ({{count}} пунктів)"
 cannotEdit = "Теги цього списку не можна змінити."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Дії з порядком читання"
+allByLayout = "Упорядкувати всі сторінки за макетом"
+earlier = "Перемістити рядок {{position}} раніше: {{text}}"
+formField = "Поле форми"
+graphic = "Графіка"
+image = "Зображення"
+later = "Перемістити рядок {{position}} пізніше: {{text}}"
+moved = "Переміщено на {{position}} з {{count}}"
+none = "На цій сторінці ще нічого не позначено тегами"
+noText = "Немає тексту"
+ordering = "Упорядкування сторінок"
+page = "Сторінка {{page}}"
+pageByLayout = "Упорядкувати сторінку за макетом"
+title = "Порядок читання"
 
 [pdfTextEditor.review.summary]
 progress = "Прогрес тегування"
@@ -12006,9 +12034,6 @@ resets = "Скидається {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Сеанс вашого облікового запису Stirling закінчився. Увійдіть знову, щоб переглянути білінг — ваш екземпляр залишається прив’язаним."
-
-[portal.users]
-title = "Користувачі"
 
 [portal.users.roles.admin]
 label = "Адміністратор (власник організації)"

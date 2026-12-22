@@ -3520,6 +3520,9 @@ annotation = "Опишите аннотации"
 annotationOnPage = "Опишите аннотацию на странице {{page}}"
 documentTitle = "Исправить заголовок"
 documentTitleDone = "Заголовок исправлен"
+embeddingFonts = "Встраивание шрифтов..."
+embedFonts = "Встроить шрифты"
+embedFontsSaveFirst = "Сначала сохраните изменения"
 formField = "Разметить поля формы"
 formFieldOnPage = "Разметить поле формы на странице {{page}}"
 heading = "Исправьте заголовки"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Для объединения нужно 2 или более �
 [merge.error]
 failed = "Произошла ошибка при объединении PDF."
 
-[merge.generateTableOfContents]
-label = "Сгенерировать оглавление в объединенном файле?"
+[merge.generateBookmarks]
+label = "Добавить закладку для каждого файла"
 
-[merge.generateTableOfContents.tooltip]
-description = "Автоматически создаёт кликабельное оглавление в объединённом PDF на основе исходных имён файлов и номеров страниц."
-title = "Сгенерировать оглавление"
+[merge.generateBookmarks.tooltip]
+description = "Добавляет закладку для каждого объединенного файла на панель закладок PDF, чтобы можно было перейти к началу каждого файла."
+title = "Закладки"
+
+[merge.generateTableOfContentsPage]
+label = "Добавить страницу содержания со списком всех файлов"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Вставляет страницу в начало объединенного PDF со списком всех файлов и страниц, с которых они начинаются."
+title = "Страница содержания"
 
 [merge.removeDigitalSignature]
 label = "Удалить цифровую подпись в объединенном файле?"
@@ -7885,6 +7895,7 @@ markTagged = "Пометить как полностью тегированны�
 matchScanFont = "Сопоставить отсканированный текст с {{face}}"
 mergeRuns_one = "Объединить {{count}} фрагмент в абзац"
 mergeRuns_other = "Объединить {{count}} фрагментов в абзац"
+readingOrder = "Изменить порядок чтения"
 setColour = "Установить цвет для {{run}}"
 setDocumentTitle = "Задать заголовок"
 setOutline = "Установить контур для {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Тонкий"
 [pdfTextEditor.fonts]
 allPresent = "Содержит все буквы и цифры."
 coverageUnknown = "Не удалось проверить, какие буквы в нём есть."
+embedding = "Встраивание шрифтов..."
 missing = "Отсутствует: {{glyphs}}"
 title = "Шрифты"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Оглавление ({{count}} записей)"
 asList_one = "Список ({{count}} элемент)"
 asList_other = "Список ({{count}} элементов)"
 cannotEdit = "Теги этого списка нельзя изменить."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Действия с порядком чтения"
+allByLayout = "Упорядочить все страницы по макету"
+earlier = "Переместить строку {{position}} выше: {{text}}"
+formField = "Поле формы"
+graphic = "Графика"
+image = "Изображение"
+later = "Переместить строку {{position}} ниже: {{text}}"
+moved = "Перемещено на позицию {{position}} из {{count}}"
+none = "На этой странице пока нет размеченных тегами элементов"
+noText = "Нет текста"
+ordering = "Упорядочивание страниц"
+page = "Страница {{page}}"
+pageByLayout = "Упорядочить страницу по макету"
+title = "Порядок чтения"
 
 [pdfTextEditor.review.summary]
 progress = "Ход разметки"
@@ -12006,9 +12034,6 @@ resets = "Сброс {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Сессия вашего аккаунта Stirling истекла. Войдите снова, чтобы просмотреть биллинг — ваш экземпляр останется привязанным."
-
-[portal.users]
-title = "Пользователи"
 
 [portal.users.roles.admin]
 label = "Администратор (владелец организации)"
