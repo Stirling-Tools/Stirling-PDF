@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ConnectionModeService,
   LOCAL_MODE_STORAGE_KEY,
+  isOfflineLicensed,
 } from "@editor/services/connectionModeService";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -110,5 +111,34 @@ describe("managed connections", () => {
     await expect(
       new ConnectionModeService().getCurrentConfig(),
     ).rejects.toThrow("Store unavailable");
+  });
+});
+
+describe("offline licence", () => {
+  const signedInToCloud = {
+    mode: "saas",
+    server_config: { url: "https://cloud.example.org" },
+    lock_connection_mode: false,
+    require_sign_in: false,
+    licensed: true,
+  };
+
+  it.each([
+    ["a cloud connection becomes local", {}, "local", true],
+    ["an invalid key changes nothing", { licensed: false }, "saas", false],
+    ["required sign-in wins", { require_sign_in: true }, "saas", false],
+    [
+      "a self-hosted server is kept",
+      { mode: "selfhosted", lock_connection_mode: true },
+      "selfhosted",
+      false,
+    ],
+  ])("%s", async (_name, overrides, mode, offline) => {
+    invoke.mockResolvedValue({ ...signedInToCloud, ...overrides });
+    const service = new ConnectionModeService();
+    const config = await service.getCurrentConfig();
+    expect(config.mode).toBe(mode);
+    expect(isOfflineLicensed(config)).toBe(offline);
+    expect(service.getCachedOfflineLicensed()).toBe(offline);
   });
 });

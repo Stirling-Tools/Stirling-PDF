@@ -1,4 +1,4 @@
-use crate::commands::license::LICENSE_KEY_KEY;
+use crate::commands::license::{has_valid_license, LICENSE_KEY_KEY};
 use crate::state::connection_state::{AppConnectionState, ConnectionMode, ServerConfig};
 use crate::utils::{add_log, app_data_dir, system_provisioning_dir};
 use serde::{Deserialize, Serialize};
@@ -68,6 +68,8 @@ pub struct ConnectionConfig {
     pub require_sign_in: bool,
     pub cloud_only: bool,
     pub local_processing_only: bool,
+    /// A provisioned offline licence key verifies for this app version.
+    pub licensed: bool,
 }
 
 #[tauri::command]
@@ -118,6 +120,7 @@ pub async fn get_connection_config(
             .get(LOCAL_PROCESSING_ONLY_KEY)
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
+        licensed: has_valid_license(&app_handle),
     })
 }
 
@@ -959,6 +962,7 @@ mod tests {
             require_sign_in: true,
             cloud_only: true,
             local_processing_only: false,
+            licensed: true,
         };
         let value = serde_json::to_value(config).unwrap();
         assert_eq!(value["cloud_only"], true);

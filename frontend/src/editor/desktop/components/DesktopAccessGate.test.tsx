@@ -23,6 +23,9 @@ const state = vi.hoisted(() => ({
   expired: vi.fn(),
   onAuth: (_status: AuthStatus) => {},
 }));
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => false,
+}));
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {
     getCurrentConfig: state.getConfig,

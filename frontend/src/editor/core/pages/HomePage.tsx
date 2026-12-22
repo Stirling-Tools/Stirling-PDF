@@ -213,7 +213,10 @@ export default function HomePage() {
       if (preferences.defaultStartupView === "read") {
         if (location.pathname !== READER_PATH) navigate(READER_PATH);
         setReaderMode(true);
-      } else if (preferences.defaultStartupView === "automate")
+      } else if (
+        preferences.defaultStartupView === "automate" &&
+        !toolRegistry.automate?.hiddenFromToolList
+      )
         handleToolSelect("automate");
     });
   }, [
@@ -223,6 +226,7 @@ export default function HomePage() {
     navigate,
     setReaderMode,
     handleToolSelect,
+    toolRegistry,
   ]);
 
   // Reconcile route and workspace only on transitions, or the old route can undo a view change.

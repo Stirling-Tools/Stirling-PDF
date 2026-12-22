@@ -27,6 +27,22 @@ export interface ConnectionConfig {
   cloud_only?: boolean;
   /** Keeps documents on this device while allowing account and billing requests. */
   local_processing_only?: boolean;
+  /** A provisioned offline licence key is valid for this app version. */
+  licensed?: boolean;
+}
+
+/**
+ * The install runs offline on its licence key: no account, no server, and no
+ * connection for the user to choose. A policy that requires sign-in or pins a
+ * server wins over the key, because that user still has to sign in.
+ */
+export function isOfflineLicensed(config: ConnectionConfig): boolean {
+  return (
+    config.licensed === true &&
+    config.mode === "local" &&
+    !config.require_sign_in &&
+    !config.lock_connection_mode
+  );
 }
 
 export interface DiagnosticResult {
@@ -89,6 +105,10 @@ export class ConnectionModeService {
       : undefined;
   }
 
+  getCachedOfflineLicensed(): boolean {
+    return this.currentConfig ? isOfflineLicensed(this.currentConfig) : false;
+  }
+
   /** The server already in memory, or null before the first load. Synchronous so
    *  callers that build a URL inline (raw fetch, template string) can reach it. */
   getCachedServerConfig(): ServerConfig | null {
@@ -143,6 +163,14 @@ export class ConnectionModeService {
         // MSI installs with STIRLING_SERVER_URL are excluded because they have a
         // non-null server_config; locked provisioned installs are excluded by the
         // lock_connection_mode guard.
+        config.mode = "local";
+      } else if (
+        config.licensed &&
+        config.mode === "saas" &&
+        !config.lock_connection_mode
+      ) {
+        // The key replaces the cloud account, even one that was signed in
+        // before the key was installed.
         config.mode = "local";
       }
 

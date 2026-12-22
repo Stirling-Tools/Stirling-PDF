@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   monitor: vi.fn(),
   preload: vi.fn(),
   switchToLocal: vi.fn(),
+  switchToSaaS: vi.fn(),
+  clearAuth: vi.fn(),
   startBackend: vi.fn(),
   launch: { isFirstLaunch: false, setupComplete: true },
   authenticated: true,
@@ -19,13 +21,17 @@ vi.mock("@editor/services/connectionModeService", () => ({
     getCurrentConfig: state.getConfig,
     subscribeToModeChanges: () => () => {},
     switchToLocal: state.switchToLocal,
+    switchToSaaS: state.switchToSaaS,
     getServerConfig: async () => null,
   },
   JWT_EXPIRED_PROMPTED_KEY: "expiry",
+  isOfflineLicensed: (config: { licensed?: boolean }) =>
+    config.licensed === true,
 }));
 vi.mock("@editor/services/authService", () => ({
   authService: {
     isAuthenticated: async () => state.authenticated,
+    localClearAuth: state.clearAuth,
     subscribeToAuth: () => () => {},
     getAuthToken: async () => null,
     hasManagedSession: async () => false,
@@ -169,3 +175,24 @@ it("offers sign-in once an expired session has fallen back to local mode", async
   await screen.findByText("Sign-in prompt");
   expect(state.switchToLocal).toHaveBeenCalled();
 });
+
+it.each([true, false])(
+  "ends a leftover cloud session on an offline licence, else restores it: licensed=%s",
+  async (licensed) => {
+    state.launch = { isFirstLaunch: false, setupComplete: true };
+    state.authenticated = true;
+    state.clearAuth.mockReset().mockResolvedValue(undefined);
+    state.switchToLocal.mockReset().mockResolvedValue(undefined);
+    state.switchToSaaS.mockReset().mockResolvedValue(undefined);
+    state.getConfig.mockResolvedValue({ mode: "local", licensed });
+    render(
+      <DesktopSessionProvider>
+        <AppContentGate>Workbench</AppContentGate>
+      </DesktopSessionProvider>,
+    );
+    await screen.findByText("Workbench");
+    expect(state.clearAuth).toHaveBeenCalledTimes(licensed ? 1 : 0);
+    expect(state.switchToLocal).toHaveBeenCalledTimes(licensed ? 1 : 0);
+    expect(state.switchToSaaS).toHaveBeenCalledTimes(licensed ? 0 : 1);
+  },
+);

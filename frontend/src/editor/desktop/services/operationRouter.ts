@@ -466,6 +466,7 @@ export class OperationRouter {
    */
   async willRouteToSaaS(endpoint: string): Promise<boolean> {
     if (await isLocalProcessingOnly()) return false;
+    if (connectionModeService.getCachedOfflineLicensed()) return false;
     const mode = await connectionModeService.getCurrentMode();
     // In local mode, show cloud badge for tools not supported locally
     // (clicking them will prompt sign-in via onUnavailableClick)

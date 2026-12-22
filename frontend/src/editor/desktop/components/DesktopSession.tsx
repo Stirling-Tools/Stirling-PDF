@@ -16,6 +16,7 @@ import { useBackendInitializer } from "@editor/hooks/useBackendInitializer";
 import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
 import {
   connectionModeService,
+  isOfflineLicensed,
   JWT_EXPIRED_PROMPTED_KEY,
   type ConnectionConfig,
 } from "@editor/services/connectionModeService";
@@ -142,13 +143,21 @@ export function DesktopSessionProvider({ children }: { children: ReactNode }) {
         authService
           .isAuthenticated()
           .then(async (isAuth) => {
-            if (isAuth) {
+            if (!isAuth) return;
+            const config = await connectionModeService.getCurrentConfig();
+            if (isOfflineLicensed(config)) {
+              // Local only: an air-gapped machine cannot reach the logout
+              // endpoint. Saving local mode keeps it if the key later expires.
+              await authService.localClearAuth();
+              await connectionModeService.switchToLocal();
+            } else {
               await connectionModeService
                 .switchToSaaS(STIRLING_SAAS_URL)
                 .catch(console.error);
               setConnectionMode("saas");
             }
           })
+          .catch(console.error)
           .finally(() => setAuthChecked(true));
       } else {
         authService
