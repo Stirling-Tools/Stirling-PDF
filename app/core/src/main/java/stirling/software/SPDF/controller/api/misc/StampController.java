@@ -357,6 +357,9 @@ public class StampController {
         }
 
         float totalTextHeight = lines.length * lineHeight;
+        // Height of one line above the baseline. The top row is placed so the
+        // glyph tops sit below the top margin, not the baseline.
+        float ascentHeight = (ascent / 1000) * effectiveFontSize;
 
         float x, y;
 
@@ -365,7 +368,7 @@ public class StampController {
             y = overrideY;
         } else {
             x = calculatePositionX(pageSize, position, maxLineWidth, margin);
-            y = calculatePositionY(pageSize, position, totalTextHeight, margin);
+            y = calculatePositionY(pageSize, position, totalTextHeight, margin, ascentHeight);
         }
 
         contentStream.beginText();
@@ -724,10 +727,10 @@ public class StampController {
     }
 
     private float calculatePositionY(
-            PDRectangle pageSize, int position, float height, float margin) {
+            PDRectangle pageSize, int position, float height, float margin, float ascent) {
         return switch ((position - 1) / 3) {
-            case 0: // Top - first line near the top
-                yield pageSize.getUpperRightY() - margin;
+            case 0: // Top - the first line's glyph tops sit below the top margin
+                yield pageSize.getUpperRightY() - margin - ascent;
             case 1: // Middle - center of text block at page center
                 yield (pageSize.getHeight() + height) / 2;
             case 2: // Bottom - first line positioned so last line is at bottom margin

@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 import javax.imageio.ImageIO;
 
@@ -20,6 +21,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -206,6 +208,96 @@ class StampControllerMoreTest {
             AddStampRequest req = baseRequest(pdfFile(1));
             req.setCustomMargin(margin);
             assertValidPdf(stampController.addStamp(req), 1);
+        }
+    }
+
+    /** Every glyph the stripper sees on page 1, with its position. */
+    private static List<TextPosition> textPositions(byte[] pdf) throws IOException {
+        List<TextPosition> out = new java.util.ArrayList<>();
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            PDFTextStripper stripper =
+                    new PDFTextStripper() {
+                        @Override
+                        protected void writeString(String text, List<TextPosition> positions)
+                                throws IOException {
+                            out.addAll(positions);
+                        }
+                    };
+            stripper.setStartPage(1);
+            stripper.setEndPage(1);
+            stripper.getText(doc);
+        }
+        return out;
+    }
+
+    private static byte[] bytesOf(ResponseEntity<Resource> response) throws IOException {
+        try (InputStream is = response.getBody().getInputStream()) {
+            return is.readAllBytes();
+        }
+    }
+
+    @Nested
+    @DisplayName("Placement inside the page")
+    class Placement {
+
+        /**
+         * A stamp on the top row must sit below the top margin: its glyph tops are inside the page,
+         * not above the margin and never above the page edge.
+         */
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2, 3})
+        @DisplayName("top row keeps the whole text below the top margin")
+        void topRowStaysBelowMargin(int position) throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setPosition(position);
+            req.setStampText("APPROVED");
+            req.setFontSize(40f);
+            req.setCustomMargin("small");
+            byte[] out = bytesOf(stampController.addStamp(req));
+
+            List<TextPosition> positions = textPositions(out);
+            assertThat(positions).isNotEmpty();
+            TextPosition stamp =
+                    positions.stream()
+                            .filter(p -> p.getUnicode() != null && !p.getUnicode().isBlank())
+                            .filter(p -> p.getFontSizeInPt() > 20f)
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("stamp glyph not found"));
+
+            float pageHeight = PDRectangle.A4.getHeight();
+            float margin = 0.02f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
+            // PDFBox reports text positions from the top of the page, so the
+            // glyph tops sit at y - height and the page edge is 0.
+            float glyphTop = stamp.getY() - stamp.getHeightDir();
+            assertThat(glyphTop)
+                    .as("glyph top must stay below the top margin (page height %s)", pageHeight)
+                    .isGreaterThanOrEqualTo(margin - 0.5f);
+            assertThat(glyphTop).as("glyph top must stay inside the page").isGreaterThan(0f);
+        }
+
+        @Test
+        @DisplayName("bottom row still sits above the bottom margin")
+        void bottomRowStaysAboveBottomMargin() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setPosition(8);
+            req.setStampText("APPROVED");
+            req.setFontSize(40f);
+            req.setCustomMargin("small");
+            byte[] out = bytesOf(stampController.addStamp(req));
+
+            List<TextPosition> positions = textPositions(out);
+            TextPosition stamp =
+                    positions.stream()
+                            .filter(p -> p.getUnicode() != null && !p.getUnicode().isBlank())
+                            .filter(p -> p.getFontSizeInPt() > 20f)
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("stamp glyph not found"));
+
+            float pageHeight = PDRectangle.A4.getHeight();
+            float margin = 0.02f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
+            assertThat(stamp.getY())
+                    .as("baseline must stay above the bottom margin")
+                    .isLessThanOrEqualTo(pageHeight - margin + 0.5f);
         }
     }
 
