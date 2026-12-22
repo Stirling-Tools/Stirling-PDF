@@ -1,14 +1,26 @@
 package stirling.software.SPDF.controller.api.misc;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 
+import javax.xml.transform.TransformerException;
+
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
+import org.apache.pdfbox.pdmodel.common.PDMetadata;
+import org.apache.xmpbox.XMPMetadata;
+import org.apache.xmpbox.schema.AdobePDFSchema;
+import org.apache.xmpbox.schema.DublinCoreSchema;
+import org.apache.xmpbox.schema.XMPBasicSchema;
+import org.apache.xmpbox.xml.DomXmpParser;
+import org.apache.xmpbox.xml.XmpParsingException;
+import org.apache.xmpbox.xml.XmpSerializer;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -75,6 +87,63 @@ public class MetadataController {
 
     private static boolean isStandardMetadataKey(String key) {
         return key != null && STANDARD_METADATA_KEYS.contains(key.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Copies the document information into the existing XMP packet, so readers that show XMP do not
+     * keep the old title or author. Documents without an XMP stream are left untouched, and an XMP
+     * packet that cannot be parsed is left as it is instead of failing the request.
+     */
+    private void syncXmpWithInformation(PDDocument document, PDDocumentInformation info) {
+        PDMetadata metadata = document.getDocumentCatalog().getMetadata();
+        if (metadata == null) {
+            return;
+        }
+        XMPMetadata xmp;
+        try (InputStream in = metadata.createInputStream()) {
+            xmp = new DomXmpParser().parse(in);
+        } catch (IOException | XmpParsingException e) {
+            log.debug("Leaving the existing XMP packet unchanged: {}", e.getMessage());
+            return;
+        }
+
+        DublinCoreSchema dc = xmp.getDublinCoreSchema();
+        if (dc == null) {
+            dc = xmp.createAndAddDublinCoreSchema();
+        }
+        dc.setTitle(info.getTitle() == null ? "" : info.getTitle());
+        for (String existing : java.util.List.copyOf(dc.getCreators())) {
+            dc.removeCreator(existing);
+        }
+        if (info.getAuthor() != null) {
+            dc.addCreator(info.getAuthor());
+        }
+        dc.setDescription(info.getSubject() == null ? "" : info.getSubject());
+
+        AdobePDFSchema pdf = xmp.getAdobePDFSchema();
+        if (pdf == null) {
+            pdf = xmp.createAndAddAdobePDFSchema();
+        }
+        pdf.setKeywords(info.getKeywords() == null ? "" : info.getKeywords());
+        pdf.setProducer(info.getProducer() == null ? "" : info.getProducer());
+
+        XMPBasicSchema basic = xmp.getXMPBasicSchema();
+        if (basic == null) {
+            basic = xmp.createAndAddXMPBasicSchema();
+        }
+        if (info.getCreationDate() != null) {
+            basic.setCreateDate(info.getCreationDate());
+        }
+        if (info.getModificationDate() != null) {
+            basic.setModifyDate(info.getModificationDate());
+        }
+
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            new XmpSerializer().serialize(xmp, out, true);
+            metadata.importXMPMetadata(out.toByteArray());
+        } catch (IOException | TransformerException e) {
+            log.debug("Could not write the XMP packet back: {}", e.getMessage());
+        }
     }
 
     @AutoJobPostMapping(
@@ -210,6 +279,7 @@ public class MetadataController {
             }
 
             document.setDocumentInformation(info);
+            syncXmpWithInformation(document, info);
             return WebResponseUtils.pdfDocToWebResponse(
                     document,
                     GeneralUtils.removeExtension(
