@@ -42,12 +42,10 @@
   list-style: none;
 }
 
-/* Indented past the breakdown's chevron column, so the icons line up with its rows. */
 .review-summary__row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding-left: 1.5rem;
   color: var(--c-text-muted);
 }
 
@@ -58,24 +56,22 @@
   color: var(--c-text);
 }
 
-.review-summary__marked {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 0.25rem;
+.review-summary__link {
+  width: 100%;
+  padding: 0.375rem 0.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.review-summary__warning {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.375rem;
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.45;
-  color: var(--c-warning);
+.review-summary__link:hover {
+  background: var(--c-hover);
 }
 
-.review-summary__warning svg {
-  flex-shrink: 0;
-  margin-top: 0.1rem;
+.review-summary__link:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
 }

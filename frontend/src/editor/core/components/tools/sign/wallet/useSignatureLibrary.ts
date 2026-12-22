@@ -123,10 +123,6 @@ export function useSignatureLibrary() {
       }
     }
     if (choice.makeDefault) setDefaultId(result.signature.id);
-    alert({
-      alertType: "success",
-      title: t("sign.wallet.toast.saved", "Saved to your signatures"),
-    });
     return toWalletEntry(result.signature);
   }
 

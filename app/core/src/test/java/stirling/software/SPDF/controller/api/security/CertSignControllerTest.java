@@ -3,6 +3,7 @@ package stirling.software.SPDF.controller.api.security;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -13,22 +14,51 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.time.Duration;
+import java.util.stream.Stream;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
+import org.bouncycastle.asn1.DERNull;
+import org.bouncycastle.asn1.DEROctetString;
+import org.bouncycastle.asn1.DERSequence;
+import org.bouncycastle.asn1.cryptopro.CryptoProObjectIdentifiers;
+import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
+import org.bouncycastle.asn1.misc.ScryptParams;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.AuthenticatedSafe;
+import org.bouncycastle.asn1.pkcs.ContentInfo;
+import org.bouncycastle.asn1.pkcs.EncryptedData;
+import org.bouncycastle.asn1.pkcs.EncryptedPrivateKeyInfo;
+import org.bouncycastle.asn1.pkcs.EncryptionScheme;
+import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
+import org.bouncycastle.asn1.pkcs.PBES2Parameters;
+import org.bouncycastle.asn1.pkcs.PBKDF2Params;
+import org.bouncycastle.asn1.pkcs.PKCS12PBEParams;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.Pfx;
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.cms.CMSProcessableByteArray;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder;
+import org.bouncycastle.crypto.util.ScryptConfig;
+import org.bouncycastle.pkcs.PKCS8EncryptedPrivateKeyInfoBuilder;
+import org.bouncycastle.pkcs.jcajce.JcePKCSPBEOutputEncryptorBuilder;
+import org.bouncycastle.util.io.pem.PemReader;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -46,6 +76,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
@@ -66,6 +97,7 @@ class CertSignControllerTest {
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @Mock private TempFileManager tempFileManager;
     @Mock private HardwareKeyStoreService hardwareKeyStoreService;
+    @Mock private SignatureLogoStore signatureLogoStore;
     @Mock private HttpServletRequest httpRequest;
 
     @InjectMocks private CertSignController certSignController;
@@ -626,6 +658,194 @@ class CertSignControllerTest {
                         () -> signWithPemKey("test-cert.pem", pemCertBytes, "password"));
 
         assertTrue(exception.getMessage().contains("PEM private key"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("acceptedEncryptions")
+    void testSignPdfWithEncryptedPemKey(JcePKCSPBEOutputEncryptorBuilder encryption)
+            throws Exception {
+        PrivateKeyInfo keyInfo;
+        try (PemReader reader =
+                new PemReader(
+                        new InputStreamReader(
+                                new ByteArrayInputStream(
+                                        readResource("certs/test-key-pkcs8.pem"))))) {
+            keyInfo = PrivateKeyInfo.getInstance(reader.readPemObject().getContent());
+        }
+        byte[] encryptedKey =
+                new PKCS8EncryptedPrivateKeyInfoBuilder(keyInfo)
+                        .build(encryption.setProvider("BC").build("password".toCharArray()))
+                        .getEncoded();
+
+        ResponseEntity<Resource> response =
+                signWithPemKey(
+                        "encrypted-key.pem",
+                        pem("ENCRYPTED PRIVATE KEY", encryptedKey),
+                        "password");
+
+        assertSignedByTestCert(response);
+    }
+
+    static Stream<Named<JcePKCSPBEOutputEncryptorBuilder>> acceptedEncryptions() {
+        return Stream.of(
+                Named.of("scrypt with OpenSSL defaults", scrypt(16384, 8, 1)),
+                Named.of("scrypt at the memory limit", scrypt(32768, 8, 1)),
+                Named.of("scrypt at the cost limit", scrypt(16384, 8, 8)),
+                Named.of("scrypt at the buffer limit", scrypt(32, 1, 32768)),
+                Named.of(
+                        "PBKDF2",
+                        new JcePKCSPBEOutputEncryptorBuilder(NISTObjectIdentifiers.id_aes256_CBC)
+                                .setIterationCount(2048)),
+                Named.of(
+                        "PKCS#12 PBE",
+                        new JcePKCSPBEOutputEncryptorBuilder(
+                                PKCSObjectIdentifiers.pbeWithSHAAnd3_KeyTripleDES_CBC)));
+    }
+
+    private static JcePKCSPBEOutputEncryptorBuilder scrypt(
+            int cost, int blockSize, int parallelization) {
+        return new JcePKCSPBEOutputEncryptorBuilder(
+                new ScryptConfig.Builder(cost, blockSize, parallelization)
+                        .withSaltLength(16)
+                        .build(),
+                NISTObjectIdentifiers.id_aes256_CBC);
+    }
+
+    @ParameterizedTest
+    @MethodSource("outOfRangeEncryptionAlgorithms")
+    void testSignPdfWithOutOfRangePemKeyEncryptionThrowsError(AlgorithmIdentifier encryption)
+            throws Exception {
+        byte[] key =
+                pem(
+                        "ENCRYPTED PRIVATE KEY",
+                        new EncryptedPrivateKeyInfo(encryption, new byte[32]).getEncoded());
+
+        IllegalArgumentException exception =
+                assertTimeoutPreemptively(
+                        Duration.ofSeconds(10),
+                        () ->
+                                assertThrows(
+                                        IllegalArgumentException.class,
+                                        () -> signWithPemKey("key.pem", key, "password")));
+
+        assertTrue(exception.getMessage().contains("encryption parameters"));
+    }
+
+    static Stream<Named<AlgorithmIdentifier>> outOfRangeEncryptionAlgorithms() {
+        return Stream.of(
+                Named.of(
+                        "scrypt cost far over limit",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        MiscObjectIdentifiers.id_scrypt,
+                                        new ScryptParams(new byte[8], 16384, 8, 20000)))),
+                Named.of(
+                        "scrypt cost just over limit",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        MiscObjectIdentifiers.id_scrypt,
+                                        new ScryptParams(new byte[8], 16384, 8, 9)))),
+                Named.of(
+                        "scrypt buffer over limit",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        MiscObjectIdentifiers.id_scrypt,
+                                        new ScryptParams(new byte[8], 2, 1, 32_769)))),
+                Named.of(
+                        "scrypt memory over limit",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        MiscObjectIdentifiers.id_scrypt,
+                                        new ScryptParams(new byte[8], 131072, 4, 1)))),
+                Named.of(
+                        "PBES2 parameters without an encryption scheme",
+                        new AlgorithmIdentifier(
+                                PKCSObjectIdentifiers.id_PBES2,
+                                new DERSequence(
+                                        new KeyDerivationFunc(
+                                                PKCSObjectIdentifiers.id_PBKDF2,
+                                                new PBKDF2Params(new byte[8], 2048))))),
+                Named.of(
+                        "PBKDF2 iterations over limit",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        PKCSObjectIdentifiers.id_PBKDF2,
+                                        new PBKDF2Params(new byte[8], 1_500_001)))),
+                Named.of(
+                        "PBKDF2 with an unsupported PRF",
+                        pbes2(
+                                new KeyDerivationFunc(
+                                        PKCSObjectIdentifiers.id_PBKDF2,
+                                        new PBKDF2Params(
+                                                new byte[8],
+                                                1_500_000,
+                                                new AlgorithmIdentifier(
+                                                        CryptoProObjectIdentifiers.gostR3411Hmac,
+                                                        DERNull.INSTANCE))))),
+                Named.of(
+                        "PKCS#12 PBE iterations over limit",
+                        new AlgorithmIdentifier(
+                                PKCSObjectIdentifiers.pbeWithSHAAnd3_KeyTripleDES_CBC,
+                                new PKCS12PBEParams(new byte[8], 1_500_001))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PKCS12", "PFX", "JKS"})
+    void testSignPdfWithOutOfRangeKeystoreEncryptionThrowsError(String certType) throws Exception {
+        MockMultipartFile keystore =
+                new MockMultipartFile("file", "c.p12", "application/x-pkcs12", outOfRangeP12());
+        SignPDFWithCertRequest request = new SignPDFWithCertRequest();
+        request.setFileInput(
+                new MockMultipartFile(
+                        "fileInput", "test.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes));
+        request.setCertType(certType);
+        request.setP12File(keystore);
+        request.setJksFile(keystore);
+        request.setPassword("password");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> certSignController.signPDFWithCert(request, httpRequest));
+
+        assertTrue(exception.getMessage().contains("encryption parameters"));
+    }
+
+    private static byte[] outOfRangeP12() throws Exception {
+        ContentInfo section =
+                new ContentInfo(
+                        PKCSObjectIdentifiers.encryptedData,
+                        new EncryptedData(
+                                PKCSObjectIdentifiers.data,
+                                new AlgorithmIdentifier(
+                                        PKCSObjectIdentifiers.id_PBES2,
+                                        new PBES2Parameters(
+                                                new KeyDerivationFunc(
+                                                        PKCSObjectIdentifiers.id_PBKDF2,
+                                                        new PBKDF2Params(
+                                                                new byte[8], 5_000_000, 32)),
+                                                new EncryptionScheme(
+                                                        NISTObjectIdentifiers.id_aes256_CBC,
+                                                        new DEROctetString(new byte[16])))),
+                                new DEROctetString(new byte[32])));
+        return new Pfx(
+                        new ContentInfo(
+                                PKCSObjectIdentifiers.data,
+                                new DEROctetString(
+                                        new AuthenticatedSafe(new ContentInfo[] {section})
+                                                .getEncoded())),
+                        null)
+                .getEncoded();
+    }
+
+    private static AlgorithmIdentifier pbes2(KeyDerivationFunc kdf) {
+        return new AlgorithmIdentifier(
+                PKCSObjectIdentifiers.id_PBES2,
+                new PBES2Parameters(
+                        kdf,
+                        new EncryptionScheme(
+                                NISTObjectIdentifiers.id_aes256_CBC,
+                                new DEROctetString(new byte[16]))));
     }
 
     private ResponseEntity<Resource> signWithPemKey(

@@ -11,7 +11,8 @@ import {
 } from "@editor/hooks/tools/shared/toolOperationTypes";
 import { zipFileService } from "@editor/services/zipFileService";
 import { processResponse } from "@editor/utils/toolResponseProcessor";
-import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
+import { resolveToolErrorMessage } from "@editor/utils/toolErrorHandler";
+import { serverErrorReason } from "@editor/services/errorUtils";
 import { type AutomationConfig } from "@editor/types/automation";
 import { assertSignedPdfsEditable } from "@editor/services/pdfSessionUnlock";
 
@@ -63,9 +64,11 @@ const executeApiRequest = async (
   files: File[],
   filePrefix: string,
   preserveBackendFilename?: boolean,
+  signal?: AbortSignal,
 ): Promise<File[]> => {
   const response = await apiClient.post(endpoint, formData, {
     responseType: "blob",
+    signal,
   });
 
   return await processMultiFileResponse(
@@ -85,6 +88,7 @@ const executeSingleFileOperation = async (
   parameters: ErasedToolParams,
   files: File[],
   filePrefix: string,
+  signal?: AbortSignal,
 ): Promise<File[]> => {
   const resultFiles: File[] = [];
 
@@ -99,6 +103,7 @@ const executeSingleFileOperation = async (
   }
 
   for (const file of files) {
+    signal?.throwIfAborted();
     const formData = config.buildFormData(parameters, file);
 
     const processedFiles = await executeApiRequest(
@@ -107,6 +112,7 @@ const executeSingleFileOperation = async (
       [file],
       filePrefix,
       config.preserveBackendFilename,
+      signal,
     );
     resultFiles.push(...processedFiles);
   }
@@ -122,6 +128,7 @@ const executeMultiFileOperation = async (
   parameters: ErasedToolParams,
   files: File[],
   filePrefix: string,
+  signal?: AbortSignal,
 ): Promise<File[]> => {
   const endpoint =
     typeof config.endpoint === "function"
@@ -141,6 +148,7 @@ const executeMultiFileOperation = async (
     files,
     filePrefix,
     config.preserveBackendFilename,
+    signal,
   );
 };
 
@@ -171,6 +179,7 @@ export const executeToolOperationWithPrefix = async (
   files: File[],
   toolRegistry: ToolRegistry,
   filePrefix: string = AUTOMATION_CONSTANTS.FILE_PREFIX,
+  signal?: AbortSignal,
 ): Promise<File[]> => {
   const config = toolRegistry[operationName as ToolId]?.operationConfig;
   if (!config) {
@@ -192,6 +201,8 @@ export const executeToolOperationWithPrefix = async (
   try {
     // Check if tool uses custom processor (like Convert tool)
     if (config.customProcessor) {
+      // Not passed `signal`: custom processors use their third argument for
+      // their own options. The step boundary still honours it.
       const result = await config.customProcessor(mergedParameters, files);
       return result.files;
     }
@@ -203,6 +214,7 @@ export const executeToolOperationWithPrefix = async (
         mergedParameters,
         files,
         filePrefix,
+        signal,
       );
     } else {
       return await executeSingleFileOperation(
@@ -210,12 +222,14 @@ export const executeToolOperationWithPrefix = async (
         mergedParameters,
         files,
         filePrefix,
+        signal,
       );
     }
   } catch (error) {
+    if (signal?.aborted) throw error;
     console.error(`❌ ${operationName} failed:`, error);
     throw new Error(
-      `${operationName} operation failed: ${extractErrorMessage(error)}`,
+      `${operationName} operation failed: ${await resolveToolErrorMessage(error)}`,
       {
         cause: error,
       },
@@ -224,7 +238,21 @@ export const executeToolOperationWithPrefix = async (
 };
 
 /**
- * Execute an entire automation sequence
+ * What a failed step tells the user: the server's own reason when the response
+ * carries one (the wrapped request error is the `cause`), else the error text.
+ */
+async function stepErrorMessage(error: unknown): Promise<string> {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const reason =
+    (await serverErrorReason(cause)) ?? (await serverErrorReason(error));
+  if (reason) return reason;
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Execute an entire automation sequence. Aborting `signal` stops it before the
+ * next step and cancels the request in flight; it then rejects with the abort
+ * reason and reports no step error, since nothing failed.
  */
 export const executeAutomationSequence = async (
   automation: AutomationConfig,
@@ -233,6 +261,7 @@ export const executeAutomationSequence = async (
   onStepStart?: (stepIndex: number, operationName: string) => void,
   onStepComplete?: (stepIndex: number, resultFiles: File[]) => void,
   onStepError?: (stepIndex: number, error: string) => void,
+  signal?: AbortSignal,
 ): Promise<File[]> => {
   console.log(`🚀 Starting automation: ${automation.name || "Unnamed"}`);
   console.log(`📁 Input: ${initialFiles.length} file(s)`);
@@ -242,9 +271,6 @@ export const executeAutomationSequence = async (
   }
 
   let currentFiles = [...initialFiles];
-  const automationPrefix = automation.name
-    ? `${automation.name}_`
-    : "automated_";
 
   for (let i = 0; i < automation.operations.length; i++) {
     const operation = automation.operations[i];
@@ -255,6 +281,7 @@ export const executeAutomationSequence = async (
     console.log(`   Input: ${currentFiles.length} file(s)`);
 
     try {
+      signal?.throwIfAborted();
       onStepStart?.(i, operation.operation);
 
       const resultFiles = await executeToolOperationWithPrefix(
@@ -262,17 +289,22 @@ export const executeAutomationSequence = async (
         operation.parameters || {},
         currentFiles,
         toolRegistry,
-        i === automation.operations.length - 1 ? automationPrefix : "", // Only add prefix to final step
+        "",
+        signal,
       );
 
       console.log(
         `✅ Step ${i + 1} completed: ${resultFiles.length} result files`,
       );
+      // A custom processor step does not take the signal, so a cancel during it
+      // is only seen here.
+      signal?.throwIfAborted();
       currentFiles = resultFiles;
       onStepComplete?.(i, resultFiles);
     } catch (error) {
+      if (signal?.aborted) throw signal.reason;
       console.error(`❌ Step ${i + 1} failed:`, error);
-      onStepError?.(i, error instanceof Error ? error.message : String(error));
+      onStepError?.(i, await stepErrorMessage(error));
       throw error;
     }
   }

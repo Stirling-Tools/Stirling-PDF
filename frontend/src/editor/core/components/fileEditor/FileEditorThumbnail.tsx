@@ -1,4 +1,10 @@
-import React, { useState, useCallback, useRef, useMemo } from "react";
+import React, {
+  useState,
+  useCallback,
+  useRef,
+  useMemo,
+  useEffect,
+} from "react";
 import { Text, Modal, Group, Loader, Stack, Tooltip } from "@mantine/core";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Button } from "@editor/ui/Button";
@@ -29,7 +35,6 @@ import ToolChain from "@editor/components/shared/ToolChain";
 import HoverActionMenu, {
   HoverAction,
 } from "@editor/components/shared/HoverActionMenu";
-import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { CloseFilesConfirmModal } from "@editor/components/shared/CloseFilesConfirmModal";
 import UploadToServerModal from "@editor/components/shared/UploadToServerModal";
 import ShareFileModal from "@editor/components/shared/ShareFileModal";
@@ -41,8 +46,9 @@ import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { Tooltip as StirlingTooltip } from "@editor/components/shared/Tooltip";
 import DocumentThumbnail from "@editor/components/shared/filePreview/DocumentThumbnail";
 import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/thumbnailUtils";
-import { truncateCenter } from "@editor/utils/textUtils";
 import { FileEditorStatusDot } from "@editor/components/fileEditor/FileEditorStatusDot";
+import FileEditorFileName from "@editor/components/fileEditor/FileEditorFileName";
+import { renameStoredFile } from "@editor/services/renameStoredFile";
 import type { SaveTarget } from "@editor/services/saveTargets";
 import { SAVES_TO_DISK } from "@editor/services/downloadService";
 import { useToolEligibleFileIds } from "@editor/contexts/ToolFileEligibilityContext";
@@ -70,6 +76,9 @@ interface FileEditorThumbnailProps {
   toolMode?: boolean;
   isSupported?: boolean;
   policies?: FileItemPolicyRef[];
+  /** Kept mounted off-flow while an open dialog or in-place rename needs its state. */
+  hidden?: boolean;
+  onInteractionChange?: (fileId: FileId, active: boolean) => void;
 }
 
 const FileEditorThumbnail = ({
@@ -84,6 +93,8 @@ const FileEditorThumbnail = ({
   onUnzipFile,
   isSupported = true,
   policies = [],
+  hidden = false,
+  onInteractionChange,
 }: FileEditorThumbnailProps) => {
   const { t } = useTranslation();
   const pdfAccess = usePdfAccess(file.id);
@@ -187,11 +198,46 @@ const FileEditorThumbnail = ({
   }, [file.lastModified]);
 
   const [isDragging, setIsDragging] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showSharedEditNotice, setShowSharedEditNotice] = useState(false);
+  const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [enforcingDismissed, setEnforcingDismissed] = useState(false);
   const sharedEditNoticeShownRef = useRef(false);
+  const policyEnforcing = policies.some((p) => p.enforcing);
+  if (!policyEnforcing && enforcingDismissed) setEnforcingDismissed(false);
+  const isInteractionActive =
+    renaming ||
+    showCloseModal ||
+    showUploadModal ||
+    showShareModal ||
+    showSharedEditNotice ||
+    showVersionHistory ||
+    (policyEnforcing && enforcingDismissed);
+
+  useEffect(() => {
+    onInteractionChange?.(file.id, isInteractionActive);
+    return () => onInteractionChange?.(file.id, false);
+  }, [file.id, isInteractionActive, onInteractionChange]);
+
+  useEffect(() => {
+    const root = dragElementRef.current;
+    if (!root) return;
+    if (hidden) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && root.contains(active)) {
+        const scrollRoot = root.closest<HTMLElement>(".file-editor-content");
+        if (scrollRoot) {
+          scrollRoot.focus({ preventScroll: true });
+        } else {
+          active.blur();
+        }
+      }
+    }
+    root.toggleAttribute("inert", hidden);
+  }, [hidden]);
 
   const fileElementRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -199,17 +245,21 @@ const FileEditorThumbnail = ({
 
       dragElementRef.current = element;
 
-      const dragCleanup = draggable({
-        element,
-        getInitialData: () => ({
-          type: "file",
-          fileId: file.id,
-          fileName: file.name,
-          selectedFiles: [file.id],
-        }),
-        onDragStart: () => setIsDragging(true),
-        onDrop: () => setIsDragging(false),
-      });
+      // Text in an input inside a native draggable can't be selected with
+      // the mouse, so the card stops being draggable while it's renamed.
+      const dragCleanup = renaming
+        ? undefined
+        : draggable({
+            element,
+            getInitialData: () => ({
+              type: "file",
+              fileId: file.id,
+              fileName: file.name,
+              selectedFiles: [file.id],
+            }),
+            onDragStart: () => setIsDragging(true),
+            onDrop: () => setIsDragging(false),
+          });
 
       const dropCleanup = dropTargetForElements({
         element,
@@ -232,11 +282,27 @@ const FileEditorThumbnail = ({
       });
 
       return () => {
-        dragCleanup();
+        dragCleanup?.();
         dropCleanup();
       };
     },
-    [file.id, file.name, onReorderFiles],
+    [file.id, file.name, onReorderFiles, renaming],
+  );
+
+  const renameFile = useCallback(
+    async (name: string) => {
+      const saved = await renameStoredFile(
+        file,
+        name,
+        fileActions.updateStirlingFileStub,
+      );
+      if (!saved) {
+        throw new Error(
+          t("fileSidebar.rename.error", "Could not rename the file."),
+        );
+      }
+    },
+    [file, fileActions, t],
   );
 
   const handleCloseWithConfirmation = useCallback(
@@ -275,13 +341,8 @@ const FileEditorThumbnail = ({
     setShowCloseModal(false);
   }, [file.id, file.name, onCloseFile, onSaveFile, t]);
 
-  const [showVersionHistory, setShowVersionHistory] = useState(false);
-
-  const policyEnforcing = policies.some((p) => p.enforcing);
   // The overlay swallows clicks, so a run that never settles would leave the card
   // unusable with no way out. Dismissible, like the viewer's; resets per run.
-  const [enforcingDismissed, setEnforcingDismissed] = useState(false);
-  if (!policyEnforcing && enforcingDismissed) setEnforcingDismissed(false);
   // The policy currently enforcing, so the overlay's icon/spinner match that
   // policy's badge instead of a fixed blue.
   const enforcingPolicy = policies.find((p) => p.enforcing);
@@ -540,8 +601,19 @@ const FileEditorThumbnail = ({
       title={toolSkipReason}
       aria-description={toolSkipReason}
       className={`${styles.card} select-none`}
-      style={{ opacity: isDragging ? 0.9 : 1 }}
-      tabIndex={0}
+      aria-hidden={hidden || undefined}
+      style={{
+        opacity: isDragging ? 0.9 : 1,
+        ...(hidden
+          ? {
+              position: "absolute",
+              left: -10000,
+              top: 0,
+              pointerEvents: "none",
+            }
+          : {}),
+      }}
+      tabIndex={hidden ? -1 : 0}
       role="listitem"
       onClick={handleCardClick}
       onDoubleClick={handleCardDoubleClick}
@@ -737,9 +809,13 @@ const FileEditorThumbnail = ({
       {/* File name + meta */}
       <div className={styles.fileText}>
         <p className={styles.fileName}>
-          <span className={styles.fileNameText}>
-            <PrivateContent>{truncateCenter(file.name, 40)}</PrivateContent>
-          </span>
+          <FileEditorFileName
+            file={file}
+            editing={renaming}
+            onEditingChange={setRenaming}
+            onRename={renameFile}
+            commitOnBlur={!hidden}
+          />
           {pdfAccess?.encrypted && (
             <StirlingTooltip
               content={t(
