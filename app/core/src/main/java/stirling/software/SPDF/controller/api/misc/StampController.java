@@ -373,7 +373,10 @@ public class StampController {
                         calculateHorizontalExtent(lines, font, effectiveFontSize, rotation);
                 float minOrigin = pageSize.getLowerLeftX() - (float) horizontal[0];
                 float maxOrigin = pageSize.getUpperRightX() - (float) horizontal[1];
-                x = Math.max(minOrigin, Math.min(maxOrigin, x));
+                // A block wider than the page cannot fit; keep the requested alignment then.
+                if (minOrigin <= maxOrigin) {
+                    x = Math.max(minOrigin, Math.min(maxOrigin, x));
+                }
             }
             float topExtent =
                     calculateTopExtent(lines, font, effectiveFontSize, rotation, lineHeight);

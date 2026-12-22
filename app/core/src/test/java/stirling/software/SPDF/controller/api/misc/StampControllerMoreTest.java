@@ -238,6 +238,47 @@ class StampControllerMoreTest {
                     .isBetween((int) (unrotatedInk * 0.94), (int) (unrotatedInk * 1.06));
         }
 
+        @ParameterizedTest
+        @ValueSource(ints = {1, 3})
+        @DisplayName("keeps left/right alignment for top-row text wider than the page")
+        void textStampTopPositionKeepsAlignmentWhenWiderThanPage(int position) throws Exception {
+            AddStampRequest req = baseRequest(blankPdfFile());
+            req.setPosition(position);
+            req.setStampText("Confidential Confidential Confidential");
+            req.setFontSize(60f);
+            req.setOpacity(1f);
+            req.setCustomColor("#000000");
+
+            BufferedImage rendered;
+            try (InputStream is = stampController.addStamp(req).getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                rendered = new PDFRenderer(result).renderImageWithDPI(0, 144);
+            }
+
+            int firstInkColumn = rendered.getWidth();
+            int lastInkColumn = -1;
+            for (int y = 0; y < rendered.getHeight(); y++) {
+                for (int x = 0; x < rendered.getWidth(); x++) {
+                    if ((rendered.getRGB(x, y) & 0xFF) < 248) {
+                        firstInkColumn = Math.min(firstInkColumn, x);
+                        lastInkColumn = Math.max(lastInkColumn, x);
+                    }
+                }
+            }
+
+            float margin = 0.035f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
+            int marginPixels = (int) Math.floor(margin * 2);
+            if (position == 1) {
+                assertThat(firstInkColumn)
+                        .as("top-left text starts at the left margin")
+                        .isGreaterThanOrEqualTo(marginPixels - 2);
+            } else {
+                assertThat(lastInkColumn)
+                        .as("top-right text ends at the right margin")
+                        .isLessThanOrEqualTo(rendered.getWidth() - marginPixels + 2);
+            }
+        }
+
         private int renderStampInkPixels(int position, float rotation) throws Exception {
             AddStampRequest req = baseRequest(blankPdfFile());
             req.setPosition(position);
