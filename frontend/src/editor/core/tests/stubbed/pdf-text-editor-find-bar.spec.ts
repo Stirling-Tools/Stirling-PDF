@@ -9,6 +9,10 @@ const SAMPLE_PDF = path.join(
   "../test-fixtures/sample.pdf",
 );
 
+/** The viewer's bottom-bar button, which opens the editor's own find while it is open. */
+const findButton = (page: Page) =>
+  page.getByRole("button", { name: "Find & replace" });
+
 async function openFind(page: Page): Promise<void> {
   await openInTextEditor(page, SAMPLE_PDF);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
@@ -17,43 +21,65 @@ async function openFind(page: Page): Promise<void> {
   // The first page's render holds the main thread, and a cold worker's
   // can outlast the click's wait for the button to stop moving.
   await waitForEditorReady(page, 60_000);
-  await page.getByTestId("pdf-editor-open-find").click();
+  await findButton(page).click();
   await expect(page.getByTestId("pdf-editor-find-bar")).toBeVisible();
 }
 
 test.describe("PDF text editor - find bar", () => {
-  test("the toolbar's search button opens AND closes the bar", async ({
+  test("the bottom bar's find button opens AND closes the bar", async ({
     page,
   }) => {
     test.setTimeout(120_000);
     await openFind(page);
-    const search = page.getByTestId("pdf-editor-open-find");
-    await expect(search).toHaveAttribute("aria-pressed", "true");
+    const search = findButton(page);
 
     await search.click();
     await expect(
       page.getByTestId("pdf-editor-find-bar"),
-      "re-clicking search must put the find bar away",
+      "re-clicking find must put the find bar away",
     ).toBeHidden();
-    await expect(search).toHaveAttribute("aria-pressed", "false");
 
     await search.click();
     await expect(page.getByTestId("pdf-editor-find-bar")).toBeVisible();
   });
 
-  test("the close button sits at the bar's far right, clear of the arrows", async ({
+  test("the bar floats over the pages instead of pushing them down", async ({
     page,
   }) => {
     test.setTimeout(120_000);
+    await openInTextEditor(page, SAMPLE_PDF);
+    const firstPage = page.getByTestId("pdf-editor-page-0");
+    await expect(firstPage).toBeVisible({ timeout: 60_000 });
+    await waitForEditorReady(page, 60_000);
+    const before = await firstPage.boundingBox();
+    await findButton(page).click();
+    await expect(page.getByTestId("pdf-editor-find-bar")).toBeVisible();
+    const after = await firstPage.boundingBox();
+    expect(before).not.toBeNull();
+    expect(after).not.toBeNull();
+    expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(1);
+  });
+
+  test("the bar sits above the bottom bar's find button", async ({ page }) => {
+    test.setTimeout(120_000);
     await openFind(page);
-    const close = await page.getByTestId("pdf-editor-find-close").boundingBox();
-    const next = await page.getByTestId("pdf-editor-find-next").boundingBox();
+    const button = await findButton(page).boundingBox();
     const bar = await page.getByTestId("pdf-editor-find-bar").boundingBox();
-    expect(close).not.toBeNull();
-    expect(next).not.toBeNull();
+    expect(button).not.toBeNull();
     expect(bar).not.toBeNull();
-    expect(close!.x).toBeGreaterThan(next!.x + next!.width + 40);
-    expect(bar!.x + bar!.width - (close!.x + close!.width)).toBeLessThan(24);
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual(button!.y);
+  });
+
+  test("replace stays tucked away until asked for", async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFind(page);
+    const toggle = page.getByTestId("pdf-editor-find-toggle-replace");
+    await expect(page.getByTestId("pdf-editor-replace-input")).toBeHidden();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await toggle.click();
+    await expect(page.getByTestId("pdf-editor-replace-input")).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   test("the option toggles inside the field actually toggle", async ({
@@ -114,6 +140,7 @@ test.describe("PDF text editor - find bar", () => {
   test("the replace row lines up with the find row", async ({ page }) => {
     test.setTimeout(120_000);
     await openFind(page);
+    await page.getByTestId("pdf-editor-find-toggle-replace").click();
     const find = await page.getByTestId("pdf-editor-find-input").boundingBox();
     const replace = await page
       .getByTestId("pdf-editor-replace-input")

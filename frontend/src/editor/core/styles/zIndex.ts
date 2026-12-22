@@ -20,6 +20,10 @@ export const Z_INDEX_AUTOMATE_MODAL = 1100;
 // Dropdowns/Popovers inside automation modals need to be above the modal
 export const Z_INDEX_AUTOMATE_DROPDOWN = 1150;
 
+// Over the accessibility review's card and the menus it opens: keep above
+// every z-index in the review's review.css.
+export const Z_INDEX_OVER_REVIEW = 200;
+
 // page editor Zindexes
 export const Z_INDEX_HOVER_ACTION_MENU = 100;
 export const Z_INDEX_SELECTION_BOX = 1000;

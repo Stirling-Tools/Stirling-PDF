@@ -2,12 +2,16 @@ import { useTranslation } from "react-i18next";
 import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
 import { useState } from "react";
 import { SignMenu } from "@editor/components/shared/signing/SignMenu";
+import { useSignMenuEmpty } from "@editor/components/shared/signing/useSignMenuEmpty";
 import { requestSigningIntent } from "@editor/utils/pendingSigningIntent";
 import { useLocation, useNavigate } from "react-router-dom";
 import { QuickNavRailContainer } from "@editor/components/shared/quickNav/QuickNavRailContainer";
 import type { QuickNavEntry } from "@editor/components/shared/quickNav/QuickNavRailBase";
 import type { ToolId } from "@editor/types/toolId";
-import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
+import {
+  useQuickNavHost,
+  type QuickNavEntryId,
+} from "@editor/contexts/QuickNavHostContext";
 import { requestReaderMode } from "@editor/utils/pendingReaderMode";
 import {
   saveEditorReturnPath,
@@ -87,12 +91,16 @@ export function QuickNavRailHost() {
     return { disabled: Boolean(reason), reason };
   };
 
+  const hiddenTools = host?.hiddenTools ?? [];
+  const hidden = (id: QuickNavEntryId) => hiddenTools.includes(id);
+  const signMenuEmpty = useSignMenuEmpty(hiddenTools);
+
   // Reading is a surface of its own rather than a tool inside the editor, and it
   // leads the group because it is where most visits start.
   const reader: QuickNavEntry = {
     id: "reader",
     label: t("quickNav.reader", "Reader"),
-    icon: <Icon name="book-open" size={SIZE} />,
+    icon: <Icon name="book-open-text" size={SIZE} />,
     // Current means the surface you are on, not a switch left on: reader mode set
     // from the processor does not count until you are in the editor.
     current: inEditor && Boolean(host?.readerMode),
@@ -164,6 +172,45 @@ export function QuickNavRailHost() {
     ...(HAS_PORTAL && !localOnly ? [processor] : []),
   ];
 
+  const signEntry: QuickNavEntry = {
+    id: "sign",
+    label: host?.signingBadge
+      ? t("signMenu.triggerUnreadCount", "Sign · {{count}} unread sessions", {
+          count: host.signingBadge,
+        })
+      : t("signMenu.title", "Sign"),
+    icon: <Icon name="pen-tool" size={SIZE} />,
+    badge: host?.signingBadge,
+    badgeMax: null,
+    badgeTone: "warning",
+    current:
+      host?.activeTool === "sign" ||
+      host?.activeTool === "certSign" ||
+      path === "/shared-sign",
+    expanded: signMenuOpen,
+    onClick: () => setSignMenuOpen((open) => !open),
+    wrap: (button) => (
+      <SignMenu
+        opened={signMenuOpen}
+        onClose={() => setSignMenuOpen(false)}
+        reasons={host?.toolReasons ?? {}}
+        hidden={hiddenTools}
+        items={host?.signingItems ?? []}
+        onOpenSigning={(intent) =>
+          guarded(() => {
+            requestSigningIntent(intent);
+            navigate("/shared-sign");
+          })
+        }
+        onSelect={(tool) =>
+          openTool(tool, tool === "certSign" ? "/cert-sign" : "/sign")
+        }
+      >
+        {button}
+      </SignMenu>
+    ),
+  };
+
   const within: QuickNavEntry[] = [
     ...(!host?.hasOpenFromComputer
       ? []
@@ -222,51 +269,19 @@ export function QuickNavRailHost() {
           },
         ]
       : []),
-    {
-      id: "automate",
-      label: t("quickAccess.automate", "Automate"),
-      icon: <Icon name="git-branch" size={SIZE} />,
-      ...openingTool("automate"),
-      ...unusable("automate"),
-      onClick: () => openTool("automate", "/automate"),
-    },
-    {
-      id: "sign",
-      label: host?.signingBadge
-        ? t("signMenu.triggerUnreadCount", "Sign · {{count}} unread sessions", {
-            count: host.signingBadge,
-          })
-        : t("signMenu.title", "Sign"),
-      icon: <Icon name="pen-tool" size={SIZE} />,
-      badge: host?.signingBadge,
-      badgeMax: null,
-      badgeTone: "warning",
-      current:
-        host?.activeTool === "sign" ||
-        host?.activeTool === "certSign" ||
-        path === "/shared-sign",
-      expanded: signMenuOpen,
-      onClick: () => setSignMenuOpen((open) => !open),
-      wrap: (button) => (
-        <SignMenu
-          opened={signMenuOpen}
-          onClose={() => setSignMenuOpen(false)}
-          reasons={host?.toolReasons ?? {}}
-          items={host?.signingItems ?? []}
-          onOpenSigning={(intent) =>
-            guarded(() => {
-              requestSigningIntent(intent);
-              navigate("/shared-sign");
-            })
-          }
-          onSelect={(tool) =>
-            openTool(tool, tool === "certSign" ? "/cert-sign" : "/sign")
-          }
-        >
-          {button}
-        </SignMenu>
-      ),
-    },
+    ...(hidden("automate")
+      ? []
+      : [
+          {
+            id: "automate",
+            label: t("quickAccess.automate", "Automate"),
+            icon: <Icon name="git-branch" size={SIZE} />,
+            ...openingTool("automate"),
+            ...unusable("automate"),
+            onClick: () => openTool("automate", "/automate"),
+          },
+        ]),
+    ...(signMenuEmpty ? [] : [signEntry]),
   ];
 
   // Reference material, not a workspace: it sits at the foot of the bar under a

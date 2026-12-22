@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so the real fixture's object stream would not inflate.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -369,13 +368,15 @@ describe("imageAccessibility", () => {
     });
   });
 
-  test("blocks an image marked with an MCID the file has no tree for", async () => {
+  test("reads an image marked with an MCID no element owns as untagged, to describe", async () => {
+    // As a page merged in without its file's structure tree is.
     const doc = await open(imagesPdf({ tagged: false }));
     const [image] = await images(doc);
     expect(imageAccessibility(doc, image)).toEqual({
-      kind: "blocked",
-      blocker: "untagged",
-      documentTagged: true,
+      kind: "describable",
+      description: null,
+      type: null,
+      canBeDecorative: true,
     });
   });
 });
@@ -520,7 +521,7 @@ describe("reviewing images that need attention", () => {
     expect(nextNeedingAttention(doc, read, null)?.id).toBe(inserted.id);
   });
 
-  test("counts an image marked for a missing tree as untaggable", async () => {
+  test("counts an image marked for a missing tree as untagged", async () => {
     const doc = await open(imagesPdf({ tagged: false }));
     const page = doc.page(0);
     PdfiumTextReader.populate(doc, page);
@@ -534,8 +535,8 @@ describe("reviewing images that need attention", () => {
     ] as PageSnapshot[];
     expect(reviewAccessibility(doc, read)).toEqual({
       needsDescription: 0,
-      untagged: 0,
-      untaggable: 1,
+      untagged: 1,
+      untaggable: 0,
     });
   });
 });
@@ -755,7 +756,7 @@ describe("PageStructure", () => {
       null,
       null,
       () => null,
-      { links: [], widgets: [] },
+      { links: [], widgets: [], comments: [] },
       undefined,
       (key) => (key === "figure" ? "old" : undefined),
     );
@@ -1141,6 +1142,32 @@ describe("TagImageCommand", () => {
     history.redo(doc);
     expect(image.mcid).toBe(1);
     expect(doc.structure(0).alt(1)).toBe("A logo");
+  });
+
+  test("describes an image whose MCID no element owns, dropping that mark, undoably", async () => {
+    const doc = await open(imagesPdf({ tagged: false }));
+    const page = await readPage(doc);
+    const image = page.images.find((img) => img.mcid === 0)!;
+    const history = new HistoryStack();
+    history.execute(tagImage(image, "Figure", "A chart"), doc);
+    expect(marks(doc, image)).toEqual([{ name: "Figure", mcid: 1 }]);
+    expect(imageAccessibility(doc, image.snapshot())).toEqual(
+      describable("A chart"),
+    );
+
+    history.undo(doc);
+    expect(marks(doc, image)).toEqual([{ name: "Figure", mcid: 0 }]);
+    expect(image.mcid).toBe(0);
+    expect(imageAttention(doc, image.snapshot())).toBe("untagged");
+
+    history.redo(doc);
+    const reopened = await open(await savedBytes(doc));
+    const [saved] = (await readPage(reopened)).images.filter(
+      (img) => img.mcid !== null,
+    );
+    expect(imageAccessibility(reopened, saved.snapshot())).toEqual(
+      describable("A chart"),
+    );
   });
 
   test("undoes the typing that follows in the same step", async () => {

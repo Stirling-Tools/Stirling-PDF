@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 // Verifies operationRouter.getBaseUrl host selection in SaaS mode: cloud-only
@@ -217,7 +216,55 @@ describe("operationRouter — URL shared by two endpoint keys", () => {
   });
 });
 
-describe("operationRouter — Office Convert needs an account", () => {
+describe("operationRouter — OCR language catalogue", () => {
+  const urls = [
+    "/api/v1/ui-data/ocr-pdf/languages",
+    "/api/v1/ui-data/ocr-pdf/languages/fra",
+  ];
+
+  beforeEach(() => {
+    vi.stubGlobal("window", { dispatchEvent: vi.fn() });
+    // The bundled backend reports the OCR key, never the catalogue's sub-paths
+    vi.mocked(
+      endpointAvailabilityService.isEndpointSupportedLocally,
+    ).mockImplementation(async (name) => name === "ocr-pdf");
+  });
+
+  afterEach(() => {
+    vi.mocked(
+      endpointAvailabilityService.isEndpointSupportedLocally,
+    ).mockResolvedValue(true);
+    vi.unstubAllGlobals();
+  });
+
+  test("goes to the bundled backend once signed in under the OCR key", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("saas");
+    for (const url of urls) {
+      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).resolves.toBe(
+        "http://localhost:62994",
+      );
+    }
+  });
+
+  test("is refused in local mode with or without the OCR key", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
+    for (const url of urls) {
+      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).rejects.toThrow(
+        /requires an account/,
+      );
+      await expect(operationRouter.getBaseUrl(url)).rejects.toThrow(
+        /requires an account/,
+      );
+    }
+  });
+
+  test("is sent to the cloud when signed in without the key", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("saas");
+    await expect(operationRouter.getBaseUrl(urls[1])).resolves.toBe(SAAS_URL);
+  });
+});
+
+describe("operationRouter — tools that need an account in local mode", () => {
   const dispatchEvent = vi.fn();
 
   beforeEach(() => {
@@ -234,6 +281,7 @@ describe("operationRouter — Office Convert needs an account", () => {
     ["/api/v1/convert/pdf/word", undefined],
     ["/api/v1/convert/pdf/text", "pdf-to-rtf"],
     ["/api/v1/misc/extract-image-scans", undefined],
+    ["/api/v1/misc/ocr-pdf", undefined],
   ])("refuses %s (%s) in local mode and opens sign-in", async (url, key) => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
     await expect(operationRouter.getBaseUrl(url, key)).rejects.toThrow(
@@ -248,10 +296,10 @@ describe("operationRouter — Office Convert needs an account", () => {
       operationRouter.getBaseUrl("/api/v1/convert/pdf/img"),
     ).resolves.toBe("http://localhost:62994");
     for (const path of [
-      "/api/v1/convert/pdf/csv",
       "/api/v1/convert/pdf/text",
-      "/api/v1/convert/pdf/xlsx",
       "/api/v1/convert/pdf/markdown",
+      "/api/v1/convert/pdf/xlsx",
+      "/api/v1/convert/pdf/csv",
     ]) {
       await expect(operationRouter.getBaseUrl(path)).resolves.toBe(
         "http://localhost:62994",
@@ -260,10 +308,13 @@ describe("operationRouter — Office Convert needs an account", () => {
     expect(dispatchEvent).not.toHaveBeenCalled();
   });
 
-  test("badges Office Convert tools as needing sign-in only in local mode", async () => {
+  test("badges tools that need an account only in local mode", async () => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
     await expect(
       operationRouter.willRouteToSaaS("/api/v1/misc/extract-image-scans"),
+    ).resolves.toBe(true);
+    await expect(
+      operationRouter.willRouteToSaaS("/api/v1/misc/ocr-pdf"),
     ).resolves.toBe(true);
     await expect(
       operationRouter.willRouteToSaaS("/api/v1/misc/compress-pdf"),
@@ -278,5 +329,58 @@ describe("operationRouter — Office Convert needs an account", () => {
     await expect(
       operationRouter.getBaseUrl("/api/v1/convert/file/pdf"),
     ).resolves.toBe("http://localhost:62994");
+  });
+});
+
+describe("operationRouter — server signing never falls back", () => {
+  const certSign = "/api/v1/security/cert-sign";
+
+  beforeEach(() => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue(
+      "selfhosted",
+    );
+    vi.mocked(connectionModeService.getServerConfig).mockResolvedValue({
+      url: "https://selfhosted.test/",
+    });
+  });
+
+  afterEach(() => {
+    vi.mocked(selfHostedServerMonitor.getSnapshot).mockReturnValue({
+      status: "online",
+      isOnline: true,
+      serverUrl: "https://selfhosted.test",
+    });
+  });
+
+  test("fails instead of using the bundled backend when the server is offline", async () => {
+    vi.mocked(selfHostedServerMonitor.getSnapshot).mockReturnValue({
+      status: "offline",
+      isOnline: false,
+      serverUrl: "https://selfhosted.test",
+    });
+    await expect(operationRouter.getBaseUrl(certSign)).resolves.toBe(
+      "http://localhost:62994",
+    );
+    await expect(
+      operationRouter.getServerOnlyBaseUrl(certSign),
+    ).rejects.toThrow("Your Stirling-PDF server is offline");
+  });
+
+  test("uses the server while it is online", async () => {
+    vi.mocked(selfHostedServerMonitor.getSnapshot).mockReturnValue({
+      status: "online",
+      isOnline: true,
+      serverUrl: "https://selfhosted.test",
+    });
+    await expect(operationRouter.getServerOnlyBaseUrl(certSign)).resolves.toBe(
+      "https://selfhosted.test",
+    );
+  });
+
+  test("uses the bundled backend's own certificate in local mode", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
+    await expect(operationRouter.getServerOnlyBaseUrl(certSign)).resolves.toBe(
+      "http://localhost:62994",
+    );
   });
 });

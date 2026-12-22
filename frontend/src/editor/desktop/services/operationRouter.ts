@@ -66,6 +66,25 @@ export class OperationRouter {
     return url.replace(/\/$/, "");
   }
 
+  /** Like {@link getBaseUrl}, but an offline self-hosted server is an error, never the bundled backend. */
+  async getServerOnlyBaseUrl(
+    operation: string,
+    endpointName?: string,
+  ): Promise<string> {
+    if (
+      (await connectionModeService.getCurrentMode()) === "selfhosted" &&
+      selfHostedServerMonitor.getSnapshot().status === "offline"
+    ) {
+      throw new Error(
+        i18n.t(
+          "selfHosted.offline.serverSigning",
+          "Your Stirling-PDF server is offline. Signing with the server's certificate needs it, so reconnect and try again.",
+        ),
+      );
+    }
+    return this.getBaseUrl(operation, endpointName);
+  }
+
   private signInRequiredError(): Error {
     // Open the connection settings so the user can sign in
     window.dispatchEvent(
@@ -204,7 +223,7 @@ export class OperationRouter {
     if (
       operation &&
       this.isToolEndpoint(operation) &&
-      requiresSignIn(this.capabilityKey(operation, endpointName)) &&
+      (await requiresSignIn(this.capabilityKey(operation, endpointName))) &&
       (await connectionModeService.getCurrentMode()) === "local"
     ) {
       throw this.signInRequiredError();
@@ -459,7 +478,8 @@ export class OperationRouter {
     if (this.isToolEndpoint(endpoint)) {
       // For UI data endpoints, extract the endpoint name
       const endpointToCheck = this.extractEndpointName(endpoint);
-      if (mode === "local" && requiresSignIn(endpointToCheck)) return true;
+      if (mode === "local" && (await requiresSignIn(endpointToCheck)))
+        return true;
       const supportedLocally =
         await endpointAvailabilityService.isEndpointSupportedLocally(
           endpointToCheck,

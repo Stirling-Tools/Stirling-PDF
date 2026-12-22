@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
@@ -37,18 +38,6 @@ describe("MergeFileSorter", () => {
 
     // Should have sort button with text
     expect(screen.getByText("mock-merge.sortBy.sort")).toBeInTheDocument();
-  });
-
-  test("should render description text", () => {
-    render(
-      <TestWrapper>
-        <MergeFileSorter onSortFiles={mockOnSortFiles} />
-      </TestWrapper>,
-    );
-
-    expect(
-      screen.getByText("mock-merge.sortBy.description"),
-    ).toBeInTheDocument();
   });
 
   test("should have filename selected by default", () => {

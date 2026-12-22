@@ -14,6 +14,7 @@ import {
 import { useFileContext, useFileSelection } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
+import { useNavigationState } from "@editor/contexts/NavigationContext";
 import { createStirlingFilesAndStubs } from "@editor/services/fileStubHelpers";
 import type { FileId } from "@editor/types/file";
 import type { ToolId } from "@editor/types/toolId";
@@ -21,7 +22,10 @@ import type { BaseToolProps } from "@editor/types/tool";
 import { useEditorStore } from "@editor/tools/pdfTextEditor/hooks/useEditorStore";
 import { useEditorSelection } from "@editor/tools/pdfTextEditor/hooks/useEditorSelection";
 import { useEditorOcr } from "@editor/tools/pdfTextEditor/hooks/useEditorOcr";
-import { setEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
+import {
+  clearEditorSession,
+  setEditorSession,
+} from "@editor/tools/pdfTextEditor/store/EditorSession";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import {
   useDocumentLoader,
@@ -40,11 +44,34 @@ import { useOpenAtViewerText } from "@editor/tools/pdfTextEditor/hooks/useOpenAt
 import { SaveRiskModal } from "@editor/tools/pdfTextEditor/components/SaveRiskModal";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { DiscardChangesModal } from "@editor/tools/pdfTextEditor/components/DiscardChangesModal";
+import { EmbedFontsFirstModal } from "@editor/tools/pdfTextEditor/components/EmbedFontsFirstModal";
 import { HelpOverlay } from "@editor/tools/pdfTextEditor/components/HelpOverlay";
 import { PasswordPromptModal } from "@editor/tools/pdfTextEditor/components/PasswordPromptModal";
 import { PermissionsPasswordButton } from "@editor/tools/pdfTextEditor/components/PermissionsPasswordButton";
+import { useReviewConformanceClaimBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewConformanceClaimBridge";
+import { ReopenLostDocumentButton } from "@editor/tools/pdfTextEditor/components/ReopenLostDocumentButton";
+import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewMarkedTaggedBridge";
+import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
+import { useReviewDocumentTitleBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewDocumentTitleBridge";
+import { useReviewTabOrderBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewTabOrderBridge";
+import { useReviewFontEmbeddingBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewFontEmbeddingBridge";
+import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
-import { EditorSidebar } from "@editor/tools/pdfTextEditor/components/EditorSidebar";
+import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
+import { EditorHeaderHelp } from "@editor/tools/pdfTextEditor/components/EditorHeaderHelp";
+import "@editor/tools/pdfTextEditor/PdfTextEditor.css";
+import type { PagePoint } from "@editor/tools/pdfTextEditor/store/contextMenu";
+import {
+  EditorAwaySidebar,
+  EditorSidebar,
+  type SidebarProps,
+} from "@editor/tools/pdfTextEditor/components/EditorSidebar";
+import { useReviewStart } from "@editor/tools/pdfTextEditor/hooks/useReviewStart";
+import {
+  reviewMode,
+  useReviewMode,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { REVIEW_COLUMN_REM } from "@editor/tools/pdfTextEditor/components/review/QuickTagCard";
 import { MobileEditorSheets } from "@editor/tools/pdfTextEditor/components/MobileEditorSheets";
 import { EditorFileInputs } from "@editor/tools/pdfTextEditor/components/EditorFileInputs";
 import { ViewerEditLayer } from "@editor/tools/pdfTextEditor/components/ViewerEditLayer";
@@ -57,6 +84,7 @@ import {
   centredImageRect,
   InsertImageCommand,
 } from "@editor/tools/pdfTextEditor/commands/InsertImageCommand";
+import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import { InsertTextCommand } from "@editor/tools/pdfTextEditor/commands/InsertTextCommand";
 import { jpegExifOrientation } from "@editor/utils/jpegOrientation";
 import { MergeRunsCommand } from "@editor/tools/pdfTextEditor/commands/MergeRunsCommand";
@@ -77,6 +105,8 @@ import type {
 } from "@editor/tools/pdfTextEditor/types";
 
 const INSERTED_IMAGE_RATIO = 0.4;
+/** Stands in for an editing action while a review is on, where the editor only tags. */
+const noop = () => {};
 
 export default function PdfTextEditor(_props: BaseToolProps) {
   const { t } = useTranslation();
@@ -86,6 +116,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const { activeFileId, setActiveFileId, scrollActions } = useViewer();
 
   const selection = useEditorSelection(store);
+  const { reviewing, startAt, editingReadingOrder } = useReviewMode();
   // A remount over a document still open carries on with its file, while the
   // viewer still shows it.
   const [initialSource] = useState(() =>
@@ -127,6 +158,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const { addFiles, consumeFiles, selectors } = useFileContext();
   const { setSelectedFiles } = useFileSelection();
   const { handleToolSelect } = useToolWorkflowActions();
+  const { selectedTool, workbench } = useNavigationState();
   // Saving replaces the workbench file, so for a moment the selection points at
   // a file the editor has not adopted yet. Auto-load must sit that out.
   const [applying, setApplying] = useState(false);
@@ -144,6 +176,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       // The old document goes first: if the new file fails to open, a save
       // must not write the old one over it.
       store.clearDocument();
+      // The reading order belongs to the old document. Left showing, it would
+      // hide the report from a file that fails to open or cannot be ordered.
+      reviewMode.set({ editingReadingOrder: false });
       setOpenedFileName(name);
       setSourceFile(fileId ?? null);
       pinWorkbench();
@@ -258,17 +293,36 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
   );
 
-  const applyOcrResult = useCallback(
-    async (file: File, isCurrent: () => boolean) => {
-      const stored = await applyToWorkbench(file, file.name, "ocr", isCurrent);
-      if (!stored || !isCurrent()) return;
+  /** Resolves true once the rewritten file is open in the editor. */
+  const reopenRewritten = useCallback(
+    async (
+      toolId: ToolId,
+      file: File,
+      isCurrent: () => boolean,
+    ): Promise<boolean> => {
+      const stored = await applyToWorkbench(file, file.name, toolId, isCurrent);
+      if (!stored || !isCurrent()) return false;
       setOpenedFileName(stored.name);
       const loading = load(stored);
       const token = store.currentLoadToken;
-      await loading;
-      if (mountedRef.current && store.isCurrentLoad(token)) pinWorkbench();
+      const installed = await loading;
+      const opened =
+        installed && mountedRef.current && store.isCurrentLoad(token);
+      if (opened) pinWorkbench();
+      return opened;
     },
     [applyToWorkbench, load, pinWorkbench, setOpenedFileName, store],
+  );
+  const applyOcrResult = useCallback(
+    async (file: File, isCurrent: () => boolean) => {
+      await reopenRewritten("ocr", file, isCurrent);
+    },
+    [reopenRewritten],
+  );
+  const applyEmbeddedFonts = useCallback(
+    (file: File, isCurrent: () => boolean) =>
+      reopenRewritten("checkAccessibility", file, isCurrent),
+    [reopenRewritten],
   );
   const ocr = useEditorOcr({
     store,
@@ -329,6 +383,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
 
   // Which action the risk modal is currently gating.
   const pendingDownloadRef = useRef(false);
+  // Where the image being picked should land; set when the picker opens.
+  const imagePlacementRef = useRef<PagePoint | null>(null);
 
   const runSave = useCallback(
     async (download: boolean) => {
@@ -383,6 +439,66 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
 
+  const fontEmbedding = useReviewFontEmbeddingBridge({
+    store,
+    state,
+    sourceFileId,
+    fileName: openedFileName,
+    reviewing,
+    onComplete: applyEmbeddedFonts,
+  });
+  const [askingToEmbedFonts, setAskingToEmbedFonts] = useState(false);
+  const embedFontsAnswerRef = useRef<((embed: boolean) => void) | null>(null);
+  // A question still open when the editor goes declines, so auto-tag stops.
+  useEffect(
+    () => () => {
+      embedFontsAnswerRef.current?.(false);
+      embedFontsAnswerRef.current = null;
+    },
+    [],
+  );
+  const answerEmbedFonts = useCallback((embed: boolean) => {
+    setAskingToEmbedFonts(false);
+    const answer = embedFontsAnswerRef.current;
+    embedFontsAnswerRef.current = null;
+    answer?.(embed);
+  }, []);
+  const { embed: embedFonts } = fontEmbedding;
+  const embedFontsFirst = useCallback(async (): Promise<boolean> => {
+    // embedFonts sends whatever document is open when called, so a file switch
+    // confirmed during the save would otherwise be embedded and tagged instead.
+    // Compared by document: a save swaps the file id.
+    const doc = store.document;
+    const agreed = await new Promise<boolean>((resolve) => {
+      embedFontsAnswerRef.current = resolve;
+      setAskingToEmbedFonts(true);
+    });
+    if (!agreed || store.document !== doc) return false;
+    if (store.getState().dirty) {
+      try {
+        await saveBeforeLeaving();
+      } catch {
+        return false;
+      }
+      if (store.document !== doc) return false;
+    }
+    return embedFonts();
+  }, [store, saveBeforeLeaving, embedFonts]);
+
+  useReviewStart({
+    store,
+    startAt,
+    sourceFileId,
+    setActiveFileId,
+    showViewer: pinWorkbench,
+    fonts: { available: fontEmbedding.available, embedFirst: embedFontsFirst },
+  });
+  useReviewLanguageBridge(store, state, sourceFileId, reviewing);
+  useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
+  useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
+  useReviewDocumentTitleBridge(store, state, sourceFileId, reviewing);
+  useReviewTabOrderBridge(store, state, sourceFileId, reviewing);
+
   useRegisterViewerPageTool(
     useMemo(
       () => ({
@@ -395,10 +511,18 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           isMobile && state.hasDocument ? ViewerEditActionBar : undefined,
         onDiscard: discardEdits,
         onSave: saveBeforeLeaving,
-        onToggleFind: toggleFind,
+        onToggleFind: reviewing ? undefined : toggleFind,
+        // The column is the quick-tag card's, which the reading order view hides.
+        rightInsetRem:
+          reviewing && !editingReadingOrder && !isMobile
+            ? REVIEW_COLUMN_REM
+            : undefined,
+        hidesFormNotice: reviewing,
       }),
       [
         isMobile,
+        reviewing,
+        editingReadingOrder,
         state.hasDocument,
         sourceFileId,
         discardEdits,
@@ -426,10 +550,20 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     else void doSave(pendingDownloadRef.current);
   }, [store, doSave]);
 
-  const handleInsertImage = useCallback(
-    async (file: File) => {
+  /**
+   * Inserts `file` selected, centred on `at` when given, else on `pageIndex`:
+   * by default the page in view when called, not once the image has decoded.
+   */
+  const insertImageFile = useCallback(
+    async (
+      file: File,
+      at: PagePoint | null,
+      pageIndex = at?.pageIndex ?? visiblePageNumber(),
+    ) => {
       const doc = store.document;
       if (!doc) return;
+      // An image replaces any armed text or table insert.
+      store.setMode("select");
       // Decode via an <img> element rather than createImageBitmap: the latter
       // lacks codec support in some environments.
       let decoded: { data: ImageData; width: number; height: number };
@@ -462,17 +596,36 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       // The document may have been reloaded while the image decoded; bail
       // rather than insert against geometry from the wrong document.
       if (store.document !== doc) return;
-      // Insert onto the page currently in view, read from fresh store state.
       const pages = store.getState().pages;
-      const visibleIndex = visiblePageNumber();
-      const page = pages.find((p) => p.pageIndex === visibleIndex) ?? pages[0];
+      const page = pages.find((p) => p.pageIndex === pageIndex) ?? pages[0];
       if (!page) return;
-      const rect = centredImageRect(
+      const sized = centredImageRect(
         page.display,
         decoded.width,
         decoded.height,
         INSERTED_IMAGE_RATIO,
       );
+      // Kept on the visible page, where the image shows upright: PDFium crops
+      // whatever hangs off it.
+      let rect = sized;
+      if (at) {
+        const view = DisplayTransform.fromData(page.display);
+        const clamp = (v: number, size: number, limit: number) =>
+          Math.min(
+            Math.max(v, size / 2),
+            Math.max(limit - size / 2, limit / 2),
+          );
+        const shown = view.apply(at.x, at.y);
+        const centre = view.invert(
+          clamp(shown.x, sized.width, page.display.displayWidth),
+          clamp(shown.y, sized.height, page.display.displayHeight),
+        );
+        rect = {
+          ...sized,
+          x: centre.x - sized.width / 2,
+          y: centre.y - sized.height / 2,
+        };
+      }
       const cmd = new InsertImageCommand({
         pageIndex: page.pageIndex,
         rgba: decoded.data.data,
@@ -494,6 +647,21 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       }
     },
     [store, t],
+  );
+
+  const handleInsertImage = useCallback(
+    (file: File) => {
+      // Read now: another pick may set a new point while this image decodes.
+      const at = imagePlacementRef.current;
+      imagePlacementRef.current = null;
+      return insertImageFile(file, at);
+    },
+    [insertImageFile],
+  );
+
+  const insertPastedImage = useCallback(
+    (file: File) => void insertImageFile(file, null),
+    [insertImageFile],
   );
 
   /** Text of the object-level selection, or null when it carries none. */
@@ -576,7 +744,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const targets: Array<{ pageIndex: number; runId: string }> = [];
     for (const pageIdx of doc.loadedPages().map((p) => p.index)) {
       for (const r of doc.page(pageIdx).runs) {
-        if (!ids.includes(r.id)) continue;
+        if (!ids.includes(r.id) || r.locked) continue;
         if (r.paragraphMemberPtrs.length < 2) continue;
         targets.push({ pageIndex: pageIdx, runId: r.id });
       }
@@ -601,7 +769,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     const byPage = new Map<number, string[]>();
     for (const page of doc.loadedPages()) {
       for (const r of page.runs) {
-        if (!selectedIds.has(r.id)) continue;
+        if (!selectedIds.has(r.id) || r.locked) continue;
         const list = byPage.get(r.pageIndex) ?? [];
         list.push(r.id);
         byPage.set(r.pageIndex, list);
@@ -621,11 +789,12 @@ export default function PdfTextEditor(_props: BaseToolProps) {
 
   useEditorKeyboardShortcuts({
     store,
+    enabled: workbench === "viewer",
     onUndo: useCallback(() => store.undo(), [store]),
     onRedo: useCallback(() => store.redo(), [store]),
     onSave: handleSave,
-    onDelete: sel.deleteSelection,
-    onDuplicate: sel.duplicateFirstSelected,
+    onDelete: reviewing ? noop : sel.deleteSelection,
+    onDuplicate: reviewing ? noop : sel.duplicateFirstSelected,
     onSelectAll: useCallback(() => {
       // Pages past the eager window hold no runs until they scroll into view,
       // so reading the model as-is would select only part of the document.
@@ -639,50 +808,50 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       () => store.setHelpOpen(!store.getState().helpOpen),
       [store],
     ),
-    onOpenFind: useCallback(() => store.setFindOpen(true), [store]),
-    onFindNext: handleFindNext,
+    onOpenFind: useCallback(() => {
+      if (reviewing) return;
+      // Already open: take the cursor back to the search box.
+      if (store.getState().findOpen)
+        document
+          .querySelector<HTMLInputElement>(
+            '[data-testid="pdf-editor-find-input"]',
+          )
+          ?.focus();
+      else store.setFindOpen(true);
+    }, [store, reviewing]),
+    onFindNext: reviewing ? noop : handleFindNext,
     onEscape: handleEscape,
-    onMergeSelection: handleMergeSelection,
-    onToggleBold: useCallback(
-      () => void warnAboutFontChange(sel.toggleBold),
-      [warnAboutFontChange, sel.toggleBold],
-    ),
-    onToggleItalic: useCallback(
-      () => void warnAboutFontChange(sel.toggleItalic),
-      [warnAboutFontChange, sel.toggleItalic],
-    ),
+    onMergeSelection: reviewing ? noop : handleMergeSelection,
+    onToggleBold: useCallback(() => {
+      if (!reviewing) void warnAboutFontChange(sel.toggleBold);
+    }, [reviewing, warnAboutFontChange, sel.toggleBold]),
+    onToggleItalic: useCallback(() => {
+      if (!reviewing) void warnAboutFontChange(sel.toggleItalic);
+    }, [reviewing, warnAboutFontChange, sel.toggleItalic]),
   });
 
   useEditorClipboard({
+    enabled: workbench === "viewer",
     hasSelection,
     getSelectedText,
-    deleteSelection: sel.deleteSelection,
-    insertPastedText,
+    deleteSelection: reviewing ? noop : sel.deleteSelection,
+    insertPastedText: reviewing ? noop : insertPastedText,
+    insertPastedImage: reviewing ? noop : insertPastedImage,
   });
 
-  const openImagePicker = useCallback(() => {
-    document
-      .querySelector<HTMLInputElement>('[data-testid="pdf-editor-image-input"]')
-      ?.click();
-  }, []);
-
-  useEffect(() => {
-    setEditorSession({
-      fileName: openedFileName,
-      save: handleSave,
-      download: handleDownload,
-      pickImage: openImagePicker,
-      // The viewer mounts only the pages near the viewport.
-      revealPage: (pageIndex) => scrollActions.scrollToPage(pageIndex + 1),
-    });
-    return () => setEditorSession(null);
-  }, [
-    scrollActions,
-    openedFileName,
-    handleSave,
-    handleDownload,
-    openImagePicker,
-  ]);
+  const openImagePicker = useCallback(
+    (at?: PagePoint) => {
+      // Adding an image replaces any armed text or table insert.
+      store.setMode("select");
+      imagePlacementRef.current = at ?? null;
+      document
+        .querySelector<HTMLInputElement>(
+          '[data-testid="pdf-editor-image-input"]',
+        )
+        ?.click();
+    },
+    [store],
+  );
 
   const handleSubmitPassword = useCallback(
     (password: string) => {
@@ -693,6 +862,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   );
 
   const handleCancelPassword = useCallback(() => {
+    reviewMode.dropRequests();
     const file = store.pendingPasswordFile;
     if (file) cancelAutoLoad(file);
     store.clearPasswordPrompt();
@@ -734,41 +904,104 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       .find((r) => r.id === ids[0]);
     return !!run && (run.paragraphLineCount ?? 0) > 1;
   }, [panel]);
+  const ocrAvailable =
+    panel.state.loading && !ocr.running ? null : ocr.available;
+  const inspector = useMemo<
+    Omit<SidebarProps, "store" | "state" | "selection">
+  >(
+    () => ({
+      canGroup: panel.selection.runIds.length >= 2,
+      canUngroup,
+      onGroup: handleMergeSelection,
+      onUngroup: handleUngroupSelection,
+      onRunOcr,
+      ocrRunning: ocr.running,
+      ocrAvailable,
+      ocrBlockedReason: ocr.blockedReason,
+      onRemovePassword: sourceFileId ? removePassword : undefined,
+      onSetGroupingMode,
+      onSetWidthMode,
+      onSetShowRulers,
+    }),
+    [
+      panel.selection.runIds.length,
+      canUngroup,
+      handleMergeSelection,
+      handleUngroupSelection,
+      onRunOcr,
+      ocr.running,
+      ocrAvailable,
+      ocr.blockedReason,
+      sourceFileId,
+      removePassword,
+      onSetGroupingMode,
+      onSetWidthMode,
+      onSetShowRulers,
+    ],
+  );
+  useEffect(() => {
+    const session = {
+      fileName: openedFileName,
+      save: handleSave,
+      download: handleDownload,
+      pickImage: openImagePicker,
+      insertImage: reviewing
+        ? noop
+        : (file: File, at: PagePoint) => void insertImageFile(file, at),
+      mergeSelection: handleMergeSelection,
+      ungroupSelection: handleUngroupSelection,
+      // The viewer mounts only the pages near the viewport.
+      revealPage: (pageIndex: number) =>
+        scrollActions.scrollToPage(pageIndex + 1),
+    };
+    setEditorSession(session);
+    return () => clearEditorSession(session);
+  }, [
+    scrollActions,
+    openedFileName,
+    handleSave,
+    handleDownload,
+    openImagePicker,
+    insertImageFile,
+    reviewing,
+    handleMergeSelection,
+    handleUngroupSelection,
+  ]);
+
   const sidebarProps = {
     store,
     state: panel.state,
     selection: panel.selection,
-    canGroup: panel.selection.runIds.length >= 2,
-    canUngroup,
-    onGroup: handleMergeSelection,
-    onUngroup: handleUngroupSelection,
-    onSetGroupingMode,
-    onSetWidthMode,
-    onSetShowRulers,
-    onRunOcr,
-    ocrRunning: ocr.running,
-    ocrAvailable: panel.state.loading && !ocr.running ? null : ocr.available,
-    ocrBlockedReason: ocr.blockedReason,
-    onRemovePassword: sourceFileId ? removePassword : undefined,
+    fileId: sourceFileId,
+    fileName: openedFileName,
+    ...inspector,
   };
 
   return (
     <Stack
       gap={0}
       h="100%"
+      className="pdf-editor-panel"
       style={{ overflow: "hidden" }}
       data-testid="pdf-editor-root"
     >
       {state.error && (
-        <Alert color="red" m="sm" data-testid="pdf-editor-error">
-          <Stack gap="xs">
-            <Text size="sm">{state.error}</Text>
-            <PermissionsPasswordButton
-              file={sourceFileId ? selectors.getFile(sourceFileId) : null}
-              onVerified={(file) => void load(file)}
-            />
-          </Stack>
-        </Alert>
+        <ReviewErrorPortal active={reviewing}>
+          <Alert color="red" m="sm" data-testid="pdf-editor-error">
+            <Stack gap="xs">
+              <Text size="sm">{state.error}</Text>
+              <PermissionsPasswordButton
+                file={sourceFileId ? selectors.getFile(sourceFileId) : null}
+                onVerified={(file) => void load(file)}
+              />
+              <ReopenLostDocumentButton
+                lost={state.documentLost}
+                file={sourceFileId ? selectors.getFile(sourceFileId) : null}
+                onReopen={(file) => void load(file)}
+              />
+            </Stack>
+          </Alert>
+        </ReviewErrorPortal>
       )}
       <EditorFileInputs onPickImage={handleInsertImage} />
       <HelpOverlay
@@ -786,10 +1019,18 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         onSubmit={handleSubmitPassword}
         onCancel={handleCancelPassword}
       />
+      <EmbedFontsFirstModal
+        opened={askingToEmbedFonts}
+        onConfirm={() => answerEmbedFonts(true)}
+        onCancel={() => answerEmbedFonts(false)}
+      />
       <DiscardChangesModal
         incomingFileName={pendingSwitch?.name ?? null}
         onConfirm={confirmSwitch}
-        onCancel={cancelSwitch}
+        onCancel={() => {
+          reviewMode.dropRequests();
+          cancelSwitch();
+        }}
       />
       {isMobile ? (
         <>
@@ -807,16 +1048,34 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           </Text>
         </>
       ) : (
-        <EditorSidebar {...sidebarProps} />
+        selectedTool === "pdfTextEditor" && (
+          <>
+            <EditorHeaderHelp onShowHelp={onShowHelp} />
+            {state.hasDocument && workbench !== "viewer" ? (
+              <EditorAwaySidebar
+                fileId={sourceFileId}
+                fileName={openedFileName}
+                dirty={state.dirty}
+                onReturn={pinWorkbench}
+              />
+            ) : (
+              <EditorSidebar {...sidebarProps} desktop />
+            )}
+          </>
+        )
       )}
       {state.hasDocument && (
-        <EditorPanelActions
-          compact={isMobile}
-          onSave={handleSave}
-          onDownload={handleDownload}
-          onOpenFind={onOpenFind}
-          onShowHelp={onShowHelp}
-        />
+        <ToolPanelFooter>
+          <EditorPanelActions
+            store={store}
+            compact={isMobile}
+            dirty={state.dirty}
+            onSave={handleSave}
+            onDownload={handleDownload}
+            onOpenFind={onOpenFind}
+            onShowHelp={onShowHelp}
+          />
+        </ToolPanelFooter>
       )}
     </Stack>
   );

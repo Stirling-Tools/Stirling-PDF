@@ -19,6 +19,8 @@ interface PaymentStageProps {
   hostedUrl?: string | null;
   selectedPlan: PlanTier | null;
   onPaymentComplete: () => void;
+  /** Defaults to the build's key; empty means embedded checkout is unavailable. */
+  stripeKey?: string;
 }
 
 export const PaymentStage: React.FC<PaymentStageProps> = ({
@@ -26,6 +28,7 @@ export const PaymentStage: React.FC<PaymentStageProps> = ({
   hostedUrl = null,
   selectedPlan,
   onPaymentComplete,
+  stripeKey = STRIPE_KEY,
 }) => {
   const { t } = useTranslation();
   // Load Stripe.js lazily, only when PaymentStage mounts. Loading at module
@@ -33,8 +36,8 @@ export const PaymentStage: React.FC<PaymentStageProps> = ({
   // AppProviders), which triggered the dev "HTTPS required" warning on every
   // non-payment route.
   const stripePromise = useMemo(
-    () => (STRIPE_KEY && !hostedUrl ? loadStripe(STRIPE_KEY) : null),
-    [hostedUrl],
+    () => (stripeKey && !hostedUrl ? loadStripe(stripeKey) : null),
+    [hostedUrl, stripeKey],
   );
 
   useEffect(() => {

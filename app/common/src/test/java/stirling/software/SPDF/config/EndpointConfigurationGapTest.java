@@ -240,6 +240,19 @@ class EndpointConfigurationGapTest {
         }
 
         @Test
+        @DisplayName("re-enabling a tool group keeps an endpoint the admin removed")
+        void enableToolGroupKeepsRemovedEndpoint() {
+            applicationProperties.getEndpoints().setToRemove(List.of("ocr-pdf"));
+            EndpointConfiguration config = buildDefault();
+            config.disableGroup("TesseractNative", DisableReason.DEPENDENCY);
+
+            config.enableGroup("TesseractNative");
+
+            assertTrue(config.isGroupEnabled("TesseractNative"));
+            assertFalse(config.isEndpointEnabled("ocr-pdf"));
+        }
+
+        @Test
         @DisplayName("a functional group with one disabled endpoint is not enabled")
         void functionalGroupWithDisabledEndpoint() {
             EndpointConfiguration config = buildDefault();
@@ -284,19 +297,31 @@ class EndpointConfigurationGapTest {
         @DisplayName("disabling a tool group does NOT cascade to its endpoints directly")
         void toolGroupNoCascade() {
             EndpointConfiguration config = buildDefault();
-            // repair has alternatives (qpdf, Ghostscript); disabling only qpdf keeps it enabled
-            config.disableGroup("qpdf");
-            assertTrue(config.isEndpointEnabled("repair"));
+            // ocr-pdf has alternatives (OCRmyPDF, TesseractNative, tesseract); disabling only one
+            // keeps it enabled
+            config.disableGroup("OCRmyPDF");
+            assertTrue(config.isEndpointEnabled("ocr-pdf"));
         }
 
         @Test
         @DisplayName("endpoint with alternatives is disabled only when all tool groups are gone")
         void allAlternativesDisabled() {
             EndpointConfiguration config = buildDefault();
+            config.disableGroup("OCRmyPDF");
+            config.disableGroup("tesseract");
+            config.disableGroup("TesseractNative");
+            assertFalse(config.isEndpointEnabled("ocr-pdf"));
+        }
+
+        @Test
+        @DisplayName("repair and scanner effect need neither Ghostscript nor qpdf")
+        void repairAndScannerEffectNeedNoExternalTools() {
+            EndpointConfiguration config = buildDefault();
             config.disableGroup("qpdf");
             config.disableGroup("Ghostscript");
-            // repair's only alternatives are qpdf and Ghostscript
-            assertFalse(config.isEndpointEnabled("repair"));
+            config.disableGroup("CLI");
+            assertTrue(config.isEndpointEnabled("repair"));
+            assertTrue(config.isEndpointEnabled("scanner-effect"));
         }
 
         @Test
