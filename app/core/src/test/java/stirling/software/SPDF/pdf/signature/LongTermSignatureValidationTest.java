@@ -365,7 +365,8 @@ class LongTermSignatureValidationTest {
                             .getCOSObject()
                             .getCOSArray(COSName.getPDFName("Reference"));
             COSDictionary reference = (COSDictionary) references.getObject(0);
-            COSDictionary params = reference.getCOSDictionary(COSName.getPDFName("TransformParams"));
+            COSDictionary params =
+                    reference.getCOSDictionary(COSName.getPDFName("TransformParams"));
             params.setInt(COSName.P, 3);
             reference.setNeedToBeUpdated(true);
             params.setNeedToBeUpdated(true);
