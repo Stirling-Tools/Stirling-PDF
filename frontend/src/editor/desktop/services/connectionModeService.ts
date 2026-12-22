@@ -66,6 +66,7 @@ export class ConnectionModeService {
   private static instance: ConnectionModeService;
   private currentConfig: ConnectionConfig | null = null;
   private configLoadedOnce = false;
+  private configLoadFailed = false;
   private modeListeners = new Set<(config: ConnectionConfig) => void>();
 
   static getInstance(): ConnectionModeService {
@@ -176,7 +177,13 @@ export class ConnectionModeService {
 
       this.currentConfig = config;
       this.configLoadedOnce = true;
+      if (this.configLoadFailed) {
+        // Subscribers whose own read failed have no other way to learn the config.
+        this.configLoadFailed = false;
+        this.notifyListeners();
+      }
     } catch (error) {
+      this.configLoadFailed = true;
       console.error("Failed to load connection config:", error);
       // An unreadable policy must not grant guest access on a managed install.
       throw error;

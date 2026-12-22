@@ -630,25 +630,26 @@ export default function HomePage() {
           {t("quickAccess.allTools", "Tools")}
         </span>
       </Button>
-      {toolAvailability["automate"]?.available !== false && (
-        <Button
-          variant="tertiary"
-          className="mobile-bottom-button"
-          aria-label={t("quickAccess.automate", "Automate")}
-          onClick={() => {
-            leaveMyFiles();
-            handleToolSelect("automate");
-            if (isMobile) {
-              setActiveMobileView("tools");
-            }
-          }}
-        >
-          <Icon name="git-branch" size="1.5rem" />
-          <span className="mobile-bottom-button-label">
-            {t("quickAccess.automate", "Automate")}
-          </span>
-        </Button>
-      )}
+      {toolAvailability["automate"]?.available !== false &&
+        !toolRegistry.automate?.hiddenFromToolList && (
+          <Button
+            variant="tertiary"
+            className="mobile-bottom-button"
+            aria-label={t("quickAccess.automate", "Automate")}
+            onClick={() => {
+              leaveMyFiles();
+              handleToolSelect("automate");
+              if (isMobile) {
+                setActiveMobileView("tools");
+              }
+            }}
+          >
+            <Icon name="git-branch" size="1.5rem" />
+            <span className="mobile-bottom-button-label">
+              {t("quickAccess.automate", "Automate")}
+            </span>
+          </Button>
+        )}
       <Button
         variant="tertiary"
         className="mobile-bottom-button"

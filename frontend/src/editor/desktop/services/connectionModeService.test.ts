@@ -141,4 +141,20 @@ describe("offline licence", () => {
     expect(isOfflineLicensed(config)).toBe(offline);
     expect(service.getCachedOfflineLicensed()).toBe(offline);
   });
+
+  it("tells subscribers when a failed config read recovers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const service = new ConnectionModeService();
+    const listener = vi.fn();
+    service.subscribeToModeChanges(listener);
+    invoke.mockRejectedValueOnce(new Error("Store unavailable"));
+    await expect(service.getCurrentConfig()).rejects.toThrow();
+    expect(listener).not.toHaveBeenCalled();
+
+    invoke.mockResolvedValue({ ...signedInToCloud });
+    await service.getCurrentConfig();
+    await service.getCurrentConfig();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(isOfflineLicensed(listener.mock.calls[0][0])).toBe(true);
+  });
 });

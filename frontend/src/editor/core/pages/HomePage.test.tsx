@@ -136,6 +136,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.mobile = false;
   state.workbench = "signing";
+  state.workflow.toolRegistry = {};
   state.actions.viewDerivedFromPathRef.current = "/shared-sign";
 });
 
@@ -185,5 +186,17 @@ it.each([false, true])(
     }
     expect(state.mounted).toHaveBeenCalledTimes(1);
     expect(state.unmounted).not.toHaveBeenCalled();
+  },
+);
+
+it.each([false, true])(
+  "shows Automate in the mobile bar unless its tool is hidden (hidden: %s)",
+  (hiddenFromToolList) => {
+    state.mobile = true;
+    state.workflow.toolRegistry = { automate: { hiddenFromToolList } };
+    render(<Page />);
+    expect(
+      screen.queryByRole("button", { name: "quickAccess.automate" }) === null,
+    ).toBe(hiddenFromToolList);
   },
 );
