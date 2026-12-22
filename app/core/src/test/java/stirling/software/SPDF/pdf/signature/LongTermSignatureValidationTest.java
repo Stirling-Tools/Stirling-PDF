@@ -381,6 +381,24 @@ class LongTermSignatureValidationTest {
     }
 
     @Test
+    @DisplayName("P=1: a later revision cannot hide the certification")
+    void laterRevisionCannotHideCertification() throws Exception {
+        byte[] hidden;
+        try (PDDocument doc = Loader.loadPDF(certify(blankPdf(), 1))) {
+            COSDictionary catalog = doc.getDocumentCatalog().getCOSObject();
+            catalog.removeItem(COSName.PERMS);
+            catalog.setNeedToBeUpdated(true);
+            hidden = saveIncremental(doc);
+        }
+
+        SignatureValidationResult certifying = certifying(validate(addComment(hidden)));
+
+        assertThat(certifying.getCertificationLevel()).isEqualTo(1);
+        assertThat(certifying.getCertificationViolations())
+                .contains(CertificationInspector.ANNOTATIONS);
+    }
+
+    @Test
     @DisplayName("P=2: rotating every page from the page tree root breaks the certification")
     void formFillingRefusesInheritedRotation() throws Exception {
         byte[] rotated;

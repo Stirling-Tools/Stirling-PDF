@@ -86,24 +86,19 @@ public final class CertificationInspector {
      */
     public static Certification inspect(byte[] pdf, PDDocument document, PDSignature signature)
             throws IOException {
-        Integer level = docMdpLevel(document, signature);
-        if (level == null) {
-            return Certification.NONE;
-        }
         long end = LongTermValidationInspector.revisionEnd(signature);
         if (end <= 0 || end >= pdf.length) {
-            return new Certification(true, level, List.of());
+            Integer level = docMdpLevel(document, signature);
+            return level == null ? Certification.NONE : new Certification(true, level, List.of());
         }
         try (PDDocument certified = Loader.loadPDF(Arrays.copyOf(pdf, (int) end))) {
-            // A later revision can redefine /P or add /Perms; only the signed revision counts.
-            Integer signedLevel = signedLevel(certified, signature);
-            if (signedLevel == null) {
+            // Only the signed revision counts: a later one can redefine /P or add or drop /Perms.
+            Integer level = signedLevel(certified, signature);
+            if (level == null) {
                 return Certification.NONE;
             }
             return new Certification(
-                    true,
-                    signedLevel,
-                    List.copyOf(new Comparison(certified, document, signedLevel).run()));
+                    true, level, List.copyOf(new Comparison(certified, document, level).run()));
         }
     }
 
