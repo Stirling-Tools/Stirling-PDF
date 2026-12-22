@@ -2,7 +2,8 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.List;
+import java.io.InputStream;
+import java.util.Calendar;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -92,28 +93,32 @@ public class MetadataController {
         return key != null && STANDARD_METADATA_KEYS.contains(key.toLowerCase(Locale.ROOT));
     }
 
-    /**
-     * Mirrors the values the request set into the existing XMP packet, so readers that show XMP do
-     * not keep the old title or author. Fields the request leaves out are cleared, unless
-     * keepOmitted asks for them to stay. Documents without an XMP stream are left untouched, and an
-     * XMP packet that cannot be parsed is left as it is instead of failing the request.
-     */
-    private void syncXmpWithInformation(
-            PDDocument document,
-            PDDocumentInformation info,
-            boolean keepOmitted,
+    /** The values the request set, before the keepOmitted fallbacks fill in the Info values. */
+    private record RequestValues(
             String title,
             String author,
             String subject,
             String keywords,
-            String producer) {
+            String producer,
+            String creationDate,
+            String modificationDate) {}
+
+    /**
+     * Mirrors the values the request set into the existing XMP packet, so readers that show XMP do
+     * not keep the old title or author. Fields the request leaves out are cleared, unless
+     * keepOmitted asks for them to stay. Documents without an XMP stream are left untouched, and a
+     * packet this code cannot read with strict parsing is left as it is: rewriting a structure it
+     * does not model could damage the rest of the packet.
+     */
+    private void syncXmpWithInformation(
+            PDDocument document, boolean keepOmitted, RequestValues request) {
         PDMetadata metadata = document.getDocumentCatalog().getMetadata();
         if (metadata == null) {
             return;
         }
         XMPMetadata xmp;
         try {
-            xmp = XmpUtils.parse(metadata, false);
+            xmp = XmpUtils.parse(metadata, true);
         } catch (IOException | XmpParsingException e) {
             log.debug("Leaving the existing XMP packet unchanged: {}", e.getMessage());
             return;
@@ -123,65 +128,119 @@ public class MetadataController {
         if (dc == null) {
             dc = xmp.createAndAddDublinCoreSchema();
         }
-        if (title != null || !keepOmitted) {
-            setOrClearText(dc, DublinCoreSchema.TITLE, title, dc::setTitle);
+        if (request.title() != null || !keepOmitted) {
+            setOrClearText(dc, DublinCoreSchema.TITLE, request.title(), dc::setTitle);
         }
-        if (author != null || !keepOmitted) {
-            // getCreators() is null when dc:creator is absent, so copy defensively.
-            List<String> creators = dc.getCreators();
-            if (creators != null) {
-                for (String existing : List.copyOf(creators)) {
-                    dc.removeCreator(existing);
-                }
-            }
-            if (author != null && !author.isEmpty()) {
-                dc.addCreator(author);
+        if (request.author() != null || !keepOmitted) {
+            // Replace the property itself: a packet can carry the creator as a plain text
+            // property, which no creator list can be read from, and an entry left behind would
+            // keep showing.
+            removeProperty(dc, DublinCoreSchema.CREATOR);
+            if (request.author() != null && !request.author().isEmpty()) {
+                dc.addCreator(request.author());
             }
         }
-        if (subject != null || !keepOmitted) {
-            setOrClearText(dc, DublinCoreSchema.DESCRIPTION, subject, dc::setDescription);
+        if (request.subject() != null || !keepOmitted) {
+            setOrClearText(dc, DublinCoreSchema.DESCRIPTION, request.subject(), dc::setDescription);
         }
 
         AdobePDFSchema pdf = xmp.getAdobePDFSchema();
         if (pdf == null) {
             pdf = xmp.createAndAddAdobePDFSchema();
         }
-        if (keywords != null || !keepOmitted) {
-            setOrClearText(pdf, AdobePDFSchema.KEYWORDS, keywords, pdf::setKeywords);
+        if (request.keywords() != null || !keepOmitted) {
+            setOrClearText(pdf, AdobePDFSchema.KEYWORDS, request.keywords(), pdf::setKeywords);
         }
-        if (producer != null || !keepOmitted) {
-            setOrClearText(pdf, AdobePDFSchema.PRODUCER, producer, pdf::setProducer);
+        if (request.producer() != null || !keepOmitted) {
+            setOrClearText(pdf, AdobePDFSchema.PRODUCER, request.producer(), pdf::setProducer);
         }
 
         XMPBasicSchema basic = xmp.getXMPBasicSchema();
         if (basic == null) {
             basic = xmp.createAndAddXMPBasicSchema();
         }
-        if (info.getCreationDate() != null) {
-            basic.setCreateDate(info.getCreationDate());
-        }
-        if (info.getModificationDate() != null) {
-            basic.setModifyDate(info.getModificationDate());
-        }
+        setOrClearDate(
+                basic,
+                XMPBasicSchema.CREATEDATE,
+                request.creationDate(),
+                keepOmitted,
+                basic::setCreateDate);
+        setOrClearDate(
+                basic,
+                XMPBasicSchema.MODIFYDATE,
+                request.modificationDate(),
+                keepOmitted,
+                basic::setModifyDate);
 
+        byte[] original;
+        try (InputStream in = metadata.createInputStream()) {
+            original = in.readAllBytes();
+        } catch (IOException e) {
+            log.debug("Leaving the existing XMP packet unchanged: {}", e.getMessage());
+            return;
+        }
+        byte[] packet;
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             new XmpSerializer().serialize(xmp, out, true);
-            metadata.importXMPMetadata(out.toByteArray());
+            packet = out.toByteArray();
         } catch (IOException | TransformerException e) {
+            log.debug("Leaving the existing XMP packet unchanged: {}", e.getMessage());
+            return;
+        }
+        try {
+            metadata.importXMPMetadata(packet);
+        } catch (IOException e) {
+            // The import replaces the packet's stream, so put back the one read above.
             log.debug("Could not write the XMP packet back: {}", e.getMessage());
+            restorePacket(metadata, original);
+        }
+    }
+
+    /** Puts back the packet the document had when a rewrite could not be stored. */
+    private static void restorePacket(PDMetadata metadata, byte[] original) {
+        try {
+            metadata.importXMPMetadata(original);
+        } catch (IOException e) {
+            log.debug("Could not restore the previous XMP packet: {}", e.getMessage());
         }
     }
 
     /**
-     * Writes a text property, or removes it when the request emptied the field: an empty element
-     * still reads as a value, so a cleared field leaves nothing behind.
+     * Writes a text property, or leaves it out when the request emptied the field. The whole
+     * property is replaced first: writing the x-default value alone would keep a language
+     * alternative that a reader could still show.
      */
     private static void setOrClearText(
             XMPSchema schema, String name, String value, Consumer<String> setter) {
+        removeProperty(schema, name);
         if (value != null && !value.isEmpty()) {
             setter.accept(value);
+        }
+    }
+
+    /** Sets a date property the request supplied, or removes one the request left out. */
+    private static void setOrClearDate(
+            XMPSchema schema,
+            String name,
+            String requested,
+            boolean keepOmitted,
+            Consumer<Calendar> setter) {
+        if (requested == null) {
+            if (!keepOmitted) {
+                removeProperty(schema, name);
+            }
             return;
         }
+        Calendar value = PdfMetadataService.parseToCalendar(requested);
+        if (value != null) {
+            setter.accept(value);
+        } else {
+            // The request supplied a date the Info dictionary could not take either.
+            removeProperty(schema, name);
+        }
+    }
+
+    private static void removeProperty(XMPSchema schema, String name) {
         AbstractField property = schema.getProperty(name);
         if (property == null) {
             property = schema.getProperty(schema.getPrefix() + ":" + name);
@@ -251,6 +310,8 @@ public class MetadataController {
             String requestSubject = subject;
             String requestKeywords = keywords;
             String requestProducer = producer;
+            String requestCreationDate = creationDate;
+            String requestModificationDate = modificationDate;
             if (keepOmitted) {
                 author = author != null ? author : info.getAuthor();
                 creator = creator != null ? creator : info.getCreator();
@@ -333,13 +394,15 @@ public class MetadataController {
             document.setDocumentInformation(info);
             syncXmpWithInformation(
                     document,
-                    info,
                     keepOmitted,
-                    requestTitle,
-                    requestAuthor,
-                    requestSubject,
-                    requestKeywords,
-                    requestProducer);
+                    new RequestValues(
+                            requestTitle,
+                            requestAuthor,
+                            requestSubject,
+                            requestKeywords,
+                            requestProducer,
+                            requestCreationDate,
+                            requestModificationDate));
             return WebResponseUtils.pdfDocToWebResponse(
                     document,
                     GeneralUtils.removeExtension(
