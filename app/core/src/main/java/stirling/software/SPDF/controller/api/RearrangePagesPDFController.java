@@ -13,6 +13,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageTree;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -156,13 +157,17 @@ public class RearrangePagesPDFController {
     }
 
     private List<Integer> sideStitchBooklet(int totalPages) {
+        // Side stitching needs a multiple of 4 pages. Indexes at or past the end of the
+        // document are padding slots: the caller fills them with blank pages, so a short
+        // last booklet does not repeat a real page several times.
+        int paddedPages = ((totalPages + 3) / 4) * 4;
         List<Integer> newPageOrder = new ArrayList<>();
-        for (int i = 0; i < (totalPages + 3) / 4; i++) {
+        for (int i = 0; i < paddedPages / 4; i++) {
             int begin = i * 4;
-            newPageOrder.add(Math.min(begin + 3, totalPages - 1));
-            newPageOrder.add(Math.min(begin, totalPages - 1));
-            newPageOrder.add(Math.min(begin + 1, totalPages - 1));
-            newPageOrder.add(Math.min(begin + 2, totalPages - 1));
+            newPageOrder.add(begin + 3);
+            newPageOrder.add(begin);
+            newPageOrder.add(begin + 1);
+            newPageOrder.add(begin + 2);
         }
         return newPageOrder;
     }
@@ -315,6 +320,13 @@ public class RearrangePagesPDFController {
                 List<PDPage> newPages = new ArrayList<>(newPageOrder.size());
                 Set<Integer> seenIndices = new HashSet<>();
                 for (Integer idx : newPageOrder) {
+                    if (idx >= totalPages) {
+                        // Padding slot (side-stitch booklet): a blank page the size of the
+                        // last real page, instead of repeating the last page's content.
+                        PDRectangle box = document.getPage(totalPages - 1).getMediaBox();
+                        newPages.add(new PDPage(new PDRectangle(box.getWidth(), box.getHeight())));
+                        continue;
+                    }
                     PDPage page = document.getPage(idx);
                     if (!seenIndices.add(idx)) {
                         // Duplicate index: distinct page node sharing content/resources.

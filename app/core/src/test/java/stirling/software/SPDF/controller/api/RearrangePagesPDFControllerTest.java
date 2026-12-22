@@ -16,6 +16,10 @@ import java.util.List;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -616,6 +620,63 @@ class RearrangePagesPDFControllerTest {
             assertNotNull(response);
             assertEquals(200, response.getStatusCode().value());
             assertEquals(4, realDoc.getNumberOfPages());
+        }
+    }
+
+    /** A document whose pages carry "Page 1" ... "Page N" so output order is visible. */
+    private PDDocument buildNumberedPdf(int pageCount) throws IOException {
+        PDDocument doc = new PDDocument();
+        for (int i = 1; i <= pageCount; i++) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.beginText();
+                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                cs.newLineAtOffset(72, 700);
+                cs.showText("Page " + i);
+                cs.endText();
+            }
+        }
+        return doc;
+    }
+
+    /** Text of every page in the returned PDF, in order. Blank pages give "". */
+    private List<String> reloadTexts(ResponseEntity<Resource> response) throws IOException {
+        List<String> texts = new ArrayList<>();
+        try (var in = response.getBody().getInputStream();
+                var baos = new ByteArrayOutputStream()) {
+            in.transferTo(baos);
+            try (PDDocument out = Loader.loadPDF(baos.toByteArray())) {
+                PDFTextStripper stripper = new PDFTextStripper();
+                for (int i = 1; i <= out.getNumberOfPages(); i++) {
+                    stripper.setStartPage(i);
+                    stripper.setEndPage(i);
+                    texts.add(stripper.getText(out).trim());
+                }
+            }
+        }
+        return texts;
+    }
+
+    @Test
+    void testRearrangePages_SideStitchBooklet_PadsShortBookletWithBlankPages() throws IOException {
+        MockMultipartFile file = createMockPdf();
+        RearrangePagesRequest request = new RearrangePagesRequest();
+        request.setFileInput(file);
+        request.setPageNumbers("");
+        request.setCustomMode("SIDE_STITCH_BOOKLET_SORT");
+
+        // 6 pages: the last booklet has only two real pages, so the two padding slots must be
+        // blank instead of repeating page 6.
+        try (PDDocument realDoc = buildNumberedPdf(6)) {
+            when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+            ResponseEntity<Resource> response = controller.rearrangePages(request);
+
+            assertEquals(200, response.getStatusCode().value());
+            assertEquals(
+                    List.of("Page 4", "Page 1", "Page 2", "Page 3", "", "Page 5", "Page 6", ""),
+                    reloadTexts(response));
         }
     }
 
