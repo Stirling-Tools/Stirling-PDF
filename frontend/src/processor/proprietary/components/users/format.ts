@@ -30,7 +30,10 @@ export function seatsLabel(
   limit: number | null,
 ): string {
   return limit === null
-    ? t("portal.users.seats.unlimited", "{{used}} seats · Unlimited", { used })
+    ? t("portal.users.seats.unlimited", "{{count}} seats · Unlimited", {
+        count: used,
+        used,
+      })
     : t("portal.users.seats.limited", "{{used}} / {{limit}} seats", {
         used,
         limit,

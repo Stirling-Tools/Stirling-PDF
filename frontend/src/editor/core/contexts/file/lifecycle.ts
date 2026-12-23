@@ -5,6 +5,7 @@
 import { FileId } from "@editor/types/file";
 import { releaseSharedDocumentWhenIdle } from "@editor/services/pdfiumService";
 import { releaseDocumentBytes } from "@editor/services/documentBytesCache";
+import { forgetDocumentFacts } from "@editor/services/documentFacts";
 import { thumbnailGenerationService } from "@editor/services/thumbnailGenerationService";
 import {
   forgetPdfAccess,
@@ -184,10 +185,13 @@ export class FileLifecycleManager {
     this.fileGenerations.delete(fileId);
 
     // A scan queued before this removal can still open the document, so the
-    // release runs behind the queue. The byte cache entry is keyed by the file
-    // and cannot be reused once it leaves the workbench.
+    // release runs behind the queue. The byte cache and facts entries are keyed
+    // by the file and cannot be reused once it leaves the workbench.
     releaseSharedDocumentWhenIdle();
-    if (file) releaseDocumentBytes(file);
+    if (file) {
+      releaseDocumentBytes(file);
+      forgetDocumentFacts(file);
+    }
     thumbnailGenerationService.forgetFile(fileId);
 
     // Clean up blob URLs from file record if we have access to state

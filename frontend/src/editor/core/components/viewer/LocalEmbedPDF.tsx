@@ -1247,7 +1247,6 @@ export function LocalEmbedPDF({
   // The first document goes through the registry; replacements open in the
   // background and activate once ready, so the viewer never blanks.
   const [initialDocument, setInitialDocument] = useState<{
-    buffer: ArrayBuffer;
     name: string;
     fileKey: string;
     password?: string;
@@ -1260,6 +1259,11 @@ export function LocalEmbedPDF({
     password?: string;
     honorOwnerPasswords?: boolean;
   } | null>(null);
+  // Held outside state so it can be dropped once the worker has its own copy;
+  // otherwise a whole-file buffer stays on the main thread for the viewer's life.
+  const initialBytesRef = useRef<ArrayBuffer | null>(null);
+  // Bumped to read the source again after the bytes were released.
+  const [reopenCount, setReopenCount] = useState(0);
   const initialDocumentOpenedRef = useRef(false);
   const openedContentKeyRef = useRef<string | null>(null);
   const openedPermissionOverrideRef = useRef(false);
@@ -1332,8 +1336,8 @@ export function LocalEmbedPDF({
       openedContentKeyRef.current = contentKey;
       if (!initialDocumentOpenedRef.current) {
         initialDocumentOpenedRef.current = true;
+        initialBytesRef.current = buffer;
         setInitialDocument({
-          buffer,
           name,
           fileKey: contentKey,
           password: pdfAccess?.password,
@@ -1398,6 +1402,7 @@ export function LocalEmbedPDF({
     } else {
       initialDocumentOpenedRef.current = false;
       openedContentKeyRef.current = null;
+      initialBytesRef.current = null;
       setInitialDocument(null);
       setPendingDocument(null);
       setPdfUrl(null);
@@ -1417,6 +1422,7 @@ export function LocalEmbedPDF({
     exportFileName,
     permissionOverride,
     onDocumentLoadFailed,
+    reopenCount,
   ]);
 
   useEffect(() => {
@@ -1439,6 +1445,8 @@ export function LocalEmbedPDF({
   const [swapAnnouncement, setSwapAnnouncement] = useState<string | null>(null);
   const handleDocumentReady = useCallback(
     (fileKey: string) => {
+      // Loaded documents cannot be retried, so EmbedPDF never reads the bytes again.
+      initialBytesRef.current = null;
       onDocumentReady?.(fileKey);
     },
     [onDocumentReady],
@@ -1504,17 +1512,24 @@ export function LocalEmbedPDF({
   // Create plugins configuration
   const plugins = useMemo(() => {
     if (!initialDocument) return [];
-    const initialDocuments: InitialDocumentOptions[] = [
-      {
-        buffer: initialDocument.buffer,
-        name: initialDocument.name,
-        password: initialDocument.password,
-        permissions: {
-          enforceDocumentPermissions:
-            initialDocument.honorOwnerPasswords !== false,
-        },
-      },
-    ];
+    // Without bytes the registry starts empty, and the effect below reopens.
+    const initialDocuments: InitialDocumentOptions[] = initialBytesRef.current
+      ? [
+          {
+            // Read when EmbedPDF opens or retries the document, so this config
+            // does not keep the bytes alive after initialBytesRef is cleared.
+            get buffer() {
+              return initialBytesRef.current ?? new ArrayBuffer(0);
+            },
+            name: initialDocument.name,
+            password: initialDocument.password,
+            permissions: {
+              enforceDocumentPermissions:
+                initialDocument.honorOwnerPasswords !== false,
+            },
+          },
+        ]
+      : [];
 
     // Calculate 3.5rem in pixels dynamically based on root font size
     const rootFontSize = parseFloat(
@@ -1611,6 +1626,16 @@ export function LocalEmbedPDF({
       createPluginRegistration(PrintPluginPackage),
     ];
   }, [initialDocument]);
+
+  // A config rebuilt after the bytes were released (a hot reload) gives the
+  // new registry no document, so open it again from the source.
+  useEffect(() => {
+    if (!initialDocument || initialBytesRef.current) return;
+    initialDocumentOpenedRef.current = false;
+    openedContentKeyRef.current = null;
+    setInitialDocument(null);
+    setReopenCount((count) => count + 1);
+  }, [plugins, initialDocument]);
 
   const fontFallbackConfig = useFontFallbackConfig();
 
