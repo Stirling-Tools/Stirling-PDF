@@ -11,6 +11,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -179,5 +185,25 @@ class SigningFinalizationServiceTest {
 
         verify(participantRepository, times(1)).save(withSensitive);
         verify(participantRepository, never()).save(withoutSensitive);
+    }
+
+    @Test
+    void encodableReplacesCharactersHelveticaCannotDraw() throws Exception {
+        PDFont helvetica = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+
+        assertThat(SigningFinalizationService.encodable(helvetica, "Tokyo 東京 Café"))
+                .isEqualTo("Tokyo ?? Café");
+        assertThat(SigningFinalizationService.encodable(helvetica, null)).isEmpty();
+
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.beginText();
+                cs.setFont(helvetica, 8);
+                cs.showText(SigningFinalizationService.encodable(helvetica, "同意\n😀"));
+                cs.endText();
+            }
+        }
     }
 }
