@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
+import stirling.software.SPDF.model.api.converters.PdfToExcelRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.ConvertApi;
@@ -49,10 +49,11 @@ public class ConvertPDFToExcelController {
             summary = "Convert a PDF to an Excel spreadsheet (XLSX)",
             description =
                     "Extracts tabular data from each page of a PDF and writes it into an Excel"
-                            + " workbook, one sheet per table. Tables are found with or without"
+                            + " workbook: one sheet per table by default, or one sheet per page,"
+                            + " or everything on one sheet. Tables are found with or without"
                             + " ruled borders, and a table that continues across pages stays on"
                             + " one sheet. Scanned pages need OCR first.")
-    public ResponseEntity<Resource> pdfToExcel(@ModelAttribute TableExtractionRequest request)
+    public ResponseEntity<Resource> pdfToExcel(@ModelAttribute PdfToExcelRequest request)
             throws Exception {
         String baseName =
                 GeneralUtils.removeExtension(request.getFileInput().getOriginalFilename());
@@ -60,7 +61,7 @@ public class ConvertPDFToExcelController {
         TempFile tempOut = tempFileManager.createManagedTempFile(".xlsx");
         try (PDDocument document = pdfDocumentFactory.load(request)) {
             List<Integer> pages = request.getPageNumbersList(document, true);
-            if (!writeWorkbook(document, pages, tempOut.getPath(), request.getTableDetection())) {
+            if (!writeWorkbook(document, pages, tempOut.getPath(), request)) {
                 throw PdfUtils.looksImageOnly(document, pages)
                         ? ExceptionUtils.createNoTextLayerException()
                         : ExceptionUtils.createNoTablesFoundException();
@@ -77,10 +78,7 @@ public class ConvertPDFToExcelController {
     }
 
     private boolean writeWorkbook(
-            PDDocument document,
-            List<Integer> pages,
-            Path out,
-            TableExtractionRequest.TableDetection detection)
+            PDDocument document, List<Integer> pages, Path out, PdfToExcelRequest request)
             throws IOException {
         if (pages.isEmpty()) {
             return false;
@@ -90,7 +88,18 @@ public class ConvertPDFToExcelController {
                 pages,
                 out,
                 "xlsx",
-                officeConversionService.settings(detection).sheets(PdfToXlsx.Sheets.TABLE));
+                officeConversionService
+                        .settings(request.getTableDetection())
+                        .sheets(sheets(request.getSheetLayout())));
         return OfficeConversionService.hasCells(out);
+    }
+
+    private static PdfToXlsx.Sheets sheets(PdfToExcelRequest.SheetLayout layout) {
+        return switch (layout) {
+            case null -> PdfToXlsx.Sheets.TABLE;
+            case TABLE -> PdfToXlsx.Sheets.TABLE;
+            case PAGE -> PdfToXlsx.Sheets.PAGE;
+            case SINGLE -> PdfToXlsx.Sheets.SINGLE;
+        };
     }
 }

@@ -47,6 +47,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
+import stirling.software.SPDF.model.api.converters.PdfToExcelRequest;
 import stirling.software.SPDF.model.api.converters.TableExtractionRequest;
 import stirling.software.SPDF.service.OfficeConversionService;
 import stirling.software.common.model.ApplicationProperties;
@@ -193,9 +194,9 @@ class ConvertPDFToExcelControllerMoreTest {
     @DisplayName("hands the table detection level to Office Convert, balanced unless asked")
     void tableDetectionReachesOfficeConvert(TableExtractionRequest.TableDetection detection)
             throws Exception {
-        assertThat(new TableExtractionRequest().getTableDetection())
+        assertThat(new PdfToExcelRequest().getTableDetection())
                 .isEqualTo(TableExtractionRequest.TableDetection.BALANCED);
-        TableExtractionRequest request = new TableExtractionRequest();
+        PdfToExcelRequest request = new PdfToExcelRequest();
         request.setFileInput(pdf("data.pdf"));
         request.setPageNumbers("all");
         request.setTableDetection(detection);
@@ -212,6 +213,46 @@ class ConvertPDFToExcelControllerMoreTest {
         assertThat(settings.getValue().sheets()).isEqualTo(PdfToXlsx.Sheets.TABLE);
     }
 
+    @ParameterizedTest
+    @EnumSource(PdfToExcelRequest.SheetLayout.class)
+    @DisplayName("hands the sheet layout to Office Convert, one sheet per table unless asked")
+    void sheetLayoutReachesOfficeConvert(PdfToExcelRequest.SheetLayout layout) throws Exception {
+        assertThat(new PdfToExcelRequest().getSheetLayout())
+                .isEqualTo(PdfToExcelRequest.SheetLayout.TABLE);
+        PdfToExcelRequest request = new PdfToExcelRequest();
+        request.setFileInput(pdf("data.pdf"));
+        request.setPageNumbers("all");
+        request.setSheetLayout(layout);
+        when(pdfDocumentFactory.load(request)).thenReturn(blankPages(1));
+
+        // Only the settings matter here; a page with no table may refuse.
+        catchThrowable(() -> controller.pdfToExcel(request));
+
+        ArgumentCaptor<OfficeConvert.Settings> settings =
+                ArgumentCaptor.forClass(OfficeConvert.Settings.class);
+        verify(officeConversionService)
+                .convertPages(any(), any(), any(), eq("xlsx"), settings.capture());
+        assertThat(settings.getValue().sheets().name()).isEqualTo(layout.name());
+    }
+
+    @Test
+    void emptySheetLayoutFallsBackToTable() throws Exception {
+        PdfToExcelRequest request = new PdfToExcelRequest();
+        request.setFileInput(pdf("data.pdf"));
+        request.setPageNumbers("all");
+        request.setSheetLayout(null);
+        when(pdfDocumentFactory.load(request)).thenReturn(blankPages(1));
+
+        // Only the settings matter here; a page with no table may refuse.
+        catchThrowable(() -> controller.pdfToExcel(request));
+
+        ArgumentCaptor<OfficeConvert.Settings> settings =
+                ArgumentCaptor.forClass(OfficeConvert.Settings.class);
+        verify(officeConversionService)
+                .convertPages(any(), any(), any(), eq("xlsx"), settings.capture());
+        assertThat(settings.getValue().sheets()).isEqualTo(PdfToXlsx.Sheets.TABLE);
+    }
+
     @Nested
     @DisplayName("no-content branches")
     class NoContent {
@@ -219,7 +260,7 @@ class ConvertPDFToExcelControllerMoreTest {
         @Test
         @DisplayName("single blank page yields no content")
         void blankPageNoContent() throws Exception {
-            TableExtractionRequest request = new TableExtractionRequest();
+            PdfToExcelRequest request = new PdfToExcelRequest();
             request.setFileInput(pdf("data.pdf"));
             request.setPageNumbers("all");
 
@@ -232,7 +273,7 @@ class ConvertPDFToExcelControllerMoreTest {
         @Test
         @DisplayName("multi-page blank document iterates all pages then yields no content")
         void multiBlankPagesNoContent() throws Exception {
-            TableExtractionRequest request = new TableExtractionRequest();
+            PdfToExcelRequest request = new PdfToExcelRequest();
             request.setFileInput(pdf("multi.pdf"));
             request.setPageNumbers("all");
 
@@ -251,7 +292,7 @@ class ConvertPDFToExcelControllerMoreTest {
         @EnumSource(Borders.class)
         @DisplayName("rebuilds rows and columns whatever borders the table has")
         void tableBecomesRowsAndColumns(Borders borders) throws Exception {
-            TableExtractionRequest request = new TableExtractionRequest();
+            PdfToExcelRequest request = new PdfToExcelRequest();
             request.setFileInput(pdf("table.pdf"));
             request.setPageNumbers("all");
 
@@ -274,7 +315,7 @@ class ConvertPDFToExcelControllerMoreTest {
         @Test
         @DisplayName("keeps fonts a selected page inherits from the page tree")
         void nonConsecutivePagesKeepInheritedResources() throws Exception {
-            TableExtractionRequest request = new TableExtractionRequest();
+            PdfToExcelRequest request = new PdfToExcelRequest();
             request.setFileInput(pdf("table.pdf"));
             request.setPageNumbers("1,3");
 
@@ -317,7 +358,7 @@ class ConvertPDFToExcelControllerMoreTest {
         @Test
         @DisplayName("propagates a document load failure and closes the temp file")
         void loadFailurePropagates() throws Exception {
-            TableExtractionRequest request = new TableExtractionRequest();
+            PdfToExcelRequest request = new PdfToExcelRequest();
             request.setFileInput(pdf("corrupt.pdf"));
             request.setPageNumbers("all");
 

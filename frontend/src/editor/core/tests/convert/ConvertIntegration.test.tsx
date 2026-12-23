@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Integration tests for Convert Tool - Tests actual conversion functionality
  *
@@ -519,6 +520,9 @@ describe("Convert Tool Integration Tests", () => {
         cbzOutputOptions: {
           dpi: 150,
         },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
+        },
       };
 
       await act(async () => {
@@ -634,6 +638,9 @@ describe("Convert Tool Integration Tests", () => {
         cbzOutputOptions: {
           dpi: 150,
         },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
+        },
       };
 
       await act(async () => {
@@ -706,6 +713,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -785,6 +795,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -870,6 +883,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -957,6 +973,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1046,6 +1065,9 @@ describe("Convert Tool Integration Tests", () => {
         cbzOutputOptions: {
           dpi: 150,
         },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
+        },
       };
 
       await act(async () => {
@@ -1119,6 +1141,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1200,6 +1225,9 @@ describe("Convert Tool Integration Tests", () => {
         cbzOutputOptions: {
           dpi: 150,
         },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
+        },
       };
 
       await act(async () => {
@@ -1273,6 +1301,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1353,6 +1384,9 @@ describe("Convert Tool Integration Tests", () => {
         cbzOutputOptions: {
           dpi: 150,
         },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
+        },
       };
 
       await act(async () => {
@@ -1431,6 +1465,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
