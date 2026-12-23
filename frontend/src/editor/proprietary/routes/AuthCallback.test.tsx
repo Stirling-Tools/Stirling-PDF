@@ -66,6 +66,43 @@ describe("AuthCallback", () => {
     expect(localStorage.getItem("stirling_jwt")).toBeNull();
   });
 
+  it("should prefer a returned token over an errorOAuth query parameter", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/auth/callback?errorOAuth=stale#access_token=header.payload.signature",
+    );
+    vi.mocked(springAuth.getSession).mockResolvedValueOnce({
+      data: {
+        session: {
+          user: {
+            id: "1",
+            email: "a@example.com",
+            username: "a",
+            role: "USER",
+          },
+          access_token: "header.payload.signature",
+          expires_in: 3600,
+          expires_at: Date.now() + 3600000,
+        },
+      },
+      error: null,
+    });
+
+    render(
+      <BrowserRouter>
+        <AuthCallback />
+      </BrowserRouter>,
+    );
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/editor", { replace: true });
+    });
+    expect(localStorage.getItem("stirling_jwt")).toBe(
+      "header.payload.signature",
+    );
+  });
+
   it("should extract JWT from URL hash and validate it", async () => {
     const mockToken = "oauth-jwt-token";
     const mockUser = {

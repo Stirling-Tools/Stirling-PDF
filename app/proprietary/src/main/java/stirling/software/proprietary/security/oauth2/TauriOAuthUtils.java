@@ -139,7 +139,8 @@ public final class TauriOAuthUtils {
                     && uri.getRawFragment() == null
                     && decoded != null
                     && decoded.startsWith("/")
-                    && !decoded.startsWith("//")
+                    // Jetty collapses "/.//host" into "//host", which leaves the site.
+                    && !decoded.contains("//")
                     && !decoded.contains("\\")
                     && decoded.chars().noneMatch(c -> c < 32 || c == 127);
         } catch (IllegalArgumentException e) {
