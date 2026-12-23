@@ -149,10 +149,12 @@ describe("generateThumbnailForFile — images", () => {
       close: () => void closed.push("closed"),
     };
     const calls: Array<Record<string, unknown>> = [];
+    const sources: unknown[] = [];
     (globalThis as Record<string, unknown>).createImageBitmap = async (
-      _blob: Blob,
+      source: unknown,
       options?: ImageBitmapOptions,
     ) => {
+      sources.push(source);
       calls.push({ ...(options as object) });
       return bitmap;
     };
@@ -182,7 +184,7 @@ describe("generateThumbnailForFile — images", () => {
         },
       };
     }) as typeof document.createElement);
-    return { bitmap, closed, draws, calls };
+    return { bitmap, closed, draws, calls, sources };
   }
 
   afterEach(() => {
@@ -193,7 +195,6 @@ describe("generateThumbnailForFile — images", () => {
 
   /** jsdom never loads an <img>; stand in for the browser's decode result. */
   function stubImageElement(size: { width: number; height: number } | null) {
-    const sources: string[] = [];
     vi.stubGlobal(
       "Image",
       class {
@@ -201,7 +202,6 @@ describe("generateThumbnailForFile — images", () => {
         naturalWidth = size?.width ?? 0;
         naturalHeight = size?.height ?? 0;
         decode() {
-          sources.push(this.src);
           return size
             ? Promise.resolve()
             : Promise.reject(new Error("EncodingError"));
@@ -215,17 +215,16 @@ describe("generateThumbnailForFile — images", () => {
         static revokeObjectURL = () => {};
       },
     );
-    return sources;
   }
 
   it("sizes the decode from an <img> when the header gives no dimensions", async () => {
     const { generateThumbnailForFile } =
       await import("@editor/utils/thumbnailUtils");
-    const { calls } = stubBitmapPipeline();
-    const sources = stubImageElement({ width: 1, height: 100000 });
+    const { calls, sources } = stubBitmapPipeline();
+    stubImageElement({ width: 1, height: 100000 });
     const file = new File([pngBytes], "photo.png", { type: "image/png" });
     const thumb = await generateThumbnailForFile(file);
-    expect(sources).toEqual(["blob:stub"]);
+    expect(sources).toEqual([expect.objectContaining({ src: "blob:stub" })]);
     // Both axes stay bounded even for an extreme aspect ratio.
     expect(calls[0]).toMatchObject({ resizeWidth: 1, resizeHeight: 320 });
     expect(thumb).toBe("data:image/jpeg;base64,stub");
@@ -234,12 +233,16 @@ describe("generateThumbnailForFile — images", () => {
   it("gives the page editor a thumbnail when the size probe finds nothing", async () => {
     const { generateImageThumbnail } =
       await import("@editor/utils/thumbnailUtils");
-    const { calls } = stubBitmapPipeline();
+    const { calls, sources } = stubBitmapPipeline();
     stubImageElement({ width: 4000, height: 3000 });
-    const file = new File([pngBytes], "photo.jpg", { type: "image/jpeg" });
+    // No recognisable header, as with a frame marker past the probe limit.
+    const file = new File([new Uint8Array(16)], "photo.jpg", {
+      type: "image/jpeg",
+    });
     await expect(generateImageThumbnail(file, 1024)).resolves.toBe(
       "data:image/jpeg;base64,stub",
     );
+    expect(sources).toEqual([expect.objectContaining({ src: "blob:stub" })]);
     expect(calls[0]).toMatchObject({ resizeWidth: 1024, resizeHeight: 768 });
   });
 
@@ -349,11 +352,29 @@ describe("generateThumbnailForFile — images", () => {
     const { generateThumbnailForFile } =
       await import("@editor/utils/thumbnailUtils");
     stubImageElement(null);
-    // The decode is stubbed to fail, so the markup itself is irrelevant.
-    const file = new File(["svg markup"], "logo.svg", {
-      type: "image/svg+xml",
-    });
+    // The decode is stubbed to fail, so the markup itself is irrelevant; the
+    // name has no extension, so the MIME type alone identifies the SVG.
+    const file = new File(["svg markup"], "logo", { type: "image/svg+xml" });
     const thumb = await generateThumbnailForFile(file);
     expect(thumb.startsWith("data:image/svg+xml;base64,")).toBe(true);
+  });
+
+  it("falls back to the data URL when decode-at-size is unavailable", async () => {
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    const file = new File([pngBytes], "photo.png", { type: "image/png" });
+    const thumb = await generateThumbnailForFile(file);
+    expect(thumb.startsWith("data:image/png;base64,")).toBe(true);
+  });
+
+  it("keeps the data URL when the browser decodes but cannot resize", async () => {
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    (globalThis as Record<string, unknown>).createImageBitmap = async () => {
+      throw new TypeError("resize options unsupported");
+    };
+    const file = fileWithHeader(pngHeader(400, 300));
+    const thumb = await generateThumbnailForFile(file);
+    expect(thumb.startsWith("data:image/png;base64,")).toBe(true);
   });
 });

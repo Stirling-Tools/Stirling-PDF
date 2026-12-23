@@ -216,3 +216,10 @@ export function detectNonPdfFileType(
 
   return "unknown";
 }
+
+/** An image by MIME type or extension, unless it is labelled as a PDF. */
+export function isNonPdfImage(
+  file: { name?: string; type?: string } | File | null | undefined,
+): boolean {
+  return !isPdfFile(file) && detectNonPdfFileType(file) === "image";
+}

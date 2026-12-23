@@ -69,6 +69,15 @@ test("an image is refused as an image, not reported as a corrupted PDF", async (
   expect(store.getState().loading).toBe(false);
 });
 
+test("a real PDF with an image's name and type still opens", async () => {
+  const store = new EditorStore();
+  stores.push(store);
+  const bytes = await readFile(path.join(FIXTURES, "sample.pdf"));
+  const mislabelled = new File([bytes], "scan.png", { type: "image/png" });
+  expect(await loadDocument(store, mislabelled)).toBe(true);
+  expect(store.getState().error).toBeFalsy();
+});
+
 test("a password prompt reports no open until the password is given", async () => {
   const { store, sample } = await storeWithSample();
   const locked = await fixture("encrypted.pdf");

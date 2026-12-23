@@ -1,16 +1,13 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Box, Center, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { useAllFiles } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
-import {
-  detectFileExtension,
-  detectNonPdfFileType,
-} from "@editor/utils/fileUtils";
-import { CONVERSION_MATRIX } from "@editor/constants/convertConstants";
+import { useConvertToPdf } from "@editor/hooks/useConvertToPdf";
+import { isStirlingFile } from "@editor/types/fileContext";
+import { detectNonPdfFileType } from "@editor/utils/fileUtils";
 
 import { NonPdfBanner } from "@editor/components/viewer/nonpdf/NonPdfBanner";
 import { ImageViewer } from "@editor/components/viewer/nonpdf/ImageViewer";
@@ -33,27 +30,15 @@ export function NonPdfViewer({ file }: NonPdfViewerProps) {
   const { t } = useTranslation();
   const fileType = useMemo(() => detectNonPdfFileType(file), [file]);
 
-  const { handleToolSelect, toolAvailability } = useToolWorkflow();
-
-  const fileExtension = detectFileExtension(file.name);
-  // Only show convert when the extension has an explicit entry in the conversion matrix
-  // (skip the 'any'/'image' wildcard fallbacks that would match everything)
-  const isConvertAvailable =
-    toolAvailability["convert"]?.available === true &&
-    fileExtension !== "" &&
-    fileExtension in CONVERSION_MATRIX;
-
-  const handleConvertToPdf = useCallback(() => {
-    handleToolSelect("convert");
-  }, [handleToolSelect]);
+  const { available: isConvertAvailable, open: handleConvertToPdf } =
+    useConvertToPdf(file, isStirlingFile(file) ? file.fileId : null);
 
   // Keyed by file so switching to another image tries to render it afresh.
   const [undecodableImage, setUndecodableImage] = useState<File | null>(null);
 
   const renderContent = () => {
-    // An image the browser cannot decode gets the same "preview not available"
-    // state as an unknown type.
-    switch (undecodableImage === file ? "unknown" : fileType) {
+    const previewType = undecodableImage === file ? "unknown" : fileType;
+    switch (previewType) {
       case "image":
         return (
           <ImageViewer

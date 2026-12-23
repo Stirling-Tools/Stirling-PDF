@@ -19,7 +19,7 @@ import { isDamagedPdfError } from "@editor/utils/pdfDamage";
 import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/pdfParseLimit";
 import {
   detectFileExtension,
-  detectNonPdfFileType,
+  isNonPdfImage,
   readFileAsDataUrl,
 } from "@editor/utils/fileUtils";
 
@@ -430,6 +430,13 @@ export async function generateImageThumbnail(
   }
 }
 
+/** The browser has no codec for the image, so no preview of it can render. */
+class UndecodableImageError extends Error {
+  constructor(cause: unknown) {
+    super("image cannot be decoded", { cause });
+  }
+}
+
 /**
  * Decodes through an <img>, which reports the intrinsic size for formats the
  * header probe does not parse (SVG, AVIF, ICO, a JPEG whose frame header sits
@@ -444,7 +451,9 @@ async function decodeViaImageElement(
   try {
     const image = new Image();
     image.src = url;
-    await image.decode();
+    await image.decode().catch((cause: unknown) => {
+      throw new UndecodableImageError(cause);
+    });
     const { naturalWidth: width, naturalHeight: height } = image;
     if (!width || !height) throw new Error("image dimensions unavailable");
     return await createImageBitmap(image, {
@@ -455,6 +464,12 @@ async function decodeViaImageElement(
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function isSvg(file: File): boolean {
+  return (
+    file.type === "image/svg+xml" || detectFileExtension(file.name) === "svg"
+  );
 }
 
 /**
@@ -468,19 +483,17 @@ export async function generateThumbnailForFile(file: File): Promise<string> {
 
   // Decode once at tooltip size instead of full-res: a phone photo decodes to
   // ~48 MB RGBA, while the 320px JPEG is ~30 KB and looks identical in the
-  // 150px hover preview. An image the browser cannot decode (TIFF, HEIC) gets
-  // no raster, so the UI shows its file-type icon; storing the whole file as a
-  // data URL would only persist an <img> that cannot render.
-  if (detectNonPdfFileType(file) === "image") {
+  // 150px hover preview.
+  if (isNonPdfImage(file)) {
     try {
       return await generateImageThumbnail(file, IMAGE_THUMBNAIL_MAX_SIZE);
-    } catch {
-      // An <img> still draws an SVG that has no intrinsic size to rasterise at.
-      if (detectFileExtension(file.name) === "svg") {
-        return readFileAsDataUrl(file);
-      }
-      // Not reported: a format the browser has no codec for is expected here.
-      return "";
+    } catch (error) {
+      // No codec (TIFF, HEIC): the UI shows the file-type icon, since a data
+      // URL of the whole file would be stored and still fail to render. An
+      // <img> may draw an SVG it could not rasterise, and any other failure
+      // (no createImageBitmap or OffscreenCanvas) leaves a decodable image.
+      if (error instanceof UndecodableImageError && !isSvg(file)) return "";
+      return readFileAsDataUrl(file);
     }
   }
 

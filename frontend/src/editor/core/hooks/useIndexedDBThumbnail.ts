@@ -3,13 +3,11 @@ import { StirlingFileStub } from "@editor/types/fileContext";
 import { useIndexedDB } from "@editor/contexts/IndexedDBContext";
 import { generateThumbnailForFile } from "@editor/utils/thumbnailUtils";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
+import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/pdfParseLimit";
 import {
   useFileManagement,
   useFileSelectors,
 } from "@editor/contexts/FileContext";
-
-/** Files at or above this size never get a generated thumbnail. */
-const MAX_GENERATED_SIZE = 100 * 1024 * 1024;
 
 /**
  * Hook for IndexedDB-aware thumbnail loading
@@ -43,7 +41,7 @@ export function useIndexedDBThumbnail(
         return;
       }
 
-      if (file.size >= MAX_GENERATED_SIZE) {
+      if (file.size >= LARGE_PDF_PARSE_LIMIT) {
         setThumb(null);
         return;
       }
@@ -122,7 +120,7 @@ export function useIndexedDBThumbnail(
   const awaitingGeneration =
     !!file &&
     !file.thumbnailUrl &&
-    file.size < MAX_GENERATED_SIZE &&
+    file.size < LARGE_PDF_PARSE_LIMIT &&
     settledId !== file.id;
   return { thumbnail: thumb, isGenerating: generating || awaitingGeneration };
 }

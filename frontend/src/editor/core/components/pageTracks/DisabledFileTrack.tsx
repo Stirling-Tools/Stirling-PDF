@@ -6,6 +6,7 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { truncateCenter } from "@editor/utils/textUtils";
 import { FileId } from "@editor/types/file";
+import { useConvertToPdf } from "@editor/hooks/useConvertToPdf";
 import {
   trackHandleId,
   trackZoneId,
@@ -31,6 +32,7 @@ export function DisabledFileTrack({
 }: DisabledFileTrackProps) {
   const { t } = useTranslation();
   const closeLabel = t("pageTracks.track.close", "Close file");
+  const canConvert = useConvertToPdf({ name }, fileId).available;
   const { listeners, setNodeRef: setHandleRef } = useDraggable({
     id: trackHandleId(fileId),
     data: { type: "trackHandle", fileId },
@@ -50,12 +52,14 @@ export function DisabledFileTrack({
         <span className={styles.trackName}>
           <PrivateContent>{truncateCenter(name, 40)}</PrivateContent>
         </span>
-        <span className={styles.trackMeta}>
-          {t(
-            "pageTracks.track.notEditable",
-            "Convert to PDF to edit its pages",
-          )}
-        </span>
+        {canConvert && (
+          <span className={styles.trackMeta}>
+            {t(
+              "pageTracks.track.notEditable",
+              "Convert to PDF to edit its pages",
+            )}
+          </span>
+        )}
         <div className={styles.trackActions}>
           <Tooltip position="bottom" content={closeLabel}>
             <ActionIcon

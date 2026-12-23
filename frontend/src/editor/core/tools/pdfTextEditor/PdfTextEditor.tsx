@@ -1002,6 +1002,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
               />
               <ConvertImageButton
                 file={sourceFileId ? selectors.getFile(sourceFileId) : null}
+                fileId={sourceFileId}
               />
             </Stack>
           </Alert>
