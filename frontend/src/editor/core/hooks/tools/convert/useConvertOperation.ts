@@ -32,6 +32,8 @@ import {
   FIT_OPTIONS,
   TABLE_DETECTION_LEVELS,
   type TableDetection,
+  SHEET_LAYOUTS,
+  type SheetLayout,
 } from "@editor/constants/convertConstants";
 import { useToolCloudStatus } from "@editor/hooks/useToolCloudStatus";
 import { alert } from "@editor/components/toast";
@@ -87,6 +89,7 @@ export const buildConvertFormData = (
     cbrOptions,
     pdfToCbrOptions,
     pdfToCsvOptions,
+    pdfToExcelOptions,
     tableOptions,
     cbzOptions,
     cbzOutputOptions,
@@ -165,6 +168,7 @@ export const buildConvertFormData = (
   } else if (fromExtension === "pdf" && toExtension === "xlsx") {
     formData.append("pageNumbers", "all");
     formData.append("tableDetection", tableOptions.detection);
+    formData.append("sheetLayout", pdfToExcelOptions.sheetLayout);
   } else if (fromExtension === "cbr" && toExtension === "pdf") {
     formData.append("optimizeForEbook", cbrOptions.optimizeForEbook.toString());
   } else if (fromExtension === "pdf" && toExtension === "cbr") {
@@ -452,6 +456,9 @@ const asTableDetection = (value: string | undefined): TableDetection =>
     defaultParameters.tableOptions.detection,
   );
 
+const asSheetLayout = (value: string | undefined): SheetLayout =>
+  asEnum(value, SHEET_LAYOUTS, defaultParameters.pdfToExcelOptions.sheetLayout);
+
 const COLOR_TYPE_VALUES = [
   COLOR_TYPES.COLOR,
   COLOR_TYPES.GRAYSCALE,
@@ -561,6 +568,7 @@ const CONVERT_OPTION_READERS: ConvertOptionReaders = {
   }),
   "/api/v1/convert/pdf/xlsx": (body) => ({
     tableOptions: { detection: asTableDetection(body.tableDetection) },
+    pdfToExcelOptions: { sheetLayout: asSheetLayout(body.sheetLayout) },
   }),
   "/api/v1/convert/cbz/pdf": (body) => ({
     cbzOptions: { optimizeForEbook: asFlag(body.optimizeForEbook) },

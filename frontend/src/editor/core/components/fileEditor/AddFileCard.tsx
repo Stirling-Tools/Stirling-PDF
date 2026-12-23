@@ -73,7 +73,7 @@ const AddFileCard = ({ onFilesSelected }: AddFileCardProps) => {
   };
 
   return (
-    <div className={styles.cell}>
+    <div className={styles.cell} data-testid="add-file-card-cell">
       <div
         className={styles.card}
         data-testid="add-file-card"

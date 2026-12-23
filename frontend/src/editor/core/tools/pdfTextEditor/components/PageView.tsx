@@ -10,7 +10,10 @@ import {
 import type { FindMatch } from "@editor/tools/pdfTextEditor/store/Selection";
 import { Box } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { useReviewing } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import {
+  useEditingReadingOrder,
+  useReviewing,
+} from "@editor/tools/pdfTextEditor/store/reviewMode";
 import { Button } from "@editor/ui/Button";
 import { PdfiumPageRenderer } from "@editor/tools/pdfTextEditor/pdfium/PdfiumPageRenderer";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
@@ -33,6 +36,7 @@ import {
   type PageAttention,
 } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
 import { AttentionBadge } from "@editor/tools/pdfTextEditor/components/AttentionBadge";
+import { ReadingOrderBadges } from "@editor/tools/pdfTextEditor/components/review/ReadingOrderBadges";
 import { ImageHandle } from "@editor/tools/pdfTextEditor/components/ImageHandle";
 import { readShownImagePixels } from "@editor/tools/pdfTextEditor/util/imagePixels";
 import { visibleImageBounds } from "@editor/tools/pdfTextEditor/util/imageClip";
@@ -189,13 +193,16 @@ export const PageView = memo(function PageView({
 }: PageViewProps) {
   const { t } = useTranslation();
   const reviewing = useReviewing();
-  // Accessibility belongs to the review: editing shows no attention badges.
+  const editingReadingOrder = useEditingReadingOrder();
+  // Tagging belongs to the review: editing, and the review's reading order,
+  // show no attention badges.
+  const showsAttention = reviewing && !editingReadingOrder;
   const attention = useMemo(
     (): PageAttention =>
-      reviewing
+      showsAttention
         ? pageAttention(document, page)
         : { images: new Map(), runs: new Map() },
-    [document, page, reviewing],
+    [document, page, showsAttention],
   );
   // Editing draws annotations under the runs, so text over one stays
   // editable. The review draws them on top, as a viewer does, so a highlight
@@ -690,6 +697,12 @@ export const PageView = memo(function PageView({
               style={besideRun(run, transform, page.height, cssScale)}
             />
           ))}
+        <ReadingOrderBadges
+          document={document}
+          page={page}
+          transform={transform}
+          scale={cssScale}
+        />
         {showRulers && (
           <PageGuides
             pageIndex={page.pageIndex}
