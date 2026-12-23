@@ -3,6 +3,7 @@ package stirling.software.proprietary.security.controller.api;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -94,11 +95,28 @@ class UserControllerTest {
     }
 
     @Test
-    void registerRejectsExistingUser() throws Exception {
+    void registerRejectsOversizedInputBeforeCheckingUniqueness() throws Exception {
         UsernameAndPass payload = new UsernameAndPass();
-        payload.setUsername("existing@example.com");
+        payload.setUsername("a\u0308".repeat(1024) + "a");
+        payload.setPassword("password");
+
+        mockMvc.perform(
+                        post("/api/v1/user/register")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Username is too long"));
+
+        verifyNoInteractions(userService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"josé@example.com", "jose\u0301@example.com"})
+    void registerRejectsExistingUser(String username) throws Exception {
+        UsernameAndPass payload = new UsernameAndPass();
+        payload.setUsername(username);
         payload.setPassword("pw");
-        when(userService.usernameExistsIgnoreCase("existing@example.com")).thenReturn(true);
+        when(userService.usernameExistsIgnoreCase("josé@example.com")).thenReturn(true);
 
         mockMvc.perform(
                         post("/api/v1/user/register")

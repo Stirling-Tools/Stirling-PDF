@@ -59,6 +59,7 @@ import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 import stirling.software.proprietary.security.util.EmailAddresses;
+import stirling.software.proprietary.security.util.UsernameRules;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
 
 @UserApi
@@ -84,7 +85,11 @@ public class UserController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody UsernameAndPass usernameAndPass)
             throws SQLException, UnsupportedProviderException {
-        String username = usernameAndPass.getUsername();
+        String rawUsername = usernameAndPass.getUsername();
+        if (UsernameRules.isInputTooLong(rawUsername)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username is too long"));
+        }
+        String username = UsernameRules.normalizeInput(rawUsername);
         String password = usernameAndPass.getPassword();
         try {
             log.debug("Registration attempt for user: {}", username);
@@ -401,7 +406,7 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/admin/saveUser")
     public ResponseEntity<?> saveUser(
-            @RequestParam(name = "username", required = true) String username,
+            @RequestParam(name = "username", required = true) String rawUsername,
             @RequestParam(name = "password", required = false) String password,
             @RequestParam(name = "role") String role,
             @RequestParam(name = "teamId", required = false) Long teamId,
@@ -411,6 +416,10 @@ public class UserController {
             @RequestParam(name = "forceMFA", required = false, defaultValue = "false")
                     boolean forceMFA)
             throws IllegalArgumentException, SQLException, UnsupportedProviderException {
+        if (UsernameRules.isInputTooLong(rawUsername)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username is too long"));
+        }
+        String username = UsernameRules.normalizeInput(rawUsername);
         if (!userService.isUsernameValid(username)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(

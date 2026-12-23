@@ -170,12 +170,13 @@ export function InviteMemberModal({
   ];
 
   const trimmedEmail = email.trim();
-  const trimmedUsername = username.trim();
+  const normalizedUsername = username.trim().normalize("NFC");
   const emailValid = EMAIL_RE.test(trimmedEmail);
   const usernameValid =
-    (USERNAME_RE.test(trimmedUsername) ||
-      (trimmedUsername.length <= 320 && EMAIL_RE.test(trimmedUsername))) &&
-    !RESERVED_USERNAMES.has(trimmedUsername.toLowerCase());
+    (USERNAME_RE.test(normalizedUsername) ||
+      (normalizedUsername.length <= 320 &&
+        EMAIL_RE.test(normalizedUsername))) &&
+    !RESERVED_USERNAMES.has(normalizedUsername.toLowerCase());
   const needsPassword = mode === "direct" && authType === "WEB";
   const passwordValid = !needsPassword || password.length >= 6;
   const emailError =
@@ -282,7 +283,7 @@ export function InviteMemberModal({
       } else {
         if (!usernameValid || !passwordValid) return;
         const created = await createMember({
-          username: username.trim(),
+          username: normalizedUsername,
           password: authType === "WEB" ? password : undefined,
           role,
           teamId: teamNum,

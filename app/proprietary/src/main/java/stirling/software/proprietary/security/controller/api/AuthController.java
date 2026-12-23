@@ -46,6 +46,7 @@ import stirling.software.proprietary.security.service.RefreshRateLimitService;
 import stirling.software.proprietary.security.service.TotpService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
+import stirling.software.proprietary.security.util.UsernameRules;
 import stirling.software.proprietary.service.AiUserDataService;
 
 /** REST API Controller for authentication operations. */
@@ -85,34 +86,34 @@ public class AuthController {
             @RequestBody UsernameAndPassMfa request,
             HttpServletRequest httpRequest,
             HttpServletResponse response) {
-        try {
-            // Check if username/password authentication is allowed
-            if (!securityProperties.isUserPass()) {
-                log.warn(
-                        "Username/password login attempted but not allowed by current login method configuration");
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(
-                                Map.of(
-                                        "error",
-                                        "Username/password authentication is not enabled. Please use the configured authentication method."));
-            }
+        if (!securityProperties.isUserPass()) {
+            log.warn(
+                    "Username/password login attempted but not allowed by current login method configuration");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(
+                            Map.of(
+                                    "error",
+                                    "Username/password authentication is not enabled. Please use the configured authentication method."));
+        }
 
-            // Validate input parameters
-            if (request.getUsername() == null || request.getUsername().trim().isEmpty()) {
+        String rawUsername = request.getUsername();
+        if (UsernameRules.isInputTooLong(rawUsername)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username is too long"));
+        }
+        String username = UsernameRules.normalizeLogin(rawUsername);
+        try {
+            if (username == null || username.isEmpty()) {
                 log.warn("Login attempt with null or empty username");
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(Map.of("error", "Username is required"));
             }
 
             if (request.getPassword() == null || request.getPassword().isEmpty()) {
-                log.warn(
-                        "Login attempt with null or empty password for user: {}",
-                        request.getUsername());
+                log.warn("Login attempt with null or empty password for user: {}", username);
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(Map.of("error", "Password is required"));
             }
 
-            String username = request.getUsername().trim();
             String ip = httpRequest.getRemoteAddr();
 
             // Check if account is blocked due to too many failed attempts
@@ -233,19 +234,17 @@ public class AuthController {
                                             getTokenExpirySeconds(isDesktopClient))));
 
         } catch (UsernameNotFoundException e) {
-            String username = request.getUsername();
             log.warn("User not found: {}", username);
             loginAttemptService.loginFailed(username);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Invalid username or password"));
         } catch (AuthenticationException e) {
-            String username = request.getUsername();
             log.error("Authentication failed for user: {}", username, e);
             loginAttemptService.loginFailed(username);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Invalid credentials"));
         } catch (Exception e) {
-            log.error("Login error for user: {}", request.getUsername(), e);
+            log.error("Login error for user: {}", username, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Internal server error"));
         }

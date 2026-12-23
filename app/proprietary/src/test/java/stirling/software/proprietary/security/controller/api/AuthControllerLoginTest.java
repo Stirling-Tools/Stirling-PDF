@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,11 +20,14 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -100,11 +104,13 @@ class AuthControllerLoginTest {
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
-    @Test
-    void loginRejectsWhenUserPassDisabled() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {5, 2049})
+    void loginRejectsWhenUserPassDisabled(int inputLength) throws Exception {
         securityProperties.setLoginMethod(
                 ApplicationProperties.Security.LoginMethods.OAUTH2.toString());
         UsernameAndPassMfa payload = buildPayload(null);
+        payload.setUsername("a".repeat(inputLength));
 
         mockMvc.perform(
                         post("/api/v1/auth/login")
@@ -116,7 +122,41 @@ class AuthControllerLoginTest {
                                 .value(
                                         "Username/password authentication is not enabled. Please use the configured authentication method."));
 
-        verify(userDetailsService, never()).loadUserByUsername(any());
+        verifyNoInteractions(userDetailsService, loginAttemptService);
+    }
+
+    @Test
+    void loginRejectsOversizedInputBeforeTrimmingOrCountingAttempts() throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        payload.setUsername("%-2049s".formatted("a\u0308bc"));
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Username is too long"));
+
+        verifyNoInteractions(userDetailsService, loginAttemptService);
+    }
+
+    @Test
+    void loginAcceptsDecomposedInputAtTheRawLimit() throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        payload.setUsername("%-2048s".formatted("a\u0308".repeat(50)));
+        String normalized = "ä".repeat(50);
+        when(loginAttemptService.isBlocked(normalized)).thenReturn(true);
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(
+                        jsonPath("$.error")
+                                .value("Account is locked due to too many failed attempts"));
+
+        verify(loginAttemptService).isBlocked(normalized);
     }
 
     @Test
@@ -169,6 +209,45 @@ class AuthControllerLoginTest {
                 .andExpect(jsonPath("$.error").value("Invalid username or password"));
 
         verify(loginAttemptService).loginFailed("user@example.com");
+    }
+
+    @Test
+    void unknownUserCountsAgainstTheNormalizedLoginName() throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        payload.setUsername(" Jose\u0301 ");
+        when(userDetailsService.loadUserByUsername("José"))
+                .thenThrow(new UsernameNotFoundException("unknown"));
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isUnauthorized());
+
+        verify(loginAttemptService).loginFailed("José");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"äää", " a\u0308a\u0308a\u0308 "})
+    void equivalentUsernamesUseTheSameAccountAndAttemptCounter(String username) throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        payload.setUsername(username);
+        payload.setPassword("pa\u0308ssword");
+        User user = buildUser();
+        user.setUsername("äää");
+        when(userDetailsService.loadUserByUsername("äää")).thenReturn(user);
+        when(userService.isPasswordCorrect(user, "pa\u0308ssword")).thenReturn(true);
+        when(jwtService.generateToken(eq("äää"), any())).thenReturn("token");
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("äää"));
+
+        verify(loginAttemptService).isBlocked("äää");
+        verify(loginAttemptService).loginSucceeded("äää");
     }
 
     @Test

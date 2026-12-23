@@ -1,9 +1,11 @@
 package stirling.software.proprietary.security.controller.api;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.env.MockEnvironment;
@@ -32,6 +35,7 @@ import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.service.EmailService;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.LoginLandingService;
+import stirling.software.proprietary.security.service.SaveUserRequest;
 import stirling.software.proprietary.security.service.TeamMembershipService;
 import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
@@ -202,6 +206,56 @@ class UserControllerMoreTest {
     @Nested
     @DisplayName("admin/saveUser")
     class SaveUser {
+
+        @Test
+        void rejectsOversizedInputBeforeValidation() throws Exception {
+            mockMvc.perform(
+                            post("/api/v1/user/admin/saveUser")
+                                    .param("username", "a\u0308".repeat(1024) + "a")
+                                    .param("password", "password")
+                                    .param("role", "ROLE_USER")
+                                    .param("authType", "web"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("Username is too long"));
+
+            verifyNoInteractions(userService);
+        }
+
+        @Test
+        void normalizesBeforeValidationLookupAndSave() throws Exception {
+            when(userService.isUsernameValid("äää")).thenReturn(true);
+
+            mockMvc.perform(
+                            post("/api/v1/user/admin/saveUser")
+                                    .param("username", "a\u0308".repeat(3))
+                                    .param("password", "pa\u0308ssword")
+                                    .param("role", "ROLE_USER")
+                                    .param("authType", "web"))
+                    .andExpect(status().isOk());
+
+            verify(userService).findByUsernameIgnoreCase("äää");
+            verify(userService).usernameExistsIgnoreCase("äää");
+            ArgumentCaptor<SaveUserRequest> saved = ArgumentCaptor.forClass(SaveUserRequest.class);
+            verify(userService).saveUserCore(saved.capture());
+            assertEquals("äää", saved.getValue().getUsername());
+            assertEquals("pa\u0308ssword", saved.getValue().getPassword());
+        }
+
+        @Test
+        void rejectsDecomposedSpellingOfExistingUsername() throws Exception {
+            when(userService.isUsernameValid("äää")).thenReturn(true);
+            when(userService.findByUsernameIgnoreCase("äää")).thenReturn(Optional.of(user("äää")));
+
+            mockMvc.perform(
+                            post("/api/v1/user/admin/saveUser")
+                                    .param("username", "a\u0308".repeat(3))
+                                    .param("password", "secret1")
+                                    .param("role", "ROLE_USER")
+                                    .param("authType", "web"))
+                    .andExpect(status().isConflict());
+
+            verify(userService, never()).saveUserCore(any());
+        }
 
         @Test
         @DisplayName("rejects an invalid username format")

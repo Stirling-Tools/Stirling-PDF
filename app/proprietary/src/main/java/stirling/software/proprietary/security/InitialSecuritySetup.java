@@ -28,6 +28,7 @@ import stirling.software.proprietary.security.service.SaveUserRequest;
 import stirling.software.proprietary.security.service.TeamMembershipService;
 import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.security.util.UsernameRules;
 import stirling.software.proprietary.service.UserLicenseSettingsService;
 
 @Slf4j
@@ -178,8 +179,12 @@ public class InitialSecuritySetup {
     }
 
     private void initializeAdminUser() throws SQLException, UnsupportedProviderException {
-        String initialUsername =
+        String configuredUsername =
                 applicationProperties.getSecurity().getInitialLogin().getUsername();
+        if (UsernameRules.isInputTooLong(configuredUsername)) {
+            throw new IllegalArgumentException("Initial admin username is too long");
+        }
+        String initialUsername = UsernameRules.normalizeInput(configuredUsername);
         String initialPassword =
                 applicationProperties.getSecurity().getInitialLogin().getPassword();
         if (initialUsername != null
