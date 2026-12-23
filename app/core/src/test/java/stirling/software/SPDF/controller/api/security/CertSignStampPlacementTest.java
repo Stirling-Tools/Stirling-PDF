@@ -64,6 +64,7 @@ import org.springframework.web.multipart.MultipartFile;
 import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
+import stirling.software.SPDF.pdf.signature.DistinguishedNames;
 import stirling.software.SPDF.pdf.signature.HttpRevocationSource;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
 import stirling.software.SPDF.service.PadesSignatureService;
@@ -375,16 +376,15 @@ class CertSignStampPlacementTest {
     }
 
     @Test
-    void signedByNamesTheCertificateHolderWhileATypedNameFillsTheGraphic() throws Exception {
+    void aTypedNameIsTheSignerOnTheStamp() throws Exception {
         SignPDFWithCertRequest request = request(blankLetter(0, null));
         request.setName("Somebody Else");
         String holder = certificateHolder();
 
         String text = stampText(sign(request));
 
-        assertTrue(text.contains("Digitally signed by " + holder), text);
-        assertTrue(text.contains("Somebody Else"), text);
-        assertFalse(text.contains("signed by Somebody"), text);
+        assertTrue(text.contains("Digitally signed by Somebody Else"), text);
+        assertFalse(text.contains("signed by " + holder), text);
     }
 
     @Test
@@ -443,13 +443,7 @@ class CertSignStampPlacementTest {
         keystore.load(new ByteArrayInputStream(pfxBytes), "password".toCharArray());
         X509Certificate cert =
                 (X509Certificate) keystore.getCertificate(keystore.aliases().nextElement());
-        String subject = cert.getSubjectX500Principal().getName();
-        for (String part : subject.split(",")) {
-            if (part.startsWith("CN=")) {
-                return part.substring(3);
-            }
-        }
-        return subject;
+        return DistinguishedNames.commonName(cert.getSubjectX500Principal());
     }
 
     private static String stampText(byte[] signedPdf) throws Exception {

@@ -124,18 +124,33 @@ class KeygenServerLicenseVerifierTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "not-hex", "abcd"})
-    void missingOrMalformedSigningKeyFailsAtStartup(String publicKey) {
+    void missingOrMalformedSigningKeyAnswersUnavailable(String publicKey) {
         properties.setLicensePublicKey(publicKey);
-        assertThatIllegalStateException()
-                .isThrownBy(
-                        () ->
-                                new KeygenServerLicenseVerifier(
-                                        keygen,
-                                        properties,
-                                        mapper,
-                                        http,
-                                        Clock.fixed(NOW, ZoneOffset.UTC)))
-                .withMessageContaining("license public key");
+        assertUnconfiguredVerifierAnswersUnavailable();
+    }
+
+    @Test
+    void missingCredentialsAnswerUnavailable() {
+        keygen.setApiToken(" ");
+        assertUnconfiguredVerifierAnswersUnavailable();
+    }
+
+    @Test
+    void missingServerProductAllowlistAnswersUnavailable() {
+        properties.setServerProductIds(Set.of());
+        assertUnconfiguredVerifierAnswersUnavailable();
+    }
+
+    private void assertUnconfiguredVerifierAnswersUnavailable() {
+        var unconfigured =
+                new KeygenServerLicenseVerifier(
+                        keygen, properties, mapper, http, Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThatThrownBy(() -> unconfigured.verify("test-license-secret", "machine"))
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        e ->
+                                assertThat(e.getStatusCode())
+                                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
         verifyNoInteractions(http);
     }
 

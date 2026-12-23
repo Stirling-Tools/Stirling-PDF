@@ -313,7 +313,6 @@ export default function Login() {
 
       <ErrorMessage error={error} />
 
-      {/* OAuth + magic link group — single flex column so gap is uniform */}
       <div
         style={{
           display: "flex",
@@ -398,6 +397,23 @@ export default function Login() {
             </div>
           </div>
         </div>
+        <Button
+          variant="secondary"
+          disabled={isSigningIn}
+          onClick={() => navigate("/company-sso")}
+          className="oauth-button-fullwidth"
+        >
+          <span className="oauth-btn-group">
+            <Icon
+              name="building-2"
+              className="oauth-icon-medium"
+              style={{ marginRight: "0.5rem", flexShrink: 0 }}
+            />
+            <span className="oauth-btn-label">
+              {t("companySso.signIn", "Continue with company SSO")}
+            </span>
+          </span>
+        </Button>
       </div>
 
       {/* Email + password form — always visible (no expander toggle) */}
