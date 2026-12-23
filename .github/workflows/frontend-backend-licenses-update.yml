@@ -686,6 +686,7 @@ jobs:
                   > "$RUNNER_TEMP/rust-license-warnings-merged.json"
                 mv "$RUNNER_TEMP/rust-license-warnings-merged.json" build/reports/rust-license-warnings.json
               else
+                mkdir -p build/reports
                 cp "$candidate_warnings" build/reports/rust-license-warnings.json
               fi
             fi

@@ -88,21 +88,28 @@ describe("desktop third party licenses table", () => {
 
   it("sorts TanStack columns when a header is clicked", () => {
     const table = openCard();
-    const firstRowText = () =>
-      table.querySelector("tbody tr[data-row-key]")?.textContent ?? "";
+    const versionOrder = () =>
+      Array.from(table.querySelectorAll("tbody tr[data-row-key]"), (row) =>
+        (row.querySelectorAll("td")[1]?.textContent ?? "").trim(),
+      );
+    const compareVersions = new Intl.Collator("en-US", {
+      numeric: true,
+      sensitivity: "base",
+    }).compare;
+    const expectedAscendingVersions = expectedRows
+      .map((dependency) => dependency.moduleVersion ?? "")
+      .sort(compareVersions);
     const versionHeader = within(table).getByRole("columnheader", {
       name: /Version/,
     });
     expect(versionHeader.getAttribute("aria-sort")).toBe("none");
-    const initialFirstRow = firstRowText();
-    expect(initialFirstRow).toBeTruthy();
 
     fireEvent.click(within(versionHeader).getByRole("button"));
     expect(versionHeader.getAttribute("aria-sort")).toBe("ascending");
-    const ascendingFirstRow = firstRowText();
+    expect(versionOrder()).toEqual(expectedAscendingVersions);
 
     fireEvent.click(within(versionHeader).getByRole("button"));
     expect(versionHeader.getAttribute("aria-sort")).toBe("descending");
-    expect(firstRowText()).not.toBe(ascendingFirstRow);
+    expect(versionOrder()).toEqual([...expectedAscendingVersions].reverse());
   });
 });
