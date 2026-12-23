@@ -218,13 +218,13 @@ class RedactExecuteService {
      * map.
      */
     private Map<Integer, List<PDFText>> collectTextMatches(
-            PDDocument document, RedactExecuteRequest request) {
+            PDDocument document, RedactExecuteRequest request) throws ToolFailedException {
         Map<Integer, List<PDFText>> found = new HashMap<>();
 
         String[] terms = cleanStrings(request.getTextValues());
         if (terms.length > 0) {
             textRedactionService
-                    .findTextToRedact(document, terms, false, false)
+                    .requireTextToRedact(document, terms, false, false)
                     .forEach(
                             (page, hits) ->
                                     found.computeIfAbsent(page, k -> new ArrayList<>())
@@ -234,7 +234,7 @@ class RedactExecuteService {
         String[] patterns = cleanStrings(request.getRegexPatterns());
         if (patterns.length > 0) {
             textRedactionService
-                    .findTextToRedact(document, patterns, true, false)
+                    .requireTextToRedact(document, patterns, true, false)
                     .forEach(
                             (page, hits) ->
                                     found.computeIfAbsent(page, k -> new ArrayList<>())
@@ -260,7 +260,7 @@ class RedactExecuteService {
             String[] terms = cleanStrings(request.getTextValues());
             if (terms.length > 0) {
                 Map<Integer, List<PDFText>> exactFound =
-                        textRedactionService.findTextToRedact(document, terms, false, false);
+                        textRedactionService.requireTextToRedact(document, terms, false, false);
                 if (!exactFound.isEmpty()) {
                     fallback |=
                             textRedactionService.performTextReplacement(
@@ -271,7 +271,7 @@ class RedactExecuteService {
             String[] patterns = cleanStrings(request.getRegexPatterns());
             if (patterns.length > 0) {
                 Map<Integer, List<PDFText>> regexFound =
-                        textRedactionService.findTextToRedact(document, patterns, true, false);
+                        textRedactionService.requireTextToRedact(document, patterns, true, false);
                 if (!regexFound.isEmpty()) {
                     fallback |=
                             textRedactionService.performTextReplacement(

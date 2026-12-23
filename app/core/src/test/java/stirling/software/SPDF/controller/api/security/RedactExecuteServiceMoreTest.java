@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.beans.MutablePropertyValues;
 import org.springframework.mock.web.MockMultipartFile;
@@ -391,6 +394,30 @@ class RedactExecuteServiceMoreTest {
                 redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
                         .thenReturn(null);
 
+                assertThatThrownBy(() -> service.execute(req))
+                        .isInstanceOf(ToolFailedException.class)
+                        .satisfies(
+                                e ->
+                                        assertThat(((ToolFailedException) e).getErrorCode())
+                                                .isEqualTo("E083"));
+            }
+        }
+
+        @Test
+        @DisplayName("a crashed text scan fails the request instead of reporting zero matches")
+        void scanCrashFailsTheRequest() throws IOException {
+            byte[] pdf = singlePageTextPdf("Hide the SECRET word");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setTextValues(List.of("SECRET"));
+
+            try (MockedConstruction<MultiPatternTextFinder> finders =
+                    mockConstruction(
+                            MultiPatternTextFinder.class,
+                            (finder, ctx) ->
+                                    when(finder.getText(any(PDDocument.class)))
+                                            .thenThrow(new IOException("bad content stream")))) {
                 assertThatThrownBy(() -> service.execute(req))
                         .isInstanceOf(ToolFailedException.class)
                         .satisfies(

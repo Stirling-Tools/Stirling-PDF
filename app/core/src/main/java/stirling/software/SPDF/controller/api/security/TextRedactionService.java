@@ -74,42 +74,56 @@ class TextRedactionService {
             boolean useRegex,
             boolean wholeWordSearch,
             boolean caseSensitive) {
+        List<Pattern> patterns = patternsFor(listOfText, useRegex, wholeWordSearch, caseSensitive);
+        if (patterns.isEmpty()) {
+            return new HashMap<>();
+        }
+        try {
+            return scan(document, patterns);
+        } catch (Exception e) {
+            log.error("Multi-pattern text search failed: {}", e.getMessage());
+            return new HashMap<>();
+        }
+    }
 
+    /** Like findTextToRedact, but a failed scan throws instead of looking like zero matches. */
+    Map<Integer, List<PDFText>> requireTextToRedact(
+            PDDocument document, String[] listOfText, boolean useRegex, boolean wholeWordSearch)
+            throws ToolFailedException {
+        List<Pattern> patterns = patternsFor(listOfText, useRegex, wholeWordSearch, false);
+        if (patterns.isEmpty()) {
+            return new HashMap<>();
+        }
+        try {
+            return scan(document, patterns);
+        } catch (Exception e) {
+            throw ExceptionUtils.createRedactionUnverifiableException(e);
+        }
+    }
+
+    private static List<Pattern> patternsFor(
+            String[] listOfText, boolean useRegex, boolean wholeWordSearch, boolean caseSensitive) {
         Set<String> terms =
                 Arrays.stream(listOfText)
                         .map(String::trim)
                         .filter(s -> !s.isEmpty() && s.length() <= 4096)
                         .collect(Collectors.toSet());
-
         if (terms.isEmpty()) {
-            return new HashMap<>();
+            return List.of();
         }
+        return TextFinderUtils.createOptimizedSearchPatterns(
+                terms, useRegex, wholeWordSearch, caseSensitive);
+    }
 
-        List<Pattern> patterns =
-                TextFinderUtils.createOptimizedSearchPatterns(
-                        terms, useRegex, wholeWordSearch, caseSensitive);
-
-        if (patterns.isEmpty()) {
-            return new HashMap<>();
-        }
-
-        log.debug(
-                "Scanning document once for {} pattern(s) (useRegex={}, wholeWord={})",
-                patterns.size(),
-                useRegex,
-                wholeWordSearch);
-
-        try {
-            MultiPatternTextFinder finder = new MultiPatternTextFinder(patterns);
-            finder.getText(document);
-            Map<Integer, List<PDFText>> result = finder.getFoundTextsByPage();
-            int total = result.values().stream().mapToInt(List::size).sum();
-            log.debug("Multi-pattern scan: {} match(es) across {} page(s)", total, result.size());
-            return result;
-        } catch (Exception e) {
-            log.error("Multi-pattern text search failed: {}", e.getMessage());
-            return new HashMap<>();
-        }
+    private static Map<Integer, List<PDFText>> scan(PDDocument document, List<Pattern> patterns)
+            throws IOException {
+        log.debug("Scanning document once for {} pattern(s)", patterns.size());
+        MultiPatternTextFinder finder = new MultiPatternTextFinder(patterns);
+        finder.getText(document);
+        Map<Integer, List<PDFText>> result = finder.getFoundTextsByPage();
+        int total = result.values().stream().mapToInt(List::size).sum();
+        log.debug("Multi-pattern scan: {} match(es) across {} page(s)", total, result.size());
+        return result;
     }
 
     boolean performTextReplacement(
