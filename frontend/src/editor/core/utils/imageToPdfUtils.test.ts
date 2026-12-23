@@ -175,7 +175,7 @@ describe("convertImageToPdf with a JPEG", () => {
     async (orientation) => {
       const jpeg = withExifOrientation(QUADRANT_JPEG, orientation);
       const pdf = await toBytes(
-        await convertImageToPdf(new File([jpeg], "photo.jpg"), {
+        await convertImageToPdf(new File([jpeg as BlobPart], "photo.jpg"), {
           pageFormat: "keep",
         }),
       );
@@ -191,7 +191,10 @@ describe("convertImageToPdf with a JPEG", () => {
   it("fits a rotated JPEG onto a paper size by its shown aspect", async () => {
     const pdf = await toBytes(
       await convertImageToPdf(
-        new File([withExifOrientation(QUADRANT_JPEG, 6)], "photo.jpg"),
+        new File(
+          [withExifOrientation(QUADRANT_JPEG, 6) as BlobPart],
+          "photo.jpg",
+        ),
         { pageFormat: "A4" },
       ),
     );
