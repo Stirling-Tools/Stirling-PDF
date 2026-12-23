@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, TextInput } from "@mantine/core";
+import { Paper, Stack, Text, TextInput } from "@mantine/core";
 import { SettingsCard } from "@editor/components/shared/config/SettingsCard";
 import { DataTable, column, type DataTableColumn } from "@editor/ui/DataTable";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -21,7 +21,7 @@ interface RustLicensesResponse {
   dependencies?: Dependency[];
 }
 
-function DesktopThirdPartyLicensesSection() {
+function RustThirdPartyLicensesSection() {
   const { t } = useTranslation();
   const dependencies = useMemo(
     () =>
@@ -42,45 +42,51 @@ function DesktopThirdPartyLicensesSection() {
 
   const columns = useMemo<DataTableColumn<DependencyRow>[]>(
     () => [
-      column.entity({
-        key: "moduleName",
+      column.text({
+        key: "module",
         header: t("settings.licenses.module", "Module"),
-        primary: (dependency) => dependency.moduleName || "-",
+        get: (dependency) => dependency.moduleName || "-",
         sortable: true,
       }),
-      column.mono({
-        key: "moduleVersion",
+      column.muted({
+        key: "version",
         header: t("settings.licenses.version", "Version"),
-        get: (dependency) => dependency.moduleVersion || "-",
+        get: (dependency) => dependency.moduleVersion,
+        placeholder: "-",
         sortable: true,
       }),
       column.text({
-        key: "moduleLicense",
+        key: "license",
         header: t("settings.licenses.license", "License"),
         get: (dependency) =>
+          resolveLicenseDisplay(dependency.moduleLicense, dependency.moduleName)
+            .short,
+        sortBy: (dependency) =>
           resolveLicenseDisplay(dependency.moduleLicense, dependency.moduleName)
             .short,
         sortable: true,
       }),
       column.links({
         key: "links",
-        header: t("settings.licenses.links", "Links"),
         get: (dependency) => {
-          const moduleUrl = resolveModuleUrl(dependency);
-          const licenseUrl = resolveModuleLicenseUrl(dependency);
           const links = [];
-          if (licenseUrl) {
+          const projectUrl = resolveModuleUrl(dependency);
+          if (projectUrl) {
+            links.push({
+              label: t("settings.licenses.project", "Project"),
+              ariaLabel: t(
+                "settings.licenses.projectFor",
+                "Project for {{module}}",
+                { module: dependency.moduleName || "-" },
+              ),
+              href: projectUrl,
+            });
+          }
+          const licenseUrl = resolveModuleLicenseUrl(dependency);
+          if (licenseUrl && licenseUrl !== projectUrl) {
             links.push({
               label: t("settings.licenses.license", "License"),
               href: licenseUrl,
-              ariaLabel: `${dependency.moduleName || "-"} ${t("settings.licenses.license", "License")}`,
-            });
-          }
-          if (moduleUrl) {
-            links.push({
-              label: t("settings.licenses.project", "Project"),
-              href: moduleUrl,
-              ariaLabel: `${dependency.moduleName || "-"} ${t("settings.licenses.project", "Project")}`,
             });
           }
           return links;
@@ -90,65 +96,65 @@ function DesktopThirdPartyLicensesSection() {
     [t],
   );
 
-  const clearSearch = () => setQuery("");
   const emptyLabel = query.trim()
     ? t("settings.licenses.noMatch", "No matching dependencies.")
     : t("settings.licenses.empty", "No dependencies found.");
 
   return (
-    <div className="desktop-licenses__table">
-      <DataTable
-        columns={columns}
-        rows={filteredDependencies}
-        rowKey={(dependency) => dependency.rowId}
-        variant="compact"
-        defaultSort={{ key: "moduleName", direction: "asc" }}
-        empty={emptyLabel}
-        caption={t(
-          "settings.licenses.desktopListDescription",
-          "Rust and Cargo dependencies bundled with the desktop app.",
-        )}
-        toolbar={
-          <div className="desktop-licenses__toolbar">
-            <TextInput
-              className="desktop-licenses__search"
-              size="sm"
-              value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder={t(
-                "settings.licenses.searchPlaceholder",
-                "Search dependencies",
-              )}
-              aria-label={t(
-                "settings.licenses.searchPlaceholder",
-                "Search dependencies",
-              )}
-              rightSectionPointerEvents="all"
-              rightSection={
-                query.trim().length > 0 ? (
-                  <ActionIcon
-                    variant="quiet"
-                    size="sm"
-                    aria-label={t(
-                      "settings.licenses.clearSearch",
-                      "Clear search",
-                    )}
-                    onClick={clearSearch}
-                  >
-                    <Icon name="x" size="1rem" />
-                  </ActionIcon>
-                ) : null
-              }
-            />
-            <Text size="xs" c="dimmed" className="desktop-licenses__count">
-              {t("settings.licenses.showingCount", "{{count}} dependencies", {
-                count: filteredDependencies.length,
-              })}
-            </Text>
-          </div>
-        }
-      />
-    </div>
+    <Paper withBorder p="md" radius="md">
+      <Stack gap="md">
+        <div>
+          <Text fw={600} size="sm">
+            {t("settings.licenses.listTitle", "Bundled dependencies")}
+          </Text>
+          <Text size="xs" c="dimmed" mt={4}>
+            {t(
+              "settings.licenses.desktopListDescription",
+              "Rust and Cargo dependencies bundled with the desktop app.",
+            )}
+          </Text>
+          <Text size="xs" c="dimmed" mt={4}>
+            {t("settings.licenses.showingCount", "{{count}} dependencies", {
+              count: filteredDependencies.length,
+            })}
+          </Text>
+        </div>
+        <TextInput
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          placeholder={t(
+            "settings.licenses.searchPlaceholder",
+            "Search dependencies",
+          )}
+          aria-label={t(
+            "settings.licenses.searchPlaceholder",
+            "Search dependencies",
+          )}
+          rightSectionPointerEvents="all"
+          rightSection={
+            query.trim().length > 0 ? (
+              <ActionIcon
+                variant="quiet"
+                size="sm"
+                aria-label={t("settings.licenses.clearSearch", "Clear search")}
+                onClick={() => setQuery("")}
+              >
+                <Icon name="x" size="1rem" />
+              </ActionIcon>
+            ) : null
+          }
+        />
+        <div className="desktop-licenses__table">
+          <DataTable
+            columns={columns}
+            rows={filteredDependencies}
+            rowKey={(dependency) => dependency.rowId}
+            defaultSort={{ key: "module", direction: "asc" }}
+            empty={emptyLabel}
+          />
+        </div>
+      </Stack>
+    </Paper>
   );
 }
 
@@ -165,7 +171,7 @@ export default function RustThirdPartyLicensesCard() {
       defaultCollapsed
       lazy
     >
-      <DesktopThirdPartyLicensesSection />
+      <RustThirdPartyLicensesSection />
     </SettingsCard>
   );
 }

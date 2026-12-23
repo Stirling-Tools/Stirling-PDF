@@ -677,17 +677,27 @@ jobs:
           exit 1
 
   comment-rust-license-report:
+    environment:
+      name: ci-bot
+      deployment: false
     needs: generate-rust-license-report
     if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]' && (needs.generate-rust-license-report.result == 'success' || needs.generate-rust-license-report.outputs.warnings == 'true')
     runs-on: ubuntu-latest
-    permissions:
-      issues: write
-      pull-requests: write
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
+
+      - name: Generate GitHub App Token
+        id: setup-bot
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
 
       - name: Download license warnings
         continue-on-error: true
@@ -699,7 +709,7 @@ jobs:
       - name: Delete previous Rust license check comments
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          github-token: ${{ github.token }}
+          github-token: ${{ steps.setup-bot.outputs.token }}
           script: |
             const { owner, repo } = context.repo;
             const prNumber = context.issue.number;
@@ -732,7 +742,7 @@ jobs:
         env:
           RUST_LICENSE_WARNINGS_EXIST: ${{ needs.generate-rust-license-report.outputs.warnings }}
         with:
-          github-token: ${{ github.token }}
+          github-token: ${{ steps.setup-bot.outputs.token }}
           script: |
             const hasWarnings = process.env.RUST_LICENSE_WARNINGS_EXIST === 'true';
             const fs = require('fs');

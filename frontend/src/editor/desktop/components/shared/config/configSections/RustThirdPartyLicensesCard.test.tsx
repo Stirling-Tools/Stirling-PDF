@@ -12,8 +12,12 @@ const expectedRows = dedupeDependencies(
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, fallback?: string) =>
-      typeof fallback === "string" ? fallback : key,
+    t: (key: string, fallback?: string, options?: Record<string, unknown>) =>
+      typeof fallback === "string"
+        ? fallback.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+            String(options?.[name] ?? ""),
+          )
+        : key,
   }),
 }));
 
@@ -46,12 +50,17 @@ describe("desktop third party licenses table", () => {
       within(table).getByRole("columnheader", { name: /License/ }),
     ).toBeTruthy();
     expect(
-      within(table).getByRole("columnheader", { name: /Links/ }),
-    ).toBeTruthy();
+      within(table).queryByRole("columnheader", { name: /Links/ }),
+    ).toBeNull();
 
     const rows = table.querySelectorAll("tbody tr[data-row-key]");
     expect(rows.length).toBe(expectedRows.length);
     expect(rows[0]?.textContent).toContain(expectedRows[0]?.moduleName);
+    expect(
+      within(rows[0] as HTMLElement).getByRole("link", {
+        name: `Project for ${expectedRows[0]?.moduleName}`,
+      }),
+    ).toBeTruthy();
   });
 
   it("filters by crate name and clears the search", () => {
