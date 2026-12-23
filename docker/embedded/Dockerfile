@@ -1,20 +1,36 @@
 # Stirling-PDF - Full version (embedded frontend)
 # Uses pre-built base image for fast builds
 
-ARG BASE_VERSION=1.2.0@sha256:2e97e233a716a4f32acb14c6af93999d6d9735a4e4b711338a24c8574a8c409f
-ARG BASE_IMAGE=stirlingtools/stirling-pdf-base:${BASE_VERSION}
+# Pass the full base image reference, digest included, as BASE_IMAGE.
+# BASE_VERSION is rejected at build start so callers cannot silently use the default.
+ARG BASE_IMAGE=stirlingtools/stirling-pdf-base:1.2.0@sha256:2e97e233a716a4f32acb14c6af93999d6d9735a4e4b711338a24c8574a8c409f
 
 # Stage 1: Build the Java application and frontend
 FROM gradle:9.9.2-jdk25@sha256:a16370cdf4fab2bdec80810ba7f7d577fc2ce86eb1332b067031fcc19d947ed5 AS app-build
+
+ARG BASE_VERSION
+RUN if [ -n "${BASE_VERSION:-}" ]; then \
+      echo "BASE_VERSION is no longer supported; pass --build-arg BASE_IMAGE=stirlingtools/stirling-pdf-base:<version>@sha256:<digest>" >&2; \
+      exit 1; \
+    fi
 
 ARG TASK_VERSION=3.54.0
 ARG NODE_MAJOR_VERSION=24
 # Ubuntu 26.04's uutils `env` rejects `#!/usr/bin/env …` shebangs when QEMU
 # emulates this stage (arm64), killing npm/npx. Point `env` at GNU env.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
     && update-ca-certificates \
-    && curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR_VERSION}.x" | bash - \
+    && mkdir -p /usr/share/keyrings \
+    && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
+       | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg \
+    && chmod 644 /usr/share/keyrings/nodesource.gpg \
+    && printf 'Types: deb\nURIs: https://deb.nodesource.com/node_%s.x\nSuites: nodistro\nComponents: main\nArchitectures: %s\nSigned-By: /usr/share/keyrings/nodesource.gpg\n' \
+       "${NODE_MAJOR_VERSION}" "$(dpkg --print-architecture)" \
+       > /etc/apt/sources.list.d/nodesource.sources \
+    && printf 'Package: nodejs\nPin: origin deb.nodesource.com\nPin-Priority: 600\n' \
+       > /etc/apt/preferences.d/nodejs \
+    && apt-get update \
     && apt-get install -y --no-install-recommends nodejs \
     && if [ -e /usr/bin/gnuenv ]; then ln -sf /usr/bin/gnuenv /usr/bin/env; fi \
     && ARCH=$(dpkg --print-architecture) \
