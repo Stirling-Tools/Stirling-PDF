@@ -1936,7 +1936,7 @@ export function LocalEmbedPDF({
           <div
             style={{
               position: "absolute",
-              top: "0.75rem",
+              top: "3rem", // clears the reader's file-name pill
               left: "50%",
               transform: "translateX(-50%)",
               zIndex: 10,
