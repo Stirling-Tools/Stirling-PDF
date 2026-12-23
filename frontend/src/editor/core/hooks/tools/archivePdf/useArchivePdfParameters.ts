@@ -4,11 +4,14 @@ import {
   BaseParametersHook,
 } from "@editor/hooks/tools/shared/useBaseParameters";
 
-/** Level B profiles, then level A: level B plus tagging for accessibility. */
+/** Untagged profiles (levels B and U, PDF/A-4), then level A: level B plus tagging. */
 export const PDFA_OUTPUT_FORMATS = [
   "pdfa-1",
   "pdfa-2b",
+  "pdfa-2u",
   "pdfa-3b",
+  "pdfa-3u",
+  "pdfa-4",
   "pdfa-1a",
   "pdfa-2a",
   "pdfa-3a",

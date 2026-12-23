@@ -35,6 +35,14 @@ export const useArchivePdfTips = (): SidebarTooltipContent => {
             "PDF/A-3b: can also carry attached files, such as the data behind an e-invoice",
           ),
           t(
+            "archivePdf.tooltip.version.bullet5",
+            "PDF/A-2u and PDF/A-3u: also need Unicode mappings for existing text (they do not OCR scans)",
+          ),
+          t(
+            "archivePdf.tooltip.version.bullet6",
+            "PDF/A-4: the newest version, based on PDF 2.0",
+          ),
+          t(
             "archivePdf.tooltip.version.bullet4",
             "Accessible versions: also tag the document so screen readers can follow it",
           ),
