@@ -247,6 +247,11 @@ jobs:
           MAVEN_PUBLIC_URL: ${{ secrets.MAVEN_PUBLIC_URL }}
           DISABLE_ADDITIONAL_FEATURES: true
           JPDFIUM_PLATFORMS: ${{ matrix.jpdfium_platforms }}
+          NPM_CONFIG_PREFER_OFFLINE: "true"
+          NPM_CONFIG_FETCH_RETRIES: "5"
+          NPM_CONFIG_FETCH_RETRY_FACTOR: "2"
+          NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "1000"
+          NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "120000"
         run: task desktop:prepare
 
       # DigiCert KeyLocker Setup (Cloud HSM)
@@ -349,6 +354,11 @@ jobs:
       - name: Sign the macOS backend launcher
         if: env.SIGN_BUNDLE == 'true' && matrix.platform == 'macos-15'
         run: task desktop:jlink:mac-launcher
+
+      # JavaCPP's dylibs ship unsigned inside the backend jar and fail notarization.
+      - name: Sign native libraries inside the backend jar
+        if: env.SIGN_BUNDLE == 'true' && matrix.platform == 'macos-15'
+        run: task desktop:sign:mac-natives
 
       - name: Check DMG creation dependencies (macOS only)
         if: matrix.platform == 'macos-15'
@@ -818,6 +828,11 @@ jobs:
           MAVEN_PUBLIC_URL: ${{ secrets.MAVEN_PUBLIC_URL }}
           DISABLE_ADDITIONAL_FEATURES: true
           JPDFIUM_PLATFORMS: ${{ matrix.jpdfium_platforms }}
+          NPM_CONFIG_PREFER_OFFLINE: "true"
+          NPM_CONFIG_FETCH_RETRIES: "5"
+          NPM_CONFIG_FETCH_RETRY_FACTOR: "2"
+          NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: "1000"
+          NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: "120000"
         run: task desktop:prepare
 
       - name: Run Tauri/Cargo tests

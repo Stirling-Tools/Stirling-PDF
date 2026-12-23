@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.misc;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -13,7 +14,7 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -21,9 +22,9 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
@@ -46,12 +47,13 @@ import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
+import stirling.software.jpdfium.doc.PdfRepair;
+import stirling.software.jpdfium.doc.RepairResult;
+import stirling.software.officeconvert.optimize.PdfOptimizer;
 
 /**
- * Additional tests for {@link RepairController} covering the external-tool branches (Ghostscript
- * and qpdf). Those branches shell out via the static {@link ProcessExecutor} factory; here that
- * factory is mocked with {@code mockStatic} so no real binary runs. The mocked command-runner
- * writes a valid PDF to the output path so the file-backed response can be streamed back.
+ * Order of the repair chain: Office Convert, JPDFium, PDFBox, then Ghostscript. Each engine is
+ * mocked statically so a test decides which one succeeds.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -60,20 +62,42 @@ class RepairControllerMoreTest {
     @org.mockito.Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @org.mockito.Mock private EndpointConfiguration endpointConfiguration;
 
-    private TempFileManager tempFileManager;
     private RepairController repairController;
+    private TempFileRegistry registry;
+    private MockedStatic<PdfOptimizer> optimizer;
+    private MockedStatic<PdfRepair> jpdfium;
+    private MockedStatic<ProcessExecutor> processes;
+    private ProcessExecutor ghostscript;
 
     @BeforeEach
     void setUp() {
-        tempFileManager = new TempFileManager(new TempFileRegistry(), new ApplicationProperties());
+        registry = new TempFileRegistry();
+        TempFileManager tempFileManager =
+                new TempFileManager(registry, new ApplicationProperties());
         repairController =
                 new RepairController(pdfDocumentFactory, tempFileManager, endpointConfiguration);
+        optimizer = mockStatic(PdfOptimizer.class);
+        jpdfium = mockStatic(PdfRepair.class);
+        processes = mockStatic(ProcessExecutor.class);
+        ghostscript = mock(ProcessExecutor.class);
+        processes
+                .when(() -> ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT))
+                .thenReturn(ghostscript);
+        jpdfium.when(PdfRepair::isSupported).thenReturn(true);
+        when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(false);
     }
 
-    private static byte[] buildPdfBytes(int pageCount) throws IOException {
+    @AfterEach
+    void tearDown() {
+        processes.close();
+        jpdfium.close();
+        optimizer.close();
+    }
+
+    private static byte[] pdfBytes(int pages) throws IOException {
         try (PDDocument document = new PDDocument();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            for (int i = 0; i < pageCount; i++) {
+            for (int i = 0; i < pages; i++) {
                 document.addPage(new PDPage(PDRectangle.A4));
             }
             document.save(baos);
@@ -81,316 +105,200 @@ class RepairControllerMoreTest {
         }
     }
 
-    private static PDFFile pdfFileFrom(MockMultipartFile multipartFile) {
+    private static PDFFile input() throws IOException {
         PDFFile pdfFile = new PDFFile();
-        pdfFile.setFileInput(multipartFile);
+        pdfFile.setFileInput(
+                new MockMultipartFile(
+                        "fileInput", "broken.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes(1)));
         return pdfFile;
     }
 
-    private static MockMultipartFile inputPdf(int pages) throws IOException {
-        return new MockMultipartFile(
-                "fileInput", "broken.pdf", MediaType.APPLICATION_PDF_VALUE, buildPdfBytes(pages));
-    }
-
-    private static byte[] readResource(Resource resource) throws IOException {
-        try (InputStream in = resource.getInputStream();
-                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            in.transferTo(baos);
-            return baos.toByteArray();
+    private static int pagesIn(ResponseEntity<Resource> response) throws IOException {
+        try (var in = response.getBody().getInputStream();
+                PDDocument doc = org.apache.pdfbox.Loader.loadPDF(in.readAllBytes())) {
+            return doc.getNumberOfPages();
         }
     }
 
-    /** Writes a valid PDF to the given output path, mimicking a successful tool run. */
-    private static void writeValidPdfTo(Path out) throws Exception {
-        byte[] pdf = buildPdfBytes(1);
-        Files.write(out, pdf);
+    private static PdfOptimizer.Result optimizerResult(boolean rewritten) {
+        return new PdfOptimizer.Result(1, 1, rewritten, 0, 0, 0, List.of());
     }
 
-    private ProcessExecutorResult resultWithRc(int rc) {
+    private void officeConvertWrites(int pages) {
+        optimizer
+                .when(() -> PdfOptimizer.optimize(any(Path.class), any(Path.class), any()))
+                .thenAnswer(
+                        inv -> {
+                            Files.write(inv.getArgument(1, Path.class), pdfBytes(pages));
+                            return optimizerResult(true);
+                        });
+    }
+
+    private void officeConvertThrows(IOException e) {
+        optimizer
+                .when(() -> PdfOptimizer.optimize(any(Path.class), any(Path.class), any()))
+                .thenThrow(e);
+    }
+
+    private void jpdfiumReturns(RepairResult.Status status, int pages) {
+        jpdfium.when(() -> PdfRepair.repairFile(any(Path.class), any(Path.class), anyInt()))
+                .thenAnswer(
+                        inv -> {
+                            if (status != RepairResult.Status.FAILED) {
+                                Files.write(inv.getArgument(1, Path.class), pdfBytes(pages));
+                            }
+                            return status;
+                        });
+    }
+
+    private void pdfBoxFails() throws IOException {
+        when(pdfDocumentFactory.load(any(File.class))).thenThrow(new IOException("unreadable"));
+    }
+
+    private static ProcessExecutorResult rc(int code) {
         ProcessExecutorResult result = mock(ProcessExecutorResult.class);
-        when(result.getRc()).thenReturn(rc);
+        when(result.getRc()).thenReturn(code);
         return result;
     }
 
-    @Nested
-    @DisplayName("Ghostscript primary branch")
-    class GhostscriptBranch {
+    @Test
+    @DisplayName("Office Convert's repair is used and nothing after it runs")
+    void officeConvertFirst() throws Exception {
+        officeConvertWrites(2);
 
-        @Test
-        @DisplayName("Ghostscript success returns 200 and does not invoke qpdf or PDFBox")
-        void ghostscriptSuccess() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+        ResponseEntity<Resource> response = repairController.repairPdf(input());
 
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor gsExecutor = mock(ProcessExecutor.class);
-                ProcessExecutorResult okResult = resultWithRc(0);
-
-                // gs command output path is element index 2 ("gs", "-o", <outputPath>, ...)
-                when(gsExecutor.runCommandWithOutputHandling(any()))
-                        .thenAnswer(
-                                inv -> {
-                                    List<String> cmd = inv.getArgument(0);
-                                    writeValidPdfTo(Path.of(cmd.get(2)));
-                                    return okResult;
-                                });
-
-                mockedFactory
-                        .when(
-                                () ->
-                                        ProcessExecutor.getInstance(
-                                                ProcessExecutor.Processes.GHOSTSCRIPT))
-                        .thenReturn(gsExecutor);
-
-                ResponseEntity<Resource> response =
-                        repairController.repairPdf(pdfFileFrom(inputPdf(1)));
-
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-                assertTrue(readResource(response.getBody()).length > 0);
-
-                // qpdf must not be consulted once Ghostscript succeeds.
-                mockedFactory.verify(
-                        () -> ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF), never());
-                // PDFBox last-resort load must not happen either.
-                verify(pdfDocumentFactory, never()).load(any(File.class));
-            }
-        }
-
-        @Test
-        @DisplayName("Ghostscript non-zero rc falls back to qpdf which produces output")
-        void ghostscriptNonZeroFallsBackToQpdf() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
-
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor gsExecutor = mock(ProcessExecutor.class);
-                ProcessExecutorResult failResult = resultWithRc(1);
-                when(gsExecutor.runCommandWithOutputHandling(any())).thenReturn(failResult);
-
-                ProcessExecutor qpdfExecutor = mock(ProcessExecutor.class);
-                ProcessExecutorResult okResult = resultWithRc(0);
-                // qpdf command output path is the last element.
-                when(qpdfExecutor.runCommandWithOutputHandling(any()))
-                        .thenAnswer(
-                                inv -> {
-                                    List<String> cmd = inv.getArgument(0);
-                                    writeValidPdfTo(Path.of(cmd.getLast()));
-                                    return okResult;
-                                });
-
-                mockedFactory
-                        .when(
-                                () ->
-                                        ProcessExecutor.getInstance(
-                                                ProcessExecutor.Processes.GHOSTSCRIPT))
-                        .thenReturn(gsExecutor);
-                mockedFactory
-                        .when(() -> ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF))
-                        .thenReturn(qpdfExecutor);
-
-                ResponseEntity<Resource> response =
-                        repairController.repairPdf(pdfFileFrom(inputPdf(1)));
-
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-                verify(qpdfExecutor, times(1)).runCommandWithOutputHandling(any());
-                verify(pdfDocumentFactory, never()).load(any(File.class));
-            }
-        }
-
-        @Test
-        @DisplayName("Ghostscript throwing is caught and qpdf fallback still succeeds")
-        void ghostscriptThrowsFallsBackToQpdf() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
-
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor gsExecutor = mock(ProcessExecutor.class);
-                when(gsExecutor.runCommandWithOutputHandling(any()))
-                        .thenThrow(new IOException("gs binary not found"));
-
-                ProcessExecutor qpdfExecutor = mock(ProcessExecutor.class);
-                ProcessExecutorResult okResult = resultWithRc(0);
-                when(qpdfExecutor.runCommandWithOutputHandling(any()))
-                        .thenAnswer(
-                                inv -> {
-                                    List<String> cmd = inv.getArgument(0);
-                                    writeValidPdfTo(Path.of(cmd.getLast()));
-                                    return okResult;
-                                });
-
-                mockedFactory
-                        .when(
-                                () ->
-                                        ProcessExecutor.getInstance(
-                                                ProcessExecutor.Processes.GHOSTSCRIPT))
-                        .thenReturn(gsExecutor);
-                mockedFactory
-                        .when(() -> ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF))
-                        .thenReturn(qpdfExecutor);
-
-                ResponseEntity<Resource> response =
-                        repairController.repairPdf(pdfFileFrom(inputPdf(1)));
-
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-                verify(qpdfExecutor, times(1)).runCommandWithOutputHandling(any());
-            }
-        }
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(2, pagesIn(response));
+        jpdfium.verify(() -> PdfRepair.repairFile(any(), any(), anyInt()), never());
+        verify(pdfDocumentFactory, never()).load(any(File.class));
+        processes.verify(() -> ProcessExecutor.getInstance(any()), never());
     }
 
-    @Nested
-    @DisplayName("qpdf-only branch (Ghostscript disabled)")
-    class QpdfOnlyBranch {
+    @Test
+    @DisplayName("a file Office Convert leaves unchanged, such as a signed one, goes to JPDFium")
+    void unchangedByOfficeConvertGoesToJpdfium() throws Exception {
+        optimizer
+                .when(() -> PdfOptimizer.optimize(any(Path.class), any(Path.class), any()))
+                .thenReturn(optimizerResult(false));
+        jpdfiumReturns(RepairResult.Status.FIXED, 3);
 
-        @Test
-        @DisplayName("qpdf produces output when Ghostscript is disabled")
-        void qpdfOnlySuccess() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(false);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+        ResponseEntity<Resource> response = repairController.repairPdf(input());
 
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor qpdfExecutor = mock(ProcessExecutor.class);
-                ProcessExecutorResult okResult = resultWithRc(0);
-                when(qpdfExecutor.runCommandWithOutputHandling(any()))
-                        .thenAnswer(
-                                inv -> {
-                                    List<String> cmd = inv.getArgument(0);
-                                    writeValidPdfTo(Path.of(cmd.getLast()));
-                                    return okResult;
-                                });
+        assertEquals(3, pagesIn(response));
+        verify(pdfDocumentFactory, never()).load(any(File.class));
+    }
 
-                mockedFactory
-                        .when(() -> ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF))
-                        .thenReturn(qpdfExecutor);
+    @Test
+    @DisplayName("an Office Convert failure falls back to JPDFium")
+    void officeConvertFailureFallsBack() throws Exception {
+        officeConvertThrows(new IOException("The PDF could not be opened"));
+        jpdfiumReturns(RepairResult.Status.PARTIAL, 2);
 
-                ResponseEntity<Resource> response =
-                        repairController.repairPdf(pdfFileFrom(inputPdf(2)));
+        assertEquals(2, pagesIn(repairController.repairPdf(input())));
+    }
 
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-                assertTrue(readResource(response.getBody()).length > 0);
+    @Test
+    @DisplayName("a cancelled job stays cancelled rather than trying the next engine")
+    void interruptPropagates() throws Exception {
+        officeConvertThrows(new InterruptedIOException("cancelled"));
 
-                // Ghostscript disabled -> its instance must never be requested.
-                mockedFactory.verify(
-                        () -> ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT),
-                        never());
-                verify(pdfDocumentFactory, never()).load(any(File.class));
-            }
+        assertThrows(InterruptedIOException.class, () -> repairController.repairPdf(input()));
+        jpdfium.verify(() -> PdfRepair.repairFile(any(), any(), anyInt()), never());
+    }
+
+    @Test
+    @DisplayName("JPDFium is skipped where its repair is not built in")
+    void unsupportedJpdfiumSkipped() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfium.when(PdfRepair::isSupported).thenReturn(false);
+        try (PDDocument doc = new PDDocument()) {
+            doc.addPage(new PDPage());
+            when(pdfDocumentFactory.load(any(File.class))).thenReturn(doc);
+
+            assertEquals(1, pagesIn(repairController.repairPdf(input())));
         }
+        jpdfium.verify(() -> PdfRepair.repairFile(any(), any(), anyInt()), never());
+    }
 
-        @Test
-        @DisplayName("a qpdf refusal is reported as unrepairable, not passed on verbatim")
-        void qpdfIOExceptionBecomesCoded() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(false);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+    @Test
+    @DisplayName("PDFBox runs when both in-process repairers fail, without Ghostscript")
+    void pdfBoxAfterJpdfium() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        try (PDDocument doc = new PDDocument()) {
+            doc.addPage(new PDPage());
+            doc.addPage(new PDPage());
+            when(pdfDocumentFactory.load(any(File.class))).thenReturn(doc);
 
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor qpdfExecutor = mock(ProcessExecutor.class);
-                when(qpdfExecutor.runCommandWithOutputHandling(any()))
-                        .thenThrow(new IOException("qpdf failed hard on /tmp/repair123.pdf"));
-
-                mockedFactory
-                        .when(() -> ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF))
-                        .thenReturn(qpdfExecutor);
-
-                PdfUnrepairableException thrown =
-                        assertThrows(
-                                PdfUnrepairableException.class,
-                                () -> repairController.repairPdf(pdfFileFrom(inputPdf(1))));
-
-                assertEquals(
-                        ExceptionUtils.ErrorCode.PDF_UNREPAIRABLE.getCode(), thrown.getErrorCode());
-                // qpdf names temp paths in its stderr, and a notification is persisted.
-                assertFalse(thrown.getMessage().contains("/tmp/repair123.pdf"));
-            }
+            assertEquals(2, pagesIn(repairController.repairPdf(input())));
         }
+        verify(pdfDocumentFactory, times(1)).load(any(File.class));
+        processes.verify(() -> ProcessExecutor.getInstance(any()), never());
+    }
 
-        @Test
-        @DisplayName("a cancelled job stays cancelled rather than reading as unrepairable")
-        void qpdfInterruptPropagates() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(false);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(true);
+    @Test
+    @DisplayName("nothing able to read the file is reported as unrepairable")
+    void allFailWithoutGhostscript() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        pdfBoxFails();
 
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor qpdfExecutor = mock(ProcessExecutor.class);
-                when(qpdfExecutor.runCommandWithOutputHandling(any()))
-                        .thenThrow(new InterruptedException("cancelled"));
-
-                mockedFactory
-                        .when(() -> ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF))
-                        .thenReturn(qpdfExecutor);
-
-                // The catch names IOException and RuntimeException for this reason: widening it to
-                // Exception would swallow the interrupt and file a verdict on a document nothing
-                // finished reading.
+        PdfUnrepairableException thrown =
                 assertThrows(
-                        InterruptedException.class,
-                        () -> repairController.repairPdf(pdfFileFrom(inputPdf(1))));
-            }
-        }
+                        PdfUnrepairableException.class, () -> repairController.repairPdf(input()));
+        assertEquals(ExceptionUtils.ErrorCode.PDF_UNREPAIRABLE.getCode(), thrown.getErrorCode());
+        processes.verify(() -> ProcessExecutor.getInstance(any()), never());
+        assertTrue(registry.getAllRegisteredFiles().isEmpty());
     }
 
-    @Nested
-    @DisplayName("No-tool error branch")
-    class NoToolErrorBranch {
+    @Test
+    @DisplayName("Ghostscript is the last resort when it is installed")
+    void ghostscriptLastResort() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        pdfBoxFails();
+        when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+        when(ghostscript.runCommandWithOutputHandling(any()))
+                .thenAnswer(
+                        inv -> {
+                            List<String> cmd = inv.getArgument(0);
+                            Files.write(Path.of(cmd.get(2)), pdfBytes(4));
+                            return rc(0);
+                        });
 
-        @Test
-        @DisplayName("Ghostscript fails and qpdf disabled throws a processing exception")
-        void ghostscriptFailsQpdfDisabledThrows() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(false);
+        assertEquals(4, pagesIn(repairController.repairPdf(input())));
+        processes.verify(
+                () -> ProcessExecutor.getInstance(eq(ProcessExecutor.Processes.GHOSTSCRIPT)),
+                times(1));
+    }
 
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ProcessExecutor gsExecutor = mock(ProcessExecutor.class);
-                ProcessExecutorResult failResult = resultWithRc(1);
-                when(gsExecutor.runCommandWithOutputHandling(any())).thenReturn(failResult);
+    @Test
+    @DisplayName("a Ghostscript refusal is coded, not passed on with its temp paths")
+    void ghostscriptRefusalIsCoded() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        pdfBoxFails();
+        when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+        when(ghostscript.runCommandWithOutputHandling(any()))
+                .thenThrow(new IOException("gs failed on /tmp/repair123.pdf"));
 
-                mockedFactory
-                        .when(
-                                () ->
-                                        ProcessExecutor.getInstance(
-                                                ProcessExecutor.Processes.GHOSTSCRIPT))
-                        .thenReturn(gsExecutor);
-
-                // Ghostscript "enabled" but unsuccessful, qpdf disabled -> not the PDFBox path.
+        PdfUnrepairableException thrown =
                 assertThrows(
-                        Exception.class,
-                        () -> repairController.repairPdf(pdfFileFrom(inputPdf(1))));
-
-                // PDFBox last resort only runs when BOTH tools are disabled.
-                verify(pdfDocumentFactory, never()).load(any(File.class));
-            }
-        }
+                        PdfUnrepairableException.class, () -> repairController.repairPdf(input()));
+        assertFalse(thrown.getMessage().contains("/tmp/repair123.pdf"));
     }
 
-    @Nested
-    @DisplayName("Tool availability gating")
-    class ToolGating {
+    @Test
+    @DisplayName("a Ghostscript interrupt propagates")
+    void ghostscriptInterruptPropagates() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        pdfBoxFails();
+        when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+        when(ghostscript.runCommandWithOutputHandling(any()))
+                .thenThrow(new InterruptedException("cancelled"));
 
-        @Test
-        @DisplayName("both tools disabled uses PDFBox and never touches ProcessExecutor")
-        void bothDisabledUsesPdfBox() throws Exception {
-            when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(false);
-            when(endpointConfiguration.isGroupEnabled("qpdf")).thenReturn(false);
-
-            PDDocument realDoc = new PDDocument();
-            realDoc.addPage(new PDPage(PDRectangle.A4));
-            when(pdfDocumentFactory.load(any(File.class))).thenReturn(realDoc);
-
-            try (MockedStatic<ProcessExecutor> mockedFactory = mockStatic(ProcessExecutor.class)) {
-                ResponseEntity<Resource> response =
-                        repairController.repairPdf(pdfFileFrom(inputPdf(1)));
-
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-                verify(pdfDocumentFactory, times(1)).load(any(File.class));
-
-                mockedFactory.verify(
-                        () ->
-                                ProcessExecutor.getInstance(
-                                        eq(ProcessExecutor.Processes.GHOSTSCRIPT)),
-                        never());
-                mockedFactory.verify(
-                        () -> ProcessExecutor.getInstance(eq(ProcessExecutor.Processes.QPDF)),
-                        never());
-            }
-        }
+        assertThrows(InterruptedException.class, () -> repairController.repairPdf(input()));
     }
 }

@@ -4,6 +4,7 @@ import { useMultipleEndpointsEnabled } from "@editor/hooks/useEndpointConfig";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useGroupSigningEnabled } from "@editor/hooks/useGroupSigningEnabled";
 import { useAuth } from "@editor/auth/UseSession";
+import { usePreferences } from "@editor/contexts/PreferencesContext";
 import { getDisabledLabel } from "@editor/components/tools/fullscreen/shared";
 import type {
   QuickNavToolReasons,
@@ -32,6 +33,7 @@ const CAUSES: Cause[] = [
   "disabledByAdmin",
   "groupSigningOff",
 ];
+const NO_HIDDEN: QuickNavEntryId[] = [];
 
 /** Causes, not sentences, so a language change can't resurrect stale text. */
 const STORAGE_KEY = "stirling.quickNav.toolCauses";
@@ -80,9 +82,16 @@ function causesFor(
   return causes;
 }
 
-/** Why a rail entry can't be used. Null means no answer yet, an empty map nothing wrong. */
-export function useQuickNavToolReasons(): QuickNavToolReasons | null {
+export interface QuickNavToolState {
+  /** Why a rail entry can't be used. Null means no answer yet, an empty map nothing wrong. */
+  reasons: QuickNavToolReasons | null;
+  /** Unusable entries to leave off the rail; they have no reason. */
+  hidden: QuickNavEntryId[];
+}
+
+export function useQuickNavToolReasons(): QuickNavToolState {
   const { t } = useTranslation();
+  const hideUnavailable = usePreferences().preferences.hideUnavailableTools;
   const endpoints = useMemo(() => Object.values(ENTRY_ENDPOINTS).flat(), []);
   const { endpointStatus, endpointDetails, loading } =
     useMultipleEndpointsEnabled(endpoints);
@@ -120,10 +129,16 @@ export function useQuickNavToolReasons(): QuickNavToolReasons | null {
   const causes = live ?? remembered;
 
   return useMemo(() => {
-    if (!causes) return null;
+    if (!causes) return { reasons: null, hidden: NO_HIDDEN };
     const reasons: QuickNavToolReasons = {};
+    const hidden: QuickNavEntryId[] = [];
     for (const entry of Object.keys(causes) as QuickNavEntryId[]) {
       const cause = causes[entry];
+      // Not "signInRequired": signing in makes that entry usable.
+      if (cause && hideUnavailable && CAUSES.includes(cause)) {
+        hidden.push(entry);
+        continue;
+      }
       if (cause === "signInRequired") {
         reasons[entry] = t(
           "sharedSign.signInRequiredBody",
@@ -144,6 +159,6 @@ export function useQuickNavToolReasons(): QuickNavToolReasons | null {
       const { key, fallback } = getDisabledLabel(cause);
       reasons[entry] = t(key, fallback).replace(/:\s*$/, "");
     }
-    return reasons;
-  }, [causes, t]);
+    return { reasons, hidden: hidden.length > 0 ? hidden : NO_HIDDEN };
+  }, [causes, hideUnavailable, t]);
 }

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
 import { render, renderHook, screen } from "@testing-library/react";
 import { usePoliciesEnabled } from "@editor/components/policies/usePoliciesEnabled";
