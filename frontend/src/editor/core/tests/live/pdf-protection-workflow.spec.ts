@@ -430,6 +430,54 @@ test("replacing the permissions password follows the owner policy and invalidate
   );
 });
 
+test("automatic redaction asks for the permissions password and keeps the PDF's protection", async ({
+  page,
+}) => {
+  const original = fs.readFileSync(
+    path.join(fixtures, "owner-only-restricted.pdf"),
+  );
+  const { honorOwnerPasswords } = await inspect(page, original, "");
+  await page.goto("/redact");
+  await page
+    .getByTestId("file-input")
+    .setInputFiles(path.join(fixtures, "owner-only-restricted.pdf"));
+  await page.getByPlaceholder("Enter a word").fill("document");
+  await page.getByRole("button", { name: "+ Add", exact: true }).click();
+  const redacted = page.waitForResponse("**/api/v1/security/auto-redact");
+  const restored = page.waitForResponse(
+    "**/api/v1/security/restore-pdf-protection",
+  );
+  await page.getByRole("button", { name: "Redact", exact: true }).click();
+  if (honorOwnerPasswords !== false) {
+    const dialog = page.getByRole("dialog", {
+      name: "Enter permissions password",
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    await dialog
+      .getByLabel("Permissions password", { exact: true })
+      .fill("owner-test-password");
+    await dialog.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  const redaction = await redacted;
+  expect(redaction.ok()).toBe(true);
+  expect(Number(redaction.headers()["x-stirling-redaction-matches"])).toBeGreaterThan(
+    0,
+  );
+  const result = await restored;
+  expect(result.ok()).toBe(true);
+  const output = await result.body();
+  expect(await inspect(page, output, "")).toMatchObject({
+    encrypted: true,
+    ownerAuthenticated: false,
+    canModify: false,
+    canPrint: false,
+  });
+  expect(await inspect(page, output, "owner-test-password")).toMatchObject({
+    ownerAuthenticated: true,
+  });
+});
+
 for (const tool of ["annotate", "form-fill"]) {
   test(`${tool} explains that protected editing is unsupported before offering an editable output`, async ({
     page,

@@ -382,6 +382,7 @@ export const useToolOperation = <TParams>(
             selectors.getStirlingFileStub(file.fileId)?.processedFile
               ?.isEncrypted === true,
           editsInBrowser(runtimeEndpoint),
+          config.protectedInputError?.(params),
         );
         if (!permitted) return;
         let processedFiles: File[];
