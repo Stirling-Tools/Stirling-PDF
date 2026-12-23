@@ -85,6 +85,9 @@ public class CompanySsoService {
         var test = connection == null ? null : connection.test();
         boolean tested = test != null && user.getId().equals(test.leaderId());
         boolean active = connection != null && connection.active();
+        var origin = properties.getPublicOrigin();
+        String authUrl =
+                origin == null ? supabase.getIssuer() : origin.resolve("/auth/v1").toString();
         return new Settings(
                 properties.isEnabled(),
                 eligible,
@@ -100,8 +103,8 @@ public class CompanySsoService {
                 tested ? test.email() : null,
                 active ? store.discoveryDomains(connection.providerId()) : List.of(),
                 active ? store.countConnectedUsers(teamId) : 0,
-                supabase.getIssuer() + "/sso/saml/metadata",
-                supabase.getIssuer() + "/sso/saml/acs");
+                authUrl + "/sso/saml/metadata",
+                authUrl + "/sso/saml/acs");
     }
 
     /** Serialises configuration changes with activation and invalidates tests of older metadata. */

@@ -66,6 +66,8 @@ app:
     service-role-key: ${SUPABASE_SERVICE_ROLE_KEY}
 ```
 
+For a Supabase custom domain, set `APP_COMPANYSSO_PUBLICORIGIN=https://auth.stirling.com` in production. Leave it unset for projects using their default domain. Keep the JWT issuer unchanged. Compare both URLs in **Workspace → Single Sign On** with the `entityID` and HTTP-POST `AssertionConsumerService` location in the [published metadata](https://auth.stirling.com/auth/v1/sso/saml/metadata).
+
 ### Assign a work email domain (SAML-03)
 
 The company link works immediately for every SAML provider. Uploading XML, testing and enabling SSO never register a domain. This also applies to self-service Enterprise trials.
