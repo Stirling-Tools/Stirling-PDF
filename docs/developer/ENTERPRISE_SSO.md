@@ -92,6 +92,8 @@ app:
     service-role-key: ${SUPABASE_SERVICE_ROLE_KEY}
 ```
 
+Production SAML uses `auth.stirling.com`. Keep the project URL as the JWT issuer. If an Entra application was configured with `*.supabase.co`, update both **Identifier (Entity ID)** and **Reply URL (ACS)** under **Single sign-on → Basic SAML Configuration** to match the [production metadata](https://auth.stirling.com/auth/v1/sso/saml/metadata). Save and start a new test from Stirling. Preview and staging projects use their own URLs.
+
 ### Assign a work email domain (SAML-03)
 
 The company link works immediately for every SAML provider. Uploading XML, testing and enabling SSO never register a domain. This also applies to self-service Enterprise trials.
