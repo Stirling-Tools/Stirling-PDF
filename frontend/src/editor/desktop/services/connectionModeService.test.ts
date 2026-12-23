@@ -148,7 +148,13 @@ describe("offline licence", () => {
     const listener = vi.fn();
     service.subscribeToModeChanges(listener);
     invoke.mockRejectedValueOnce(new Error("Store unavailable"));
-    await expect(service.getCurrentConfig()).rejects.toThrow();
+    const overlapping = [
+      service.getCurrentConfig(),
+      service.getCurrentConfig(),
+    ];
+    for (const read of await Promise.allSettled(overlapping))
+      expect(read.status).toBe("rejected");
+    expect(invoke).toHaveBeenCalledTimes(1);
     expect(listener).not.toHaveBeenCalled();
 
     invoke.mockResolvedValue({ ...signedInToCloud });

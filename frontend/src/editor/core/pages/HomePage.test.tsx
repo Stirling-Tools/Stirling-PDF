@@ -137,6 +137,7 @@ beforeEach(() => {
   state.mobile = false;
   state.workbench = "signing";
   state.workflow.toolRegistry = {};
+  state.workflow.toolAvailability = {};
   state.actions.viewDerivedFromPathRef.current = "/shared-sign";
 });
 
@@ -189,14 +190,19 @@ it.each([false, true])(
   },
 );
 
-it.each([false, true])(
-  "shows Automate in the mobile bar unless its tool is hidden (hidden: %s)",
-  (hiddenFromToolList) => {
+it.each([
+  [true, false, true],
+  [true, true, false],
+  [false, false, false],
+])(
+  "shows Automate in the mobile bar only when usable (available: %s, hidden: %s)",
+  (available, hiddenFromToolList, shown) => {
     state.mobile = true;
     state.workflow.toolRegistry = { automate: { hiddenFromToolList } };
+    state.workflow.toolAvailability = { automate: { available } };
     render(<Page />);
     expect(
-      screen.queryByRole("button", { name: "quickAccess.automate" }) === null,
-    ).toBe(hiddenFromToolList);
+      screen.queryByRole("button", { name: "quickAccess.automate" }) !== null,
+    ).toBe(shown);
   },
 );

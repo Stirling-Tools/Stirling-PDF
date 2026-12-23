@@ -176,11 +176,15 @@ it("offers sign-in once an expired session has fallen back to local mode", async
   expect(state.switchToLocal).toHaveBeenCalled();
 });
 
-it.each([true, false])(
-  "ends a leftover cloud session on an offline licence, else restores it: licensed=%s",
-  async (licensed) => {
+it.each([
+  [true, true],
+  [true, false],
+  [false, true],
+])(
+  "clears sign-in state on an offline licence, else restores a session: licensed=%s, authenticated=%s",
+  async (licensed, authenticated) => {
     state.launch = { isFirstLaunch: false, setupComplete: true };
-    state.authenticated = true;
+    state.authenticated = authenticated;
     state.clearAuth.mockReset().mockResolvedValue(undefined);
     state.switchToLocal.mockReset().mockResolvedValue(undefined);
     state.switchToSaaS.mockReset().mockResolvedValue(undefined);

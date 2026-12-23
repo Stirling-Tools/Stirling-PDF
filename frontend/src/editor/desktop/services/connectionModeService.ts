@@ -67,6 +67,7 @@ export class ConnectionModeService {
   private currentConfig: ConnectionConfig | null = null;
   private configLoadedOnce = false;
   private configLoadFailed = false;
+  private configLoading: Promise<void> | null = null;
   private modeListeners = new Set<(config: ConnectionConfig) => void>();
 
   static getInstance(): ConnectionModeService {
@@ -78,7 +79,11 @@ export class ConnectionModeService {
 
   async getCurrentConfig(): Promise<ConnectionConfig> {
     if (!this.configLoadedOnce) {
-      await this.loadConfig();
+      // Overlapping callers share one read, so they cannot see different outcomes.
+      this.configLoading ??= this.loadConfig().finally(() => {
+        this.configLoading = null;
+      });
+      await this.configLoading;
     }
     return (
       this.currentConfig || {
