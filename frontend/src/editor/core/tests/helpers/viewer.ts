@@ -1,6 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { PDFDocument } from "@cantoo/pdf-lib";
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFNumber,
+  type PDFObject,
+  PDFString,
+} from "@cantoo/pdf-lib";
 import {
   expect,
   type Locator,
@@ -12,7 +21,7 @@ import {
 // state, so specs survive engine upgrades.
 
 // Fixtures are built by test-fixtures/generate-viewer-navigation-sample.mjs.
-const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
+export const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 
 /** Six pages, a nested outline and two attachments. */
 export const NAVIGATION_PDF = path.join(
@@ -153,6 +162,17 @@ function isInsideWindow(page: Page, clip: Clip): boolean {
   );
 }
 
+/** The average colour of part of an element, as the screen shows it. */
+export async function averageColour(
+  page: Page,
+  target: Locator,
+  part: Fraction = { x: 0, y: 0, width: 1, height: 1 },
+): Promise<Rgb> {
+  const clip = await clipOf(target, part);
+  if (!clip) throw new Error("Element has no bounding box");
+  return colourOfClip(page, clip);
+}
+
 /** The average colour of a screen region. */
 async function colourOfClip(page: Page, clip: Clip): Promise<Rgb> {
   const png = (await page.screenshot({ clip })).toString("base64");
@@ -239,4 +259,78 @@ export async function isMostlyInView(target: Locator): Promise<boolean> {
       Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
     return rect.height > 0 && visible / rect.height > 0.5;
   });
+}
+
+/** An annotation as a saved PDF stores it, flattened to plain values. */
+export interface SavedAnnotation {
+  subtype: string;
+  rect: number[];
+  colour?: number[];
+  interiorColour?: number[];
+  contents?: string;
+  quadPoints?: number[];
+  vertices?: number[];
+  line?: number[];
+  lineEndings?: string[];
+  inkList?: number[][];
+}
+
+/** The annotations a saved page carries, links excluded. */
+export function savedAnnotations(
+  doc: PDFDocument,
+  pageIndex = 0,
+): SavedAnnotation[] {
+  const annots = doc.getPage(pageIndex).node.Annots();
+  if (!annots) return [];
+  const numbers = (value: PDFObject | undefined): number[] | undefined =>
+    value instanceof PDFArray
+      ? value
+          .asArray()
+          .map((item) => (doc.context.lookup(item) as PDFNumber).asNumber())
+      : undefined;
+  return annots
+    .asArray()
+    .map((ref) => doc.context.lookup(ref, PDFDict))
+    .map((dict) => {
+      const get = (key: string) => dict.lookup(PDFName.of(key));
+      const contents = get("Contents");
+      const endings = get("LE");
+      const ink = get("InkList");
+      return {
+        subtype: (get("Subtype") as PDFName).decodeText(),
+        rect: numbers(get("Rect")) ?? [],
+        colour: numbers(get("C")),
+        interiorColour: numbers(get("IC")),
+        contents:
+          contents instanceof PDFString || contents instanceof PDFHexString
+            ? contents.decodeText()
+            : undefined,
+        quadPoints: numbers(get("QuadPoints")),
+        vertices: numbers(get("Vertices")),
+        line: numbers(get("L")),
+        lineEndings:
+          endings instanceof PDFArray
+            ? endings.asArray().map((item) => (item as PDFName).decodeText())
+            : undefined,
+        inkList:
+          ink instanceof PDFArray
+            ? ink
+                .asArray()
+                .map((stroke) => numbers(doc.context.lookup(stroke)) ?? [])
+            : undefined,
+      };
+    })
+    .filter(
+      (annotation) =>
+        annotation.subtype !== "Link" && annotation.subtype !== "Popup",
+    );
+}
+
+/** The colour the screen shows in a 2 by 2 pixel square around a point. */
+export async function screenColourAt(
+  page: Page,
+  x: number,
+  y: number,
+): Promise<Rgb> {
+  return colourOfClip(page, { x: x - 1, y: y - 1, width: 2, height: 2 });
 }
