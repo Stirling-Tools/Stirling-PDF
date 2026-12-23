@@ -3,6 +3,10 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
+#[path = "../../src/utils/company_sso_link.rs"]
+mod company_sso_link;
+use company_sso_link::parse_company_sso_link;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ProvisioningConfig<'a> {
@@ -14,6 +18,9 @@ struct ProvisioningConfig<'a> {
     require_sign_in: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     cloud_only: Option<bool>,
+    /// Company sign-in link. Empty clears a previously provisioned one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    company_sso_url: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     local_processing_only: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -49,6 +56,20 @@ fn parse_policy_bool(value: Option<&str>) -> Result<Option<bool>, String> {
     }
 }
 
+/// MSI properties cannot distinguish blank from omitted, so `none` is how an install clears the
+/// policy. It is written as an empty link.
+fn parse_company_sso_arg(value: Option<&str>) -> Result<Option<&str>, String> {
+    let link = value.unwrap_or("").trim();
+    if link.is_empty() {
+        return Ok(None);
+    }
+    if link.eq_ignore_ascii_case("none") {
+        return Ok(Some(""));
+    }
+    parse_company_sso_link(link)?;
+    Ok(Some(link))
+}
+
 /// Normalise the `--update-mode` argument into the lowercase tokens the app
 /// understands. Empty / whitespace values are treated as "not supplied" so
 /// MSI installs that don't pass STIRLING_UPDATE_MODE behave identically to
@@ -72,6 +93,7 @@ fn main() -> Result<(), String> {
     let mut lock_value: Option<String> = None;
     let mut require_sign_in_arg: Option<String> = None;
     let mut cloud_only_arg: Option<String> = None;
+    let mut company_sso_url_arg: Option<String> = None;
     let mut local_processing_only_arg: Option<String> = None;
     let mut login_agreement_value: Option<String> = None;
     let mut block_signed_pdf_edits_arg: Option<String> = None;
@@ -106,6 +128,10 @@ fn main() -> Result<(), String> {
             }
             "--cloud-only" | "--saas-only" => {
                 cloud_only_arg = Some(args.next().ok_or("--cloud-only requires a value")?);
+            }
+            "--company-sso-url" => {
+                company_sso_url_arg =
+                    Some(args.next().ok_or("--company-sso-url requires a value")?);
             }
             "--local-processing-only" => {
                 local_processing_only_arg = Some(
@@ -174,6 +200,7 @@ fn main() -> Result<(), String> {
 
     let require_sign_in = parse_policy_bool(require_sign_in_arg.as_deref())?;
     let cloud_only = parse_policy_bool(cloud_only_arg.as_deref())?;
+    let company_sso_url = parse_company_sso_arg(company_sso_url_arg.as_deref())?;
     let local_processing_only = parse_policy_bool(local_processing_only_arg.as_deref())?;
     let block_signed_pdf_edits = parse_policy_bool(block_signed_pdf_edits_arg.as_deref())?;
     let remove_missing_recent_files =
@@ -187,6 +214,7 @@ fn main() -> Result<(), String> {
         && update_mode.is_none()
         && require_sign_in.is_none()
         && cloud_only.is_none()
+        && company_sso_url.is_none()
         && local_processing_only.is_none()
         && block_signed_pdf_edits.is_none()
         && license_key.is_none()
@@ -211,6 +239,7 @@ fn main() -> Result<(), String> {
         lock_connection_mode: lock,
         require_sign_in,
         cloud_only,
+        company_sso_url,
         local_processing_only,
         login_agreement_enabled: login_agreement,
         block_signed_pdf_edits,
@@ -245,9 +274,16 @@ fn main() -> Result<(), String> {
         return Err("Provisioning data must be an object".to_string());
     };
     merged.extend(updates);
-    if merged.get("cloudOnly").and_then(|v| v.as_bool()) == Some(true) {
+    let company_sso = merged
+        .get("companySsoUrl")
+        .and_then(|v| v.as_str())
+        .is_some_and(|link| !link.trim().is_empty());
+    if company_sso || merged.get("cloudOnly").and_then(|v| v.as_bool()) == Some(true) {
         if url.is_some() {
-            return Err("cloudOnly cannot be combined with a self-hosted serverUrl".to_string());
+            return Err(
+                "cloudOnly and companySsoUrl cannot be combined with a self-hosted serverUrl"
+                    .to_string(),
+            );
         }
         merged.remove("serverUrl");
         merged.remove("lockConnectionMode");
@@ -288,6 +324,7 @@ mod tests {
             lock_connection_mode: None,
             require_sign_in: Some(true),
             cloud_only: Some(true),
+            company_sso_url: None,
             local_processing_only: Some(true),
             login_agreement_enabled: None,
             block_signed_pdf_edits: None,
@@ -308,6 +345,7 @@ mod tests {
             lock_connection_mode: None,
             require_sign_in: None,
             cloud_only: None,
+            company_sso_url: None,
             local_processing_only: None,
             login_agreement_enabled: None,
             block_signed_pdf_edits: parse_policy_bool(Some("true")).unwrap(),

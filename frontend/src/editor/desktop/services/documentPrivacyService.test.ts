@@ -112,14 +112,15 @@ describe("managed document request boundary", () => {
     const client = create({ baseURL: "https://cloud.test" });
     await client.get("/api/v1/auth/me");
     await client.get("/api/v1/payg/wallet");
+    await client.post("/api/v1/company-sso/start", { connectionId: "id" });
     await client.post("/api/v1/team/invite", {
       email: "colleague@example.org",
     });
-    expect(state.fetch).toHaveBeenCalledTimes(3);
+    expect(state.fetch).toHaveBeenCalledTimes(4);
     await expect(
       client.post("/api/v1/team/invite", new Blob(["private"])),
     ).rejects.toThrow("stay on this device");
-    expect(state.fetch).toHaveBeenCalledTimes(3);
+    expect(state.fetch).toHaveBeenCalledTimes(4);
   });
 
   test("an unreadable policy or an undiscovered local backend does not permit uploads", async () => {
