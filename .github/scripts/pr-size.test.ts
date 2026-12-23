@@ -6,6 +6,7 @@ import {
   approval,
   authorExemption,
   type ChangedFile,
+  checkPullRequestSize,
   checkPullRequestsAtHead,
   countedLines,
   liftedComment,
@@ -289,5 +290,37 @@ describe("check PR size", () => {
   it("asks GitHub who can push only for a PR over the limit", async () => {
     assert.deepEqual((await check(pullRequest())).lookups, []);
     assert.deepEqual((await check(oversized(1200), codeFiles(1200))).lookups, ["contributor"]);
+  });
+});
+
+describe("check PR size without write access", () => {
+  async function run(pr: SizedPullRequest, live: boolean) {
+    const { github, calls, statuses } = fakeGitHub([{ pr, head: HEAD }], codeFiles(pr.additions), [], []);
+    const failures: string[] = [];
+    const warnings: string[] = [];
+    const core = {
+      info: () => {},
+      warning: (message: string) => warnings.push(message),
+      setFailed: (message: string) => failures.push(message),
+    };
+    await checkPullRequestSize({
+      github,
+      context: { repo, payload: { pull_request: { number: pr.number } } },
+      core,
+      live,
+    });
+    return { calls, statuses, failures, warnings };
+  }
+
+  it("fails the check when live without posting a status or comment", async () => {
+    const { calls, statuses, failures } = await run(oversized(1200), true);
+    assert.deepEqual([calls, statuses], [[], []]);
+    assert.match(failures[0] ?? "", /changes 1200 lines/);
+  });
+
+  it("only warns until live", async () => {
+    const { failures, warnings } = await run(oversized(1200), false);
+    assert.deepEqual(failures, []);
+    assert.match(warnings[0] ?? "", /Not enforced yet: .*changes 1200 lines/);
   });
 });

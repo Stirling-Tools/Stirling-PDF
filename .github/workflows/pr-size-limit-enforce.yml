@@ -29,7 +29,6 @@ jobs:
       contents: read # actions/checkout
       issues: write # label the PR
       pull-requests: write # find the PR, list its files, comment on and label it
-      statuses: write # the PR size status
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -40,14 +39,28 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/actions/setup-bot
+
+      - name: Setup GitHub App Bot
+        id: setup-bot
+        uses: ./.github/actions/setup-bot
+        with:
+          app-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
+          permission-statuses: write
 
       - name: Check the PR size
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           LIVE: ${{ vars.PR_SIZE_BOT_LIVE == 'true' }}
         with:
-          github-token: ${{ github.token }}
+          github-token: ${{ steps.setup-bot.outputs.token }}
           script: |
             const { checkPullRequestsAtHead } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/pr-size.ts`);
             await checkPullRequestsAtHead({ github, context, core, live: process.env.LIVE === "true" });

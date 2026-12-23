@@ -9,12 +9,12 @@ concurrency:
   group: update-gradle
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   update-gradle:
     name: Update Gradle and Docker images
-    permissions:
-      contents: write
-      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,6 +25,17 @@ jobs:
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup GitHub App Bot
+        id: setup-bot
+        uses: ./.github/actions/setup-bot
+        with:
+          app-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
 
       - name: Set up Java
         uses: ./.github/actions/java
@@ -98,7 +109,9 @@ jobs:
       - name: Create pull request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.setup-bot.outputs.token }}
+          committer: ${{ steps.setup-bot.outputs.committer }}
+          author: ${{ steps.setup-bot.outputs.committer }}
           branch: automation/update-gradle
           delete-branch: true
           commit-message: "chore: update Gradle"

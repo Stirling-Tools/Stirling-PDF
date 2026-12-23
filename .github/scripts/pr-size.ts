@@ -183,6 +183,30 @@ function sizeStatus(held: boolean, live: boolean): { state: "success" | "failure
 }
 
 /**
+ * pr-size-limit.yml's entry point. Evaluates the PR on the triggering
+ * pull_request event without writing anything; the workflow_run job owns
+ * comments, labels and the commit status. Failing here still publishes a fresh
+ * check run on the PR head even if StirlingBot token issuance later fails.
+ */
+export async function checkPullRequestSize({
+  github,
+  context,
+  core,
+  live,
+}: {
+  github: GitHubClient;
+  context: { repo: Repo; payload: { pull_request: { number: number } } };
+  core: Pick<Core, "info" | "warning" | "setFailed">;
+  live: boolean;
+}) {
+  const pr = await fetchSizedPullRequest(github, context.repo, context.payload.pull_request.number);
+  const verdict = await enforceSizeLimit(github, context.repo, pr, false, pushAccessChecker(github, context.repo));
+  if (!verdict.held) core.info(verdict.summary);
+  else if (live) core.setFailed(verdict.summary);
+  else core.warning(`Not enforced yet: ${verdict.summary}`);
+}
+
+/**
  * pr-size-limit-enforce.yml's entry point. Checks every open PR whose head is the
  * triggering run's commit and posts the verdict on that commit as the PR size status,
  * failing it only when `live`. Reads each PR from the API, never from the run, which a

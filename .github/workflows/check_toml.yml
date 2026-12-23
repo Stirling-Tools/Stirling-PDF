@@ -25,7 +25,6 @@ jobs:
       contents: read # Checkout, and read translation files via the contents API
       issues: write # Allow posting comments on issues/PRs
       pull-requests: write # Allow writing to pull requests
-      statuses: write # the translation check status
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -34,6 +33,15 @@ jobs:
 
       - name: Checkout main branch first
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup GitHub App Bot
+        id: setup-bot
+        uses: ./.github/actions/setup-bot
+        with:
+          app-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-metadata: read
+          permission-statuses: write
 
       - name: Fetch changed translation files
         id: fetch-files
@@ -135,6 +143,26 @@ jobs:
             --actor "${PR_ACTOR}" | tee report.md
         continue-on-error: true
 
+      - name: Post translation check status
+        if: steps.run-check.outcome == 'success' || steps.run-check.outcome == 'failure'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CHECK_FAILED: ${{ steps.run-check.outcome == 'failure' }}
+        with:
+          github-token: ${{ steps.setup-bot.outputs.token }}
+          script: |
+            const { owner, repo } = context.repo;
+            const failed = process.env.CHECK_FAILED === "true";
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: context.payload.workflow_run.head_sha,
+              state: failed ? "failure" : "success",
+              context: "Translation check",
+              description: failed ? "Translation files have errors" : "Translation files are valid",
+              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+            });
+
       - name: Post comment on PR
         if: steps.run-check.outcome == 'success' || steps.run-check.outcome == 'failure'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -148,15 +176,6 @@ jobs:
             const { owner, repo } = context.repo;
 
             const failed = process.env.CHECK_FAILED === "true";
-            await github.rest.repos.createCommitStatus({
-              owner,
-              repo,
-              sha: context.payload.workflow_run.head_sha,
-              state: failed ? "failure" : "success",
-              context: "Translation check",
-              description: failed ? "Translation files have errors" : "Translation files are valid",
-              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
-            });
 
             // Empty when the script crashed rather than reporting; the failed step's log has the traceback.
             const report = fs.existsSync("report.md") ? fs.readFileSync("report.md", "utf8").trim() : "";

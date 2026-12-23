@@ -1,15 +1,17 @@
 name: PR size limit
 
-# Only triggers pr-size-limit-enforce.yml, which checks the PR from the default branch's
-# code with a write token. A pull_request run from a fork gets neither, and
-# pull_request_target is blocked on public repositories by default.
+# Runs the size verdict as a required check on the PR head, using read-only API
+# access so it does not depend on App token issuance. pr-size-limit-enforce.yml
+# then posts the commit status, comments and labels with write access.
 # pr-size-limit-enforce.yml finds this workflow by its name.
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
-permissions: {}
+permissions:
+  contents: read
+  pull-requests: read
 
 concurrency:
   group: pr-size-limit-${{ github.event.pull_request.number }}
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   trigger:
-    name: Trigger the size check
+    name: PR size
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
@@ -25,5 +27,18 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Hand over to pr-size-limit-enforce.yml
-        run: echo "pr-size-limit-enforce.yml checks this PR once this run completes."
+      - name: Check out the scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts
+
+      - name: Check the PR size
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          LIVE: ${{ vars.PR_SIZE_BOT_LIVE == 'true' }}
+        with:
+          script: |
+            const { checkPullRequestSize } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/pr-size.ts`);
+            await checkPullRequestSize({ github, context, core, live: process.env.LIVE === "true" });

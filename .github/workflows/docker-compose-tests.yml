@@ -30,9 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
-      actions: write
       contents: read
-      checks: write
     strategy:
       fail-fast: false
       matrix:
@@ -198,12 +196,3 @@ jobs:
           path: testing/reports/
           retention-days: 7
           if-no-files-found: warn
-
-      - name: Cucumber Test Report
-        if: always() && matrix.cucumber
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
-        with:
-          name: Cucumber Tests
-          path: testing/cucumber/junit/*.xml
-          reporter: java-junit
-          fail-on-error: false

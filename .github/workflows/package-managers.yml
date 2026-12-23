@@ -1,8 +1,19 @@
 name: Update Package Manager Manifests
 
 on:
-  release:
-    types: [released]
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 2.9.2 — no v prefix)"
+        required: true
+        type: string
+      dry_run:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      HOMEBREW_TAP_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -32,18 +43,12 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Extract version from tag or manual input
+      - name: Extract version from input
         id: info
         env:
-          DISPATCH_VERSION: ${{ inputs.version }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="$DISPATCH_VERSION"
-          else
-            VERSION="$RELEASE_TAG"
-          fi
-          VERSION="${VERSION#v}"
+          VERSION="${INPUT_VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Download release assets and compute SHA256
@@ -76,8 +81,6 @@ jobs:
     environment: package-publish
     needs: get-release-info
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -145,7 +148,7 @@ jobs:
           git diff
 
       - name: Commit and push all tap updates
-        if: ${{ github.event_name == 'release' || inputs.dry_run == false }}
+        if: ${{ inputs.dry_run == false }}
         working-directory: tap
         run: |
           git config user.name  "github-actions[bot]"

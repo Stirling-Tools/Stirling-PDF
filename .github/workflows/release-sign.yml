@@ -11,6 +11,10 @@ on:
         required: false
       RELEASE_GPG_PASSPHRASE:
         required: false
+      GH_APP_ID:
+        required: false
+      GH_APP_PRIVATE_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -28,10 +32,7 @@ jobs:
   sign:
     runs-on: ubuntu-latest
     environment: release-signing
-    permissions:
-      contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ inputs.tag }}
     steps:
@@ -40,7 +41,18 @@ jobs:
         with:
           egress-policy: audit
 
+      - name: Generate GitHub App Token
+        id: setup-bot
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-metadata: read
+
       - name: Download the release assets
+        env:
+          GH_TOKEN: ${{ steps.setup-bot.outputs.token }}
         run: |
           mkdir assets
           gh release download "$TAG" --dir assets --pattern '*'
@@ -73,6 +85,8 @@ jobs:
           rm -rf "$GNUPGHOME"
 
       - name: Upload the signatures
+        env:
+          GH_TOKEN: ${{ steps.setup-bot.outputs.token }}
         run: |
           set -euo pipefail
           # Refuse to upload if an asset was replaced after it was downloaded
