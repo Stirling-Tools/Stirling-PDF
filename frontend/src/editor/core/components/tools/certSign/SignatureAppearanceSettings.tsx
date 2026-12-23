@@ -360,33 +360,29 @@ const SignatureDetails = ({
   );
 };
 
-/**
- * The name is always saved in the signature's Name entry, but only the "Your
- * name" graphic prints it, and readers name the signer from the certificate
- * when it has a name (ISO 32000-1, 12.8.1).
- */
+/** The typed name, else the certificate's, is the signer; it is printed whenever the stamp is. */
 function signerNameInfo(t: TFunction, parameters: CertSignParameters): string {
   if (!parameters.showSignature) {
     return t(
       "certSign.appearance.details.nameSaved",
-      "Saved in the signature's Name entry. PDF readers normally show the certificate's name as the signer.",
+      "Saved in the signature's Name entry. Leave empty to use the name on your certificate.",
     );
   }
   switch (parameters.stampGraphic) {
     case "NAME":
       return t(
         "certSign.appearance.details.nameShown",
-        'Printed as the large name on the signature and saved in its Name entry. Leave empty to print the name on the certificate. "Digitally signed by" always names the certificate\'s holder, and PDF readers normally show that name as the signer.',
+        'Printed as the large name and after "Digitally signed by", and saved in the signature\'s Name entry. Leave empty to use the name on your certificate.',
       );
     case "IMAGE":
       return t(
         "certSign.appearance.details.nameWithImage",
-        "Saved in the signature's Name entry. Not printed on the page, which shows your signature instead. PDF readers normally show the certificate's name as the signer.",
+        'Printed after "Digitally signed by" and saved in the signature\'s Name entry. Leave empty to use the name on your certificate.',
       );
     case "NONE":
       return t(
         "certSign.appearance.details.nameWithoutSignature",
-        "Saved in the signature's Name entry. Not printed on the page while Add your signature is off. PDF readers normally show the certificate's name as the signer.",
+        'Printed after "Digitally signed by" and saved in the signature\'s Name entry. Leave empty to use the name on your certificate.',
       );
   }
 }

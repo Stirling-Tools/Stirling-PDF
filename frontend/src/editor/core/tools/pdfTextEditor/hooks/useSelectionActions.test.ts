@@ -230,6 +230,7 @@ function documentFont(handle: number, baseFont: string, flags: number): void {
       FPDFFont_GetBaseFontName: (_font: number, buf: number) =>
         buf ? 0 : baseFont.length + 1,
       FPDFFont_GetFlags: () => flags,
+      FPDFFont_GetIsEmbedded: () => 1,
       pdfium: {
         UTF8ToString: () => baseFont,
         wasmExports: { malloc: () => 8, free: () => {} },
