@@ -1208,14 +1208,28 @@ class PdfToWordParams(ApiModel):
     output_format: OutputFormat4 = Field(..., description="The output Word document format")
 
 
+class SheetLayout(StrEnum):
+    """
+    How the workbook is split into sheets. TABLE puts each table on its own sheet; PAGE puts each page on its own sheet; SINGLE puts the whole document on one sheet.
+    """
+
+    table = "TABLE"
+    page = "PAGE"
+    single = "SINGLE"
+
+
 class PdfToXlsxParams(ApiModel):
     """
-    Extracts tabular data from each page of a PDF and writes it into an Excel workbook, one sheet per table. Tables are found with or without ruled borders, and a table that continues across pages stays on one sheet. Scanned pages need OCR first. Input:PDF Output:EXCEL Type:SISO
+    Extracts tabular data from each page of a PDF and writes it into an Excel workbook: one sheet per table by default, or one sheet per page, or everything on one sheet. Tables are found with or without ruled borders, and a table that continues across pages stays on one sheet. Scanned pages need OCR first. Input:PDF Output:EXCEL Type:SISO
     """
 
     page_numbers: str = Field(
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
+    )
+    sheet_layout: SheetLayout = Field(
+        SheetLayout.table,
+        description="How the workbook is split into sheets. TABLE puts each table on its own sheet; PAGE puts each page on its own sheet; SINGLE puts the whole document on one sheet.",
     )
     table_detection: TableDetection = Field(
         TableDetection.balanced,

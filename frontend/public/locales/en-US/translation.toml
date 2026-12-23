@@ -4776,6 +4776,13 @@ tabletPhone = "Tablet/Phone (with images)"
 targetDevice = "Target device"
 targetDeviceDesc = "Choose an output profile optimized for the reader device"
 
+[convert.excelOptions]
+perPage = "One sheet per page"
+perTable = "One sheet per table"
+sheetLayout = "Sheets"
+sheetLayoutDesc = "How the workbook is split into sheets. One sheet per table keeps each table on its own sheet; one sheet per page keeps each page together; a single sheet puts the whole document on one sheet, in page order."
+single = "Everything on one sheet"
+
 [convert.formatGroups]
 archive = "Archive"
 document = "Document"
