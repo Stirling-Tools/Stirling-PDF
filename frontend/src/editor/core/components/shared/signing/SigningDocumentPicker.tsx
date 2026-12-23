@@ -59,11 +59,15 @@ export function SigningDocumentPicker({
         }
         onLoadingChange(true);
         try {
-          const existing = selectors
-            .getFiles()
-            .find((file) => createQuickKey(file) === createQuickKey(files[0]));
+          const key = createQuickKey(files[0]);
+          const findOpen = () =>
+            selectors.getFiles().find((file) => createQuickKey(file) === key);
+          // A library pick may already be loading into the workspace, in which
+          // case addFiles skips it as a duplicate and returns nothing.
           const selected =
-            existing ?? (await addFiles(files, { selectFiles: false }))[0];
+            findOpen() ??
+            (await addFiles(files, { selectFiles: false }))[0] ??
+            findOpen();
           if (!selected)
             throw new Error(
               t(

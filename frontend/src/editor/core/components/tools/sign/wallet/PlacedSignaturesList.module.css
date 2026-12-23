@@ -31,6 +31,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  /* About five rows, so the panel's actions stay in view on a busy document. */
+  max-height: 15.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .row {

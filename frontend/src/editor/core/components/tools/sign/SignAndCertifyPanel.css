@@ -1,0 +1,6 @@
+.sign-certify,
+.sign-certify__panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

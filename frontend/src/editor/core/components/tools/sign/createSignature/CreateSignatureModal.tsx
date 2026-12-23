@@ -47,6 +47,8 @@ interface CreateSignatureModalProps {
   limits: SaveLibraryLimits;
   showPhoneTab: boolean;
   existingLabels: string[];
+  /** Off for signers with no library to save to, such as guests signing by link. */
+  showSaveOptions?: boolean;
 }
 
 export function CreateSignatureModal({
@@ -56,6 +58,7 @@ export function CreateSignatureModal({
   limits,
   showPhoneTab,
   existingLabels,
+  showSaveOptions = true,
 }: CreateSignatureModalProps) {
   const { t } = useTranslation();
   const tabs = createTabs(showPhoneTab);
@@ -214,12 +217,14 @@ export function CreateSignatureModal({
             />
           </div>
         )}
-        <SaveSignatureOptions
-          value={saveState}
-          onChange={setSaveState}
-          defaultLabel={defaultLabel}
-          limits={limits}
-        />
+        {showSaveOptions && (
+          <SaveSignatureOptions
+            value={saveState}
+            onChange={setSaveState}
+            defaultLabel={defaultLabel}
+            limits={limits}
+          />
+        )}
       </div>
     </Modal>
   );

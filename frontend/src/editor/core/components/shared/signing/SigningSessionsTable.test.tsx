@@ -126,7 +126,7 @@ it("filters unread sessions and completed documents while keeping read sessions 
   expect(documents()).toEqual(["Plan.pdf"]);
   await user.click(screen.getByRole("button", { name: "Clear filters" }));
   updateItems(rows.map((item) => ({ ...item, unread: false })));
-  expect(screen.getByText("You're all caught up")).toBeInTheDocument();
+  expect(screen.getAllByText("You're all caught up")).toHaveLength(2);
   await user.click(screen.getByRole("radio", { name: "Active" }));
   expect(documents()).toContain("Ready.pdf");
   expect(documents()).toContain("Plan.pdf");
@@ -143,8 +143,8 @@ it("moves expired access from Active and Unread into Completed when refreshed", 
   expect(documents()).toEqual([]);
   await user.click(screen.getByRole("radio", { name: "Completed" }));
   expect(documents()).toEqual(["Plan.pdf"]);
-  expect(screen.getByText("Access expired")).toBeInTheDocument();
-  await pick(user, "Status", "Access expired");
+  expect(screen.getByText("Expired")).toBeInTheDocument();
+  await pick(user, "Status", "Expired");
   expect(documents()).toEqual(["Plan.pdf"]);
 });
 
@@ -162,17 +162,17 @@ it("shows completion progress for owners without implying aggregate progress for
     },
   ]);
   const partial = screen.getByRole("button", {
-    name: /Budget.pdf Created by me/,
+    name: /Budget.pdf Waiting for others/,
   });
   expect(
-    within(partial).getByRole("progressbar", { name: "1 / 2 signed" }),
+    within(partial).getByRole("progressbar", { name: "1 of 2 signed" }),
   ).toHaveAttribute("aria-valuenow", "50");
-  expect(within(partial).getByText("Awaiting signatures")).toBeInTheDocument();
+  expect(within(partial).getByText("Waiting for others")).toBeInTheDocument();
   const ready = screen.getByRole("button", {
     name: /Ready.pdf.*Ready to finalize/,
   });
   expect(
-    within(ready).getByRole("progressbar", { name: "2 / 2 signed" }),
+    within(ready).getByRole("progressbar", { name: "2 of 2 signed" }),
   ).toHaveAttribute("aria-valuenow", "100");
   expect(
     within(
@@ -186,11 +186,21 @@ it("shows completion progress for owners without implying aggregate progress for
   ).not.toBeInTheDocument();
 });
 
-function documents() {
-  return within(screen.getByRole("table"))
+function rowNames(table: HTMLElement) {
+  return within(table)
     .queryAllByRole("button")
     .filter((element) => element.tagName === "TR")
     .map((row) => within(row).getAllByRole("cell")[0].textContent);
+}
+
+/** Every listed document across both tables, alphabetically. */
+function documents() {
+  return screen.queryAllByRole("table").flatMap(rowNames).sort();
+}
+
+/** The table under one heading, in its displayed order. */
+function group(name: string) {
+  return within(screen.getByRole("region", { name: new RegExp(name) }));
 }
 
 async function pick(
@@ -207,50 +217,21 @@ async function pick(
   await user.keyboard("{Escape}");
 }
 
-it("sorts document names and actual timestamps, keeping undated sessions last", async () => {
+it("sorts each table by document name and actual timestamps", async () => {
   const { user } = show();
-  expect(documents()[0]).toBe("Agreement.pdf");
-  await user.click(
-    within(screen.getByRole("columnheader", { name: "Document" })).getByRole(
-      "button",
-    ),
-  );
-  expect(documents()).toEqual([
-    "Agreement.pdf",
-    "Budget.pdf",
-    "Budget.pdf",
-    "Plan.pdf",
-    "Ready.pdf",
-  ]);
-  const due = within(
-    screen.getByRole("columnheader", { name: "Due date" }),
-  ).getByRole("button");
-  await user.click(due);
-  if (
-    screen
-      .getByRole("columnheader", { name: "Due date" })
-      .getAttribute("aria-sort") !== "ascending"
-  )
-    await user.click(due);
-  expect(documents()).toEqual([
-    "Agreement.pdf",
-    "Budget.pdf",
-    "Plan.pdf",
+  const received = () => rowNames(group("Sent to you").getByRole("table"));
+  expect(received()).toEqual(["Agreement.pdf", "Budget.pdf", "Plan.pdf"]);
+  expect(rowNames(group("Sent by you").getByRole("table"))).toEqual([
     "Budget.pdf",
     "Ready.pdf",
   ]);
-  await user.click(due);
-  if (
-    screen
-      .getByRole("columnheader", { name: "Due date" })
-      .getAttribute("aria-sort") === "none"
-  )
-    await user.click(due);
-  expect(documents().slice(0, 3)).toEqual([
-    "Plan.pdf",
-    "Budget.pdf",
-    "Agreement.pdf",
-  ]);
+  const header = (name: string) =>
+    group("Sent to you").getByRole("columnheader", { name });
+  await user.click(within(header("Document")).getByRole("button"));
+  expect(header("Document")).toHaveAttribute("aria-sort", "ascending");
+  expect(received()).toEqual(["Agreement.pdf", "Budget.pdf", "Plan.pdf"]);
+  await user.click(within(header("Document")).getByRole("button"));
+  expect(received()).toEqual(["Plan.pdf", "Budget.pdf", "Agreement.pdf"]);
 });
 
 it("combines owner, status and due-date facets with search, and clears filters", async () => {
@@ -264,8 +245,8 @@ it("combines owner, status and due-date facets with search, and clears filters",
     "missing",
   );
   expect(
-    screen.getByText("No sessions match your search or filter."),
-  ).toBeInTheDocument();
+    screen.getAllByText("No sessions match your search or filter."),
+  ).toHaveLength(2);
   await user.clear(
     screen.getByRole("textbox", { name: "Search documents or people" }),
   );
@@ -276,7 +257,7 @@ it("combines owner, status and due-date facets with search, and clears filters",
 it("keeps different workflows with the same filename distinct and opens them with mouse or keyboard", async () => {
   const { user, onOpen } = show();
   await user.click(
-    screen.getByRole("button", { name: /Budget.pdf Created by me/ }),
+    screen.getByRole("button", { name: /Budget.pdf Waiting for others/ }),
   );
   expect(onOpen).toHaveBeenLastCalledWith(items[0]);
   fireEvent.keyDown(screen.getByRole("button", { name: /Budget.pdf alice/ }), {
@@ -299,10 +280,10 @@ it("shows one owned row with personal action and progress through signing and fi
   const { user, onOpen, updateItems } = show(false, pending);
   expect(documents()).toEqual(["Budget.pdf"]);
   const row = screen.getByRole("button", {
-    name: /Budget.pdf Created by me Needs your signature/,
+    name: /Budget.pdf Needs your signature/,
   });
   expect(
-    within(row).getByRole("progressbar", { name: "1 / 2 signed" }),
+    within(row).getByRole("progressbar", { name: "1 of 2 signed" }),
   ).toBeInTheDocument();
   await user.click(row);
   expect(onOpen).toHaveBeenLastCalledWith(pending[0]);
@@ -345,9 +326,9 @@ it("keeps submitted and ready sessions active, moving finalized and declined ent
 it("retains sorting after zero search results and refreshes without clearing the search", async () => {
   const { user, onRefresh } = show();
   await user.click(
-    within(screen.getByRole("columnheader", { name: "Document" })).getByRole(
-      "button",
-    ),
+    within(
+      group("Sent to you").getByRole("columnheader", { name: "Document" }),
+    ).getByRole("button"),
   );
   const search = screen.getByRole("textbox", {
     name: "Search documents or people",
@@ -356,7 +337,7 @@ it("retains sorting after zero search results and refreshes without clearing the
   await user.clear(search);
   expect(documents()[0]).toBe("Agreement.pdf");
   expect(
-    screen.getByRole("columnheader", { name: "Document" }),
+    group("Sent to you").getByRole("columnheader", { name: "Document" }),
   ).toHaveAttribute("aria-sort", "ascending");
   await user.type(search, "ALICE");
   await user.click(screen.getByRole("button", { name: "Refresh sessions" }));

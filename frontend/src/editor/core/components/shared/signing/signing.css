@@ -325,6 +325,9 @@
 }
 .signing-workspace__current {
   min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -344,21 +347,49 @@
   margin-inline: auto;
 }
 .signing-workspace__list-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
 .signing-workspace__search {
-  grid-column: 2;
-  width: 100%;
+  flex: 0 1 24rem;
   min-width: 0;
   background: transparent;
 }
 .signing-workspace__list-action {
-  grid-column: 3;
-  justify-self: end;
+  margin-left: auto;
+}
+.signing-workspace__list-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+.signing-workspace__list-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  background: var(--c-surface);
+  color: var(--c-accent-fg);
+}
+.signing-workspace__list-empty h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+.signing-workspace__list-empty p {
+  max-width: 36ch;
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-text-muted);
 }
 .signing-workspace__table-controls {
   display: flex;
@@ -402,11 +433,57 @@
   position: relative;
 }
 .signing-workspace__panel {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   border-left: 1px solid var(--c-border);
   background: var(--c-surface);
+}
+/* Fills what the path above leaves, so the actions stay at the bottom. */
+/* The footer stays pinned: the body scrolls, and before it does the placed
+   signatures list gives up its height and scrolls on its own. */
+.signing-workspace__panel > .signing-detail {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.signing-workspace__panel .signing-detail__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.signing-workspace__panel .signing-detail__body > * {
+  flex-shrink: 0;
+}
+/* Lays the picker and the list out in the body itself, so the list can shrink. */
+.signing-workspace__panel .signing-detail__tabpanel:not([hidden]),
+.signing-workspace__panel .signing-detail__tabpanel > .sign-controls {
+  display: contents;
+}
+/* Scrolls on its own, so the header and tabs stay in view. Positioned so its
+   visually hidden text can't stretch the body. */
+.signing-workspace__panel .signing-detail__tabpanel--certificate:not([hidden]) {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.signing-detail__tabpanel--certificate > * {
+  flex-shrink: 0;
+}
+/* Shrinks to its heading and up to two rows. */
+.signing-workspace__panel .sign-controls__placed {
+  flex-shrink: 1;
+  min-height: calc(2.75rem + min(2, var(--placed-rows, 0)) * 3.2rem);
+}
+.sign-controls__placed > ul {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 .signing-workspace__create {
   display: grid;
@@ -596,6 +673,62 @@
   flex-direction: column;
   gap: 24px;
 }
+.signing-request__requirements {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.signing-request__requirements fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.signing-request__requirements legend {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.signing-request__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.signing-request__boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.signing-request__boxes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.signing-request__boxes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px dashed var(--c-warning, #d97706);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.signing-request__box-page {
+  margin-left: auto;
+  color: var(--c-text-muted);
+  font-size: 12px;
+}
+.signing-request__box-actions {
+  display: flex;
+  gap: 8px;
+}
 .signing-workspace__create[data-mobile] {
   display: flex;
   flex-direction: column;
@@ -746,18 +879,6 @@
     max-height: clamp(420px, calc(100dvh - 260px), 900px);
   }
 }
-@media (max-width: 960px) {
-  .signing-workspace__list-heading {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 1rem;
-  }
-  .signing-workspace__search {
-    grid-column: 1;
-  }
-  .signing-workspace__list-action {
-    grid-column: 2;
-  }
-}
 @media (max-width: 800px) {
   .signing-workspace__table-controls .sui-dtfb__row,
   .signing-workspace__table-controls .sui-dtfb__active {
@@ -776,6 +897,11 @@
   }
   .signing-workspace__preview {
     flex: 0 0 55vh;
+  }
+  .signing-workspace__panel > .signing-detail,
+  .signing-workspace__panel .signing-detail__body {
+    flex: none;
+    overflow: visible;
   }
   .signing-workspace__panel {
     overflow: visible;
@@ -828,4 +954,26 @@
   .sign-menu__filters {
     padding: 8px 12px;
   }
+}
+.signing-workspace__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 1.5rem;
+}
+.signing-workspace__group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.signing-workspace__group h2 span {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--c-surface-raised);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-text-muted);
 }

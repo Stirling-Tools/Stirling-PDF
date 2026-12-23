@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.apache.pdfbox.Loader;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,6 +18,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
@@ -36,7 +38,15 @@ class WorkflowSessionValidationTest {
     @Mock private WorkflowSessionRepository workflowSessionRepository;
     @Mock private WorkflowParticipantRepository workflowParticipantRepository;
     @Mock private UserRepository userRepository;
+    @Mock private ApplicationProperties applicationProperties;
     @InjectMocks private WorkflowSessionService service;
+
+    @BeforeEach
+    void defaultSettings() {
+        lenient()
+                .when(applicationProperties.getStorage())
+                .thenReturn(new ApplicationProperties.Storage());
+    }
 
     @Test
     void rejectsEmptyParticipantsBeforeStoringAnything() {

@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,9 +49,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.service.PdfSigningService;
+import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.proprietary.workflow.dto.CertificateInfo;
 
 @ExtendWith(MockitoExtension.class)
@@ -115,6 +118,25 @@ class CertificateSubmissionValidatorTest {
     }
 
     // ---- SERVER type: skip validation ----
+
+    @Test
+    void serverCertificateMissing_rejectsSigningWithIt() {
+        assertThatThrownBy(validator::ensureServerCertificateAvailable)
+                .isInstanceOfSatisfying(
+                        ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        ServerCertificateServiceInterface serverCertificates =
+                mock(ServerCertificateServiceInterface.class);
+        ReflectionTestUtils.setField(validator, "serverCertificateService", serverCertificates);
+        when(serverCertificates.isEnabled()).thenReturn(true);
+        when(serverCertificates.hasServerCertificate()).thenReturn(false);
+        assertThatThrownBy(validator::ensureServerCertificateAvailable)
+                .isInstanceOf(ResponseStatusException.class);
+
+        when(serverCertificates.hasServerCertificate()).thenReturn(true);
+        validator.ensureServerCertificateAvailable();
+    }
 
     @Test
     void serverCertType_returnsNull_withoutCallingSigningService() throws Exception {

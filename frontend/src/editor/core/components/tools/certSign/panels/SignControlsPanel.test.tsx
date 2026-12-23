@@ -10,13 +10,24 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@editor/hooks/tools/sign/useSavedSignatures", () => ({
-  useSavedSignatures: () => ({
-    savedSignatures: [],
-    addSignature: vi.fn(),
-    removeSignature: vi.fn(),
-    isAtCapacity: false,
-    byTypeCounts: {},
+vi.mock("@editor/components/tools/sign/wallet/useSignatureLibrary", () => ({
+  useSignatureLibrary: () => ({
+    isLoading: false,
+    isEmpty: true,
+    draft: null,
+    labelForImage: () => null,
+    mine: [],
+    shared: [],
+    startEntry: null,
+    labels: [],
+    count: 0,
+    maxLimit: 10,
+    isFull: false,
+    canShare: false,
+    browserStorage: true,
+    markUsed: vi.fn(),
+    save: vi.fn(),
+    remove: vi.fn(),
   }),
 }));
 

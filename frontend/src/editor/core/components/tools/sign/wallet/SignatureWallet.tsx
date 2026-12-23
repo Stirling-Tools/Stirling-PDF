@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useSignature } from "@editor/contexts/SignatureContext";
@@ -11,16 +11,19 @@ import type { CreateTab } from "@editor/components/tools/sign/createSignature/ty
 import { ApplySignaturesButton } from "@editor/components/tools/sign/wallet/ApplySignaturesButton";
 import { DeleteSignatureModal } from "@editor/components/tools/sign/wallet/DeleteSignatureModal";
 import { PlacedSignaturesList } from "@editor/components/tools/sign/wallet/PlacedSignaturesList";
-import { PlacementStatus } from "@editor/components/tools/sign/wallet/PlacementStatus";
 import { RenameSignatureModal } from "@editor/components/tools/sign/wallet/RenameSignatureModal";
 import { SignatureLibraryView } from "@editor/components/tools/sign/wallet/SignatureLibraryView";
 import { SignatureWalletIntro } from "@editor/components/tools/sign/wallet/SignatureWalletIntro";
 import { useSignatureLibrary } from "@editor/components/tools/sign/wallet/useSignatureLibrary";
 import {
-  useArmDefaultSignature,
+  useArmStartSignature,
   useSignaturePlacement,
 } from "@editor/components/tools/sign/wallet/useSignaturePlacement";
 import { useWalletActions } from "@editor/components/tools/sign/wallet/useWalletActions";
+import {
+  DRAFT_KEY,
+  type WalletEntry,
+} from "@editor/components/tools/sign/wallet/walletEntry";
 import styles from "@editor/components/tools/sign/wallet/SignatureWallet.module.css";
 import { alert } from "@editor/components/toast";
 
@@ -67,11 +70,30 @@ export function SignatureWallet({
     onDeactivate: onDeactivateSignature,
   });
   const actions = useWalletActions(library, placement);
-  useArmDefaultSignature(
-    !library.isLoading && !disabled,
-    library.defaultEntry,
-    placement.arm,
+  // Arming on open is not a choice, so it must not replace what was last used.
+  const { arm, placingKey } = placement;
+  const autoArmedKey = useRef<string | null>(null);
+  const armStart = useCallback(
+    (entry: WalletEntry) => {
+      autoArmedKey.current = entry.key;
+      arm(entry);
+    },
+    [arm],
   );
+  useArmStartSignature(
+    !library.isLoading && !disabled,
+    library.startEntry,
+    armStart,
+  );
+  const { markUsed } = library;
+  useEffect(() => {
+    if (!placingKey || placingKey === DRAFT_KEY) return;
+    if (placingKey === autoArmedKey.current) {
+      autoArmedKey.current = null;
+      return;
+    }
+    markUsed(placingKey);
+  }, [placingKey, markUsed]);
 
   const showPhone = Boolean(config?.enableMobileSignature) && !isMobile;
   const closeDialog = () => setDialog(null);
@@ -119,10 +141,6 @@ export function SignatureWallet({
           onShare={(signature) => void actions.share(signature)}
           onSaveDraft={() => void actions.saveDraft()}
           onDiscardDraft={actions.discardDraft}
-        />
-        <PlacementStatus
-          placing={library.entryFor(placement.placingKey)?.label ?? null}
-          onStop={placement.stop}
         />
         <PlacedSignaturesList
           placed={placedSignatures}

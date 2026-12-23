@@ -165,7 +165,7 @@ it("keeps expired and server-closed requests out of Active and the unread count"
     screen.getByRole("button", { name: /Viewer.pdf.*Closed/ }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: /Expired.pdf.*Access expired/ }),
+    screen.getByRole("button", { name: /Expired.pdf.*Expired/ }),
   ).toBeInTheDocument();
 });
 

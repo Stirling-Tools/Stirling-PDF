@@ -138,17 +138,29 @@ const SignatureChoice = ({
   const { t } = useTranslation();
   const library = useSignatureLibrary();
   const [creating, setCreating] = useState(false);
-  const saved = useMemo(
-    () =>
-      [...library.mine, ...library.shared].map(
-        (signature): SignatureImageChoice => ({
-          id: signature.id,
-          label: signature.label,
-          dataUrl: signature.dataUrl,
-        }),
-      ),
-    [library.mine, library.shared],
-  );
+  // The signature last used when the tool opened leads and is tagged, but is
+  // never picked for the user (see CertSign). It is held for the visit, so
+  // picking another does not move tiles under the pointer.
+  const [lastUsedOnOpen, setLastUsedOnOpen] = useState<string | null>(null);
+  if (lastUsedOnOpen === null && library.lastUsedId) {
+    setLastUsedOnOpen(library.lastUsedId);
+  }
+  const saved = useMemo(() => {
+    const all = [...library.mine, ...library.shared];
+    const lastUsed = all.find((signature) => signature.id === lastUsedOnOpen);
+    return [
+      ...(lastUsed ? [lastUsed] : []),
+      ...all.filter((signature) => signature !== lastUsed),
+    ].map((signature): SignatureImageChoice => ({
+      id: signature.id,
+      label: signature.label,
+      dataUrl: signature.dataUrl,
+      badge:
+        signature === lastUsed
+          ? t("sign.wallet.lastUsed", "Last used")
+          : undefined,
+    }));
+  }, [library.mine, library.shared, lastUsedOnOpen, t]);
   const graphic = picked ? parameters.stampGraphic : null;
 
   // An image arrives after it decodes, so each pick holds a token: any later
@@ -186,7 +198,10 @@ const SignatureChoice = ({
         uniqueName(defaultSignatureName(t, created.source), library.labels),
       dataUrl: created.dataUrl,
     });
-    if (stillCurrent()) pickImage(file);
+    if (stillCurrent()) {
+      pickImage(file);
+      if (entry) library.markUsed(entry.key);
+    }
     setCreating(false);
   };
 
@@ -199,6 +214,7 @@ const SignatureChoice = ({
         value={parameters.signatureImage}
         onChange={pickImage}
         onPickStart={startImage}
+        onPickedSaved={library.markUsed}
         onAdd={() => setCreating(true)}
         selectionShown={graphic === "IMAGE"}
         disabled={disabled}

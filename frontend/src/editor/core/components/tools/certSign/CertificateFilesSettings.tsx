@@ -1,7 +1,6 @@
 import { Stack, Text, TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
-import FileUploadButton from "@editor/components/shared/FileUploadButton";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface CertificateFilesSettingsProps {
@@ -22,62 +21,6 @@ const CertificateFilesSettings = ({
 
   return (
     <Stack gap="md">
-      {/* Certificate Files based on type */}
-      {parameters.certType === "PEM" && (
-        <Stack gap="sm">
-          <FileUploadButton
-            file={parameters.privateKeyFile}
-            onChange={(file) =>
-              onParameterChange("privateKeyFile", file || undefined)
-            }
-            accept=".pem,.der,.key"
-            disabled={disabled}
-            placeholder={t(
-              "certSign.choosePrivateKey",
-              "Choose Private Key File",
-            )}
-          />
-          {parameters.privateKeyFile && (
-            <FileUploadButton
-              file={parameters.certFile}
-              onChange={(file) =>
-                onParameterChange("certFile", file || undefined)
-              }
-              accept=".pem,.der,.crt,.cer"
-              disabled={disabled}
-              placeholder={t(
-                "certSign.chooseCertificate",
-                "Choose Certificate File",
-              )}
-            />
-          )}
-        </Stack>
-      )}
-
-      {(parameters.certType === "PKCS12" || parameters.certType === "PFX") && (
-        <FileUploadButton
-          file={parameters.p12File}
-          onChange={(file) => onParameterChange("p12File", file || undefined)}
-          accept=".p12,.pfx"
-          disabled={disabled}
-          placeholder={
-            parameters.certType === "PFX"
-              ? t("certSign.choosePfxFile", "Choose PFX File")
-              : t("certSign.chooseP12File", "Choose PKCS12 File")
-          }
-        />
-      )}
-
-      {parameters.certType === "JKS" && (
-        <FileUploadButton
-          file={parameters.jksFile}
-          onChange={(file) => onParameterChange("jksFile", file || undefined)}
-          accept=".jks,.keystore"
-          disabled={disabled}
-          placeholder={t("certSign.chooseJksFile", "Choose JKS File")}
-        />
-      )}
-
       {parameters.signMode === "AUTO" && (
         <Text c="dimmed" size="sm">
           {t(

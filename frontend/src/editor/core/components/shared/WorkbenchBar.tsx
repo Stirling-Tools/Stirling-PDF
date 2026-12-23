@@ -63,6 +63,7 @@ import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewer
 import { useIsFullscreenExpanded } from "@editor/components/tools/FullscreenToolPanel";
 
 const SECTION_ORDER: WorkbenchBarSection[] = ["top", "middle", "bottom"];
+const NO_BUTTONS: WorkbenchBarButtonConfig[] = [];
 
 interface ViewOption {
   value: WorkbenchType;
@@ -96,10 +97,19 @@ export default function WorkbenchBar({
     clearFilesPageReturnRoute();
     navigate(target);
   }, [returnRoute, navigate]);
-  const { buttons, actions, allButtonsDisabled, viewFileActions } =
-    useWorkbenchBar();
+  const {
+    buttons: registeredButtons,
+    actions,
+    allButtonsDisabled,
+    viewFileActions,
+  } = useWorkbenchBar();
   const { customWorkbenchViews } = useToolWorkflow();
   const isCustomView = !isBaseWorkbench(currentView);
+  // The library and signing show their own content, not an open file, so the
+  // file views and the viewer's editing controls don't belong here.
+  const listsItsOwnContent =
+    currentView === "myFiles" || currentView === "signing";
+  const buttons = listsItsOwnContent ? NO_BUTTONS : registeredButtons;
 
   // Which view's label is expanded, held back until the new view has mounted
   const [openView, setOpenView] = useState(currentView);
@@ -278,9 +288,9 @@ export default function WorkbenchBar({
   // stay in step; each renders the same actions in its own shape.
   const globalActionProps: WorkbenchBarActionsProps = {
     currentView,
-    // Save, Save As and Close act on an open document. The library has none: it
-    // lists files, and opening one is what the other views are for.
-    showsFileActions: !isCustomView && currentView !== "myFiles",
+    // Save, Save As and Close act on an open document. The library and signing have
+    // none: they list files and requests, and opening a file is what the other views are for.
+    showsFileActions: !isCustomView && !listsItsOwnContent,
     actionsDisabled,
     policyEnforcing,
     downloadLabel: saveButton.label ?? downloadTooltip,
@@ -450,9 +460,9 @@ export default function WorkbenchBar({
           <div className="workbench-bar-divider" />
         </>
       )}
-      {/* Not in the library: it browses files rather than showing one, and the
-          rail is what moves between surfaces. */}
-      {currentView !== "myFiles" && (hasFiles || isCustomView) && (
+      {/* Not in the library or signing: they browse their own content rather than
+          showing a file, and the rail is what moves between surfaces. */}
+      {!listsItsOwnContent && (hasFiles || isCustomView) && (
         <SegmentedControl<WorkbenchType>
           className="workbench-bar-views"
           size="sm"

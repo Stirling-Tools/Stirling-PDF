@@ -6,10 +6,12 @@
   color: var(--c-text);
 }
 .signing-detail__body {
+  /* Contains visually hidden inputs, which would otherwise stretch the page behind it. */
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 24px;
+  gap: 20px;
+  padding: 20px 24px;
 }
 .signing-detail h2,
 .signing-detail h3,
@@ -29,50 +31,39 @@
 .signing-detail__header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
+  gap: 6px;
 }
-.signing-detail__header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-}
-.signing-detail__sender {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.signing-detail__sender time {
-  display: block;
-  margin-top: 3px;
-  color: var(--c-text-muted);
-  font-size: 12px;
-}
-.signing-detail__due {
+.signing-detail__title-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+.signing-detail__title-row h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.signing-detail__meta {
+  font-size: 12px;
   color: var(--c-text-muted);
-  font-size: 13px;
+  overflow-wrap: anywhere;
 }
+/* Long notes stay a few lines; hovering shows the whole message. */
 .signing-detail__message {
-  width: 100%;
-  padding: 12px 16px;
-  border-left: 2px solid var(--c-border-strong);
-  background: var(--c-surface-sunken);
-  border-radius: 0 8px 8px 0;
-}
-.signing-detail__message p {
-  margin-top: 6px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--c-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .signing-detail__heading {
   display: flex;
@@ -124,35 +115,104 @@
 .signing-participants {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   list-style: none;
   margin: 0;
   padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
 }
 .signing-participant {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--c-border);
-  border-radius: 10px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 13px;
 }
-.signing-participant__identity {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
+.signing-participant + .signing-participant {
+  border-top: 1px solid var(--c-border);
 }
-.signing-participant__identity strong {
-  display: block;
-  font-weight: 500;
-  overflow-wrap: anywhere;
+.signing-participant[data-next] {
+  background: var(--c-primary-subtle);
 }
-.signing-participant__email {
-  display: block;
-  margin: 3px 0 5px;
+.signing-participant__order {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 50%;
   font-size: 12px;
   color: var(--c-text-muted);
-  overflow-wrap: anywhere;
+}
+.signing-participant[data-status="SIGNED"] .signing-participant__order {
+  border-color: var(--c-success);
+  color: var(--c-success);
+}
+.signing-participant__identity {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.signing-participant__identity strong {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.signing-participant__ask {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.signing-participant__status {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.signing-participant[data-status="SIGNED"] .signing-participant__status {
+  color: var(--c-success);
+}
+.signing-participant[data-status="DECLINED"] .signing-participant__status {
+  color: var(--c-danger);
+}
+.signing-participant[data-next] .signing-participant__status {
+  font-weight: 600;
+  color: var(--c-primary);
+}
+.signing-session__settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.signing-session__settings li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.signing-session__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.signing-session__manage {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.signing-session__manage h3 {
+  flex: 1;
+  font-size: 13px;
 }
 .signing-participant__color {
   width: 8px;
@@ -218,4 +278,239 @@
   .signing-detail__footer {
     padding: 20px;
   }
+}
+.signing-detail__cert-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.signing-detail__cert-step h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.signing-detail__needs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+.signing-detail__need {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
+}
+.signing-detail__boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.signing-detail__boxes h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+}
+.signing-detail__box-all {
+  margin-left: auto;
+}
+.signing-detail__boxes h3 span {
+  font-weight: 500;
+  color: var(--c-text-muted);
+}
+.signing-detail__boxes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.signing-detail__boxes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px dashed var(--c-warning, #d97706);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.signing-detail__boxes li[data-done] {
+  border-style: solid;
+  border-color: var(--c-border);
+  color: var(--c-text-muted);
+}
+.signing-detail__boxes li[data-done] svg:first-child {
+  color: var(--c-success);
+}
+.signing-detail__fields li {
+  border-style: solid;
+  border-color: var(--c-border);
+}
+.signing-detail__fields li > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.signing-detail__gate-code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.signing-detail__box-page {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.signing-detail__placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.signing-progress__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.signing-progress__avatars {
+  display: flex;
+}
+.signing-progress__avatar {
+  display: flex;
+  margin-left: -6px;
+  border: 2px solid var(--c-surface);
+  border-radius: 50%;
+}
+.signing-progress__avatar:first-child {
+  margin-left: 0;
+}
+.signing-progress__avatar[data-status="SIGNED"] {
+  border-color: var(--c-success, #16a34a);
+}
+.signing-progress__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.signing-progress__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+.signing-progress__status {
+  color: var(--c-text-muted);
+}
+.signing-progress__list li[data-status="SIGNED"] .signing-progress__status {
+  color: var(--c-success, #16a34a);
+}
+.signing-progress__list li[data-status="DECLINED"] .signing-progress__status {
+  color: var(--c-danger);
+}
+.cert-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cert-steps__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cert-steps__step {
+  border-bottom: 1px solid var(--c-border);
+}
+.cert-steps__step:last-child {
+  border-bottom: 0;
+}
+.cert-steps__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 0;
+}
+.cert-steps__marker {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.cert-steps__step[data-state="current"] .cert-steps__marker {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-on-primary, #fff);
+}
+.cert-steps__step[data-state="done"] .cert-steps__marker {
+  border-color: var(--c-success, #16a34a);
+  color: var(--c-success, #16a34a);
+}
+.cert-steps__title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cert-steps__step[data-state="next"] .cert-steps__title {
+  color: var(--c-text-muted);
+}
+.cert-steps__title small {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--c-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cert-steps__body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 4px 0 14px 32px;
+}
+.cert-steps__body > .sui-btn {
+  align-self: flex-start;
+}
+.signing-session__count {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--c-text-muted);
+}
+.signing-detail__question {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.signing-detail__question > span {
+  font-size: 12px;
+  color: var(--c-text-muted);
 }

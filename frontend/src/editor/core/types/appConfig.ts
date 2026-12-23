@@ -78,6 +78,8 @@ export interface AppConfig {
   storageShareLinksEnabled?: boolean;
   storageShareEmailEnabled?: boolean;
   storageGroupSigningEnabled?: boolean;
+  signingGuestSignersEnabled?: boolean;
+  signingGuestEmailReady?: boolean;
   hideDisabledToolsGoogleDrive?: boolean;
   hideDisabledToolsMobileQRScanner?: boolean;
   googleDriveEnabled?: boolean;

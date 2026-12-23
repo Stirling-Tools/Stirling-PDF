@@ -329,6 +329,17 @@ public class ConfigController {
             configData.put("storageShareLinksEnabled", shareLinksEnabled);
             configData.put("storageShareEmailEnabled", shareEmailEnabled);
             configData.put("storageGroupSigningEnabled", groupSigningEnabled);
+            configData.put(
+                    "signingGuestSignersEnabled",
+                    groupSigningEnabled
+                            && applicationProperties.getStorage().getSigning().isGuestSigners());
+            // Guests only get their link by email, and the link needs a configured public URL.
+            String backendUrl = applicationProperties.getSystem().getBackendUrl();
+            configData.put(
+                    "signingGuestEmailReady",
+                    smtpEnabled
+                            && (frontendUrlConfigured
+                                    || (backendUrl != null && !backendUrl.isBlank())));
 
             // Check if user is admin using UserServiceInterface
             boolean isAdmin = false;

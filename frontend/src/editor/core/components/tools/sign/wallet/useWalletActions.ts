@@ -16,13 +16,12 @@ import type { SignatureLibrary } from "@editor/components/tools/sign/wallet/useS
 import type { SignaturePlacement } from "@editor/components/tools/sign/wallet/useSignaturePlacement";
 import { DRAFT_KEY } from "@editor/components/tools/sign/wallet/walletEntry";
 
-export function useWalletActions(
+/** Changes to the signature library, kept in step with the signature being placed. */
+export function useLibraryActions(
   library: SignatureLibrary,
   placement: SignaturePlacement,
 ) {
   const { t } = useTranslation();
-  const { signatureApiRef } = useSignature();
-  const { scrollActions } = useViewer();
 
   async function create(created: CreatedSignature, choice: SaveChoice | null) {
     const saved = choice ? await library.save(created, choice) : null;
@@ -54,6 +53,17 @@ export function useWalletActions(
     return removed;
   }
 
+  return { create, saveDraft, discardDraft, share, remove };
+}
+
+export function useWalletActions(
+  library: SignatureLibrary,
+  placement: SignaturePlacement,
+) {
+  const { signatureApiRef } = useSignature();
+  const { scrollActions } = useViewer();
+  const libraryActions = useLibraryActions(library, placement);
+
   function showPlaced(entry: PlacedSignature) {
     placement.stop();
     scrollActions.scrollToPage(entry.pageIndex + 1);
@@ -68,13 +78,5 @@ export function useWalletActions(
     signatureApiRef.current?.deleteAnnotation(entry.id, entry.pageIndex);
   }
 
-  return {
-    create,
-    saveDraft,
-    discardDraft,
-    share,
-    remove,
-    showPlaced,
-    removePlaced,
-  };
+  return { ...libraryActions, showPlaced, removePlaced };
 }
