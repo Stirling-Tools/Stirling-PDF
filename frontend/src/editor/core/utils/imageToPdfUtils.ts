@@ -4,7 +4,6 @@ import {
   saveRawDocument,
 } from "@editor/services/pdfiumService";
 import {
-  exifSwapsAxes,
   isJpegBytes,
   jpegColourProfileIsSrgb,
   jpegExifOrientation,
@@ -15,7 +14,7 @@ import {
   createUnplacedBitmapImageObject,
   decodeBlobToRgba,
   setImageObjectMatrix,
-  type PdfMatrix,
+  rectMatrix,
 } from "@editor/utils/pdfiumBitmapUtils";
 
 export interface ImageToPdfOptions {
@@ -30,22 +29,6 @@ const PAGE_SIZES = {
   Letter: [612, 792] as [number, number],
 };
 
-/**
- * Unit-square image matrices that draw a JPEG's stored pixels the way its EXIF
- * orientation (1-8) says to show them. JPEGs embedded as-is keep their
- * unrotated pixels and PDF ignores EXIF, so the placement does the rotating.
- */
-const EXIF_ORIENTATION_MATRICES: Record<number, PdfMatrix> = {
-  1: [1, 0, 0, 1, 0, 0],
-  2: [-1, 0, 0, 1, 1, 0],
-  3: [-1, 0, 0, -1, 1, 1],
-  4: [1, 0, 0, -1, 0, 1],
-  5: [0, -1, -1, 0, 1, 1],
-  6: [0, -1, 1, 0, 0, 1],
-  7: [0, 1, 1, 0, 0, 0],
-  8: [0, 1, -1, 0, 1, 0],
-};
-
 interface PageLayout {
   pageWidth: number;
   pageHeight: number;
@@ -55,12 +38,11 @@ interface PageLayout {
   drawHeight: number;
 }
 
-/** An image object not yet on a page, with the size it is shown at. */
+/** An image object not yet on a page, with its pixel size. */
 interface UnplacedImage {
   imageObjPtr: number;
   width: number;
   height: number;
-  orientation: number;
 }
 
 /**
@@ -93,7 +75,7 @@ export async function convertImageToPdf(
 
     try {
       // Loaded from the blob actually embedded: a reduced copy has its
-      // orientation baked into the pixels and no EXIF left.
+      // orientation baked into the pixels and no EXIF left, so it can go as-is.
       const image = await loadUnplacedImage(m, docPtr, imageBlob);
       const layout = computeLayout(
         image.width,
@@ -111,7 +93,12 @@ export async function convertImageToPdf(
       );
       try {
         if (!pagePtr) throw new Error("PDFium: failed to create page");
-        const matrix = placementMatrix(image.orientation, layout);
+        const matrix = rectMatrix(
+          layout.drawX,
+          layout.drawY,
+          layout.drawWidth,
+          layout.drawHeight,
+        );
         if (!setImageObjectMatrix(m, unplacedPtr, matrix)) {
           throw new Error("PDFium: failed to set image matrix");
         }
@@ -164,19 +151,23 @@ async function loadUnplacedImage(
     imageObjPtr,
     width: decoded.width,
     height: decoded.height,
-    orientation: 1,
   };
 }
 
 /**
  * Whether a JPEG's stored bytes show as the browser would once placed. PDFium
  * tags an as-is JPEG DeviceRGB, dropping any ICC profile, and PDF cannot say
- * whether an Adobe CMYK JPEG is stored inverted.
+ * whether an Adobe CMYK JPEG is stored inverted. An EXIF-rotated JPEG could be
+ * turned upright by its matrix, but tools that read the stored pixels (Extract
+ * Images, the text editor's Replace Image) would then get them sideways.
  */
 function canEmbedJpegAsIs(bytes: Uint8Array): boolean {
   const frame = readJpegFrame(bytes);
   return (
-    frame !== null && frame.components !== 4 && jpegColourProfileIsSrgb(bytes)
+    frame !== null &&
+    frame.components !== 4 &&
+    jpegExifOrientation(bytes) === 1 &&
+    jpegColourProfileIsSrgb(bytes)
   );
 }
 
@@ -204,24 +195,10 @@ function loadJpegAsIs(
       m.FPDFPageObj_Destroy(imageObjPtr);
       return null;
     }
-    const orientation = jpegExifOrientation(bytes);
-    const swapsAxes = exifSwapsAxes(orientation);
-    return {
-      imageObjPtr,
-      width: swapsAxes ? height : width,
-      height: swapsAxes ? width : height,
-      orientation,
-    };
+    return { imageObjPtr, width, height };
   } finally {
     m.pdfium.wasmExports.free(sizePtr);
   }
-}
-
-function placementMatrix(orientation: number, layout: PageLayout): PdfMatrix {
-  const [a, b, c, d, e, f] =
-    EXIF_ORIENTATION_MATRICES[orientation] ?? EXIF_ORIENTATION_MATRICES[1];
-  const { drawX, drawY, drawWidth: w, drawHeight: h } = layout;
-  return [a * w, b * h, c * w, d * h, e * w + drawX, f * h + drawY];
 }
 
 function computeLayout(

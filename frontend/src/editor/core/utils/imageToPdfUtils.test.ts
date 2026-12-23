@@ -21,18 +21,8 @@ const G = "green";
 const B = "blue";
 const Y = "yellow";
 
-// Corners as shown, [top-left, top-right, bottom-left, bottom-right], per the
-// EXIF orientation spec applied to the stored quadrants.
-const SHOWN_CORNERS: Record<number, string[]> = {
-  1: [R, G, B, Y],
-  2: [G, R, Y, B],
-  3: [Y, B, G, R],
-  4: [B, Y, R, G],
-  5: [R, B, G, Y],
-  6: [B, R, Y, G],
-  7: [Y, G, B, R],
-  8: [G, Y, R, B],
-};
+// QUADRANT_JPEG's quadrants: [top-left, top-right, bottom-left, bottom-right].
+const STORED_CORNERS = [R, G, B, Y];
 
 /** Insert an APP1 EXIF segment carrying only an Orientation tag after SOI. */
 function withExifOrientation(
@@ -228,10 +218,12 @@ function stubDecode(width: number, height: number) {
     rgba.set([30, 120, 220, 255], i);
   }
   const close = vi.fn();
-  vi.stubGlobal(
-    "createImageBitmap",
-    vi.fn(async () => ({ width, height, close })),
-  );
+  const decode = vi.fn(async (_blob: Blob, _options?: ImageBitmapOptions) => ({
+    width,
+    height,
+    close,
+  }));
+  vi.stubGlobal("createImageBitmap", decode);
   vi.stubGlobal(
     "OffscreenCanvas",
     class {
@@ -243,7 +235,7 @@ function stubDecode(width: number, height: number) {
       }
     },
   );
-  return { close };
+  return { close, decode };
 }
 
 /** Stand in for the browser's <img> load, reporting the given natural size. */
@@ -290,25 +282,51 @@ describe("convertImageToPdf with a JPEG", () => {
     expect(indexOfBytes(pdf, QUADRANT_JPEG)).toBeGreaterThan(0);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
-    "shows EXIF orientation %i upright on a page of the shown size",
+  it("embeds a JPEG with EXIF orientation 1 as-is", async () => {
+    const jpeg = withExifOrientation(QUADRANT_JPEG, 1);
+    const pdf = await convertKeep(jpeg);
+
+    expect(indexOfBytes(pdf, jpeg)).toBeGreaterThan(0);
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect([page.width, page.height]).toEqual([16, 8]);
+    expect(page.corners).toEqual(STORED_CORNERS);
+  });
+
+  it.each([2, 3, 4, 5, 6, 7, 8])(
+    "decodes a JPEG with EXIF orientation %i, so its pixels are stored upright",
     async (orientation) => {
-      const jpeg = withExifOrientation(QUADRANT_JPEG, orientation);
-      const pdf = await toBytes(
-        await convertImageToPdf(new File([jpeg as BlobPart], "photo.jpg"), {
-          pageFormat: "keep",
-        }),
+      const upright: [number, number] = orientation >= 5 ? [8, 16] : [16, 8];
+      const { decode } = stubDecode(...upright);
+      const load = await spyOnJpegLoad();
+      const pdf = await convertKeep(
+        withExifOrientation(QUADRANT_JPEG, orientation),
       );
 
-      expect(indexOfBytes(pdf, jpeg)).toBeGreaterThan(0);
+      expect(load).not.toHaveBeenCalled();
+      expect(decode).toHaveBeenCalledWith(expect.any(Blob), {
+        imageOrientation: "from-image",
+      });
+      expect(latin1(pdf)).not.toContain("/DCTDecode");
       const page = renderFirstPage(await getPdfiumModule(), pdf);
-      const swapsAxes = orientation >= 5;
-      expect([page.width, page.height]).toEqual(swapsAxes ? [8, 16] : [16, 8]);
-      expect(page.corners).toEqual(SHOWN_CORNERS[orientation]);
+      expect([page.width, page.height]).toEqual(upright);
     },
   );
 
-  it("fits a rotated JPEG onto a paper size by its shown aspect", async () => {
+  it("fits a landscape JPEG onto a landscape letter page", async () => {
+    const pdf = await toBytes(
+      await convertImageToPdf(new File([QUADRANT_JPEG], "photo.jpg"), {
+        pageFormat: "letter",
+      }),
+    );
+
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect([page.width, page.height]).toEqual([792, 612]);
+    expect(page.corners).toEqual(STORED_CORNERS);
+    expect(page.origin).toBe("white");
+  });
+
+  it("fits a rotated JPEG onto a paper size by its upright aspect", async () => {
+    stubDecode(8, 16);
     const pdf = await toBytes(
       await convertImageToPdf(
         new File(
@@ -322,24 +340,11 @@ describe("convertImageToPdf with a JPEG", () => {
     const page = renderFirstPage(await getPdfiumModule(), pdf);
     expect(page.width).toBeCloseTo(595.276, 2);
     expect(page.height).toBeCloseTo(841.89, 2);
-    expect(page.corners).toEqual(SHOWN_CORNERS[6]);
-    expect(page.origin).toBe("white");
-  });
-
-  it("fits a landscape JPEG onto a landscape letter page", async () => {
-    const pdf = await toBytes(
-      await convertImageToPdf(new File([QUADRANT_JPEG], "photo.jpg"), {
-        pageFormat: "letter",
-      }),
-    );
-
-    const page = renderFirstPage(await getPdfiumModule(), pdf);
-    expect([page.width, page.height]).toEqual([792, 612]);
-    expect(page.corners).toEqual(SHOWN_CORNERS[1]);
     expect(page.origin).toBe("white");
   });
 
   it("stretches a rotated JPEG over the whole paper size", async () => {
+    stubDecode(8, 16);
     const pdf = await toBytes(
       await convertImageToPdf(
         new File(
@@ -352,27 +357,28 @@ describe("convertImageToPdf with a JPEG", () => {
 
     const page = renderFirstPage(await getPdfiumModule(), pdf);
     expect(page.width).toBeCloseTo(595.276, 2);
-    expect(page.corners).toEqual(SHOWN_CORNERS[6]);
-    expect(page.origin).toBe(SHOWN_CORNERS[6][0]);
+    expect(page.origin).toBe(B);
   });
 
-  it("rotates a reduced JPEG small enough to be kept as it was", async () => {
+  it("decodes a rotated JPEG that reducing keeps as it was", async () => {
     stubImageElement(8, 16);
-    const jpeg = withExifOrientation(QUADRANT_JPEG, 6);
+    stubDecode(8, 16);
     const pdf = await toBytes(
-      await convertImageToPdf(new File([jpeg as BlobPart], "photo.jpg"), {
-        pageFormat: "keep",
-        imageResolution: "reduced",
-      }),
+      await convertImageToPdf(
+        new File(
+          [withExifOrientation(QUADRANT_JPEG, 6) as BlobPart],
+          "photo.jpg",
+        ),
+        { pageFormat: "keep", imageResolution: "reduced" },
+      ),
     );
 
-    expect(indexOfBytes(pdf, jpeg)).toBeGreaterThan(0);
+    expect(latin1(pdf)).not.toContain("/DCTDecode");
     const page = renderFirstPage(await getPdfiumModule(), pdf);
     expect([page.width, page.height]).toEqual([8, 16]);
-    expect(page.corners).toEqual(SHOWN_CORNERS[6]);
   });
 
-  it("does not rotate a reduced copy again, its rotation already applied", async () => {
+  it("embeds a reduced copy as-is, its rotation already applied", async () => {
     // The browser draws the <img> upright, so the re-encoded copy holds
     // upright pixels and no EXIF; QUADRANT_JPEG stands in for it.
     stubImageElement(1600, 3200);
@@ -394,9 +400,10 @@ describe("convertImageToPdf with a JPEG", () => {
       ),
     );
 
+    expect(indexOfBytes(pdf, QUADRANT_JPEG)).toBeGreaterThan(0);
     const page = renderFirstPage(await getPdfiumModule(), pdf);
     expect([page.width, page.height]).toEqual([16, 8]);
-    expect(page.corners).toEqual(SHOWN_CORNERS[1]);
+    expect(page.corners).toEqual(STORED_CORNERS);
   });
 
   it("embeds a JPEG tagged with an sRGB profile as-is", async () => {
