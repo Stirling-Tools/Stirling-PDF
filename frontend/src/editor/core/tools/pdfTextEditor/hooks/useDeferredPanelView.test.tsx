@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { useDeferredPanelView } from "@editor/tools/pdfTextEditor/hooks/useDeferredPanelView";
@@ -11,7 +12,7 @@ function select(runId: string): SelectionState {
     shapeIds: [],
     caret: null,
     textRange: null,
-    formFieldId: null,
+    annotationId: null,
   };
 }
 

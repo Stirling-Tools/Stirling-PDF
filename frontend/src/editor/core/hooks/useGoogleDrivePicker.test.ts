@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { useGoogleDrivePicker } from "@editor/hooks/useGoogleDrivePicker";

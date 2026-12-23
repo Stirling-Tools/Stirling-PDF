@@ -255,7 +255,14 @@ export const NoFilesTooltip: Story = {
   play: openTooltip({ runButton: true }),
 };
 
+/**
+ * Runs OCR, which needs an account or an offline licence in the desktop app's
+ * local mode: the run button asks the user to sign in instead.
+ */
+const NEEDS_ACCOUNT_ON_DESKTOP = ["not-in-desktop"];
+
 export const Results: Story = {
+  tags: NEEDS_ACCOUNT_ON_DESKTOP,
   parameters: toolPanelServer(
     installedLanguages(["eng"]),
     fixtureResponse("/api/v1/misc/ocr-pdf", "sample.pdf"),
