@@ -150,10 +150,12 @@ describe("PdfiumFormProvider", () => {
 
   it("returns empty array and does not throw when getDocumentBytes fails", async () => {
     allowConsole.warn(/Failed to extract form fields/);
+    (sourceHasFormFields as Mock).mockResolvedValue(true);
     (getDocumentBytes as Mock).mockRejectedValue(new Error("Disk error"));
 
     const provider = new PdfiumFormProvider();
     const fields = await provider.fetchFields(new Blob([]));
+    expect(getDocumentBytes).toHaveBeenCalled();
     expect(fields).toEqual([]);
   });
 });

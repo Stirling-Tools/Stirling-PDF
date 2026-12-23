@@ -157,6 +157,8 @@ export async function readPortfolioMembers(
   // nothing to list, and no reason to parse the whole document to find out.
   const facts = await getDocumentFacts(file);
   if (facts && facts.attachmentCount === 0) {
+    // The reader has moved off any portfolio still parsed here.
+    cache = null;
     answers.set(file, null);
     return null;
   }

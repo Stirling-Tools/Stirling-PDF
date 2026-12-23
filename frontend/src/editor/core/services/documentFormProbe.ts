@@ -38,16 +38,22 @@ export function documentHasFormFields(
 ): Promise<boolean> {
   let probe = probes.get(bytes);
   if (!probe) {
-    probe = probeFormFields(bytes, byteLength);
+    probe = probeFormFields(bytes, byteLength).then((answer) => {
+      // A PDFium failure can be transient, so only a definite answer is shared.
+      if (answer !== null) return answer;
+      probes.delete(bytes);
+      return false;
+    });
     probes.set(bytes, probe);
   }
   return probe;
 }
 
+/** Null when PDFium failed to read the catalog. */
 async function probeFormFields(
   bytes: ArrayBuffer,
   byteLength: number,
-): Promise<boolean> {
+): Promise<boolean | null> {
   if (hasAcroForm(new Uint8Array(bytes))) return true;
   try {
     const { PDFDocument, PDFName } = await import("@cantoo/pdf-lib");
@@ -62,7 +68,7 @@ async function probeFormFields(
       const formType = await runPdfiumScan(() => readRawFormType(bytes));
       return formType === null ? true : formType !== 0;
     } catch {
-      return false;
+      return null;
     }
   }
 }

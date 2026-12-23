@@ -21,7 +21,8 @@ vi.mock("@cantoo/pdf-lib", async (importOriginal) => {
 
 const { sourceHasFormFields } =
   await import("@editor/services/documentFormProbe");
-const { readPortfolioMembers } = await import("@editor/utils/portfolioMembers");
+const { readPortfolioMembers, readPortfolioMemberBytes } =
+  await import("@editor/utils/portfolioMembers");
 
 const pdf = () =>
   new File(["%PDF-1.7 plain"], `doc-${Math.random()}.pdf`, {
@@ -71,5 +72,17 @@ describe("portfolio check", () => {
     getDocumentFacts.mockResolvedValue(null);
     await readPortfolioMembers(pdf());
     expect(load).toHaveBeenCalled();
+  });
+
+  it("lets go of the last parsed portfolio once a file without embedded files is viewed", async () => {
+    const portfolio = pdf();
+    await readPortfolioMemberBytes(portfolio, "member.pdf");
+    await readPortfolioMemberBytes(portfolio, "member.pdf");
+    expect(load).toHaveBeenCalledTimes(1);
+
+    getDocumentFacts.mockResolvedValue({ formType: 0, attachmentCount: 0 });
+    await readPortfolioMembers(pdf());
+    await readPortfolioMemberBytes(portfolio, "member.pdf");
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });

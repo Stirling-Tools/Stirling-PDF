@@ -18,10 +18,20 @@ const byBlob = new WeakMap<Blob, Promise<DocumentFacts | null>>();
  *  alone would ask once per wrapper. */
 const byFileKey = new Map<string, Promise<DocumentFacts | null>>();
 const FILE_KEY_LIMIT = 64;
+/** A failed read can succeed later (a restarted worker, a password entered
+ *  since), so its answer is never reused. */
+const failed = new WeakSet<Promise<DocumentFacts | null>>();
 
 function fileKey(blob: Blob): string | null {
   if (!(blob instanceof File)) return null;
   return `${blob.name}\u0000${blob.size}\u0000${blob.type}\u0000${blob.lastModified}`;
+}
+
+/** Drops a removed file's answer, so a later file with the same metadata is read afresh. */
+export function forgetDocumentFacts(blob: Blob): void {
+  byBlob.delete(blob);
+  const key = fileKey(blob);
+  if (key) byFileKey.delete(key);
 }
 
 /** Null when the worker is unavailable or PDFium cannot open the file; callers
@@ -29,18 +39,21 @@ function fileKey(blob: Blob): string | null {
 export function getDocumentFacts(source: Blob): Promise<DocumentFacts | null> {
   if (!canRenderInWorker()) return Promise.resolve(null);
   const known = byBlob.get(source);
-  if (known) return known;
+  if (known && !failed.has(known)) return known;
   const key = fileKey(source);
   const shared = key ? byFileKey.get(key) : undefined;
-  if (shared) {
+  if (shared && !failed.has(shared)) {
     byBlob.set(source, shared);
     return shared;
   }
 
-  const facts = readDocumentFactsInWorker(
+  const facts: Promise<DocumentFacts | null> = readDocumentFactsInWorker(
     source,
     getPdfAccess(source)?.password ?? "",
-  ).catch(() => null);
+  ).catch(() => {
+    failed.add(facts);
+    return null;
+  });
   byBlob.set(source, facts);
   if (key) {
     byFileKey.set(key, facts);
