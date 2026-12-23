@@ -28,6 +28,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: aur-publish
+  cancel-in-progress: false
+
 jobs:
   get-release-info:
     runs-on: ubuntu-latest
@@ -82,6 +86,23 @@ jobs:
 
       - name: Checkout repository (for PKGBUILD templates)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Refuse stale AUR update
+        env:
+          VERSION: ${{ needs.get-release-info.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          response=$(curl -fsSL --retry 3 --retry-delay 2 \
+            'https://aur.archlinux.org/rpc/v5/info?arg[]=stirling-pdf-desktop')
+          current=$(jq -r '.results[0].Version // empty' <<< "$response")
+          current="${current%-*}"
+
+          if [ -n "$current" ] && [ "$current" != "$VERSION" ] && \
+             [ "$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n1)" = "$current" ]; then
+            echo "::error::Refusing stale AUR update to $VERSION: AUR is already at newer version $current"
+            exit 1
+          fi
 
       - name: Update stirling-pdf-desktop PKGBUILD
         env:

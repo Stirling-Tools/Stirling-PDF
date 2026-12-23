@@ -31,7 +31,7 @@ on:
           - "true"
           - "false"
   release:
-    types: [created]
+    types: [created, released]
 
 permissions:
   contents: read
@@ -43,7 +43,9 @@ jobs:
       deployment: false
     # The release upload publishes with the StirlingBot token, which emits a
     # release event; skip that self-trigger so the version is not rebuilt.
-    if: ${{ vars.CI_PROFILE != 'lite' && !(github.event_name == 'release' && github.actor == 'stirlingbot[bot]') }}
+    # Direct stable publication emits both created and released; build once on
+    # released. Prereleases only emit created, so they keep running on created.
+    if: ${{ vars.CI_PROFILE != 'lite' && !(github.event_name == 'release' && github.actor == 'stirlingbot[bot]') && !(github.event_name == 'release' && github.event.action == 'created' && !github.event.release.prerelease) }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
@@ -747,9 +749,12 @@ jobs:
           fi
         continue-on-error: true
 
-  collect-and-release:
-    needs: [determine-matrix, build, build-jars]
+  mint-release-token:
+    environment: ci-bot
+    if: ${{ vars.CI_PROFILE != 'lite' }}
     runs-on: ubuntu-latest
+    outputs:
+      token: ${{ steps.generate-token.outputs.token }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -757,14 +762,23 @@ jobs:
           egress-policy: audit
 
       - name: Generate GitHub App Token
+        id: generate-token
         if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
-        id: setup-bot
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
           client-id: ${{ secrets.GH_APP_ID }}
           private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-metadata: read
+
+  collect-and-release:
+    needs: [determine-matrix, build, build-jars, mint-release-token]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
 
       # Sparse-check out the verifier + pubkey before the artifact downloads
       # so the checkout cannot clobber ./artifacts.
@@ -933,6 +947,23 @@ jobs:
           uv run --project engine --locked --only-group updater-signatures python .github/scripts/verify-updater-signatures.py \
             ./artifacts/tauri frontend/src-tauri/tauri.conf.json
 
+      - name: Detect existing release assets
+        id: existing
+        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+        env:
+          GH_TOKEN: ${{ needs.mint-release-token.outputs.token }}
+          VERSION: ${{ needs.determine-matrix.outputs.version }}
+        run: |
+          set -euo pipefail
+          count=$(gh release view "v${VERSION}" --json assets \
+            --jq '[.assets[] | select(.name | endswith(".asc") | not)] | length' \
+            2>/dev/null || echo 0)
+          if [ "$count" -gt 0 ]; then
+            echo "has_assets=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_assets=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # workflow_dispatch path requires platform=='all' so a single-platform
       # dispatch can't overwrite an existing release's full latest.json with a
       # partial one (action-gh-release defaults overwrite_files:true).
@@ -940,10 +971,10 @@ jobs:
       # fail_on_unmatched_files makes a missing latest.json or installer fail loudly
       # instead of silently shipping a broken auto-update.
       - name: Upload binaries to Release
-        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+        if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && steps.existing.outputs.has_assets != 'true'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
-          token: ${{ steps.setup-bot.outputs.token }}
+          token: ${{ needs.mint-release-token.outputs.token }}
           tag_name: v${{ needs.determine-matrix.outputs.version }}
           # Don't regenerate/append notes on re-runs, and don't force this into the
           # "Latest" slot - leave the release body and latest marker as they are.
@@ -951,6 +982,9 @@ jobs:
           append_body: false
           make_latest: false
           fail_on_unmatched_files: true
+          # Package managers hash these URLs after signing; replacing an asset
+          # would invalidate the signed digest. Refuse to overwrite a release.
+          overwrite_files: false
           # Installers + updater payloads + manifest. .sig contents are embedded
           # in latest.json so the .sig files themselves are not uploaded.
           files: |
@@ -967,31 +1001,33 @@ jobs:
           prerelease: false
 
   sign-release:
-    needs: [determine-matrix, collect-and-release]
+    needs: [determine-matrix, collect-and-release, mint-release-token]
     if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
     uses: ./.github/workflows/release-sign.yml
     with:
       tag: v${{ needs.determine-matrix.outputs.version }}
+      use_caller_token: true
     secrets:
       RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
       RELEASE_GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
-      GH_APP_ID: ${{ secrets.GH_APP_ID }}
-      GH_APP_PRIVATE_KEY: ${{ secrets.GH_APP_PRIVATE_KEY }}
+      BOT_TOKEN: ${{ needs.mint-release-token.outputs.token }}
 
   update-package-managers:
     needs: [determine-matrix, sign-release]
-    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+    if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && !(github.event_name == 'release' && github.event.release.prerelease)
     uses: ./.github/workflows/package-managers.yml
     with:
       version: ${{ needs.determine-matrix.outputs.version }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'true' }}
     secrets:
       HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
 
   publish-aur:
     needs: [determine-matrix, sign-release]
-    if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+    if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && !(github.event_name == 'release' && github.event.release.prerelease)
     uses: ./.github/workflows/aur-publish.yml
     with:
       version: ${{ needs.determine-matrix.outputs.version }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'true' }}
     secrets:
       AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}

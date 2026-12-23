@@ -28,6 +28,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: package-managers-publish
+  cancel-in-progress: false
+
 jobs:
   get-release-info:
     runs-on: ubuntu-latest
@@ -93,6 +97,37 @@ jobs:
           repository: Stirling-Tools/homebrew-stirling-pdf
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: tap
+
+      - name: Refuse stale package-manager update
+        env:
+          VERSION: ${{ needs.get-release-info.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          version_is_newer() {
+            [ -n "$1" ] || return 1
+            [ "$1" != "$2" ] || return 1
+            [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]
+          }
+
+          check_version() {
+            local label="$1"
+            local current="$2"
+            if version_is_newer "$current" "$VERSION"; then
+              echo "::error::Refusing stale update to $VERSION: $label is already at newer version $current"
+              exit 1
+            fi
+          }
+
+          cask_version=$(sed -n 's/^[[:space:]]*version "\([^"]*\)"/\1/p' tap/Casks/stirling-pdf.rb | head -n1)
+          formula_version=$(sed -n 's/^[[:space:]]*version "\([^"]*\)"/\1/p' tap/Formula/stirling-pdf-server.rb | head -n1)
+          scoop_version=$(jq -r '.version // empty' tap/scoop/stirling-pdf.json)
+          scoop_server_version=$(jq -r '.version // empty' tap/scoop/stirling-pdf-server.json)
+
+          check_version "Homebrew cask" "$cask_version"
+          check_version "Homebrew formula" "$formula_version"
+          check_version "Scoop app" "$scoop_version"
+          check_version "Scoop server" "$scoop_server_version"
 
       # Stirling-PDF now ships a single universal DMG, so the Cask should
       # have one sha256 line rather than separate on_arm/on_intel blocks.

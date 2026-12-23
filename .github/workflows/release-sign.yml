@@ -6,10 +6,16 @@ on:
       tag:
         required: true
         type: string
+      use_caller_token:
+        required: false
+        type: boolean
+        default: false
     secrets:
       RELEASE_GPG_PRIVATE_KEY:
         required: false
       RELEASE_GPG_PASSPHRASE:
+        required: false
+      BOT_TOKEN:
         required: false
       GH_APP_ID:
         required: false
@@ -20,6 +26,11 @@ on:
       tag:
         description: "Release tag to sign (e.g. v3.5.0)"
         required: true
+      use_caller_token:
+        description: "Use a token supplied by a caller workflow"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -29,7 +40,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  mint-token:
+    if: ${{ !inputs.use_caller_token }}
+    environment: ci-bot
+    runs-on: ubuntu-latest
+    outputs:
+      token: ${{ steps.generate-token.outputs.token }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Generate GitHub App Token
+        id: generate-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-metadata: read
+
   sign:
+    needs: mint-token
+    if: ${{ always() && !failure() && !cancelled() && (inputs.use_caller_token || needs.mint-token.result == 'success') }}
     runs-on: ubuntu-latest
     environment: release-signing
     env:
@@ -41,18 +75,25 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Generate GitHub App Token
-        id: setup-bot
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-        with:
-          client-id: ${{ secrets.GH_APP_ID }}
-          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-metadata: read
+      - name: Export GitHub token
+        env:
+          CALLER_TOKEN: ${{ secrets.BOT_TOKEN }}
+          MINTED_TOKEN: ${{ needs.mint-token.outputs.token }}
+          USE_CALLER_TOKEN: ${{ inputs.use_caller_token }}
+        run: |
+          set -euo pipefail
+          if [ "$USE_CALLER_TOKEN" = "true" ]; then
+            token="$CALLER_TOKEN"
+          else
+            token="$MINTED_TOKEN"
+          fi
+          if [ -z "$token" ]; then
+            echo "::error::No GitHub App token available for release signing"
+            exit 1
+          fi
+          echo "GH_TOKEN=$token" >> "$GITHUB_ENV"
 
       - name: Download the release assets
-        env:
-          GH_TOKEN: ${{ steps.setup-bot.outputs.token }}
         run: |
           mkdir assets
           gh release download "$TAG" --dir assets --pattern '*'
@@ -85,8 +126,6 @@ jobs:
           rm -rf "$GNUPGHOME"
 
       - name: Upload the signatures
-        env:
-          GH_TOKEN: ${{ steps.setup-bot.outputs.token }}
         run: |
           set -euo pipefail
           # Refuse to upload if an asset was replaced after it was downloaded
