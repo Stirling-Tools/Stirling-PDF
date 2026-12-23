@@ -87,8 +87,8 @@ class RedactExecuteService {
                         && ranges.isEmpty()
                         && imageBoxes.isEmpty()
                         && request.getRedactImagePages() == null;
-        requireSearchableTerms("textValues", textValues);
-        requireSearchableTerms("regexPatterns", regexPatterns);
+        requireSearchableTerms("textValues", orEmpty(request.getTextValues()));
+        requireSearchableTerms("regexPatterns", orEmpty(request.getRegexPatterns()));
         requireValidPatterns(regexPatterns);
 
         log.info(

@@ -679,11 +679,12 @@ class RedactExecuteServiceMoreTest {
 
             RedactExecuteRequest req = requestFor(pdf);
             req.setTextValues(
-                    new ArrayList<>(List.of("x".repeat(TextRedactionService.MAX_TERM_LENGTH + 1))));
+                    new ArrayList<>(
+                            List.of(" ", "x".repeat(TextRedactionService.MAX_TERM_LENGTH + 1))));
 
             assertThatThrownBy(() -> service.execute(req))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("textValues[0] is longer than");
+                    .hasMessageContaining("textValues[1] is longer than");
         }
 
         @Test
