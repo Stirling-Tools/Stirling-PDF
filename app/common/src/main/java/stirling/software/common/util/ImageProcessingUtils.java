@@ -77,8 +77,8 @@ public class ImageProcessingUtils {
     }
 
     /**
-     * Returns the EXIF orientation (1-8), or 1 when the image has none. Cameras write the tag to
-     * IFD0, the main image's directory, not the Exif sub-IFD.
+     * Returns the EXIF orientation (1-8), or 1 when it is absent, invalid or unreadable. Cameras
+     * write the tag to IFD0, the main image's directory, not the Exif sub-IFD.
      */
     public static int extractImageOrientation(InputStream is) throws IOException {
         try {
@@ -99,15 +99,16 @@ public class ImageProcessingUtils {
     }
 
     /**
-     * Turns stored pixels upright for the given EXIF orientation. Orientations 5-8 swap width and
-     * height, so the result is drawn onto a canvas of the new size rather than rotated in place.
+     * Returns {@code image} itself for orientation 1 or an unknown value; otherwise a new upright
+     * image, with width and height swapped for orientations 5-8. Rasters the transform cannot
+     * handle (floating-point samples) are returned unrotated rather than failing the conversion.
      */
-    public static BufferedImage applyOrientation(BufferedImage image, int orientation) {
+    public static BufferedImage applyOrientation(BufferedImage image, int exifOrientation) {
         int w = image.getWidth();
         int h = image.getHeight();
         // Each matrix maps a stored pixel to its upright position with the result's origin at 0,0.
         AffineTransform transform =
-                switch (orientation) {
+                switch (exifOrientation) {
                     case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
                     case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
                     case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
@@ -123,7 +124,12 @@ public class ImageProcessingUtils {
         // Nearest neighbour keeps quarter turns and flips lossless.
         AffineTransformOp op =
                 new AffineTransformOp(transform, AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
-        return op.filter(image, null);
+        try {
+            return op.filter(image, null);
+        } catch (ImagingOpException e) {
+            log.warn("Cannot apply EXIF orientation {}: {}", exifOrientation, e.getMessage());
+            return image;
+        }
     }
 
     public static BufferedImage loadImageWithExifOrientation(MultipartFile file)
@@ -136,7 +142,8 @@ public class ImageProcessingUtils {
             Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("PSD");
             if (readers.hasNext()) {
                 ImageReader reader = readers.next();
-                try (ImageInputStream iis = ImageIO.createImageInputStream(file.getInputStream())) {
+                try (InputStream in = file.getInputStream();
+                        ImageInputStream iis = ImageIO.createImageInputStream(in)) {
                     reader.setInput(iis);
                     image = reader.read(0);
                 } finally {
@@ -152,14 +159,17 @@ public class ImageProcessingUtils {
             }
         } else {
             // For non-PSD files, use standard ImageIO
-            image = ImageIO.read(file.getInputStream());
+            try (InputStream in = file.getInputStream()) {
+                image = ImageIO.read(in);
+            }
         }
 
         if (image == null) {
             throw ExceptionUtils.createImageReadException(filename);
         }
 
-        int orientation = extractImageOrientation(file.getInputStream());
-        return applyOrientation(image, orientation);
+        try (InputStream in = file.getInputStream()) {
+            return applyOrientation(image, extractImageOrientation(in));
+        }
     }
 }

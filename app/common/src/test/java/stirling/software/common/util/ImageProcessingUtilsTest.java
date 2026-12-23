@@ -3,7 +3,12 @@ package stirling.software.common.util;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.awt.Color;
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
+import java.awt.image.ColorModel;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferByte;
 import java.awt.image.DataBufferInt;
 import java.io.IOException;
@@ -12,6 +17,7 @@ import java.io.InputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockMultipartFile;
 
 class ImageProcessingUtilsTest {
@@ -84,11 +90,27 @@ class ImageProcessingUtilsTest {
         assertEquals(2 * 2 * 3, data.length);
     }
 
-    @Test
-    void applyOrientation_normalOrientation_returnsSameImage() {
+    @ParameterizedTest
+    @ValueSource(ints = {1, 0, 9})
+    void applyOrientation_normalOrUnknownOrientation_returnsSameImage(int orientation) {
         BufferedImage image = new BufferedImage(10, 20, BufferedImage.TYPE_INT_RGB);
-        BufferedImage result = ImageProcessingUtils.applyOrientation(image, 1);
+        BufferedImage result = ImageProcessingUtils.applyOrientation(image, orientation);
         assertSame(image, result);
+    }
+
+    @Test
+    void applyOrientation_floatRaster_returnsImageUnrotated() {
+        ColorModel model =
+                new ComponentColorModel(
+                        ColorSpace.getInstance(ColorSpace.CS_sRGB),
+                        false,
+                        false,
+                        Transparency.OPAQUE,
+                        DataBuffer.TYPE_FLOAT);
+        BufferedImage image =
+                new BufferedImage(model, model.createCompatibleWritableRaster(3, 2), false, null);
+
+        assertSame(image, ImageProcessingUtils.applyOrientation(image, 6));
     }
 
     /**
@@ -147,8 +169,18 @@ class ImageProcessingUtilsTest {
 
         BufferedImage result = ImageProcessingUtils.loadImageWithExifOrientation(file);
 
-        // Stored 4x2, tagged to be shown turned a quarter clockwise.
-        assertEquals(2, result.getWidth());
-        assertEquals(4, result.getHeight());
+        // Stored 16x8 with a red top-left quadrant, tagged to be shown turned a quarter
+        // clockwise: upright it is 8x16 with the red quadrant at the top right.
+        assertEquals(8, result.getWidth());
+        assertEquals(16, result.getHeight());
+        assertTrue(isRed(result.getRGB(6, 2)), "top right should be red");
+        assertFalse(isRed(result.getRGB(1, 2)), "top left should not be red");
+        assertFalse(isRed(result.getRGB(6, 13)), "bottom right should not be red");
+    }
+
+    /** JPEG compression blurs edges, so sample well inside a quadrant and allow some error. */
+    private static boolean isRed(int rgb) {
+        Color c = new Color(rgb);
+        return c.getRed() > 200 && c.getGreen() < 60 && c.getBlue() < 60;
     }
 }
