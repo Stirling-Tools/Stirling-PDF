@@ -6,6 +6,7 @@ import {
   BackendThirdPartyLicensesSection,
   FrontendThirdPartyLicensesSection,
 } from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
+import DesktopThirdPartyLicensesCard from "@editor/components/shared/config/configSections/DesktopThirdPartyLicensesCard";
 import "@editor/components/shared/config/configSections/AboutSection.css";
 
 export interface AboutSectionProps {
@@ -63,6 +64,8 @@ export default function AboutSection({
         >
           <FrontendThirdPartyLicensesSection />
         </SettingsCard>
+
+        <DesktopThirdPartyLicensesCard />
 
         <SettingsCard
           id="backendThirdPartyLicenses"

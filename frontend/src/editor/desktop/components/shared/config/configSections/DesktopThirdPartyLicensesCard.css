@@ -1,0 +1,30 @@
+.desktop-licenses__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4, 1rem);
+  width: 100%;
+}
+
+.desktop-licenses__search {
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+
+.desktop-licenses__count {
+  white-space: nowrap;
+}
+
+.desktop-licenses__table .sui-datatable__scroll {
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.desktop-licenses__table .sui-datatable__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--c-surface);
+  box-shadow: inset 0 -1px 0 var(--c-border);
+}

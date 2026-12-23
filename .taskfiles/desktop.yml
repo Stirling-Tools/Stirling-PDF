@@ -152,6 +152,11 @@ tasks:
       - cargo fmt --manifest-path provisioner/Cargo.toml
       - cargo fmt --manifest-path thumbnail-handler/Cargo.toml
 
+  licenses:generate:
+    desc: "Generate Rust license report"
+    cmds:
+      - node scripts/generate-rust-licenses.mts
+
   format:check:
     desc: "Check Rust formatting"
     dir: src-tauri
