@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   afterAll,
   afterEach,
@@ -29,21 +30,62 @@ vi.mock("@editor/auth/supabase/supabaseClient", () => ({
 vi.mock("@processor/auth/saasSupabase", () => ({
   ensureSaasSupabase: vi.fn(),
 }));
+const wallet = vi.hoisted(() => ({ fetch: vi.fn(), refresh: vi.fn() }));
+vi.mock("@processor/api/billing", () => ({
+  fetchWallet: wallet.fetch,
+  refreshWalletCache: wallet.refresh,
+}));
 
 // The SaaS usersBackend lives under src/saas; the portal vitest project resolves
 // @editor to proprietary (there's no @saas alias here), so the SaaS impl can only be
 // exercised by importing it directly by path.
 // oxlint-disable-next-line no-restricted-imports
 import { usersBackend } from "../../../editor/saas/portal/usersBackend";
+import { relativeTime } from "@processor/api/users";
 
 const server = setupServer(...teamSaasHandlers);
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
-beforeEach(() => resetTeamSaasStore());
+beforeEach(() => {
+  resetTeamSaasStore();
+  wallet.fetch.mockResolvedValue({ teamId: 1, team: { usersInUse: 4 } });
+  wallet.refresh.mockReset().mockResolvedValue(undefined);
+});
 
 describe("saas usersBackend — fetchUsers mapping", () => {
+  it("includes connected-server usage in the remaining seat calculation", async () => {
+    wallet.fetch.mockResolvedValue({ teamId: 1, team: { usersInUse: 9 } });
+    const res = await usersBackend.fetchUsers("pro");
+    expect(res.summary.seatsUsed).toBe(9);
+    expect(res.access).toEqual({ tier: "pro", seatsUsed: 9, seatLimit: 10 });
+  });
+
+  it("refuses capacity belonging to a different team", async () => {
+    wallet.fetch.mockResolvedValue({ teamId: 2, team: { usersInUse: 0 } });
+    await expect(usersBackend.fetchUsers("pro")).rejects.toThrow(
+      "Team capacity could not be resolved",
+    );
+  });
+
+  it("keeps the free allowance finite", async () => {
+    server.use(
+      http.get("*/api/v1/team/my", () =>
+        HttpResponse.json([
+          {
+            teamId: 1,
+            name: "Acme",
+            current: true,
+            isLeader: true,
+            maxSeats: 5,
+          },
+        ]),
+      ),
+    );
+    const res = await usersBackend.fetchUsers("free");
+    expect(res.access.seatLimit).toBe(5);
+  });
   it("maps SaasTeamController members + invitations onto UsersResponse", async () => {
     const res = await usersBackend.fetchUsers("pro");
 
@@ -71,6 +113,45 @@ describe("saas usersBackend — fetchUsers mapping", () => {
       email: "sam.lee@acme.com",
       invitedBy: "leader@acme.com",
     });
+  });
+
+  it("shows each member's last sign-in as self-hosted rows show activity", async () => {
+    const recent = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+    server.use(
+      http.get("/api/v1/team/:teamId/members", () =>
+        HttpResponse.json([
+          {
+            id: 1,
+            username: "leader@acme.com",
+            email: "leader@acme.com",
+            role: "LEADER",
+            lastSignInAt: recent,
+          },
+          {
+            id: 2,
+            username: "priya@acme.com",
+            email: "priya@acme.com",
+            role: "MEMBER",
+            lastSignInAt: null,
+          },
+          {
+            id: 3,
+            username: "marcus@acme.com",
+            email: "marcus@acme.com",
+            role: "MEMBER",
+          },
+        ]),
+      ),
+    );
+    const res = await usersBackend.fetchUsers("pro");
+    const lastActive = (email: string) =>
+      res.members.find((m) => m.email === email)!.lastActive;
+
+    expect(lastActive("leader@acme.com")).toBe(relativeTime(recent));
+    expect(lastActive("leader@acme.com")).not.toBe("-");
+    // Never signed in, or withheld because the viewer does not lead the team.
+    expect(lastActive("priya@acme.com")).toBe("-");
+    expect(lastActive("marcus@acme.com")).toBe("-");
   });
 
   it("derives summary + seats from the resolved team", async () => {
@@ -143,6 +224,30 @@ describe("saas usersBackend — teams + auth config", () => {
 });
 
 describe("saas usersBackend — mutations hit SaasTeamController", () => {
+  it("refreshes the wallet snapshot before reloading freed seats", async () => {
+    wallet.refresh.mockImplementation(async () => {
+      wallet.fetch.mockResolvedValue({ teamId: 1, team: { usersInUse: 3 } });
+    });
+    expect((await usersBackend.fetchUsers("pro")).summary.seatsUsed).toBe(4);
+    await usersBackend.removeMember({
+      id: "2",
+      teamId: 1,
+      name: "Priya",
+      email: "priya@acme.com",
+      role: "member",
+      status: "active",
+      lastActive: "-",
+    });
+    expect(wallet.refresh).toHaveBeenCalledTimes(1);
+    expect((await usersBackend.fetchUsers("pro")).summary.seatsUsed).toBe(3);
+  });
+
+  it("keeps a successful cancellation when wallet refresh is temporarily unavailable", async () => {
+    wallet.refresh.mockRejectedValue(new Error("offline"));
+    await expect(usersBackend.cancelInvitation(101)).resolves.toBeUndefined();
+    expect(wallet.refresh).toHaveBeenCalledTimes(1);
+    expect((await usersBackend.fetchUsers("pro")).invitations).toHaveLength(0);
+  });
   it("inviteMember POSTs /invite with teamId+email and shows as pending", async () => {
     let seenBody: unknown = null;
     server.events.on("request:start", async ({ request }) => {
@@ -152,6 +257,7 @@ describe("saas usersBackend — mutations hit SaasTeamController", () => {
     });
     const result = await usersBackend.inviteMember("new@acme.com", "member");
     expect(result.successCount).toBe(1);
+    expect(wallet.refresh).toHaveBeenCalledTimes(1);
     expect(seenBody).toMatchObject({ teamId: 1, email: "new@acme.com" });
     server.events.removeAllListeners();
 
@@ -199,6 +305,7 @@ describe("saas usersBackend — mutations hit SaasTeamController", () => {
     });
     await usersBackend.cancelInvitation(101);
     expect(seenUrl).toContain("/api/v1/team/invitations/101");
+    expect(wallet.refresh).toHaveBeenCalledTimes(1);
     server.events.removeAllListeners();
   });
 });

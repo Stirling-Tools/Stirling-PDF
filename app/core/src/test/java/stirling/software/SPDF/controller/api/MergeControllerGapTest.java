@@ -465,11 +465,12 @@ class MergeControllerGapTest {
                             List.class,
                             MultipartFile[].class,
                             boolean.class,
+                            int.class,
                             Path.class);
             m.setAccessible(true);
             MultipartFile[] files = new MultipartFile[inputs.size()];
             Arrays.fill(files, fileA);
-            return (int[]) m.invoke(mergeController, inputs, files, false, output);
+            return (int[]) m.invoke(mergeController, inputs, files, false, 0, output);
         }
 
         @Test

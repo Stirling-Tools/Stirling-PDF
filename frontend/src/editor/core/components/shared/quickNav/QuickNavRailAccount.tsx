@@ -33,7 +33,7 @@ function AccountMenuHeader({
   displayName,
   profilePictureUrl,
 }: {
-  header?: QuickNavAccountHeader;
+  header?: Exclude<QuickNavAccountHeader, "none">;
   displayName: string;
   profilePictureUrl?: string;
 }) {
@@ -128,12 +128,16 @@ export function QuickNavRailAccount({
           placement="side"
           autoFocus={openedByKeyboard}
         >
-          <AccountMenuHeader
-            header={menu?.header}
-            displayName={displayName}
-            profilePictureUrl={profilePictureUrl}
-          />
-          <Dropdown.Divider />
+          {menu?.header !== "none" && (
+            <>
+              <AccountMenuHeader
+                header={menu?.header}
+                displayName={displayName}
+                profilePictureUrl={profilePictureUrl}
+              />
+              <Dropdown.Divider />
+            </>
+          )}
           <Dropdown.Item
             leading={<Icon name="settings" size={ICON_SIZE} />}
             onSelect={onOpenSettings}

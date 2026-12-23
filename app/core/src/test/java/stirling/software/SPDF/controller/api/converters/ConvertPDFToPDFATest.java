@@ -25,7 +25,6 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.color.PDOutputIntent;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
-import org.apache.pdfbox.preflight.ValidationResult;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.DublinCoreSchema;
 import org.apache.xmpbox.schema.PDFAIdentificationSchema;
@@ -303,15 +302,6 @@ class ConvertPDFToPDFATest {
             assertThat(error1Code).matches("\\d+\\.\\d+\\.\\d+");
             assertThat(error1Detail).contains("Font");
             assertThat(error2Detail).contains("color profile");
-        }
-
-        @Test
-        @DisplayName("Should create validation result with errors")
-        void shouldCreateValidationResultWithErrors() {
-            ValidationResult result = new ValidationResult(false);
-
-            assertThat(result.isValid()).isFalse();
-            assertThat(result.getErrorsList()).isNotNull();
         }
     }
 
