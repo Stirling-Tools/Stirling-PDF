@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { isUnfiledLocalFile } from "@editor/components/filesPage/fileOrigin";
 import type { StirlingFileStub } from "@editor/types/fileContext";
