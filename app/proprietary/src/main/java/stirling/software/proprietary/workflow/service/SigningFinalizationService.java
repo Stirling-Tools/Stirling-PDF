@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
@@ -400,7 +401,7 @@ public class SigningFinalizationService {
                 cs.endText();
 
                 // Document name (right-aligned, muted)
-                String docName = session.getDocumentName() != null ? session.getDocumentName() : "";
+                String docName = encodable(fontReg, session.getDocumentName());
                 float maxDocW = CONTENT_W * 0.45f;
                 while (docName.length() > 4
                         && fontReg.getStringWidth(docName) / 1000f * 9 > maxDocW) {
@@ -436,7 +437,8 @@ public class SigningFinalizationService {
                 cs.beginText();
                 cs.setFont(fontReg, 9);
                 cs.newLineAtOffset(MARGIN, yPos - STRIP_H + 13);
-                cs.showText("Session Owner:  " + session.getOwner().getUsername());
+                cs.showText(
+                        "Session Owner:  " + encodable(fontReg, session.getOwner().getUsername()));
                 cs.endText();
 
                 long signedCount =
@@ -553,7 +555,9 @@ public class SigningFinalizationService {
                     // Card header: Name
                     float headerY = cardTop - CARD_PADDING - 14;
                     String nameStr =
-                            participant.getName() != null ? participant.getName() : "Unknown";
+                            participant.getName() != null
+                                    ? encodable(fontBold, participant.getName())
+                                    : "Unknown";
                     cs.setNonStrokingColor(textDark);
                     cs.beginText();
                     cs.setFont(fontBold, 11);
@@ -565,7 +569,7 @@ public class SigningFinalizationService {
                     float nameW = fontBold.getStringWidth(nameStr) / 1000f * 11;
                     String emailStr =
                             participant.getEmail() != null
-                                    ? "<" + participant.getEmail() + ">"
+                                    ? "<" + encodable(fontReg, participant.getEmail()) + ">"
                                     : "";
                     cs.setNonStrokingColor(textMuted);
                     cs.beginText();
@@ -1116,7 +1120,7 @@ public class SigningFinalizationService {
             String label,
             String value)
             throws java.io.IOException {
-        String safeValue = value != null ? value : "";
+        String safeValue = encodable(valueFont, value);
         if (safeValue.length() > 26) {
             safeValue = safeValue.substring(0, 23) + "...";
         }
@@ -1134,6 +1138,25 @@ public class SigningFinalizationService {
         cs.newLineAtOffset(x + labelW + 3, y);
         cs.showText(safeValue);
         cs.endText();
+    }
+
+    // Standard 14 fonts only cover WinAnsi; showText throws on anything else (CJK, emoji,
+    // newlines).
+    static String encodable(PDFont font, String text) {
+        if (text == null) return "";
+        StringBuilder out = new StringBuilder(text.length());
+        text.codePoints()
+                .forEach(
+                        cp -> {
+                            String ch = new String(Character.toChars(cp));
+                            try {
+                                font.encode(ch);
+                                out.append(ch);
+                            } catch (IOException | IllegalArgumentException e) {
+                                out.append('?');
+                            }
+                        });
+        return out.toString();
     }
 
     private List<WetSignatureMetadata> extractAllWetSignatures(WorkflowSession session) {
