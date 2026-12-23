@@ -88,10 +88,10 @@ public class RedactController {
             summary = "Redact text matching words or regex patterns",
             operationId = "redactPdfAuto",
             description =
-                    "Removes matched page text and covers its location. Verification failures"
-                            + " in native word/regex removal reject the request. Other native failures"
-                            + " fall back to region content removal or rasterization."
-                            + " convertPDFToImage=true rasterizes every output page.")
+                    "Removes matched page text and covers its location. Any failure in native"
+                            + " word/regex removal rejects the request rather than returning a"
+                            + " weaker redaction. convertPDFToImage=true rasterizes every output"
+                            + " page.")
     public ResponseEntity<Resource> redactPdf(@ModelAttribute RedactPdfRequest request)
             throws ToolFailedException {
         if (request.getFileInput() == null || request.getFileInput().isEmpty()) {
