@@ -11,7 +11,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -176,25 +175,14 @@ class CompanySsoServiceTest {
     }
 
     @Test
-    void customDomainChangesOnlyThePublicSamlEndpoints() {
-        properties.setPublicOrigin(URI.create("https://auth.stirling.com/"));
+    void productionAdvertisesTheCustomSamlDomainWithoutChangingTheJwtIssuer() {
+        String issuer = "https://rficokptxxxxtyzcvgmx.supabase.co/auth/v1";
+        supabase.setIssuer(issuer);
         var settings = service.settings(original());
         assertThat(settings.entityId())
                 .isEqualTo("https://auth.stirling.com/auth/v1/sso/saml/metadata");
         assertThat(settings.acsUrl()).isEqualTo("https://auth.stirling.com/auth/v1/sso/saml/acs");
-        assertThat(supabase.getIssuer()).isEqualTo("https://project.supabase.co/auth/v1");
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "http://auth.example.com",
-                "https://auth.example.com/auth/v1",
-                "https://user@auth.example.com"
-            })
-    void publicOriginRequiresAnHttpsOrigin(String url) {
-        assertThatThrownBy(() -> properties.setPublicOrigin(URI.create(url)))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(supabase.getIssuer()).isEqualTo(issuer);
     }
 
     @Test
