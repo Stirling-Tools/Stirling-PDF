@@ -430,16 +430,7 @@ function appendStampAnnotation(
     if (!m.FPDFAnnot_SetRect(annotPtr, rectPtr)) return false;
 
     imageObjPtr =
-      createBitmapImageObject(
-        m,
-        docPtr,
-        pagePtr,
-        image,
-        pdfX,
-        pdfY,
-        width,
-        height,
-      ) ?? 0;
+      createBitmapImageObject(m, docPtr, image, pdfX, pdfY, width, height) ?? 0;
     if (!imageObjPtr) return false;
 
     if (!m.FPDFAnnot_AppendObject(annotPtr, imageObjPtr)) return false;

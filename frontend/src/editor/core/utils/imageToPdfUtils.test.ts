@@ -62,6 +62,63 @@ function withExifOrientation(
   ]);
 }
 
+/** Insert an APP2 ICC_PROFILE segment whose 'desc' tag reads `description`. */
+function withIccProfile(jpeg: Uint8Array, description: string): Uint8Array {
+  const text = Array.from(description, (ch) => ch.charCodeAt(0));
+  const descTag = [
+    0x64,
+    0x65,
+    0x73,
+    0x63,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    text.length,
+    ...text,
+  ];
+  const u32 = (v: number) => [
+    v >>> 24,
+    (v >> 16) & 0xff,
+    (v >> 8) & 0xff,
+    v & 0xff,
+  ];
+  const tagTable = [
+    ...u32(1),
+    0x64,
+    0x65,
+    0x73,
+    0x63,
+    ...u32(144),
+    ...u32(descTag.length),
+  ];
+  const profile = [...new Array(128).fill(0), ...tagTable, ...descTag];
+  const signature = Array.from("ICC_PROFILE\0", (ch) => ch.charCodeAt(0));
+  const payload = [...signature, 1, 1, ...profile];
+  const size = payload.length + 2;
+  return Uint8Array.from([
+    0xff,
+    0xd8,
+    0xff,
+    0xe2,
+    size >> 8,
+    size & 0xff,
+    ...payload,
+    ...jpeg.subarray(2),
+  ]);
+}
+
+/** Mark a JPEG's frame as 4-component (CMYK); its scan data no longer matches. */
+function asCmyk(jpeg: Uint8Array): Uint8Array {
+  const copy = jpeg.slice();
+  const sof = indexOfBytes(copy, new Uint8Array([0xff, 0xc0]));
+  copy[sof + 9] = 4;
+  return copy;
+}
+
 function indexOfBytes(haystack: Uint8Array, needle: Uint8Array): number {
   outer: for (let i = 0; i + needle.length <= haystack.length; i++) {
     for (let j = 0; j < needle.length; j++) {
@@ -74,6 +131,7 @@ function indexOfBytes(haystack: Uint8Array, needle: Uint8Array): number {
 
 function nameColour(b: number, g: number, r: number): string {
   const hi = (v: number) => v > 160;
+  if (hi(r) && hi(g) && hi(b)) return "white";
   if (hi(r) && hi(g) && !hi(b)) return Y;
   if (hi(r)) return R;
   if (hi(g)) return G;
@@ -84,10 +142,13 @@ function nameColour(b: number, g: number, r: number): string {
 interface RenderedPage {
   width: number;
   height: number;
+  /** Colours at the centres of the four quadrants: TL, TR, BL, BR. */
   corners: string[];
+  /** Colour one pixel in from the top-left corner. */
+  origin: string;
 }
 
-/** Render the first page at 1px per point and name the colour near each corner. */
+/** Render the first page at 1px per point and name colours on it. */
 function renderFirstPage(
   m: WrappedPdfiumModule,
   pdfBytes: Uint8Array,
@@ -96,8 +157,10 @@ function renderFirstPage(
   const dataPtr = m.pdfium.wasmExports.malloc(pdfBytes.length);
   heap.set(pdfBytes, dataPtr);
   const doc = m.FPDF_LoadMemDocument(dataPtr, pdfBytes.length, "");
+  if (!doc) throw new Error("output is not a PDF PDFium can open");
   try {
     const page = m.FPDF_LoadPage(doc, 0);
+    if (!page) throw new Error("output has no first page");
     const width = m.FPDF_GetPageWidthF(page);
     const height = m.FPDF_GetPageHeightF(page);
     const w = Math.round(width);
@@ -120,9 +183,10 @@ function renderFirstPage(
       at(qx[0], qy[1]),
       at(qx[1], qy[1]),
     ];
+    const origin = at(1, 1);
     m.FPDFBitmap_Destroy(bitmap);
     m.FPDF_ClosePage(page);
-    return { width, height, corners };
+    return { width, height, corners, origin };
   } finally {
     m.FPDF_CloseDocument(doc);
     m.pdfium.wasmExports.free(dataPtr);
@@ -155,7 +219,63 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
+
+function stubDecode(width: number, height: number) {
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba.set([30, 120, 220, 255], i);
+  }
+  const close = vi.fn();
+  vi.stubGlobal(
+    "createImageBitmap",
+    vi.fn(async () => ({ width, height, close })),
+  );
+  vi.stubGlobal(
+    "OffscreenCanvas",
+    class {
+      getContext() {
+        return {
+          drawImage: () => undefined,
+          getImageData: () => ({ data: rgba }),
+        };
+      }
+    },
+  );
+  return { close };
+}
+
+/** Stand in for the browser's <img> load, reporting the given natural size. */
+function stubImageElement(width: number, height: number) {
+  vi.stubGlobal(
+    "Image",
+    class {
+      width = width;
+      height = height;
+      onload: (() => void) | null = null;
+      set src(_url: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    },
+  );
+}
+
+async function spyOnJpegLoad() {
+  const m = await getPdfiumModule();
+  return vi.spyOn(
+    m as unknown as { FPDFImageObj_LoadJpegFileInline: () => boolean },
+    "FPDFImageObj_LoadJpegFileInline",
+  );
+}
+
+async function convertKeep(bytes: Uint8Array, name = "photo.jpg") {
+  return toBytes(
+    await convertImageToPdf(new File([bytes as BlobPart], name), {
+      pageFormat: "keep",
+    }),
+  );
+}
 
 describe("convertImageToPdf with a JPEG", () => {
   it("embeds the original JPEG bytes without decoding them", async () => {
@@ -203,35 +323,107 @@ describe("convertImageToPdf with a JPEG", () => {
     expect(page.width).toBeCloseTo(595.276, 2);
     expect(page.height).toBeCloseTo(841.89, 2);
     expect(page.corners).toEqual(SHOWN_CORNERS[6]);
+    expect(page.origin).toBe("white");
+  });
+
+  it("fits a landscape JPEG onto a landscape letter page", async () => {
+    const pdf = await toBytes(
+      await convertImageToPdf(new File([QUADRANT_JPEG], "photo.jpg"), {
+        pageFormat: "letter",
+      }),
+    );
+
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect([page.width, page.height]).toEqual([792, 612]);
+    expect(page.corners).toEqual(SHOWN_CORNERS[1]);
+    expect(page.origin).toBe("white");
+  });
+
+  it("stretches a rotated JPEG over the whole paper size", async () => {
+    const pdf = await toBytes(
+      await convertImageToPdf(
+        new File(
+          [withExifOrientation(QUADRANT_JPEG, 6) as BlobPart],
+          "photo.jpg",
+        ),
+        { pageFormat: "A4", stretchToFit: true },
+      ),
+    );
+
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect(page.width).toBeCloseTo(595.276, 2);
+    expect(page.corners).toEqual(SHOWN_CORNERS[6]);
+    expect(page.origin).toBe(SHOWN_CORNERS[6][0]);
+  });
+
+  it("rotates a reduced JPEG small enough to be kept as it was", async () => {
+    stubImageElement(8, 16);
+    const jpeg = withExifOrientation(QUADRANT_JPEG, 6);
+    const pdf = await toBytes(
+      await convertImageToPdf(new File([jpeg as BlobPart], "photo.jpg"), {
+        pageFormat: "keep",
+        imageResolution: "reduced",
+      }),
+    );
+
+    expect(indexOfBytes(pdf, jpeg)).toBeGreaterThan(0);
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect([page.width, page.height]).toEqual([8, 16]);
+    expect(page.corners).toEqual(SHOWN_CORNERS[6]);
+  });
+
+  it("does not rotate a reduced copy again, its rotation already applied", async () => {
+    // The browser draws the <img> upright, so the re-encoded copy holds
+    // upright pixels and no EXIF; QUADRANT_JPEG stands in for it.
+    stubImageElement(1600, 3200);
+    vi.stubGlobal("document", {
+      createElement: () => ({
+        getContext: () => ({ drawImage: () => undefined }),
+        toBlob: (done: (blob: Blob) => void) =>
+          done(new Blob([QUADRANT_JPEG], { type: "image/jpeg" })),
+      }),
+    });
+    const pdf = await toBytes(
+      await convertImageToPdf(
+        new File(
+          [withExifOrientation(QUADRANT_JPEG, 6) as BlobPart],
+          "photo.jpg",
+          { type: "image/jpeg" },
+        ),
+        { pageFormat: "keep", imageResolution: "reduced" },
+      ),
+    );
+
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect([page.width, page.height]).toEqual([16, 8]);
+    expect(page.corners).toEqual(SHOWN_CORNERS[1]);
+  });
+
+  it("embeds a JPEG tagged with an sRGB profile as-is", async () => {
+    const pdf = await convertKeep(
+      withIccProfile(QUADRANT_JPEG, "sRGB IEC61966-2.1"),
+    );
+
+    expect(latin1(pdf)).toContain("/DCTDecode");
+  });
+
+  it.each([
+    ["a Display P3 profile", withIccProfile(QUADRANT_JPEG, "Display P3")],
+    ["CMYK components", asCmyk(QUADRANT_JPEG)],
+  ])("decodes a JPEG with %s instead of embedding it", async (_, jpeg) => {
+    stubDecode(16, 8);
+    const load = await spyOnJpegLoad();
+    const pdf = await convertKeep(jpeg);
+
+    expect(load).not.toHaveBeenCalled();
+    expect(latin1(pdf)).not.toContain("/DCTDecode");
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect([page.width, page.height]).toEqual([16, 8]);
   });
 });
 
 describe("convertImageToPdf with a decoded image", () => {
-  function stubDecode(width: number, height: number) {
-    const rgba = new Uint8ClampedArray(width * height * 4);
-    for (let i = 0; i < rgba.length; i += 4) {
-      rgba.set([30, 120, 220, 255], i);
-    }
-    const close = vi.fn();
-    vi.stubGlobal(
-      "createImageBitmap",
-      vi.fn(async () => ({ width, height, close })),
-    );
-    vi.stubGlobal(
-      "OffscreenCanvas",
-      class {
-        getContext() {
-          return {
-            drawImage: () => undefined,
-            getImageData: () => ({ data: rgba }),
-          };
-        }
-      },
-    );
-    return { close };
-  }
-
-  it("stores the pixels Flate-compressed rather than raw", async () => {
+  it("places a decoded image at its pixel size, Flate-compressed", async () => {
     const { close } = stubDecode(256, 128);
     const png = new Uint8Array([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -254,15 +446,32 @@ describe("convertImageToPdf with a decoded image", () => {
     expect(page.corners).toEqual([B, B, B, B]);
   });
 
-  it("decodes a JPEG that PDFium cannot embed", async () => {
+  it("decodes a JPEG with no readable frame without asking PDFium", async () => {
     stubDecode(4, 4);
-    const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x02]);
-    const pdf = await toBytes(
-      await convertImageToPdf(new File([broken], "broken.jpg"), {
-        pageFormat: "keep",
-      }),
+    const load = await spyOnJpegLoad();
+    const pdf = await convertKeep(
+      new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x02]),
+      "broken.jpg",
     );
 
+    expect(load).not.toHaveBeenCalled();
+    expect(latin1(pdf)).not.toContain("/DCTDecode");
+    const page = renderFirstPage(await getPdfiumModule(), pdf);
+    expect([page.width, page.height]).toEqual([4, 4]);
+  });
+
+  it("decodes a JPEG whose frame PDFium cannot size", async () => {
+    stubDecode(4, 4);
+    const load = await spyOnJpegLoad();
+    // A baseline frame header declaring a 0x0 image, then end of image.
+    const zeroSized = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x01,
+      0x01, 0x11, 0x00, 0xff, 0xd9,
+    ]);
+    const pdf = await convertKeep(zeroSized, "broken.jpg");
+
+    // PDFium accepts the header, then reports the image as 0x0.
+    expect(load).toHaveReturnedWith(true);
     expect(latin1(pdf)).not.toContain("/DCTDecode");
     const page = renderFirstPage(await getPdfiumModule(), pdf);
     expect([page.width, page.height]).toEqual([4, 4]);

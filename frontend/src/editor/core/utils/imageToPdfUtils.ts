@@ -3,11 +3,19 @@ import {
   getPdfiumModule,
   saveRawDocument,
 } from "@editor/services/pdfiumService";
-import { jpegExifOrientation } from "@editor/utils/jpegOrientation";
 import {
-  createBitmapImageObject,
+  exifSwapsAxes,
+  isJpegBytes,
+  jpegColourProfileIsSrgb,
+  jpegExifOrientation,
+  readJpegFrame,
+} from "@editor/utils/jpegHeader";
+import {
   createJpegImageObject,
-  type DecodedImage,
+  createUnplacedBitmapImageObject,
+  decodeBlobToRgba,
+  setImageObjectMatrix,
+  type PdfMatrix,
 } from "@editor/utils/pdfiumBitmapUtils";
 
 export interface ImageToPdfOptions {
@@ -22,14 +30,12 @@ const PAGE_SIZES = {
   Letter: [612, 792] as [number, number],
 };
 
-type Matrix = [number, number, number, number, number, number];
-
 /**
- * Unit-square image matrices [a b c d e f] that draw a JPEG's stored pixels the
- * way its EXIF orientation (1-8) says to show them. Passthrough JPEGs keep their
+ * Unit-square image matrices that draw a JPEG's stored pixels the way its EXIF
+ * orientation (1-8) says to show them. JPEGs embedded as-is keep their
  * unrotated pixels and PDF ignores EXIF, so the placement does the rotating.
  */
-const EXIF_ORIENTATION_MATRICES: Record<number, Matrix> = {
+const EXIF_ORIENTATION_MATRICES: Record<number, PdfMatrix> = {
   1: [1, 0, 0, 1, 0, 0],
   2: [-1, 0, 0, 1, 1, 0],
   3: [-1, 0, 0, -1, 1, 1],
@@ -49,11 +55,20 @@ interface PageLayout {
   drawHeight: number;
 }
 
+/** An image object not yet on a page, with the size it is shown at. */
+interface UnplacedImage {
+  imageObjPtr: number;
+  width: number;
+  height: number;
+  orientation: number;
+}
+
 /**
  * Convert an image file to a PDF file using PDFium WASM.
  *
- * JPEGs are embedded as their original bytes, so no pixels are decoded. Other
- * formats are decoded and stored Flate-compressed.
+ * JPEGs that draw correctly as-is (see canEmbedJpegAsIs) and that PDFium can
+ * parse are embedded as their original bytes, with no pixel decode. Everything
+ * else is decoded and stored Flate-compressed.
  */
 export async function convertImageToPdf(
   imageFile: File,
@@ -72,70 +87,41 @@ export async function convertImageToPdf(
     if (imageResolution === "reduced") {
       imageBlob = await reduceImageResolution(imageFile, 1200);
     }
-    // Read from the blob actually embedded: a reduced copy has its orientation
-    // baked into the pixels and no EXIF left.
-    const imageBytes = new Uint8Array(await imageBlob.arrayBuffer());
 
     const docPtr = m.FPDF_CreateNewDocument();
     if (!docPtr) throw new Error("PDFium: failed to create document");
 
     try {
-      const jpeg = loadJpeg(m, docPtr, imageBytes);
-      const decoded = jpeg ? null : await decodeImageToRgba(imageBlob);
-      if (!jpeg && !decoded) {
-        throw new Error("Failed to decode image");
-      }
-      const shown = jpeg ?? decoded!;
+      // Loaded from the blob actually embedded: a reduced copy has its
+      // orientation baked into the pixels and no EXIF left.
+      const image = await loadUnplacedImage(m, docPtr, imageBlob);
       const layout = computeLayout(
-        shown.width,
-        shown.height,
+        image.width,
+        image.height,
         pageFormat,
         stretchToFit,
       );
 
+      let unplacedPtr = image.imageObjPtr;
       const pagePtr = m.FPDFPage_New(
         docPtr,
         0,
         layout.pageWidth,
         layout.pageHeight,
       );
-      if (!pagePtr) {
-        if (jpeg) m.FPDFPageObj_Destroy(jpeg.imageObjPtr);
-        throw new Error("PDFium: failed to create page");
-      }
-
-      let imageObjPtr: number | null;
-      if (jpeg) {
-        imageObjPtr = jpeg.imageObjPtr;
-        if (
-          !m.FPDFImageObj_SetMatrix(
-            imageObjPtr,
-            ...placementMatrix(jpeg.orientation, layout),
-          )
-        ) {
-          m.FPDFPageObj_Destroy(imageObjPtr);
-          imageObjPtr = null;
+      try {
+        if (!pagePtr) throw new Error("PDFium: failed to create page");
+        const matrix = placementMatrix(image.orientation, layout);
+        if (!setImageObjectMatrix(m, unplacedPtr, matrix)) {
+          throw new Error("PDFium: failed to set image matrix");
         }
-      } else {
-        imageObjPtr = createBitmapImageObject(
-          m,
-          docPtr,
-          pagePtr,
-          decoded!,
-          layout.drawX,
-          layout.drawY,
-          layout.drawWidth,
-          layout.drawHeight,
-        );
+        m.FPDFPage_InsertObject(pagePtr, unplacedPtr);
+        unplacedPtr = 0; // the page owns it now
+        m.FPDFPage_GenerateContent(pagePtr);
+      } finally {
+        if (unplacedPtr) m.FPDFPageObj_Destroy(unplacedPtr);
+        if (pagePtr) m.FPDF_ClosePage(pagePtr);
       }
-      if (!imageObjPtr) {
-        m.FPDF_ClosePage(pagePtr);
-        throw new Error("PDFium: failed to create image object");
-      }
-
-      m.FPDFPage_InsertObject(pagePtr, imageObjPtr);
-      m.FPDFPage_GenerateContent(pagePtr);
-      m.FPDF_ClosePage(pagePtr);
 
       const pdfBytes = await saveRawDocument(docPtr);
       const pdfFilename = imageFile.name.replace(/\.[^.]+$/, ".pdf");
@@ -155,23 +141,52 @@ export async function convertImageToPdf(
   }
 }
 
+async function loadUnplacedImage(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  blob: Blob,
+): Promise<UnplacedImage> {
+  const magic = new Uint8Array(await blob.slice(0, 3).arrayBuffer());
+  if (isJpegBytes(magic)) {
+    const jpeg = loadJpegAsIs(
+      m,
+      docPtr,
+      new Uint8Array(await blob.arrayBuffer()),
+    );
+    if (jpeg) return jpeg;
+  }
+
+  const decoded = await decodeBlobToRgba(blob);
+  if (!decoded) throw new Error("Failed to decode image");
+  const imageObjPtr = createUnplacedBitmapImageObject(m, docPtr, decoded);
+  if (!imageObjPtr) throw new Error("PDFium: failed to create image object");
+  return {
+    imageObjPtr,
+    width: decoded.width,
+    height: decoded.height,
+    orientation: 1,
+  };
+}
+
 /**
- * Load JPEG bytes as an unplaced image object, with the size as displayed after
- * EXIF orientation. Null when the bytes are not a JPEG PDFium can embed, so the
- * caller decodes them instead.
+ * Whether a JPEG's stored bytes show as the browser would once placed. PDFium
+ * tags an as-is JPEG DeviceRGB, dropping any ICC profile, and PDF cannot say
+ * whether an Adobe CMYK JPEG is stored inverted.
  */
-function loadJpeg(
+function canEmbedJpegAsIs(bytes: Uint8Array): boolean {
+  const frame = readJpegFrame(bytes);
+  return (
+    frame !== null && frame.components !== 4 && jpegColourProfileIsSrgb(bytes)
+  );
+}
+
+/** Null when the JPEG must be decoded instead. */
+function loadJpegAsIs(
   m: WrappedPdfiumModule,
   docPtr: number,
   bytes: Uint8Array,
-): {
-  imageObjPtr: number;
-  width: number;
-  height: number;
-  orientation: number;
-} | null {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
-
+): UnplacedImage | null {
+  if (!canEmbedJpegAsIs(bytes)) return null;
   const imageObjPtr = createJpegImageObject(m, docPtr, bytes);
   if (!imageObjPtr) return null;
 
@@ -190,7 +205,7 @@ function loadJpeg(
       return null;
     }
     const orientation = jpegExifOrientation(bytes);
-    const swapsAxes = orientation >= 5;
+    const swapsAxes = exifSwapsAxes(orientation);
     return {
       imageObjPtr,
       width: swapsAxes ? height : width,
@@ -202,7 +217,7 @@ function loadJpeg(
   }
 }
 
-function placementMatrix(orientation: number, layout: PageLayout): Matrix {
+function placementMatrix(orientation: number, layout: PageLayout): PdfMatrix {
   const [a, b, c, d, e, f] =
     EXIF_ORIENTATION_MATRICES[orientation] ?? EXIF_ORIENTATION_MATRICES[1];
   const { drawX, drawY, drawWidth: w, drawHeight: h } = layout;
@@ -227,7 +242,6 @@ function computeLayout(
     [pageWidth, pageHeight] = PAGE_SIZES.A4;
   }
 
-  // Adjust orientation to match image
   if (pageFormat !== "keep") {
     const imageIsLandscape = imageWidth > imageHeight;
     const pageIsLandscape = pageWidth > pageHeight;
@@ -269,85 +283,6 @@ function computeLayout(
     drawWidth,
     drawHeight: pageHeight,
   };
-}
-
-/**
- * Decode an image Blob to RGBA pixels, upright per any EXIF orientation.
- * createImageBitmap decodes off the main thread; the <img> path covers
- * environments whose createImageBitmap lacks a codec.
- */
-async function decodeImageToRgba(
-  imageBlob: Blob,
-): Promise<DecodedImage | null> {
-  if (
-    typeof createImageBitmap === "function" &&
-    typeof OffscreenCanvas !== "undefined"
-  ) {
-    try {
-      const bitmap = await createImageBitmap(imageBlob, {
-        imageOrientation: "from-image",
-      });
-      try {
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(bitmap, 0, 0);
-          const imageData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
-          return {
-            rgba: new Uint8Array(imageData.data.buffer),
-            width: bitmap.width,
-            height: bitmap.height,
-          };
-        }
-      } finally {
-        bitmap.close();
-      }
-    } catch {
-      // Fall through to the <img> decode.
-    }
-  }
-  return decodeImageElementToRgba(imageBlob);
-}
-
-function decodeImageElementToRgba(
-  imageBlob: Blob,
-): Promise<DecodedImage | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(imageBlob);
-
-    img.onload = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          URL.revokeObjectURL(url);
-          resolve(null);
-          return;
-        }
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        resolve({
-          rgba: new Uint8Array(imageData.data.buffer),
-          width: canvas.width,
-          height: canvas.height,
-        });
-      } catch {
-        URL.revokeObjectURL(url);
-        resolve(null);
-      }
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
-    };
-
-    img.src = url;
-  });
 }
 
 /**

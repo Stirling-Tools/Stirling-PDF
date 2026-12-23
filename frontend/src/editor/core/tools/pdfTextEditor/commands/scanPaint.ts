@@ -62,7 +62,6 @@ export function pasteImage(
   const ptr = createBitmapImageObject(
     doc.module,
     doc.docPtr,
-    page.pagePtr,
     img,
     rect.x,
     rect.y,

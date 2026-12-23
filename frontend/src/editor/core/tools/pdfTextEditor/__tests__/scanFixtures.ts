@@ -267,7 +267,6 @@ export async function buildScan(
     const img = createBitmapImageObject(
       m,
       scanned.docPtr,
-      page.pagePtr,
       image,
       0,
       0,
