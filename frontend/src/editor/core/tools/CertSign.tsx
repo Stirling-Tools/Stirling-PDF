@@ -22,6 +22,8 @@ import { useCertificateTypeTips } from "@editor/components/tooltips/useCertifica
 import { useSignatureAppearanceTips } from "@editor/components/tooltips/useSignatureAppearanceTips";
 import { useSignModeTips } from "@editor/components/tooltips/useSignModeTips";
 import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
+import { usePdfAccess } from "@editor/hooks/usePdfAccess";
+import { getPdfAccess } from "@editor/services/pdfAccessService";
 import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
@@ -70,6 +72,24 @@ const CertSign = (props: BaseToolProps) => {
   }, [
     hasCertSourceChoice,
     base.params.parameters.signMode,
+    base.params.updateParameter,
+  ]);
+
+  usePdfAccess(undefined);
+  // The signed output stays selected after signing; it must not reset the choice.
+  const alreadySigned =
+    !base.hasResults &&
+    base.selectedFiles.some(
+      (file) => getPdfAccess(file.fileId)?.signed === true,
+    );
+  // Only the first signature can certify, so an already-signed PDF would 400.
+  useEffect(() => {
+    if (alreadySigned && base.params.parameters.certificationLevel !== 0) {
+      base.params.updateParameter("certificationLevel", 0);
+    }
+  }, [
+    alreadySigned,
+    base.params.parameters.certificationLevel,
     base.params.updateParameter,
   ]);
 
@@ -314,6 +334,7 @@ const CertSign = (props: BaseToolProps) => {
             parameters={base.params.parameters}
             onParameterChange={base.params.updateParameter}
             disabled={base.endpointLoading}
+            alreadySigned={alreadySigned}
           />
         ),
       },

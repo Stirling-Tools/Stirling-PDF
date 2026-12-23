@@ -3191,17 +3191,24 @@ reason = "Reason:"
 signedBy = "Digitally signed by {{name}}"
 
 [certSign.standard]
-certifyLabel = "Certification"
-certifyNote = "A certified PDF shows as certified by you, and viewers flag any change you did not allow. Only the first signature in a PDF can certify it."
+certifyAlreadySigned = "A selected PDF is already signed, so it can't be locked. You can still add your signature."
+certifyLabel = "Lock after signing"
+certifyNote = "Locking marks you as the document's author. PDF viewers then warn readers if anything changes that you didn't allow. Only the first signature can lock a PDF."
 levelLabel = "PAdES signature level"
 stepTitle = "Advanced"
 tsaNote = "Only a hash of the signature is sent to the timestamp server, never the document."
 
 [certSign.standard.certify]
-annotations = "Allow signing, forms and comments"
-forms = "Allow signing and form filling"
-noChanges = "No changes or further signatures"
-none = "Don't certify"
+annotations = "Allow comments, form filling and signatures"
+forms = "Allow form filling and signatures"
+noChanges = "Allow no changes"
+none = "Don't lock (normal signature)"
+
+[certSign.standard.certifyHelp]
+annotations = "Shows as certified by you. Others can comment, fill in forms and sign. Any other change shows as tampering."
+forms = "Shows as certified by you. Others can fill in forms and sign. Comments or edits show as tampering."
+noChanges = "Shows as certified by you. Any later change, even another signature, shows as tampering. Use this for final versions."
+none = "A standard digital signature. Others can still sign, and viewers flag changes to what you signed."
 
 [certSign.standard.level]
 archive = "Long-term archive (B-LTA)"

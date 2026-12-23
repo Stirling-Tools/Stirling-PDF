@@ -20,9 +20,12 @@ interface SignatureStandardSettingsProps {
     value: CertSignParameters[K],
   ) => void;
   disabled?: boolean;
+  /** A selected PDF already has a signature, so it can only be countersigned. */
+  alreadySigned?: boolean;
 }
 
-const CERTIFICATION_LEVELS: readonly CertificationLevel[] = [0, 1, 2, 3];
+// Least to most strict, so "Allow no changes" is not one slip below the default.
+const CERTIFICATION_ORDER: readonly CertificationLevel[] = [0, 3, 2, 1];
 
 function rank(level: PadesLevel): number {
   return PADES_LEVELS.indexOf(level);
@@ -32,6 +35,7 @@ export function SignatureStandardSettings({
   parameters,
   onParameterChange,
   disabled = false,
+  alreadySigned = false,
 }: SignatureStandardSettingsProps) {
   const { t } = useTranslation();
   const { config } = useAppConfig();
@@ -72,17 +76,36 @@ export function SignatureStandardSettings({
     ),
   };
   const certificationLabels: Record<CertificationLevel, string> = {
-    0: t("certSign.standard.certify.none", "Don't certify"),
-    1: t(
-      "certSign.standard.certify.noChanges",
-      "No changes or further signatures",
+    0: t("certSign.standard.certify.none", "Don't lock (normal signature)"),
+    1: t("certSign.standard.certify.noChanges", "Allow no changes"),
+    2: t(
+      "certSign.standard.certify.forms",
+      "Allow form filling and signatures",
     ),
-    2: t("certSign.standard.certify.forms", "Allow signing and form filling"),
     3: t(
       "certSign.standard.certify.annotations",
-      "Allow signing, forms and comments",
+      "Allow comments, form filling and signatures",
     ),
   };
+  const certificationDescriptions: Record<CertificationLevel, string> = {
+    0: t(
+      "certSign.standard.certifyHelp.none",
+      "A standard digital signature. Others can still sign, and viewers flag changes to what you signed.",
+    ),
+    1: t(
+      "certSign.standard.certifyHelp.noChanges",
+      "Shows as certified by you. Any later change, even another signature, shows as tampering. Use this for final versions.",
+    ),
+    2: t(
+      "certSign.standard.certifyHelp.forms",
+      "Shows as certified by you. Others can fill in forms and sign. Comments or edits show as tampering.",
+    ),
+    3: t(
+      "certSign.standard.certifyHelp.annotations",
+      "Shows as certified by you. Others can comment, fill in forms and sign. Any other change shows as tampering.",
+    ),
+  };
+  const certification = alreadySigned ? 0 : parameters.certificationLevel;
 
   const presets = config?.timestampTsaPresets ?? FALLBACK_TSA_PRESETS;
   const presetUrls = new Set(presets.map((preset) => preset.url));
@@ -133,28 +156,39 @@ export function SignatureStandardSettings({
           disabled={disabled}
         />
       )}
-      <Select
-        {...infoLabelProps(
-          t("certSign.standard.certifyLabel", "Certification"),
-          t(
-            "certSign.standard.certifyNote",
-            "A certified PDF shows as certified by you, and viewers flag any change you did not allow. Only the first signature in a PDF can certify it.",
-          ),
-        )}
-        data={CERTIFICATION_LEVELS.map((option) => ({
-          value: String(option),
-          label: certificationLabels[option],
-        }))}
-        value={String(parameters.certificationLevel)}
-        onChange={(value) =>
-          onParameterChange(
-            "certificationLevel",
-            CERTIFICATION_LEVELS[Number(value ?? 0)] ?? 0,
-          )
-        }
-        allowDeselect={false}
-        disabled={disabled}
-      />
+      <Stack gap={4}>
+        <Select
+          {...infoLabelProps(
+            t("certSign.standard.certifyLabel", "Lock after signing"),
+            t(
+              "certSign.standard.certifyNote",
+              "Locking marks you as the document's author. PDF viewers then warn readers if anything changes that you didn't allow. Only the first signature can lock a PDF.",
+            ),
+          )}
+          data={CERTIFICATION_ORDER.map((option) => ({
+            value: String(option),
+            label: certificationLabels[option],
+          }))}
+          value={String(certification)}
+          onChange={(value) =>
+            onParameterChange(
+              "certificationLevel",
+              CERTIFICATION_ORDER.find((option) => String(option) === value) ??
+                0,
+            )
+          }
+          allowDeselect={false}
+          disabled={disabled || alreadySigned}
+        />
+        <Text size="xs" c="dimmed">
+          {alreadySigned
+            ? t(
+                "certSign.standard.certifyAlreadySigned",
+                "A selected PDF is already signed, so it can't be locked. You can still add your signature.",
+              )
+            : certificationDescriptions[certification]}
+        </Text>
+      </Stack>
     </Stack>
   );
 }

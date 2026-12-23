@@ -466,8 +466,8 @@ public class CertSignController {
                 if (!doc.getSignatureDictionaries().isEmpty()) {
                     throw ExceptionUtils.createIllegalArgumentException(
                             "error.certifyAlreadySigned",
-                            "Only the first signature can certify a document, and this PDF is"
-                                    + " already signed. Sign it without certifying.");
+                            "This PDF is already signed, so it can't be certified (locked). Sign"
+                                    + " it without certifying (certificationLevel 0).");
                 }
                 DocMdpPermissions.apply(doc, signature, profile.certificationLevel());
             }
