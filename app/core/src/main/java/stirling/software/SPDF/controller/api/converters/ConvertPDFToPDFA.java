@@ -20,6 +20,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
+import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
@@ -65,6 +66,7 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
+import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ProcessExecutor;
@@ -286,7 +288,9 @@ public class ConvertPDFToPDFA {
             }
 
             log.info("Using Ghostscript for PDF/X conversion to {}", profile.getDisplayName());
-            byte[] converted = convertWithGhostscriptX(inputPath, workingDir, profile);
+            byte[] converted =
+                    restoreCustomInfo(
+                            inputPath, convertWithGhostscriptX(inputPath, workingDir, profile));
             String outputFilename = baseFileName + ".pdf";
 
             log.info("PDF/X conversion completed successfully to {}", profile.getDisplayName());
@@ -311,6 +315,27 @@ public class ConvertPDFToPDFA {
             throw ExceptionUtils.createPdfaConversionFailedException(e);
         } finally {
             deleteQuietly(workingDir);
+        }
+    }
+
+    private static byte[] restoreCustomInfo(Path source, byte[] converted) {
+        try {
+            Map<String, String> customInfo;
+            try (PDDocument original = Loader.loadPDF(source.toFile())) {
+                customInfo = PdfMetadataService.readCustomInfo(original);
+            }
+            if (customInfo.isEmpty()) {
+                return converted;
+            }
+            try (PDDocument document = Loader.loadPDF(converted)) {
+                PdfMetadataService.writeCustomInfo(document, customInfo);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                document.save(out, CompressParameters.NO_COMPRESSION);
+                return out.toByteArray();
+            }
+        } catch (IOException | RuntimeException e) {
+            log.warn("Could not carry custom metadata into the PDF/X output", e);
+            return converted;
         }
     }
 

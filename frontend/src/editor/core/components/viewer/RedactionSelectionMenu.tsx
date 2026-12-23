@@ -65,7 +65,7 @@ function RedactionSelectionMenuInner({
   const handleApply = useCallback(() => {
     if (provides?.commitPending && item && pageIndex !== undefined) {
       provides.commitPending(pageIndex, item.id);
-      // Mark redactions as applied (but not yet saved) so the Save Changes button stays enabled
+      // Mark redactions as applied (but not yet saved) so the Save button stays enabled
       // This ensures the button doesn't become disabled when pendingCount decreases
       setRedactionsApplied(true);
     }

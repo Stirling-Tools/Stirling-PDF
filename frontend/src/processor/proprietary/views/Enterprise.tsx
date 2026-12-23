@@ -23,7 +23,6 @@ import {
 } from "@processor/components/procurement/ProcurementFlow";
 import {
   DocumentsList,
-  ScheduleCallModal,
   TrialSetupForm,
 } from "@processor/components/procurement/ProcurementExtras";
 import { warmCalendly } from "@processor/components/procurement/CalendlyInline";
@@ -88,9 +87,19 @@ function signIn() {
   );
 }
 
+/**
+ * Signed-out visitors book through the demo form, which asks for company, size and use case before
+ * offering a time, so nobody lands on the calendar anonymously. A new tab keeps any trial answers
+ * already filled in here.
+ */
+const BOOK_DEMO_URL = "https://www.stirling.com/book-a-demo";
+
+function bookDemo() {
+  window.open(BOOK_DEMO_URL, "_blank", "noopener");
+}
+
 function SignedOut({ onSignIn }: { onSignIn: () => void }) {
   const { t } = useTranslation();
-  const [scheduling, setScheduling] = useState(false);
   return (
     <Shell
       headerAction={
@@ -98,7 +107,6 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
           {t("portal.enterprise.signIn", "Sign in")}
         </Button>
       }
-      onSchedule={() => setScheduling(true)}
     >
       <Landing>
         <TrialSetupForm
@@ -107,17 +115,13 @@ function SignedOut({ onSignIn }: { onSignIn: () => void }) {
             "portal.enterprise.signInToStart",
             "Sign in to start your trial",
           )}
-          onScheduleCall={() => setScheduling(true)}
+          onScheduleCall={bookDemo}
           onConfirm={(deployment, seats, details) => {
             saveTrialDraft({ deployment, seats, details, eulaAgreed: true });
             onSignIn();
           }}
         />
       </Landing>
-      <ScheduleCallModal
-        open={scheduling}
-        onClose={() => setScheduling(false)}
-      />
     </Shell>
   );
 }
@@ -184,6 +188,7 @@ function SignedIn() {
   }, [data, isLinked, queryClient]);
 
   const schedule = () => procurement.setExtra("schedule");
+  const scheduleEngineer = () => procurement.setExtra("scheduleEngineer");
   // Every view of the page offers a call.
   useEffect(() => {
     warmCalendly();
@@ -245,7 +250,7 @@ function SignedIn() {
         roleKnown={roleKnown}
         teamSize={wallet.data?.team?.usersInUse ?? 1}
         onInvite={onInvite}
-        onSchedule={schedule}
+        onSchedule={scheduleEngineer}
         flowStep={flowStep}
         flow={flowOpen && <ProcurementFlow controller={procurement} />}
       />
@@ -257,8 +262,6 @@ function SignedIn() {
       company={company}
       onInvite={onInvite}
       scrollKey={flowOpen ? "flow" : "page"}
-      // A deal carries its own contact section, so the footer would only repeat it.
-      onSchedule={loading || exploring ? schedule : undefined}
     >
       <div className="ent__wrap ent__notices">
         {wallet.isError && (
@@ -316,12 +319,11 @@ function RetryBanner({
   );
 }
 
-/** The page's own header and footer, in place of the app's chrome. */
+/** The page's own header, in place of the app's chrome. */
 function Shell({
   company,
   headerAction,
   onInvite,
-  onSchedule,
   scrollKey,
   children,
 }: {
@@ -329,7 +331,6 @@ function Shell({
   /** Team actions under the company name; omitted for members, who see it as a label. */
   onInvite?: () => void;
   headerAction?: ReactNode;
-  onSchedule?: () => void;
   /** A change of view: the page scrolls itself, so it returns to the top as a new page would. */
   scrollKey?: string;
   children: ReactNode;
@@ -388,26 +389,6 @@ function Shell({
       </header>
 
       <main className="ent__main">{children}</main>
-
-      {onSchedule && (
-        <footer className="ent__footer">
-          <div className="ent__wrap ent__footer-inner">
-            <span>
-              {t(
-                "portal.enterprise.footer",
-                "Questions about Stirling Enterprise?",
-              )}
-            </span>
-            <button
-              type="button"
-              className="portal-legal__link"
-              onClick={onSchedule}
-            >
-              {t("portal.procurement.hero.scheduleCall")}
-            </button>
-          </div>
-        </footer>
-      )}
     </div>
   );
 }

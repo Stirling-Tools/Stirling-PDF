@@ -21,6 +21,8 @@ export interface ReviewSummaryProps {
   /** Null when there is nothing to check. */
   headingOutline: HeadingOutline | null;
   onSelectHeading: (index: number) => void;
+  /** Opens the reading order in the panel; null when the file's tags cannot be ordered. */
+  onOpenReadingOrder: (() => void) | null;
 }
 
 /** What the review knows about the whole document, live as it is tagged: progress, what is left, headings. */
@@ -30,6 +32,7 @@ export function ReviewSummary({
   untaggedPages,
   headingOutline,
   onSelectHeading,
+  onOpenReadingOrder,
 }: ReviewSummaryProps) {
   const { t } = useTranslation();
   return (
@@ -78,6 +81,21 @@ export function ReviewSummary({
           />
         )}
       </section>
+      {onOpenReadingOrder && (
+        <section className="review-summary__section">
+          <button
+            type="button"
+            className="review-summary__row review-summary__link"
+            onClick={onOpenReadingOrder}
+            data-testid="pdf-editor-reading-order-open"
+          >
+            <span className="review-summary__label">
+              {t("pdfTextEditor.review.readingOrder.title", "Reading order")}
+            </span>
+            <Icon name="chevron-right" size={16} />
+          </button>
+        </section>
+      )}
       {headingOutline && (
         <section className="review-summary__section">
           <SectionHeader

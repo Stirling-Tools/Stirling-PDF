@@ -393,6 +393,13 @@
       "moduleLicenseUrl": "https://opensource.org/licenses/ISC"
     },
     {
+      "moduleName": "harfbuzzjs",
+      "moduleUrl": "https://github.com/harfbuzz/harfbuzzjs",
+      "moduleVersion": "1.6.4",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
       "moduleName": "i18next",
       "moduleUrl": "https://github.com/i18next/i18next",
       "moduleVersion": "26.3.6",
