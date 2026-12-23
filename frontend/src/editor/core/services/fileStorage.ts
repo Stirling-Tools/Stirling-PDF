@@ -284,10 +284,11 @@ class FileStorageService {
   /** Ids already reported as unreadable, so one dead record is surfaced once
    *  rather than on every read of it. Session-scoped on purpose. */
   private readonly unreadableRecords = new Set<FileId>();
-  /** The blob each id was last audited against this session, so repeat opens don't
-   *  probe again and a late verdict counts only for the bytes it tested. Null while
-   *  {@link replaceFileContents} is swapping them, when no audit is worth starting. */
-  private readonly auditedBlobs = new Map<FileId, Blob | null>();
+  /** The audit each id last had this session, so repeat opens don't probe again and a
+   *  late verdict counts only for the bytes it tested. Null while
+   *  {@link replaceFileContents} is swapping them, when no audit is worth starting.
+   *  Holds a token, not the Blob, which would keep a deleted file's bytes alive. */
+  private readonly audits = new Map<FileId, symbol | null>();
 
   /**
    * Get database connection using centralized manager
@@ -520,8 +521,9 @@ class FileStorageService {
     data: StoredFileData,
   ): void {
     if (!(data instanceof Blob)) return;
-    if (this.auditedBlobs.has(metadata.id)) return;
-    this.auditedBlobs.set(metadata.id, data);
+    if (this.audits.has(metadata.id)) return;
+    const audit = Symbol();
+    this.audits.set(metadata.id, audit);
     void blobReadFailure(data).then((failure) => {
       if (!failure) {
         this.blobReadbackVerified = true;
@@ -529,7 +531,7 @@ class FileStorageService {
         return;
       }
       this.noteBlobUnreadable(failure);
-      if (this.auditedBlobs.get(metadata.id) !== data) return;
+      if (this.audits.get(metadata.id) !== audit) return;
       this.reportUnreadableRecord(metadata, failure);
     });
   }
@@ -1424,7 +1426,7 @@ class FileStorageService {
   ): Promise<boolean> {
     // An audit of the old bytes can fail long after this commits, and would report the
     // new ones lost.
-    this.auditedBlobs.set(fileId, null);
+    this.audits.set(fileId, null);
     try {
       const replaced = await this.updateMetadata(
         fileId,
@@ -1443,7 +1445,7 @@ class FileStorageService {
       return false;
     } finally {
       // If the write failed, the next open has to audit the old bytes again.
-      this.auditedBlobs.delete(fileId);
+      this.audits.delete(fileId);
     }
   }
 }

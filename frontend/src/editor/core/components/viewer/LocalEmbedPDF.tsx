@@ -13,6 +13,7 @@ import type { InitialDocumentOptions } from "@embedpdf/plugin-document-manager";
 import { EmbedPDF, useDocumentState } from "@embedpdf/core/react";
 import { useLocalPdfiumEngine } from "@editor/hooks/useLocalPdfiumEngine";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
+import { Banner } from "@editor/ui/Banner";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import {
   bindPdfViewerSource,
@@ -1058,8 +1059,8 @@ function exportOriginalFile(
 
 const SLOW_LOAD_MS = 15_000;
 
-/** True once `active` has stayed true for `ms`. */
-function useOverdue(active: boolean, ms: number): boolean {
+/** True once `active` has stayed true for `ms`. A new `subject` restarts the wait. */
+function useOverdue(active: boolean, ms: number, subject?: string): boolean {
   const [overdue, setOverdue] = useState(false);
   useEffect(() => {
     if (!active) return;
@@ -1068,7 +1069,7 @@ function useOverdue(active: boolean, ms: number): boolean {
       clearTimeout(timer);
       setOverdue(false);
     };
-  }, [active, ms]);
+  }, [active, ms, subject]);
   return overdue;
 }
 
@@ -1326,6 +1327,7 @@ export function LocalEmbedPDF({
       openedContentKeyRef.current = sourceKey;
       return;
     }
+    setUnreadableKey(null);
     let cancelled = false;
     let objectUrl: string | null = null;
     const openDocument = (
@@ -1650,15 +1652,14 @@ export function LocalEmbedPDF({
 
   const hasInput = Boolean(file || url);
   const isInputReady = Boolean(initialDocument);
-  const inputUnreadable =
-    !isInputReady &&
-    unreadableKey !== null &&
-    unreadableKey === (fileStableKey ?? url);
+  const inputKey = fileStableKey ?? url;
+  const inputUnreadable = unreadableKey !== null && unreadableKey === inputKey;
   const engineTimeout = useOverdue(isLoading, SLOW_LOAD_MS);
   // WebKit can leave a read of a stored file pending forever instead of failing it.
   const readTimeout = useOverdue(
     hasInput && !isInputReady && !inputUnreadable && !isLoading,
     SLOW_LOAD_MS,
+    inputKey ?? undefined,
   );
 
   if (!file && !url) {
@@ -1722,7 +1723,7 @@ export function LocalEmbedPDF({
     );
   }
 
-  if (inputUnreadable) {
+  if (inputUnreadable && !isInputReady) {
     return (
       <Center h="100%" w="100%">
         <Stack align="center" gap="md" role="alert">
@@ -1906,6 +1907,29 @@ export function LocalEmbedPDF({
         <span className="sr-only" aria-live="polite" aria-atomic="true">
           {swapAnnouncement}
         </span>
+        {inputUnreadable && (
+          <div
+            style={{
+              position: "absolute",
+              top: "0.75rem",
+              left: "50%",
+              transform: "translateX(-50%)",
+              zIndex: 10,
+            }}
+          >
+            <Banner
+              tone="danger"
+              title={t(
+                "viewer.versionUnreadable",
+                "This version couldn't be read",
+              )}
+              description={t(
+                "viewer.versionUnreadableHint",
+                "The pages shown are from the version you had open before.",
+              )}
+            />
+          </div>
+        )}
         <EmbedPDF
           engine={engine}
           plugins={plugins}
