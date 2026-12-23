@@ -99,7 +99,7 @@ export function McpCard({
                 <InfoTooltip
                   label={t(
                     "admin.settings.mcp.mode.description",
-                    "Built-in runs Stirling's own OAuth server with no IdP - the mode ChatGPT and the claude.ai connector need. OAuth uses an external IdP. API key uses a Stirling per-user key (X-API-KEY) and publishes no OAuth metadata.",
+                    "Built-in runs Stirling's own OAuth server with no IdP, which ChatGPT and the claude.ai connector need. OAuth uses an external IdP. API key mode uses each user's Stirling API key (X-API-KEY) and publishes no OAuth metadata.",
                   )}
                 />
               </Group>
@@ -142,7 +142,7 @@ export function McpCard({
               <Text size="xs">
                 {t(
                   "admin.settings.mcp.apikeyNote",
-                  "Clients send a Stirling API key in the X-API-KEY header (or Authorization: Bearer <key>). The key maps to its owning Stirling user - only provisioned accounts get in, and actions are audited as that user. Manage keys under Account → API Keys.",
+                  "Clients send a Stirling API key in the X-API-KEY header (or Authorization: Bearer <key>). Each key maps to its Stirling user, so only provisioned accounts can connect and actions are audited as that user. Manage keys under Account > API Keys.",
                 )}
               </Text>
             </Alert>

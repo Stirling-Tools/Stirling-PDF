@@ -92,7 +92,7 @@ function McpClientSetupCard({
       )
     : t(
         "config.mcp.setup.hint",
-        "Pick your client, paste the snippet into the file shown, then restart it. You'll sign in with your Stirling account on first use - no keys to copy.",
+        "Pick your client, paste the snippet into the file shown, then restart it. You'll sign in with your Stirling account on first use, so there are no keys to copy.",
       );
   return (
     <Paper withBorder p="sm" radius="md">
