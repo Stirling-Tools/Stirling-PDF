@@ -52,22 +52,9 @@ export interface RustLicenseWarningsFile {
 }
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(SCRIPT_DIR, "..", "..");
-const OUTPUT_FILE = path.join(
-  REPO_ROOT,
-  "frontend",
-  "src",
-  "assets",
-  "3rdPartyRustLicenses.json",
-);
-const WARNINGS_FILE = path.join(
-  REPO_ROOT,
-  "build",
-  "reports",
-  "rust-license-warnings.json",
-);
+const DEFAULT_REPO_ROOT = path.resolve(SCRIPT_DIR, "..", "..");
 const DEFAULT_POLICY_FILE = path.join(
-  REPO_ROOT,
+  DEFAULT_REPO_ROOT,
   "frontend",
   "src-tauri",
   "rust-allowed-licenses.json",
@@ -398,7 +385,10 @@ export function findRustLicenseWarnings(
     });
 }
 
-function readCargoMetadata(manifestPath: string): CargoMetadata {
+function readCargoMetadata(
+  manifestPath: string,
+  repoRoot: string,
+): CargoMetadata {
   const output = execFileSync(
     "cargo",
     [
@@ -410,7 +400,7 @@ function readCargoMetadata(manifestPath: string): CargoMetadata {
       manifestPath,
     ],
     {
-      cwd: REPO_ROOT,
+      cwd: repoRoot,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     },
@@ -426,40 +416,76 @@ function readCargoMetadata(manifestPath: string): CargoMetadata {
   return parsed as CargoMetadata;
 }
 
-export function generateRustLicenseReport(): RustLicenseReport {
+export function generateRustLicenseReport(
+  repoRoot: string = DEFAULT_REPO_ROOT,
+): RustLicenseReport {
   const metadatas = CARGO_MANIFESTS.map((manifest) =>
-    readCargoMetadata(path.join(REPO_ROOT, manifest)),
+    readCargoMetadata(path.join(repoRoot, manifest), repoRoot),
   );
   return buildRustLicenseReport(metadatas);
+}
+
+export interface RustLicenseWriteOptions {
+  repoRoot?: string;
+  outputFile?: string;
+  warningsFile?: string;
 }
 
 export function writeRustLicenseReport(
   report: RustLicenseReport,
   policy: RustLicensePolicy = DEFAULT_POLICY,
+  options: RustLicenseWriteOptions = {},
 ): void {
-  mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
-  writeFileSync(OUTPUT_FILE, `${JSON.stringify(report, null, 2)}\n`);
+  const repoRoot = path.resolve(options.repoRoot ?? DEFAULT_REPO_ROOT);
+  const outputFile = options.outputFile
+    ? path.resolve(repoRoot, options.outputFile)
+    : path.join(
+        repoRoot,
+        "frontend",
+        "src",
+        "assets",
+        "3rdPartyRustLicenses.json",
+      );
+  const warningsFile = options.warningsFile
+    ? path.resolve(repoRoot, options.warningsFile)
+    : path.join(repoRoot, "build", "reports", "rust-license-warnings.json");
+
+  mkdirSync(path.dirname(outputFile), { recursive: true });
+  writeFileSync(outputFile, `${JSON.stringify(report, null, 2)}\n`);
 
   const warnings = findRustLicenseWarnings(report, policy);
   if (warnings.length > 0) {
-    mkdirSync(path.dirname(WARNINGS_FILE), { recursive: true });
+    mkdirSync(path.dirname(warningsFile), { recursive: true });
     const warningFile: RustLicenseWarningsFile = { warnings };
-    writeFileSync(WARNINGS_FILE, `${JSON.stringify(warningFile, null, 2)}\n`);
+    writeFileSync(warningsFile, `${JSON.stringify(warningFile, null, 2)}\n`);
     for (const warning of warnings) {
       console.warn(`⚠️  ${warning.message}`);
     }
   } else {
-    rmSync(WARNINGS_FILE, { force: true });
+    rmSync(warningsFile, { force: true });
   }
 
   console.log(
-    `✅ Rust license report: ${report.dependencies.length} crates -> ${path.relative(REPO_ROOT, OUTPUT_FILE)}`,
+    `✅ Rust license report: ${report.dependencies.length} crates -> ${path.relative(repoRoot, outputFile)}`,
   );
   if (warnings.length > 0) {
     console.warn(`⚠️  ${warnings.length} license warning group(s) found`);
   } else {
     console.log("✅ All Rust licenses are on the allowlist");
   }
+}
+
+function parseCliArgs(argv: string[]): Map<string, string> {
+  const values = new Map<string, string>();
+  for (let index = 0; index < argv.length; index += 2) {
+    const argument = argv[index];
+    const value = argv[index + 1];
+    if (!argument?.startsWith("--") || value === undefined) {
+      throw new Error(`Expected --name value pairs, got: ${argument ?? ""}`);
+    }
+    values.set(argument.slice(2), value);
+  }
+  return values;
 }
 
 function isMainModule(): boolean {
@@ -469,12 +495,27 @@ function isMainModule(): boolean {
 
 if (isMainModule()) {
   try {
-    const policyPath = process.env.RUST_LICENSE_ALLOWLIST
-      ? path.resolve(REPO_ROOT, process.env.RUST_LICENSE_ALLOWLIST)
-      : DEFAULT_POLICY_FILE;
+    const cli = parseCliArgs(process.argv.slice(2));
+    const repoRoot = path.resolve(
+      cli.get("repo-root") ??
+        process.env.RUST_LICENSE_REPO_ROOT ??
+        DEFAULT_REPO_ROOT,
+    );
+    const allowlistPath = path.resolve(
+      repoRoot,
+      cli.get("allowlist") ??
+        process.env.RUST_LICENSE_ALLOWLIST ??
+        path.join("frontend", "src-tauri", "rust-allowed-licenses.json"),
+    );
     writeRustLicenseReport(
-      generateRustLicenseReport(),
-      loadRustLicensePolicy(policyPath),
+      generateRustLicenseReport(repoRoot),
+      loadRustLicensePolicy(allowlistPath),
+      {
+        repoRoot,
+        outputFile: cli.get("output") ?? process.env.RUST_LICENSE_OUTPUT,
+        warningsFile:
+          cli.get("warnings") ?? process.env.RUST_LICENSE_WARNINGS_FILE,
+      },
     );
   } catch (error) {
     console.error(

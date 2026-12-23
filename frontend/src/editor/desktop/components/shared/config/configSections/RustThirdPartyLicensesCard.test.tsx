@@ -88,15 +88,21 @@ describe("desktop third party licenses table", () => {
 
   it("sorts TanStack columns when a header is clicked", () => {
     const table = openCard();
+    const firstRowText = () =>
+      table.querySelector("tbody tr[data-row-key]")?.textContent ?? "";
     const versionHeader = within(table).getByRole("columnheader", {
       name: /Version/,
     });
     expect(versionHeader.getAttribute("aria-sort")).toBe("none");
+    const initialFirstRow = firstRowText();
+    expect(initialFirstRow).toBeTruthy();
 
     fireEvent.click(within(versionHeader).getByRole("button"));
     expect(versionHeader.getAttribute("aria-sort")).toBe("ascending");
+    const ascendingFirstRow = firstRowText();
 
     fireEvent.click(within(versionHeader).getByRole("button"));
     expect(versionHeader.getAttribute("aria-sort")).toBe("descending");
+    expect(firstRowText()).not.toBe(ascendingFirstRow);
   });
 });
