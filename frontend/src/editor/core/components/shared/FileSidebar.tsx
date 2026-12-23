@@ -1027,8 +1027,11 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
       if (!stub) return;
 
       // Its bytes are gone; opening it can only fail. Say so instead of a
-      // click that goes nowhere.
-      if (stub.dataUnavailable || lostFileIds.has(fileId)) {
+      // click that goes nowhere. A disk-linked file reopens from its original.
+      if (
+        !stub.localFilePath &&
+        (stub.dataUnavailable || lostFileIds.has(fileId))
+      ) {
         alert({
           alertType: "warning",
           title: t("fileSidebar.dataLostTitle", "File data is unavailable"),
@@ -1194,8 +1197,11 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           ? state.files.byId[workbenchFileId]?.thumbnailUrl
           : undefined) || stub.thumbnailUrl;
       const fileOrigin = getFileOrigin(stub);
+      // A disk-linked file reopens from its original, so lost stored bytes
+      // don't make it unopenable.
       const dataUnavailable =
-        stub.dataUnavailable === true || lostFileIds.has(stub.id);
+        !stub.localFilePath &&
+        (stub.dataUnavailable === true || lostFileIds.has(stub.id));
       // Damage is detected while hydrating, so only workbench files carry it.
       const isDamaged = workbenchFileId
         ? state.files.byId[workbenchFileId]?.processedFile?.isDamaged === true

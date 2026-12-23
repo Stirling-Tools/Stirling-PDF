@@ -30,6 +30,7 @@ import {
   requestDiskConflictChoice,
 } from "@editor/services/diskConflictPrompt";
 import { hasUnsavedWork } from "@editor/services/unsavedWork";
+import { fileStorage } from "@editor/services/fileStorage";
 
 export type { OpenDecision, ReconcilePort };
 
@@ -194,6 +195,36 @@ export async function reconcileBeforeOpen(
           onUseDisk: () => void useDiskVersion(stub, port),
         }),
     };
+  }
+
+  // WebKit can lose a stored copy's bytes while the original sits unchanged on
+  // disk. Only a current, clean leaf matches its original, so only that may be
+  // served from it.
+  if (
+    outcome.status === "unchanged" &&
+    stub.isLeaf !== false &&
+    !stub.isDirty &&
+    !(await fileStorage.isRecordReadable(fileId))
+  ) {
+    const recovered = await loadDiskVersion(stub);
+    if (recovered) {
+      const { file, state } = recovered;
+      const reloadedAt = Date.now();
+      void persistDiskUpdate(fileId, file, state, reloadedAt).catch((error) =>
+        console.error(
+          `[Reconcile] Failed to repair stored copy of ${fileId}:`,
+          error,
+        ),
+      );
+      console.warn(
+        `[Reconcile] Stored copy of ${stub.name} (${fileId}) is unreadable; opened its original from disk`,
+      );
+      return {
+        file,
+        updates: { ...updates, ...pickedUpFields(file, state, reloadedAt) },
+        contentReplaced: true,
+      };
+    }
   }
 
   if (outcome.status === "too-large") {

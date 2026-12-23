@@ -122,7 +122,18 @@ function writeStallDeadlineMs(size: number): number {
  *  reload re-decides optimistically and writes more files it will lose. */
 const BLOB_VALUES_UNSUPPORTED_KEY = "stirling.indexeddb.blobValuesUnsupported";
 
+/** Safari, every iOS browser and the macOS desktop webview. Blink and Gecko UAs
+ *  also carry "AppleWebKit", so those are excluded by name. */
+function isWebKitEngine(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Android|Firefox/.test(ua);
+}
+
 function readBlobValuesSupported(): boolean {
+  // WebKit loses Blob values it accepted, often only after a restart, when no
+  // source File is left to repair from. Never offer it one.
+  if (isWebKitEngine()) return false;
   try {
     return localStorage.getItem(BLOB_VALUES_UNSUPPORTED_KEY) !== "true";
   } catch {
@@ -537,7 +548,15 @@ class FileStorageService {
     if (!(record.data instanceof Blob)) return;
     if (this.auditedRecords.has(record.id)) return;
     this.auditedRecords.add(record.id);
-    void blobReadFailure(record.data).then((failure) => {
+    void withProbeDeadline(blobReadFailure(record.data)).then((outcome) => {
+      // A one-byte read that never answers is a lost backing store too: whoever
+      // awaits the full read would wait forever.
+      const failure =
+        outcome === PROBE_UNANSWERED
+          ? new Error(
+              `Stored blob did not answer a read in ${PROBE_DEADLINE_MS}ms`,
+            )
+          : outcome;
       if (!failure) {
         this.blobReadbackVerified = true;
         if (!this.blobValuesSupported) void this.rescueBlobRecord(record.id);
@@ -588,6 +607,9 @@ class FileStorageService {
         "the browser no longer has the blob's backing store",
       failure,
     );
+    // A disk-linked record reopens from its original, so there is nothing to
+    // ask the user to re-add.
+    if (record.localFilePath) return;
     alert({
       alertType: "warning",
       title: i18n.t("fileStorage.unreadable.title", "File data is unavailable"),
@@ -600,6 +622,25 @@ class FileStorageService {
       expandable: false,
       durationMs: 8000,
     });
+  }
+
+  /**
+   * Whether a record's stored bytes can be read, within the probe deadline. For
+   * callers holding another source of the same bytes: false means use that one.
+   * The `get` itself is under the deadline too, since WebKit can hang it on a
+   * record whose backing store is damaged.
+   */
+  async isRecordReadable(id: FileId): Promise<boolean> {
+    if (this.unreadableRecords.has(id)) return false;
+    const db = await this.getDatabase();
+    const record = await withProbeDeadline(
+      this.readRecord(db, id).catch(() => undefined),
+    );
+    if (record === PROBE_UNANSWERED || !record) return false;
+    const stored = record as StoredStirlingFileRecord;
+    if (!(stored.data instanceof Blob)) return true;
+    const failure = await withProbeDeadline(blobReadFailure(stored.data));
+    return failure === null;
   }
 
   /** Read-modify-write one record in one transaction, resolving on COMMIT. Split
@@ -1423,6 +1464,11 @@ class FileStorageService {
     updates: Partial<StoredStirlingFileRecord>,
   ): Promise<boolean> {
     try {
+      // New bytes follow the same rule as a first store: a copy where this
+      // engine loses blob values.
+      if (updates.data instanceof Blob && !this.blobValuesSupported) {
+        updates = { ...updates, data: await copyBlobBytes(updates.data) };
+      }
       return await this.updateRecord(fileId, (record) => {
         Object.assign(record, updates);
       });

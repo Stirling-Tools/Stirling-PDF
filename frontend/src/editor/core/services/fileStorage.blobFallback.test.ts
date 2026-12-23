@@ -603,3 +603,121 @@ describe("maintenanceMayRewrite", () => {
     expect(maintenanceMayRewrite(copyRecord, true)).toBe(true);
   });
 });
+
+/** WebKit loses blob values after a restart, when there is nothing left to repair
+ *  from, so it must never be offered one - not even the first. */
+describe("WebKit engines", () => {
+  const SAFARI_UA =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("store copies from the first file, and re-stored bytes too", async () => {
+    vi.stubGlobal("navigator", { ...navigator, userAgent: SAFARI_UA });
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    instrumentPut();
+
+    const id = await store("mac.pdf");
+    expect(attempts).toEqual(["copy"]);
+
+    await fileStorage.updateFileMetadata(id, {
+      data: new File(["%PDF-1.7 disk"], "mac.pdf"),
+    });
+    expect(putAttempts).toEqual(["copy"]);
+  });
+
+  test("Blink still stores by reference", async () => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      userAgent:
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    });
+    const { store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+
+    await store("chrome.pdf");
+    expect(attempts).toEqual(["blob"]);
+  });
+});
+
+/** A stored blob whose reads never settle: WebKit's other way of losing one. */
+function blobWithHungRead(): Blob {
+  const never = () => new Promise<never>(() => {});
+  const hung = Object.assign(new Blob(["x"]), { arrayBuffer: never });
+  return Object.assign(
+    new Blob(["%PDF-1.7 stirling"], { type: "application/pdf" }),
+    {
+      slice: () => hung,
+      arrayBuffer: never,
+    },
+  );
+}
+
+function hangReadsOnGet() {
+  IDBObjectStore.prototype.get = function (
+    this: IDBObjectStore,
+    key: IDBValidKey | IDBKeyRange,
+  ) {
+    const request = nativeGet.call(this, key as IDBValidKey);
+    return new Proxy(request, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target);
+        if (prop !== "result") {
+          return typeof value === "function" ? value.bind(target) : value;
+        }
+        return value
+          ? { ...(value as object), data: blobWithHungRead() }
+          : value;
+      },
+      set(target, prop, value) {
+        Reflect.set(target, prop, value, target);
+        return true;
+      },
+    });
+  } as typeof IDBObjectStore.prototype.get;
+}
+
+describe("a stored blob whose reads never answer", () => {
+  test("is reported unreadable once the probe deadline passes", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    const { fileStorage, store } = await freshFileStorage();
+    const { onRecordUnreadable } = await import("@editor/services/fileStorage");
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("hung.pdf");
+    const dropped: string[] = [];
+    const unsubscribe = onRecordUnreadable((fileId) => dropped.push(fileId));
+
+    hangReadsOnGet();
+    expect(await fileStorage.getStirlingFile(id)).not.toBeNull();
+    // Before the deadline nothing is proven either way.
+    expect(dropped).toEqual([]);
+    await vi.waitFor(() => expect(dropped).toEqual([id]), { timeout: 5000 });
+    unsubscribe();
+  });
+
+  test("isRecordReadable answers false within the deadline", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("hung-query.pdf");
+
+    hangReadsOnGet();
+    await expect(fileStorage.isRecordReadable(id)).resolves.toBe(false);
+  });
+});
+
+describe("isRecordReadable", () => {
+  test("true for readable bytes, false for lost or missing ones", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("query.pdf");
+
+    await expect(fileStorage.isRecordReadable(id)).resolves.toBe(true);
+    await expect(fileStorage.isRecordReadable("nope" as never)).resolves.toBe(
+      false,
+    );
+    loseBackingStoreOnRead(1);
+    await expect(fileStorage.isRecordReadable(id)).resolves.toBe(false);
+  });
+});

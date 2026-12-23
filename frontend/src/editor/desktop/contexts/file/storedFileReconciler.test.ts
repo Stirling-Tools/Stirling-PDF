@@ -7,16 +7,20 @@ import type { FileId } from "@editor/types/file";
 // app. They have no other home now, so a change here is a silent one.
 
 const getDiskFileState = vi.hoisted(() => vi.fn());
+const readFileFromDisk = vi.hoisted(() => vi.fn());
+const isRecordReadable = vi.hoisted(() => vi.fn());
+const updateFileMetadata = vi.hoisted(() => vi.fn());
 vi.mock("@editor/services/desktopFileLink", () => ({
   desktopFileLinkingSupported: true,
   getDiskFileState,
-  readFileFromDisk: vi.fn(async () => null),
+  readFileFromDisk,
 }));
 vi.mock("@editor/services/fileStorage", () => ({
   fileStorage: {
     getStirlingFile: vi.fn(),
     deleteStirlingFile: vi.fn(),
-    updateFileMetadata: vi.fn(async () => true),
+    updateFileMetadata,
+    isRecordReadable,
   },
 }));
 vi.mock("@editor/components/toast", () => ({ alert: vi.fn() }));
@@ -26,6 +30,8 @@ import {
   persistedSourceFields,
   inheritedSourceLink,
   sourceLinkForNewFile,
+  reconcileBeforeOpen,
+  type ReconcilePort,
 } from "@editor/contexts/file/storedFileReconciler";
 
 const PATH = "C:/docs/report.pdf";
@@ -51,6 +57,9 @@ beforeEach(() => {
     size: 100,
     modifiedMs: 5000,
   });
+  readFileFromDisk.mockResolvedValue(null);
+  isRecordReadable.mockResolvedValue(true);
+  updateFileMetadata.mockResolvedValue(true);
 });
 
 describe("persistedSourceFields", () => {
@@ -125,5 +134,50 @@ describe("sourceLinkForNewFile", () => {
   it("leaves a file that came from nowhere unlinked", async () => {
     await expect(sourceLinkForNewFile(file)).resolves.toEqual({});
     expect(getDiskFileState).not.toHaveBeenCalled();
+  });
+});
+
+describe("reconcileBeforeOpen — a stored copy whose bytes are lost", () => {
+  const port = {} as ReconcilePort;
+  // In step with disk: the open would otherwise serve the stored copy untouched.
+  const linked = (over: Partial<StirlingFileStub> = {}) =>
+    stub({
+      localFilePath: PATH,
+      diskSyncedSize: 100,
+      diskSyncedModifiedMs: 5000,
+      ...over,
+    });
+
+  beforeEach(() => {
+    readFileFromDisk.mockResolvedValue(new Uint8Array(100).buffer);
+  });
+
+  it("serves the stored copy while it is readable", async () => {
+    const decision = await reconcileBeforeOpen(linked(), port);
+    expect(decision.file).toBeUndefined();
+    expect(readFileFromDisk).not.toHaveBeenCalled();
+  });
+
+  it("opens the original from disk, and repairs the stored copy from it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    isRecordReadable.mockResolvedValue(false);
+
+    const decision = await reconcileBeforeOpen(linked(), port);
+
+    expect(decision.file?.size).toBe(100);
+    expect(decision.contentReplaced).toBe(true);
+    expect(updateFileMetadata).toHaveBeenCalledWith(
+      "f1",
+      expect.objectContaining({ data: decision.file }),
+    );
+  });
+
+  it("never serves disk for a version the original no longer matches", async () => {
+    isRecordReadable.mockResolvedValue(false);
+    for (const over of [{ isLeaf: false }, { isDirty: true }]) {
+      const decision = await reconcileBeforeOpen(linked(over), port);
+      expect(decision.file).toBeUndefined();
+    }
+    expect(readFileFromDisk).not.toHaveBeenCalled();
   });
 });
