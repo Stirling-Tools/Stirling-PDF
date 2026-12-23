@@ -79,6 +79,42 @@ describe("buildRustLicenseReport", () => {
   });
 });
 
+describe("source identity", () => {
+  it("keeps same name and version from distinct sources through validation", () => {
+    const report = buildRustLicenseReport([
+      metadata([
+        {
+          name: "dual-crate",
+          version: "1.0.0",
+          license: "MIT",
+          repository: "https://example.com/registry",
+          source: "registry+https://github.com/rust-lang/crates.io-index",
+        },
+      ]),
+      metadata([
+        {
+          name: "dual-crate",
+          version: "1.0.0",
+          license: "GPL-3.0-only",
+          repository: "https://example.com/git",
+          source: "git+https://example.com/git/dual-crate?rev=deadbeef",
+        },
+      ]),
+    ]);
+
+    expect(report.dependencies).toHaveLength(2);
+    expect(
+      report.dependencies.map((dependency) => dependency.moduleLicense).sort(),
+    ).toEqual(["GPL-3.0-only", "MIT"]);
+    expect(findRustLicenseWarnings(report)).toEqual([
+      expect.objectContaining({
+        licenseType: "GPL-3.0-only",
+        packageCount: 1,
+      }),
+    ]);
+  });
+});
+
 describe("isAllowedLicenseExpression", () => {
   it("accepts allowlisted SPDX expressions and OR alternatives", () => {
     expect(isAllowedLicenseExpression("MIT OR Apache-2.0")).toBe(true);
@@ -92,6 +128,21 @@ describe("isAllowedLicenseExpression", () => {
     expect(
       isAllowedLicenseExpression("(MIT OR Apache-2.0) AND Unicode-3.0"),
     ).toBe(true);
+  });
+
+  it("uses a supplied policy instead of the committed allowlist", () => {
+    expect(
+      isAllowedLicenseExpression("GPL-3.0-only", {
+        allowedLicenses: ["GPL-3.0-only"],
+        allowedExceptions: [],
+      }),
+    ).toBe(true);
+    expect(
+      isAllowedLicenseExpression("MIT", {
+        allowedLicenses: [],
+        allowedExceptions: [],
+      }),
+    ).toBe(false);
   });
 
   it("rejects AND expressions with a disallowed operand and unknown licenses", () => {

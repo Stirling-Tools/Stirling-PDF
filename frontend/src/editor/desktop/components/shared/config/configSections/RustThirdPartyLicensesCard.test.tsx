@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
-import DesktopThirdPartyLicensesCard from "@editor/components/shared/config/configSections/DesktopThirdPartyLicensesCard";
+import RustThirdPartyLicensesCard from "@editor/components/shared/config/configSections/RustThirdPartyLicensesCard";
 import { dedupeDependencies } from "@editor/components/shared/config/configSections/licenseDisplay";
 import rustLicenses from "../../../../../../assets/3rdPartyRustLicenses.json"; // oxlint-disable-line no-restricted-imports -- row expectations follow the generated asset
 
@@ -20,7 +20,7 @@ vi.mock("react-i18next", () => ({
 function renderCard() {
   return render(
     <MantineProvider>
-      <DesktopThirdPartyLicensesCard />
+      <RustThirdPartyLicensesCard />
     </MantineProvider>,
   );
 }

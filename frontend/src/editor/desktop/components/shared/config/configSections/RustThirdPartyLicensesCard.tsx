@@ -15,7 +15,7 @@ import {
 import type { DependencyRow } from "@editor/components/shared/config/configSections/licenseDisplay";
 import type { Dependency } from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
 import rustLicenses from "../../../../../../assets/3rdPartyRustLicenses.json"; // oxlint-disable-line no-restricted-imports -- asset lives outside @editor alias root
-import "@editor/components/shared/config/configSections/DesktopThirdPartyLicensesCard.css";
+import "@editor/components/shared/config/configSections/RustThirdPartyLicensesCard.css";
 
 interface RustLicensesResponse {
   dependencies?: Dependency[];
@@ -152,7 +152,7 @@ function DesktopThirdPartyLicensesSection() {
   );
 }
 
-export default function DesktopThirdPartyLicensesCard() {
+export default function RustThirdPartyLicensesCard() {
   const { t } = useTranslation();
   return (
     <SettingsCard

@@ -164,6 +164,8 @@ licenses-rust: &licenses-rust
   - *ci
   - ".github/workflows/frontend-backend-licenses-update.yml"
   - "frontend/scripts/generate-rust-licenses.mts"
+  - "frontend/src/assets/3rdPartyRustLicenses.json"
+  - "frontend/src-tauri/rust-allowed-licenses.json"
   - ".taskfiles/desktop.yml"
   - "frontend/src-tauri/Cargo.toml"
   - "frontend/src-tauri/Cargo.lock"

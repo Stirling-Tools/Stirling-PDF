@@ -6,7 +6,7 @@
 //      or `task desktop:licenses:generate` from the repo root.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -66,6 +66,12 @@ const WARNINGS_FILE = path.join(
   "reports",
   "rust-license-warnings.json",
 );
+const DEFAULT_POLICY_FILE = path.join(
+  REPO_ROOT,
+  "frontend",
+  "src-tauri",
+  "rust-allowed-licenses.json",
+);
 
 export const CARGO_MANIFESTS = [
   "frontend/src-tauri/Cargo.toml",
@@ -73,29 +79,64 @@ export const CARGO_MANIFESTS = [
   "frontend/src-tauri/thumbnail-handler/Cargo.toml",
 ] as const;
 
-const ALLOWED_LICENSES = new Set(
-  [
-    "0BSD",
-    "Apache-2.0",
-    "BSD-1-Clause",
-    "BSD-2-Clause",
-    "BSD-3-Clause",
-    "BSL-1.0",
-    "CC0-1.0",
-    "CDLA-Permissive-2.0",
-    "ISC",
-    "MIT",
-    "MIT-0",
-    "MPL-2.0",
-    "Unicode-3.0",
-    "Unlicense",
-    "Zlib",
-  ].map((id) => id.toLowerCase()),
-);
+export interface RustLicensePolicy {
+  allowedLicenses: string[];
+  allowedExceptions?: string[];
+}
 
-const ALLOWED_EXCEPTIONS = new Set(
-  ["LLVM-exception"].map((id) => id.toLowerCase()),
-);
+interface CompiledRustLicensePolicy {
+  allowedLicenses: Set<string>;
+  allowedExceptions: Set<string>;
+}
+
+export function loadRustLicensePolicy(filePath: string): RustLicensePolicy {
+  const parsed: unknown = JSON.parse(readFileSync(filePath, "utf8"));
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error(`Invalid Rust license policy: ${filePath}`);
+  }
+  const { allowedLicenses, allowedExceptions } = parsed as {
+    allowedLicenses?: unknown;
+    allowedExceptions?: unknown;
+  };
+  if (
+    !Array.isArray(allowedLicenses) ||
+    !allowedLicenses.every((license) => typeof license === "string")
+  ) {
+    throw new Error(
+      `Invalid allowedLicenses in Rust license policy: ${filePath}`,
+    );
+  }
+  if (
+    allowedExceptions !== undefined &&
+    (!Array.isArray(allowedExceptions) ||
+      !allowedExceptions.every((exception) => typeof exception === "string"))
+  ) {
+    throw new Error(
+      `Invalid allowedExceptions in Rust license policy: ${filePath}`,
+    );
+  }
+  return {
+    allowedLicenses,
+    allowedExceptions: allowedExceptions ?? [],
+  };
+}
+
+const DEFAULT_POLICY = loadRustLicensePolicy(DEFAULT_POLICY_FILE);
+
+function compilePolicy(
+  policy: RustLicensePolicy = DEFAULT_POLICY,
+): CompiledRustLicensePolicy {
+  return {
+    allowedLicenses: new Set(
+      policy.allowedLicenses.map((license) => license.toLowerCase()),
+    ),
+    allowedExceptions: new Set(
+      (policy.allowedExceptions ?? []).map((exception) =>
+        exception.toLowerCase(),
+      ),
+    ),
+  };
+}
 
 const LICENSE_URLS: Record<string, string> = {
   "0bsd": "https://opensource.org/licenses/0BSD",
@@ -161,7 +202,10 @@ function toRustDependency(pkg: CargoPackage): RustDependency {
 export function buildRustLicenseReport(
   metadatas: CargoMetadata[],
 ): RustLicenseReport {
-  const byCrate = new Map<string, RustDependency>();
+  const byCrate = new Map<
+    string,
+    { dependency: RustDependency; source: string }
+  >();
 
   for (const metadata of metadatas) {
     for (const pkg of metadata.packages) {
@@ -169,22 +213,38 @@ export function buildRustLicenseReport(
       // third-party dependencies.
       if (!pkg.source || !pkg.name || !pkg.version) continue;
       const dependency = toRustDependency(pkg);
-      const key = `${dependency.moduleName}\u0000${dependency.moduleVersion}`;
+      const source = pkg.source;
+      const key = `${dependency.moduleName}\u0000${dependency.moduleVersion}\u0000${source}`;
       if (!byCrate.has(key)) {
-        byCrate.set(key, dependency);
+        byCrate.set(key, { dependency, source });
       }
     }
   }
 
-  const dependencies = [...byCrate.values()].sort((a, b) => {
-    if (a.moduleName !== b.moduleName) {
-      return a.moduleName < b.moduleName ? -1 : 1;
-    }
-    if (a.moduleVersion !== b.moduleVersion) {
-      return a.moduleVersion < b.moduleVersion ? -1 : 1;
-    }
-    return 0;
-  });
+  const dependencies = [...byCrate.values()]
+    .sort((a, b) => {
+      const left = [
+        a.dependency.moduleName,
+        a.dependency.moduleVersion,
+        a.source,
+        a.dependency.moduleLicense,
+        a.dependency.moduleUrl,
+      ];
+      const right = [
+        b.dependency.moduleName,
+        b.dependency.moduleVersion,
+        b.source,
+        b.dependency.moduleLicense,
+        b.dependency.moduleUrl,
+      ];
+      for (let index = 0; index < left.length; index += 1) {
+        if (left[index] !== right[index]) {
+          return left[index] < right[index] ? -1 : 1;
+        }
+      }
+      return 0;
+    })
+    .map(({ dependency }) => dependency);
 
   return { dependencies };
 }
@@ -198,7 +258,10 @@ function tokenizeLicenseExpression(expression: string): string[] {
   return normalized.match(/\(|\)|[^\s()]+/g) ?? [];
 }
 
-export function isAllowedLicenseExpression(expression: string): boolean {
+function isAllowedLicenseExpressionWithPolicy(
+  expression: string,
+  policy: CompiledRustLicensePolicy,
+): boolean {
   const tokens = tokenizeLicenseExpression(expression);
   let position = 0;
 
@@ -225,7 +288,7 @@ export function isAllowedLicenseExpression(expression: string): boolean {
       throw new Error("unexpected operator");
     }
     position += 1;
-    return { allowed: ALLOWED_LICENSES.has(token.toLowerCase()) };
+    return { allowed: policy.allowedLicenses.has(token.toLowerCase()) };
   };
 
   const parseWith = (): ExpressionResult => {
@@ -239,7 +302,8 @@ export function isAllowedLicenseExpression(expression: string): boolean {
       position += 1;
       result = {
         allowed:
-          result.allowed && ALLOWED_EXCEPTIONS.has(exception.toLowerCase()),
+          result.allowed &&
+          policy.allowedExceptions.has(exception.toLowerCase()),
       };
     }
     return result;
@@ -274,13 +338,31 @@ export function isAllowedLicenseExpression(expression: string): boolean {
   }
 }
 
+export function isAllowedLicenseExpression(
+  expression: string,
+  policy: RustLicensePolicy = DEFAULT_POLICY,
+): boolean {
+  return isAllowedLicenseExpressionWithPolicy(
+    expression,
+    compilePolicy(policy),
+  );
+}
+
 export function findRustLicenseWarnings(
   report: RustLicenseReport,
+  policy: RustLicensePolicy = DEFAULT_POLICY,
 ): RustLicenseWarning[] {
+  const compiledPolicy = compilePolicy(policy);
   const byLicense = new Map<string, RustDependency[]>();
 
   for (const dependency of report.dependencies) {
-    if (isAllowedLicenseExpression(dependency.moduleLicense)) continue;
+    if (
+      isAllowedLicenseExpressionWithPolicy(
+        dependency.moduleLicense,
+        compiledPolicy,
+      )
+    )
+      continue;
     const group = byLicense.get(dependency.moduleLicense);
     if (group) {
       group.push(dependency);
@@ -351,11 +433,14 @@ export function generateRustLicenseReport(): RustLicenseReport {
   return buildRustLicenseReport(metadatas);
 }
 
-export function writeRustLicenseReport(report: RustLicenseReport): void {
+export function writeRustLicenseReport(
+  report: RustLicenseReport,
+  policy: RustLicensePolicy = DEFAULT_POLICY,
+): void {
   mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
   writeFileSync(OUTPUT_FILE, `${JSON.stringify(report, null, 2)}\n`);
 
-  const warnings = findRustLicenseWarnings(report);
+  const warnings = findRustLicenseWarnings(report, policy);
   if (warnings.length > 0) {
     mkdirSync(path.dirname(WARNINGS_FILE), { recursive: true });
     const warningFile: RustLicenseWarningsFile = { warnings };
@@ -384,7 +469,13 @@ function isMainModule(): boolean {
 
 if (isMainModule()) {
   try {
-    writeRustLicenseReport(generateRustLicenseReport());
+    const policyPath = process.env.RUST_LICENSE_ALLOWLIST
+      ? path.resolve(REPO_ROOT, process.env.RUST_LICENSE_ALLOWLIST)
+      : DEFAULT_POLICY_FILE;
+    writeRustLicenseReport(
+      generateRustLicenseReport(),
+      loadRustLicensePolicy(policyPath),
+    );
   } catch (error) {
     console.error(
       "❌ Failed to generate Rust license report:",
