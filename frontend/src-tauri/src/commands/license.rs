@@ -218,6 +218,17 @@ fn provisioned_key(app_handle: &AppHandle) -> Result<Option<String>, String> {
         .and_then(|v| v.as_str().map(str::to_string)))
 }
 
+fn verified_license(app_handle: &AppHandle) -> Result<DesktopLicense, String> {
+    let key = provisioned_key(app_handle)?;
+    let app_version = app_handle.package_info().version.to_string();
+    Ok(check(key.as_deref(), &app_version))
+}
+
+/// Whether a provisioned key currently verifies; a store that cannot be read counts as unlicensed.
+pub(crate) fn has_valid_license(app_handle: &AppHandle) -> bool {
+    verified_license(app_handle).is_ok_and(|license| license.valid)
+}
+
 /// Keeps a licensed install on versions its key covers, so an update never locks its tools.
 pub fn license_blocks_update(app_handle: &AppHandle, target: &str) -> Option<String> {
     let key = provisioned_key(app_handle).ok().flatten();
@@ -239,9 +250,7 @@ pub fn get_license_update_block(app_handle: AppHandle, version: String) -> Optio
 /// Verifies the provisioned key; the frontend caches the result for the session.
 #[tauri::command]
 pub async fn get_desktop_license(app_handle: AppHandle) -> Result<DesktopLicense, String> {
-    let key = provisioned_key(&app_handle)?;
-    let app_version = app_handle.package_info().version.to_string();
-    Ok(check(key.as_deref(), &app_version))
+    verified_license(&app_handle)
 }
 
 #[cfg(test)]

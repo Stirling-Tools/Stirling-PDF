@@ -10,6 +10,7 @@ import WelcomeSlide from "@editor/components/onboarding/slides/WelcomeSlide";
 import { connectionModeService } from "@editor/services/connectionModeService";
 import { ClassificationDemoModal } from "@editor/components/onboarding/classificationDemo/ClassificationDemoModal";
 import { useBypassOnboarding } from "@editor/components/onboarding/useBypassOnboarding";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { usePoliciesEnabled } from "@editor/components/policies/usePoliciesEnabled";
 
 /** Bumped whenever the welcome copy changes materially: it means "has seen the current
@@ -38,18 +39,20 @@ export function DesktopOnboardingModal() {
 
   // Null until known. A key bump re-runs this for people already signed in, and
   // dismissing the sign-in slide drops them to local mode — a copy change must not.
-  const [needsSignIn, setNeedsSignIn] = useState<boolean | null>(null);
+  const [signedOut, setSignedOut] = useState<boolean | null>(null);
+  const offlineLicensed = useOfflineLicensed();
+  const needsSignIn = offlineLicensed ? false : signedOut;
 
   useEffect(() => {
     let cancelled = false;
     void authService
       .isAuthenticated()
       .then((authed) => {
-        if (!cancelled) setNeedsSignIn(!authed);
+        if (!cancelled) setSignedOut(!authed);
       })
       .catch(() => {
         // Unknown session: offer sign-in rather than assume one exists.
-        if (!cancelled) setNeedsSignIn(true);
+        if (!cancelled) setSignedOut(true);
       });
     return () => {
       cancelled = true;
