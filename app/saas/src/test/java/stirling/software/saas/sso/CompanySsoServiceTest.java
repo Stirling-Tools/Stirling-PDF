@@ -175,6 +175,17 @@ class CompanySsoServiceTest {
     }
 
     @Test
+    void productionAdvertisesTheCustomSamlDomainWithoutChangingTheJwtIssuer() {
+        String issuer = "https://rficokptxxxxtyzcvgmx.supabase.co/auth/v1";
+        supabase.setIssuer(issuer);
+        var settings = service.settings(original());
+        assertThat(settings.entityId())
+                .isEqualTo("https://auth.stirling.com/auth/v1/sso/saml/metadata");
+        assertThat(settings.acsUrl()).isEqualTo("https://auth.stirling.com/auth/v1/sso/saml/acs");
+        assertThat(supabase.getIssuer()).isEqualTo(issuer);
+    }
+
+    @Test
     void onlyTheTestingLeaderSeesThePendingWorkAccount() {
         testedBy(9L);
         assertThat(service.settings(original()).testedEmail()).isNull();

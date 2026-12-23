@@ -3,10 +3,14 @@ import { renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 const state = vi.hoisted(() => ({
   localOnly: true,
+  offlineLicensed: false,
   status: {} as Record<string, boolean>,
 }));
 vi.mock("@editor/hooks/useLocalProcessingOnly", () => ({
   useLocalProcessingOnly: () => state.localOnly,
+}));
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => state.offlineLicensed,
 }));
 vi.mock("@editor/hooks/useEndpointConfig", () => ({
   useMultipleEndpointsEnabled: () => ({ endpointStatus: state.status }),
@@ -14,6 +18,7 @@ vi.mock("@editor/hooks/useEndpointConfig", () => ({
 vi.mock("@editor-core/data/useTranslatedToolRegistry", () => {
   const tools = {
     merge: { name: "Merge", endpoints: ["merge-pdfs"] },
+    automate: { name: "Automate", endpoints: ["automate"] },
     ocr: { name: "OCR", endpoints: ["ocr-pdf"] },
     convert: { name: "Convert", endpoints: ["pdf-to-img", "pdf-to-word"] },
   };
@@ -59,4 +64,17 @@ test("catalogue and search hide unavailable tools but keep conversions with a lo
       ({ item }) => item[0],
     ),
   ).toContain("ocr");
+});
+
+test("an offline licence hides Automate and leaves the other tools alone", () => {
+  state.localOnly = false;
+  state.offlineLicensed = true;
+  state.status = {};
+  const { result } = renderHook(useTranslatedToolCatalog);
+  expect(
+    filterToolRegistryByQuery(result.current.regularTools, "").map(
+      ({ item }) => item[0],
+    ),
+  ).toEqual(["merge", "ocr", "convert"]);
+  state.offlineLicensed = false;
 });
