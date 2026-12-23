@@ -3520,6 +3520,9 @@ annotation = "Mô tả chú thích"
 annotationOnPage = "Mô tả chú thích ở trang {{page}}"
 documentTitle = "Sửa tiêu đề"
 documentTitleDone = "Đã sửa tiêu đề"
+embeddingFonts = "Đang nhúng phông chữ..."
+embedFonts = "Nhúng phông chữ"
+embedFontsSaveFirst = "Trước tiên hãy lưu các thay đổi của bạn"
 formField = "Gắn thẻ các trường biểu mẫu"
 formFieldOnPage = "Gắn thẻ trường biểu mẫu ở trang {{page}}"
 heading = "Sửa tiêu đề"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Gộp cần 2 tệp trở lên. Hãy đến trình chỉnh s�
 [merge.error]
 failed = "Đã xảy ra lỗi khi gộp các PDF."
 
-[merge.generateTableOfContents]
-label = "Tạo mục lục trong tệp đã gộp?"
+[merge.generateBookmarks]
+label = "Thêm dấu trang cho mỗi tệp"
 
-[merge.generateTableOfContents.tooltip]
-description = "Tự động tạo mục lục có thể nhấp trong PDF đã gộp dựa trên tên tệp gốc và số trang."
-title = "Tạo Mục lục"
+[merge.generateBookmarks.tooltip]
+description = "Thêm dấu trang cho mỗi tệp đã hợp nhất vào bảng dấu trang của PDF, để bạn có thể chuyển đến đầu mỗi tệp."
+title = "Dấu trang"
+
+[merge.generateTableOfContentsPage]
+label = "Thêm trang mục lục liệt kê từng tệp"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "Chèn một trang vào đầu PDF đã hợp nhất, liệt kê mọi tệp và trang bắt đầu của tệp đó."
+title = "Trang mục lục"
 
 [merge.removeDigitalSignature]
 label = "Xóa chữ ký số trong tệp đã gộp?"
@@ -7885,6 +7895,7 @@ markTagged = "Đánh dấu là đã gắn thẻ đầy đủ"
 matchScanFont = "Khớp văn bản quét với {{face}}"
 mergeRuns_one = "Gộp {{count}} run vào một đoạn văn"
 mergeRuns_other = "Gộp {{count}} run vào một đoạn văn"
+readingOrder = "Thay đổi thứ tự đọc"
 setColour = "Đặt màu cho {{run}}"
 setDocumentTitle = "Đặt tiêu đề"
 setOutline = "Đặt viền cho {{run}}"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "Có đủ mọi chữ cái và chữ số."
 coverageUnknown = "Không thể kiểm tra phông có những ký tự nào."
+embedding = "Đang nhúng phông chữ..."
 missing = "Thiếu: {{glyphs}}"
 title = "Phông chữ"
 
@@ -8330,6 +8342,22 @@ asContents_other = "Mục lục ({{count}} mục)"
 asList_one = "Danh sách ({{count}} mục)"
 asList_other = "Danh sách ({{count}} mục)"
 cannotEdit = "Không thể thay đổi thẻ của danh sách này."
+
+[pdfTextEditor.review.readingOrder]
+actions = "Thao tác thứ tự đọc"
+allByLayout = "Sắp xếp tất cả trang theo bố cục"
+earlier = "Di chuyển hàng {{position}} lên trước: {{text}}"
+formField = "Trường biểu mẫu"
+graphic = "Đồ họa"
+image = "Hình ảnh"
+later = "Di chuyển hàng {{position}} xuống sau: {{text}}"
+moved = "Đã di chuyển đến vị trí {{position}} trong tổng số {{count}}"
+none = "Chưa có nội dung nào trên trang này được gắn thẻ"
+noText = "Không có văn bản"
+ordering = "Đang sắp xếp trang"
+page = "Trang {{page}}"
+pageByLayout = "Sắp xếp trang theo bố cục"
+title = "Thứ tự đọc"
 
 [pdfTextEditor.review.summary]
 progress = "Tiến độ gắn thẻ"
@@ -12006,9 +12034,6 @@ resets = "Đặt lại {{date}}"
 
 [portal.usage.sessionExpired]
 body = "Phiên tài khoản Stirling của bạn đã hết hạn. Đăng nhập lại để xem thanh toán — phiên bản của bạn vẫn được liên kết."
-
-[portal.users]
-title = "Người dùng"
 
 [portal.users.roles.admin]
 label = "Quản trị viên (Chủ sở hữu tổ chức)"

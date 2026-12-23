@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@editor/ui/Input";
+import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import type { FileId } from "@editor/types/file";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
 import {
@@ -77,21 +78,24 @@ function TitleInput({
     else setDraft(title ?? "");
   };
   const label = t("checkAccessibility.title.label", "Title");
+  const revealRef = useRevealedControl<HTMLDivElement>("documentTitle");
   return (
     <>
-      <Input
-        inputSize="sm"
-        value={draft}
-        onChange={(event) => setDraft(event.currentTarget.value)}
-        onBlur={commitDraft}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") commitDraft();
-        }}
-        placeholder={label}
-        aria-label={label}
-        disabled={!editable}
-        data-testid="a11y-report-title"
-      />
+      <div ref={revealRef}>
+        <Input
+          inputSize="sm"
+          value={draft}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onBlur={commitDraft}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") commitDraft();
+          }}
+          placeholder={label}
+          aria-label={label}
+          disabled={!editable}
+          data-testid="a11y-report-title"
+        />
+      </div>
       {!editable && (
         <p className="a11y-note">
           {t(

@@ -176,6 +176,7 @@ export const TEXT_BLOCK_TYPES = [
   "Quote",
   "Note",
   "Code",
+  "BibEntry",
   "Formula",
 ] as const satisfies readonly StructureType[];
 

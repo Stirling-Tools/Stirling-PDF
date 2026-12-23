@@ -3520,6 +3520,9 @@ annotation = "അനോട്ടേഷനുകൾ വിശദീകരിക�
 annotationOnPage = "താൾ {{page}}-ലെ അനോട്ടേഷൻ വിശദീകരിക്കുക"
 documentTitle = "ശീർഷകം ശരിയാക്കുക"
 documentTitleDone = "ശീർഷകം ശരിയാക്കി"
+embeddingFonts = "ഫോണ്ടുകൾ എംബെഡ് ചെയ്യുന്നു..."
+embedFonts = "ഫോണ്ടുകൾ എംബെഡ് ചെയ്യുക"
+embedFontsSaveFirst = "ആദ്യം നിങ്ങളുടെ മാറ്റങ്ങൾ സേവ് ചെയ്യുക"
 formField = "ഫോം ഫീൽഡുകൾ ടാഗുചെയ്യുക"
 formFieldOnPage = "താൾ {{page}}-ലെ ഫോം ഫീൽഡ് ടാഗുചെയ്യുക"
 heading = "തലക്കെട്ടുകൾ ശരിയാക്കുക"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Merge ചെയ്യാൻ 2 അല്ലെങ്കിൽ �
 [merge.error]
 failed = "PDF-കൾ ലയിപ്പിക്കുന്നതിനിടെ ഒരു പിശക് സംഭവിച്ചു."
 
-[merge.generateTableOfContents]
-label = "ലയിപ്പിച്ച ഫയലിൽ ഉള്ളടക്ക പട്ടിക സൃഷ്ടിക്കണമോ?"
+[merge.generateBookmarks]
+label = "ഓരോ ഫയലിനും ഒരു ബുക്ക്മാർക്ക് ചേർക്കുക"
 
-[merge.generateTableOfContents.tooltip]
-description = "അസൽ ഫയൽ നാമങ്ങളും പേജ് നമ്പറുകളും അടിസ്ഥാനമാക്കി ലയിപ്പിച്ച PDF-ിൽ ക്ലിക്കുചെയ്യാവുന്ന ഉള്ളടക്ക പട്ടിക സ്വയം സൃഷ്ടിക്കുന്നു."
-title = "ഉള്ളടക്ക പട്ടിക സൃഷ്ടിക്കുക"
+[merge.generateBookmarks.tooltip]
+description = "ലയിപ്പിച്ച ഓരോ ഫയലിനും PDF-ന്റെ ബുക്ക്മാർക്ക് പാനലിൽ ഒരു ബുക്ക്മാർക്ക് ചേർക്കുന്നു, അതുവഴി ഓരോ ഫയലിന്റെയും തുടക്കത്തിലേക്ക് പോകാം."
+title = "ബുക്ക്മാർക്കുകൾ"
+
+[merge.generateTableOfContentsPage]
+label = "ഓരോ ഫയലും പട്ടികപ്പെടുത്തുന്ന ഉള്ളടക്ക പേജ് ചേർക്കുക"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "ലയിപ്പിച്ച PDF-ന്റെ തുടക്കത്തിൽ ഓരോ ഫയലും അത് ആരംഭിക്കുന്ന പേജും പട്ടികപ്പെടുത്തുന്ന ഒരു പേജ് ചേർക്കുന്നു."
+title = "ഉള്ളടക്ക പേജ്"
 
 [merge.removeDigitalSignature]
 label = "ലയിപ്പിച്ച ഫയലിൽ ഡിജിറ്റൽ ഒപ്പ് നീക്കണമോ?"
@@ -7885,6 +7895,7 @@ markTagged = "പൂർണ്ണമായി ടാഗ് ചെയ്തതാ�
 matchScanFont = "സ്കാൻ ചെയ്ത ടെക്സ്റ്റ് {{face}}-നുമായി പൊരുത്തപ്പെടുത്തുക"
 mergeRuns_one = "{{count}} run ഒരു paragraph-ലേക്ക് merge ചെയ്യുക"
 mergeRuns_other = "{{count}} runs ഒരു paragraph-ലേക്ക് merge ചെയ്യുക"
+readingOrder = "വായനാക്രമം മാറ്റുക"
 setColour = "{{run}}-ൽ colour set ചെയ്യുക"
 setDocumentTitle = "ശീർഷകം സജ്ജമാക്കുക"
 setOutline = "{{run}}-ൽ outline set ചെയ്യുക"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "എല്ലാ അക്ഷരങ്ങളും സംഖ്യകളും ഉണ്ട്."
 coverageUnknown = "ഇത് ഏത് അക്ഷരങ്ങളുള്ളതാണ് എന്ന് പരിശോധിക്കാൻ കഴിഞ്ഞില്ല."
+embedding = "ഫോണ്ടുകൾ എംബെഡ് ചെയ്യുന്നു..."
 missing = "കുറവ്: {{glyphs}}"
 title = "ഫോണ്ടുകൾ"
 
@@ -8330,6 +8342,22 @@ asContents_other = "ഉള്ളടക്കപ്പട്ടിക ({{count}} 
 asList_one = "ലിസ്റ്റ് ({{count}} ഐറ്റം)"
 asList_other = "ലിസ്റ്റ് ({{count}} ഐറ്റങ്ങൾ)"
 cannotEdit = "ഈ ലിസ്റ്റിന്റെ ടാഗുകൾ മാറ്റാൻ സാധിക്കില്ല."
+
+[pdfTextEditor.review.readingOrder]
+actions = "വായനാക്രമ പ്രവർത്തനങ്ങൾ"
+allByLayout = "എല്ലാ പേജുകളും ലേഔട്ട് പ്രകാരം ക്രമീകരിക്കുക"
+earlier = "വരി {{position}} മുമ്പോട്ടേക്ക് നീക്കുക: {{text}}"
+formField = "ഫോം ഫീൽഡ്"
+graphic = "ഗ്രാഫിക്"
+image = "ചിത്രം"
+later = "വരി {{position}} പിന്നോട്ടേക്ക് നീക്കുക: {{text}}"
+moved = "{{count}}-ൽ {{position}} സ്ഥാനത്തേക്ക് നീക്കി"
+none = "ഈ പേജിൽ ഇതുവരെ ഒന്നും ടാഗ് ചെയ്തിട്ടില്ല"
+noText = "ടെക്സ്റ്റ് ഇല്ല"
+ordering = "പേജുകൾ ക്രമീകരിക്കുന്നു"
+page = "പേജ് {{page}}"
+pageByLayout = "പേജ് ലേഔട്ട് പ്രകാരം ക്രമീകരിക്കുക"
+title = "വായനാക്രമം"
 
 [pdfTextEditor.review.summary]
 progress = "ടാഗിംഗ് പുരോഗതി"
@@ -12006,9 +12034,6 @@ resets = "{{date}}-ന് പുനഃസജ്ജമാകും"
 
 [portal.usage.sessionExpired]
 body = "നിങ്ങളുടെ Stirling account session കാലഹരണപ്പെട്ടു. Billing കാണാൻ വീണ്ടും sign in ചെയ്യുക — നിങ്ങളുടെ instance linked ആയിത്തന്നെ തുടരും."
-
-[portal.users]
-title = "ഉപയോക്താക്കൾ"
 
 [portal.users.roles.admin]
 label = "Admin (Org ഉടമ)"

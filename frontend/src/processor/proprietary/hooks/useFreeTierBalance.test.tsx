@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Profiler, type ReactNode } from "react";
 import {
   act,

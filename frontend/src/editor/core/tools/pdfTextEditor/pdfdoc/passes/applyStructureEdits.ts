@@ -37,6 +37,10 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 import { ensureStructureTree } from "@editor/tools/pdfTextEditor/pdfdoc/passes/ensureStructureTree";
 import { markDecorative } from "@editor/tools/pdfTextEditor/pdfdoc/passes/markDecorative";
+import {
+  orderElements,
+  type UnitRef,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/orderElements";
 import { unwrapElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/unwrapElements";
 import { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 import { encodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
@@ -117,6 +121,11 @@ export interface StructureEdit {
   group?: BlockGroup;
   /** As `group`, for blocks made the items of a new list (see listElements). */
   list?: BlockList;
+  /**
+   * Read the page's reading units in this order (see orderElements), once
+   * every other element is in place. `mcid` is the first content named.
+   */
+  order?: readonly UnitRef[];
 }
 
 export interface StructureEditFailure {
@@ -193,7 +202,8 @@ export async function applyStructureEdits(
       edit.cut ||
       edit.caption ||
       edit.group ||
-      edit.list
+      edit.list ||
+      edit.order
     ) {
       continue;
     }
@@ -339,6 +349,21 @@ export async function applyStructureEdits(
   );
   for (const [index, reason] of unlisted) {
     failures.push({ edit: lists[index], reason });
+  }
+  // After everything that adds elements or wraps them, so each unit is
+  // ordered as it will be saved; before the decorative marks, which drop the
+  // elements they mark.
+  const orders = edits.filter((edit) => edit.order);
+  const unordered = orderElements(
+    pdf,
+    treeRoot,
+    nodes,
+    bodies,
+    parentTree,
+    orders.map(({ pageIndex, order }) => ({ pageIndex, units: order! })),
+  );
+  for (const [index, reason] of unordered) {
+    failures.push({ edit: orders[index], reason });
   }
   const { streams, failed } = await markDecorative(
     pdf,

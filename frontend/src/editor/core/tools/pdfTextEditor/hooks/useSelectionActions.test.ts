@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -229,6 +230,7 @@ function documentFont(handle: number, baseFont: string, flags: number): void {
       FPDFFont_GetBaseFontName: (_font: number, buf: number) =>
         buf ? 0 : baseFont.length + 1,
       FPDFFont_GetFlags: () => flags,
+      FPDFFont_GetIsEmbedded: () => 1,
       pdfium: {
         UTF8ToString: () => baseFont,
         wasmExports: { malloc: () => 8, free: () => {} },

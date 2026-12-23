@@ -159,6 +159,14 @@ export class OperationRouter {
   }
 
   /**
+   * A tool's own UI data, such as OCR's languages. Sign-in gates running the
+   * tool, not setting it up, so these reach the bundled backend signed out.
+   */
+  private isUiDataEndpoint(endpoint: string): boolean {
+    return /^\/api\/v1\/ui-data\//.test(endpoint);
+  }
+
+  /**
    * Extract endpoint name from endpoint path
    * @param endpoint - The endpoint path
    * @returns Endpoint name for backend capability checks
@@ -223,7 +231,8 @@ export class OperationRouter {
     if (
       operation &&
       this.isToolEndpoint(operation) &&
-      requiresSignIn(this.capabilityKey(operation, endpointName)) &&
+      !this.isUiDataEndpoint(operation) &&
+      (await requiresSignIn(this.capabilityKey(operation, endpointName))) &&
       (await connectionModeService.getCurrentMode()) === "local"
     ) {
       throw this.signInRequiredError();
@@ -478,7 +487,8 @@ export class OperationRouter {
     if (this.isToolEndpoint(endpoint)) {
       // For UI data endpoints, extract the endpoint name
       const endpointToCheck = this.extractEndpointName(endpoint);
-      if (mode === "local" && requiresSignIn(endpointToCheck)) return true;
+      if (mode === "local" && (await requiresSignIn(endpointToCheck)))
+        return true;
       const supportedLocally =
         await endpointAvailabilityService.isEndpointSupportedLocally(
           endpointToCheck,
