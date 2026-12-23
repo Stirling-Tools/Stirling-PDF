@@ -42,18 +42,6 @@ describe("saasConfigNavSections", () => {
     expect(sections.map((s) => s.title)).not.toContain("AI");
   });
 
-  it("also hides the AI pages for anonymous users", () => {
-    const sections = createSaasConfigNavSections(Overview, () => {}, {
-      t,
-      isAnonymous: true,
-    });
-
-    const keys = itemKeys(sections);
-    for (const aiKey of AI_ITEM_KEYS) {
-      expect(keys).not.toContain(aiKey);
-    }
-  });
-
   it("renders Preferences as the one shared page, shortcuts included", () => {
     const sections = createSaasConfigNavSections(Overview, () => {}, { t });
 
@@ -69,21 +57,30 @@ describe("saasConfigNavSections", () => {
     expect(page.props.hideUpdateSection).toBe(true);
   });
 
-  it("keeps the SaaS account, developer, billing and help sections", () => {
+  it("keeps the SaaS account, developer and help sections", () => {
     const keys = itemKeys(
       createSaasConfigNavSections(Overview, () => {}, { t }),
     );
     for (const key of [
       "overview",
       "security",
-      "users",
       "api-keys",
       "mcp",
-      "plan",
       "help",
       "legal",
     ]) {
       expect(keys).toContain(key);
+    }
+  });
+
+  // The workspace pages are the processor's, merged in by useSettingsNav, so
+  // this factory must not carry a second Users or billing page of its own.
+  it("leaves Users and billing to the processor", () => {
+    const keys = itemKeys(
+      createSaasConfigNavSections(Overview, () => {}, { t }),
+    );
+    for (const key of ["users", "plan", "billing"]) {
+      expect(keys).not.toContain(key);
     }
   });
 });

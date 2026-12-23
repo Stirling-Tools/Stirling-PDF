@@ -26,4 +26,9 @@ export const usersBackend: UsersBackend = {
       new Error("Cancelling invitations is not supported on self-hosted"),
     );
   },
+  leaveTeam() {
+    return Promise.reject(
+      new Error("Leaving a team is not supported on self-hosted"),
+    );
+  },
 };

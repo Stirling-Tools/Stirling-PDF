@@ -39,9 +39,10 @@ const SAAS_SECTION_ALIASES: Partial<Record<string, NavKey>> = {
 /**
  * SaaS settings sections. The cloud nav is a plain factory rather than a hook,
  * and its Overview tab owns the sign-out action, so this seam also supplies the
- * confirm dialog as the page's overlay. Members with processor access also get
- * the processor's former Users / Infrastructure / Usage tabs here, the same way
- * self-hosted does; the processor's redirects for those routes rely on it.
+ * confirm dialog as the page's overlay. Every signed-in account gets the
+ * processor's Users and Usage & Billing pages, which scope themselves to the
+ * viewer's team role; API Keys and Audit come from the processor only with
+ * processor access. The processor's redirects for those routes rely on it.
  */
 export function useSettingsNav(onLeave: () => void): SettingsNav {
   const { t } = useTranslation();
@@ -58,7 +59,6 @@ export function useSettingsNav(onLeave: () => void): SettingsNav {
 
   const sections = useMemo(() => {
     let own = createSaasConfigNavSections(Overview, openLogoutConfirm, {
-      isAnonymous,
       t,
       onRequestClose: onLeave,
       feedbackAvailable,
@@ -92,10 +92,12 @@ export function useSettingsNav(onLeave: () => void): SettingsNav {
         [],
       );
     }
-    if (!portalAccess) return own;
     const portal = buildPortalSettingsSections(t, {
       includeAccountLink: false,
-      includeAudit: true,
+      includeRoster: !isAnonymous,
+      includeBilling: !isAnonymous,
+      includeApiKeys: portalAccess,
+      includeAudit: portalAccess,
     });
     if (portal.length === 0) return own;
     return mergeSettingsGroups(
@@ -151,9 +153,9 @@ export function useSettingsNav(onLeave: () => void): SettingsNav {
   return {
     sections,
     overlay,
-    aliases: portalAccess
-      ? { ...SAAS_SECTION_ALIASES, ...PORTAL_SECTION_ALIASES }
-      : SAAS_SECTION_ALIASES,
+    aliases: isAnonymous
+      ? SAAS_SECTION_ALIASES
+      : { ...SAAS_SECTION_ALIASES, ...PORTAL_SECTION_ALIASES },
     pending: !accessSettled || teamLoading,
   };
 }

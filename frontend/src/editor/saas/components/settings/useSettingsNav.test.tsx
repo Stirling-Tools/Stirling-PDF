@@ -6,7 +6,9 @@ const state = vi.hoisted(() => ({
   owner: true,
   loading: false,
   portalAccess: false,
+  anonymous: false,
 }));
+const portalNav = vi.hoisted(() => ({ options: [] as unknown[] }));
 
 vi.mock("@editor/auth/UseSession", () => ({
   useAuth: () => ({ user: { id: "owner-1" }, signOut: vi.fn() }),
@@ -17,7 +19,9 @@ vi.mock("@editor/contexts/SaaSTeamContext", () => ({
 vi.mock("@editor/hooks/usePortalAccess", () => ({
   usePortalAccessState: () => ({ granted: state.portalAccess, settled: true }),
 }));
-vi.mock("@editor/auth/supabase", () => ({ isUserAnonymous: () => false }));
+vi.mock("@editor/auth/supabase", () => ({
+  isUserAnonymous: () => state.anonymous,
+}));
 vi.mock("@editor/components/shared/config/configSections/Overview", () => ({
   default: () => null,
 }));
@@ -30,31 +34,70 @@ vi.mock("@editor/components/shared/config/saasConfigNavSections", () => ({
   ],
 }));
 vi.mock("@editor/components/settings/portalSettingsNav", () => ({
-  buildPortalSettingsSections: () => [
-    {
-      id: "workspace",
-      title: "Workspace",
-      items: [
-        {
-          key: "billing",
-          label: "Billing",
-          icon: "credit-card",
-          component: null,
-        },
-      ],
-    },
-  ],
+  buildPortalSettingsSections: (_t: unknown, options: unknown) => (
+    portalNav.options.push(options),
+    [
+      {
+        id: "workspace",
+        title: "Workspace",
+        items: [
+          {
+            key: "billing",
+            label: "Billing",
+            icon: "credit-card",
+            component: null,
+          },
+        ],
+      },
+    ]
+  ),
   PORTAL_SECTION_ALIASES: {},
   portalSupersededSectionKeys: () => [],
 }));
 
 import { useSettingsNav } from "@editor/components/settings/useSettingsNav";
 
+describe("processor sections in SaaS settings", () => {
+  beforeEach(() => {
+    state.owner = false;
+    state.loading = false;
+    state.portalAccess = false;
+    state.anonymous = false;
+    portalNav.options = [];
+  });
+
+  it.each([false, true])(
+    "gives every signed-in account the processor's Users and billing, Processor access = %s",
+    (portalAccess) => {
+      state.portalAccess = portalAccess;
+      renderHook(() => useSettingsNav(vi.fn()));
+      expect(portalNav.options.at(-1)).toMatchObject({
+        includeRoster: true,
+        includeBilling: true,
+        includeApiKeys: portalAccess,
+        includeAudit: portalAccess,
+        includeAccountLink: false,
+      });
+    },
+  );
+
+  it("offers guests neither page", () => {
+    state.anonymous = true;
+    renderHook(() => useSettingsNav(vi.fn()));
+    expect(portalNav.options.at(-1)).toMatchObject({
+      includeRoster: false,
+      includeBilling: false,
+    });
+  });
+});
+
 describe("Connected instances settings navigation", () => {
   beforeEach(() => {
     state.owner = true;
     state.loading = false;
     state.portalAccess = false;
+    state.anonymous = false;
+    portalNav.options = [];
   });
 
   it.each([false, true])(

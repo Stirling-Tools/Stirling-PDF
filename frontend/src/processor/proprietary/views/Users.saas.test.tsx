@@ -192,6 +192,42 @@ describe("Users page (SaaS flavor, end-to-end via SaasTeamController mocks)", ()
       REFETCH_WAIT,
     );
   });
+
+  it("lets a member leave the team through the confirm dialog", async () => {
+    const left: string[] = [];
+    server.use(
+      http.get("/api/v1/team/my", () =>
+        HttpResponse.json([
+          {
+            teamId: 1,
+            name: "Acme",
+            isPersonal: false,
+            isLeader: false,
+            current: true,
+            currentUserId: 2,
+            memberCount: 3,
+            maxSeats: 10,
+          },
+        ]),
+      ),
+      http.post("/api/v1/team/:teamId/leave", ({ params }) => {
+        left.push(String(params.teamId));
+        return HttpResponse.json({ message: "Left team successfully" });
+      }),
+    );
+    renderUsers();
+    fireEvent.click(await screen.findByRole("button", { name: "Leave team" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Leave Acme?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Leave team" }));
+    await waitFor(() => expect(left).toEqual(["1"]), REFETCH_WAIT);
+  });
+
+  it("keeps the team's only owner from leaving", async () => {
+    renderUsers();
+    await screen.findByText("leader@acme.com");
+    expect(screen.getByRole("button", { name: "Leave team" })).toBeDisabled();
+  });
 });
 
 function ownershipScenario(

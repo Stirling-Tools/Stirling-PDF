@@ -5,9 +5,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 vi.mock("@editor/services/apiClient", () => ({
-  default: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
+  default: { get: vi.fn() },
 }));
-vi.mock("@editor/services/billing", () => ({ createPortalSession: vi.fn() }));
 vi.mock("@editor/platform/openExternal", () => ({ openExternal: vi.fn() }));
 vi.mock("@editor/hooks/walletDevPreview", () => ({
   getWalletDevPreview: () => null,
@@ -118,8 +117,6 @@ async function polls(count: number) {
 beforeEach(() => {
   hook = null;
   get.mockReset().mockResolvedValue({ data: wallet() });
-  vi.mocked(apiClient.post).mockReset().mockResolvedValue({ data: {} });
-  vi.mocked(apiClient.patch).mockReset().mockResolvedValue({ data: {} });
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
@@ -232,42 +229,6 @@ describe("snapshot identity", () => {
   });
 });
 
-describe("mutations", () => {
-  it("resolves updateCap only once the new state is in hand", async () => {
-    await mount(<Probe />);
-    const reads = get.mock.calls.length;
-
-    get.mockResolvedValue({ data: wallet({ capUsd: 25, noCap: false }) });
-    await act(async () => {
-      await hook!.updateCap(25);
-    });
-    await settle();
-
-    expect(apiClient.patch).toHaveBeenCalledWith("/api/v1/payg/cap", {
-      capUsd: 25,
-      noCap: false,
-    });
-    expect(get.mock.calls.length).toBeGreaterThan(reads);
-    expect(hook!.wallet?.capUsd).toBe(25);
-  });
-
-  it("treats a missing dev mark-subscribed hook as normal", async () => {
-    await mount(<Probe />);
-    vi.mocked(apiClient.post).mockRejectedValue({ response: { status: 404 } });
-
-    await act(async () => {
-      await expect(hook!.markSubscribed(null)).resolves.toBeUndefined();
-    });
-  });
-
-  it("reports any other mark-subscribed failure", async () => {
-    await mount(<Probe />);
-    vi.mocked(apiClient.post).mockRejectedValue({ response: { status: 500 } });
-
-    await expect(hook!.markSubscribed(null)).rejects.toBeTruthy();
-  });
-});
-
 it("stops reading and shows nothing when disabled", async () => {
   await mount(<Probe enabled={false} />);
   await polls(3);
@@ -277,13 +238,9 @@ it("stops reading and shows nothing when disabled", async () => {
   expect(hook!.loading).toBe(false);
 });
 
-it("keeps its callbacks stable across re-renders", async () => {
+it("keeps its refetch callback stable across re-renders", async () => {
   const view = await mount(<Probe />);
-  const before = {
-    refetch: hook!.refetch,
-    updateCap: hook!.updateCap,
-    markSubscribed: hook!.markSubscribed,
-  };
+  const before = { refetch: hook!.refetch };
 
   await act(async () => {
     view.rerender(
@@ -294,6 +251,4 @@ it("keeps its callbacks stable across re-renders", async () => {
   });
 
   expect(hook!.refetch).toBe(before.refetch);
-  expect(hook!.updateCap).toBe(before.updateCap);
-  expect(hook!.markSubscribed).toBe(before.markSubscribed);
 });

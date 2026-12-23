@@ -1,25 +1,7 @@
 /**
- * Hook backing the PAYG Plan page. Wraps {@code GET /api/v1/payg/wallet}
- * (served by {@code PaygWalletController} once Wave 1 BE lands; until then
- * the dev preview route synthesises a wallet from localStorage) and exposes
- * mutations for marking-subscribed and updating-the-cap.
- *
- * <h2>Render efficiency</h2>
- *
- * {@code Plan}, {@code PaygFreeLeader/Member} and {@code PaygLeader/Member}
- * re-render only on actual data change: the query client's structural sharing
- * reuses the previous snapshot when the payload is unchanged, and drops a
- * response superseded by a later one. The returned callbacks keep stable
- * identities, so {@code Plan} can pass {@code markSubscribed} to
- * {@code UpgradeModal} without forcing a remount.
- *
- * <h2>Mutation semantics</h2>
- *
- * Both {@code markSubscribed} and {@code updateCap} resolve only after the
- * post-mutation wallet refetch completes. So callers like the cap-editor
- * "Update cap" button that gate a {@code loading} state on the returned
- * promise see the UI flip exactly once the new state is visible — no
- * intermediate flash of the old value.
+ * Read-only view of the caller's team wallet ({@code GET /api/v1/payg/wallet}),
+ * for the editor's meters and limit modals. Buying, cap changes and the Stripe
+ * portal live on the processor's Usage & Billing page.
  *
  * <h2>Freshness</h2>
  *
@@ -47,8 +29,6 @@ import { useCallback, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@editor/services/apiClient";
 import { qk } from "@editor/query/keys";
-import { createPortalSession } from "@editor/services/billing";
-import { openExternal } from "@editor/platform/openExternal";
 import { getWalletDevPreview } from "@editor/hooks/walletDevPreview";
 import type {
   Wallet,
@@ -77,31 +57,6 @@ export interface UseWalletResult {
   error: string | null;
   /** Force a refetch — e.g. after Stripe redirects back into the app. */
   refetch: () => Promise<void>;
-  /**
-   * Dev-only side-channel that simulates the Stripe webhook flipping the
-   * team to subscribed. Used by {@code UpgradeModal} when the backend is
-   * running the mock checkout — the real flow waits for the webhook
-   * instead and the next {@code refetch} picks up the change. Resolves
-   * once the post-mutation refetch completes.
-   */
-  markSubscribed: (capUsd: number | null) => Promise<void>;
-  /**
-   * Update the team's monthly cap. {@code null} means "no cap". Resolves
-   * once the post-mutation refetch completes so a save-button
-   * {@code loading} state can be safely cleared on resolution.
-   */
-  updateCap: (capUsd: number | null) => Promise<void>;
-  /**
-   * Mint a Stripe Customer Portal session and send the user to it. Mints the
-   * session via the {@code @editor/services/billing} seam (passing the caller's
-   * {@code teamId}, which the PAYG portal edge function needs to resolve the
-   * team outside Spring Security) and opens the returned URL via the
-   * {@code @editor/platform/openExternal} seam — so web and desktop each route it
-   * the platform-appropriate way (new tab on web, system browser on desktop).
-   * Throws on error so the caller can show a friendly toast — notably 404
-   * {@code team_not_subscribed}.
-   */
-  openPortal: () => Promise<void>;
 }
 
 // ─── Implementation ─────────────────────────────────────────────────────
@@ -173,85 +128,6 @@ export function useWallet(enabled = true): UseWalletResult {
     await read();
   }, [read]);
 
-  const markSubscribed = useCallback(
-    async (capUsd: number | null) => {
-      if (devPreview) {
-        devPreview.markSubscribed();
-        await refetch();
-        return;
-      }
-      const noCap = capUsd === null;
-      // The dev side-channel only exists when the BE mock service is
-      // running (FE-branch local dev). Once the real backend (PR #6574)
-      // is in play, /dev/mark-subscribed is removed and the webhook
-      // (customer.subscription.created) is what flips the team to
-      // subscribed. We swallow 404s so the modal's completion path —
-      // which awaits this promise before rendering the confirmation
-      // screen — doesn't error out on a perfectly normal "the real
-      // backend doesn't expose this dev hook" response. A subsequent
-      // refetch picks up the webhook-driven flip whenever it lands.
-      try {
-        await apiClient.post("/api/v1/payg/dev/mark-subscribed", {
-          capUsd: capUsd ?? 0,
-          noCap,
-        });
-      } catch (e: unknown) {
-        const status =
-          typeof e === "object" && e !== null && "response" in e
-            ? (e as { response?: { status?: number } }).response?.status
-            : undefined;
-        if (status === 404) {
-          // Real BE in play — webhook will land the subscription
-          // state; log and continue. Loud-but-harmless so the dev
-          // notices their /dev/mark-subscribed isn't wired up.
-          console.info(
-            "[useWallet] /dev/mark-subscribed not available (404) — relying on Stripe webhook to flip subscription state",
-          );
-        } else {
-          throw e;
-        }
-      }
-      await refetch();
-    },
-    [devPreview, refetch],
-  );
-
-  const updateCap = useCallback(
-    async (capUsd: number | null) => {
-      const noCap = capUsd === null;
-      if (devPreview) {
-        await refetch();
-        return;
-      }
-      await apiClient.patch("/api/v1/payg/cap", {
-        capUsd: capUsd ?? 0,
-        noCap,
-      });
-      await refetch();
-    },
-    [devPreview, refetch],
-  );
-
-  const openPortal = useCallback(async () => {
-    if (devPreview) {
-      // No real Stripe in dev preview — open a placeholder so the click still
-      // feels alive. Routed through the openExternal seam to stay portable.
-      await openExternal("https://billing.stripe.com/p/login/mock");
-      return;
-    }
-    // Mint the portal session through the billing seam, passing teamId: the
-    // PAYG portal edge function needs it to resolve the caller's team outside
-    // Spring Security (its RPC enforces team membership). Then hand the URL to
-    // the openExternal seam so each platform routes it appropriately. The seam
-    // throws on error (e.g. 404 team_not_subscribed) so callers can toast.
-    const teamId = wallet?.teamId;
-    if (teamId == null) {
-      throw new Error("No team resolved yet");
-    }
-    const { url } = await createPortalSession({ teamId });
-    await openExternal(url);
-  }, [devPreview, wallet?.teamId]);
-
   return {
     wallet,
     // "Nothing to show yet", not "a request is out": a background tick must not
@@ -263,8 +139,5 @@ export function useWallet(enabled = true): UseWalletResult {
         : "Failed to load wallet"
       : null,
     refetch,
-    markSubscribed,
-    updateCap,
-    openPortal,
   };
 }

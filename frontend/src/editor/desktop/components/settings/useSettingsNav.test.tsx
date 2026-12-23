@@ -72,13 +72,6 @@ vi.mock(
 vi.mock("@editor/components/ConnectionSettings", () => ({
   ConnectionSettings: () => null,
 }));
-vi.mock("@editor/components/shared/config/cloudConfigNavSections", () => ({
-  createCloudTeamNavItem: () => ({
-    key: "users",
-    label: "Users",
-    component: null,
-  }),
-}));
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {
     getCurrentMode: async () => {
@@ -331,7 +324,7 @@ it("does not offer billing to a local-mode owner", async () => {
 });
 
 it.each([false, true])(
-  "retains the cloud Users entry in SaaS mode without a Spring admin role: owner=%s",
+  "gives a Cloud account the processor roster without a Spring admin role: owner=%s",
   async (owner) => {
     state.admin = false;
     state.owner = owner;
@@ -344,9 +337,7 @@ it.each([false, true])(
       .flatMap((section) => section.items)
       .filter((item) => item.key === "users");
     expect(users).toHaveLength(1);
-    // The cloud factory is mocked with a null component; the lazy Spring roster
-    // would have a React element, so this verifies which entry survives.
-    expect(users[0].component).toBeNull();
+    expect(users[0].component).not.toBeNull();
   },
 );
 

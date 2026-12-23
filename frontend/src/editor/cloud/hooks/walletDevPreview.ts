@@ -22,8 +22,7 @@ import type { Wallet, WalletRole } from "@editor/hooks/useWallet";
 /**
  * The dev-preview side-channel {@link useWallet} consumes when rendered outside
  * the real app (the saas {@code /dev/payg-preview} route). When active it stands
- * in for the backend: {@link buildWallet} synthesises the snapshot and
- * {@link markSubscribed} flips the simulated subscription state. {@code null}
+ * in for the backend: {@link buildWallet} synthesises the snapshot. {@code null}
  * (the cloud default + every desktop build) means "no dev preview — fetch the
  * real wallet".
  */
@@ -32,8 +31,6 @@ export interface WalletDevPreview {
   buildWallet: (role: WalletRole) => Wallet;
   /** Best-effort role read for the preview — flips per {@code ?role=member}. */
   role: () => WalletRole;
-  /** Flip the simulated subscription state to subscribed (persisted across reload). */
-  markSubscribed: () => void;
 }
 
 /**

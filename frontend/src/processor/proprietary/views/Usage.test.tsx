@@ -687,6 +687,26 @@ describe("Usage — link-free wallet renderer", () => {
     expect(bundleFlow.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["leader", true],
+    ["member", false],
+  ])("shows the team's payment section to a %s: %s", async (role, shown) => {
+    fetchWallet.mockResolvedValue({
+      ...walletOf("subscribed"),
+      role,
+      teamId: 42,
+      processor: { active: true },
+    });
+    renderUsage(<Usage />);
+    await screen.findByText("This cycle");
+    const sections = Array.from(
+      document.querySelectorAll(".billing-sec"),
+      (section) => section.id,
+    );
+    expect(sections.includes("ub-pay")).toBe(shown);
+    if (!shown) expect(sections).not.toContain("ub-inv");
+  });
+
   it("withholds a quote resume action from members", async () => {
     bundleFlow.status = "quote";
     fetchWallet.mockResolvedValue(walletOf("free"));

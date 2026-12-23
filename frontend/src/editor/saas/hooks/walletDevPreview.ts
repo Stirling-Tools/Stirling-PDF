@@ -25,8 +25,7 @@ const STORAGE_KEY = "stirling.payg.devSubscription";
 
 /**
  * Synthesise a wallet snapshot for the dev preview route. Mirrors the same
- * shape the backend returns. Subscription state comes from localStorage so
- * the modal's "mark subscribed" action survives a reload.
+ * shape the backend returns. Subscription state comes from localStorage.
  */
 function buildDevPreviewWallet(role: WalletRole): Wallet {
   const subscribed =
@@ -87,10 +86,7 @@ function buildDevPreviewWallet(role: WalletRole): Wallet {
     categoryBreakdown: subscribed
       ? { api: 12, ai: 35, automation: 15 }
       : { api: 5, ai: 40, automation: 17 },
-    // Members are populated in the leader view by the real backend
-    // (joining team_memberships); the dev preview returns an empty
-    // array — Plan.tsx + PaygLeader still resolve role via wallet.role,
-    // so empty members just hides the sub-caps card.
+    // The real backend fills members for leaders only; the preview has none.
     members: [],
     // Activity feed is V1 = [], the backend ships this in Wave 2 once
     // payg_meter_event_log is read-accessible from the wallet endpoint.
@@ -125,12 +121,5 @@ export function getWalletDevPreview(): WalletDevPreview | null {
   return {
     buildWallet: buildDevPreviewWallet,
     role: devPreviewRole,
-    markSubscribed: () => {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, "subscribed");
-      } catch {
-        /* storage unavailable */
-      }
-    },
   };
 }

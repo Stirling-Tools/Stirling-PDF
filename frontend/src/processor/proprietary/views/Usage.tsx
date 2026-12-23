@@ -353,6 +353,8 @@ export function Usage({
   const enterpriseProcessor =
     Boolean(wallet?.enterprise) || serverPlan?.licenseType === "ENTERPRISE";
   const paying = Boolean(wallet?.processor?.active || wallet?.team?.held);
+  // The team's card and invoices are its leaders' business; members see the plan.
+  const showsTeamPayment = paying && wallet?.role !== "member";
   const ownsLegacySubscription = legacyBilling.subscriptions.length > 0;
   const legacyTeamSubscription = legacyBilling.subscriptions.find(
     (subscription) => subscription.teamId === wallet?.teamId,
@@ -523,9 +525,9 @@ export function Usage({
           : undefined
       }
       paymentSection={
-        paying || ownsLegacySubscription ? (
+        showsTeamPayment || ownsLegacySubscription ? (
           <>
-            {paying && wallet && (
+            {showsTeamPayment && wallet && (
               <PaymentSection
                 pendingUnits={localUsage?.totalUnsyncedUnits ?? 0}
                 wallet={wallet}
@@ -561,7 +563,7 @@ export function Usage({
         ) : undefined
       }
       invoicesSection={
-        paying && hasInvoices ? (
+        showsTeamPayment && hasInvoices ? (
           <InvoicesSection onEmpty={onInvoicesEmpty} />
         ) : undefined
       }
