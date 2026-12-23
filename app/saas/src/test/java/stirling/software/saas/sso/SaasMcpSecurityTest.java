@@ -1,6 +1,7 @@
 package stirling.software.saas.sso;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -31,8 +32,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -56,9 +56,14 @@ import stirling.software.proprietary.model.TeamMembership;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.TeamMembershipRepository;
+import stirling.software.proprietary.security.service.ApiKeyAuthenticationService;
+import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.security.EnhancedJwtAuthenticationToken;
+import stirling.software.saas.security.SupabaseSecurityConfig;
+import stirling.software.saas.service.SaasTeamService;
+import stirling.software.saas.service.SupabaseUserService;
 
 import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
@@ -66,7 +71,7 @@ import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
 
 class SaasMcpSecurityTest {
-    private static final String ISSUER = "https://supabase.example.test/auth/v1";
+    private String issuer;
     private final UUID originalAuth = UUID.randomUUID();
     private final UUID companyAuth = UUID.randomUUID();
     private final UUID session = UUID.randomUUID();
@@ -106,18 +111,21 @@ class SaasMcpSecurityTest {
                     }
                 });
         jwks.start();
+        issuer = jwks.url("/auth/v1").toString();
         var auth = properties.getMcp().getAuth();
         properties.getMcp().setEnabled(true);
-        auth.setIssuerUri(ISSUER);
+        auth.setIssuerUri(issuer);
         auth.setJwksUri(jwks.url("/jwks").toString());
         auth.setAcceptedAudiences(List.of("authenticated"));
         auth.setUsernameClaim("email");
         auth.setRequireExistingAccount(false);
-        var trusted = NimbusJwtDecoder.withPublicKey((RSAPublicKey) keys.getPublic()).build();
-        trusted.setJwtValidator(JwtValidators.createDefaultWithIssuer(ISSUER));
         runner =
                 new WebApplicationContextRunner()
-                        .withPropertyValues("spring.profiles.active=saas", "mcp.enabled=true")
+                        .withPropertyValues(
+                                "spring.profiles.active=saas",
+                                "mcp.enabled=true",
+                                "app.supabase.issuer=" + issuer,
+                                "app.supabase.expected-aud=authenticated")
                         .withInitializer(
                                 context ->
                                         context.getBeanFactory()
@@ -125,6 +133,7 @@ class SaasMcpSecurityTest {
                                                         "applicationProperties", properties))
                         .withUserConfiguration(
                                 WebSecurity.class,
+                                SupabaseSecurityConfig.class,
                                 McpSecurityConfig.class,
                                 SaasMcpAuthenticationPolicy.class,
                                 CompanySsoPolicy.class,
@@ -136,8 +145,12 @@ class SaasMcpSecurityTest {
                         .withBean(SupabaseUserRepository.class, () -> supabaseUsers)
                         .withBean(CompanySsoStore.class, () -> store)
                         .withBean(TeamMembershipRepository.class, () -> memberships)
-                        .withBean("supabaseMcpDecoder", JwtDecoder.class, () -> trusted)
-                        .withBean("jwtDecoder", JwtDecoder.class, () -> mock(JwtDecoder.class));
+                        .withBean(TeamService.class, () -> mock(TeamService.class))
+                        .withBean(SaasTeamService.class, () -> mock(SaasTeamService.class))
+                        .withBean(SupabaseUserService.class, () -> mock(SupabaseUserService.class))
+                        .withBean(
+                                ApiKeyAuthenticationService.class,
+                                () -> mock(ApiKeyAuthenticationService.class));
         Team team = new Team();
         team.setId(7L);
         user.setId(4L);
@@ -339,9 +352,27 @@ class SaasMcpSecurityTest {
     }
 
     @Test
-    void customMcpAudienceAppliesOnlyToOrdinarySessions() throws Exception {
+    void forwardedSamlSessionMustAlsoMatchTheWebAudience() throws Exception {
+        var request = post("/mcp").header("Authorization", "Bearer " + token(companyAuth, c -> {}));
+        runner.withPropertyValues("app.supabase.expected-aud=web")
+                .run(
+                        context ->
+                                mvc(context.getBean("springSecurityFilterChain", Filter.class))
+                                        .perform(request)
+                                        .andExpect(status().isForbidden()));
+    }
+
+    @Test
+    void customMcpAudiencePreservesWebAndCompanyPolicy() throws Exception {
         properties.getMcp().getAuth().setAcceptedAudiences(List.of("tools"));
         String company = token(companyAuth, claims -> claims.audience("tools"));
+        String grant =
+                token(
+                        originalAuth,
+                        claims ->
+                                claims.audience("tools")
+                                        .claim("client_id", "connector")
+                                        .claim("amr", List.of(Map.of("method", "oauth"))));
         String ordinary =
                 token(
                         originalAuth,
@@ -361,6 +392,12 @@ class SaasMcpSecurityTest {
                             .andExpect(status().isForbidden());
                     mvc.perform(post("/mcp").header("Authorization", "Bearer " + ordinary))
                             .andExpect(status().isForbidden());
+                    mvc.perform(post("/mcp").header("Authorization", "Bearer " + grant))
+                            .andExpect(status().isOk())
+                            .andExpect(content().string(user.getUsername()));
+                    var web = context.getBean("jwtDecoder", JwtDecoder.class);
+                    assertThatThrownBy(() -> web.decode(ordinary)).isInstanceOf(JwtException.class);
+                    assertThatThrownBy(() -> web.decode(grant)).isInstanceOf(JwtException.class);
                     when(store.team(7)).thenReturn(Optional.empty());
                     when(store.userBinding(4)).thenReturn(Optional.empty());
                     mvc.perform(post("/mcp").header("Authorization", "Bearer " + other))
@@ -422,7 +459,7 @@ class SaasMcpSecurityTest {
     private String token(UUID subject, Consumer<JWTClaimsSet.Builder> customize) throws Exception {
         var claims =
                 new JWTClaimsSet.Builder()
-                        .issuer(ISSUER)
+                        .issuer(issuer)
                         .subject(subject.toString())
                         .audience("authenticated")
                         .issueTime(Date.from(Instant.now()))

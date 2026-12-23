@@ -59,6 +59,7 @@ import stirling.software.saas.accountlink.DeviceCredentialAuthenticationFilter;
 import stirling.software.saas.controller.OpenAiAppsChallengeController;
 import stirling.software.saas.service.SaasTeamService;
 import stirling.software.saas.service.SupabaseUserService;
+import stirling.software.saas.sso.CompanySsoClaims;
 
 /** Stateless Supabase-JWT security chain. */
 @Slf4j
@@ -229,14 +230,13 @@ public class SupabaseSecurityConfig {
                         .jwsAlgorithm(SignatureAlgorithm.RS256)
                         .jwsAlgorithm(SignatureAlgorithm.ES256)
                         .build();
-        // Defence-in-depth: signature verification already binds the token to this Supabase
-        // project's JWKS, but enforcing iss/exp/aud explicitly catches tokens that smuggle
-        // through (e.g. JWKS reuse across projects, clock-skew abuse, missing aud).
         var validator =
                 new SupabaseTokenValidator(
                         issuer, expectedAud, Duration.ofSeconds(clockSkewSeconds));
-        decoder.setJwtValidator(mcp ? validator::validateProjectClaims : validator);
-        if (expectedAud == null || expectedAud.isBlank()) {
+        decoder.setJwtValidator(mcp ? validator::validateMcp : validator);
+        if (mcp) {
+            log.info("MCP validates its own audience and binds accounts to issuer='{}'", issuer);
+        } else if (expectedAud == null || expectedAud.isBlank()) {
             log.info(
                     "JWT validation: enforcing issuer='{}' and exp (skew={}s); aud check disabled",
                     issuer,
@@ -293,18 +293,23 @@ public class SupabaseSecurityConfig {
 
         @Override
         public OAuth2TokenValidatorResult validate(Jwt token) {
+            return validate(token, false);
+        }
+
+        OAuth2TokenValidatorResult validateMcp(Jwt token) {
+            return validate(token, true);
+        }
+
+        private OAuth2TokenValidatorResult validate(Jwt token, boolean mcp) {
             String clientId = token.getClaimAsString("client_id");
-            if (clientId != null && !clientId.isBlank()) {
+            boolean connectedApp = clientId != null && !clientId.isBlank();
+            if (!mcp && connectedApp) {
                 return OAuth2TokenValidatorResult.failure(
                         new OAuth2Error(
                                 "invalid_token",
                                 "App tokens are only valid for MCP; use an API key or sign in",
                                 null));
             }
-            return validateProjectClaims(token);
-        }
-
-        OAuth2TokenValidatorResult validateProjectClaims(Jwt token) {
             List<OAuth2Error> errors = new ArrayList<>();
 
             String iss = token.getIssuer() != null ? token.getIssuer().toString() : null;
@@ -319,7 +324,10 @@ public class SupabaseSecurityConfig {
                 errors.add(new OAuth2Error("invalid_token", "Token expired at " + exp, null));
             }
 
-            if (expectedAudienceOrNull != null) {
+            // MCP already checked its resource audience. Only SAML browser tokens are forwarded
+            // to the web API, where the web audience must also match.
+            if (expectedAudienceOrNull != null
+                    && (!mcp || (!connectedApp && CompanySsoClaims.isSaml(token)))) {
                 List<String> aud = token.getAudience();
                 if (aud == null || !aud.contains(expectedAudienceOrNull)) {
                     errors.add(

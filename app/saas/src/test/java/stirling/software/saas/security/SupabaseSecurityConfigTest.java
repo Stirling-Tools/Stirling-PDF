@@ -182,7 +182,7 @@ class SupabaseSecurityConfigTest {
                         .claim("client_id", "claude-connector")
                         .build();
         var validator = new SupabaseTokenValidator(ISSUER, "authenticated", SKEW);
-        assertThat(validator.validateProjectClaims(appToken).hasErrors()).isFalse();
+        assertThat(validator.validateMcp(appToken).hasErrors()).isFalse();
         OAuth2TokenValidatorResult result = validator.validate(appToken);
         assertThat(result.hasErrors()).isTrue();
         assertThat(result.getErrors())
