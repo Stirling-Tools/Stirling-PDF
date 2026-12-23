@@ -955,10 +955,15 @@ jobs:
           VERSION: ${{ needs.determine-matrix.outputs.version }}
         run: |
           set -euo pipefail
-          count=$(gh release view "v${VERSION}" --json assets \
-            --jq '[.assets[] | select(.name | endswith(".asc") | not)] | length' \
-            2>/dev/null || echo 0)
-          if [ "$count" -gt 0 ]; then
+          expected=$(find ./artifacts -type f \
+            \( -name '*.jar' -o -name '*.msi' -o -name '*-setup.exe' \
+              -o -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.deb' \
+              -o -name '*.rpm' -o -name '*.AppImage' -o -name 'latest.json' \) \
+            -printf '%f\n' | LC_ALL=C sort -u)
+          existing=$(gh release view "v${VERSION}" --json assets \
+            --jq '.assets[] | select(.name | endswith(".asc") | not) | .name' \
+            2>/dev/null | LC_ALL=C sort -u || true)
+          if [ -n "$expected" ] && [ "$existing" = "$expected" ]; then
             echo "has_assets=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_assets=false" >> "$GITHUB_OUTPUT"
@@ -970,6 +975,17 @@ jobs:
       # release event / release branch always build the full matrix so no extra guard needed.
       # fail_on_unmatched_files makes a missing latest.json or installer fail loudly
       # instead of silently shipping a broken auto-update.
+      - name: Publish existing release metadata
+        if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && steps.existing.outputs.has_assets == 'true'
+        env:
+          GH_TOKEN: ${{ needs.mint-release-token.outputs.token }}
+          VERSION: ${{ needs.determine-matrix.outputs.version }}
+        run: |
+          set -euo pipefail
+          release_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" --jq '.id')
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
+            -F draft=false -F prerelease=false --silent
+
       - name: Upload binaries to Release
         if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && steps.existing.outputs.has_assets != 'true'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
