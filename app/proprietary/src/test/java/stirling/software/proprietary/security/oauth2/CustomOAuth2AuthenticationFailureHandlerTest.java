@@ -39,6 +39,7 @@ class CustomOAuth2AuthenticationFailureHandlerTest {
     void tauriErrorStaysOnTheBackendWhenAFrontendOriginIsSet() throws Exception {
         ApplicationProperties properties = new ApplicationProperties();
         properties.getSystem().setFrontendUrl("https://app.example.com");
+        properties.getSecurity().getOauth2().setRedirectBaseUrl("https://api.example.com");
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setContextPath("/pdf");
         request.setParameter("state", "tauri:abc");
@@ -107,7 +108,15 @@ class CustomOAuth2AuthenticationFailureHandlerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"//evil.example", "///evil.example", "///evil.example/auth/callback"})
+    @ValueSource(
+            strings = {
+                "//evil.example",
+                "///evil.example",
+                "///evil.example/auth/callback",
+                "/.//evil.example",
+                "/x/..//evil.example",
+                "/.%2F/evil.example"
+            })
     void offSiteSpaCookiePathIsIgnored(String cookiePath) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setContextPath("");

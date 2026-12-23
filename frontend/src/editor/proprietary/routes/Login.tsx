@@ -239,6 +239,10 @@ export default function Login() {
             "login.ssoError.generic",
             "Single sign-on failed. Check the server log for details.",
           );
+      // The URL is caller-supplied, so never echo free text from it.
+      if (!/^\w{1,64}$/.test(code)) {
+        return message;
+      }
       return t("login.ssoError.withCode", "{{message}} Error code: {{code}}", {
         message,
         code,
@@ -265,7 +269,7 @@ export default function Login() {
     }
     for (const [key, value] of searchParams.entries()) {
       if (key.toLowerCase().includes("error")) {
-        return value || "Single sign-on failed. Please try again.";
+        return describeError(value);
       }
     }
     return null;

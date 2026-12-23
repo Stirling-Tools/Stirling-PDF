@@ -719,6 +719,29 @@ describe("Login", () => {
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
+  it.each(["errorOAuth", "error_description", "customError"])(
+    "should not echo free text from the %s parameter",
+    async (param) => {
+      const query = new URLSearchParams({ [param]: "Call 555 to unlock" });
+      await act(async () => {
+        render(
+          <TestWrapper>
+            <MemoryRouter initialEntries={[`/login?${query}`]}>
+              <Login />
+            </MemoryRouter>
+          </TestWrapper>,
+        );
+      });
+
+      expect(
+        screen.getByText(
+          "Single sign-on failed. Check the server log for details.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Call 555/)).not.toBeInTheDocument();
+    },
+  );
+
   it.each([
     [
       "all",
