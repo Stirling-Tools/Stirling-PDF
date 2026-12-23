@@ -108,8 +108,17 @@ public class RedactController {
         List<String> terms =
                 Arrays.stream(rawListOfText.split("\n"))
                         .map(String::trim)
-                        .filter(s -> !s.isEmpty() && s.length() <= 4096)
+                        .filter(s -> !s.isEmpty())
                         .collect(Collectors.toList());
+        // Skipping an overlong term would return 200 with that text still present.
+        if (terms.stream().anyMatch(t -> t.length() > TextRedactionService.MAX_TERM_LENGTH)) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidArgument",
+                    "Invalid argument: {0}",
+                    "listOfText has a term longer than "
+                            + TextRedactionService.MAX_TERM_LENGTH
+                            + " characters");
+        }
 
         if (terms.isEmpty()) {
             throw ExceptionUtils.createIllegalArgumentException(

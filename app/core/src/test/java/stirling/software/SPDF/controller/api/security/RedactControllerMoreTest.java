@@ -310,6 +310,23 @@ class RedactControllerMoreTest {
         }
 
         @Test
+        @DisplayName("an overlong term is rejected instead of being skipped")
+        void overlongTermRejected() throws IOException {
+            byte[] bytes = singlePageTextPdf("CONFIDENTIAL report");
+            factoryReturns(bytes);
+
+            RedactPdfRequest request = new RedactPdfRequest();
+            request.setFileInput(pdfFile(bytes));
+            request.setListOfText(
+                    "CONFIDENTIAL\n" + "x".repeat(TextRedactionService.MAX_TERM_LENGTH + 1));
+            request.setRedactColor("#000000");
+
+            assertThatThrownBy(() -> controller.redactPdf(request))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("longer than");
+        }
+
+        @Test
         @DisplayName("no-match returns the original document unchanged and never reloads")
         void noMatchReturnsOriginal() throws IOException {
             byte[] bytes = singlePageTextPdf("nothing sensitive here");
