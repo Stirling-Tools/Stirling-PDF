@@ -751,7 +751,7 @@ jobs:
 
   mint-release-token:
     environment: ci-bot
-    if: ${{ vars.CI_PROFILE != 'lite' }}
+    if: ${{ vars.CI_PROFILE != 'lite' && !(github.event_name == 'release' && github.actor == 'stirlingbot[bot]') && !(github.event_name == 'release' && github.event.action == 'created' && !github.event.release.prerelease) }}
     runs-on: ubuntu-latest
     outputs:
       token: ${{ steps.generate-token.outputs.token }}
