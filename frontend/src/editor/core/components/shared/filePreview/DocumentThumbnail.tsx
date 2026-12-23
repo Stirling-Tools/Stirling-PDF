@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Box, Center, Loader, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -35,6 +35,9 @@ const DocumentThumbnail: React.FC<DocumentThumbnailProps> = ({
 }) => {
   const { t } = useTranslation();
   const access = usePdfAccess(file instanceof Blob ? file : file?.id);
+  // A stored thumbnail the browser cannot render falls back to the file-type
+  // icon rather than leaving a blank card.
+  const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
   const locked =
     !access &&
     (isEncrypted ||
@@ -55,7 +58,7 @@ const DocumentThumbnail: React.FC<DocumentThumbnailProps> = ({
     ...style,
   };
 
-  if (thumbnail && !locked) {
+  if (thumbnail && thumbnail !== failedThumbnail && !locked) {
     return (
       <Box style={containerStyle} onClick={onClick}>
         <PrivateContent>
@@ -79,7 +82,10 @@ const DocumentThumbnail: React.FC<DocumentThumbnailProps> = ({
             draggable={false}
             loading="lazy"
             decoding="async"
-            onError={onImageError}
+            onError={(event) => {
+              setFailedThumbnail(thumbnail);
+              onImageError?.(event);
+            }}
           />
         </PrivateContent>
         {children}

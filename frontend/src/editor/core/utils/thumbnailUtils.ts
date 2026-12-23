@@ -17,6 +17,11 @@ import { getPdfAccess } from "@editor/services/pdfAccessService";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
 import { isDamagedPdfError } from "@editor/utils/pdfDamage";
 import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/pdfParseLimit";
+import {
+  detectFileExtension,
+  detectNonPdfFileType,
+  readFileAsDataUrl,
+} from "@editor/utils/fileUtils";
 
 export interface ThumbnailWithMetadata {
   thumbnail: string; // Always returns a thumbnail (placeholder if needed)
@@ -401,8 +406,8 @@ async function encodeThumbnailJpeg(bitmap: ImageBitmap): Promise<string> {
 
 /**
  * A JPEG data URL of the image with its longest side at most `maxSize` pixels,
- * decoded at that size rather than at full resolution. Throws when the header
- * gives no dimensions or the browser cannot decode the image.
+ * decoded at that size rather than at full resolution where the header gives
+ * the source size. Throws when the browser cannot decode the image.
  */
 export async function generateImageThumbnail(
   file: File,
@@ -410,17 +415,45 @@ export async function generateImageThumbnail(
 ): Promise<string> {
   const source = await readImageDimensions(file);
   // Without a header ratio a width-only request would let an extreme portrait
-  // ask for a maxSize x tens-of-millions bitmap.
-  if (!source) throw new Error("image dimensions unavailable");
-  const bitmap = await createImageBitmap(file, {
-    ...thumbnailResizeOptions(source, maxSize),
-    resizeQuality: "high",
-    imageOrientation: "from-image",
-  });
+  // ask for a maxSize x tens-of-millions bitmap, so an <img> supplies the size.
+  const bitmap = source
+    ? await createImageBitmap(file, {
+        ...thumbnailResizeOptions(source, maxSize),
+        resizeQuality: "high",
+        imageOrientation: "from-image",
+      })
+    : await decodeViaImageElement(file, maxSize);
   try {
     return await encodeThumbnailJpeg(bitmap);
   } finally {
     bitmap.close();
+  }
+}
+
+/**
+ * Decodes through an <img>, which reports the intrinsic size for formats the
+ * header probe does not parse (SVG, AVIF, ICO, a JPEG whose frame header sits
+ * past the probe limit) and decodes SVG, which createImageBitmap rejects as a
+ * Blob.
+ */
+async function decodeViaImageElement(
+  file: File,
+  maxSize: number,
+): Promise<ImageBitmap> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (!width || !height) throw new Error("image dimensions unavailable");
+    return await createImageBitmap(image, {
+      ...thumbnailResizeOptions({ width, height }, maxSize),
+      resizeQuality: "high",
+      imageOrientation: "from-image",
+    });
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
@@ -433,21 +466,21 @@ export async function generateThumbnailForFile(file: File): Promise<string> {
     return "";
   }
 
-  // Handle image files - decode once at tooltip size instead of full-res.
-  // A phone photo decodes to ~48 MB RGBA plus an ~11 MB data URL string that
-  // then lives in IndexedDB; the 320px JPEG below is ~30 KB and identical in
-  // the 150px hover preview. Anything createImageBitmap cannot handle (SVG
-  // without intrinsic size, exotic codecs) falls back to the data URL.
-  if (file.type.startsWith("image/")) {
+  // Decode once at tooltip size instead of full-res: a phone photo decodes to
+  // ~48 MB RGBA, while the 320px JPEG is ~30 KB and looks identical in the
+  // 150px hover preview. An image the browser cannot decode (TIFF, HEIC) gets
+  // no raster, so the UI shows its file-type icon; storing the whole file as a
+  // data URL would only persist an <img> that cannot render.
+  if (detectNonPdfFileType(file) === "image") {
     try {
       return await generateImageThumbnail(file, IMAGE_THUMBNAIL_MAX_SIZE);
     } catch {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-      });
+      // An <img> still draws an SVG that has no intrinsic size to rasterise at.
+      if (detectFileExtension(file.name) === "svg") {
+        return readFileAsDataUrl(file);
+      }
+      // Not reported: a format the browser has no codec for is expected here.
+      return "";
     }
   }
 

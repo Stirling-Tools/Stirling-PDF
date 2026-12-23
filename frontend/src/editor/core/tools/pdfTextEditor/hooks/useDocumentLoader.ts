@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import i18n from "i18next";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@editor/services/pdfAccessService";
 import { assertPdfSessionEditable } from "@editor/services/pdfSessionUnlock";
 import { readPdfiumAccess } from "@editor/utils/pdfiumAccess";
+import { detectNonPdfFileType, isPdfFile } from "@editor/utils/fileUtils";
 
 const EAGER_PAGE_LIMIT = 5;
 /** Work this long before letting the browser paint. */
@@ -53,6 +55,16 @@ export async function loadDocument(
     total: 0,
   });
   try {
+    // PDFium reports an image as a corrupted PDF, which sends the user looking
+    // for damage instead of a conversion.
+    if (!isPdfFile(file) && detectNonPdfFileType(file) === "image") {
+      throw new Error(
+        i18n.t(
+          "pdfTextEditor.error.imageNotPdf",
+          "This file is an image, not a PDF. Convert it to PDF to edit it here.",
+        ),
+      );
+    }
     await yieldToBrowser();
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!store.isCurrentLoad(token)) return false;

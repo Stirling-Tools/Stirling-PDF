@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Box, Center, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
@@ -47,10 +47,21 @@ export function NonPdfViewer({ file }: NonPdfViewerProps) {
     handleToolSelect("convert");
   }, [handleToolSelect]);
 
+  // Keyed by file so switching to another image tries to render it afresh.
+  const [undecodableImage, setUndecodableImage] = useState<File | null>(null);
+
   const renderContent = () => {
-    switch (fileType) {
+    // An image the browser cannot decode gets the same "preview not available"
+    // state as an unknown type.
+    switch (undecodableImage === file ? "unknown" : fileType) {
       case "image":
-        return <ImageViewer file={file} fileName={file.name} />;
+        return (
+          <ImageViewer
+            file={file}
+            fileName={file.name}
+            onError={() => setUndecodableImage(file)}
+          />
+        );
       case "csv":
         return (
           <CsvViewer

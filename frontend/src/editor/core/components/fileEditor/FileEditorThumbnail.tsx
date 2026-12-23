@@ -706,8 +706,7 @@ const FileEditorThumbnail = ({
                   // without this the spinner has no terminal state.
                   file.size < LARGE_PDF_PARSE_LIMIT &&
                   (isThumbGenerating ||
-                    file.type?.startsWith("application/pdf") ||
-                    file.type?.startsWith("image/"))
+                    file.type?.startsWith("application/pdf"))
                 }
                 iconSize="6rem"
                 imgClassName={styles.thumbImage}

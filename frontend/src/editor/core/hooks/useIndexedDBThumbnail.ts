@@ -8,6 +8,9 @@ import {
   useFileSelectors,
 } from "@editor/contexts/FileContext";
 
+/** Files at or above this size never get a generated thumbnail. */
+const MAX_GENERATED_SIZE = 100 * 1024 * 1024;
+
 /**
  * Hook for IndexedDB-aware thumbnail loading
  * Handles thumbnail generation for files not in IndexedDB
@@ -20,6 +23,7 @@ export function useIndexedDBThumbnail(
 } {
   const [thumb, setThumb] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [settledId, setSettledId] = useState<string | null>(null);
   const indexedDB = useIndexedDB();
   const { updateStirlingFileStub } = useFileManagement();
   const selectors = useFileSelectors();
@@ -39,8 +43,7 @@ export function useIndexedDBThumbnail(
         return;
       }
 
-      // >=100MB files are skipped entirely — no thumbnail.
-      if (file.size >= 100 * 1024 * 1024) {
+      if (file.size >= MAX_GENERATED_SIZE) {
         setThumb(null);
         return;
       }
@@ -90,7 +93,10 @@ export function useIndexedDBThumbnail(
         console.warn("Failed to generate thumbnail for file", file.name, error);
         if (!cancelled) setThumb(null);
       } finally {
-        if (!cancelled) setGenerating(false);
+        if (!cancelled) {
+          setGenerating(false);
+          setSettledId(file.id);
+        }
       }
     }
 
@@ -111,5 +117,12 @@ export function useIndexedDBThumbnail(
     selectors,
   ]);
 
-  return { thumbnail: thumb, isGenerating: generating };
+  // Counts the render before the effect starts, so a caller can tell "not
+  // started" from "finished with no thumbnail" and stop its spinner.
+  const awaitingGeneration =
+    !!file &&
+    !file.thumbnailUrl &&
+    file.size < MAX_GENERATED_SIZE &&
+    settledId !== file.id;
+  return { thumbnail: thumb, isGenerating: generating || awaitingGeneration };
 }

@@ -50,6 +50,7 @@ import { PasswordPromptModal } from "@editor/tools/pdfTextEditor/components/Pass
 import { PermissionsPasswordButton } from "@editor/tools/pdfTextEditor/components/PermissionsPasswordButton";
 import { useReviewConformanceClaimBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewConformanceClaimBridge";
 import { ReopenLostDocumentButton } from "@editor/tools/pdfTextEditor/components/ReopenLostDocumentButton";
+import { ConvertImageButton } from "@editor/tools/pdfTextEditor/components/ConvertImageButton";
 import { useReviewMarkedTaggedBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewMarkedTaggedBridge";
 import { useReviewLanguageBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewLanguageBridge";
 import { useReviewDocumentTitleBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewDocumentTitleBridge";
@@ -998,6 +999,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
                 lost={state.documentLost}
                 file={sourceFileId ? selectors.getFile(sourceFileId) : null}
                 onReopen={(file) => void load(file)}
+              />
+              <ConvertImageButton
+                file={sourceFileId ? selectors.getFile(sourceFileId) : null}
               />
             </Stack>
           </Alert>

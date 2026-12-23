@@ -50,6 +50,12 @@ export function DisabledFileTrack({
         <span className={styles.trackName}>
           <PrivateContent>{truncateCenter(name, 40)}</PrivateContent>
         </span>
+        <span className={styles.trackMeta}>
+          {t(
+            "pageTracks.track.notEditable",
+            "Convert to PDF to edit its pages",
+          )}
+        </span>
         <div className={styles.trackActions}>
           <Tooltip position="bottom" content={closeLabel}>
             <ActionIcon
