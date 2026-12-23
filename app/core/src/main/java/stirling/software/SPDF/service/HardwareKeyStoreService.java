@@ -24,14 +24,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.security.auth.x500.X500Principal;
-
 import org.bouncycastle.asn1.ASN1OctetString;
 import org.bouncycastle.asn1.ASN1Primitive;
-import org.bouncycastle.asn1.x500.RDN;
-import org.bouncycastle.asn1.x500.X500Name;
-import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.bouncycastle.asn1.x509.CertificatePolicies;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -763,8 +757,8 @@ public class HardwareKeyStoreService {
                 cert.getSubjectX500Principal().getName(),
                 DistinguishedNames.readable(cert.getSubjectX500Principal()),
                 cert.getIssuerX500Principal().getName(),
-                commonName(cert.getSubjectX500Principal()),
-                commonName(cert.getIssuerX500Principal()),
+                DistinguishedNames.commonName(cert.getSubjectX500Principal()),
+                DistinguishedNames.commonName(cert.getIssuerX500Principal()),
                 cert.getSerialNumber().toString(16),
                 cert.getPublicKey().getAlgorithm(),
                 cert.getNotBefore().toInstant().toString(),
@@ -784,19 +778,6 @@ public class HardwareKeyStoreService {
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Could not fingerprint the certificate", e);
         }
-    }
-
-    private static String commonName(X500Principal principal) {
-        try {
-            X500Name x500Name = new X500Name(principal.getName());
-            RDN[] rdns = x500Name.getRDNs(BCStyle.CN);
-            if (rdns.length > 0) {
-                return IETFUtils.valueToString(rdns[0].getFirst().getValue());
-            }
-        } catch (Exception e) {
-            log.debug("Could not parse common name from {}", principal.getName());
-        }
-        return principal.getName();
     }
 
     private static String providerName(String libraryPath) {

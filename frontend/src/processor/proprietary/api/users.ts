@@ -258,7 +258,7 @@ function roleIdFor(u: AdminUserSummaryDto): RoleId {
 }
 
 /** A member's last-seen time as plain language; "Never" when no session is tracked. */
-function relativeTime(value: number | string | undefined): string {
+export function relativeTime(value: number | string | undefined): string {
   if (value === undefined || value === null)
     return i18n.t("users.activity.never");
   const ts = typeof value === "string" ? Date.parse(value) : value;
