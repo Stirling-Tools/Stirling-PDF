@@ -76,9 +76,10 @@ dependencies {
     jpdfiumPlatforms.each { platform ->
         runtimeOnly "com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"
     }
-    def jpdfiumLicenseOnlyPlatforms = project.hasProperty('jpdfiumNativePlatforms')
-            ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms') - jpdfiumPlatforms
+    def jpdfiumStagedPlatforms = project.hasProperty('jpdfiumNativePlatforms')
+            ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms')
             : []
+    def jpdfiumLicenseOnlyPlatforms = jpdfiumStagedPlatforms - jpdfiumPlatforms
     jpdfiumLicenseOnlyPlatforms.each { platform ->
         def nativeJar = configurations.detachedConfiguration(
                 dependencies.create("com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"))
@@ -92,8 +93,9 @@ dependencies {
     }
 
     // In-process Tesseract (JavaCPP) so builds without the tesseract CLI, like desktop, can OCR.
-    // -PtesseractPlatforms=auto|none|<csv of JavaCPP classifiers>; auto follows the JPDFium
-    // selection above. JavaCPP publishes no musl or windows-arm64 builds.
+    // -PtesseractPlatforms=auto|none|<csv of JavaCPP classifiers>; auto follows
+    // jpdfiumNativePlatforms when that selects any, else jpdfiumPlatforms: desktop stages JPDFium outside
+    // the jar but still needs Tesseract inside it. JavaCPP publishes no musl or windows-arm64 builds.
     api "org.bytedeco:tesseract:${tesseractJavacppVersion}"
     def jpdfiumToJavacpp = [
             'linux-x64'   : 'linux-x86_64',
@@ -105,7 +107,7 @@ dependencies {
     def tesseractPlatformsProp = (project.findProperty('tesseractPlatforms') ?: 'auto').toString().trim()
     def tesseractPlatforms
     if (tesseractPlatformsProp == 'auto') {
-        tesseractPlatforms = jpdfiumPlatforms.collect { jpdfiumToJavacpp[it] }.findAll { it }
+        tesseractPlatforms = (jpdfiumStagedPlatforms ?: jpdfiumPlatforms).collect { jpdfiumToJavacpp[it] }.findAll { it }
     } else if (tesseractPlatformsProp == 'none') {
         tesseractPlatforms = []
     } else {
