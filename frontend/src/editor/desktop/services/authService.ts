@@ -814,20 +814,40 @@ export class AuthService {
    */
   private isCompanySession(token: string, connectionId: string): boolean {
     try {
-      const saved = JSON.parse(
-        localStorage.getItem(COMPANY_SSO_PROVIDER_KEY) ?? "null",
-      );
+      const saved = this.savedCompanySso();
       const methods = this.tokenPayload(token)?.amr;
       return (
         saved?.connectionId === connectionId &&
         Array.isArray(methods) &&
         methods.some(
           (item) =>
-            item?.method === "sso/saml" && item.provider === saved.providerId,
+            item?.method === "sso/saml" && item.provider === saved?.providerId,
         )
       );
     } catch {
       return false;
+    }
+  }
+
+  /** The account signed in on this device before the company's SSO applied, if any. */
+  async accountReplacedByCompanySso(
+    connectionId: string,
+  ): Promise<string | null> {
+    if (this.savedCompanySso()?.connectionId === connectionId) return null;
+    const user = await this.getUserInfo();
+    return user?.email || user?.username || null;
+  }
+
+  private savedCompanySso(): {
+    connectionId: string;
+    providerId: string;
+  } | null {
+    try {
+      return JSON.parse(
+        localStorage.getItem(COMPANY_SSO_PROVIDER_KEY) ?? "null",
+      );
+    } catch {
+      return null;
     }
   }
 

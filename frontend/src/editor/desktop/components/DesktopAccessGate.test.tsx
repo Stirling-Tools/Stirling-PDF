@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   getConfig: vi.fn(),
   validate: vi.fn(),
   expired: vi.fn(),
+  replaced: vi.fn(),
   onAuth: (_status: AuthStatus) => {},
 }));
 vi.mock("@editor/services/connectionModeService", () => ({
@@ -39,6 +40,7 @@ vi.mock("@editor/services/authService", () => ({
     hasManagedSession: state.validate,
     getAuthToken: async () => "token",
     isTokenExpiringSoon: state.expired,
+    accountReplacedByCompanySso: state.replaced,
   },
 }));
 vi.mock("@mantine/core", () => ({
@@ -58,6 +60,36 @@ vi.mock("@editor/ui/Button", () => ({
 }));
 vi.mock("@editor/components/SetupWizard", () => ({
   SetupWizard: () => <div>Required sign-in</div>,
+}));
+vi.mock("@editor/components/onboarding/OnboardingSlideShell", () => ({
+  default: ({
+    title,
+    body,
+    buttons,
+    onAction,
+    headerControl,
+  }: {
+    title?: ReactNode;
+    body: ReactNode;
+    buttons: { key: string; action: string }[];
+    onAction: (action: string) => void;
+    headerControl: string;
+  }) => (
+    <div role="dialog">
+      {title}
+      {body}
+      {headerControl === "forward" && <span>Forward</span>}
+      {buttons.map((button) => (
+        <button key={button.key} onClick={() => onAction(button.action)}>
+          Next
+        </button>
+      ))}
+    </div>
+  ),
+  ShellHero: () => null,
+}));
+vi.mock("@editor/components/onboarding/slides/WelcomeSlide", () => ({
+  default: () => ({ title: "Welcome", body: null }),
 }));
 vi.mock("@editor/hooks/useConnectedServer", () => ({
   useConnectedServer: () => true,
@@ -79,6 +111,7 @@ function WorkbenchWithNavigation() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   state.getConfig.mockReset().mockResolvedValue({
     mode: "saas",
     require_sign_in: true,
@@ -86,6 +119,7 @@ beforeEach(() => {
   });
   state.validate.mockReset().mockResolvedValue(false);
   state.expired.mockReset().mockReturnValue(false);
+  state.replaced.mockReset().mockResolvedValue(null);
 });
 
 it("withholds the workbench even if onboarding was previously completed", async () => {
@@ -251,3 +285,36 @@ it.each([false, undefined])(
     expect(state.validate).not.toHaveBeenCalled();
   },
 );
+
+it("welcomes a new company user once, then offers only sign-in", async () => {
+  state.getConfig.mockResolvedValue({
+    mode: "saas",
+    require_sign_in: true,
+    cloud_only: true,
+    company_sso_connection: "company",
+  });
+  const view = render(<DesktopAccessGate>Workbench</DesktopAccessGate>);
+  await screen.findByText("Welcome");
+  expect(screen.queryByText("Required sign-in")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await screen.findByText("Required sign-in");
+  expect(screen.queryByText("Forward")).toBeNull();
+  expect(screen.queryByText("Workbench")).toBeNull();
+  view.unmount();
+
+  render(<DesktopAccessGate>Workbench</DesktopAccessGate>);
+  await screen.findByText("Required sign-in");
+  expect(screen.queryByText("Welcome")).toBeNull();
+});
+
+it("takes someone who already used the app straight to company sign-in", async () => {
+  state.getConfig.mockResolvedValue({
+    mode: "saas",
+    require_sign_in: true,
+    company_sso_connection: "company",
+  });
+  state.replaced.mockResolvedValue("user@example.org");
+  render(<DesktopAccessGate>Workbench</DesktopAccessGate>);
+  await screen.findByText("Required sign-in");
+  expect(screen.queryByText("Welcome")).toBeNull();
+});

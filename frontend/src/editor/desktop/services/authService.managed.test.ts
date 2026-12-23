@@ -344,3 +344,18 @@ it("finds a company by work email and passes on the server's advice", async () =
     "Use the link",
   );
 });
+
+it("names the account that company sign-in replaced, but not a company session", async () => {
+  state.invoke.mockResolvedValue({
+    username: "user",
+    email: "user@example.org",
+  });
+  const replaced = () =>
+    new AuthService().accountReplacedByCompanySso(company.connectionId);
+  expect(await replaced()).toBe("user@example.org");
+  localStorage.setItem(
+    "stirling-company-sso-provider",
+    JSON.stringify(company),
+  );
+  expect(await replaced()).toBeNull();
+});

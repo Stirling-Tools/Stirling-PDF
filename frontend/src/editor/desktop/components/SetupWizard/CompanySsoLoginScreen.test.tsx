@@ -10,12 +10,14 @@ const state = vi.hoisted(() => ({
   cancel: vi.fn(),
   discover: vi.fn(),
   open: vi.fn(),
+  replaced: vi.fn(),
 }));
 vi.mock("@editor/services/authService", () => ({
   authService: {
     loginWithCompanySso: state.login,
     cancelBrowserLogin: state.cancel,
     discoverCompanySso: state.discover,
+    accountReplacedByCompanySso: state.replaced,
   },
   AuthServiceError: class extends Error {
     constructor(
@@ -49,7 +51,10 @@ function show(company?: string) {
   return view;
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  state.replaced.mockResolvedValue(null);
+});
 
 it("completes setup after company sign-in", async () => {
   const user = { username: "user" };
@@ -122,4 +127,34 @@ it("stops waiting for the browser when the user leaves", async () => {
   await vi.waitFor(() => expect(state.login).toHaveBeenCalled());
   unmount();
   expect(state.cancel).toHaveBeenCalledOnce();
+});
+
+it("keeps waiting when the browser is opened again", async () => {
+  const rejects: Array<(error: Error) => void> = [];
+  state.login.mockImplementation(
+    () => new Promise((_, reject) => rejects.push(reject)),
+  );
+  show();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "setup.companySso.reopen" }),
+  );
+  await vi.waitFor(() => expect(rejects).toHaveLength(2));
+  rejects[0](new AuthServiceError("cancelled", "browser_login_cancelled"));
+  await Promise.resolve();
+  expect(screen.getByRole("status")).toBeInTheDocument();
+});
+
+it("explains why an existing user has to sign in again", async () => {
+  state.replaced.mockResolvedValue("user@example.org");
+  render(
+    <MantineProvider>
+      <CompanySsoLoginScreen
+        connectionId="company"
+        onSuccess={onSuccess}
+        loading={false}
+        error={null}
+      />
+    </MantineProvider>,
+  );
+  await screen.findByText("setup.companySso.replaced");
 });

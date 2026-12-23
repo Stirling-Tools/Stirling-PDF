@@ -13678,10 +13678,14 @@ title = "Workspace"
 
 [setup.companySso]
 company = "Work email or company sign-in link"
+intro = "Use your work account. Your browser will open to finish signing in."
 link = "Connect account in browser"
 linkRequired = "Your work email already has a Stirling account. Connect it in your browser, then sign in here again."
+managed = "Your organization manages sign-in for this app. If you need help, contact your IT team."
 openFailed = "Could not open your browser to connect your account."
-waiting = "Finish signing in with your browser."
+reopen = "Open browser again"
+replaced = "Your organization now uses single sign-on. You were signed in as {{account}}. Sign in again with your work account to continue."
+waiting = "Finish signing in with your browser. You'll come back here automatically."
 
 [setup.error]
 loginIncomplete = "Failed to complete login"
