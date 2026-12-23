@@ -2369,6 +2369,8 @@ lowHint = "Only very confident matches - fewer fields, fewer mistakes."
 title = "Settings"
 
 [autoFormDetection.summary]
+allOccupiedBody = "Every form area found already has a field or a filled-in value."
+allOccupiedTitle = "No new fields added"
 checkboxes = "Checkboxes"
 noneBody = "The document may not contain form-like areas. Undo, switch sensitivity to \"Thorough\", and run again to look harder."
 noneTitle = "No form fields found"
@@ -2380,6 +2382,9 @@ stepTitle = "Detection results"
 textFields = "Text fields"
 title_one = "{{count}} fillable field added"
 title_other = "{{count}} fillable fields added"
+uncheckedBody_one = "{{count}} area is on a page whose existing fields could not be read, so no field was added there. Repair the PDF and run again to include it."
+uncheckedBody_other = "{{count}} areas are on pages whose existing fields could not be read, so no fields were added there. Repair the PDF and run again to include them."
+uncheckedTitle = "Some pages were skipped"
 
 [automate]
 about = "About this automation"
