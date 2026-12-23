@@ -3520,6 +3520,9 @@ annotation = "描述註解"
 annotationOnPage = "描述第 {{page}} 頁的註解"
 documentTitle = "修正標題"
 documentTitleDone = "標題已修正"
+embeddingFonts = "嵌入字型中..."
+embedFonts = "嵌入字型"
+embedFontsSaveFirst = "請先儲存您的變更"
 formField = "標記表單欄位"
 formFieldOnPage = "標記第 {{page}} 頁的表單欄位"
 heading = "修正標題"
@@ -6656,12 +6659,19 @@ viewerModeHint = "合併需要 2 個或更多檔案。前往檔案編輯器新�
 [merge.error]
 failed = "合併 PDF 時發生錯誤。"
 
-[merge.generateTableOfContents]
-label = "在合併後的檔案中產生目錄？"
+[merge.generateBookmarks]
+label = "為每個檔案新增書籤"
 
-[merge.generateTableOfContents.tooltip]
-description = "會根據原始檔名與頁碼，自動在合併的 PDF 中建立可點選的目錄。"
-title = "產生目錄"
+[merge.generateBookmarks.tooltip]
+description = "將每個合併的檔案新增一個書籤到 PDF 的書籤面板，讓您可以跳到每個檔案的開頭。"
+title = "書籤"
+
+[merge.generateTableOfContentsPage]
+label = "新增列出每個檔案的目錄頁"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "在合併後的 PDF 開頭插入一頁，列出每個檔案及其起始頁面。"
+title = "目錄頁"
 
 [merge.removeDigitalSignature]
 label = "移除合併後檔案中的數位簽章？"
@@ -7885,6 +7895,7 @@ markTagged = "標記為已完整加上標籤"
 matchScanFont = "將掃描文字配對至 {{face}}"
 mergeRuns_one = "將 {{count}} 個文字片段合併成段落"
 mergeRuns_other = "將 {{count}} 個文字片段合併成段落"
+readingOrder = "變更閱讀順序"
 setColour = "設定 {{run}} 的色彩"
 setDocumentTitle = "設定標題"
 setOutline = "設定 {{run}} 的外框"
@@ -8016,6 +8027,7 @@ weightThin = "極細"
 [pdfTextEditor.fonts]
 allPresent = "包含所有字母與數字。"
 coverageUnknown = "無法檢查它包含哪些字元。"
+embedding = "嵌入字型中..."
 missing = "缺少：{{glyphs}}"
 title = "字型"
 
@@ -8330,6 +8342,22 @@ asContents_other = "目錄（{{count}} 個項目）"
 asList_one = "清單（{{count}} 個項目）"
 asList_other = "清單（{{count}} 個項目）"
 cannotEdit = "此清單的標記無法變更。"
+
+[pdfTextEditor.review.readingOrder]
+actions = "閱讀順序操作"
+allByLayout = "依版面配置排序所有頁面"
+earlier = "將第 {{position}} 列往前移：{{text}}"
+formField = "表單欄位"
+graphic = "圖形"
+image = "圖片"
+later = "將第 {{position}} 列往後移：{{text}}"
+moved = "已移至 {{count}} 中的第 {{position}}"
+none = "此頁面尚未標記任何內容"
+noText = "無文字"
+ordering = "正在排序頁面"
+page = "第 {{page}} 頁"
+pageByLayout = "依版面配置排序頁面"
+title = "閱讀順序"
 
 [pdfTextEditor.review.summary]
 progress = "標記進度"
@@ -12006,9 +12034,6 @@ resets = "於 {{date}} 重設"
 
 [portal.usage.sessionExpired]
 body = "您的 Stirling 帳戶工作階段已過期。請重新登入以檢視帳務 — 您的執行個體會保持連結。"
-
-[portal.users]
-title = "使用者"
 
 [portal.users.roles.admin]
 label = "管理員（組織擁有者）"

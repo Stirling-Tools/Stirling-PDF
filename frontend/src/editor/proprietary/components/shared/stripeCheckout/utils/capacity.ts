@@ -10,6 +10,9 @@ export const ENTERPRISE_ADVISORY_USERS = 1000;
 /** The block counts offered as one-click presets, before "Custom". */
 export const PRESET_BLOCKS = [1, 2, 3, 4];
 
+/** Total users offered as one-click presets on per-user prices, before "Custom". */
+export const PRESET_USERS = [100, 250, 500];
+
 /** Users covered by a given number of blocks. */
 export function usersForBlocks(
   blocks: number,

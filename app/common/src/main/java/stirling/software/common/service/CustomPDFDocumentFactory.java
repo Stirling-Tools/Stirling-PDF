@@ -162,7 +162,27 @@ public class CustomPDFDocumentFactory {
         MemorySnapshot mem = MemorySnapshot.capture();
         // Use the overridable method so that test spies (SpyPDFDocumentFactory) can intercept.
         StreamCacheCreateFunction cache = getStreamCacheFunction(size, mem);
-        // Non-destructive — caller's file is never deleted
+        return loadInPlace(file, cache, size > LARGE_FILE_THRESHOLD || mem.isLow(), readOnly);
+    }
+
+    /**
+     * Loads a PDF that the caller will grow by far more than its own size, such as by replacing
+     * every page with a scan. Streams beyond {@link #MIXED_MODE_MEMORY_LIMIT} go to a temp file
+     * whatever the file's size, so what is added does not have to fit in the heap.
+     */
+    public PDDocument loadForGrowth(File file) throws IOException {
+        if (file == null) throw ExceptionUtils.createNullArgumentException("File");
+        return loadInPlace(
+                file,
+                scratchCache(MemoryUsageSetting.setupMixed(MIXED_MODE_MEMORY_LIMIT)),
+                true,
+                false);
+    }
+
+    // Non-destructive: the caller's file is read in place and never deleted.
+    private PDDocument loadInPlace(
+            File file, StreamCacheCreateFunction cache, boolean noResourceCache, boolean readOnly)
+            throws IOException {
         RandomAccessReadBufferedFile raf = new RandomAccessReadBufferedFile(file);
         PDDocument doc;
         try {
@@ -176,7 +196,7 @@ public class CustomPDFDocumentFactory {
             ExceptionUtils.logException("PDF loading from file", e);
             throw ExceptionUtils.handlePdfException(e);
         }
-        if (size > LARGE_FILE_THRESHOLD || mem.isLow()) {
+        if (noResourceCache) {
             doc.setResourceCache(null);
         }
         try {
@@ -367,6 +387,7 @@ public class CustomPDFDocumentFactory {
             pdfMetadataService.setMetadataToPdf(
                     document, pdfMetadataService.extractMetadataFromPdf(oldDocument), true);
             copyDocumentLevelState(oldDocument, document, copyAttachments);
+            PdfMetadataService.copyCustomInfo(oldDocument, document);
             return document;
         } catch (IOException | RuntimeException ex) {
             document.close();

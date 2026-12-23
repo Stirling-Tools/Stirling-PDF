@@ -3520,6 +3520,9 @@ annotation = "एनोटेशन्स का वर्णन करें"
 annotationOnPage = "पृष्ठ {{page}} पर एनोटेशन का वर्णन करें"
 documentTitle = "शीर्षक ठीक करें"
 documentTitleDone = "शीर्षक ठीक हो गया"
+embeddingFonts = "फ़ॉन्ट एम्बेड किए जा रहे हैं..."
+embedFonts = "फ़ॉन्ट एम्बेड करें"
+embedFontsSaveFirst = "पहले अपने बदलाव सहेजें"
 formField = "फ़ॉर्म फ़ील्ड टैग करें"
 formFieldOnPage = "पृष्ठ {{page}} पर फ़ॉर्म फ़ील्ड टैग करें"
 heading = "शीर्षकों को ठीक करें"
@@ -6656,12 +6659,19 @@ viewerModeHint = "Merge के लिए 2 या अधिक फ़ाइल�
 [merge.error]
 failed = "PDFs मर्ज करते समय एक त्रुटि हुई।"
 
-[merge.generateTableOfContents]
-label = "मर्ज की गई फ़ाइल में सामग्री तालिका उत्पन्न करें?"
+[merge.generateBookmarks]
+label = "प्रत्येक फ़ाइल के लिए एक बुकमार्क जोड़ें"
 
-[merge.generateTableOfContents.tooltip]
-description = "मूल फ़ाइल नाम और पृष्ठ संख्याओं के आधार पर मर्ज किए गए PDF में स्वतः क्लिक करने योग्य सामग्री तालिका बनाता है।"
-title = "सामग्री तालिका उत्पन्न करें"
+[merge.generateBookmarks.tooltip]
+description = "प्रत्येक मर्ज की गई फ़ाइल के लिए PDF के बुकमार्क पैनल में एक बुकमार्क जोड़ता है, ताकि आप प्रत्येक फ़ाइल की शुरुआत पर जा सकें।"
+title = "बुकमार्क"
+
+[merge.generateTableOfContentsPage]
+label = "प्रत्येक फ़ाइल को सूचीबद्ध करने वाला विषय-सूची पृष्ठ जोड़ें"
+
+[merge.generateTableOfContentsPage.tooltip]
+description = "मर्ज किए गए PDF की शुरुआत में एक पृष्ठ सम्मिलित करता है, जिसमें हर फ़ाइल और वह किस पृष्ठ से शुरू होती है, सूचीबद्ध होता है।"
+title = "विषय-सूची पृष्ठ"
 
 [merge.removeDigitalSignature]
 label = "मर्ज की गई फ़ाइल में डिजिटल हस्ताक्षर हटाएँ?"
@@ -7885,6 +7895,7 @@ markTagged = "पूर्णतः टैग्ड के रूप में �
 matchScanFont = "स्कैन किए गए टेक्स्ट को {{face}} से मिलाएँ"
 mergeRuns_one = "{{count}} run को paragraph में merge करें"
 mergeRuns_other = "{{count}} runs को paragraph में merge करें"
+readingOrder = "पढ़ने का क्रम बदलें"
 setColour = "{{run}} पर colour सेट करें"
 setDocumentTitle = "शीर्षक सेट करें"
 setOutline = "{{run}} पर outline सेट करें"
@@ -8016,6 +8027,7 @@ weightThin = "Thin"
 [pdfTextEditor.fonts]
 allPresent = "हर अक्षर और अंक उपलब्ध हैं।"
 coverageUnknown = "कौन-से अक्षर इसमें हैं, जाँच नहीं हो सकी।"
+embedding = "फ़ॉन्ट एम्बेड किए जा रहे हैं..."
 missing = "गायब: {{glyphs}}"
 title = "फ़ॉन्ट"
 
@@ -8330,6 +8342,22 @@ asContents_other = "विषय-सूची ({{count}} प्रविष्�
 asList_one = "सूची ({{count}} आइटम)"
 asList_other = "सूची ({{count}} आइटम)"
 cannotEdit = "इस सूची के टैग बदले नहीं जा सकते।"
+
+[pdfTextEditor.review.readingOrder]
+actions = "पढ़ने के क्रम की कार्रवाइयाँ"
+allByLayout = "सभी पृष्ठों को लेआउट के अनुसार क्रमित करें"
+earlier = "पंक्ति {{position}} को पहले ले जाएँ: {{text}}"
+formField = "फ़ॉर्म फ़ील्ड"
+graphic = "ग्राफ़िक"
+image = "छवि"
+later = "पंक्ति {{position}} को बाद में ले जाएँ: {{text}}"
+moved = "{{count}} में से {{position}} पर ले जाया गया"
+none = "इस पृष्ठ पर अभी कुछ भी टैग नहीं किया गया है"
+noText = "कोई टेक्स्ट नहीं"
+ordering = "पृष्ठों को क्रमित किया जा रहा है"
+page = "पृष्ठ {{page}}"
+pageByLayout = "पृष्ठ को लेआउट के अनुसार क्रमित करें"
+title = "पढ़ने का क्रम"
 
 [pdfTextEditor.review.summary]
 progress = "टैगिंग प्रगति"
@@ -12006,9 +12034,6 @@ resets = "{{date}} को reset होगा"
 
 [portal.usage.sessionExpired]
 body = "आपका Stirling account session समाप्त हो गया है। Billing देखने के लिए फिर से sign in करें — आपका instance linked रहता है।"
-
-[portal.users]
-title = "उपयोगकर्ता"
 
 [portal.users.roles.admin]
 label = "Admin (संगठन स्वामी)"

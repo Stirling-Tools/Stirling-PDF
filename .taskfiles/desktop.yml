@@ -44,6 +44,19 @@ tasks:
       - task: ":frontend:prepare"
         vars: { MODE: desktop }
       - provisioner
+      - tessdata
+
+  tessdata:
+    desc: "Fetch the OCR languages bundled with the desktop app"
+    dir: ..
+    cmds:
+      - node frontend/scripts/fetch-tessdata.mjs app/core/src/main/resources/ocr/tessdata-catalog.json frontend/src-tauri/tessdata eng
+
+  sign:mac-natives:
+    desc: "Sign the macOS native libraries inside the bundled backend jar"
+    platforms: [darwin]
+    cmds:
+      - bash scripts/sign-jar-natives-mac.sh src-tauri/libs "$APPLE_SIGNING_IDENTITY"
 
   provisioner:
     desc: "Build installer provisioner"
@@ -204,6 +217,7 @@ tasks:
       # (and could be selected as the backend). The script stages only the jar
       # this build just produced, replacing whatever the last build left there.
       - node frontend/scripts/stage-backend-jar.mjs app/core/build/libs frontend/src-tauri/libs
+      - node frontend/scripts/verify-jar-tesseract.mjs frontend/src-tauri/libs {{.JPDFIUM_PLATFORMS}}
 
   jlink:runtime:
     desc: "Create custom JRE with jlink"
