@@ -201,17 +201,18 @@ interface JpegImageModule {
   ) => boolean;
 }
 
-// Embed `jpegBytes` as an image object WITHOUT re-encoding - the original JPEG
-// stream is stored directly (DCTDecode), so the output stays small.
-export function embedJpegImageOnPage(
+/**
+ * Create an image object holding `jpegBytes` WITHOUT re-encoding - the original
+ * JPEG stream is stored directly (DCTDecode), so the output stays small. EXIF
+ * orientation is not applied; PDF readers ignore it.
+ *
+ * Returns 0 on failure. The caller owns the object until it is inserted into a
+ * page; destroy it with FPDFPageObj_Destroy otherwise.
+ */
+export function createJpegImageObject(
   m: WrappedPdfiumModule,
   docPtr: number,
-  pagePtr: number,
   jpegBytes: Uint8Array,
-  pdfX: number,
-  pdfY: number,
-  drawWidth: number,
-  drawHeight: number,
 ): number {
   const rt = m.pdfium as unknown as JpegRuntime;
   const loadJpeg = (m as unknown as JpegImageModule)
@@ -253,6 +254,22 @@ export function embedJpegImageOnPage(
     m.FPDFPageObj_Destroy(imageObjPtr);
     return 0;
   }
+  return imageObjPtr;
+}
+
+// Embed `jpegBytes` as-is (see createJpegImageObject), scaled into the rect.
+export function embedJpegImageOnPage(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  pagePtr: number,
+  jpegBytes: Uint8Array,
+  pdfX: number,
+  pdfY: number,
+  drawWidth: number,
+  drawHeight: number,
+): number {
+  const imageObjPtr = createJpegImageObject(m, docPtr, jpegBytes);
+  if (!imageObjPtr) return 0;
 
   const matrixPtr = m.pdfium.wasmExports.malloc(6 * 4);
   try {
