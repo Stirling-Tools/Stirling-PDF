@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -60,10 +61,6 @@ import org.bouncycastle.asn1.pkcs.PBES2Parameters;
 import org.bouncycastle.asn1.pkcs.PBKDF2Params;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
-import org.bouncycastle.asn1.x500.RDN;
-import org.bouncycastle.asn1.x500.X500Name;
-import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.openssl.PEMDecryptorProvider;
@@ -98,6 +95,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
+import stirling.software.SPDF.model.api.security.CertificateInfoRequest;
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
 import stirling.software.SPDF.pdf.signature.CreateSignatureBase;
@@ -207,6 +205,64 @@ public class CertSignController {
         return ResponseEntity.ok(
                 HardwareKeyStoreService.toInfo(
                         "server", serverCertificateService.getServerCertificate(), "SERVER", null));
+    }
+
+    @PostMapping(
+            value = "/cert-sign/certificate-info",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Describe an uploaded signing certificate",
+            description =
+                    "The certificate a PEM, PKCS12/PFX or JKS upload would sign with: name,"
+                            + " issuer and validity, so the signer can be shown before signing."
+                            + " Nothing is stored.")
+    public HardwareCertificateInfo describeCertificate(
+            @ModelAttribute CertificateInfoRequest request) throws Exception {
+        String certType = Objects.toString(request.getCertType(), "");
+        String password = Objects.toString(request.getPassword(), "");
+        X509Certificate cert =
+                switch (certType) {
+                    case "PEM" ->
+                            (X509Certificate)
+                                    getCertificateFromPEM(
+                                            validateFilePresent(
+                                                            request.getCertFile(),
+                                                            "PEM certificate",
+                                                            "certificate file is required")
+                                                    .getBytes());
+                    case "PKCS12", "PFX" ->
+                            signingCertificate(
+                                    KeyStore.getInstance("PKCS12"),
+                                    validateFilePresent(
+                                            request.getP12File(),
+                                            "PKCS12 keystore",
+                                            "PKCS12/PFX keystore file is required"),
+                                    password,
+                                    "PKCS12 keystore");
+                    case "JKS" ->
+                            signingCertificate(
+                                    KeyStore.getInstance("JKS"),
+                                    validateFilePresent(
+                                            request.getJksFile(),
+                                            "JKS keystore",
+                                            "JKS keystore file is required"),
+                                    password,
+                                    "JKS keystore");
+                    default ->
+                            throw ExceptionUtils.createIllegalArgumentException(
+                                    "error.invalidArgument",
+                                    "Invalid argument: {0}",
+                                    "certificate type: " + certType);
+                };
+        return HardwareKeyStoreService.toInfo(null, cert, certType, null);
+    }
+
+    // The same entry signing would pick, so the name shown is the one that signs.
+    private static X509Certificate signingCertificate(
+            KeyStore ks, MultipartFile file, String password, String label) throws Exception {
+        loadKeyStore(ks, file, password, label);
+        return (X509Certificate)
+                new CreateSignature(ks, password.toCharArray()).getCertificateChain()[0];
     }
 
     public static void sign(
@@ -495,8 +551,8 @@ public class CertSignController {
             description =
                     "Adds a digital signature to the PDF and returns the signed file. certType"
                             + " SERVER signs with this server's own certificate, so no file or"
-                            + " password is needed, and the signer shown is the server's"
-                            + " organisation rather than the user. PEM, PKCS12/PFX and JKS sign"
+                            + " password is needed, and the certificate names the server's"
+                            + " organisation; set name to show a person as the signer. PEM, PKCS12/PFX and JKS sign"
                             + " with an uploaded certificate and key; WINDOWS_STORE, MACOS_KEYCHAIN and"
                             + " PKCS11 work only in the desktop app. Make signing the last change to the file:"
                             + " any later edit (compress, watermark, add a password, flatten and"
@@ -891,12 +947,7 @@ public class CertSignController {
 
         String signerName() {
             X509Certificate cert = (X509Certificate) getCertificateChain()[0];
-            // https://stackoverflow.com/questions/2914521/
-            X500Name x500Name = new X500Name(cert.getSubjectX500Principal().getName());
-            RDN[] cns = x500Name.getRDNs(BCStyle.CN);
-            return cns.length > 0
-                    ? IETFUtils.valueToString(cns[0].getFirst().getValue())
-                    : cert.getSubjectX500Principal().getName();
+            return DistinguishedNames.commonName(cert.getSubjectX500Principal());
         }
 
         public InputStream createVisibleSignature(
@@ -975,7 +1026,7 @@ public class CertSignController {
                                     image == null
                                             ? 0
                                             : (float) image.getWidth() / image.getHeight(),
-                                    detailLines(signature, signerName()),
+                                    detailLines(signature, name),
                                     line -> widthAtSizeOne(text, line));
                     if (image != null) {
                         StampLayout.Rect area = layout.logo();
