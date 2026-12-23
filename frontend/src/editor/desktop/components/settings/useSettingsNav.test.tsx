@@ -122,7 +122,6 @@ vi.mock("react-i18next", async (importOriginal) => ({
     t: (key: string, fallback?: string) => fallback ?? key,
   }),
 }));
-vi.mock("@editor/platform/openExternal", () => ({ openExternal: vi.fn() }));
 
 beforeEach(() => {
   state.mode = "saas";
@@ -242,7 +241,10 @@ it("creates a Workspace group when the self-hosted owner has none", async () => 
     (group) => group.id === "workspace",
   );
   expect(workspaces).toHaveLength(1);
-  expect(workspaces[0].items.map((item) => item.key)).toEqual(["billing"]);
+  expect(workspaces[0].items.map((item) => item.key)).toEqual([
+    "billing",
+    "account-link",
+  ]);
 });
 
 it("waits for the connection before resolving an old billing bookmark", async () => {
