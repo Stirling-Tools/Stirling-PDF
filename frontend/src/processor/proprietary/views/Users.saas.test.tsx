@@ -60,8 +60,7 @@ vi.mock("@editor/contexts/CheckoutContext", () => ({
 vi.mock("@editor/portal/seatManagement", async () => ({
   useSeatManagement:
     // oxlint-disable-next-line no-restricted-imports -- exercise the SaaS seam in the processor test project
-    (await import("../../../editor/saas/portal/seatManagement"))
-      .useSeatManagement,
+    (await import("../../cloud/seatManagement")).useSeatManagement,
 }));
 
 // Force the SaaS flavor: the portal vitest project resolves @editor to proprietary,
@@ -69,13 +68,12 @@ vi.mock("@editor/portal/seatManagement", async () => ({
 vi.mock("@editor/portal/usersCapabilities", async () => ({
   usersCapabilities:
     // oxlint-disable-next-line no-restricted-imports -- resolve the real SaaS module past the mocked @editor alias
-    (await import("../../../editor/saas/portal/usersCapabilities"))
-      .usersCapabilities,
+    (await import("../../cloud/usersCapabilities")).usersCapabilities,
 }));
 vi.mock("@editor/portal/usersBackend", async () => ({
   usersBackend:
     // oxlint-disable-next-line no-restricted-imports -- resolve the real SaaS module past the mocked @editor alias
-    (await import("../../../editor/saas/portal/usersBackend")).usersBackend,
+    (await import("../../cloud/usersBackend")).usersBackend,
 }));
 
 vi.mock("@processor/contexts/TierContext", () => ({
