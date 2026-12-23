@@ -3,7 +3,9 @@ package stirling.software.SPDF.controller.api.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -18,8 +20,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -35,6 +40,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.core.io.Resource;
@@ -42,10 +49,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
-import stirling.software.SPDF.model.api.security.ManualRedactPdfRequest;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest;
 import stirling.software.SPDF.model.api.security.RedactPdfRequest;
-import stirling.software.common.model.api.security.RedactionArea;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils.ToolFailedException;
 import stirling.software.common.util.TempFile;
@@ -58,12 +63,11 @@ import stirling.software.jpdfium.redact.RedactResult;
 /**
  * End-to-end coverage tests for {@link RedactController} that drive the controller against real
  * in-memory PDFs and real {@link TextRedactionService} / {@link ManualRedactionService} instances.
- * The factory is mocked to return a freshly-parsed {@link PDDocument} on every {@code load()} (the
- * auto-redact fallback path loads twice), and {@code tempFileManager} hands back real temp files.
- * This complements {@code RedactControllerTest}, which exercises the controller against a mocked
- * {@link PDDocument}; here the actual redaction pipeline runs so the no-match, found-and-replace,
- * manual-area, page, convert-to-image, validation, and delegation branches are all covered for
- * real.
+ * The factory is mocked to return a freshly-parsed {@link PDDocument} on every {@code load()}, and
+ * {@code tempFileManager} hands back real temp files. This complements {@code
+ * RedactControllerTest}, which exercises the controller against a mocked {@link PDDocument}; here
+ * the actual redaction pipeline runs so the no-match, found-and-replace, convert-to-image,
+ * validation, and delegation branches are all covered for real.
  */
 @DisplayName("RedactController end-to-end coverage")
 class RedactControllerMoreTest {
@@ -130,7 +134,7 @@ class RedactControllerMoreTest {
                 .when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
         lenient()
-                .when(pdfDocumentFactory.load(any(File.class)))
+                .when(pdfDocumentFactory.load(any(File.class), anyBoolean()))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
     }
 
@@ -289,6 +293,79 @@ class RedactControllerMoreTest {
         }
 
         @Test
+        @DisplayName("an engine failure fails the request instead of returning a weaker redaction")
+        void engineFailureFailsTheRequest() throws IOException {
+            byte[] bytes = singlePageTextPdf("public CONFIDENTIAL data");
+            factoryReturns(bytes);
+
+            RedactPdfRequest request = new RedactPdfRequest();
+            request.setFileInput(pdfFile(bytes));
+            request.setListOfText("CONFIDENTIAL");
+            request.setRedactColor("#000000");
+
+            for (boolean rasterise : new boolean[] {false, true}) {
+                request.setConvertPDFToImage(rasterise);
+                try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
+                    redactor.when(
+                                    () ->
+                                            PdfRedactor.redact(
+                                                    any(Path.class), any(RedactOptions.class)))
+                            .thenThrow(new IllegalStateException("engine crashed"));
+
+                    assertThatThrownBy(() -> controller.redactPdf(request))
+                            .hasMessageContaining("Failed to perform PDF redaction")
+                            .hasMessageContaining("engine crashed");
+                }
+            }
+        }
+
+        @Test
+        @DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs POSIX permissions")
+        @DisplayName("copying the upload keeps the temporary file readable by its owner only")
+        void uploadCopyStaysOwnerOnly() throws IOException {
+            byte[] bytes = singlePageTextPdf("CONFIDENTIAL report");
+            factoryReturns(bytes);
+
+            RedactPdfRequest request = new RedactPdfRequest();
+            request.setFileInput(pdfFile(bytes));
+            request.setListOfText("CONFIDENTIAL");
+            request.setRedactColor("#000000");
+
+            AtomicReference<Set<PosixFilePermission>> permissions = new AtomicReference<>();
+            try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
+                redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
+                        .thenAnswer(
+                                call -> {
+                                    permissions.set(
+                                            Files.getPosixFilePermissions(call.getArgument(0)));
+                                    throw new IllegalStateException("stop after the copy");
+                                });
+                assertThatThrownBy(() -> controller.redactPdf(request))
+                        .hasMessageContaining("stop after the copy");
+            }
+            assertThat(permissions.get())
+                    .containsExactlyInAnyOrder(
+                            PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+        }
+
+        @Test
+        @DisplayName("an overlong term is rejected instead of being skipped")
+        void overlongTermRejected() throws IOException {
+            byte[] bytes = singlePageTextPdf("CONFIDENTIAL report");
+            factoryReturns(bytes);
+
+            RedactPdfRequest request = new RedactPdfRequest();
+            request.setFileInput(pdfFile(bytes));
+            request.setListOfText(
+                    "CONFIDENTIAL\n" + "x".repeat(TextRedactionService.MAX_TERM_LENGTH + 1));
+            request.setRedactColor("#000000");
+
+            assertThatThrownBy(() -> controller.redactPdf(request))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("longer than");
+        }
+
+        @Test
         @DisplayName(
                 "no-match returns the original document unchanged without loading it in PDFBox")
         void noMatchReturnsOriginal() throws IOException {
@@ -305,7 +382,7 @@ class RedactControllerMoreTest {
             assertThat(response.getStatusCode().value()).isEqualTo(200);
             assertThat(pdfText(drainBody(response))).contains("nothing sensitive here");
             verify(pdfDocumentFactory, never()).load(any(MultipartFile.class));
-            verify(pdfDocumentFactory, never()).load(any(File.class));
+            verify(pdfDocumentFactory, never()).load(any(File.class), anyBoolean());
         }
 
         @Test
@@ -374,7 +451,9 @@ class RedactControllerMoreTest {
             assertThat(jpdfiumOptionsFor(true).caseSensitive()).isTrue();
         }
 
-        /** The options the controller hands JPDFium; the call then fails so the fallback runs. */
+        /**
+         * The options the controller hands JPDFium; the call then fails and the request with it.
+         */
         private RedactOptions jpdfiumOptionsFor(Boolean caseSensitive) throws IOException {
             byte[] bytes = singlePageTextPdf("ticket FS-01 and fs-02 here");
             factoryReturns(bytes);
@@ -390,7 +469,8 @@ class RedactControllerMoreTest {
             try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
                 redactor.when(() -> PdfRedactor.redact(any(Path.class), options.capture()))
                         .thenThrow(new IllegalStateException("native redaction unavailable"));
-                drainBody(controller.redactPdf(request));
+                assertThatThrownBy(() -> controller.redactPdf(request))
+                        .hasMessageContaining("native redaction unavailable");
             }
             return options.getValue();
         }
@@ -450,6 +530,7 @@ class RedactControllerMoreTest {
             assertThatThrownBy(() -> controller.redactPdf(request))
                     .isInstanceOf(RuntimeException.class);
             verify(pdfDocumentFactory, never()).load(any(MultipartFile.class));
+            verify(pdfDocumentFactory, never()).load(any(File.class), anyBoolean());
         }
 
         @Test
@@ -462,6 +543,7 @@ class RedactControllerMoreTest {
             assertThatThrownBy(() -> controller.redactPdf(request))
                     .isInstanceOf(RuntimeException.class);
             verify(pdfDocumentFactory, never()).load(any(MultipartFile.class));
+            verify(pdfDocumentFactory, never()).load(any(File.class), anyBoolean());
         }
 
         @Test
@@ -476,10 +558,10 @@ class RedactControllerMoreTest {
         }
 
         @Test
-        @DisplayName("a load failure is wrapped as a runtime redaction failure")
+        @DisplayName("an upload that cannot be read reports why instead of the engine's own error")
         void loadFailureWrapped() throws IOException {
-            when(pdfDocumentFactory.load(any(MultipartFile.class)))
-                    .thenThrow(new IOException("boom"));
+            IOException unreadable = new IOException("boom");
+            when(pdfDocumentFactory.load(any(File.class), eq(true))).thenThrow(unreadable);
 
             RedactPdfRequest request = new RedactPdfRequest();
             request.setFileInput(pdfFile(new byte[] {9, 9, 9}));
@@ -487,137 +569,8 @@ class RedactControllerMoreTest {
 
             assertThatThrownBy(() -> controller.redactPdf(request))
                     .isInstanceOf(RuntimeException.class)
-                    .hasMessageContaining("Failed to perform PDF redaction");
-        }
-    }
-
-    // ── manual redaction (/redact) ───────────────────────────────────────────────────────────────
-
-    @Nested
-    @DisplayName("manual redaction")
-    class ManualRedaction {
-
-        private ManualRedactPdfRequest manualRequest(byte[] bytes) {
-            ManualRedactPdfRequest request = new ManualRedactPdfRequest();
-            request.setFileInput(pdfFile(bytes));
-            return request;
-        }
-
-        private RedactionArea area(int page, double x, double y, double w, double h, String color) {
-            RedactionArea a = new RedactionArea();
-            a.setPage(page);
-            a.setX(x);
-            a.setY(y);
-            a.setWidth(w);
-            a.setHeight(h);
-            a.setColor(color);
-            return a;
-        }
-
-        @Test
-        @DisplayName("a valid area produces a 200 response and a non-empty PDF body")
-        void validAreaRedacts() throws IOException {
-            byte[] bytes = singlePageTextPdf("box redact this");
-            factoryReturns(bytes);
-
-            ManualRedactPdfRequest request = manualRequest(bytes);
-            List<RedactionArea> areas = new ArrayList<>();
-            areas.add(area(1, 80, 80, 120, 20, "000000"));
-            request.setRedactions(areas);
-            request.setConvertPDFToImage(false);
-
-            ResponseEntity<Resource> response = controller.redactPDF(request);
-
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-            assertThat(drainBody(response).length).isGreaterThan(0);
-        }
-
-        @Test
-        @DisplayName("null redactions list is handled gracefully and still returns the PDF")
-        void nullRedactions() throws IOException {
-            byte[] bytes = singlePageTextPdf("untouched content");
-            factoryReturns(bytes);
-
-            ManualRedactPdfRequest request = manualRequest(bytes);
-            request.setRedactions(null);
-
-            ResponseEntity<Resource> response = controller.redactPDF(request);
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-        }
-
-        @Test
-        @DisplayName("an empty redactions list returns a valid response")
-        void emptyRedactions() throws IOException {
-            byte[] bytes = singlePageTextPdf("still here");
-            factoryReturns(bytes);
-
-            ManualRedactPdfRequest request = manualRequest(bytes);
-            request.setRedactions(new ArrayList<>());
-
-            ResponseEntity<Resource> response = controller.redactPDF(request);
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-        }
-
-        @Test
-        @DisplayName("a coloured area on a specific page is applied without error")
-        void colouredArea() throws IOException {
-            byte[] bytes = multiPageTextPdf("page one", "page two");
-            factoryReturns(bytes);
-
-            ManualRedactPdfRequest request = manualRequest(bytes);
-            List<RedactionArea> areas = new ArrayList<>();
-            areas.add(area(2, 60, 60, 100, 30, "FF0000"));
-            request.setRedactions(areas);
-
-            ResponseEntity<Resource> response = controller.redactPDF(request);
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-            assertThat(drainBody(response).length).isGreaterThan(0);
-        }
-
-        @Test
-        @DisplayName("whole-page redaction via pageNumbers covers the page and returns 200")
-        void pageRedaction() throws IOException {
-            byte[] bytes = multiPageTextPdf("first page text", "second page text");
-            factoryReturns(bytes);
-
-            ManualRedactPdfRequest request = manualRequest(bytes);
-            request.setPageNumbers("1");
-            request.setRedactions(new ArrayList<>());
-
-            ResponseEntity<Resource> response = controller.redactPDF(request);
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-        }
-
-        @Test
-        @DisplayName("manual redaction with convert-to-image returns a valid PDF")
-        void manualConvertToImage() throws IOException {
-            byte[] bytes = singlePageTextPdf("image mode area");
-            factoryReturns(bytes);
-
-            ManualRedactPdfRequest request = manualRequest(bytes);
-            List<RedactionArea> areas = new ArrayList<>();
-            areas.add(area(1, 80, 80, 100, 20, "000000"));
-            request.setRedactions(areas);
-            request.setConvertPDFToImage(true);
-
-            ResponseEntity<Resource> response = controller.redactPDF(request);
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-            assertThat(drainBody(response).length).isGreaterThan(0);
-        }
-
-        @Test
-        @DisplayName("an area with non-positive dimensions is skipped, still returning 200")
-        void invalidDimensionsSkipped() throws IOException {
-            byte[] bytes = singlePageTextPdf("content body");
-            factoryReturns(bytes);
-
-            ManualRedactPdfRequest request = manualRequest(bytes);
-            List<RedactionArea> areas = new ArrayList<>();
-            areas.add(area(1, 10, 10, 0, 0, "000000")); // zero width/height -> skipped
-            request.setRedactions(areas);
-
-            ResponseEntity<Resource> response = controller.redactPDF(request);
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
+                    .hasMessageContaining("Failed to perform PDF redaction: boom")
+                    .hasCause(unreadable);
         }
     }
 

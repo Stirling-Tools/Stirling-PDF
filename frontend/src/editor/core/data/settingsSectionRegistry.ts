@@ -52,6 +52,8 @@ export interface SettingsSectionEntry {
   /** Section is the processor's; only a session that can enter it sees it. */
   requiresPortalAccess?: boolean;
   requiresMcp?: boolean;
+  /** Section chooses a connection, which an offline-licensed desktop does not have. */
+  hiddenWhenOfflineLicensed?: boolean;
 }
 
 /** Core (OSS) sections — always present in every build. */

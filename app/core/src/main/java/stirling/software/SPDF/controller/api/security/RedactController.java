@@ -3,24 +3,20 @@ package stirling.software.SPDF.controller.api.security;
 import java.awt.Color;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPageTree;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.multipart.MultipartFile;
 
 import io.github.pixee.security.Filenames;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,8 +25,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
-import stirling.software.SPDF.model.PDFText;
-import stirling.software.SPDF.model.api.security.ManualRedactPdfRequest;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest.ImageBox;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest.RedactStyle;
@@ -39,13 +33,11 @@ import stirling.software.SPDF.model.api.security.RedactPdfRequest;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.SecurityApi;
 import stirling.software.common.enumeration.ResourceWeight;
-import stirling.software.common.model.api.security.RedactionArea;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ExceptionUtils.ToolFailedException;
-import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -78,10 +70,6 @@ public class RedactController {
     public void initBinder(WebDataBinder binder) {
         binder.registerCustomEditor(
                 List.class,
-                "redactions",
-                new JsonListPropertyEditor<>(new TypeReference<List<RedactionArea>>() {}));
-        binder.registerCustomEditor(
-                List.class,
                 "ranges",
                 new JsonListPropertyEditor<>(new TypeReference<List<TextRange>>() {}));
         binder.registerCustomEditor(
@@ -90,54 +78,6 @@ public class RedactController {
                 new JsonListPropertyEditor<>(new TypeReference<List<ImageBox>>() {}));
         binder.registerCustomEditor(
                 RedactStyle.class, "style", new JsonObjectPropertyEditor<>(RedactStyle.class));
-    }
-
-    @AutoJobPostMapping(
-            value = "/redact",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
-    @StandardPdfResponse
-    @ToolIO(produces = ToolFormat.PDF)
-    @Operation(
-            operationId = "redactPdfManual",
-            summary = "Remove content under selected areas or wipe whole pages",
-            description =
-                    "Removes covered page content from selected areas and wipes selected whole"
-                            + " pages. An affected page may be rasterized if native region removal"
-                            + " cannot safely clear it. convertPDFToImage=true rasterizes every"
-                            + " output page.")
-    public ResponseEntity<Resource> redactPDF(@ModelAttribute ManualRedactPdfRequest request)
-            throws IOException {
-
-        MultipartFile file = request.getFileInput();
-
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
-            PDPageTree allPages = document.getDocumentCatalog().getPages();
-
-            manualRedactionService.redactPages(request, document, allPages);
-            manualRedactionService.redactAreas(request.getRedactions(), document, allPages);
-
-            if (Boolean.TRUE.equals(request.getConvertPDFToImage())) {
-                try (PDDocument convertedPdf = PdfUtils.convertPdfToPdfImage(document)) {
-                    return WebResponseUtils.pdfDocToWebResponse(
-                            convertedPdf,
-                            removeFileExtension(
-                                            Objects.requireNonNull(
-                                                    Filenames.toSimpleFileName(
-                                                            file.getOriginalFilename())))
-                                    + ".pdf",
-                            tempFileManager);
-                }
-            }
-
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
-                    removeFileExtension(
-                                    Objects.requireNonNull(
-                                            Filenames.toSimpleFileName(file.getOriginalFilename())))
-                            + ".pdf",
-                    tempFileManager);
-        }
     }
 
     @AutoJobPostMapping(
@@ -150,10 +90,10 @@ public class RedactController {
             summary = "Redact text matching words or regex patterns",
             operationId = "redactPdfAuto",
             description =
-                    "Removes matched page text and covers its location. Verification failures"
-                            + " in native word/regex removal reject the request. Other native failures"
-                            + " fall back to region content removal or rasterization."
-                            + " convertPDFToImage=true rasterizes every output page.")
+                    "Removes matched page text and covers its location. Any failure in native"
+                            + " word/regex removal rejects the request rather than returning a"
+                            + " weaker redaction. convertPDFToImage=true rasterizes every output"
+                            + " page.")
     public ResponseEntity<Resource> redactPdf(@ModelAttribute RedactPdfRequest request)
             throws ToolFailedException {
         if (request.getFileInput() == null || request.getFileInput().isEmpty()) {
@@ -170,8 +110,17 @@ public class RedactController {
         List<String> terms =
                 Arrays.stream(rawListOfText.split("\n"))
                         .map(String::trim)
-                        .filter(s -> !s.isEmpty() && s.length() <= 4096)
+                        .filter(s -> !s.isEmpty())
                         .collect(Collectors.toList());
+        // Skipping an overlong term would return 200 with that text still present.
+        if (terms.stream().anyMatch(t -> t.length() > TextRedactionService.MAX_TERM_LENGTH)) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidArgument",
+                    "Invalid argument: {0}",
+                    "listOfText has a term longer than "
+                            + TextRedactionService.MAX_TERM_LENGTH
+                            + " characters");
+        }
 
         if (terms.isEmpty()) {
             throw ExceptionUtils.createIllegalArgumentException(
@@ -209,8 +158,10 @@ public class RedactController {
         int boxColorInt = redactColor.getRGB();
 
         try (TempFile tempInput = tempFileManager.createManagedTempFile(".pdf")) {
-            try (InputStream in = request.getFileInput().getInputStream()) {
-                Files.copy(in, tempInput.getPath(), StandardCopyOption.REPLACE_EXISTING);
+            // Written in place: replacing the file would drop its owner-only permissions.
+            try (InputStream in = request.getFileInput().getInputStream();
+                    OutputStream out = Files.newOutputStream(tempInput.getPath())) {
+                in.transferTo(out);
             }
 
             RedactOptions options =
@@ -271,29 +222,10 @@ public class RedactController {
             } catch (Exception e) {
                 tempOutput.close();
                 TextRedactionService.rejectUnverifiable(e);
-                log.warn(
-                        "JPDFium native redaction fell back to manual redaction service: {}",
-                        e.getMessage());
-                try (PDDocument document = pdfDocumentFactory.load(tempInput.getFile())) {
-                    Map<Integer, List<PDFText>> foundTexts =
-                            textRedactionService.findTextToRedact(
-                                    document,
-                                    terms.toArray(new String[0]),
-                                    useRegex,
-                                    wholeWordSearchBool,
-                                    caseSensitive);
-                    TempFile finalized =
-                            manualRedactionService.finalizeRedaction(
-                                    document,
-                                    foundTexts,
-                                    request.getRedactColor(),
-                                    request.getCustomPadding(),
-                                    request.getConvertPDFToImage(),
-                                    false);
-                    int matches = foundTexts.values().stream().mapToInt(List::size).sum();
-                    return withMatchCount(
-                            WebResponseUtils.pdfFileToWebResponse(finalized, filename), matches);
-                }
+                // No fallback redaction: one that finds text the way PDFBox reads it cannot prove
+                // it removed what the engine would have, and returning it risks leaking the text.
+                requireReadablePdf(tempInput);
+                throw e;
             }
         } catch (IllegalArgumentException | ToolFailedException e) {
             throw e;
@@ -301,6 +233,11 @@ public class RedactController {
             log.error("Redaction operation failed: {}", e.getMessage(), e);
             throw new RuntimeException("Failed to perform PDF redaction: " + e.getMessage(), e);
         }
+    }
+
+    /** Reports a locked or damaged upload as such, not as the engine's own failure to open it. */
+    private void requireReadablePdf(TempFile input) throws IOException {
+        pdfDocumentFactory.load(input.getFile(), true).close();
     }
 
     @AutoJobPostMapping(

@@ -47,22 +47,27 @@ export interface PaygSignupRequiredDetail {
   category: string | null;
 }
 
+/** Decodes small JSON errors from file downloads and leaves other bodies untouched. */
+export async function decodeDownloadError(data: unknown): Promise<unknown> {
+  try {
+    if (data instanceof Blob && data.size <= 65_536) {
+      return JSON.parse(await data.text());
+    } else if (typeof data === "string" && data.length <= 65_536) {
+      return JSON.parse(data);
+    }
+  } catch {
+    // Non-JSON failures still belong to the normal HTTP error handler.
+  }
+  return data;
+}
+
 /** Decodes JSON entitlement errors from file downloads before the session-refresh interceptor. */
 export async function normalizePaygError(error: unknown): Promise<void> {
   if (!error || typeof error !== "object") return;
   const response = (error as { response?: { status?: number; data?: unknown } })
     .response;
   if (!response || (response.status !== 401 && response.status !== 402)) return;
-  const data = response.data;
-  try {
-    if (data instanceof Blob && data.size <= 65_536) {
-      response.data = JSON.parse(await data.text());
-    } else if (typeof data === "string" && data.length <= 65_536) {
-      response.data = JSON.parse(data);
-    }
-  } catch {
-    // Non-JSON failures still belong to the normal HTTP error handler.
-  }
+  response.data = await decodeDownloadError(response.data);
 }
 
 /**
