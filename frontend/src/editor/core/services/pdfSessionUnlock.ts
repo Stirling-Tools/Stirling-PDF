@@ -24,11 +24,6 @@ import {
 import { isDamagedPdfError } from "@editor/utils/pdfDamage";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
 
-const PASSWORD_ENDPOINTS = new Set([
-  "/api/v1/security/add-password",
-  "/api/v1/security/remove-password",
-]);
-
 const {
   AssembleDocument: assemble,
   CopyContents: copy,
@@ -254,6 +249,7 @@ export async function preflightPdfOperation(
   signal?: AbortSignal,
   isKnownEncrypted: (file: StirlingFile) => boolean = () => false,
   editsInBrowser = false,
+  protectedInputError?: string,
 ): Promise<boolean> {
   const protectedFiles: StirlingFile[] = [];
   const changesProtection =
@@ -282,6 +278,7 @@ export async function preflightPdfOperation(
           "This tool cannot yet preserve this PDF's protection.",
         ),
       );
+    if (protectedInputError) throw new Error(protectedInputError);
     if (access?.signed)
       throw new Error(
         i18n.t(

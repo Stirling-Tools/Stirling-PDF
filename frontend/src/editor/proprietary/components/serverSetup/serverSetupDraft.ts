@@ -627,7 +627,7 @@ const PROVIDER_NAME = /^[A-Za-z0-9_-]+$/;
 
 /** Mirrors RegexPatternUtils' username pattern; the server also takes an email address. */
 const SIMPLE_USERNAME =
-  /^[a-zA-Z0-9](?!.*[-@._+]{2,})[a-zA-Z0-9@._+-]{1,48}[a-zA-Z0-9]$/;
+  /^[\p{L}\p{Nd}](?!.*[-@._+]{2,})[\p{L}\p{M}\p{Nd}@._+-]{0,48}[\p{L}\p{M}\p{Nd}]$/u;
 const EMAIL_USERNAME = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
 
 /** Names UserService.isUsernameValid turns down whatever their shape. */

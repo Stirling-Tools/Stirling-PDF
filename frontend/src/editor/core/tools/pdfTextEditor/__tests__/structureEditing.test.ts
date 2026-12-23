@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so the real fixture's object stream would not inflate.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -757,7 +756,7 @@ describe("PageStructure", () => {
       null,
       null,
       () => null,
-      { links: [], widgets: [] },
+      { links: [], widgets: [], comments: [] },
       undefined,
       (key) => (key === "figure" ? "old" : undefined),
     );

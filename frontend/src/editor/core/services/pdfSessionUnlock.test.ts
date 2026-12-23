@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import apiClient from "@editor/services/apiClient";
 import axios from "axios";
@@ -336,6 +337,32 @@ describe("session PDF access", () => {
     ).rejects.toThrow("Process them individually");
     expect(requestOwner).not.toHaveBeenCalled();
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it("refuses settings whose output cannot be protected, only when an input is protected", async () => {
+    const ocr = "/api/v1/misc/ocr-pdf";
+    const file = createStirlingFile(new File(["pdf"], "scan.pdf"));
+    const requestOwner = vi.fn();
+    const preflight = (reason?: string) =>
+      preflightPdfOperation(
+        [file],
+        ocr,
+        false,
+        requestOwner,
+        undefined,
+        undefined,
+        false,
+        reason,
+      );
+    rememberPdfAccess(file, { ...access, permissions: 0 });
+    await expect(preflight("no text file")).rejects.toThrow("no text file");
+    expect(requestOwner).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+
+    rememberPdfAccess(file, access);
+    expect(await preflight()).toBe(true);
+    rememberPdfAccess(file, { ...access, encrypted: false });
+    expect(await preflight("no text file")).toBe(true);
   });
 
   it("changes permissions in place using the verified owner rather than requiring a new owner password", async () => {

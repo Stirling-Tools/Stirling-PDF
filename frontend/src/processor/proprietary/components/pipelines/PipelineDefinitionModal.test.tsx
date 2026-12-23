@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { render as baseRender, screen } from "@testing-library/react";
 import { PortalTestProviders } from "@processor/test/TestQueryProvider";

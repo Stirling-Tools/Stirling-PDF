@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
