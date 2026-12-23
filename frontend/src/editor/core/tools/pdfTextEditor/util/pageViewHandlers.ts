@@ -76,8 +76,8 @@ function createHandlers(store: EditorStore) {
       if (extend) store.selection.toggleImage(imageId);
       else store.selection.selectImage(imageId);
     },
-    onSelectFormField: (annotationId: string) =>
-      store.selection.selectFormField(annotationId),
+    onSelectAnnotation: (annotationId: string) =>
+      store.selection.selectAnnotation(annotationId),
     onSelectShape: (shapeId: string, extend: boolean) => {
       if (extend) store.selection.toggleShape(shapeId);
       else store.selection.selectShape(shapeId);

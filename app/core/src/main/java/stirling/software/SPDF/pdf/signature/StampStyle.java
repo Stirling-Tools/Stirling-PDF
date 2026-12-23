@@ -18,8 +18,8 @@ import stirling.software.common.util.ExceptionUtils;
  * @param watermark the logo drawn faded behind the whole stamp, or null for none
  * @param graphic what fills the half beside the details
  * @param image the signer's own image (a handwritten signature, a seal) for {@link Graphic#IMAGE}
- * @param signedByLabel the "signed by" line with a single {@value #NAME} where the certificate's
- *     name goes, so languages that put the name first can
+ * @param signedByLabel the "signed by" line with a single {@value #NAME} where the signer's name
+ *     goes, so languages that put the name first can
  */
 public record StampStyle(
         byte[] watermark,

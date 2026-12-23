@@ -174,13 +174,13 @@ public class BlankPageController {
             try (OutputStream fos = Files.newOutputStream(tempOut.getFile().toPath());
                     ZipOutputStream zos = new ZipOutputStream(fos)) {
                 if (!nonBlankPages.isEmpty()) {
-                    createZipEntry(zos, nonBlankPages, filename + ".pdf");
+                    createZipEntry(zos, document, nonBlankPages, filename + ".pdf");
                 } else {
-                    createZipEntry(zos, blankPages, filename + "_allBlankPages.pdf");
+                    createZipEntry(zos, document, blankPages, filename + "_allBlankPages.pdf");
                 }
 
                 if (!nonBlankPages.isEmpty() && !blankPages.isEmpty()) {
-                    createZipEntry(zos, blankPages, filename + "_blankPages.pdf");
+                    createZipEntry(zos, document, blankPages, filename + "_blankPages.pdf");
                 }
             } catch (IOException e) {
                 tempOut.close();
@@ -192,9 +192,10 @@ public class BlankPageController {
         }
     }
 
-    public void createZipEntry(ZipOutputStream zos, List<PDPage> pages, String entryName)
+    public void createZipEntry(
+            ZipOutputStream zos, PDDocument source, List<PDPage> pages, String entryName)
             throws IOException {
-        try (PDDocument document = pdfDocumentFactory.createNewDocument()) {
+        try (PDDocument document = pdfDocumentFactory.createNewDocumentBasedOnOldDocument(source)) {
 
             for (PDPage page : pages) {
                 document.addPage(page);

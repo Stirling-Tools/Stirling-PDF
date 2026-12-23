@@ -1,25 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Text,
-  Group,
-  Stack,
-  Slider,
-  Box,
-  Tooltip as MantineTooltip,
-  Tooltip,
-  Paper,
-  Menu,
-  Modal,
-} from "@mantine/core";
+import { Text, Group, Stack, Box, Tooltip, Menu, Modal } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
-import ButtonSelector from "@editor/components/shared/ButtonSelector";
-import {
-  ColorPicker,
-  ColorSwatchButton,
-} from "@editor/components/annotation/shared/ColorPicker";
 import { ImageUploader } from "@editor/components/annotation/shared/ImageUploader";
 import { SuggestedToolsSection } from "@editor/components/tools/shared/SuggestedToolsSection";
 import { DrawingControls } from "@editor/components/annotation/shared/DrawingControls";
@@ -29,95 +13,31 @@ import type {
   AnnotationToolId,
   AnnotationAPI,
   SignatureAPI,
-  AnnotationObject,
 } from "@editor/components/viewer/viewerTypes";
 import type { ViewerContextType } from "@editor/contexts/ViewerContext";
 import type { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
+import {
+  AnnotationToolRow,
+  type AnnotationTool,
+} from "@editor/tools/annotate/AnnotationToolRow";
 import type { BuildToolOptionsExtras } from "@editor/tools/annotate/useAnnotationStyleState";
+import type { AnnotationStyle } from "@editor/tools/annotate/rememberedAnnotationStyle";
+import { useStyleFlyout } from "@editor/tools/annotate/useStyleFlyout";
 
-import { Icon, type IconName } from "@editor/ui/Icon";
-import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
+import { Icon } from "@editor/ui/Icon";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
-interface StyleState {
-  inkColor: string;
-  inkWidth: number;
-  highlightColor: string;
-  highlightOpacity: number;
-  freehandHighlighterWidth: number;
-  underlineColor: string;
-  underlineOpacity: number;
-  strikeoutColor: string;
-  strikeoutOpacity: number;
-  squigglyColor: string;
-  squigglyOpacity: number;
-  textColor: string;
-  textSize: number;
-  textAlignment: "left" | "center" | "right";
-  textBackgroundColor: string;
-  noteBackgroundColor: string;
-  shapeStrokeColor: string;
-  shapeFillColor: string;
-  shapeOpacity: number;
-  shapeStrokeOpacity: number;
-  shapeFillOpacity: number;
-  shapeThickness: number;
-}
-
-interface StyleActions {
-  setInkColor: (value: string) => void;
-  setInkWidth: (value: number) => void;
-  setHighlightColor: (value: string) => void;
-  setHighlightOpacity: (value: number) => void;
-  setFreehandHighlighterWidth: (value: number) => void;
-  setUnderlineColor: (value: string) => void;
-  setUnderlineOpacity: (value: number) => void;
-  setStrikeoutColor: (value: string) => void;
-  setStrikeoutOpacity: (value: number) => void;
-  setSquigglyColor: (value: string) => void;
-  setSquigglyOpacity: (value: number) => void;
-  setTextColor: (value: string) => void;
-  setTextSize: (value: number) => void;
-  setTextAlignment: (value: "left" | "center" | "right") => void;
-  setTextBackgroundColor: (value: string) => void;
-  setNoteBackgroundColor: (value: string) => void;
-  setShapeStrokeColor: (value: string) => void;
-  setShapeFillColor: (value: string) => void;
-  setShapeOpacity: (value: number) => void;
-  setShapeStrokeOpacity: (value: number) => void;
-  setShapeFillOpacity: (value: number) => void;
-  setShapeThickness: (value: number) => void;
-}
 
 type BuildToolOptionsFn = (
   toolId: AnnotationToolId,
   extras?: BuildToolOptionsExtras,
 ) => Record<string, unknown>;
 
-type ColorTarget =
-  | "ink"
-  | "highlight"
-  | "inkHighlighter"
-  | "underline"
-  | "strikeout"
-  | "squiggly"
-  | "text"
-  | "textBackground"
-  | "noteBackground"
-  | "shapeStroke"
-  | "shapeFill"
-  | null;
-
 interface AnnotationPanelProps {
   activeTool: AnnotationToolId;
   activateAnnotationTool: (toolId: AnnotationToolId) => void;
-  styleState: StyleState;
-  styleActions: StyleActions;
-  getActiveColor: (tool: AnnotationToolId) => string;
+  styleState: AnnotationStyle;
+  applyStyle: (patch: Partial<AnnotationStyle>) => void;
   buildToolOptions: BuildToolOptionsFn;
-  deriveToolFromAnnotation: (
-    annotation: AnnotationObject | null | undefined,
-  ) => AnnotationToolId | undefined;
-  selectedAnn: { object: AnnotationObject } | null;
   selectedTextDraft: string;
   setSelectedTextDraft: (text: string) => void;
   selectedFontSize: number;
@@ -148,8 +68,6 @@ interface AnnotationPanelProps {
 // AnnotationPanel component extracted from Annotate.tsx to keep the main file smaller.
 export function AnnotationPanel(props: AnnotationPanelProps) {
   const { t } = useTranslation();
-  const [colorPickerTarget, setColorPickerTarget] = useState<ColorTarget>(null);
-  const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [isClearDocumentModalOpen, setIsClearDocumentModalOpen] =
     useState(false);
   const [isClearingDocumentAnnotations, setIsClearingDocumentAnnotations] =
@@ -160,11 +78,8 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     activeTool,
     activateAnnotationTool,
     styleState,
-    styleActions,
-    getActiveColor,
+    applyStyle,
     buildToolOptions,
-    deriveToolFromAnnotation,
-    selectedAnn,
     annotationApiRef,
     viewerContext,
     setPlacementMode,
@@ -181,62 +96,9 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     onApplyChanges,
     applyDisabled,
   } = props;
+  const flyout = useStyleFlyout(activeTool);
 
-  const {
-    inkColor,
-    inkWidth,
-    highlightColor,
-    highlightOpacity,
-    freehandHighlighterWidth,
-    underlineColor,
-    underlineOpacity,
-    strikeoutColor,
-    strikeoutOpacity,
-    squigglyColor,
-    squigglyOpacity,
-    textColor,
-    textSize,
-    textAlignment,
-    textBackgroundColor,
-    noteBackgroundColor,
-    shapeStrokeColor,
-    shapeFillColor,
-    shapeOpacity,
-    shapeStrokeOpacity,
-    shapeFillOpacity,
-    shapeThickness,
-  } = styleState;
-
-  const {
-    setInkColor,
-    setInkWidth,
-    setHighlightColor,
-    setHighlightOpacity,
-    setFreehandHighlighterWidth,
-    setUnderlineColor,
-    setUnderlineOpacity,
-    setStrikeoutColor,
-    setStrikeoutOpacity,
-    setSquigglyColor,
-    setSquigglyOpacity,
-    setTextColor,
-    setTextSize,
-    setTextAlignment,
-    setTextBackgroundColor,
-    setNoteBackgroundColor,
-    setShapeStrokeColor,
-    setShapeFillColor,
-    setShapeOpacity,
-    setShapeStrokeOpacity,
-    setShapeFillOpacity,
-    setShapeThickness,
-  } = styleActions;
-
-  const textMarkupTools: {
-    id: AnnotationToolId;
-    label: string;
-    icon: IconName;
-  }[] = [
+  const textMarkupTools: AnnotationTool[] = [
     {
       id: "highlight",
       label: t("annotation.highlight", "Highlight"),
@@ -259,11 +121,7 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     },
   ];
 
-  const drawingTools: {
-    id: AnnotationToolId;
-    label: string;
-    icon: IconName;
-  }[] = [
+  const drawingTools: AnnotationTool[] = [
     { id: "ink", label: t("annotation.pen", "Pen"), icon: "pencil" },
     {
       id: "inkHighlighter",
@@ -272,41 +130,36 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     },
   ];
 
-  const shapeTools: { id: AnnotationToolId; label: string; icon: IconName }[] =
-    [
-      {
-        id: "square",
-        label: t("annotation.square", "Square"),
-        icon: "square",
-      },
-      {
-        id: "circle",
-        label: t("annotation.circle", "Circle"),
-        icon: "circle",
-      },
-      { id: "line", label: t("annotation.line", "Line"), icon: "slash" },
-      {
-        id: "lineArrow",
-        label: t("annotation.lineArrow", "Arrow"),
-        icon: "move-up-right",
-      },
-      {
-        id: "polyline",
-        label: t("annotation.polyline", "Polyline"),
-        icon: "polyline",
-      },
-      {
-        id: "polygon",
-        label: t("annotation.polygon", "Polygon"),
-        icon: "triangle",
-      },
-    ];
+  const shapeTools: AnnotationTool[] = [
+    {
+      id: "square",
+      label: t("annotation.square", "Square"),
+      icon: "square",
+    },
+    {
+      id: "circle",
+      label: t("annotation.circle", "Circle"),
+      icon: "circle",
+    },
+    { id: "line", label: t("annotation.line", "Line"), icon: "slash" },
+    {
+      id: "lineArrow",
+      label: t("annotation.lineArrow", "Arrow"),
+      icon: "move-up-right",
+    },
+    {
+      id: "polyline",
+      label: t("annotation.polyline", "Polyline"),
+      icon: "polyline",
+    },
+    {
+      id: "polygon",
+      label: t("annotation.polygon", "Polygon"),
+      icon: "triangle",
+    },
+  ];
 
-  const commentTools: {
-    id: AnnotationToolId;
-    label: string;
-    icon: IconName;
-  }[] = [
+  const commentTools: AnnotationTool[] = [
     {
       id: "textComment",
       label: t("annotation.comment", "Comment"),
@@ -324,28 +177,19 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     },
   ];
 
-  const otherTools: { id: AnnotationToolId; label: string; icon: IconName }[] =
-    [
-      {
-        id: "text",
-        label: t("annotation.text", "Text box"),
-        icon: "type",
-      },
-      { id: "note", label: t("annotation.note", "Note"), icon: "sticky-note" },
-      {
-        id: "stamp",
-        label: t("annotation.stamp", "Add Image"),
-        icon: "image-plus",
-      },
-    ];
-
-  const activeColor = useMemo(
-    () =>
-      colorPickerTarget
-        ? getActiveColor(colorPickerTarget as AnnotationToolId)
-        : "#000000",
-    [colorPickerTarget, getActiveColor],
-  );
+  const otherTools: AnnotationTool[] = [
+    {
+      id: "text",
+      label: t("annotation.text", "Text box"),
+      icon: "type",
+    },
+    { id: "note", label: t("annotation.note", "Note"), icon: "sticky-note" },
+    {
+      id: "stamp",
+      label: t("annotation.stamp", "Add Image"),
+      icon: "image-plus",
+    },
+  ];
 
   const annotationsVisible = viewerContext?.isAnnotationsVisible ?? true;
 
@@ -359,7 +203,9 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
       if (event.key !== "Enter") return;
       const target = event.target as HTMLElement | null;
       if (
-        target?.closest("input, textarea, select, [contenteditable='true']")
+        target?.closest(
+          "input, textarea, select, [contenteditable='true'], [role='dialog']",
+        )
       ) {
         return;
       }
@@ -401,800 +247,108 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
     }
   };
 
-  const renderToolButtons = (
-    tools: { id: AnnotationToolId; label: string; icon: IconName }[],
-  ) => (
-    <Group gap="xs">
-      {tools.map((tool) => (
-        <MantineTooltip key={tool.id} label={tool.label} withArrow>
-          <ActionIcon
-            variant={
-              activeTool === tool.id && annotationsVisible
-                ? "primary"
-                : "tertiary"
-            }
-            onClick={() => activateAnnotationTool(tool.id)}
-            disabled={!annotationsVisible}
-            aria-label={tool.label}
-          >
-            <Icon name={tool.icon} size="1.25rem" />
-          </ActionIcon>
-        </MantineTooltip>
-      ))}
-    </Group>
+  const renderToolRow = (tools: AnnotationTool[]) => (
+    <AnnotationToolRow
+      tools={tools}
+      activeTool={activeTool}
+      disabled={!annotationsVisible}
+      flyout={flyout}
+      style={styleState}
+      onActivate={activateAnnotationTool}
+      onStyleChange={applyStyle}
+    />
   );
 
-  const defaultStyleControls = (
-    <Paper withBorder p="sm" radius="md">
+  const stampSettings = (
+    <Box mt="sm">
       <Stack gap="sm">
-        {activeTool === "select" ? (
-          <>
-            <Group gap={4} wrap="nowrap">
-              <Text size="sm" fw={600}>
-                {t("annotation.selectAndMove", "Select and Edit")}
-              </Text>
-              <ToolInfoTooltip
-                label={t(
-                  "annotation.editSelectDescription",
-                  "Click an existing annotation to edit its color, opacity, text, or size.",
-                )}
-              />
-            </Group>
-          </>
-        ) : activeTool === "stamp" ? (
-          <>
-            <Text size="sm" fw={600}>
-              {t("annotation.stampSettings", "Stamp Settings")}
+        <Text size="sm" fw={600}>
+          {t("annotation.stampSettings", "Stamp Settings")}
+        </Text>
+        <ImageUploader
+          onImageChange={async (file) => {
+            if (file) {
+              try {
+                const dataUrl: string = await new Promise((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(reader.result as string);
+                  reader.onerror = reject;
+                  reader.readAsDataURL(file);
+                });
+
+                const naturalSize = await new Promise<{
+                  width: number;
+                  height: number;
+                } | null>((resolve) => {
+                  const img = new Image();
+                  img.onload = () =>
+                    resolve({
+                      width: img.naturalWidth || img.width,
+                      height: img.naturalHeight || img.height,
+                    });
+                  img.onerror = () => resolve(null);
+                  img.src = dataUrl;
+                });
+
+                const displaySize = computeStampDisplaySize(naturalSize);
+                setStampImageData(dataUrl);
+                setStampImageSize(displaySize);
+                setPlacementPreviewSize(displaySize);
+
+                setSignatureConfig({
+                  signatureType: "image",
+                  signatureData: dataUrl,
+                });
+
+                setTimeout(() => {
+                  viewerContext?.setAnnotationMode(true);
+                  setPlacementMode(true);
+                  const stampOptions = buildToolOptions("stamp", {
+                    stampImageData: dataUrl,
+                    stampImageSize: displaySize,
+                  });
+                  annotationApiRef?.current?.setAnnotationStyle?.(
+                    "stamp",
+                    stampOptions,
+                  );
+                  annotationApiRef?.current?.activateAnnotationTool?.(
+                    "stamp",
+                    stampOptions,
+                  );
+                }, 150);
+              } catch (err) {
+                console.error("Failed to load stamp image", err);
+              }
+            } else {
+              setStampImageData(undefined);
+              setStampImageSize(null);
+              setPlacementMode(false);
+              setSignatureConfig(null);
+              setPlacementPreviewSize(null);
+            }
+          }}
+          disabled={false}
+        />
+        {stampImageData && (
+          <Stack gap="xs" className={privateContentClassName}>
+            <Text size="xs" c="dimmed">
+              {t("annotation.imagePreview", "Preview")}
             </Text>
-            <ImageUploader
-              onImageChange={async (file) => {
-                if (file) {
-                  try {
-                    const dataUrl: string = await new Promise(
-                      (resolve, reject) => {
-                        const reader = new FileReader();
-                        reader.onload = () => resolve(reader.result as string);
-                        reader.onerror = reject;
-                        reader.readAsDataURL(file);
-                      },
-                    );
-
-                    const naturalSize = await new Promise<{
-                      width: number;
-                      height: number;
-                    } | null>((resolve) => {
-                      const img = new Image();
-                      img.onload = () =>
-                        resolve({
-                          width: img.naturalWidth || img.width,
-                          height: img.naturalHeight || img.height,
-                        });
-                      img.onerror = () => resolve(null);
-                      img.src = dataUrl;
-                    });
-
-                    const displaySize = computeStampDisplaySize(naturalSize);
-                    setStampImageData(dataUrl);
-                    setStampImageSize(displaySize);
-                    setPlacementPreviewSize(displaySize);
-
-                    setSignatureConfig({
-                      signatureType: "image",
-                      signatureData: dataUrl,
-                    });
-
-                    setTimeout(() => {
-                      viewerContext?.setAnnotationMode(true);
-                      setPlacementMode(true);
-                      const stampOptions = buildToolOptions("stamp", {
-                        stampImageData: dataUrl,
-                        stampImageSize: displaySize,
-                      });
-                      annotationApiRef?.current?.setAnnotationStyle?.(
-                        "stamp",
-                        stampOptions,
-                      );
-                      annotationApiRef?.current?.activateAnnotationTool?.(
-                        "stamp",
-                        stampOptions,
-                      );
-                    }, 150);
-                  } catch (err) {
-                    console.error("Failed to load stamp image", err);
-                  }
-                } else {
-                  setStampImageData(undefined);
-                  setStampImageSize(null);
-                  setPlacementMode(false);
-                  setSignatureConfig(null);
-                  setPlacementPreviewSize(null);
-                }
+            <img
+              src={stampImageData}
+              alt="Stamp preview"
+              style={{
+                maxWidth: "100%",
+                maxHeight: "150px",
+                objectFit: "contain",
+                border: "1px solid #ccc",
+                borderRadius: "4px",
               }}
-              disabled={false}
             />
-            {stampImageData && (
-              <Stack gap="xs" className={privateContentClassName}>
-                <Text size="xs" c="dimmed">
-                  {t("annotation.imagePreview", "Preview")}
-                </Text>
-                <img
-                  src={stampImageData}
-                  alt="Stamp preview"
-                  style={{
-                    maxWidth: "100%",
-                    maxHeight: "150px",
-                    objectFit: "contain",
-                    border: "1px solid #ccc",
-                    borderRadius: "4px",
-                  }}
-                />
-              </Stack>
-            )}
-          </>
-        ) : (
-          <>
-            <Text size="sm" fw={600}>
-              {t("annotation.settings", "Settings")}
-            </Text>
-            <Group gap="md">
-              <Stack gap={4} align="center">
-                <Text size="xs" c="dimmed">
-                  {["square", "circle", "polygon"].includes(activeTool)
-                    ? t("annotation.strokeColor", "Stroke Color")
-                    : t("annotation.color", "Color")}
-                </Text>
-                <ColorSwatchButton
-                  color={
-                    activeTool === "ink"
-                      ? inkColor
-                      : activeTool === "highlight" ||
-                          activeTool === "inkHighlighter"
-                        ? highlightColor
-                        : activeTool === "underline"
-                          ? underlineColor
-                          : activeTool === "strikeout"
-                            ? strikeoutColor
-                            : activeTool === "squiggly"
-                              ? squigglyColor
-                              : [
-                                    "square",
-                                    "circle",
-                                    "line",
-                                    "polygon",
-                                  ].includes(activeTool)
-                                ? shapeStrokeColor
-                                : textColor
-                  }
-                  size={30}
-                  onClick={() => {
-                    const target: ColorTarget =
-                      activeTool === "ink"
-                        ? "ink"
-                        : activeTool === "highlight" ||
-                            activeTool === "inkHighlighter"
-                          ? "highlight"
-                          : activeTool === "underline"
-                            ? "underline"
-                            : activeTool === "strikeout"
-                              ? "strikeout"
-                              : activeTool === "squiggly"
-                                ? "squiggly"
-                                : [
-                                      "square",
-                                      "circle",
-                                      "line",
-                                      "polygon",
-                                    ].includes(activeTool)
-                                  ? "shapeStroke"
-                                  : "text";
-                    setColorPickerTarget(target);
-                    setIsColorPickerOpen(true);
-                  }}
-                />
-              </Stack>
-              {["square", "circle", "polygon"].includes(activeTool) && (
-                <Stack gap={4} align="center">
-                  <Text size="xs" c="dimmed">
-                    {t("annotation.fillColor", "Fill Color")}
-                  </Text>
-                  <ColorSwatchButton
-                    color={shapeFillColor}
-                    size={30}
-                    onClick={() => {
-                      setColorPickerTarget("shapeFill");
-                      setIsColorPickerOpen(true);
-                    }}
-                  />
-                </Stack>
-              )}
-            </Group>
-
-            {activeTool === "ink" && (
-              <Box>
-                <Text size="xs" c="dimmed" mb={4}>
-                  {t("annotation.strokeWidth", "Width")}
-                </Text>
-                <Slider
-                  min={1}
-                  max={12}
-                  value={inkWidth}
-                  onChange={setInkWidth}
-                />
-              </Box>
-            )}
-
-            {(activeTool === "highlight" ||
-              activeTool === "inkHighlighter") && (
-              <Box>
-                <Text size="xs" c="dimmed" mb={4}>
-                  {t("annotation.opacity", "Opacity")}
-                </Text>
-                <Slider
-                  min={0}
-                  max={100}
-                  value={highlightOpacity}
-                  onChange={setHighlightOpacity}
-                />
-              </Box>
-            )}
-
-            {activeTool === "underline" && (
-              <Box>
-                <Text size="xs" c="dimmed" mb={4}>
-                  {t("annotation.opacity", "Opacity")}
-                </Text>
-                <Slider
-                  min={0}
-                  max={100}
-                  value={underlineOpacity}
-                  onChange={setUnderlineOpacity}
-                />
-              </Box>
-            )}
-
-            {activeTool === "inkHighlighter" && (
-              <Box>
-                <Text size="xs" c="dimmed" mb={4}>
-                  {t("annotation.strokeWidth", "Width")}
-                </Text>
-                <Slider
-                  min={1}
-                  max={20}
-                  value={freehandHighlighterWidth}
-                  onChange={setFreehandHighlighterWidth}
-                />
-              </Box>
-            )}
-
-            {activeTool === "text" && (
-              <>
-                <Box>
-                  <Text size="xs" c="dimmed" mb={4}>
-                    {t("annotation.fontSize", "Font size")}
-                  </Text>
-                  <Slider
-                    min={8}
-                    max={32}
-                    value={textSize}
-                    onChange={setTextSize}
-                  />
-                </Box>
-                <ButtonSelector
-                  label={t("annotation.textAlignment", "Text Alignment")}
-                  value={textAlignment}
-                  onChange={setTextAlignment}
-                  options={[
-                    {
-                      value: "left",
-                      label: t("annotation.align.left", "Left"),
-                      icon: "text-align-start",
-                    },
-                    {
-                      value: "center",
-                      label: t("annotation.align.center", "Center"),
-                      icon: "text-align-center",
-                    },
-                    {
-                      value: "right",
-                      label: t("annotation.align.right", "Right"),
-                      icon: "text-align-end",
-                    },
-                  ]}
-                />
-                <Box>
-                  <Text size="xs" c="dimmed" mb={4}>
-                    {t("annotation.backgroundColor", "Background color")}
-                  </Text>
-                  <Group gap="xs" align="center">
-                    <ColorSwatchButton
-                      color={textBackgroundColor || "#ffffff"}
-                      size={30}
-                      onClick={() => {
-                        setColorPickerTarget("textBackground");
-                        setIsColorPickerOpen(true);
-                      }}
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setTextBackgroundColor("");
-                        annotationApiRef?.current?.setAnnotationStyle?.(
-                          "text",
-                          buildToolOptions("text"),
-                        );
-                        if (
-                          selectedAnn?.object?.type === 3 &&
-                          deriveToolFromAnnotation(selectedAnn.object) !==
-                            "note"
-                        ) {
-                          annotationApiRef?.current?.updateAnnotation?.(
-                            selectedAnn.object?.pageIndex ?? 0,
-                            selectedAnn.object.id as string,
-                            {
-                              backgroundColor: "transparent",
-                              fillColor: "transparent",
-                            },
-                          );
-                        }
-                      }}
-                    >
-                      {textBackgroundColor
-                        ? t("annotation.clearBackground", "Remove background")
-                        : t("annotation.noBackground", "No background")}
-                    </Button>
-                  </Group>
-                </Box>
-              </>
-            )}
-
-            {activeTool === "note" && (
-              <Box>
-                <Text size="xs" c="dimmed" mb={4}>
-                  {t("annotation.backgroundColor", "Background color")}
-                </Text>
-                <Group gap="xs" align="center">
-                  <ColorSwatchButton
-                    color={noteBackgroundColor || "#ffffff"}
-                    size={30}
-                    onClick={() => {
-                      setColorPickerTarget("noteBackground");
-                      setIsColorPickerOpen(true);
-                    }}
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setNoteBackgroundColor("");
-                      annotationApiRef?.current?.setAnnotationStyle?.(
-                        "note",
-                        buildToolOptions("note"),
-                      );
-                      if (
-                        selectedAnn?.object?.type === 3 &&
-                        deriveToolFromAnnotation(selectedAnn.object) === "note"
-                      ) {
-                        annotationApiRef?.current?.updateAnnotation?.(
-                          selectedAnn.object?.pageIndex ?? 0,
-                          selectedAnn.object.id as string,
-                          {
-                            backgroundColor: "transparent",
-                            fillColor: "transparent",
-                          },
-                        );
-                      }
-                    }}
-                  >
-                    {noteBackgroundColor
-                      ? t("annotation.clearBackground", "Remove background")
-                      : t("annotation.noBackground", "No background")}
-                  </Button>
-                </Group>
-              </Box>
-            )}
-
-            {["square", "circle", "line", "polygon"].includes(activeTool) && (
-              <>
-                <Box>
-                  <Text size="xs" c="dimmed" mb={4}>
-                    {t("annotation.opacity", "Opacity")}
-                  </Text>
-                  <Slider
-                    min={0}
-                    max={100}
-                    value={shapeOpacity}
-                    onChange={(value) => {
-                      setShapeOpacity(value);
-                      setShapeStrokeOpacity(value);
-                      setShapeFillOpacity(value);
-                    }}
-                  />
-                </Box>
-                <Box>
-                  {activeTool === "line" ? (
-                    <>
-                      <Text size="xs" c="dimmed" mb={4}>
-                        {t("annotation.strokeWidth", "Width")}
-                      </Text>
-                      <Slider
-                        min={1}
-                        max={12}
-                        value={shapeThickness}
-                        onChange={setShapeThickness}
-                      />
-                    </>
-                  ) : (
-                    <Group gap="xs" align="flex-end">
-                      <Box style={{ flex: 1 }}>
-                        <Text size="xs" c="dimmed" mb={4}>
-                          {t("annotation.strokeWidth", "Stroke")}
-                        </Text>
-                        <Slider
-                          min={0}
-                          max={12}
-                          value={shapeThickness}
-                          onChange={setShapeThickness}
-                        />
-                      </Box>
-                      <Button
-                        size="sm"
-                        variant={shapeThickness === 0 ? "primary" : "tertiary"}
-                        onClick={() =>
-                          setShapeThickness(shapeThickness === 0 ? 1 : 0)
-                        }
-                      >
-                        {shapeThickness === 0
-                          ? t("annotation.borderOff", "Border: Off")
-                          : t("annotation.borderOn", "Border: On")}
-                      </Button>
-                    </Group>
-                  )}
-                </Box>
-              </>
-            )}
-          </>
+          </Stack>
         )}
       </Stack>
-    </Paper>
-  );
-
-  const colorPickerComponent = (
-    <ColorPicker
-      isOpen={isColorPickerOpen}
-      onClose={() => setIsColorPickerOpen(false)}
-      selectedColor={activeColor}
-      showOpacity={
-        colorPickerTarget !== "text" &&
-        colorPickerTarget !== "textBackground" &&
-        colorPickerTarget !== "noteBackground" &&
-        colorPickerTarget !== "shapeStroke" &&
-        colorPickerTarget !== "shapeFill" &&
-        colorPickerTarget !== "underline" &&
-        colorPickerTarget !== null
-      }
-      opacity={
-        colorPickerTarget === "highlight"
-          ? highlightOpacity
-          : colorPickerTarget === "underline"
-            ? underlineOpacity
-            : colorPickerTarget === "strikeout"
-              ? strikeoutOpacity
-              : colorPickerTarget === "squiggly"
-                ? squigglyOpacity
-                : colorPickerTarget === "shapeStroke"
-                  ? shapeStrokeOpacity
-                  : colorPickerTarget === "shapeFill"
-                    ? shapeFillOpacity
-                    : 100
-      }
-      opacityLabel={
-        colorPickerTarget === "shapeStroke"
-          ? t("annotation.strokeOpacity", "Stroke Opacity")
-          : colorPickerTarget === "shapeFill"
-            ? t("annotation.fillOpacity", "Fill Opacity")
-            : undefined
-      }
-      onOpacityChange={(opacity) => {
-        if (colorPickerTarget === "highlight") {
-          setHighlightOpacity(opacity);
-          if (activeTool === "highlight" || activeTool === "inkHighlighter") {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              activeTool,
-              buildToolOptions(activeTool),
-            );
-          }
-          if (
-            selectedAnn?.object?.id &&
-            (selectedAnn.object?.type === 9 || selectedAnn.object?.type === 15)
-          ) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                opacity: opacity / 100,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "underline") {
-          setUnderlineOpacity(opacity);
-          annotationApiRef?.current?.setAnnotationStyle?.(
-            "underline",
-            buildToolOptions("underline"),
-          );
-          if (selectedAnn?.object?.id && selectedAnn.object?.type === 10) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                opacity: opacity / 100,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "strikeout") {
-          setStrikeoutOpacity(opacity);
-          annotationApiRef?.current?.setAnnotationStyle?.(
-            "strikeout",
-            buildToolOptions("strikeout"),
-          );
-          if (selectedAnn?.object?.id && selectedAnn.object?.type === 12) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                opacity: opacity / 100,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "squiggly") {
-          setSquigglyOpacity(opacity);
-          annotationApiRef?.current?.setAnnotationStyle?.(
-            "squiggly",
-            buildToolOptions("squiggly"),
-          );
-          if (selectedAnn?.object?.id && selectedAnn.object?.type === 11) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                opacity: opacity / 100,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "shapeStroke") {
-          setShapeStrokeOpacity(opacity);
-          const shapeToolsList = [
-            "square",
-            "circle",
-            "polygon",
-          ] as AnnotationToolId[];
-          if (shapeToolsList.includes(activeTool)) {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              activeTool,
-              buildToolOptions(activeTool),
-            );
-          }
-        } else if (colorPickerTarget === "shapeFill") {
-          setShapeFillOpacity(opacity);
-          const fillShapeTools = [
-            "square",
-            "circle",
-            "polygon",
-          ] as AnnotationToolId[];
-          if (fillShapeTools.includes(activeTool)) {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              activeTool,
-              buildToolOptions(activeTool),
-            );
-          }
-        }
-      }}
-      onColorChange={(color) => {
-        if (colorPickerTarget === "ink") {
-          setInkColor(color);
-          if (activeTool === "ink") {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              "ink",
-              buildToolOptions("ink"),
-            );
-          }
-          if (selectedAnn?.object?.type === 15) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id as string,
-              {
-                color,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "highlight") {
-          setHighlightColor(color);
-          if (activeTool === "highlight" || activeTool === "inkHighlighter") {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              activeTool,
-              buildToolOptions(activeTool),
-            );
-          }
-          if (
-            selectedAnn?.object?.type === 9 ||
-            selectedAnn?.object?.type === 15
-          ) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id as string,
-              {
-                color,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "underline") {
-          setUnderlineColor(color);
-          annotationApiRef?.current?.setAnnotationStyle?.(
-            "underline",
-            buildToolOptions("underline"),
-          );
-          if (selectedAnn?.object?.id) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                color,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "strikeout") {
-          setStrikeoutColor(color);
-          annotationApiRef?.current?.setAnnotationStyle?.(
-            "strikeout",
-            buildToolOptions("strikeout"),
-          );
-          if (selectedAnn?.object?.id) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                color,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "squiggly") {
-          setSquigglyColor(color);
-          annotationApiRef?.current?.setAnnotationStyle?.(
-            "squiggly",
-            buildToolOptions("squiggly"),
-          );
-          if (selectedAnn?.object?.id) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                color,
-              },
-            );
-          }
-        } else if (colorPickerTarget === "textBackground") {
-          setTextBackgroundColor(color);
-          if (activeTool === "text") {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              "text",
-              buildToolOptions("text"),
-            );
-          }
-          if (
-            selectedAnn?.object?.type === 3 &&
-            deriveToolFromAnnotation(selectedAnn.object) !== "note"
-          ) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object?.pageIndex ?? 0,
-              selectedAnn.object.id as string,
-              { backgroundColor: color, fillColor: color },
-            );
-          }
-        } else if (colorPickerTarget === "noteBackground") {
-          setNoteBackgroundColor(color);
-          if (activeTool === "note") {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              "note",
-              buildToolOptions("note"),
-            );
-          }
-          if (
-            selectedAnn?.object?.type === 3 &&
-            deriveToolFromAnnotation(selectedAnn.object) === "note"
-          ) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object?.pageIndex ?? 0,
-              selectedAnn.object.id as string,
-              { backgroundColor: color, fillColor: color },
-            );
-          }
-        } else {
-          setTextColor(color);
-          if (activeTool === "text") {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              "text",
-              buildToolOptions("text"),
-            );
-          }
-          if (
-            selectedAnn?.object?.type === 3 ||
-            selectedAnn?.object?.type === 1
-          ) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id as string,
-              {
-                textColor: color,
-                color,
-              },
-            );
-          }
-        }
-
-        const shapeToolsList = [
-          "square",
-          "circle",
-          "line",
-          "lineArrow",
-          "polyline",
-          "polygon",
-        ] as AnnotationToolId[];
-        const fillShapeTools = [
-          "square",
-          "circle",
-          "polygon",
-        ] as AnnotationToolId[];
-
-        if (colorPickerTarget === "shapeStroke") {
-          setShapeStrokeColor(color);
-          const styleTool = shapeToolsList.includes(activeTool)
-            ? activeTool
-            : null;
-          if (styleTool) {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              styleTool,
-              buildToolOptions(styleTool),
-            );
-          }
-          if (selectedAnn?.object?.id) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                strokeColor: color,
-                color: selectedAnn.object?.color ?? shapeFillColor,
-                borderWidth: shapeThickness,
-              },
-            );
-          }
-        }
-        if (colorPickerTarget === "shapeFill") {
-          setShapeFillColor(color);
-          const styleTool = fillShapeTools.includes(activeTool)
-            ? activeTool
-            : null;
-          if (styleTool) {
-            annotationApiRef?.current?.setAnnotationStyle?.(
-              styleTool,
-              buildToolOptions(styleTool),
-            );
-          }
-          if (selectedAnn?.object?.id) {
-            annotationApiRef?.current?.updateAnnotation?.(
-              selectedAnn.object.pageIndex ?? 0,
-              selectedAnn.object.id,
-              {
-                color,
-                strokeColor:
-                  selectedAnn.object?.strokeColor ?? shapeStrokeColor,
-                borderWidth: shapeThickness,
-              },
-            );
-          }
-        }
-      }}
-      title={t("annotation.chooseColor", "Choose color")}
-    />
+    </Box>
   );
 
   return (
@@ -1261,21 +415,21 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
         <Text size="sm" fw={600} mb="xs">
           {t("annotation.textMarkup", "Text Markup")}
         </Text>
-        {renderToolButtons(textMarkupTools)}
+        {renderToolRow(textMarkupTools)}
       </Box>
 
       <Box>
         <Text size="sm" fw={600} mb="xs">
           {t("annotation.drawing", "Drawing")}
         </Text>
-        {renderToolButtons(drawingTools)}
+        {renderToolRow(drawingTools)}
       </Box>
 
       <Box>
         <Text size="sm" fw={600} mb="xs">
           {t("annotation.shapes", "Shapes")}
         </Text>
-        {renderToolButtons(shapeTools)}
+        {renderToolRow(shapeTools)}
         <MultiClickShapeHint
           active={isMultiClickShape}
           annotationApiRef={annotationApiRef}
@@ -1286,19 +440,16 @@ export function AnnotationPanel(props: AnnotationPanelProps) {
         <Text size="sm" fw={600} mb="xs">
           {t("annotation.comments", "Comments")}
         </Text>
-        {renderToolButtons(commentTools)}
+        {renderToolRow(commentTools)}
       </Box>
 
       <Box>
         <Text size="sm" fw={600} mb="xs">
           {t("annotation.notesStamps", "Notes & Stamps")}
         </Text>
-        {renderToolButtons(otherTools)}
+        {renderToolRow(otherTools)}
+        {activeTool === "stamp" && stampSettings}
       </Box>
-
-      {activeTool === "stamp" && defaultStyleControls}
-
-      {colorPickerComponent}
 
       <Button
         fullWidth
