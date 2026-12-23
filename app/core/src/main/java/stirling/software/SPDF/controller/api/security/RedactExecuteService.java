@@ -87,6 +87,8 @@ class RedactExecuteService {
                         && ranges.isEmpty()
                         && imageBoxes.isEmpty()
                         && request.getRedactImagePages() == null;
+        requireSearchableTerms("textValues", textValues);
+        requireSearchableTerms("regexPatterns", regexPatterns);
         requireValidPatterns(regexPatterns);
 
         log.info(
@@ -170,6 +172,24 @@ class RedactExecuteService {
                 } catch (IOException e) {
                     log.warn("Failed to close document: {}", e.getMessage());
                 }
+            }
+        }
+    }
+
+    /** The scanner skips overlong terms, which would return 200 with the text still present. */
+    private static void requireSearchableTerms(String field, List<String> terms) {
+        for (int i = 0; i < terms.size(); i++) {
+            String term = terms.get(i);
+            if (term != null && term.trim().length() > TextRedactionService.MAX_TERM_LENGTH) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.invalidArgument",
+                        "Invalid argument: {0}",
+                        field
+                                + "["
+                                + i
+                                + "] is longer than "
+                                + TextRedactionService.MAX_TERM_LENGTH
+                                + " characters");
             }
         }
     }

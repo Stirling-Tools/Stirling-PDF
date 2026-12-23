@@ -672,6 +672,21 @@ class RedactExecuteServiceMoreTest {
         }
 
         @Test
+        @DisplayName("an overlong text value is rejected instead of being skipped")
+        void overlongTextValueRejected() throws IOException {
+            byte[] pdf = singlePageTextPdf("text");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setTextValues(
+                    new ArrayList<>(List.of("x".repeat(TextRedactionService.MAX_TERM_LENGTH + 1))));
+
+            assertThatThrownBy(() -> service.execute(req))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("textValues[0] is longer than");
+        }
+
+        @Test
         @DisplayName("imageBox coordinate overlay is drawn without error")
         void imageBoxRedaction() throws IOException {
             byte[] pdf = singlePageTextPdf("box redaction target");

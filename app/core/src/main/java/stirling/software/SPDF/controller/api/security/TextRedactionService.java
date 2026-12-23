@@ -35,6 +35,9 @@ import stirling.software.jpdfium.redact.RedactResult;
 @Slf4j
 class TextRedactionService {
 
+    /** Longer search terms are skipped by the scanner. */
+    static final int MAX_TERM_LENGTH = 4096;
+
     /**
      * Throws when JPDFium's post-redaction check did not pass on any page. JPDFium reports that
      * page with -1 matches but still returns a document, which is not passed on to the caller.
@@ -106,7 +109,7 @@ class TextRedactionService {
         Set<String> terms =
                 Arrays.stream(listOfText)
                         .map(String::trim)
-                        .filter(s -> !s.isEmpty() && s.length() <= 4096)
+                        .filter(s -> !s.isEmpty() && s.length() <= MAX_TERM_LENGTH)
                         .collect(Collectors.toSet());
         if (terms.isEmpty()) {
             return List.of();
@@ -140,7 +143,7 @@ class TextRedactionService {
         List<String> terms =
                 Arrays.stream(listOfText)
                         .map(String::trim)
-                        .filter(s -> !s.isEmpty() && s.length() <= 4096)
+                        .filter(s -> !s.isEmpty() && s.length() <= MAX_TERM_LENGTH)
                         .toList();
 
         if (terms.isEmpty()) {
