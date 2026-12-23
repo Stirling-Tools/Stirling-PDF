@@ -374,7 +374,9 @@ public class UserService implements UserServiceInterface {
     }
 
     public boolean isUsernameTakenByOtherUser(String username, Long userId) {
-        return userRepository.existsByUsernameIgnoreCaseAndIdNot(username, userId);
+        // The name is stored in NFC, so the conflict check must run on that form too.
+        return userRepository.existsByUsernameIgnoreCaseAndIdNot(
+                UsernameRules.normalize(username), userId);
     }
 
     /** True when an enabled admin is not waiting on a first-login password change. */
@@ -437,7 +439,9 @@ public class UserService implements UserServiceInterface {
     }
 
     public Optional<User> findByUsernameIgnoreCase(String username) {
-        return userRepository.findByUsernameIgnoreCase(username);
+        // Stored names are NFC, so a decomposed spelling names the same account. Every decision
+        // that consults an account goes through here, and must fold the name the same way.
+        return userRepository.findByUsernameIgnoreCase(UsernameRules.normalize(username));
     }
 
     public Optional<User> findByUsernameIgnoreCaseWithSettings(String username) {

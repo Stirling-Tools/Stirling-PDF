@@ -589,4 +589,24 @@ class UserServiceTest {
             TransactionSynchronizationManager.clearSynchronization();
         }
     }
+
+    @Test
+    void findByUsernameIgnoreCaseFoldsADecomposedSpelling() {
+        User stored = new User();
+        stored.setId(1L);
+        stored.setUsername("Jos\u00e9");
+        when(userRepository.findByUsernameIgnoreCase("Jos\u00e9")).thenReturn(Optional.of(stored));
+
+        // A clipboard or a macOS file name can hand over the decomposed form of the same name.
+        assertEquals(stored, userService.findByUsernameIgnoreCase("Jose\u0301").orElse(null));
+        verify(userRepository).findByUsernameIgnoreCase("Jos\u00e9");
+    }
+
+    @Test
+    void isUsernameTakenByOtherUserChecksTheStoredForm() {
+        when(userRepository.existsByUsernameIgnoreCaseAndIdNot("Jos\u00e9", 2L)).thenReturn(true);
+
+        assertTrue(userService.isUsernameTakenByOtherUser("Jose\u0301", 2L));
+        verify(userRepository).existsByUsernameIgnoreCaseAndIdNot("Jos\u00e9", 2L);
+    }
 }

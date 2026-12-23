@@ -38,6 +38,7 @@ import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
+import stirling.software.proprietary.security.util.UsernameRules;
 
 @AllArgsConstructor
 @Slf4j
@@ -67,10 +68,14 @@ public class CustomSaml2AuthenticationSuccessHandler
         if (principal instanceof CustomSaml2AuthenticatedPrincipal saml2Principal) {
             String username = saml2Principal.name();
             log.debug("Authenticated principal found for user: {}", username);
+            // Accounts are stored in NFC. Every lookup and every token subject below uses that
+            // form, so an assertion carrying the decomposed spelling reaches the account it
+            // names instead of passing as a new user. Validation still sees the raw name.
+            String storedName = UsernameRules.normalize(username);
 
-            boolean userExists = userService.usernameExistsIgnoreCase(username);
+            boolean userExists = userService.usernameExistsIgnoreCase(storedName);
 
-            var user = userService.findByUsernameIgnoreCase(username).orElse(null);
+            var user = userService.findByUsernameIgnoreCase(storedName).orElse(null);
             if (!licenseSettingsService.isSamlEligible(user)) {
                 SecurityContextHolder.clearContext();
                 HttpSession deniedSession = request.getSession(false);
@@ -103,7 +108,7 @@ public class CustomSaml2AuthenticationSuccessHandler
                         "Processing SAML2 authentication with autoCreateUser: {}",
                         saml2Properties.getAutoCreateUser());
 
-                if (loginAttemptService.isBlocked(username)) {
+                if (loginAttemptService.isBlocked(storedName)) {
                     log.debug("User {} is blocked due to too many login attempts", username);
                     if (session != null) {
                         session.removeAttribute("SPRING_SECURITY_SAVED_REQUEST");
@@ -112,11 +117,11 @@ public class CustomSaml2AuthenticationSuccessHandler
                             "Your account has been locked due to too many failed login attempts.");
                 }
 
-                boolean hasPassword = userExists && userService.hasPassword(username);
+                boolean hasPassword = userExists && userService.hasPassword(storedName);
                 boolean isSsoUser =
-                        userExists && userService.isSsoAuthenticationTypeByUsername(username);
+                        userExists && userService.isSsoAuthenticationTypeByUsername(storedName);
                 boolean isSAML2User =
-                        userExists && userService.isAuthenticationTypeByUsername(username, SAML2);
+                        userExists && userService.isAuthenticationTypeByUsername(storedName, SAML2);
 
                 log.debug(
                         "User status - Exists: {}, Has password: {}, Is SSO user: {}, Is SAML2 user: {}",
@@ -191,7 +196,9 @@ public class CustomSaml2AuthenticationSuccessHandler
                             int desktopExpiryMinutes =
                                     DesktopClientUtils.getDesktopTokenExpiryMinutes(
                                             applicationProperties);
-                            jwt = jwtService.generateToken(username, claims, desktopExpiryMinutes);
+                            jwt =
+                                    jwtService.generateToken(
+                                            storedName, claims, desktopExpiryMinutes);
                             log.info(
                                     "Issued DESKTOP SAML token for user '{}': expiry={}min ({}d)",
                                     username,
