@@ -37,7 +37,7 @@ import {
   type AnyEngineProgressDetail,
 } from "@editor/components/chat/ChatContext";
 import { formatRelativeTime } from "@editor/utils/timeUtils";
-import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolRegistry";
+import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolCatalogWithConfigs";
 import { StirlingLogoAnimated } from "@editor/components/agents/StirlingLogoAnimated";
 import { ChatQuickActions } from "@editor/components/chat/ChatQuickActions";
 import "@editor/components/chat/ChatPanel.css";

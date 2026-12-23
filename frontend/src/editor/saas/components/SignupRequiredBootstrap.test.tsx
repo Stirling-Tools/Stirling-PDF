@@ -133,7 +133,7 @@ describe("guest signup prompt", () => {
 
   it("opens signup instead of the assistant for guests without navigating", async () => {
     renderPrompt(false, true);
-    const composer = screen.getByRole("textbox", {
+    const composer = await screen.findByRole("textbox", {
       name: "Ask Stirling Agent",
     });
     act(() => composer.focus());
@@ -147,12 +147,13 @@ describe("guest signup prompt", () => {
     );
   });
 
-  it("opens the assistant without a signup prompt for registered users", () => {
+  it("opens the assistant without a signup prompt for registered users", async () => {
     auth.isAnonymous = false;
     renderPrompt(false, true);
-    act(() =>
-      screen.getByRole("textbox", { name: "Ask Stirling Agent" }).focus(),
-    );
+    const composer = await screen.findByRole("textbox", {
+      name: "Ask Stirling Agent",
+    });
+    act(() => composer.focus());
     expect(
       screen.getByRole("region", { name: "Stirling Agent" }),
     ).toHaveAttribute("data-state", "expanded");

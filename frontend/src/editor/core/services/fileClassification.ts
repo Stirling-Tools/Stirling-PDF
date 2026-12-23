@@ -15,6 +15,15 @@ export const CLASSIFICATION_METADATA_KEY = "StirlingPDFClassification";
 /** Cap the auto-read by size — never pull a multi-GB file into memory for a label. */
 const MAX_READ_BYTES = 25 * 1024 * 1024;
 
+/** Fast negative probe before loading pdf.js: the Info dictionary entry is a
+ *  literal name unless it lives in an object stream, in which case fall back to
+ *  the full metadata read. */
+function mayCarryClassification(bytes: ArrayBuffer, fileSize: number): boolean {
+  if (fileSize > MAX_READ_BYTES) return true;
+  const text = new TextDecoder("latin1").decode(new Uint8Array(bytes));
+  return text.includes(CLASSIFICATION_METADATA_KEY) || text.includes("/ObjStm");
+}
+
 /**
  * Parse the stored classification JSON (the engine response the classify policy
  * writes verbatim, minus `outcome`: `{"labels": ["Contract", "NDA"]}`) into the
@@ -40,7 +49,12 @@ export async function readClassificationLabelsFromFile(
   file: File,
 ): Promise<string[] | null> {
   try {
-    const result = await extractPDFMetadata(file);
+    let bytes: ArrayBuffer | undefined;
+    if (file.size <= MAX_READ_BYTES) {
+      bytes = await file.arrayBuffer();
+      if (!mayCarryClassification(bytes, file.size)) return null;
+    }
+    const result = await extractPDFMetadata(file, bytes);
     if (!result.success) return null;
     const entry = result.metadata.customMetadata.find(
       (item) => item.key === CLASSIFICATION_METADATA_KEY,

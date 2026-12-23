@@ -1,7 +1,3 @@
-import {
-  getPdfiumModule,
-  saveRawDocument,
-} from "@editor/services/pdfiumService";
 import { copyRgbaToBgraHeap } from "@editor/utils/pdfiumBitmapUtils";
 
 export interface ImageToPdfOptions {
@@ -30,6 +26,8 @@ export async function convertImageToPdf(
   } = options;
 
   try {
+    const { getPdfiumModule, saveRawDocument } =
+      await import("@editor/services/pdfiumService");
     const m = await getPdfiumModule();
 
     // Read the image file

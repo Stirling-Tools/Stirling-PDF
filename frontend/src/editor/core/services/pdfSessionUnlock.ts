@@ -14,14 +14,17 @@ import axios, { type CancelToken } from "axios";
 import i18n from "i18next";
 
 import type { StirlingFile } from "@editor/types/fileContext";
-import { PdfErrorCode, PdfPermissionFlag } from "@embedpdf/models";
 import { zipFileService } from "@editor/services/zipFileService";
 
 import {
   hasPdfPermissionOverride,
   pdfAllows,
+  PdfPermissionFlag,
 } from "@editor/services/pdfPermissions";
-import { isDamagedPdfError } from "@editor/utils/pdfDamage";
+import {
+  isDamagedPdfError,
+  PDFIUM_ERROR_PASSWORD,
+} from "@editor/utils/pdfDamage";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
 
 const SUPPORTED_ENDPOINTS = new Set([
@@ -153,7 +156,7 @@ async function inspectForPasswordTool(
   try {
     return await inspectLocalPdfAccess(file, password, signal);
   } catch (error) {
-    if ((error as { code?: unknown } | null)?.code === PdfErrorCode.Password)
+    if ((error as { code?: unknown } | null)?.code === PDFIUM_ERROR_PASSWORD)
       return undefined;
     if (isDamagedPdfError(error)) return undefined;
     throw error;

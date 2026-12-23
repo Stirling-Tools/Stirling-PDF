@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useFrontendVersionInfo } from "@editor/hooks/useFrontendVersionInfo";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
@@ -7,7 +7,8 @@ import {
   type UpdateSummary,
 } from "@editor/services/updateService";
 import { isUpdatePopupAllowed } from "@editor/components/shared/updatePopupGate";
-import UpdateModal from "@editor/components/shared/UpdateModal";
+
+const UpdateModal = lazy(() => import("@editor/components/shared/UpdateModal"));
 
 /**
  * How long to wait after mount before checking for an update. Matches the
@@ -104,20 +105,22 @@ export function UpdateStartupPopup() {
   };
 
   return (
-    <UpdateModal
-      opened={showModal}
-      onClose={() => setShowModal(false)}
-      onRemindLater={() => {
-        localStorage.setItem(
-          SNOOZE_KEY,
-          String(Date.now() + SNOOZE_DURATION_MS),
-        );
-        setShowModal(false);
-      }}
-      currentVersion={currentVersion}
-      updateSummary={updateSummary}
-      machineInfo={machineInfo}
-    />
+    <Suspense fallback={null}>
+      <UpdateModal
+        opened={showModal}
+        onClose={() => setShowModal(false)}
+        onRemindLater={() => {
+          localStorage.setItem(
+            SNOOZE_KEY,
+            String(Date.now() + SNOOZE_DURATION_MS),
+          );
+          setShowModal(false);
+        }}
+        currentVersion={currentVersion}
+        updateSummary={updateSummary}
+        machineInfo={machineInfo}
+      />
+    </Suspense>
   );
 }
 

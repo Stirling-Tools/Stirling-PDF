@@ -1,5 +1,7 @@
 import {
   forwardRef,
+  lazy,
+  Suspense,
   startTransition,
   useCallback,
   useEffect,
@@ -31,8 +33,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { Icon } from "@editor/ui/Icon";
 import RightSidebar from "@editor/components/tools/RightSidebar";
-import { ReaderRail } from "@editor/components/viewer/readerRail/ReaderRail";
-import { ReaderSuperSearch } from "@editor/components/viewer/readerRail/ReaderSuperSearch";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
 import Workbench from "@editor/components/layout/Workbench";
 import FileSidebar from "@editor/components/shared/FileSidebar";
@@ -77,6 +77,17 @@ import type { FileSidebarProps } from "@editor/components/shared/FileSidebar";
 import { Button } from "@editor/ui/Button";
 import "@editor/components/layout/WorkspaceFrame.css";
 import "@editor/pages/HomePage.css";
+
+const ReaderRail = lazy(() =>
+  import("@editor/components/viewer/readerRail/ReaderRail").then((m) => ({
+    default: m.ReaderRail,
+  })),
+);
+const ReaderSuperSearch = lazy(() =>
+  import("@editor/components/viewer/readerRail/ReaderSuperSearch").then(
+    (m) => ({ default: m.ReaderSuperSearch }),
+  ),
+);
 
 const SWIPE_HINT_SEEN_STORAGE_KEY = "stirling.mobileSwipeHintSeen";
 
@@ -820,8 +831,16 @@ export default function HomePage() {
                 panel's controls are the editor's, and reading wants the viewer's.
                 Both render together only while the panel is on its way out. */}
             {wingsMounted && !hideToolPanel && <RightSidebar />}
-            {readerMode && <ReaderRail />}
-            {readerMode && !strip.enabled && <ReaderSuperSearch />}
+            {readerMode && (
+              <Suspense fallback={null}>
+                <ReaderRail />
+              </Suspense>
+            )}
+            {readerMode && !strip.enabled && (
+              <Suspense fallback={null}>
+                <ReaderSuperSearch />
+              </Suspense>
+            )}
           </Group>
         )}
         <FileManager selectedTool={selectedTool} />

@@ -15,17 +15,14 @@ import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import styles from "@editor/components/layout/Workbench.module.css";
 
-import WorkbenchBar from "@editor/components/shared/WorkbenchBar";
 import { useWorkbenchTakeover } from "@editor/components/layout/WorkbenchTakeover";
 import {
   useIsWorkbenchFileDragOver,
   useWorkbenchFileDrop,
 } from "@editor/components/layout/useWorkbenchFileDrop";
 import { useTitleBarStrip } from "@editor/contexts/TitleBarStripContext";
-import WorkbenchFloatingSearch from "@editor/components/shared/WorkbenchFloatingSearch";
 import LandingPage from "@editor/components/shared/LandingPage";
 import DismissAllErrorsButton from "@editor/components/shared/DismissAllErrorsButton";
-import { NotificationBell } from "@editor/components/notifications/NotificationBell";
 import { FeedbackTag } from "@editor/components/feedback/FeedbackTag";
 import { ReviewHost } from "@editor/tools/pdfTextEditor/components/review/ReviewHost";
 
@@ -34,6 +31,17 @@ import { ReviewHost } from "@editor/tools/pdfTextEditor/components/review/Review
 // is open. Lazy-loading keeps all of that out of the initial bundle.
 const SigningWorkspace = lazy(
   () => import("@editor/components/shared/signing/SigningWorkspace"),
+);
+const WorkbenchBar = lazy(
+  () => import("@editor/components/shared/WorkbenchBar"),
+);
+const WorkbenchFloatingSearch = lazy(
+  () => import("@editor/components/shared/WorkbenchFloatingSearch"),
+);
+const NotificationBell = lazy(() =>
+  import("@editor/components/notifications/NotificationBell").then((m) => ({
+    default: m.NotificationBell,
+  })),
 );
 const loadFileEditor = () => import("@editor/components/fileEditor/FileEditor");
 const FileEditor = lazy(loadFileEditor);
@@ -117,11 +125,20 @@ export default function Workbench() {
     !strip.enabled;
 
   // Fetched ahead of need: while it loads, the grid is a bare spinner and the
-  // view being left keeps its toolbar.
+  // view being left keeps its toolbar. Delayed so it cannot compete with the
+  // first screen's critical downloads on a slow connection, and skipped once a
+  // file is open because a first PDF is loading its own viewer chunks.
   useEffect(() => {
-    const id = window.requestIdleCallback(() => void loadFileEditor());
-    return () => window.cancelIdleCallback(id);
-  }, []);
+    if (hasFiles || fileIds.length > 0) return;
+    let idleId: number | undefined;
+    const timer = window.setTimeout(() => {
+      idleId = window.requestIdleCallback(() => void loadFileEditor());
+    }, 3000);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+    };
+  }, [hasFiles, fileIds.length]);
 
   const handlePreviewClose = () => {
     setPreviewFile(null);
@@ -238,7 +255,9 @@ export default function Workbench() {
       {/* Phone only: above that the rail carries the bell, and here no bar does. */}
       {isPhone && !showWorkbenchBar && topControlsAvailable && (
         <div style={{ position: "absolute", top: 12, right: 12, zIndex: 20 }}>
-          <NotificationBell />
+          <Suspense fallback={null}>
+            <NotificationBell />
+          </Suspense>
         </div>
       )}
 
@@ -246,16 +265,35 @@ export default function Workbench() {
         <div className={styles.workbenchBarShell}>
           <div className={styles.workbenchBarWrapper}>
             <div className={styles.workbenchBarInner}>
-              <WorkbenchBar
-                currentView={currentView}
-                setCurrentView={setCurrentView}
-                hasFiles={hasFiles}
-              />
+              <Suspense fallback={null}>
+                <WorkbenchBar
+                  currentView={currentView}
+                  setCurrentView={setCurrentView}
+                  hasFiles={hasFiles}
+                />
+              </Suspense>
             </div>
           </div>
         </div>
       )}
-      {showFloatingSearch && <WorkbenchFloatingSearch />}
+      {showFloatingSearch && (
+        <Suspense
+          fallback={
+            // Same band as WorkbenchFloatingSearch.css, so loading the chunk
+            // does not shift the canvas down.
+            <div
+              aria-hidden
+              style={{
+                minHeight: 38,
+                marginTop: "var(--nav-gutter)",
+                flexShrink: 0,
+              }}
+            />
+          }
+        >
+          <WorkbenchFloatingSearch />
+        </Suspense>
+      )}
 
       {/* Dismiss All Errors Button */}
       <DismissAllErrorsButton />

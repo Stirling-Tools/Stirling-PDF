@@ -13,7 +13,7 @@ import type { Plugin } from "vite";
 import { patchEmbedpdfFontFallback } from "./embedpdfFontFallbackPatch.mts";
 
 const EXPECTED_VERSION = "2.15.1";
-const PATCH_REVISION = "5";
+const PATCH_REVISION = "6";
 const ENGINES_DIST =
   /[\\/]node_modules[\\/]@embedpdf[\\/]engines[\\/]dist[\\/]/;
 
@@ -227,13 +227,153 @@ export function patchEmbedpdfRasterTransfer(
   return patched ? out : null;
 }
 
+// The worker engine's embedded worker fetches and compiles its own copy of
+// pdfium.wasm, even when the page already compiled the same module for the
+// render worker and main-thread service. A cold first open then downloads the
+// multi-megabyte WASM twice and compiles it twice. Send the page's compiled
+// module along (cloned by postMessage); fall back to fetching inside the worker
+// when the browser cannot clone it or compilation failed on the page.
+const WASM_SHARING_EDITS: PatchSite[] = [
+  {
+    name: "remote executor sends compiled module",
+    edits: [
+      {
+        from: `    this.worker.postMessage({
+      id: _RemoteExecutor.READY_TASK_ID,
+      type: "wasmInit",
+      wasmUrl: options.wasmUrl,
+      logger: options.logger ? serializeLogger(options.logger) : void 0,
+      fontFallback: options.fontFallback
+    });`,
+        to: `    const initMessage = {
+      id: _RemoteExecutor.READY_TASK_ID,
+      type: "wasmInit",
+      wasmUrl: options.wasmUrl,
+      wasmModule: options.wasmModule,
+      logger: options.logger ? serializeLogger(options.logger) : void 0,
+      fontFallback: options.fontFallback
+    };
+    try {
+      this.worker.postMessage(initMessage);
+    } catch (error) {
+      if (!initMessage.wasmModule) throw error;
+      delete initMessage.wasmModule;
+      this.worker.postMessage(initMessage);
+    }`,
+      },
+    ],
+  },
+  {
+    name: "engine config passes compiled module",
+    edits: [
+      {
+        from: `  const { logger, encoderPoolSize, fontFallback } = config;`,
+        to: `  const { logger, encoderPoolSize, fontFallback, wasmModule } = config;`,
+      },
+      {
+        from: `  const remoteExecutor = new RemoteExecutor(worker, { wasmUrl, logger, fontFallback });`,
+        to: `  const remoteExecutor = new RemoteExecutor(worker, { wasmUrl, logger, fontFallback, wasmModule });`,
+      },
+    ],
+  },
+  {
+    name: "worker accepts compiled module",
+    edits: [
+      {
+        from: `const { type, wasmUrl, logger: serializedLogger, fontFallback } = event.data;`,
+        to: `const { type, wasmUrl, wasmModule, logger: serializedLogger, fontFallback } = event.data;`,
+      },
+      {
+        from: `      const response = await fetch(wasmUrl);
+      const wasmBinary = await response.arrayBuffer();
+      const logger = serializedLogger ? deserializeLogger(serializedLogger) : void 0;
+      const effectiveFontFallback = fontFallback === null ? void 0 : fontFallback ?? cdnFontConfig;
+      runner = new PdfiumEngineRunner(wasmBinary, logger, effectiveFontFallback);`,
+        to: `      let wasmBinary = null;
+      if (!wasmModule) {
+        const response = await fetch(wasmUrl);
+        wasmBinary = await response.arrayBuffer();
+      }
+      const logger = serializedLogger ? deserializeLogger(serializedLogger) : void 0;
+      const effectiveFontFallback = fontFallback === null ? void 0 : fontFallback ?? cdnFontConfig;
+      runner = new PdfiumEngineRunner(wasmBinary, logger, effectiveFontFallback, wasmModule);`,
+      },
+      {
+        from: `  constructor(wasmBinary, logger, fontFallback) {
+    super(logger);
+    this.wasmBinary = wasmBinary;
+    this.fontFallback = fontFallback;
+  }`,
+        to: `  constructor(wasmBinary, logger, fontFallback, wasmModule = null) {
+    super(logger);
+    this.wasmBinary = wasmBinary;
+    this.fontFallback = fontFallback;
+    this.wasmModule = wasmModule;
+  }`,
+      },
+      {
+        from: `  async prepare() {
+    const wasmBinary = this.wasmBinary;
+    const wasmModule = await init({ wasmBinary });
+    this.native = new PdfiumNative(wasmModule, {
+      logger: this.logger,
+      fontFallback: this.fontFallback
+    });
+    this.ready();
+  }`,
+        to: `  async prepare() {
+    const compiled = this.wasmModule;
+    let rejectInstantiation;
+    const instantiationFailed = new Promise((_, reject) => {
+      rejectInstantiation = reject;
+    });
+    const options = compiled ? {} : { wasmBinary: this.wasmBinary };
+    if (compiled) {
+      options.instantiateWasm = (imports, ready) => {
+        void WebAssembly.instantiate(compiled, imports).then((instance) => ready(instance, compiled)).catch(rejectInstantiation);
+      };
+    }
+    const wasmModule = await Promise.race([init(options), instantiationFailed]);
+    this.native = new PdfiumNative(wasmModule, {
+      logger: this.logger,
+      fontFallback: this.fontFallback
+    });
+    this.ready();
+  }`,
+      },
+    ],
+  },
+];
+
+function patchEmbedpdfWasmSharing(code: string, file: string): string | null {
+  if (!/lib[\\/]pdfium[\\/]web[\\/]worker-engine\.js$/.test(file)) return null;
+  let out = code;
+  let patched = false;
+  for (const site of WASM_SHARING_EDITS) {
+    const [primary] = site.edits;
+    const present =
+      primary.from instanceof RegExp
+        ? primary.from.test(out)
+        : out.includes(primary.from) ||
+          out.includes(escapeNewlines(primary.from));
+    if (!present) continue;
+    patched = true;
+    for (const edit of site.edits) out = applyEdit(out, edit, file);
+  }
+  return patched ? out : null;
+}
+
 export function patchEmbedpdfEngines(
   code: string,
   file: string,
 ): string | null {
   const fontPatched = patchEmbedpdfFontFallback(code, file);
   const rasterPatched = patchEmbedpdfRasterTransfer(fontPatched ?? code, file);
-  return rasterPatched ?? fontPatched;
+  const wasmPatched = patchEmbedpdfWasmSharing(
+    rasterPatched ?? fontPatched ?? code,
+    file,
+  );
+  return wasmPatched ?? rasterPatched ?? fontPatched;
 }
 
 export function embedpdfEnginesPlugin(): Plugin {

@@ -8,7 +8,6 @@
 import type { FileId } from "@editor/types/file";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 import { CLASSIFICATION_POLICY_KEY } from "@editor/data/classificationPolicy";
-import { classificationLocalPass } from "@editor/components/policies/classificationLocalPass";
 
 export interface LocalPassResult {
   /** Fields to merge onto the file's stub and stored metadata. Opaque to the engine. */
@@ -49,8 +48,18 @@ export function dispatchableFileId(
   return stub.id as DispatchableFileId;
 }
 
+const lazyClassificationPass: LocalPass = {
+  // Mirrors classificationLocalPass.eligible without loading the heuristic engine.
+  eligible: (stub) => stub.classificationLabels === undefined,
+  run: async (fileId, stub) => {
+    const { classificationLocalPass } =
+      await import("@editor/components/policies/classificationLocalPass");
+    return classificationLocalPass.run(fileId, stub);
+  },
+};
+
 /** The local fast path a policy declares, if any. The default (most policies) is none. */
 export function localPassFor(policyKey: string): LocalPass | undefined {
-  if (policyKey === CLASSIFICATION_POLICY_KEY) return classificationLocalPass;
+  if (policyKey === CLASSIFICATION_POLICY_KEY) return lazyClassificationPass;
   return undefined;
 }

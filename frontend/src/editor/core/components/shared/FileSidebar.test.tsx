@@ -197,9 +197,13 @@ describe("FileSidebar", () => {
     ] as const)
       expect(after[handler], handler).toBe(before[handler]);
 
-    act(() => before.onSaveToCloud?.(before.fileId));
-    expect(sidebar.uploadTarget?.map((file) => file.name)).toEqual([
-      "renamed.pdf",
-    ]);
+    await act(async () => {
+      before.onSaveToCloud?.(before.fileId);
+    });
+    await waitFor(() =>
+      expect(sidebar.uploadTarget?.map((file) => file.name)).toEqual([
+        "renamed.pdf",
+      ]),
+    );
   });
 });

@@ -1,12 +1,17 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import type { ServerSetupGateProps } from "@editor-core/components/startup/ServerSetupGate";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
-import { ServerSetupWizard } from "@editor/components/serverSetup/ServerSetupWizard";
 import { SetupSignInScreen } from "@editor/components/serverSetup/SetupScreen";
 import {
   clearSetupSignIn,
   isSetupSignInPending,
 } from "@editor/components/serverSetup/setupSignInHandoff";
+
+const ServerSetupWizard = lazy(() =>
+  import("@editor/components/serverSetup/ServerSetupWizard").then((m) => ({
+    default: m.ServerSetupWizard,
+  })),
+);
 
 /** Pending for an admin of a server with login on that hasn't finished setup;
  *  never without login, nor for an older server that sends no flag. */
@@ -47,10 +52,12 @@ export function ServerSetupGate({
   if (holdingSignIn) return <SetupSignInScreen />;
   if (!pending) return <>{children}</>;
   return (
-    <ServerSetupWizard
-      passwordChange={passwordChange}
-      onPasswordChanged={onPasswordChanged}
-      onDone={() => void refetch()}
-    />
+    <Suspense fallback={null}>
+      <ServerSetupWizard
+        passwordChange={passwordChange}
+        onPasswordChanged={onPasswordChanged}
+        onDone={() => void refetch()}
+      />
+    </Suspense>
   );
 }

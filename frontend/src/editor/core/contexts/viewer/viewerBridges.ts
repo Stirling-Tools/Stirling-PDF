@@ -1,7 +1,7 @@
-import { SpreadMode } from "@embedpdf/plugin-spread/react";
-import { PdfBookmarkObject, PdfAttachmentObject } from "@embedpdf/models";
-import { ZoomLevel, Point } from "@embedpdf/plugin-zoom";
-import { FormattedSelection } from "@embedpdf/plugin-selection";
+import type { SpreadMode } from "@embedpdf/plugin-spread/react";
+import type { PdfBookmarkObject, PdfAttachmentObject } from "@embedpdf/models";
+import type { ZoomLevel, Point } from "@embedpdf/plugin-zoom";
+import type { FormattedSelection } from "@embedpdf/plugin-selection";
 
 export enum PdfPermissionFlag {
   Print = 0x0004,

@@ -13,6 +13,8 @@
  */
 
 import {
+  Suspense,
+  lazy,
   useReducer,
   useCallback,
   useEffect,
@@ -67,7 +69,11 @@ import {
 import { fileStorage, onRecordUnreadable } from "@editor/services/fileStorage";
 import { useZipConfirmation } from "@editor/hooks/useZipConfirmation";
 import ZipWarningModal from "@editor/components/shared/ZipWarningModal";
-import EncryptedPdfUnlockModal from "@editor/components/shared/EncryptedPdfUnlockModal";
+// Only opened for encrypted PDFs, so keep its Mantine form controls out of the
+// startup graph until the prompt actually opens.
+const EncryptedPdfUnlockModal = lazy(
+  () => import("@editor/components/shared/EncryptedPdfUnlockModal"),
+);
 import { useTranslation } from "react-i18next";
 import {
   inspectLocalPdfAccess,
@@ -1468,56 +1474,61 @@ function FileContextInner({
           fileCount={confirmationState.fileCount}
           zipFileName={confirmationState.fileName}
         />
-        <EncryptedPdfUnlockModal
-          sessionUnlock
-          preservationReason={
-            openingPasswordToRemove !== null
-              ? t(
-                  "encryptedPdfUnlock.retainOwnerVerification",
-                  "Verify the permissions password to keep it unchanged while removing the opening password. This will not remove it.",
-                )
-              : activeEncryptedFileId
-                ? ownerRequests.current.get(activeEncryptedFileId)
-                    ?.preservationReason
-                : undefined
-          }
-          ownerUnlock={
-            openingPasswordToRemove !== null ||
-            (!!activeEncryptedFileId &&
-              (ownerRequests.current.has(activeEncryptedFileId) ||
-                !!getPdfAccess(activeEncryptedFileId)))
-          }
-          actionLabel={
-            activeEncryptedFileId
-              ? ownerRequests.current.get(activeEncryptedFileId)?.action
-              : undefined
-          }
-          opened={isUnlockModalOpen}
-          fileName={activeEncryptedStub?.name}
-          password={unlockPassword}
-          inspection={
-            openingInspection?.fileId === activeEncryptedFileId
-              ? {
-                  error: openingInspection.error,
-                  retry: () => setInspectionAttempt((attempt) => attempt + 1),
-                }
-              : undefined
-          }
-          errorMessage={unlockError}
-          isProcessing={isUnlocking}
-          remainingCount={encryptedQueue.length}
-          onPasswordChange={setUnlockPassword}
-          onUnlock={() =>
-            void (openingPasswordToRemove !== null
-              ? handleRemoveOpeningPassword()
-              : handleUnlockSubmit())
-          }
-          onRemovePassword={() => void handleRemoveOpeningPassword()}
-          onUnlockAll={
-            openingPasswordToRemove !== null ? undefined : handleUnlockAll
-          }
-          onSkip={handleUnlockSkip}
-        />
+        {isUnlockModalOpen && (
+          <Suspense fallback={null}>
+            <EncryptedPdfUnlockModal
+              sessionUnlock
+              preservationReason={
+                openingPasswordToRemove !== null
+                  ? t(
+                      "encryptedPdfUnlock.retainOwnerVerification",
+                      "Verify the permissions password to keep it unchanged while removing the opening password. This will not remove it.",
+                    )
+                  : activeEncryptedFileId
+                    ? ownerRequests.current.get(activeEncryptedFileId)
+                        ?.preservationReason
+                    : undefined
+              }
+              ownerUnlock={
+                openingPasswordToRemove !== null ||
+                (!!activeEncryptedFileId &&
+                  (ownerRequests.current.has(activeEncryptedFileId) ||
+                    !!getPdfAccess(activeEncryptedFileId)))
+              }
+              actionLabel={
+                activeEncryptedFileId
+                  ? ownerRequests.current.get(activeEncryptedFileId)?.action
+                  : undefined
+              }
+              opened={isUnlockModalOpen}
+              fileName={activeEncryptedStub?.name}
+              password={unlockPassword}
+              inspection={
+                openingInspection?.fileId === activeEncryptedFileId
+                  ? {
+                      error: openingInspection.error,
+                      retry: () =>
+                        setInspectionAttempt((attempt) => attempt + 1),
+                    }
+                  : undefined
+              }
+              errorMessage={unlockError}
+              isProcessing={isUnlocking}
+              remainingCount={encryptedQueue.length}
+              onPasswordChange={setUnlockPassword}
+              onUnlock={() =>
+                void (openingPasswordToRemove !== null
+                  ? handleRemoveOpeningPassword()
+                  : handleUnlockSubmit())
+              }
+              onRemovePassword={() => void handleRemoveOpeningPassword()}
+              onUnlockAll={
+                openingPasswordToRemove !== null ? undefined : handleUnlockAll
+              }
+              onSkip={handleUnlockSkip}
+            />
+          </Suspense>
+        )}
       </FileActionsContext.Provider>
     </FileStoreContext.Provider>
   );

@@ -10,10 +10,9 @@ import React, {
   ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import licenseService, {
+import type {
   PlanTierGroup,
   LicenseInfo,
-  mapLicenseToTier,
   PlanTier,
 } from "@editor/services/licenseService";
 
@@ -22,20 +21,10 @@ const StripeCheckout = lazy(() =>
     default: m.StripeCheckout,
   })),
 );
-import { userManagementService } from "@editor/services/userManagementService";
 import { alert } from "@editor/components/toast";
-import {
-  pollLicenseKeyWithBackoff,
-  activateLicenseKey,
-  resyncExistingLicense,
-  pollTeamCheckout,
-} from "@editor/utils/licenseCheckoutUtils";
 import { useLicense } from "@editor/contexts/LicenseContext";
 import { getPreferredCurrency } from "@editor/utils/currencyDetection";
-import {
-  getTeamCheckoutCapacity,
-  type TeamCheckoutCapacity,
-} from "@editor/services/serverPlanCheckout";
+import type { TeamCheckoutCapacity } from "@editor/services/serverPlanCheckout";
 import {
   usePlanFeatures,
   usePlanHighlights,
@@ -120,6 +109,8 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
       tier?: "server" | "enterprise",
     ) => {
       try {
+        const { default: licenseService } =
+          await import("@editor/services/licenseService");
         const response = await licenseService.getPlans(
           planFeatures,
           planHighlights,
@@ -153,12 +144,16 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
 
       if (paymentStatus === "success" && sessionId) {
         console.log("Payment successful via hosted checkout:", sessionId);
+        const [{ default: licenseService }, checkoutUtils] = await Promise.all([
+          import("@editor/services/licenseService"),
+          import("@editor/utils/licenseCheckoutUtils"),
+        ]);
 
         // Clear URL parameters
         window.history.replaceState({}, "", window.location.pathname);
 
         if (urlParams.get("checkout_kind") === "team") {
-          const result = await pollTeamCheckout(
+          const result = await checkoutUtils.pollTeamCheckout(
             sessionId,
             Number(urlParams.get("team_quantity")) || 1,
           );
@@ -200,7 +195,7 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
         // that will not arrive. This is what moves the tier in seconds: it drops the cached
         // entitlement and re-reads the linked team's plan, instead of leaving the purchase to be
         // noticed on the next daily sync.
-        const activation = await resyncExistingLicense();
+        const activation = await checkoutUtils.resyncExistingLicense();
 
         // Check if this is an upgrade or new subscription
         // Only treat as upgrade if there's a valid PRO/ENTERPRISE license (not NORMAL/free tier)
@@ -261,11 +256,14 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
             );
 
             // Use shared polling utility
-            const result = await pollLicenseKeyWithBackoff(installationId);
+            const result =
+              await checkoutUtils.pollLicenseKeyWithBackoff(installationId);
 
             if (result.success && result.licenseKey) {
               // Activate the license key
-              const activation = await activateLicenseKey(result.licenseKey);
+              const activation = await checkoutUtils.activateLicenseKey(
+                result.licenseKey,
+              );
 
               if (activation.success) {
                 console.log(`License key activated: ${activation.licenseType}`);
@@ -370,6 +368,15 @@ export const CheckoutProvider: React.FC<CheckoutProviderProps> = ({
             "Checkout is not available. Supabase is not configured.",
           );
         }
+        const [
+          { default: licenseService, mapLicenseToTier },
+          { userManagementService },
+          { getTeamCheckoutCapacity },
+        ] = await Promise.all([
+          import("@editor/services/licenseService"),
+          import("@editor/services/userManagementService"),
+          import("@editor/services/serverPlanCheckout"),
+        ]);
 
         const preferredCurrency =
           options.currency || defaultCurrency || getPreferredCurrency();

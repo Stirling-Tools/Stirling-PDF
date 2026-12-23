@@ -1,20 +1,24 @@
 import {
+  Suspense,
   createContext,
+  lazy,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useRepairOperation } from "@editor/hooks/tools/repair/useRepairOperation";
-import { defaultParameters } from "@editor/hooks/tools/repair/useRepairParameters";
 import { useFileSelectors } from "@editor/contexts/file/fileHooks";
 import { useToolWorkflowData } from "@editor/contexts/ToolWorkflowContext";
 import { alert } from "@editor/components/toast";
 import type { FileId } from "@editor/types/file";
+import type { StirlingFile } from "@editor/types/fileContext";
+
+const LazyDamagedFileRepairRunner = lazy(
+  () => import("@editor/contexts/DamagedFileRepairRunner"),
+);
 
 export interface DamagedFileRepair {
   /** Repairs the file in place: the output replaces it as a new version. */
@@ -37,62 +41,63 @@ export function DamagedFileRepairProvider({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const operation = useRepairOperation();
   const selectors = useFileSelectors();
+  const selectorsRef = useRef(selectors);
+  selectorsRef.current = selectors;
   const { toolAvailability } = useToolWorkflowData();
+  const repairingRef = useRef(false);
   const [repairing, setRepairing] = useState<{
     id: FileId;
     name: string;
-    finished: boolean;
+    file: StirlingFile;
   } | null>(null);
 
-  // Read through refs so repair keeps one identity: memoized sidebar rows receive it.
-  const latest = useRef({ repairing, operation, selectors });
-  latest.current = { repairing, operation, selectors };
   const repair = useCallback((fileId: FileId) => {
-    const { repairing: busy, operation: op, selectors: files } = latest.current;
-    if (busy) return;
-    const file = files.getFile(fileId);
+    if (repairingRef.current) return;
+    const file = selectorsRef.current.getFile(fileId);
     if (!file) return;
-    setRepairing({ id: fileId, name: file.name, finished: false });
-    void op
-      .executeOperation(defaultParameters, [file])
-      .finally(() =>
-        setRepairing((current) =>
-          current?.id === fileId ? { ...current, finished: true } : current,
-        ),
-      );
+    repairingRef.current = true;
+    setRepairing({ id: fileId, name: file.name, file });
   }, []);
 
-  // Read after the run's state has rendered; a rejected file can end without an error message.
-  useEffect(() => {
-    if (!repairing?.finished) return;
-    if (operation.outputFileIds?.length) {
-      alert({
-        alertType: "success",
-        title: t("damagedPdf.repaired", "Repaired {{name}}", {
-          name: repairing.name,
-        }),
-        privateTitle: true,
-        expandable: false,
-        durationMs: 3000,
-      });
-    } else {
-      alert({
-        alertType: "error",
-        title: t("damagedPdf.repairFailed", "Couldn't repair {{name}}", {
-          name: repairing.name,
-        }),
-        privateTitle: true,
-        body: operation.errorMessage ?? undefined,
-        privateBody: true,
-        expandable: false,
-        durationMs: 6000,
-      });
-    }
-    operation.resetResults();
-    setRepairing(null);
-  }, [repairing, operation, t]);
+  const handleDone = useCallback(
+    ({
+      outputFileIds,
+      errorMessage,
+    }: {
+      outputFileIds: readonly string[];
+      errorMessage: string | null;
+    }) => {
+      repairingRef.current = false;
+      const finished = repairing;
+      setRepairing(null);
+      if (!finished) return;
+      if (outputFileIds.length) {
+        alert({
+          alertType: "success",
+          title: t("damagedPdf.repaired", "Repaired {{name}}", {
+            name: finished.name,
+          }),
+          privateTitle: true,
+          expandable: false,
+          durationMs: 3000,
+        });
+      } else {
+        alert({
+          alertType: "error",
+          title: t("damagedPdf.repairFailed", "Couldn't repair {{name}}", {
+            name: finished.name,
+          }),
+          privateTitle: true,
+          body: errorMessage ?? undefined,
+          privateBody: true,
+          expandable: false,
+          durationMs: 6000,
+        });
+      }
+    },
+    [repairing, t],
+  );
 
   const available = toolAvailability.repair?.available !== false;
   const value = useMemo(
@@ -106,6 +111,14 @@ export function DamagedFileRepairProvider({
   return (
     <DamagedFileRepairContext.Provider value={value}>
       {children}
+      {repairing && (
+        <Suspense fallback={null}>
+          <LazyDamagedFileRepairRunner
+            file={repairing.file}
+            onDone={handleDone}
+          />
+        </Suspense>
+      )}
     </DamagedFileRepairContext.Provider>
   );
 }

@@ -6,18 +6,7 @@
 
 import { FileId } from "@editor/types/file";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
-import {
-  openRawDocumentSafe,
-  closeRawDocument,
-} from "@editor/services/pdfiumService";
-import { renderPdfiumPageDataUrl } from "@editor/utils/pdfiumPageRender";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
-import {
-  canRenderInWorker,
-  releaseWorkerDocument,
-  renderPagesInWorker,
-  RenderWorkerUnavailable,
-} from "@editor/services/pdfRenderWorkerClient";
 
 export interface ThumbnailResult {
   pageNumber: number;
@@ -61,6 +50,9 @@ export class ThumbnailGenerationService {
   private maxPdfCacheSize = 10; // Keep up to 10 PDF documents cached
   /** Bumped by forgetFile so a worker render still running for the file stops. */
   private forgetGenerations = new Map<FileId, number>();
+  private workerClient:
+    | typeof import("@editor/services/pdfRenderWorkerClient")
+    | null = null;
 
   constructor(private maxWorkers: number = 10) {
     // PDF rendering requires DOM access, so we use optimized main thread processing
@@ -84,6 +76,8 @@ export class ThumbnailGenerationService {
       this.evictLeastRecentlyUsedPDF();
     }
 
+    const { openRawDocumentSafe } =
+      await import("@editor/services/pdfiumService");
     const docPtr = await openRawDocumentSafe(
       pdfArrayBuffer,
       getPdfAccess(fileId)?.password,
@@ -124,8 +118,11 @@ export class ThumbnailGenerationService {
     }
 
     if (oldestEntry) {
-      void closeRawDocument(oldestEntry[1].docPtr);
+      const docPtr = oldestEntry[1].docPtr;
       this.pdfDocumentCache.delete(oldestEntry[0]);
+      void import("@editor/services/pdfiumService").then(
+        ({ closeRawDocument }) => closeRawDocument(docPtr),
+      );
     }
   }
 
@@ -160,7 +157,11 @@ export class ThumbnailGenerationService {
 
     const { scale = 0.2, quality = 0.8 } = options;
 
-    if (canRenderInWorker()) {
+    const worker =
+      this.workerClient ??
+      (this.workerClient =
+        await import("@editor/services/pdfRenderWorkerClient"));
+    if (worker.canRenderInWorker()) {
       try {
         return await this.generateThumbnailsInWorker(
           fileId,
@@ -171,7 +172,7 @@ export class ThumbnailGenerationService {
           onProgress,
         );
       } catch (error) {
-        if (!(error instanceof RenderWorkerUnavailable)) throw error;
+        if (!(error instanceof worker.RenderWorkerUnavailable)) throw error;
       }
     }
 
@@ -199,6 +200,8 @@ export class ThumbnailGenerationService {
       thumbnails: ThumbnailResult[];
     }) => void,
   ): Promise<ThumbnailResult[]> {
+    const { renderPagesInWorker } =
+      await import("@editor/services/pdfRenderWorkerClient");
     const password = getPdfAccess(fileId)?.password ?? "";
     const generation = this.forgetGenerations.get(fileId);
     const allResults: ThumbnailResult[] = [];
@@ -252,6 +255,8 @@ export class ThumbnailGenerationService {
       thumbnails: ThumbnailResult[];
     }) => void,
   ): Promise<ThumbnailResult[]> {
+    const { renderPdfiumPageDataUrl } =
+      await import("@editor/utils/pdfiumPageRender");
     const docPtr = await this.getCachedPDFDocument(fileId, pdfArrayBuffer);
 
     const allResults: ThumbnailResult[] = [];
@@ -386,7 +391,10 @@ export class ThumbnailGenerationService {
   clearPDFCache(): void {
     // Destroy all cached PDF documents using worker manager
     for (const [, cached] of this.pdfDocumentCache) {
-      void closeRawDocument(cached.docPtr);
+      const docPtr = cached.docPtr;
+      void import("@editor/services/pdfiumService").then(
+        ({ closeRawDocument }) => closeRawDocument(docPtr),
+      );
     }
     this.pdfDocumentCache.clear();
   }
@@ -407,11 +415,14 @@ export class ThumbnailGenerationService {
   }
 
   clearPDFCacheForFile(fileId: FileId): void {
-    releaseWorkerDocument(fileId);
+    this.workerClient?.releaseWorkerDocument(fileId);
     const cached = this.pdfDocumentCache.get(fileId);
     if (cached) {
-      void closeRawDocument(cached.docPtr);
+      const docPtr = cached.docPtr;
       this.pdfDocumentCache.delete(fileId);
+      void import("@editor/services/pdfiumService").then(
+        ({ closeRawDocument }) => closeRawDocument(docPtr),
+      );
     }
   }
 
@@ -422,8 +433,11 @@ export class ThumbnailGenerationService {
   cleanupCompletedDocument(fileId: FileId): void {
     const cached = this.pdfDocumentCache.get(fileId);
     if (cached && cached.refCount <= 0) {
-      void closeRawDocument(cached.docPtr);
+      const docPtr = cached.docPtr;
       this.pdfDocumentCache.delete(fileId);
+      void import("@editor/services/pdfiumService").then(
+        ({ closeRawDocument }) => closeRawDocument(docPtr),
+      );
     }
   }
 

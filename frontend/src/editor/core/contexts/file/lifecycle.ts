@@ -3,7 +3,6 @@
  */
 
 import { FileId } from "@editor/types/file";
-import { releaseSharedDocumentWhenIdle } from "@editor/services/pdfiumService";
 import { releaseDocumentBytes } from "@editor/services/documentBytesCache";
 import { forgetDocumentFacts } from "@editor/services/documentFacts";
 import { thumbnailGenerationService } from "@editor/services/thumbnailGenerationService";
@@ -26,6 +25,13 @@ import {
 } from "@editor/contexts/file/storedFileReconciler";
 
 const DEBUG = process.env.NODE_ENV === "development";
+
+/** The engine loads on demand; keep its module out of the startup graph. */
+function releaseSharedDocumentWhenIdle(): void {
+  void import("@editor/services/pdfiumService").then((module) =>
+    module.releaseSharedDocumentWhenIdle(),
+  );
+}
 
 /**
  * Resource tracking and cleanup utilities

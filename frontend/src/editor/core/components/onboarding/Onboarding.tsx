@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useCallback, useState, useRef } from "react";
-import { type StepType } from "@reactour/tour";
-import { useTranslation } from "react-i18next";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useCallback,
+  useState,
+  useRef,
+} from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { PORTAL_BASENAME } from "@editor/routes/portalBasename";
 import { TEAM_CHECKOUT_PATH } from "@editor/routes/teamCheckoutLink";
@@ -8,30 +14,31 @@ import { isAuthRoute } from "@editor/constants/routes";
 import { dispatchTourState } from "@editor/constants/events";
 import { useOnboardingOrchestrator } from "@editor/components/onboarding/orchestrator/useOnboardingOrchestrator";
 import { useBypassOnboarding } from "@editor/components/onboarding/useBypassOnboarding";
-import OnboardingTour, {
-  type AdvanceArgs,
-  type CloseArgs,
+import type {
+  AdvanceArgs,
+  CloseArgs,
 } from "@editor/components/onboarding/OnboardingTour";
-import OnboardingModalSlide from "@editor/components/onboarding/OnboardingModalSlide";
 import {
   useServerLicenseRequest,
   useTourRequest,
 } from "@editor/components/onboarding/useOnboardingEffects";
 import { useOnboardingDownload } from "@editor/components/onboarding/useOnboardingDownload";
-import {
-  SLIDE_DEFINITIONS,
-  type ButtonAction,
-} from "@editor/components/onboarding/onboardingFlowConfig";
-import ToolPanelModePrompt from "@editor/components/tools/ToolPanelModePrompt";
+import type { ButtonAction } from "@editor/components/onboarding/onboardingFlowConfig";
 import { useTourOrchestration } from "@editor/contexts/TourOrchestrationContext";
 import { useAdminTourOrchestration } from "@editor/contexts/AdminTourOrchestrationContext";
-import { getTourSteps } from "@editor/components/onboarding/tourRegistry";
-import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
 import { useServerExperience } from "@editor/hooks/useServerExperience";
-import "@editor/components/onboarding/OnboardingTour.css";
+
+const OnboardingTourHost = lazy(
+  () => import("@editor/components/onboarding/OnboardingTourHost"),
+);
+const OnboardingActiveSlide = lazy(
+  () => import("@editor/components/onboarding/OnboardingActiveSlide"),
+);
+const ToolPanelModePrompt = lazy(
+  () => import("@editor/components/tools/ToolPanelModePrompt"),
+);
 
 export default function Onboarding() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const bypassOnboarding = useBypassOnboarding();
@@ -132,28 +139,8 @@ export default function Onboarding() {
 
   useEffect(() => dispatchTourState(isTourOpen), [isTourOpen]);
 
-  const { openFilesModal, closeFilesModal } = useFilesModalContext();
   const tourOrch = useTourOrchestration();
   const adminTourOrch = useAdminTourOrchestration();
-
-  const tourSteps = useMemo<StepType[]>(
-    () =>
-      getTourSteps(runtimeState.tourType, {
-        t,
-        workbench: tourOrch,
-        admin: adminTourOrch,
-        openFilesModal,
-        closeFilesModal,
-      }),
-    [
-      runtimeState.tourType,
-      t,
-      tourOrch,
-      adminTourOrch,
-      openFilesModal,
-      closeFilesModal,
-    ],
-  );
 
   useEffect(() => {
     if (externalTourRequested) {
@@ -199,43 +186,6 @@ export default function Onboarding() {
     },
     [finishTour],
   );
-
-  const currentSlideDefinition = useMemo(() => {
-    if (
-      !currentStep ||
-      currentStep.type !== "modal-slide" ||
-      !currentStep.slideId
-    ) {
-      return null;
-    }
-    return SLIDE_DEFINITIONS[currentStep.slideId];
-  }, [currentStep]);
-
-  const currentSlideContent = useMemo(() => {
-    if (!currentSlideDefinition) return null;
-    return currentSlideDefinition.createSlide({
-      osLabel: osInfo.label,
-      osUrl: osInfo.url,
-      osOptions,
-      onDownloadUrlChange: setSelectedDownloadUrl,
-      selectedRole: runtimeState.selectedRole,
-      onRoleSelect: handleRoleSelect,
-      licenseNotice: runtimeState.licenseNotice,
-      loginEnabled: serverExperience.loginEnabled,
-      firstLoginUsername: runtimeState.firstLoginUsername,
-      usingDefaultCredentials: runtimeState.usingDefaultCredentials,
-    });
-  }, [
-    currentSlideDefinition,
-    osInfo,
-    osOptions,
-    runtimeState.selectedRole,
-    runtimeState.licenseNotice,
-    handleRoleSelect,
-    serverExperience.loginEnabled,
-    setSelectedDownloadUrl,
-    runtimeState.firstLoginUsername,
-  ]);
 
   const modalSlideCount = useMemo(() => {
     return activeFlow.filter((step) => step.type === "modal-slide").length;
@@ -293,18 +243,16 @@ export default function Onboarding() {
 
   if (showLicenseSlide || onboardingLicenseRequested) return null;
 
-  // Always render the tour component (it controls its own visibility with isOpen)
-  const tourComponent = (
-    <OnboardingTour
-      isOpen={isTourOpen}
-      tourSteps={tourSteps}
-      tourType={runtimeState.tourType}
-      isRTL={isRTL}
-      t={t}
-      onAdvance={handleAdvanceTour}
-      onClose={handleCloseTour}
-    />
-  );
+  const tourComponent = isTourOpen ? (
+    <Suspense fallback={null}>
+      <OnboardingTourHost
+        tourType={runtimeState.tourType}
+        isRTL={isRTL}
+        onAdvance={handleAdvanceTour}
+        onClose={handleCloseTour}
+      />
+    </Suspense>
+  ) : null;
 
   // If no active onboarding, just show the tour (which may or may not be open)
   if (isLoading || !isActive || !currentStep) {
@@ -320,23 +268,32 @@ export default function Onboarding() {
   switch (currentStep.type) {
     case "tool-prompt":
       return (
-        <ToolPanelModePrompt forceOpen={true} onComplete={actions.complete} />
+        <Suspense fallback={null}>
+          <ToolPanelModePrompt forceOpen={true} onComplete={actions.complete} />
+        </Suspense>
       );
 
-    case "modal-slide":
-      if (!currentSlideDefinition || !currentSlideContent) return null;
+    case "modal-slide": {
+      if (!currentStep.slideId) return null;
       return (
-        <OnboardingModalSlide
-          slideDefinition={currentSlideDefinition}
-          slideContent={currentSlideContent}
-          runtimeState={runtimeState}
-          modalSlideCount={modalSlideCount}
-          currentModalSlideIndex={currentModalSlideIndex}
-          onSkip={actions.skip}
-          onAction={handleButtonAction}
-          allowDismiss={currentStep.allowDismiss}
-        />
+        <Suspense fallback={null}>
+          <OnboardingActiveSlide
+            slideId={currentStep.slideId}
+            runtimeState={runtimeState}
+            osInfo={osInfo}
+            osOptions={osOptions}
+            setSelectedDownloadUrl={setSelectedDownloadUrl}
+            loginEnabled={serverExperience.loginEnabled}
+            onRoleSelect={handleRoleSelect}
+            modalSlideCount={modalSlideCount}
+            currentModalSlideIndex={currentModalSlideIndex}
+            onSkip={actions.skip}
+            onAction={handleButtonAction}
+            allowDismiss={currentStep.allowDismiss}
+          />
+        </Suspense>
       );
+    }
 
     default:
       return null;

@@ -64,6 +64,20 @@ describe("embedpdfEnginesPatch raster transfer", () => {
     );
   });
 
+  it("sends the page's compiled PDFium module into the viewer worker", () => {
+    const worker = patch("lib/pdfium/web/worker-engine.js");
+    expect(worker).toContain("wasmModule: options.wasmModule");
+    expect(worker).toContain("if (!initMessage.wasmModule) throw error;");
+    expect(worker).toContain(
+      "constructor(wasmBinary, logger, fontFallback, wasmModule = null)",
+    );
+    expect(worker).toContain(
+      "runner = new PdfiumEngineRunner(wasmBinary, logger, effectiveFontFallback, wasmModule)",
+    );
+    expect(worker).toContain("options.instantiateWasm = (imports, ready)");
+    expect(worker).toContain("void WebAssembly.instantiate(compiled, imports)");
+  });
+
   it("leaves an unrelated engines file alone", () => {
     expect(patch("index.js")).toBeNull();
   });

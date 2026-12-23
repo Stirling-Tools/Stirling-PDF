@@ -133,6 +133,7 @@ function getStringMetadata(info: Record<string, unknown>, key: string): string {
  */
 export async function extractPDFMetadata(
   file: File,
+  preloadedBytes?: ArrayBuffer,
 ): Promise<MetadataExtractionResponse> {
   // Use existing PDF validation
   const isValidPDF = await FileAnalyzer.isValidPDF(file);
@@ -148,7 +149,7 @@ export async function extractPDFMetadata(
   let metadata;
 
   try {
-    arrayBuffer = await file.arrayBuffer();
+    arrayBuffer = preloadedBytes ?? (await file.arrayBuffer());
     pdfDoc = await pdfWorkerManager.createDocument(arrayBuffer, {
       disableAutoFetch: true,
       disableStream: true,

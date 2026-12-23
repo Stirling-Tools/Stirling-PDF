@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react-swc";
 import { compression, defineAlgorithm } from "vite-plugin-compression2";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path, { resolve } from "node:path";
 import { constants, brotliCompress, gzip } from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -154,6 +155,12 @@ async function compressFiles(files: string[], distDir: string): Promise<void> {
 type ManualChunkMeta = Parameters<Rollup.GetManualChunk>[1];
 
 const startupModulesByOutput = new WeakMap<ManualChunkMeta, Set<string>>();
+const toolOperationConfigModulesByOutput = new WeakMap<
+  ManualChunkMeta,
+  Set<string>
+>();
+const TOOL_COMPONENT_OPERATION_HOOK =
+  /\/src\/editor\/core\/components\/tools\/[^/]+\/use(?:AddPageNumbers|AddStamp)Operation\.ts$/;
 
 /**
  * The modules the entry imports statically: these load before first render, so
@@ -173,6 +180,40 @@ function startupModules(meta: ManualChunkMeta): Set<string> {
     queue.push(...(meta.getModuleInfo(id)?.importedIds ?? []));
   }
   startupModulesByOutput.set(meta, modules);
+  return modules;
+}
+
+/**
+ * Tool operation configs load only when automation or a tool needs them.
+ * Their hook modules are shared with lazy tool screens, which Rollup otherwise
+ * splits into one request per hook. Group only those hook modules; utilities
+ * shared with first-screen code stay in the startup graph.
+ */
+function toolOperationConfigModules(meta: ManualChunkMeta): Set<string> {
+  let modules = toolOperationConfigModulesByOutput.get(meta);
+  if (modules) return modules;
+  const startup = startupModules(meta);
+  const queue = [...meta.getModuleIds()].filter((id) =>
+    id.endsWith("/src/editor/core/data/toolOperationConfigs.ts"),
+  );
+  const seen = new Set<string>();
+  modules = new Set();
+  for (const id of queue) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (id.includes("node_modules") || id.startsWith("\0")) continue;
+    queue.push(...(meta.getModuleInfo(id)?.importedIds ?? []));
+    if (startup.has(id)) continue;
+    if (
+      (id.includes("/src/editor/core/hooks/tools/") &&
+        // The viewer reads this tool's defaults directly on first open.
+        !id.endsWith("/hooks/tools/redact/useRedactParameters.ts")) ||
+      TOOL_COMPONENT_OPERATION_HOOK.test(id)
+    ) {
+      modules.add(id);
+    }
+  }
+  toolOperationConfigModulesByOutput.set(meta, modules);
   return modules;
 }
 
@@ -238,6 +279,402 @@ function isMarkdownPackage(pkg: string): boolean {
     MARKDOWN_PACKAGES.has(pkg) ||
     MARKDOWN_PACKAGE_PREFIXES.some((prefix) => pkg.startsWith(prefix))
   );
+}
+
+// Mantine's root entry re-exports every component. Because entry and lazy
+// chunks all import that one barrel, Rollup hoists every component used
+// anywhere in the app into a chunk the entry loads. Rewriting app imports to
+// the component's own module keeps each screen's Mantine components with it;
+// the barrel refactor is build-only and leaves tests/Storybook untouched.
+const MANTINE_VIRTUAL_PREFIX = "virtual:mantine-core/";
+
+let mantineStyleImportsCache: string | null = null;
+
+/** App source imports, or none when the package is unused. */
+function mantineNamedImports(
+  sourceDir: string,
+  packageName: string,
+): Set<string> {
+  const names = new Set<string>();
+  const visit = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules" && entry.name !== "tests") {
+          visit(file);
+        }
+        continue;
+      }
+      if (
+        !/\.(?:[cm]?ts|tsx)$/.test(entry.name) ||
+        /\.(?:test|stories|d)\./.test(entry.name)
+      ) {
+        continue;
+      }
+      const code = readFileSync(file, "utf8");
+      if (
+        !code.includes(`"${packageName}"`) &&
+        !code.includes(`'${packageName}'`)
+      ) {
+        continue;
+      }
+      const importRe = new RegExp(
+        `import\\s+(?!type\\b)(?:[\\w$]+\\s*,\\s*)?\\{([^}]+)\\}\\s+from\\s+["']${packageName.replace("/", "\\/")}["']`,
+        "g",
+      );
+      for (const match of code.matchAll(importRe)) {
+        for (const raw of match[1].split(",")) {
+          const part = raw.trim();
+          if (!part || part.startsWith("type ")) continue;
+          names.add(part.split(/\s+as\s+/)[0].trim());
+        }
+      }
+    }
+  };
+  visit(sourceDir);
+  return names;
+}
+
+/**
+ * Import only the Mantine core component styles the app actually uses. The
+ * package's root styles.css carries every component (~70 KB compressed); each
+ * component module's CSS-module hashes identify its own stylesheet, and the
+ * ES module graph adds components they render internally.
+ */
+function usedMantineStyleFiles(): string[] {
+  const coreDir = path.resolve(__dirname, "node_modules/@mantine/core");
+  const esmDir = path.join(coreDir, "esm");
+  const stylesDir = path.join(coreDir, "styles");
+  const exportToModule = new Map<string, string>();
+
+  for (const line of readFileSync(path.join(esmDir, "index.mjs"), "utf8").split(
+    "\n",
+  )) {
+    const match = line.match(/^export \{([^}]+)\} from '(\.[^']+)';/);
+    if (!match) continue;
+    for (const part of match[1].split(",")) {
+      const [local, exported = local] = part
+        .trim()
+        .split(/\s+as\s+/)
+        .map((name) => name.trim());
+      if (exported) exportToModule.set(exported, match[2]);
+    }
+  }
+
+  const componentDirs = new Set<string>();
+  const visited = new Set<string>();
+  const visitModule = (file: string) => {
+    const resolved = path.resolve(file);
+    if (visited.has(resolved) || !existsSync(resolved)) return;
+    visited.add(resolved);
+    const relative = path.relative(esmDir, resolved);
+    const component = relative.match(/^components\/([^/]+)/);
+    if (component) componentDirs.add(component[1]);
+    const code = readFileSync(resolved, "utf8");
+    for (const match of code.matchAll(/from\s+["'](\.[^"']+)["']/g)) {
+      let target = path.resolve(path.dirname(resolved), match[1]);
+      if (!path.extname(target)) target += ".mjs";
+      visitModule(target);
+    }
+  };
+
+  for (const name of mantineNamedImports(
+    path.resolve(__dirname, "src"),
+    "@mantine/core",
+  )) {
+    const moduleFile = exportToModule.get(name);
+    if (moduleFile) visitModule(path.resolve(esmDir, moduleFile));
+  }
+
+  const styleFiles = readdirSync(stylesDir).filter(
+    (name) => name.endsWith(".css") && !name.endsWith(".layer.css"),
+  );
+  const styleText = new Map(
+    styleFiles.map((name) => [
+      name,
+      readFileSync(path.join(stylesDir, name), "utf8"),
+    ]),
+  );
+  const styles = new Set([
+    "baseline.css",
+    "global.css",
+    "default-css-variables.css",
+  ]);
+
+  for (const dir of componentDirs) {
+    const componentDir = path.join(esmDir, "components", dir);
+    const hashes = new Set<string>();
+    const collectHashes = (current: string) => {
+      for (const entry of readdirSync(current, { withFileTypes: true })) {
+        const file = path.join(current, entry.name);
+        if (entry.isDirectory()) {
+          collectHashes(file);
+        } else if (entry.name.endsWith(".module.css.mjs")) {
+          for (const match of readFileSync(file, "utf8").matchAll(
+            /"(m_[a-z0-9]+)"/g,
+          )) {
+            hashes.add(match[1]);
+          }
+        }
+      }
+    };
+    if (existsSync(componentDir)) collectHashes(componentDir);
+    for (const hash of hashes) {
+      for (const [name, css] of styleText) {
+        if (css.includes(`.${hash}`)) styles.add(name);
+      }
+    }
+  }
+
+  return [...styles].sort((a, b) => {
+    const base = ["baseline.css", "global.css", "default-css-variables.css"];
+    const ai = base.indexOf(a);
+    const bi = base.indexOf(b);
+    if (ai !== -1 || bi !== -1)
+      return (ai === -1 ? base.length : ai) - (bi === -1 ? base.length : bi);
+    return a.localeCompare(b);
+  });
+}
+
+function mantineStyleImports(): string {
+  if (mantineStyleImportsCache !== null) return mantineStyleImportsCache;
+  mantineStyleImportsCache = usedMantineStyleFiles()
+    .map((file) => `import "@mantine/core/styles/${file}";`)
+    .join("\n");
+  return mantineStyleImportsCache;
+}
+
+/**
+ * The editor's `@editor/ui` barrel re-exports every design-system component.
+ * Direct imports keep each screen's components with it instead of making the
+ * startup chunks import the whole barrel. Build-only; tests keep the barrel.
+ */
+function editorUiExportModules(): Map<string, string> {
+  const uiDir = path.resolve(__dirname, "src/editor/core/ui");
+  const index = readFileSync(path.join(uiDir, "index.ts"), "utf8");
+  const modules = [
+    ...index.matchAll(/export \* from "@editor\/ui\/([^"]+)"/g),
+  ].map((match) => match[1]);
+  const exports = new Map<string, string>();
+  const visiting = new Set<string>();
+
+  const visit = (moduleName: string) => {
+    if (visiting.has(moduleName)) return;
+    visiting.add(moduleName);
+    const file = [
+      `${moduleName}.tsx`,
+      `${moduleName}.ts`,
+      `${moduleName}/index.tsx`,
+      `${moduleName}/index.ts`,
+    ]
+      .map((name) => path.join(uiDir, name))
+      .find((candidate) => existsSync(candidate));
+    if (!file) return;
+    const code = readFileSync(file, "utf8");
+    for (const match of code.matchAll(
+      /^(?:export\s+(?:declare\s+)?(?:async\s+)?(?:function|const|let|var|class|enum|type|interface)\s+)([A-Za-z0-9_$]+)/gm,
+    )) {
+      if (!exports.has(match[1])) exports.set(match[1], moduleName);
+    }
+    for (const match of code.matchAll(/^export\s*\{([^}]+)\}/gm)) {
+      for (const raw of match[1].split(",")) {
+        const part = raw.trim().replace(/^type\s+/, "");
+        if (!part) continue;
+        const name = part
+          .split(/\s+as\s+/)
+          .pop()
+          ?.trim();
+        if (name && !exports.has(name)) exports.set(name, moduleName);
+      }
+    }
+    for (const match of code.matchAll(
+      /export \* from "@editor\/ui\/([^"]+)"/g,
+    )) {
+      visit(match[1]);
+      for (const [name, source] of exports) {
+        if (source === match[1]) exports.set(name, moduleName);
+      }
+    }
+  };
+  for (const moduleName of modules) visit(moduleName);
+  return exports;
+}
+
+function editorUiDeepImportsPlugin(): PluginOption {
+  const exports = editorUiExportModules();
+  const importRe =
+    /^import\s+(type\s+)?\{([^}]+)\}\s+from\s+["']@editor\/ui["'];?/gm;
+
+  return {
+    name: "editor-ui-deep-imports",
+    apply: "build",
+    transform(code, id) {
+      if (
+        id.includes("node_modules") ||
+        (!code.includes('from "@editor/ui"') &&
+          !code.includes("from '@editor/ui'"))
+      ) {
+        return null;
+      }
+      let changed = false;
+      const next = code.replace(
+        importRe,
+        (full, typeKeyword: string | undefined, bodyRaw: string): string => {
+          if (typeKeyword) {
+            const byModule = new Map<string, string[]>();
+            for (const raw of bodyRaw.split(",")) {
+              const part = raw.trim();
+              if (!part) continue;
+              const cleaned = part.replace(/^type\s+/, "");
+              const imported = cleaned.split(/\s+as\s+/)[0].trim();
+              const moduleName = exports.get(imported);
+              if (!moduleName) return full;
+              const specs = byModule.get(moduleName) ?? [];
+              specs.push(cleaned);
+              byModule.set(moduleName, specs);
+            }
+            if (byModule.size === 0) return full;
+            changed = true;
+            return [...byModule]
+              .map(
+                ([moduleName, specs]) =>
+                  `import type { ${specs.join(", ")} } from "@editor/ui/${moduleName}";`,
+              )
+              .join("\n");
+          }
+          const byModule = new Map<string, string[]>();
+          for (const raw of bodyRaw.split(",")) {
+            const part = raw.trim();
+            if (!part) continue;
+            const typeOnly = part.startsWith("type ");
+            const cleaned = typeOnly ? part.slice(5).trim() : part;
+            const imported = cleaned.split(/\s+as\s+/)[0].trim();
+            const moduleName = exports.get(imported);
+            if (!moduleName) return full;
+            const specs = byModule.get(moduleName) ?? [];
+            specs.push(typeOnly ? `type ${cleaned}` : cleaned);
+            byModule.set(moduleName, specs);
+          }
+          if (byModule.size === 0) return full;
+          changed = true;
+          return [...byModule]
+            .map(
+              ([moduleName, specs]) =>
+                `import { ${specs.join(", ")} } from "@editor/ui/${moduleName}";`,
+            )
+            .join("\n");
+        },
+      );
+      return changed ? { code: next, map: null } : null;
+    },
+  };
+}
+
+function mantineDeepImportsPlugin(): PluginOption {
+  const esmDir = path.resolve(__dirname, "node_modules/@mantine/core/esm");
+  const exportToModule = new Map<string, { local: string; file: string }>();
+  for (const line of readFileSync(path.join(esmDir, "index.mjs"), "utf8").split(
+    "\n",
+  )) {
+    const match = line.match(/^export \{([^}]+)\} from '(\.[^']+)';/);
+    if (!match) continue;
+    for (const part of match[1].split(",")) {
+      const [local, exported = local] = part
+        .trim()
+        .split(/\s+as\s+/)
+        .map((name) => name.trim());
+      exportToModule.set(exported, { local, file: match[2] });
+    }
+  }
+
+  const importRe =
+    /^import\s+(type\s+)?(\{[^}]*\}|[A-Za-z0-9_$*,\s]+)\s+from\s+["']@mantine\/core["'];?/gm;
+
+  return {
+    name: "mantine-deep-imports",
+    apply: "build",
+    enforce: "pre",
+    resolveId(id) {
+      if (!id.startsWith(MANTINE_VIRTUAL_PREFIX)) return null;
+      const resolved = path.resolve(
+        esmDir,
+        id.slice(MANTINE_VIRTUAL_PREFIX.length),
+      );
+      return resolved.startsWith(`${esmDir}${path.sep}`) ? resolved : null;
+    },
+    transform(code, id) {
+      let changed = false;
+      const request = id.replaceAll("\\", "/");
+      if (request.endsWith("/src/index.tsx")) {
+        const next = code.replace(
+          /import\s+["']@mantine\/core\/styles\.css["'];?/,
+          () => mantineStyleImports(),
+        );
+        if (next !== code) {
+          code = next;
+          changed = true;
+        }
+      }
+      if (
+        id.includes("node_modules") ||
+        (!code.includes('"@mantine/core"') && !code.includes("'@mantine/core'"))
+      ) {
+        return changed ? { code, map: null } : null;
+      }
+      const next = code.replace(
+        importRe,
+        (full, typeKeyword: string | undefined, bodyRaw: string): string => {
+          if (typeKeyword) return full;
+          const body = bodyRaw.trim();
+          if (!body.startsWith("{")) return full;
+          const byFile = new Map<string, string[]>();
+          const typeOnly: string[] = [];
+          for (const rawPart of body.slice(1, -1).split(",")) {
+            const part = rawPart.trim();
+            if (!part) continue;
+            if (part.startsWith("type ")) {
+              typeOnly.push(part.slice(5).trim());
+              continue;
+            }
+            const [imported, localName] = part
+              .split(/\s+as\s+/)
+              .map((name) => name.trim());
+            const target = exportToModule.get(imported);
+            if (!target) {
+              // The barrel's runtime exports are all listed in index.mjs;
+              // anything else imported from the root is a TypeScript type.
+              typeOnly.push(part);
+              continue;
+            }
+            const specs = byFile.get(target.file) ?? [];
+            specs.push(
+              localName ? `${target.local} as ${localName}` : target.local,
+            );
+            byFile.set(target.file, specs);
+          }
+          if (byFile.size === 0) {
+            if (typeOnly.length === 0) return full;
+            changed = true;
+            return `import type { ${typeOnly.join(", ")} } from "@mantine/core";`;
+          }
+          changed = true;
+          const lines: string[] = [];
+          for (const [file, specs] of byFile) {
+            lines.push(
+              `import { ${specs.join(", ")} } from "${MANTINE_VIRTUAL_PREFIX}${file.replace(/^\.\//, "")}";`,
+            );
+          }
+          if (typeOnly.length > 0) {
+            lines.push(
+              `import type { ${typeOnly.join(", ")} } from "@mantine/core";`,
+            );
+          }
+          return lines.join("\n");
+        },
+      );
+      return changed ? { code: next, map: null } : null;
+    },
+  };
 }
 
 function compressStaticCopyPlugin(): PluginOption {
@@ -622,6 +1059,8 @@ export default defineConfig(async ({ mode, command }) => {
       __DEV_WORKTREE_LABEL__: JSON.stringify(devWorktreeLabel),
     },
     plugins: [
+      editorUiDeepImportsPlugin(),
+      mantineDeepImportsPlugin(),
       embedpdfEnginesPlugin(),
       iconSvgr(),
       react(),
@@ -761,6 +1200,7 @@ export default defineConfig(async ({ mode, command }) => {
         },
         output: {
           assetFileNames: mjsToJsAssetFileNames,
+          onlyExplicitManualChunks: true,
           manualChunks(id: string, meta: ManualChunkMeta) {
             if (id.includes("material-symbols-icons.json"))
               return "vendor-iconset";
@@ -772,24 +1212,17 @@ export default defineConfig(async ({ mode, command }) => {
             // Left to Rollup, this lands in the first dynamic-importing vendor
             // chunk and the entry then statically imports that whole chunk.
             if (id.includes("vite/preload-helper")) return "vendor-preload";
+            if (toolOperationConfigModules(meta).has(id))
+              return "tool-operation-configs";
 
             const pkg = packageNameOf(id);
             if (!pkg) return undefined;
 
             if (pkg === "pdfjs-dist") return "vendor-pdfjs";
-            // Only the lazily opened viewer needs the engine and the plugins;
-            // the startup graph needs just the pdfium glue and the shared
-            // enums, so they get their own chunks.
+            // Only the lazily opened viewer needs the engine and plugins, so
+            // they share one chunk loaded with it and stay off app startup.
             if (pkg === "@embedpdf/engines") return "vendor-embedpdf";
             if (pkg === "@embedpdf/pdfium") return "vendor-pdfium";
-            if (
-              pkg === "@embedpdf/core" ||
-              pkg === "@embedpdf/models" ||
-              pkg === "@embedpdf/utils" ||
-              pkg === "@embedpdf/plugin-spread"
-            ) {
-              return "vendor-embedpdf-core";
-            }
             if (inScope(pkg, "@embedpdf")) return "vendor-embedpdf";
             // Without its own chunk the portal's static import drags the
             // markdown pipeline into vendor-ui, which the editor preloads.
@@ -798,17 +1231,19 @@ export default defineConfig(async ({ mode, command }) => {
             // vendor-ui.
             if (pkg === "@mui/icons-material") return "vendor-mui-icons";
             if (pkg === "@iconify/react") return "vendor-iconify";
-            // These packages are mutually circular: splitting them breaks
-            // module init order at runtime. Only startup modules land in
-            // vendor-ui; libraries only some screens use (the markdown
-            // renderer, the date pickers) go with the screens that import them.
+            // React's runtime packages are mutually circular: splitting them
+            // breaks module init order at runtime. Only startup modules land
+            // in vendor-ui; UI kits (Mantine, MUI, Emotion, Iconify) and
+            // third-party React libraries stay with the chunks that import
+            // them, so a component only one lazy screen uses is not preloaded.
             if (
-              pkg.includes("react") ||
+              pkg === "react" ||
+              pkg === "react-dom" ||
               pkg === "scheduler" ||
-              inScope(pkg, "@mantine") ||
-              inScope(pkg, "@mui") ||
-              inScope(pkg, "@emotion") ||
-              inScope(pkg, "@iconify")
+              pkg === "react-router" ||
+              pkg === "react-i18next" ||
+              pkg === "html-parse-stringify" ||
+              pkg === "use-sync-external-store"
             ) {
               return startupModules(meta).has(id) ? "vendor-ui" : undefined;
             }

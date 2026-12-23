@@ -1,21 +1,9 @@
-import {
-  openRawDocumentSafe,
-  closeRawDocument,
-  PdfiumOpenError,
-  FPDF_ERR_PASSWORD,
-} from "@editor/services/pdfiumService";
-import { renderPdfiumFirstPage } from "@editor/utils/pdfiumPageRender";
-import type { FirstPageRender } from "@editor/utils/pdfiumRenderCore";
-import {
-  canRenderInWorker,
-  renderFirstPageInWorker,
-  RenderWorkerUnavailable,
-} from "@editor/services/pdfRenderWorkerClient";
 import { jpegExifOrientation } from "@editor/utils/jpegOrientation";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
 import { isDamagedPdfError } from "@editor/utils/pdfDamage";
+import type { FirstPageRender } from "@editor/utils/pdfiumRenderCore";
 import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/pdfParseLimit";
 
 export interface ThumbnailWithMetadata {
@@ -98,12 +86,17 @@ async function renderPdfThumbnails(
   /** Receives how many bytes PDFium was actually given. */
   read?: { bytes: number },
 ): Promise<Partial<Record<"unrotated" | "rotated", PdfiumRenderResult>>> {
+  const [pdfium, pageRender, worker] = await Promise.all([
+    import("@editor/services/pdfiumService"),
+    import("@editor/utils/pdfiumPageRender"),
+    import("@editor/services/pdfRenderWorkerClient"),
+  ]);
   let render: FirstPageRender | null = null;
   try {
-    if (canRenderInWorker()) {
+    if (worker.canRenderInWorker()) {
       if (read) read.bytes = source.size;
       try {
-        render = await renderFirstPageInWorker(
+        render = await worker.renderFirstPageInWorker(
           source,
           password ?? "",
           scale,
@@ -112,15 +105,15 @@ async function renderPdfThumbnails(
           allPagesMetadata,
         );
       } catch (error) {
-        if (!(error instanceof RenderWorkerUnavailable)) throw error;
+        if (!(error instanceof worker.RenderWorkerUnavailable)) throw error;
       }
     }
     if (!render) {
       const bytes = await getDocumentBytes(source);
       if (read) read.bytes = bytes.byteLength;
-      const docPtr = await openRawDocumentSafe(bytes, password);
+      const docPtr = await pdfium.openRawDocumentSafe(bytes, password);
       try {
-        render = await renderPdfiumFirstPage(
+        render = await pageRender.renderPdfiumFirstPage(
           docPtr,
           scale,
           {},
@@ -128,13 +121,16 @@ async function renderPdfThumbnails(
           allPagesMetadata,
         );
       } finally {
-        await closeRawDocument(docPtr);
+        await pdfium.closeRawDocument(docPtr);
       }
     }
   } catch (error) {
     const bytesRead = (error as { bytesRead?: number } | null)?.bytesRead;
     if (read && bytesRead !== undefined) read.bytes = bytesRead;
-    if (error instanceof PdfiumOpenError && error.code === FPDF_ERR_PASSWORD) {
+    if (
+      error instanceof pdfium.PdfiumOpenError &&
+      error.code === pdfium.FPDF_ERR_PASSWORD
+    ) {
       return Object.fromEntries(modes.map((mode) => [mode, { ...ENCRYPTED }]));
     }
     throw error;

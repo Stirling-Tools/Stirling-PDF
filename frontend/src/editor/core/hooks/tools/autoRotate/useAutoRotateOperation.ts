@@ -2,14 +2,6 @@ import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import apiClient from "@editor/services/apiClient";
 import {
-  getPdfiumModule,
-  openRawDocumentSafe,
-  setPageRotation,
-  degreesToPdfiumRotation,
-  saveRawDocument,
-  closeDocAndFreeBuffer,
-} from "@editor/services/pdfiumService";
-import {
   useToolOperation,
   defineCustomTool,
   CustomProcessorResult,
@@ -135,6 +127,14 @@ const createAutoRotateProcessor =
         continue;
       }
 
+      const {
+        getPdfiumModule,
+        openRawDocumentSafe,
+        setPageRotation,
+        degreesToPdfiumRotation,
+        saveRawDocument,
+        closeDocAndFreeBuffer,
+      } = await import("@editor/services/pdfiumService");
       const pdfium = await getPdfiumModule();
       const docPtr = await openRawDocumentSafe(await inputFile.arrayBuffer());
       try {

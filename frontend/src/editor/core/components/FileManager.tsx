@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
-import { LibraryFilePicker } from "@editor/components/filesPage/LibraryFilePicker";
 import { LibraryPickerModal } from "@editor/components/filesPage/LibraryPickerModal";
+
+const LibraryFilePicker = lazy(() =>
+  import("@editor/components/filesPage/LibraryFilePicker").then((m) => ({
+    default: m.LibraryFilePicker,
+  })),
+);
 
 interface FileManagerProps {
   selectedTool?: { supportedFormats?: string[] } | null;
@@ -21,11 +26,15 @@ export default function FileManager({ selectedTool }: FileManagerProps) {
       externalPickerOpen={externalPickerOpen}
     >
       {isFilesModalOpen && (
-        <LibraryFilePicker
-          supportedFormats={supportedFormats ?? selectedTool?.supportedFormats}
-          onBusyChange={setBusy}
-          onExternalPickerChange={setExternalPickerOpen}
-        />
+        <Suspense fallback={null}>
+          <LibraryFilePicker
+            supportedFormats={
+              supportedFormats ?? selectedTool?.supportedFormats
+            }
+            onBusyChange={setBusy}
+            onExternalPickerChange={setExternalPickerOpen}
+          />
+        </Suspense>
       )}
     </LibraryPickerModal>
   );

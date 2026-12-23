@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Modal, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,6 @@ import {
 import apiClient from "@editor/services/apiClient";
 import { withBasePath } from "@editor/constants/app";
 import { DEFAULT_RUNTIME_STATE } from "@editor/components/onboarding/orchestrator/onboardingConfig";
-import StaticOnboardingSlide from "@editor/components/onboarding/StaticOnboardingSlide";
 import { Button } from "@editor/ui/Button";
 import { Z_INDEX_ONBOARDING_CARD } from "@editor/styles/zIndex";
 import {
@@ -21,6 +20,11 @@ import {
   ServerSetupLoading,
   useServerSetupPending,
 } from "@editor/components/startup/ServerSetupGate";
+
+/** Interrupt slides pull the whole onboarding flow (including MFA's QR code) in; load only when one is shown. */
+const StaticOnboardingSlide = lazy(
+  () => import("@editor/components/onboarding/StaticOnboardingSlide"),
+);
 
 function requiresMfaSetup(account: AccountData): boolean {
   if (account.mfaEnabled) return false;
@@ -132,19 +136,24 @@ export function StartupSetup({ children }: { children: ReactNode }) {
     config?.enableAnalytics == null
   ) {
     return (
-      <StaticOnboardingSlide
-        key="analytics-choice"
-        slideId="analytics-choice"
-        runtimeState={runtimeState}
-        params={{ analyticsError, analyticsLoading }}
-        onSkip={() => {}}
-        allowDismiss={false}
-        onAction={(action) => {
-          if (action === "enable-analytics" || action === "disable-analytics") {
-            void handleAnalyticsChoice(action === "enable-analytics");
-          }
-        }}
-      />
+      <Suspense fallback={null}>
+        <StaticOnboardingSlide
+          key="analytics-choice"
+          slideId="analytics-choice"
+          runtimeState={runtimeState}
+          params={{ analyticsError, analyticsLoading }}
+          onSkip={() => {}}
+          allowDismiss={false}
+          onAction={(action) => {
+            if (
+              action === "enable-analytics" ||
+              action === "disable-analytics"
+            ) {
+              void handleAnalyticsChoice(action === "enable-analytics");
+            }
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -154,33 +163,37 @@ export function StartupSetup({ children }: { children: ReactNode }) {
   // Server setup ends by setting the password, so it replaces this screen.
   if (mustChangePassword && !serverSetupPending) {
     return (
-      <StaticOnboardingSlide
-        key="first-login"
-        slideId="first-login"
-        runtimeState={runtimeState}
-        params={{
-          firstLoginUsername: account.username,
-          onPasswordChanged: handlePasswordChanged,
-          usingDefaultCredentials: login?.showDefaultCredentials,
-        }}
-        onSkip={() => {}}
-        allowDismiss={false}
-        onAction={() => {}}
-      />
+      <Suspense fallback={null}>
+        <StaticOnboardingSlide
+          key="first-login"
+          slideId="first-login"
+          runtimeState={runtimeState}
+          params={{
+            firstLoginUsername: account.username,
+            onPasswordChanged: handlePasswordChanged,
+            usingDefaultCredentials: login?.showDefaultCredentials,
+          }}
+          onSkip={() => {}}
+          allowDismiss={false}
+          onAction={() => {}}
+        />
+      </Suspense>
     );
   }
 
   if (account && requiresMfaSetup(account) && !mfaCompleted) {
     return (
-      <StaticOnboardingSlide
-        key="mfa-setup"
-        slideId="mfa-setup"
-        runtimeState={runtimeState}
-        params={{ onMfaSetupComplete: () => setMfaCompleted(true) }}
-        onSkip={() => {}}
-        allowDismiss={false}
-        onAction={() => {}}
-      />
+      <Suspense fallback={null}>
+        <StaticOnboardingSlide
+          key="mfa-setup"
+          slideId="mfa-setup"
+          runtimeState={runtimeState}
+          params={{ onMfaSetupComplete: () => setMfaCompleted(true) }}
+          onSkip={() => {}}
+          allowDismiss={false}
+          onAction={() => {}}
+        />
+      </Suspense>
     );
   }
 

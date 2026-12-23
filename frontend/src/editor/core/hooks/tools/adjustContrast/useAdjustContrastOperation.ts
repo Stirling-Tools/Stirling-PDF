@@ -11,14 +11,6 @@ import {
 import { applyAdjustmentsToCanvas } from "@editor/components/tools/adjustContrast/utils";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { createFileFromApiResponse } from "@editor/utils/fileResponseUtils";
-import {
-  closeRawDocument,
-  getPdfiumModule,
-  openRawDocumentSafe,
-  readDocumentInfo,
-  saveRawDocument,
-  writeDocumentInfo,
-} from "@editor/services/pdfiumService";
 import { copyRgbaToBgraHeap } from "@editor/utils/pdfiumBitmapUtils";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
@@ -43,6 +35,12 @@ async function readSourceInfo(
   bytes: ArrayBuffer,
 ): Promise<Map<string, string>> {
   try {
+    const {
+      closeRawDocument,
+      getPdfiumModule,
+      openRawDocumentSafe,
+      readDocumentInfo,
+    } = await import("@editor/services/pdfiumService");
     const m = await getPdfiumModule();
     const docPtr = await openRawDocumentSafe(bytes);
     try {
@@ -61,6 +59,8 @@ async function buildAdjustedPdfForFile(
   file: File,
   params: AdjustContrastParameters,
 ): Promise<File> {
+  const { getPdfiumModule, saveRawDocument, writeDocumentInfo } =
+    await import("@editor/services/pdfiumService");
   const m = await getPdfiumModule();
   const arrayBuffer = await file.arrayBuffer();
   const documentInfo = await readSourceInfo(arrayBuffer);

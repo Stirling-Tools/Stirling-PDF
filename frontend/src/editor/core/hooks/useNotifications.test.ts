@@ -295,6 +295,58 @@ describe("useNotifications", () => {
     }
   });
 
+  it("does not re-render bells when a poll finds no change", async () => {
+    vi.useFakeTimers();
+    try {
+      let renders = 0;
+      const bell = renderHook(() => {
+        renders++;
+        return useNotifications();
+      });
+      await act(async () => {});
+      const settled = renders;
+      expect(fetchNotifications).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(30_000);
+        await Promise.resolve();
+      });
+      expect(fetchNotifications).toHaveBeenCalledTimes(2);
+      expect(renders).toBe(settled);
+      bell.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ignores a quick visibility bounce", async () => {
+    vi.useFakeTimers();
+    try {
+      const bell = renderHook(() => useNotifications());
+      await act(async () => {});
+      expect(fetchNotifications).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        setTabHidden(true);
+        setTabHidden(false);
+        await Promise.resolve();
+      });
+      expect(fetchNotifications).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(5_000);
+        setTabHidden(true);
+        setTabHidden(false);
+        await Promise.resolve();
+      });
+      expect(fetchNotifications).toHaveBeenCalledTimes(2);
+      bell.unmount();
+    } finally {
+      resetTabVisibility();
+      vi.useRealTimers();
+    }
+  });
+
   it("polls on one timer and stops it when the last bell unmounts", async () => {
     vi.useFakeTimers();
     try {

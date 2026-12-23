@@ -1,8 +1,7 @@
-import { useRef, useState, type FocusEvent } from "react";
+import { lazy, Suspense, useRef, useState, type FocusEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
-import { ChatPanel } from "@editor/components/chat/ChatPanel";
 import { useChat } from "@editor/components/chat/ChatContext";
 import { useAiEngineEnabled } from "@editor/hooks/useAiEngineEnabled";
 import { useChatAccess } from "@editor/hooks/useChatAccess";
@@ -10,6 +9,12 @@ import { useIsScrolled } from "@editor/hooks/useIsScrolled";
 // Its header reuses the file sidebar's section header, so the two sections match.
 import "@editor/components/shared/FileSidebar.css";
 import "@editor/components/chat/SidebarChat.css";
+
+const ChatPanel = lazy(() =>
+  import("@editor/components/chat/ChatPanel").then((m) => ({
+    default: m.ChatPanel,
+  })),
+);
 
 export function SidebarChat() {
   return useAiEngineEnabled() ? <ChatDock /> : null;
@@ -83,12 +88,14 @@ function ChatDock() {
       data-state={expanded ? "expanded" : "collapsed"}
       aria-label={title}
     >
-      <ChatPanel
-        expanded={expanded}
-        header={header}
-        messagesRef={messagesRef}
-        onComposerFocus={handleComposerFocus}
-      />
+      <Suspense fallback={null}>
+        <ChatPanel
+          expanded={expanded}
+          header={header}
+          messagesRef={messagesRef}
+          onComposerFocus={handleComposerFocus}
+        />
+      </Suspense>
     </section>
   );
 }

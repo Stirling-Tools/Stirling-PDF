@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolRegistry";
+import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolCatalogWithConfigs";
 import { EXTENSION_TO_ENDPOINT } from "@editor/constants/convertConstants";
 
 let publishEndpoints: (names: readonly string[]) => void = () => {};

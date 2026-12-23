@@ -2,7 +2,6 @@ import { queryOptions } from "@tanstack/react-query";
 import apiClient from "@editor/services/apiClient";
 import { qk } from "@editor/query/keys";
 import { CONFIG_STALE_TIME } from "@editor/query/staleTime";
-import { getAutoOcrLanguage } from "@editor/utils/languageMapping";
 
 export const OCR_LANGUAGES_ENDPOINT = "/api/v1/ui-data/ocr-pdf";
 export const OCR_LANGUAGE_CATALOG_ENDPOINT =
@@ -50,14 +49,4 @@ export function ocrLanguageCatalogQuery() {
     staleTime: CONFIG_STALE_TIME,
     retry: false,
   });
-}
-
-/** The installed OCR language matching the UI language, or undefined when the server lacks it. */
-export function autoOcrLanguage(
-  available: readonly string[],
-  uiLanguage: string,
-): string | undefined {
-  return getAutoOcrLanguage(uiLanguage).find((code) =>
-    available.includes(code),
-  );
 }

@@ -5,10 +5,6 @@
  * the viewer skip both.
  */
 import { getPdfAccess } from "@editor/services/pdfAccessService";
-import {
-  canRenderInWorker,
-  readDocumentFactsInWorker,
-} from "@editor/services/pdfRenderWorkerClient";
 import type { DocumentFacts } from "@editor/utils/pdfiumRenderCore";
 
 export type { DocumentFacts };
@@ -37,7 +33,6 @@ export function forgetDocumentFacts(blob: Blob): void {
 /** Null when the worker is unavailable or PDFium cannot open the file; callers
  *  then fall back to their own parse. */
 export function getDocumentFacts(source: Blob): Promise<DocumentFacts | null> {
-  if (!canRenderInWorker()) return Promise.resolve(null);
   const known = byBlob.get(source);
   if (known && !failed.has(known)) return known;
   const key = fileKey(source);
@@ -47,13 +42,12 @@ export function getDocumentFacts(source: Blob): Promise<DocumentFacts | null> {
     return shared;
   }
 
-  const facts: Promise<DocumentFacts | null> = readDocumentFactsInWorker(
-    source,
-    getPdfAccess(source)?.password ?? "",
-  ).catch(() => {
-    failed.add(facts);
-    return null;
-  });
+  const facts: Promise<DocumentFacts | null> = loadDocumentFacts(source).catch(
+    () => {
+      failed.add(facts);
+      return null;
+    },
+  );
   byBlob.set(source, facts);
   if (key) {
     byFileKey.set(key, facts);
@@ -64,4 +58,15 @@ export function getDocumentFacts(source: Blob): Promise<DocumentFacts | null> {
     }
   }
   return facts;
+}
+
+/** Loaded on first question so the render worker client stays out of startup. */
+async function loadDocumentFacts(source: Blob): Promise<DocumentFacts | null> {
+  const { canRenderInWorker, readDocumentFactsInWorker } =
+    await import("@editor/services/pdfRenderWorkerClient");
+  if (!canRenderInWorker()) return null;
+  return readDocumentFactsInWorker(
+    source,
+    getPdfAccess(source)?.password ?? "",
+  );
 }

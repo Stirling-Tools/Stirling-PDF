@@ -1,5 +1,7 @@
 import React, {
+  Suspense,
   createContext,
+  lazy,
   useContext,
   useState,
   useCallback,
@@ -8,12 +10,15 @@ import React, {
 } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import licenseService from "@editor/services/licenseService";
-import UpdateSeatsModal from "@editor/components/shared/UpdateSeatsModal";
-import { userManagementService } from "@editor/services/userManagementService";
 import { alert } from "@editor/components/toast";
+
+// The seat-change dialog is closed on every normal page load; only its own
+// flow needs it, so it stays out of the startup graph until opened.
+const UpdateSeatsModal = lazy(
+  () => import("@editor/components/shared/UpdateSeatsModal"),
+);
+
 import { useOptionalLicense } from "@editor/contexts/LicenseContext";
-import { resyncExistingLicense } from "@editor/utils/licenseCheckoutUtils";
 
 export interface UpdateSeatsOptions {
   onSuccess?: () => void;
@@ -80,6 +85,11 @@ export const UpdateSeatsProvider: React.FC<UpdateSeatsProviderProps> = ({
           // Wait a moment for Stripe webhook to process
           await new Promise((resolve) => setTimeout(resolve, 2000));
 
+          const [{ resyncExistingLicense }, { default: licenseService }] =
+            await Promise.all([
+              import("@editor/utils/licenseCheckoutUtils"),
+              import("@editor/services/licenseService"),
+            ]);
           // Resync license with Keygen (not just local fetch)
           console.log("Seat update detected - resyncing license with Keygen");
           const activation = await resyncExistingLicense();
@@ -136,6 +146,11 @@ export const UpdateSeatsProvider: React.FC<UpdateSeatsProviderProps> = ({
       try {
         setIsLoading(true);
 
+        const [{ default: licenseService }, { userManagementService }] =
+          await Promise.all([
+            import("@editor/services/licenseService"),
+            import("@editor/services/userManagementService"),
+          ]);
         // Fetch current license info and user count
         const [licenseInfo, userData] = await Promise.all([
           licenseService.getLicenseInfo(),
@@ -194,6 +209,8 @@ export const UpdateSeatsProvider: React.FC<UpdateSeatsProviderProps> = ({
   const handleUpdateSeats = useCallback(
     async (newSeatCount: number): Promise<string> => {
       try {
+        const { default: licenseService } =
+          await import("@editor/services/licenseService");
         // Get current license key
         const licenseInfo = await licenseService.getLicenseInfo();
         if (!licenseInfo?.licenseKey) {
@@ -243,15 +260,19 @@ export const UpdateSeatsProvider: React.FC<UpdateSeatsProviderProps> = ({
       }}
     >
       {children}
-      <UpdateSeatsModal
-        opened={isOpen}
-        onClose={closeUpdateSeats}
-        currentSeats={currentSeats}
-        minimumSeats={minimumSeats}
-        _onSuccess={handleSuccess}
-        onError={handleError}
-        onUpdateSeats={handleUpdateSeats}
-      />
+      {isOpen && (
+        <Suspense fallback={null}>
+          <UpdateSeatsModal
+            opened={isOpen}
+            onClose={closeUpdateSeats}
+            currentSeats={currentSeats}
+            minimumSeats={minimumSeats}
+            _onSuccess={handleSuccess}
+            onError={handleError}
+            onUpdateSeats={handleUpdateSeats}
+          />
+        </Suspense>
+      )}
     </UpdateSeatsContext.Provider>
   );
 };

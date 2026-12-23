@@ -9,9 +9,15 @@ vi.mock("@embedpdf/engines/pdfium-worker-engine", () => ({
 }));
 
 const mockStartEagerWasmCompilation = vi.fn();
+const mockWasm = vi.hoisted(() => ({
+  modulePromise: Promise.resolve<WebAssembly.Module | null>(null),
+}));
 
 vi.mock("@editor/services/wasmPrecompiler", () => ({
   startEagerWasmCompilation: () => mockStartEagerWasmCompilation(),
+  get pdfiumWasmModulePromise() {
+    return mockWasm.modulePromise;
+  },
 }));
 
 const WASM_URL = "https://example.com/pdfium.wasm";
@@ -26,33 +32,40 @@ function engineWith(wait: (ok: () => void, fail: () => void) => void) {
 describe("useLocalPdfiumEngine", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockWasm.modulePromise = Promise.resolve(null);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  test("creates the worker engine from the wasm url without gating on the precompiled module", async () => {
+  test("hands the precompiled module to the worker engine", async () => {
     const engine = engineWith((ok) => ok());
     mockCreatePdfiumEngine.mockReturnValue(engine);
+    const compiled = {} as WebAssembly.Module;
+    mockWasm.modulePromise = Promise.resolve(compiled);
 
-    const { useLocalPdfiumEngine } =
-      await import("@editor/hooks/useLocalPdfiumEngine");
+    try {
+      const { useLocalPdfiumEngine } =
+        await import("@editor/hooks/useLocalPdfiumEngine");
 
-    const { result } = renderHook(() =>
-      useLocalPdfiumEngine({ wasmUrl: WASM_URL }),
-    );
+      const { result } = renderHook(() =>
+        useLocalPdfiumEngine({ wasmUrl: WASM_URL }),
+      );
 
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
 
-    expect(mockStartEagerWasmCompilation).toHaveBeenCalledTimes(1);
-    expect(mockCreatePdfiumEngine).toHaveBeenCalledWith(
-      WASM_URL,
-      expect.not.objectContaining({ wasmModule: expect.anything() }),
-    );
-    expect(result.current.engine).toBe(engine);
+      expect(mockStartEagerWasmCompilation).toHaveBeenCalledTimes(1);
+      expect(mockCreatePdfiumEngine).toHaveBeenCalledWith(
+        WASM_URL,
+        expect.objectContaining({ wasmModule: compiled }),
+      );
+      expect(result.current.engine).toBe(engine);
+    } finally {
+      mockWasm.modulePromise = Promise.resolve(null);
+    }
   });
 
   test("destroys the engine when its documents close successfully", async () => {

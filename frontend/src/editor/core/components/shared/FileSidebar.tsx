@@ -1,4 +1,6 @@
 import React, {
+  lazy,
+  Suspense,
   useState,
   useCallback,
   useMemo,
@@ -54,13 +56,8 @@ import {
   useFileSidebarGroups,
   type FileSidebarGroup,
 } from "@editor/components/shared/fileSidebarGrouping";
-import BulkUploadToServerModal from "@editor/components/shared/BulkUploadToServerModal";
 import { getFileOrigin } from "@editor/components/filesPage/fileOrigin";
-import { VersionHistoryModal } from "@editor/components/filesPage/VersionHistoryModal";
-import { DeleteFilesDialog } from "@editor/components/filesPage/DeleteFilesDialog";
-import { ClearRecentsDialog } from "@editor/components/shared/ClearRecentsDialog";
 import { useFileSources } from "@editor/components/shared/useFileSources";
-import { RenameFileDialog } from "@editor/components/shared/RenameFileDialog";
 import { duplicateStoredFile } from "@editor/utils/duplicateFile";
 import { SidebarChecklistSlot } from "@editor/components/shared/SidebarChecklistSlot";
 import { SidebarChat } from "@editor/components/chat/SidebarChat";
@@ -80,7 +77,6 @@ import { BulkAddProgressBar } from "@editor/components/shared/BulkAddProgressBar
 import { useIsScrolled } from "@editor/hooks/useIsScrolled";
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { useCoalescedCallback } from "@editor/hooks/useCoalescedCallback";
-import { FolderTreeSidebar } from "@editor/components/filesPage/FolderTreeSidebar";
 import { useFilesPage } from "@editor/contexts/FilesPageContext";
 import type { FolderId, FolderRecord } from "@editor/types/folder";
 import { useToolEligibleFileIds } from "@editor/contexts/ToolFileEligibilityContext";
@@ -92,6 +88,35 @@ import {
   useOneDriveSave,
 } from "@editor/hooks/useOneDriveSave";
 import { hasUnsavedCloudChanges } from "@editor/services/oneDriveSave";
+
+const BulkUploadToServerModal = lazy(
+  () => import("@editor/components/shared/BulkUploadToServerModal"),
+);
+const VersionHistoryModal = lazy(() =>
+  import("@editor/components/filesPage/VersionHistoryModal").then((m) => ({
+    default: m.VersionHistoryModal,
+  })),
+);
+const DeleteFilesDialog = lazy(() =>
+  import("@editor/components/filesPage/DeleteFilesDialog").then((m) => ({
+    default: m.DeleteFilesDialog,
+  })),
+);
+const ClearRecentsDialog = lazy(() =>
+  import("@editor/components/shared/ClearRecentsDialog").then((m) => ({
+    default: m.ClearRecentsDialog,
+  })),
+);
+const RenameFileDialog = lazy(() =>
+  import("@editor/components/shared/RenameFileDialog").then((m) => ({
+    default: m.RenameFileDialog,
+  })),
+);
+const FolderTreeSidebar = lazy(() =>
+  import("@editor/components/filesPage/FolderTreeSidebar").then((m) => ({
+    default: m.FolderTreeSidebar,
+  })),
+);
 
 // Shared with the processor sidebar via tokens, so the two cannot drift.
 const SIDEBAR_WIDTH = "var(--sidebar-w)";
@@ -139,21 +164,23 @@ function FolderTreeSection() {
   const filesPage = useFilesPage();
   return (
     <div className="file-sidebar-folders-section sidebar-content-fade">
-      <FolderTreeSidebar
-        fileCounts={filesPage.fileCountsByFolder}
-        onRequestNewFolder={filesPage.openNewFolderDialog}
-        onRenameFolder={(folder: FolderRecord) =>
-          filesPage.openRenameFolderDialog(folder)
-        }
-        onDeleteFolder={filesPage.promptDeleteFolder}
-        onMoveFilesIntoFolder={async (
-          targetId: FolderId | null,
-          fileIds: FileId[],
-        ) => {
-          if (fileIds.length === 0) return;
-          await filesPage.moveFilesTo(fileIds, targetId);
-        }}
-      />
+      <Suspense fallback={null}>
+        <FolderTreeSidebar
+          fileCounts={filesPage.fileCountsByFolder}
+          onRequestNewFolder={filesPage.openNewFolderDialog}
+          onRenameFolder={(folder: FolderRecord) =>
+            filesPage.openRenameFolderDialog(folder)
+          }
+          onDeleteFolder={filesPage.promptDeleteFolder}
+          onMoveFilesIntoFolder={async (
+            targetId: FolderId | null,
+            fileIds: FileId[],
+          ) => {
+            if (fileIds.length === 0) return;
+            await filesPage.moveFilesTo(fileIds, targetId);
+          }}
+        />
+      </Suspense>
     </div>
   );
 }
@@ -1362,41 +1389,61 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           </NavSurface>
         </div>
 
-        <BulkUploadToServerModal
-          opened={Boolean(saveToServerTarget && saveToServerTarget.length > 0)}
-          onClose={() => setSaveToServerTarget(null)}
-          files={saveToServerTarget ?? []}
-          onUploaded={refreshStubs}
-        />
+        {saveToServerTarget && saveToServerTarget.length > 0 && (
+          <Suspense fallback={null}>
+            <BulkUploadToServerModal
+              opened
+              onClose={() => setSaveToServerTarget(null)}
+              files={saveToServerTarget}
+              onUploaded={refreshStubs}
+            />
+          </Suspense>
+        )}
 
-        <VersionHistoryModal
-          opened={Boolean(versionHistoryTarget)}
-          onClose={() => setVersionHistoryTarget(null)}
-          file={versionHistoryTarget}
-          onChanged={refreshStubs}
-        />
+        {versionHistoryTarget && (
+          <Suspense fallback={null}>
+            <VersionHistoryModal
+              opened
+              onClose={() => setVersionHistoryTarget(null)}
+              file={versionHistoryTarget}
+              onChanged={refreshStubs}
+            />
+          </Suspense>
+        )}
 
-        <RenameFileDialog
-          opened={Boolean(renameTarget)}
-          fileName={renameTarget?.name ?? ""}
-          onClose={() => setRenameTarget(null)}
-          onSubmit={handleConfirmRename}
-        />
+        {renameTarget && (
+          <Suspense fallback={null}>
+            <RenameFileDialog
+              opened
+              fileName={renameTarget.name}
+              onClose={() => setRenameTarget(null)}
+              onSubmit={handleConfirmRename}
+            />
+          </Suspense>
+        )}
 
-        <DeleteFilesDialog
-          opened={Boolean(deleteTarget)}
-          files={deleteTarget ? [deleteTarget] : []}
-          onClose={() => setDeleteTarget(null)}
-          onConfirm={handleConfirmSidebarDelete}
-        />
+        {deleteTarget && (
+          <Suspense fallback={null}>
+            <DeleteFilesDialog
+              opened
+              files={[deleteTarget]}
+              onClose={() => setDeleteTarget(null)}
+              onConfirm={handleConfirmSidebarDelete}
+            />
+          </Suspense>
+        )}
 
-        <ClearRecentsDialog
-          opened={clearTargets !== null}
-          clearCount={clearTargets?.length ?? 0}
-          openCount={openClearTargetIds.size}
-          onClose={() => setClearTargets(null)}
-          onConfirm={handleConfirmClearRecents}
-        />
+        {clearTargets !== null && (
+          <Suspense fallback={null}>
+            <ClearRecentsDialog
+              opened
+              clearCount={clearTargets.length}
+              openCount={openClearTargetIds.size}
+              onClose={() => setClearTargets(null)}
+              onConfirm={handleConfirmClearRecents}
+            />
+          </Suspense>
+        )}
 
         {/* Getting-started checklist, floating above the footer (SaaS only). */}
         <SidebarChecklistSlot />

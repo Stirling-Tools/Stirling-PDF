@@ -22,7 +22,6 @@ import {
   OCR_LANGUAGE_CATALOG_ENDPOINT,
   OCR_ENDPOINT_NAME,
   type OcrLanguageCatalog,
-  autoOcrLanguage,
   ocrLanguageCatalogQuery,
   ocrLanguagesQuery,
 } from "@editor/hooks/tools/ocr/ocrLanguages";
@@ -236,9 +235,8 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
       value.length === 0;
 
     if (shouldAutoFillLanguage) {
-      const matchingLanguage = autoOcrLanguage(
-        installedLanguages,
-        i18n.language,
+      const matchingLanguage = getAutoOcrLanguage(i18n.language).find((code) =>
+        installedLanguages.includes(code),
       );
       if (matchingLanguage) {
         onChange([matchingLanguage]);

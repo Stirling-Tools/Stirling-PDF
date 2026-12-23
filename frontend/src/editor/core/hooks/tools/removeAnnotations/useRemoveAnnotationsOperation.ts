@@ -9,18 +9,18 @@ import {
   RemoveAnnotationsParameters,
   defaultParameters,
 } from "@editor/hooks/tools/removeAnnotations/useRemoveAnnotationsParameters";
-import {
-  getPdfiumModule,
-  openRawDocumentSafe,
-  closeDocAndFreeBuffer,
-  saveRawDocument,
-} from "@editor/services/pdfiumService";
 
 // Client-side PDF processing using PDFium WASM
 const removeAnnotationsProcessor = async (
   _parameters: RemoveAnnotationsParameters,
   files: File[],
 ): Promise<CustomProcessorResult> => {
+  const {
+    getPdfiumModule,
+    openRawDocumentSafe,
+    closeDocAndFreeBuffer,
+    saveRawDocument,
+  } = await import("@editor/services/pdfiumService");
   const processedFiles: File[] = [];
 
   for (const file of files) {

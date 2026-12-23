@@ -9,7 +9,7 @@ import React, {
   ReactNode,
 } from "react";
 import { useLocation } from "react-router-dom";
-import licenseService, { LicenseInfo } from "@editor/services/licenseService";
+import type { LicenseInfo } from "@editor/services/licenseService";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { getSimulatedLicenseInfo } from "@editor/testing/serverExperienceSimulations";
 
@@ -94,6 +94,8 @@ export const LicenseProvider: React.FC<LicenseProviderProps> = ({
 
       setLoading(true);
       setError(null);
+      const { default: licenseService } =
+        await import("@editor/services/licenseService");
       const info = await licenseService.getLicenseInfo();
       setLicenseInfo(info);
     } catch (err) {

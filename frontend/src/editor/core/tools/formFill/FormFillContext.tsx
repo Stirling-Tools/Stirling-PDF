@@ -46,8 +46,6 @@ import type {
 import { pendingIdFrom } from "@editor/tools/formFill/pendingSelection";
 import type { IFormDataProvider } from "@editor/tools/formFill/providers/types";
 import { PdfBoxFormProvider } from "@editor/tools/formFill/providers/PdfBoxFormProvider";
-import { PdfiumFormProvider } from "@editor/tools/formFill/providers/PdfiumFormProvider";
-import { fetchSignatureFieldsWithAppearances } from "@editor/services/pdfiumService";
 import { applyFieldEdits } from "@editor/tools/formFill/formApi";
 import { mergeSignatureAppearances } from "@editor/tools/formFill/formFieldMerge";
 
@@ -373,9 +371,21 @@ export function useAllFormValues(): Record<string, string> {
   return useSyncExternalStore(subscribe, getSnapshot);
 }
 
-/** Singleton provider instances */
-const pdfiumProvider = new PdfiumFormProvider();
+/** Singleton providers; the PDFium one loads with its engine on first form read. */
 const pdfBoxProvider = new PdfBoxFormProvider();
+let pdfiumProvider: IFormDataProvider | null = null;
+let pdfiumProviderPromise: Promise<IFormDataProvider> | null = null;
+
+function loadPdfiumProvider(): Promise<IFormDataProvider> {
+  pdfiumProviderPromise ??=
+    import("@editor/tools/formFill/providers/PdfiumFormProvider").then(
+      ({ PdfiumFormProvider }) => {
+        pdfiumProvider = new PdfiumFormProvider();
+        return pdfiumProvider;
+      },
+    );
+  return pdfiumProviderPromise;
+}
 
 export function FormFillProvider({
   children,
@@ -391,11 +401,19 @@ export function FormFillProvider({
   );
   const providerModeRef = useRef(initialMode);
   providerModeRef.current = providerMode;
-  const provider =
-    providerProp ??
-    (providerMode === "pdfbox" ? pdfBoxProvider : pdfiumProvider);
-  const providerRef = useRef(provider);
-  providerRef.current = provider;
+  const providerRef = useRef<IFormDataProvider | null>(providerProp ?? null);
+  const providerOverrideRef = useRef(providerProp);
+  providerOverrideRef.current = providerProp;
+  const resolveProvider = useCallback(async (): Promise<IFormDataProvider> => {
+    if (providerOverrideRef.current) return providerOverrideRef.current;
+    if (providerRef.current) return providerRef.current;
+    const provider =
+      providerModeRef.current === "pdfbox"
+        ? pdfBoxProvider
+        : await loadPdfiumProvider();
+    providerRef.current = provider;
+    return provider;
+  }, []);
 
   const { t } = useTranslation();
   const requiredMessage = t(
@@ -583,9 +601,15 @@ export function FormFillProvider({
           bundled &&
           bundled.size === file.size &&
           providerModeRef.current === "pdfbox";
-        let fields = usable
-          ? bundled.fields
-          : await providerRef.current.fetchFields(file);
+        let provider = providerOverrideRef.current ?? providerRef.current;
+        if (!provider) {
+          provider =
+            providerModeRef.current === "pdfbox"
+              ? pdfBoxProvider
+              : await loadPdfiumProvider();
+          providerRef.current = provider;
+        }
+        let fields = usable ? bundled.fields : await provider.fetchFields(file);
         // If another fetch or reset happened while we were waiting, discard this result
         if (fetchVersionRef.current !== version) {
           console.debug(
@@ -601,6 +625,8 @@ export function FormFillProvider({
           fields.some((field) => field.type === "signature")
         ) {
           try {
+            const { fetchSignatureFieldsWithAppearances } =
+              await import("@editor/services/pdfiumService");
             // Convert File/Blob to ArrayBuffer for pdfiumService
             const arrayBuffer = await file.arrayBuffer();
             const sigFields =
@@ -688,14 +714,11 @@ export function FormFillProvider({
 
   const submitForm = useCallback(
     async (file: File | Blob, flatten = false) => {
-      const blob = await providerRef.current.fillForm(
-        file,
-        valuesStore.values,
-        flatten,
-      );
+      const provider = await resolveProvider();
+      const blob = await provider.fillForm(file, valuesStore.values, flatten);
       return blob;
     },
-    [valuesStore],
+    [valuesStore, resolveProvider],
   );
 
   const setProviderMode = useCallback(
@@ -705,8 +728,7 @@ export function FormFillProvider({
       if (providerModeRef.current === mode) return;
 
       // provider (pdfbox vs pdflib).
-      const newProvider = mode === "pdfbox" ? pdfBoxProvider : pdfiumProvider;
-      providerRef.current = newProvider;
+      providerRef.current = mode === "pdfbox" ? pdfBoxProvider : pdfiumProvider;
       providerModeRef.current = mode;
 
       fetchVersionRef.current++;
@@ -951,7 +973,9 @@ export function FormFillProvider({
       reset,
       fieldsByPage,
       effectiveFieldsByPage,
-      activeProviderName: providerRef.current.name,
+      activeProviderName:
+        providerOverrideRef.current?.name ??
+        (providerModeRef.current === "pdfbox" ? "pdfbox" : "pdf-lib"),
       setProviderMode,
       forFileId,
       // editing

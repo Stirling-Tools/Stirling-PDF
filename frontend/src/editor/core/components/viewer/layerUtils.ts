@@ -13,11 +13,34 @@ interface OcGroup {
   visible?: boolean;
 }
 
+/** Upper bound for the raw marker scan; huge documents keep the pdf.js parse
+ *  rather than loading their whole byte array on the main thread just to probe. */
+const LAYER_PROBE_MAX_BYTES = 25 * 1024 * 1024;
+
+/** False when the raw PDF cannot contain optional content: the catalog's
+ *  `/OCProperties` entry is absent and there are no object streams that could
+ *  hide it. Skips loading pdf.js + its worker for ordinary PDFs. */
+export function mayHaveOptionalContent(
+  bytes: ArrayBuffer,
+  fileSize: number,
+): boolean {
+  if (fileSize > LAYER_PROBE_MAX_BYTES) return true;
+  const text = new TextDecoder("latin1").decode(new Uint8Array(bytes));
+  return (
+    text.includes("/OCProperties") ||
+    text.includes("/OCGs") ||
+    text.includes("/ObjStm")
+  );
+}
+
 /**
  * Reads OCG layer info from a PDF file using pdfjs-dist.
  * Returns a flat list of all OCG groups with their names and default visibility.
  */
 export async function readPdfLayers(file: Blob): Promise<LayerInfo[]> {
+  const arrayBuffer = await file.arrayBuffer();
+  if (!mayHaveOptionalContent(arrayBuffer, file.size)) return [];
+
   const { getDocument, GlobalWorkerOptions } =
     await import("pdfjs-dist/legacy/build/pdf.mjs");
 
@@ -28,7 +51,6 @@ export async function readPdfLayers(file: Blob): Promise<LayerInfo[]> {
     ).toString();
   }
 
-  const arrayBuffer = await file.arrayBuffer();
   const loadingTask = getDocument({ data: arrayBuffer, verbosity: 0 });
   const pdfDoc = await loadingTask.promise;
 

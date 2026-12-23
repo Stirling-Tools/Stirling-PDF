@@ -1,13 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Banner,
-  Button,
-  Collapsible,
-  FormField,
-  Input,
-  Select,
-} from "@editor/ui";
+import { Banner } from "@editor/ui/Banner";
+import { Button } from "@editor/ui/Button";
+import { Collapsible } from "@editor/ui/Collapsible";
+import { FormField } from "@editor/ui/FormField";
+import { Input } from "@editor/ui/Input";
+import { Select } from "@editor/ui/Select";
 import type { PolicyParams } from "@editor/policies/operations";
 import { getSettingsUrl } from "@editor/utils/settingsNavigation";
 

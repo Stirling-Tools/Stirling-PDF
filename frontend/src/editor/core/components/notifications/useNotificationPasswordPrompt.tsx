@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
-import EncryptedPdfUnlockModal from "@editor/components/shared/EncryptedPdfUnlockModal";
+
+const EncryptedPdfUnlockModal = lazy(
+  () => import("@editor/components/shared/EncryptedPdfUnlockModal"),
+);
 import { refreshNotificationsNow } from "@editor/hooks/useNotifications";
 import { closesPanelFor } from "@editor/components/notifications/notificationActions";
 import type { PasswordPrompt } from "@editor/components/notifications/NotificationItem";
@@ -49,22 +52,21 @@ export function useNotificationPasswordPrompt(closePanel: () => void) {
   return {
     requestPassword: setPrompt,
     /* Rendered beside the panel, not inside it: it has to outlive the panel dismissing behind it. */
-    promptModal: (
-      <EncryptedPdfUnlockModal
-        opened={prompt !== null}
-        fileName={prompt?.rowTitle}
-        password={password}
-        errorMessage={error}
-        isProcessing={busy}
-        confirmLabel={
-          prompt
-            ? t(prompt.offer.labelKey, prompt.offer.defaultLabel)
-            : undefined
-        }
-        onPasswordChange={setPassword}
-        onUnlock={() => void submit()}
-        onSkip={close}
-      />
-    ),
+    promptModal:
+      prompt !== null ? (
+        <Suspense fallback={null}>
+          <EncryptedPdfUnlockModal
+            opened
+            fileName={prompt.rowTitle}
+            password={password}
+            errorMessage={error}
+            isProcessing={busy}
+            confirmLabel={t(prompt.offer.labelKey, prompt.offer.defaultLabel)}
+            onPasswordChange={setPassword}
+            onUnlock={() => void submit()}
+            onSkip={close}
+          />
+        </Suspense>
+      ) : null,
   };
 }

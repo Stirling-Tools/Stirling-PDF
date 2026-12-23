@@ -13,6 +13,8 @@ import {
 
 // TODO: read state is per-browser. Move it server-side when notifications get their own table.
 const POLL_INTERVAL_MS = 30_000;
+/** Focus/expose flaps shouldn't turn into a burst of reads right after one landed. */
+const MIN_VISIBILITY_REFRESH_MS = 5_000;
 const SEEN_STORAGE_KEY_PREFIX = "stirling.notifications.readThroughAt";
 
 /** Null while the viewer is unknown: an unscoped marker would pre-read the next user's rows. */
@@ -110,6 +112,7 @@ let inFlight: Promise<void> | null = null;
 /** Bumped when polling starts or stops, so a read from a finished cycle cannot write. */
 let cycle = 0;
 let notifyQueued = false;
+let lastReadStartedAt = 0;
 
 function getSnapshot(): NotificationsSnapshot {
   return snapshot;
@@ -173,18 +176,55 @@ async function read(forCycle: number): Promise<void> {
       );
 
   // Per read, since signing in or out changes whose marker applies without remounting the bell.
-  publish({
+  const next: NotificationsSnapshot = {
     ...snapshot,
     notifications: visible,
     documents,
     viewerKey,
     readThroughAt: readReadThrough(viewerKey),
+  };
+  // A poll that found no change must not re-render every bell every 30s.
+  if (sameSnapshot(snapshot, next)) return;
+  publish(next);
+}
+
+function sameDocumentState(
+  a: NotificationDocumentState,
+  b: NotificationDocumentState,
+): boolean {
+  if (a.hasLocalFile !== b.hasLocalFile) return false;
+  if (a.retryPayload === b.retryPayload) return true;
+  return JSON.stringify(a.retryPayload) === JSON.stringify(b.retryPayload);
+}
+
+function sameSnapshot(
+  a: NotificationsSnapshot,
+  b: NotificationsSnapshot,
+): boolean {
+  if (
+    a.viewerKey !== b.viewerKey ||
+    a.readThroughAt !== b.readThroughAt ||
+    a.notifications.length !== b.notifications.length
+  ) {
+    return false;
+  }
+  if (JSON.stringify(a.notifications) !== JSON.stringify(b.notifications)) {
+    return false;
+  }
+  const aKeys = Object.keys(a.documents);
+  const bKeys = Object.keys(b.documents);
+  if (aKeys.length !== bKeys.length) return false;
+  return aKeys.every((key) => {
+    const left = a.documents[key];
+    const right = b.documents[key];
+    return Boolean(left && right && sameDocumentState(left, right));
   });
 }
 
 /** A caller arriving mid-read joins the one already running. */
 function load(): Promise<void> {
   if (inFlight) return inFlight;
+  lastReadStartedAt = Date.now();
   const pending = read(cycle).finally(() => {
     if (inFlight === pending) inFlight = null;
   });
@@ -233,7 +273,9 @@ function startPolling(): void {
 
 /** Coming back to a stale bell is the case people notice, so catch up on return. */
 function onVisibilityChange(): void {
-  if (document.visibilityState === "visible") void load();
+  if (document.visibilityState !== "visible" || inFlight) return;
+  if (Date.now() - lastReadStartedAt < MIN_VISIBILITY_REFRESH_MS) return;
+  void load();
 }
 
 function stopPolling(): void {

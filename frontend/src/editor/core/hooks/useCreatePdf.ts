@@ -10,8 +10,6 @@ import { createQuickKey } from "@editor/types/fileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
 import { alert } from "@editor/components/toast";
-import { convertProcessor } from "@editor/hooks/tools/convert/useConvertOperation";
-import { defaultParameters as defaultConvertParameters } from "@editor/hooks/tools/convert/useConvertParameters";
 import { detectFileExtension } from "@editor/utils/fileUtils";
 import {
   createBlankPdf,
@@ -105,9 +103,14 @@ export function useCreatePdf() {
         }),
         async () => {
           if (detectFileExtension(source.name) === "pdf") return source;
+          const [{ convertProcessor }, { defaultParameters }] =
+            await Promise.all([
+              import("@editor/hooks/tools/convert/useConvertOperation"),
+              import("@editor/hooks/tools/convert/useConvertParameters"),
+            ]);
           const { files } = await convertProcessor(
             {
-              ...defaultConvertParameters,
+              ...defaultParameters,
               fromExtension: "any",
               toExtension: "pdf",
             },

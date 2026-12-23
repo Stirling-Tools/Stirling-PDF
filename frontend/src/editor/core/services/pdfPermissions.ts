@@ -1,8 +1,10 @@
+import { PdfPermissionFlag } from "@editor/contexts/viewer/viewerBridges";
 import {
   signedPdfEditsBlocked,
   type PdfAccess,
 } from "@editor/services/pdfAccessService";
-import { PdfPermissionFlag } from "@embedpdf/models";
+
+export { PdfPermissionFlag };
 
 type PermissionAccess = Pick<
   PdfAccess,

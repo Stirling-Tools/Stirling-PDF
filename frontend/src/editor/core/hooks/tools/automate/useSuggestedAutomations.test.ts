@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { type ToolId } from "@editor/types/toolId";
-import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolRegistry";
+import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolCatalogWithConfigs";
 import { toolParamsNeedConfiguring } from "@editor/hooks/tools/shared/toolAutomation";
 import { useSuggestedAutomations } from "@editor/hooks/tools/automate/useSuggestedAutomations";
 

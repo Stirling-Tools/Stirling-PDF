@@ -10,7 +10,7 @@ import {
 } from "react";
 import { render, renderHook, screen, waitFor } from "@testing-library/react";
 import { PortalTestProviders } from "@processor/test/TestQueryProvider";
-import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolRegistry";
+import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolCatalogWithConfigs";
 import { SidebarProvider } from "@editor/contexts/SidebarContext";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import type { ToolRegistry } from "@editor/data/toolsTaxonomy";

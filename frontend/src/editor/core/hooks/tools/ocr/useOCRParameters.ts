@@ -4,10 +4,7 @@ import {
   BaseParametersHook,
 } from "@editor/hooks/tools/shared/useBaseParameters";
 import type { ToolDefaultsContext } from "@editor/hooks/tools/shared/toolOperationTypes";
-import {
-  autoOcrLanguage,
-  ocrLanguagesQuery,
-} from "@editor/hooks/tools/ocr/ocrLanguages";
+import { ocrLanguagesQuery } from "@editor/hooks/tools/ocr/ocrLanguages";
 
 export interface OCRParameters extends BaseParameters {
   languages: string[];
@@ -47,7 +44,10 @@ export async function resolveOCRDefaultParameters({
   queryClient,
 }: ToolDefaultsContext): Promise<Partial<OCRParameters>> {
   const languages = await queryClient.ensureQueryData(ocrLanguagesQuery());
-  const match = autoOcrLanguage(languages, language);
+  const { getAutoOcrLanguage } = await import("@editor/utils/languageMapping");
+  const match = getAutoOcrLanguage(language).find((code) =>
+    languages.includes(code),
+  );
   return match ? { languages: [match] } : {};
 }
 

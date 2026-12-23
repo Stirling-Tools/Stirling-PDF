@@ -1,14 +1,4 @@
-import {
-  PDFArray,
-  PDFDict,
-  PDFDocument,
-  PDFHexString,
-  PDFName,
-  PDFNumber,
-  PDFRawStream,
-  PDFString,
-  decodePDFRawStream,
-} from "@cantoo/pdf-lib";
+import type { PDFDict, PDFDocument, PDFRawStream } from "@cantoo/pdf-lib";
 import type { PdfAttachmentObject } from "@embedpdf/models";
 
 import { getDocumentFacts } from "@editor/services/documentFacts";
@@ -16,22 +6,50 @@ import { getDocumentFacts } from "@editor/services/documentFacts";
 // Reads a portfolio's members from the file's own bytes. The viewer's attachment
 // capability only covers the open document, which stops being the portfolio.
 
-const KEY_NAMES = PDFName.of("Names");
-const KEY_KIDS = PDFName.of("Kids");
-const KEY_EMBEDDED_FILES = PDFName.of("EmbeddedFiles");
-const KEY_EF = PDFName.of("EF");
-const KEY_F = PDFName.of("F");
-const KEY_UF = PDFName.of("UF");
-const KEY_DESC = PDFName.of("Desc");
-const KEY_SUBTYPE = PDFName.of("Subtype");
-const KEY_PARAMS = PDFName.of("Params");
-const KEY_SIZE = PDFName.of("Size");
-const KEY_CREATION_DATE = PDFName.of("CreationDate");
-const KEY_COLLECTION = PDFName.of("Collection");
+type PdfLib = typeof import("@cantoo/pdf-lib");
+type PortfolioKeys = {
+  names: import("@cantoo/pdf-lib").PDFName;
+  kids: import("@cantoo/pdf-lib").PDFName;
+  embeddedFiles: import("@cantoo/pdf-lib").PDFName;
+  ef: import("@cantoo/pdf-lib").PDFName;
+  f: import("@cantoo/pdf-lib").PDFName;
+  uf: import("@cantoo/pdf-lib").PDFName;
+  desc: import("@cantoo/pdf-lib").PDFName;
+  subtype: import("@cantoo/pdf-lib").PDFName;
+  params: import("@cantoo/pdf-lib").PDFName;
+  size: import("@cantoo/pdf-lib").PDFName;
+  creationDate: import("@cantoo/pdf-lib").PDFName;
+  collection: import("@cantoo/pdf-lib").PDFName;
+};
+let pdfLibPromise: Promise<{ lib: PdfLib; keys: PortfolioKeys }> | null = null;
+
+/** Loaded once a document actually has embedded files; most have none. */
+function loadPdfLib(): Promise<{ lib: PdfLib; keys: PortfolioKeys }> {
+  pdfLibPromise ??= import("@cantoo/pdf-lib").then((lib) => ({
+    lib,
+    keys: {
+      names: lib.PDFName.of("Names"),
+      kids: lib.PDFName.of("Kids"),
+      embeddedFiles: lib.PDFName.of("EmbeddedFiles"),
+      ef: lib.PDFName.of("EF"),
+      f: lib.PDFName.of("F"),
+      uf: lib.PDFName.of("UF"),
+      desc: lib.PDFName.of("Desc"),
+      subtype: lib.PDFName.of("Subtype"),
+      params: lib.PDFName.of("Params"),
+      size: lib.PDFName.of("Size"),
+      creationDate: lib.PDFName.of("CreationDate"),
+      collection: lib.PDFName.of("Collection"),
+    },
+  }));
+  return pdfLibPromise;
+}
 
 const MAX_NAME_TREE_DEPTH = 64;
 
 type LoadedPortfolio = {
+  lib: PdfLib;
+  keys: PortfolioKeys;
   doc: PDFDocument;
   specs: Map<string, PDFDict>;
   isPortfolio: boolean;
@@ -46,11 +64,11 @@ let cache: { file: File; loaded: Promise<LoadedPortfolio | null> } | null =
 // Remembering the answer avoids reparsing; no document bytes are held.
 const answers = new WeakMap<File, PdfAttachmentObject[] | null>();
 
-const decodeText = (value: unknown): string | null => {
+const decodeText = (lib: PdfLib, value: unknown): string | null => {
   if (
-    value instanceof PDFString ||
-    value instanceof PDFHexString ||
-    value instanceof PDFName
+    value instanceof lib.PDFString ||
+    value instanceof lib.PDFHexString ||
+    value instanceof lib.PDFName
   ) {
     return value.decodeText();
   }
@@ -61,34 +79,44 @@ const decodeText = (value: unknown): string | null => {
 const collectSpecs = (
   node: PDFDict | undefined,
   into: Map<string, PDFDict>,
+  lib: PdfLib,
+  keys: PortfolioKeys,
   seen: Set<PDFDict> = new Set(),
   depth = 0,
 ) => {
   if (!node || depth > MAX_NAME_TREE_DEPTH || seen.has(node)) return;
   seen.add(node);
 
-  const names = node.lookupMaybe(KEY_NAMES, PDFArray);
+  const names = node.lookupMaybe(keys.names, lib.PDFArray);
   if (names) {
     for (let i = 0; i + 1 < names.size(); i += 2) {
-      const name = decodeText(names.lookup(i));
-      const spec = names.lookupMaybe(i + 1, PDFDict);
+      const name = decodeText(lib, names.lookup(i));
+      const spec = names.lookupMaybe(i + 1, lib.PDFDict);
       if (name && spec) {
         into.set(name, spec);
       }
     }
   }
 
-  const kids = node.lookupMaybe(KEY_KIDS, PDFArray);
+  const kids = node.lookupMaybe(keys.kids, lib.PDFArray);
   if (kids) {
     for (let i = 0; i < kids.size(); i += 1) {
-      collectSpecs(kids.lookupMaybe(i, PDFDict), into, seen, depth + 1);
+      collectSpecs(
+        kids.lookupMaybe(i, lib.PDFDict),
+        into,
+        lib,
+        keys,
+        seen,
+        depth + 1,
+      );
     }
   }
 };
 
 const load = async (file: File): Promise<LoadedPortfolio | null> => {
   try {
-    const doc = await PDFDocument.load(await file.arrayBuffer(), {
+    const { lib, keys } = await loadPdfLib();
+    const doc = await lib.PDFDocument.load(await file.arrayBuffer(), {
       ignoreEncryption: true,
       throwOnInvalidObject: false,
       updateMetadata: false,
@@ -99,11 +127,19 @@ const load = async (file: File): Promise<LoadedPortfolio | null> => {
     const specs = new Map<string, PDFDict>();
     collectSpecs(
       doc.catalog
-        .lookupMaybe(KEY_NAMES, PDFDict)
-        ?.lookupMaybe(KEY_EMBEDDED_FILES, PDFDict),
+        .lookupMaybe(keys.names, lib.PDFDict)
+        ?.lookupMaybe(keys.embeddedFiles, lib.PDFDict),
       specs,
+      lib,
+      keys,
     );
-    return { doc, specs, isPortfolio: doc.catalog.get(KEY_COLLECTION) != null };
+    return {
+      lib,
+      keys,
+      doc,
+      specs,
+      isPortfolio: doc.catalog.get(keys.collection) != null,
+    };
   } catch {
     return null;
   }
@@ -140,10 +176,11 @@ const streamOf = (
   loaded: LoadedPortfolio,
   spec: PDFDict,
 ): PDFRawStream | undefined => {
-  const ef = spec.lookupMaybe(KEY_EF, PDFDict);
-  const ref = ef?.get(KEY_F) ?? ef?.get(KEY_UF);
+  const { lib, keys } = loaded;
+  const ef = spec.lookupMaybe(keys.ef, lib.PDFDict);
+  const ref = ef?.get(keys.f) ?? ef?.get(keys.uf);
   const stream = ref ? loaded.doc.context.lookup(ref) : undefined;
-  return stream instanceof PDFRawStream ? stream : undefined;
+  return stream instanceof lib.PDFRawStream ? stream : undefined;
 };
 
 /** Members shaped like the viewer's attachment objects; null when not a portfolio. */
@@ -172,18 +209,21 @@ export async function readPortfolioMembers(
     return null;
   }
 
+  const { lib, keys } = loaded;
   const members: PdfAttachmentObject[] = [];
   let index = 0;
   for (const [name, spec] of loaded.specs) {
     const stream = streamOf(loaded, spec);
-    const params = stream?.dict.lookupMaybe(KEY_PARAMS, PDFDict);
+    const params = stream?.dict.lookupMaybe(keys.params, lib.PDFDict);
     members.push({
       index: index++,
       name,
-      description: decodeText(spec.get(KEY_DESC)) ?? "",
-      mimeType: decodeText(stream?.dict.get(KEY_SUBTYPE)) ?? "",
-      size: params?.lookupMaybe(KEY_SIZE, PDFNumber)?.asNumber(),
-      creationDate: parsePdfDate(decodeText(params?.get(KEY_CREATION_DATE))),
+      description: decodeText(lib, spec.get(keys.desc)) ?? "",
+      mimeType: decodeText(lib, stream?.dict.get(keys.subtype)) ?? "",
+      size: params?.lookupMaybe(keys.size, lib.PDFNumber)?.asNumber(),
+      creationDate: parsePdfDate(
+        decodeText(lib, params?.get(keys.creationDate)),
+      ),
       checksum: "",
     });
   }
@@ -203,7 +243,7 @@ export async function readPortfolioMemberBytes(
 
   try {
     const stream = streamOf(loaded, spec);
-    return stream ? decodePDFRawStream(stream).decode() : null;
+    return stream ? loaded.lib.decodePDFRawStream(stream).decode() : null;
   } catch {
     return null;
   }

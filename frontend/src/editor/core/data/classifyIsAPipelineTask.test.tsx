@@ -10,7 +10,7 @@
  */
 import { describe, expect, test, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolRegistry";
+import { useTranslatedToolCatalog } from "@editor/data/useTranslatedToolCatalogWithConfigs";
 import { getExecutableTools } from "@editor/hooks/tools/shared/toolAutomation";
 import { isToolEndpoint } from "@editor/hooks/tools/shared/toolApiMapping";
 import { TOOL_IO } from "@editor/types/toolIO";

@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { type Logger, type PdfEngine } from "@embedpdf/models";
-import type { FontFallbackConfig } from "@embedpdf/engines/pdfium-worker-engine";
-import { startEagerWasmCompilation } from "@editor/services/wasmPrecompiler";
+import type {
+  CreatePdfiumEngineOptions,
+  FontFallbackConfig,
+} from "@embedpdf/engines/pdfium-worker-engine";
+import {
+  pdfiumWasmModulePromise,
+  startEagerWasmCompilation,
+} from "@editor/services/wasmPrecompiler";
 
 interface LocalPdfiumEngineOptions {
   wasmUrl: string;
@@ -64,16 +70,21 @@ export function useLocalPdfiumEngine({
     (async () => {
       try {
         startEagerWasmCompilation();
-        const { createPdfiumEngine } =
-          await import("@embedpdf/engines/pdfium-worker-engine");
-        // The worker engine resolves pdfium from wasmUrl itself, so the
-        // precompiled module (a main-thread optimization) must not gate
-        // creation; awaiting it here would only delay the engine.
-        const pdfEngine = createPdfiumEngine(wasmUrl, {
+        const [{ createPdfiumEngine }, wasmModule] = await Promise.all([
+          import("@embedpdf/engines/pdfium-worker-engine"),
+          pdfiumWasmModulePromise,
+        ]);
+        // Reuse the page's already-compiled PDFium module in the viewer worker:
+        // otherwise a cold first open downloads and compiles the WASM twice.
+        const options: CreatePdfiumEngineOptions & {
+          wasmModule?: WebAssembly.Module | null;
+        } = {
           logger,
           encoderPoolSize,
           fontFallback,
-        });
+          wasmModule,
+        };
+        const pdfEngine = createPdfiumEngine(wasmUrl, options);
         if (cancelled) {
           destroyEngine(pdfEngine);
           return;

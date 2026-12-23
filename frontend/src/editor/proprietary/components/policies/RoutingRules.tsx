@@ -1,13 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
-import {
-  ActionIcon,
-  Banner,
-  Button,
-  Card,
-  Select,
-  ToggleSwitch,
-} from "@editor/ui";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Banner } from "@editor/ui/Banner";
+import { Button } from "@editor/ui/Button";
+import { Card } from "@editor/ui/Card";
+import { Select } from "@editor/ui/Select";
+import { ToggleSwitch } from "@editor/ui/ToggleSwitch";
 import { RoutingConditionEditor } from "@editor/components/conditions/RoutingConditionEditor";
 import {
   classificationCondition,
