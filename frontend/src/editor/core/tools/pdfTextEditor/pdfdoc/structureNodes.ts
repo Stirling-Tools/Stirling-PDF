@@ -108,6 +108,23 @@ export class StructureNodes {
   }
 
   /**
+   * The element that moves with element `num` when the reading order
+   * changes: the outermost element above it, itself included, that is not a
+   * block container.
+   */
+  readingUnit(num: number): number | null {
+    let unit: number | null = null;
+    const seen = new Set<number>();
+    for (let at: number | null = num; at !== null && !seen.has(at);) {
+      seen.add(at);
+      const node = this.node(at);
+      if (node?.type && !BLOCK_CONTAINER_TYPES.has(node.type)) unit = at;
+      at = node?.parent ?? null;
+    }
+    return unit;
+  }
+
+  /**
    * `body`, element `num`'s current body, with the /Lang it needs to be read
    * in the language it is read in now once moved under `newParent`: the one
    * it inherits, or the catalog's where no ancestor gives one, when it has

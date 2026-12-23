@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   act,
   fireEvent,
@@ -21,6 +22,9 @@ const state = vi.hoisted(() => ({
   validate: vi.fn(),
   expired: vi.fn(),
   onAuth: (_status: AuthStatus) => {},
+}));
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => false,
 }));
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {

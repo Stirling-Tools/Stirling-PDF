@@ -504,11 +504,19 @@ export const useToolOperation = <TParams>(
 
             processedFiles = result.files;
             const consumedAllInputs = result.consumedAllInputs || false;
+            // filesForAPI is index-aligned with validFiles.
+            const sourceIdsOf = (inputs: File[]) =>
+              inputs
+                .map((input) => validFiles[filesForAPI.indexOf(input)]?.fileId)
+                .filter((id): id is FileId => id !== undefined);
+            unprocessedSourceIds = sourceIdsOf(result.skippedInputs ?? []);
 
             // If consumedAllInputs flag is set, mark all inputs as successful
             // (used for operations that combine N inputs into fewer outputs)
             if (consumedAllInputs) {
               successSourceIds = validFiles.map((f) => f.fileId);
+            } else if (result.succeededInputs) {
+              successSourceIds = sourceIdsOf(result.succeededInputs);
             } else {
               // Try to map outputs back to inputs by filename (before extension)
               const inputBaseNames = new Map<string, FileId>();

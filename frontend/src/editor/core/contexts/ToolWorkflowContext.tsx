@@ -455,7 +455,10 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       hasAppliedStartupView.current = true;
       markReaderModeFromPreference();
       setReaderMode(true);
-    } else if (startupView === "automate") {
+    } else if (
+      startupView === "automate" &&
+      !allTools.automate?.hiddenFromToolList
+    ) {
       hasAppliedStartupView.current = true;
       startupSelectedToolRef.current = "automate";
       actions.setSelectedTool("automate");

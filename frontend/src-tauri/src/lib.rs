@@ -14,15 +14,15 @@ use commands::{
     add_opened_file, build_main_window, can_install_updates, check_for_update, cleanup_backend,
     clear_auth_token, clear_opened_files, clear_refresh_token, clear_user_info,
     download_and_install_update, editor_window_count, file_disk_state, forward_files_to_window,
-    get_app_version, get_auth_token, get_backend_port, get_connection_config, get_desktop_os,
-    get_opened_files, get_refresh_token, get_remove_missing_recent_files, get_update_mode,
-    get_user_info, is_default_pdf_handler, is_first_launch, login, open_files_in_new_window,
-    open_in_new_window, pop_opened_files, pop_window_file_ids, print_pdf_file_native,
-    proxy_local_pdf_request, release_window_watches, remember_theme_mode, reset_setup_completion,
-    restart_app, save_auth_token, save_refresh_token, save_user_info, set_as_default_pdf_handler,
-    set_connection_mode, set_remove_missing_recent_files, set_update_mode, start_backend,
-    start_oauth_login, target_window_label, unwatch_disk_paths, watch_disk_paths,
-    MAIN_WINDOW_LABEL,
+    get_app_version, get_auth_token, get_backend_port, get_connection_config, get_desktop_license,
+    get_desktop_os, get_license_update_block, get_opened_files, get_refresh_token,
+    get_remove_missing_recent_files, get_update_mode, get_user_info, is_default_pdf_handler,
+    is_first_launch, login, open_files_in_new_window, open_in_new_window, pop_opened_files,
+    pop_window_file_ids, print_pdf_file_native, proxy_local_pdf_request, release_window_watches,
+    remember_theme_mode, reset_setup_completion, restart_app, save_auth_token, save_refresh_token,
+    save_user_info, set_as_default_pdf_handler, set_connection_mode,
+    set_remove_missing_recent_files, set_update_mode, start_backend, start_oauth_login,
+    target_window_label, unwatch_disk_paths, watch_disk_paths, MAIN_WINDOW_LABEL,
 };
 use state::connection_state::AppConnectionState;
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -101,6 +101,26 @@ pub fn run() {
     }
 
     tauri::Builder::default()
+    // Registered first, as upstream requires, so a second launch exits before other plugins start
+    .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+      // Runs in the existing instance when a second launch is attempted
+      // (e.g. "open with" / double-click while the app is running).
+      add_log(format!("📂 Second instance detected with args: {:?}", args));
+
+      let files = parse_launch_files(&args);
+      // Route to the window the user is in (focused -> main -> any) so opens
+      // consolidate into one window instead of spawning a new one.
+      let label = target_window_label(app).unwrap_or_else(|| MAIN_WINDOW_LABEL.to_string());
+
+      if !files.is_empty() {
+        add_log(format!("📂 Forwarding {} file(s) to existing window '{}'", files.len(), label));
+        forward_files_to_window(app, &label, files);
+      } else if let Some(window) = app.get_webview_window(&label) {
+        // No files: just bring the app to the front.
+        let _ = window.set_focus();
+        let _ = window.unminimize();
+      }
+    }))
     .plugin(
       // Dropping a file outside a dropzone makes WebKit navigate the webview to
       // that file, killing the app UI and its close handler (window becomes
@@ -136,25 +156,6 @@ pub fn run() {
         .build()
     )
     .manage(AppConnectionState::default())
-    .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-      // Runs in the existing instance when a second launch is attempted
-      // (e.g. "open with" / double-click while the app is running).
-      add_log(format!("📂 Second instance detected with args: {:?}", args));
-
-      let files = parse_launch_files(&args);
-      // Route to the window the user is in (focused -> main -> any) so opens
-      // consolidate into one window instead of spawning a new one.
-      let label = target_window_label(app).unwrap_or_else(|| MAIN_WINDOW_LABEL.to_string());
-
-      if !files.is_empty() {
-        add_log(format!("📂 Forwarding {} file(s) to existing window '{}'", files.len(), label));
-        forward_files_to_window(app, &label, files);
-      } else if let Some(window) = app.get_webview_window(&label) {
-        // No files: just bring the app to the front.
-        let _ = window.set_focus();
-        let _ = window.unminimize();
-      }
-    }))
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
       // Drag-and-drop behaviour differs between WebView2 releases.
@@ -255,6 +256,8 @@ pub fn run() {
       editor_window_count,
       get_tauri_logs,
       get_connection_config,
+      get_desktop_license,
+      get_license_update_block,
       set_connection_mode,
       is_default_pdf_handler,
       set_as_default_pdf_handler,
@@ -295,6 +298,10 @@ pub fn run() {
           cleanup_backend();
           // Use Tauri's built-in cleanup
           app_handle.cleanup_before_exit();
+        }
+        // Logoff and Restart Manager exit without ExitRequested (tao exits on WM_ENDSESSION)
+        RunEvent::Exit => {
+          cleanup_backend();
         }
         RunEvent::WindowEvent { event: WindowEvent::CloseRequested {.. }, label, .. } => {
           add_log("🔄 Window close requested (will cleanup on actual exit)...".to_string());
@@ -359,11 +366,7 @@ pub fn run() {
             forward_files_to_window(app_handle, &label, file_paths);
           }
         }
-        _ => {
-          // Only log unhandled events in debug mode to reduce noise
-          // #[cfg(debug_assertions)]
-          // add_log(format!("🔍 DEBUG: Unhandled event: {:?}", event));
-        }
+        _ => {}
       }
     });
 }
