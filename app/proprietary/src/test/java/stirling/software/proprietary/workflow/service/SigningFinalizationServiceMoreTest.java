@@ -3,8 +3,6 @@ package stirling.software.proprietary.workflow.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -91,6 +89,7 @@ class SigningFinalizationServiceMoreTest {
                         objectMapper,
                         pdfSigningService,
                         encryption,
+                        new SigningAppearanceService(pdfSigningService, encryption, objectMapper),
                         new ApplicationProperties(),
                         serverCertificateService,
                         userServerCertificateService);
@@ -109,17 +108,7 @@ class SigningFinalizationServiceMoreTest {
                                 Map.of("certificateSubmission", submission)),
                         new tools.jackson.core.type.TypeReference<Map<String, Object>>() {}));
         when(participantRepository.findById(1L)).thenReturn(Optional.of(p));
-        when(pdfSigningService.signWithKeystore(
-                        any(),
-                        any(),
-                        any(),
-                        anyBoolean(),
-                        any(),
-                        any(),
-                        any(),
-                        any(),
-                        anyBoolean(),
-                        any()))
+        when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                 .thenAnswer(
                         inv -> {
                             java.security.KeyStore keystore = inv.getArgument(1);
@@ -144,6 +133,7 @@ class SigningFinalizationServiceMoreTest {
                         objectMapper,
                         pdfSigningService,
                         encryption,
+                        new SigningAppearanceService(pdfSigningService, encryption, objectMapper),
                         new ApplicationProperties(),
                         serverCertificateService,
                         userServerCertificateService);
@@ -175,6 +165,8 @@ class SigningFinalizationServiceMoreTest {
                         objectMapper,
                         pdfSigningService,
                         metadataEncryptionService,
+                        new SigningAppearanceService(
+                                pdfSigningService, metadataEncryptionService, objectMapper),
                         new ApplicationProperties(),
                         serverCertificateService,
                         userServerCertificateService);
@@ -295,35 +287,13 @@ class SigningFinalizationServiceMoreTest {
             when(metadataEncryptionService.decrypt("testpass")).thenReturn("testpass");
 
             byte[] signedOut = "SIGNED-PDF".getBytes();
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
-                    .thenReturn(signedOut);
+            when(pdfSigningService.sign(any(), any(), any(), any(), any())).thenReturn(signedOut);
 
             byte[] original = singlePagePdf();
             byte[] result = service.finalizeDocument(session, original);
 
             assertThat(result).isEqualTo(signedOut);
-            verify(pdfSigningService, times(1))
-                    .signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any());
+            verify(pdfSigningService, times(1)).sign(any(), any(), any(), any(), any());
         }
 
         @Test
@@ -344,34 +314,63 @@ class SigningFinalizationServiceMoreTest {
 
             when(participantRepository.findById(1L)).thenReturn(Optional.of(p));
             when(metadataEncryptionService.decrypt("testpass")).thenReturn("testpass");
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
+            when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                     .thenReturn("ok".getBytes());
 
             service.finalizeDocument(session, singlePagePdf());
 
             // page 3 (1-indexed) -> 2 (0-indexed); reason/location forwarded
             verify(pdfSigningService)
-                    .signWithKeystore(
+                    .sign(
                             any(),
                             any(),
                             any(),
-                            eq(true),
-                            eq(2),
-                            eq("Participant 1"),
-                            eq("London"),
-                            eq("I approve"),
-                            anyBoolean(),
+                            org.mockito.ArgumentMatchers.argThat(
+                                    a ->
+                                            a.showSignature()
+                                                    && Integer.valueOf(2).equals(a.pageIndex())
+                                                    && "Participant 1".equals(a.name())
+                                                    && "London".equals(a.location())
+                                                    && "I approve".equals(a.reason())),
                             any());
+        }
+    }
+
+    @Nested
+    @DisplayName("finalizeDocument - stamp placement")
+    class StampPlacement {
+
+        @Test
+        @DisplayName("stacks signers without a position and leaves field signers out of the stack")
+        void stacksDefaultBoxes() throws Exception {
+            byte[] p12 = loadCert("valid-test.p12");
+            WorkflowParticipant first = participant(1L, ParticipantStatus.SIGNED);
+            WorkflowParticipant inField = participant(2L, ParticipantStatus.SIGNED);
+            WorkflowParticipant third = participant(3L, ParticipantStatus.SIGNED);
+            for (WorkflowParticipant p : List.of(first, inField, third)) {
+                p.setParticipantMetadata(p12SubmissionMetadata(p12, "testpass"));
+                when(participantRepository.findById(p.getId())).thenReturn(Optional.of(p));
+            }
+            inField.getParticipantMetadata()
+                    .put(SigningAppearanceService.METADATA_KEY, Map.of("fieldName", "Buyer"));
+            WorkflowSession session = sessionOf(first, inField, third);
+            session.getWorkflowMetadata().put("showSignature", true);
+            when(metadataEncryptionService.decrypt("testpass")).thenReturn("testpass");
+            var appearances =
+                    org.mockito.ArgumentCaptor.forClass(PdfSigningService.Appearance.class);
+            when(pdfSigningService.sign(any(), any(), any(), appearances.capture(), any()))
+                    .thenAnswer(inv -> inv.getArgument(0));
+
+            service.finalizeDocument(session, singlePagePdf());
+
+            assertThat(appearances.getAllValues())
+                    .extracting(
+                            PdfSigningService.Appearance::fieldName,
+                            PdfSigningService.Appearance::defaultSlot)
+                    .containsExactly(
+                            org.assertj.core.groups.Tuple.tuple(null, 0),
+                            org.assertj.core.groups.Tuple.tuple("Buyer", 1),
+                            org.assertj.core.groups.Tuple.tuple(null, 1));
         }
     }
 
@@ -406,18 +405,7 @@ class SigningFinalizationServiceMoreTest {
 
             // Untouched - no wet sigs, signing skipped because status != SIGNED
             assertThat(result).isEqualTo(original);
-            verify(pdfSigningService, never())
-                    .signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any());
+            verify(pdfSigningService, never()).sign(any(), any(), any(), any(), any());
         }
 
         @Test
@@ -433,18 +421,7 @@ class SigningFinalizationServiceMoreTest {
             assertThatThrownBy(() -> service.finalizeDocument(session, original))
                     .isInstanceOf(ResponseStatusException.class)
                     .hasMessageContaining("Missing certificate submission");
-            verify(pdfSigningService, never())
-                    .signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any());
+            verify(pdfSigningService, never()).sign(any(), any(), any(), any(), any());
         }
 
         @Test
@@ -467,17 +444,7 @@ class SigningFinalizationServiceMoreTest {
     class WetSignatures {
 
         void digitalSignaturePreservesWetSignatureOutput() throws Exception {
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
+            when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> inv.getArgument(0));
             when(metadataEncryptionService.decrypt("testpass")).thenReturn("testpass");
         }
@@ -546,17 +513,7 @@ class SigningFinalizationServiceMoreTest {
             when(pdfDocumentFactory.load(any(InputStream.class))).thenReturn(loadDoc(original));
             when(participantRepository.findById(1L)).thenReturn(Optional.of(signed));
             lenient().when(metadataEncryptionService.decrypt("testpass")).thenReturn("testpass");
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
+            when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> inv.getArgument(0));
 
             byte[] result = service.finalizeDocument(session, original);
@@ -564,16 +521,11 @@ class SigningFinalizationServiceMoreTest {
             assertThat(result).isNotNull();
             // showVisualSignature forced to false when summary page enabled
             verify(pdfSigningService)
-                    .signWithKeystore(
+                    .sign(
                             any(),
                             any(),
                             any(),
-                            eq(false),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
+                            org.mockito.ArgumentMatchers.argThat(a -> !a.showSignature()),
                             any());
         }
     }
@@ -668,17 +620,7 @@ class SigningFinalizationServiceMoreTest {
 
             when(participantRepository.findById(1L)).thenReturn(Optional.of(p));
             when(metadataEncryptionService.decrypt("jkspass")).thenReturn("jkspass");
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
+            when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                     .thenReturn("jks-signed".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());
@@ -741,17 +683,7 @@ class SigningFinalizationServiceMoreTest {
             when(serverCertificateService.hasServerCertificate()).thenReturn(true);
             when(serverCertificateService.getServerKeyStore()).thenReturn(serverKs);
             when(serverCertificateService.getServerCertificatePassword()).thenReturn("testpass");
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
+            when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                     .thenReturn("server-signed".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());
@@ -816,17 +748,7 @@ class SigningFinalizationServiceMoreTest {
             when(participantRepository.findById(1L)).thenReturn(Optional.of(p));
             when(userServerCertificateService.getUserKeyStore(42L)).thenReturn(userKs);
             when(userServerCertificateService.getUserKeystorePassword(42L)).thenReturn("testpass");
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
+            when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                     .thenReturn("user-signed".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());
@@ -853,17 +775,7 @@ class SigningFinalizationServiceMoreTest {
 
             when(participantRepository.findById(1L)).thenReturn(Optional.of(p));
             when(metadataEncryptionService.decrypt("enc:token")).thenReturn("testpass");
-            when(pdfSigningService.signWithKeystore(
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any(),
-                            any(),
-                            any(),
-                            any(),
-                            anyBoolean(),
-                            any()))
+            when(pdfSigningService.sign(any(), any(), any(), any(), any()))
                     .thenReturn("ok".getBytes());
 
             byte[] result = service.finalizeDocument(session, singlePagePdf());

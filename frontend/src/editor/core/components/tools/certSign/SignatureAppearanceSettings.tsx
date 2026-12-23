@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Stack, TextInput } from "@mantine/core";
+import { NumberInput, Stack, TextInput } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import type {
+  CertSignParameters,
+  StampGraphic,
+} from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import { ToolCheckbox } from "@editor/components/tools/shared/ToolCheckbox";
@@ -22,6 +25,26 @@ import type {
 } from "@editor/components/tools/sign/createSignature/types";
 import { uniqueName } from "@editor/utils/uniqueName";
 import { StampPreviewFrame } from "@editor/components/shared/signatureFields/StampPreviewFrame";
+
+/** The stamp settings the tool, a signing request and its participants share. */
+export type StampValues = Pick<
+  CertSignParameters,
+  | "showSignature"
+  | "reason"
+  | "location"
+  | "name"
+  | "pageNumber"
+  | "stampGraphic"
+  | "signatureImage"
+  | "showWatermark"
+  | "showCertificateDetails"
+  | "fieldName"
+>;
+
+type StampChange<K extends keyof StampValues> = <P extends K>(
+  key: P,
+  value: CertSignParameters[P],
+) => void;
 
 interface SignatureAppearanceSettingsProps {
   parameters: CertSignParameters;
@@ -43,10 +66,11 @@ interface SignatureAppearanceSettingsProps {
   onSignaturePicked?: () => void;
 }
 
-type SectionProps = Pick<
-  SignatureAppearanceSettingsProps,
-  "parameters" | "onParameterChange"
-> & { disabled: boolean };
+interface SectionProps<K extends keyof StampValues> {
+  values: Pick<CertSignParameters, K>;
+  onChange: StampChange<K>;
+  disabled?: boolean;
+}
 
 const SignatureAppearanceSettings = ({
   parameters,
@@ -58,7 +82,6 @@ const SignatureAppearanceSettings = ({
   onSignaturePicked,
 }: SignatureAppearanceSettingsProps) => {
   const { t } = useTranslation();
-  const signatureAdded = parameters.stampGraphic !== "NONE";
 
   return (
     <Stack gap="md">
@@ -75,46 +98,14 @@ const SignatureAppearanceSettings = ({
 
       {parameters.showSignature && (
         <>
-          {preview && (
-            <StampPreviewFrame
-              src={preview}
-              alt={t(
-                "certSign.appearance.placement.stampPreview",
-                "How the signature will look",
-              )}
-            />
-          )}
-          <ToolCheckbox
-            label={t(
-              "certSign.appearance.graphic.include",
-              "Add your signature",
-            )}
-            info={t(
-              "certSign.appearance.graphic.includeInfo",
-              "Shown beside the signing details: your name, or a signature you draw, type or upload.",
-            )}
-            checked={signatureAdded}
-            onChange={(event) =>
-              onParameterChange(
-                "stampGraphic",
-                !event.currentTarget.checked
-                  ? "NONE"
-                  : parameters.signatureImage
-                    ? "IMAGE"
-                    : "NAME",
-              )
-            }
+          <StampPreview preview={preview} />
+          <GraphicChoice
+            values={parameters}
+            onChange={onParameterChange}
             disabled={disabled}
+            picked={signaturePicked}
+            onPicked={onSignaturePicked}
           />
-          {signatureAdded && (
-            <SignatureChoice
-              parameters={parameters}
-              onParameterChange={onParameterChange}
-              disabled={disabled}
-              picked={signaturePicked}
-              onPicked={onSignaturePicked}
-            />
-          )}
         </>
       )}
 
@@ -128,13 +119,81 @@ const SignatureAppearanceSettings = ({
   );
 };
 
-const SignatureChoice = ({
-  parameters,
-  onParameterChange,
-  disabled,
-  picked,
+interface StampPreviewProps {
+  preview?: string | null;
+}
+
+export function StampPreview({ preview }: StampPreviewProps) {
+  const { t } = useTranslation();
+  if (!preview) return null;
+  return (
+    <StampPreviewFrame
+      src={preview}
+      alt={t(
+        "certSign.appearance.placement.stampPreview",
+        "How the signature will look",
+      )}
+    />
+  );
+}
+
+type GraphicProps = SectionProps<"stampGraphic" | "signatureImage"> & {
+  /** False until the user picks a tile; absent, the current graphic counts as picked. */
+  picked?: boolean;
+  onPicked?: () => void;
+};
+
+/** The Add your signature switch and, while it is on, the tile to sign with. */
+export function GraphicChoice({
+  values,
+  onChange,
+  disabled = false,
+  picked = true,
   onPicked,
-}: SectionProps & { picked: boolean; onPicked?: () => void }) => {
+}: GraphicProps) {
+  const { t } = useTranslation();
+  const signatureAdded = values.stampGraphic !== "NONE";
+  const graphicWhenAdded: StampGraphic = values.signatureImage
+    ? "IMAGE"
+    : "NAME";
+
+  return (
+    <>
+      <ToolCheckbox
+        label={t("certSign.appearance.graphic.include", "Add your signature")}
+        info={t(
+          "certSign.appearance.graphic.includeInfo",
+          "Shown beside the signing details: your name, or a signature you draw, type or upload.",
+        )}
+        checked={signatureAdded}
+        onChange={(event) =>
+          onChange(
+            "stampGraphic",
+            event.currentTarget.checked ? graphicWhenAdded : "NONE",
+          )
+        }
+        disabled={disabled}
+      />
+      {signatureAdded && (
+        <SignatureChoice
+          values={values}
+          onChange={onChange}
+          disabled={disabled}
+          picked={picked}
+          onPicked={onPicked}
+        />
+      )}
+    </>
+  );
+}
+
+const SignatureChoice = ({
+  values,
+  onChange,
+  disabled = false,
+  picked = true,
+  onPicked,
+}: GraphicProps) => {
   const { t } = useTranslation();
   const library = useSignatureLibrary();
   const [creating, setCreating] = useState(false);
@@ -149,7 +208,7 @@ const SignatureChoice = ({
       ),
     [library.mine, library.shared],
   );
-  const graphic = picked ? parameters.stampGraphic : null;
+  const graphic = picked ? values.stampGraphic : null;
 
   // An image arrives after it decodes, so each pick holds a token: any later
   // choice, including another image, makes an earlier pick's result stale.
@@ -166,13 +225,13 @@ const SignatureChoice = ({
   };
   const chooseName = () => {
     latestChoice.current += 1;
-    onParameterChange("stampGraphic", "NAME");
+    onChange("stampGraphic", "NAME");
     onPicked?.();
   };
 
   const pickImage = (file: File | undefined) => {
-    onParameterChange("signatureImage", file);
-    onParameterChange("stampGraphic", "IMAGE");
+    onChange("signatureImage", file);
+    onChange("stampGraphic", "IMAGE");
     onPicked?.();
   };
 
@@ -196,7 +255,7 @@ const SignatureChoice = ({
         headingHidden
         addLabel={t("sign.wallet.new", "New signature")}
         saved={saved}
-        value={parameters.signatureImage}
+        value={values.signatureImage}
         onChange={pickImage}
         onPickStart={startImage}
         onAdd={() => setCreating(true)}
@@ -239,7 +298,10 @@ const MoreOptions = ({
   onParameterChange,
   disabled,
   onOpen,
-}: SectionProps & { onOpen?: () => void }) => {
+}: Pick<
+  SignatureAppearanceSettingsProps,
+  "parameters" | "onParameterChange"
+> & { disabled: boolean; onOpen?: () => void }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(
     () => !!(parameters.reason || parameters.location || parameters.name),
@@ -256,45 +318,15 @@ const MoreOptions = ({
     >
       <Stack gap="sm" pt="xs">
         {parameters.showSignature && (
-          <>
-            <ToolCheckbox
-              label={t(
-                "certSign.appearance.graphic.watermark",
-                "Logo behind signature",
-              )}
-              info={t(
-                "certSign.appearance.graphic.watermarkInfo",
-                "Your organisation's logo if an admin has uploaded one, otherwise the Stirling PDF logo, faded behind the signature.",
-              )}
-              checked={parameters.showWatermark}
-              onChange={(event) =>
-                onParameterChange("showWatermark", event.currentTarget.checked)
-              }
-              disabled={disabled}
-            />
-            <ToolCheckbox
-              label={t(
-                "certSign.appearance.graphic.certificateDetails",
-                "Certificate details",
-              )}
-              info={t(
-                "certSign.appearance.graphic.certificateDetailsInfo",
-                "Adds a line with the certificate's full name, such as CN=Ada Lovelace, O=Example Ltd.",
-              )}
-              checked={parameters.showCertificateDetails}
-              onChange={(event) =>
-                onParameterChange(
-                  "showCertificateDetails",
-                  event.currentTarget.checked,
-                )
-              }
-              disabled={disabled}
-            />
-          </>
+          <StampOptions
+            values={parameters}
+            onChange={onParameterChange}
+            disabled={disabled}
+          />
         )}
         <SignatureDetails
-          parameters={parameters}
-          onParameterChange={onParameterChange}
+          values={parameters}
+          onChange={onParameterChange}
           disabled={disabled}
         />
       </Stack>
@@ -302,17 +334,72 @@ const MoreOptions = ({
   );
 };
 
-const SignatureDetails = ({
-  parameters,
-  onParameterChange,
-  disabled,
-}: SectionProps) => {
+/** The logo and certificate-details switches. */
+export function StampOptions({
+  values,
+  onChange,
+  disabled = false,
+}: SectionProps<"showWatermark" | "showCertificateDetails">) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <ToolCheckbox
+        label={t(
+          "certSign.appearance.graphic.watermark",
+          "Logo behind signature",
+        )}
+        info={t(
+          "certSign.appearance.graphic.watermarkInfo",
+          "Your organisation's logo if an admin has uploaded one, otherwise the Stirling PDF logo, faded behind the signature.",
+        )}
+        checked={values.showWatermark}
+        onChange={(event) =>
+          onChange("showWatermark", event.currentTarget.checked)
+        }
+        disabled={disabled}
+      />
+      <ToolCheckbox
+        label={t(
+          "certSign.appearance.graphic.certificateDetails",
+          "Certificate details",
+        )}
+        info={t(
+          "certSign.appearance.graphic.certificateDetailsInfo",
+          "Adds a line with the certificate's full name, such as CN=Ada Lovelace, O=Example Ltd.",
+        )}
+        checked={values.showCertificateDetails}
+        onChange={(event) =>
+          onChange("showCertificateDetails", event.currentTarget.checked)
+        }
+        disabled={disabled}
+      />
+    </>
+  );
+}
+
+type DetailValues = Partial<
+  Pick<StampValues, DetailKey | "showSignature" | "stampGraphic">
+>;
+
+interface SignatureDetailsProps {
+  values: DetailValues;
+  onChange: (key: DetailKey, value: string) => void;
+  disabled?: boolean;
+  keys?: DetailKey[];
+}
+
+export function SignatureDetails({
+  values,
+  onChange,
+  disabled = false,
+  keys = ["reason", "location", "name"],
+}: SignatureDetailsProps) {
   const { t } = useTranslation();
   const details: { key: DetailKey; label: string; info: string }[] = [
     {
       key: "reason",
       label: t("certSign.reason", "Reason"),
-      info: parameters.showSignature
+      info: values.showSignature
         ? t(
             "certSign.appearance.details.reasonShown",
             'Why you are signing, such as "Approval". Printed in the signature\'s details on the page and saved in its properties.',
@@ -325,7 +412,7 @@ const SignatureDetails = ({
     {
       key: "location",
       label: t("certSign.location", "Location"),
-      info: parameters.showSignature
+      info: values.showSignature
         ? t(
             "certSign.appearance.details.locationShown",
             'Where you signed, such as "London Office". Printed in the signature\'s details on the page and saved in its properties. It does not move the signature.',
@@ -338,37 +425,36 @@ const SignatureDetails = ({
     {
       key: "name",
       label: t("certSign.appearance.options.signerName", "Signer name"),
-      info: signerNameInfo(t, parameters),
+      info: signerNameInfo(t, values),
     },
   ];
+  const offered = details.filter((detail) => keys.includes(detail.key));
 
   return (
     <Stack gap="xs">
-      {details.map((detail) => (
+      {offered.map((detail) => (
         <TextInput
           key={detail.key}
           {...infoLabelProps(detail.label, detail.info)}
-          value={parameters[detail.key]}
+          value={values[detail.key] ?? ""}
           className={privateContentClassName}
-          onChange={(event) =>
-            onParameterChange(detail.key, event.currentTarget.value)
-          }
+          onChange={(event) => onChange(detail.key, event.currentTarget.value)}
           disabled={disabled}
         />
       ))}
     </Stack>
   );
-};
+}
 
 /** The typed name, else the certificate's, is the signer; it is printed whenever the stamp is. */
-function signerNameInfo(t: TFunction, parameters: CertSignParameters): string {
-  if (!parameters.showSignature) {
+function signerNameInfo(t: TFunction, values: DetailValues): string {
+  if (!values.showSignature) {
     return t(
       "certSign.appearance.details.nameSaved",
       "Saved in the signature's Name entry. Leave empty to use the name on your certificate.",
     );
   }
-  switch (parameters.stampGraphic) {
+  switch (values.stampGraphic) {
     case "NAME":
       return t(
         "certSign.appearance.details.nameShown",
@@ -379,12 +465,36 @@ function signerNameInfo(t: TFunction, parameters: CertSignParameters): string {
         "certSign.appearance.details.nameWithImage",
         'Printed after "Digitally signed by" and saved in the signature\'s Name entry. Leave empty to use the name on your certificate.',
       );
-    case "NONE":
+    default:
       return t(
         "certSign.appearance.details.nameWithoutSignature",
         'Printed after "Digitally signed by" and saved in the signature\'s Name entry. Leave empty to use the name on your certificate.',
       );
   }
+}
+
+interface PageNumberInputProps extends SectionProps<"pageNumber"> {
+  label?: string;
+}
+
+export function PageNumberInput({
+  values,
+  onChange,
+  disabled,
+  label,
+}: PageNumberInputProps) {
+  const { t } = useTranslation();
+  return (
+    <NumberInput
+      label={label ?? t("certSign.pageNumber", "Page Number")}
+      value={values.pageNumber}
+      onChange={(value) =>
+        onChange("pageNumber", typeof value === "number" ? value : 1)
+      }
+      min={1}
+      disabled={disabled}
+    />
+  );
 }
 
 export default SignatureAppearanceSettings;

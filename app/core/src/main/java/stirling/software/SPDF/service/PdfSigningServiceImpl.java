@@ -6,9 +6,11 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.security.KeyStore;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.stereotype.Service;
 
 import stirling.software.SPDF.controller.api.security.CertSignController;
+import stirling.software.SPDF.pdf.signature.SignatureStampPlacement;
 import stirling.software.SPDF.pdf.signature.StampStyle;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
@@ -38,76 +40,46 @@ public class PdfSigningServiceImpl implements PdfSigningService {
     }
 
     @Override
-    public byte[] signWithKeystore(
+    public byte[] sign(
             byte[] pdfBytes,
             KeyStore keystore,
             char[] password,
-            boolean showSignature,
-            Integer pageNumber,
-            String name,
-            String location,
-            String reason,
-            boolean showLogo)
-            throws Exception {
-        return signWithKeystore(
-                pdfBytes,
-                keystore,
-                password,
-                showSignature,
-                pageNumber,
-                name,
-                location,
-                reason,
-                showLogo,
-                SignatureProfile.BASELINE);
-    }
-
-    @Override
-    public byte[] signWithKeystore(
-            byte[] pdfBytes,
-            KeyStore keystore,
-            char[] password,
-            boolean showSignature,
-            Integer pageNumber,
-            String name,
-            String location,
-            String reason,
-            boolean showLogo,
+            Appearance appearance,
             SignatureProfile profile)
             throws Exception {
         SignatureProfile resolved = padesSignatureService.resolve(profile);
-
         CertSignController.CreateSignature createSignature =
                 new CertSignController.CreateSignature(keystore, password);
-        createSignature.setStampStyle(
-                StampStyle.defaults(
-                        showSignature && showLogo ? signatureLogoStore.effective() : null));
         PadesSignatureService.Attempt attempt =
                 padesSignatureService.configure(createSignature, resolved);
-
-        ByteArrayMultipartFile inputFile =
-                new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf");
-
         try (TempFile signatureOnly = tempFileManager.createManagedTempFile(".pdf")) {
             try (OutputStream out = Files.newOutputStream(signatureOnly.getPath())) {
                 CertSignController.sign(
                         pdfDocumentFactory,
-                        inputFile,
+                        new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf"),
                         out,
                         createSignature,
-                        showSignature,
-                        pageNumber,
-                        null,
-                        null,
-                        name,
-                        location,
-                        reason,
-                        showLogo,
+                        appearance,
+                        signatureLogoStore,
                         resolved);
             }
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             padesSignatureService.extend(signatureOnly.getPath(), outputStream, resolved, attempt);
             return outputStream.toByteArray();
+        }
+    }
+
+    @Override
+    public void checkAppearance(byte[] pdfBytes, Appearance appearance) throws Exception {
+        StampStyle.from(appearance, null);
+        if (!appearance.showSignature()) {
+            SignatureStampPlacement.boxOf(appearance);
+            return;
+        }
+        try (PDDocument doc =
+                pdfDocumentFactory.load(
+                        new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf"))) {
+            SignatureStampPlacement.resolve(doc, appearance);
         }
     }
 
