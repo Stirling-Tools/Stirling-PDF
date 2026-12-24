@@ -1,16 +1,17 @@
 import { Select, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
+import { useSignatureLevelText } from "@editor/hooks/tools/certSign/useSignatureLevelText";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import { FALLBACK_TSA_PRESETS } from "@editor/hooks/tools/timestampPdf/useTimestampPdfParameters";
 import {
   normaliseSignatureLevel,
+  serverSignatureLevel,
   PADES_LEVELS,
   SIGNATURE_LEVELS,
   type CertificationLevel,
   type CertSignParameters,
   type PadesLevel,
-  type SignatureLevel,
 } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 interface SignatureStandardSettingsProps {
@@ -40,41 +41,16 @@ export function SignatureStandardSettings({
   const { t } = useTranslation();
   const { config } = useAppConfig();
 
-  const serverDefault =
-    normaliseSignatureLevel(config?.signingDefaultLevel) ?? "AUTO";
   const minimum = normaliseSignatureLevel(config?.signingMinimumLevel);
   const minimumRank = minimum && minimum !== "AUTO" ? rank(minimum) : 0;
-  const level = parameters.signatureLevel ?? serverDefault;
+  const level =
+    parameters.signatureLevel ??
+    serverSignatureLevel(
+      config?.signingDefaultLevel,
+      config?.signingMinimumLevel,
+    );
 
-  const levelLabels: Record<SignatureLevel, string> = {
-    AUTO: t("certSign.standard.level.automatic", "Automatic (recommended)"),
-    "B-B": t("certSign.standard.level.basic", "Basic (B-B)"),
-    "B-T": t("certSign.standard.level.timestamped", "Timestamped (B-T)"),
-    "B-LT": t("certSign.standard.level.longTerm", "Long-term (B-LT)"),
-    "B-LTA": t("certSign.standard.level.archive", "Long-term archive (B-LTA)"),
-  };
-  const levelDescriptions: Record<SignatureLevel, string> = {
-    AUTO: t(
-      "certSign.standard.levelHelp.automatic",
-      "Adds a trusted timestamp and the validation data for offline checks when your certificate and network allow it, and says which level it reached.",
-    ),
-    "B-B": t(
-      "certSign.standard.levelHelp.basic",
-      "Valid while the certificate is valid. The signing time comes from the signing clock, not a trusted source.",
-    ),
-    "B-T": t(
-      "certSign.standard.levelHelp.timestamped",
-      "A timestamp server proves when you signed. Only a hash of the signature is sent to it.",
-    ),
-    "B-LT": t(
-      "certSign.standard.levelHelp.longTerm",
-      "Also embeds the certificate chain and revocation responses, so the signature can be checked offline after the certificate expires. Needs a certificate from a CA that publishes OCSP or CRLs.",
-    ),
-    "B-LTA": t(
-      "certSign.standard.levelHelp.archive",
-      "Also seals that validation data with a document timestamp, the level archives and eIDAS long-term preservation ask for.",
-    ),
-  };
+  const { levelLabels, levelDescriptions } = useSignatureLevelText();
   const certificationLabels: Record<CertificationLevel, string> = {
     0: t("certSign.standard.certify.none", "Don't lock (normal signature)"),
     1: t("certSign.standard.certify.noChanges", "Allow no changes"),

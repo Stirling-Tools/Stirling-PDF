@@ -20,15 +20,34 @@ class SignatureLevelPolicyTest {
     }
 
     @Test
-    @DisplayName("the shipped settings make a blank request automatic, falling back to B-B")
-    void defaultsToAutomatic() {
+    @DisplayName("the shipped settings sign at B-B, which needs no outbound calls")
+    void defaultsToBaseline() {
         SignatureProfile profile =
                 SignatureLevelPolicy.profile(
                         null, null, 0, new ApplicationProperties.Security.Signing());
 
-        assertThat(profile.automatic()).isTrue();
+        assertThat(profile.level()).isEqualTo(PadesLevel.B_B);
+        assertThat(profile.timestamped()).isFalse();
+        assertThat(profile.automatic()).isFalse();
+    }
+
+    @Test
+    @DisplayName("a blank default signs at B-B rather than going online")
+    void blankDefaultIsBaseline() {
+        assertThat(SignatureLevelPolicy.profile(null, null, 0, settings("", "B-B")).level())
+                .isEqualTo(PadesLevel.B_B);
+        assertThat(SignatureLevelPolicy.profile(null, null, 0, settings(null, "B-B")).level())
+                .isEqualTo(PadesLevel.B_B);
+    }
+
+    @Test
+    @DisplayName("raising only the minimum raises the default instead of refusing every request")
+    void minimumRaisesDefault() {
+        SignatureProfile profile =
+                SignatureLevelPolicy.profile(null, null, 0, settings("B-B", "B-LT"));
+
         assertThat(profile.level()).isEqualTo(PadesLevel.B_LT);
-        assertThat(profile.floor()).isEqualTo(PadesLevel.B_B);
+        assertThat(profile.floor()).isEqualTo(PadesLevel.B_LT);
     }
 
     @Test

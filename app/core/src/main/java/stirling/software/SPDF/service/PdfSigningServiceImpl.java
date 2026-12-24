@@ -2,6 +2,7 @@ package stirling.software.SPDF.service;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.security.KeyStore;
@@ -9,17 +10,21 @@ import java.security.KeyStore;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.stereotype.Service;
 
+import lombok.extern.slf4j.Slf4j;
+
 import stirling.software.SPDF.controller.api.security.CertSignController;
 import stirling.software.SPDF.pdf.signature.SignatureStampPlacement;
 import stirling.software.SPDF.pdf.signature.StampStyle;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.SignatureLogoStore;
+import stirling.software.common.signing.PadesLevel;
 import stirling.software.common.signing.SignatureProfile;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
 /** Core implementation of {@link PdfSigningService} backed by {@link CertSignController}. */
+@Slf4j
 @Service
 public class PdfSigningServiceImpl implements PdfSigningService {
 
@@ -52,21 +57,41 @@ public class PdfSigningServiceImpl implements PdfSigningService {
                 new CertSignController.CreateSignature(keystore, password);
         PadesSignatureService.Attempt attempt =
                 padesSignatureService.configure(createSignature, resolved);
+        if (!PadesSignatureService.needsExtension(resolved)) {
+            ByteArrayOutputStream signed = new ByteArrayOutputStream();
+            sign(pdfBytes, signed, createSignature, appearance, resolved);
+            return signed.toByteArray();
+        }
         try (TempFile signatureOnly = tempFileManager.createManagedTempFile(".pdf")) {
             try (OutputStream out = Files.newOutputStream(signatureOnly.getPath())) {
-                CertSignController.sign(
-                        pdfDocumentFactory,
-                        new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf"),
-                        out,
-                        createSignature,
-                        appearance,
-                        signatureLogoStore,
-                        resolved);
+                sign(pdfBytes, out, createSignature, appearance, resolved);
             }
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            padesSignatureService.extend(signatureOnly.getPath(), outputStream, resolved, attempt);
+            PadesLevel achieved =
+                    padesSignatureService.extend(
+                            signatureOnly.getPath(), outputStream, resolved, attempt);
+            if (achieved != resolved.level()) {
+                log.warn("Signed at {} instead of {}", achieved.label(), resolved.level().label());
+            }
             return outputStream.toByteArray();
         }
+    }
+
+    private void sign(
+            byte[] pdfBytes,
+            OutputStream out,
+            CertSignController.CreateSignature createSignature,
+            Appearance appearance,
+            SignatureProfile profile)
+            throws IOException {
+        CertSignController.sign(
+                pdfDocumentFactory,
+                new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf"),
+                out,
+                createSignature,
+                appearance,
+                signatureLogoStore,
+                profile);
     }
 
     @Override

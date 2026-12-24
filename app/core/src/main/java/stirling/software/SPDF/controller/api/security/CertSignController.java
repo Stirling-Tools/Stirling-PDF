@@ -134,8 +134,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class CertSignController {
 
     private static final int SIGNER_INFO_ALLOWANCE = 4096;
-    // A TSA token carries its own certificate chain; public TSAs send 5 to 8 KB.
-    private static final int TIMESTAMP_ALLOWANCE = 16384;
 
     /** The PAdES level the signed PDF reached, for example {@code B-LT}. */
     public static final String SIGNATURE_LEVEL_HEADER = "X-Stirling-Signature-Level";
@@ -474,7 +472,9 @@ public class CertSignController {
             try (SignatureOptions signatureOptions = new SignatureOptions()) {
                 signatureOptions.setPreferredSignatureSize(
                         signatureReservation(instance.getCertificateChain())
-                                + (profile.timestamped() ? TIMESTAMP_ALLOWANCE : 0));
+                                + (profile.timestamped()
+                                        ? PadesSignatureService.TIMESTAMP_ALLOWANCE
+                                        : 0));
                 if (Boolean.TRUE.equals(showSignature)) {
                     SignatureStampPlacement placement =
                             SignatureStampPlacement.resolve(
@@ -887,8 +887,8 @@ public class CertSignController {
             PadesSignatureService.Attempt attempt =
                     padesSignatureService.configure(createSignature, profile);
             signedOut = tempFileManager.createManagedTempFile(".pdf");
-            try (TempFile signatureOnly = tempFileManager.createManagedTempFile(".pdf")) {
-                try (OutputStream os = new FileOutputStream(signatureOnly.getFile())) {
+            try {
+                try (OutputStream os = new FileOutputStream(signedOut.getFile())) {
                     sign(
                             pdfDocumentFactory,
                             pdf,
@@ -898,10 +898,18 @@ public class CertSignController {
                             signatureLogoStore,
                             profile);
                 }
-                try (OutputStream os = new FileOutputStream(signedOut.getFile())) {
-                    achieved =
-                            padesSignatureService.extend(
-                                    signatureOnly.getPath(), os, profile, attempt);
+                if (PadesSignatureService.needsExtension(profile)) {
+                    TempFile extended = tempFileManager.createManagedTempFile(".pdf");
+                    try (TempFile signatureOnly = signedOut) {
+                        signedOut = extended;
+                        try (OutputStream os = new FileOutputStream(extended.getFile())) {
+                            achieved =
+                                    padesSignatureService.extend(
+                                            signatureOnly.getPath(), os, profile, attempt);
+                        }
+                    }
+                } else {
+                    achieved = PadesSignatureService.signedLevel(attempt);
                 }
             } catch (IOException | RuntimeException e) {
                 signedOut.close();

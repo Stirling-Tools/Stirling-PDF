@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Banner } from "@editor/ui/Banner";
 import { Icon } from "@editor/ui/Icon";
 import type { SignatureLevelResult } from "@editor/hooks/tools/certSign/signatureLevelResults";
+import { useSignatureLevelText } from "@editor/hooks/tools/certSign/useSignatureLevelText";
 import {
   PADES_LEVELS,
   type PadesLevel,
@@ -18,14 +19,12 @@ export function SignatureLevelNotice({
   automatic,
 }: SignatureLevelNoticeProps) {
   const { t } = useTranslation();
-  if (results.length === 0) return null;
+  const { levelLabels } = useSignatureLevelText();
+  // A plain signature with nothing asked beyond it has nothing to report.
+  if (!automatic && results.every((result) => result.level === "B-B")) {
+    return null;
+  }
 
-  const levelNames: Record<PadesLevel, string> = {
-    "B-B": t("certSign.standard.level.basic", "Basic (B-B)"),
-    "B-T": t("certSign.standard.level.timestamped", "Timestamped (B-T)"),
-    "B-LT": t("certSign.standard.level.longTerm", "Long-term (B-LT)"),
-    "B-LTA": t("certSign.standard.level.archive", "Long-term archive (B-LTA)"),
-  };
   const fallbackReasons: Partial<Record<PadesLevel, string>> = {
     "B-B": t(
       "certSign.standard.result.noTimestamp",
@@ -44,12 +43,12 @@ export function SignatureLevelNotice({
   const reached =
     levels.size === 1
       ? t("certSign.standard.result.reached", {
-          level: levelNames[lowest],
+          level: levelLabels[lowest],
           defaultValue: "Signed at {{level}}.",
         })
       : t("certSign.standard.result.reachedPerFile", {
           files: results
-            .map((result) => `${result.fileName}: ${levelNames[result.level]}`)
+            .map((result) => `${result.fileName}: ${levelLabels[result.level]}`)
             .join(", "),
           defaultValue: "Signed at {{files}}.",
         });

@@ -24,6 +24,7 @@ import {
 } from "@editor/components/shared/config/configSections/security/securitySettingsTransformers";
 import { useConnectionProviders } from "@editor/components/shared/config/configSections/security/connectionProviders";
 import { AuthenticationCard } from "@editor/components/shared/config/configSections/security/AuthenticationCard";
+import { CertificateSignaturesCard } from "@editor/components/shared/config/configSections/security/CertificateSignaturesCard";
 import { SessionsJwtCard } from "@editor/components/shared/config/configSections/security/SessionsJwtCard";
 import { LinkedServicesCard } from "@editor/components/shared/config/configSections/security/LinkedServicesCard";
 import { UnlinkedServicesCard } from "@editor/components/shared/config/configSections/security/UnlinkedServicesCard";
@@ -208,6 +209,15 @@ export default function AdminSecurityPage() {
               })
             }
           />
+        </SettingsCard>
+        <SettingsCard
+          id="certificateSignatures"
+          title={t(
+            "admin.settings.security.signing.title",
+            "Certificate signatures",
+          )}
+        >
+          <CertificateSignaturesCard {...securityCard} />
         </SettingsCard>
         <SettingsCard
           id="securityAuthentication"

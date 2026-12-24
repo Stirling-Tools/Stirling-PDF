@@ -235,6 +235,22 @@ class HttpRevocationSourceTest {
     }
 
     @Test
+    @DisplayName("a budget covers every fetch together, and nothing is contacted once it is spent")
+    void budgetCoversAllFetches() throws Exception {
+        RevocationSource budgeted = source.within(Duration.ofMillis(500));
+        X509Certificate stalls = leaf(List.of(), List.of(base + "/stall", base + "/crl"));
+        int crlBefore = hitsOn("/crl");
+
+        long started = System.nanoTime();
+        assertThat(budgeted.fetchCrl(stalls, ANY)).isNull();
+        assertThat(budgeted.fetchCrl(leaf(List.of(), List.of(base + "/crl")), ANY)).isNull();
+
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+        assertThat(hitsOn("/crl")).isEqualTo(crlBefore);
+        assertThat(source.fetchCrl(leaf(List.of(), List.of(base + "/crl")), ANY)).isEqualTo(crl);
+    }
+
+    @Test
     @DisplayName("a rejected status is dropped at its headers, without waiting for the body")
     void rejectedStatusSkipsBody() throws Exception {
         HttpRevocationSource bounded =

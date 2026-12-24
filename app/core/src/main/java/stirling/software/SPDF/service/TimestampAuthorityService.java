@@ -63,8 +63,23 @@ public class TimestampAuthorityService {
                     Map.of("label", "MeSign", "url", "http://tsa.mesign.com"));
 
     private static final int MAX_RESPONSE_BYTES = 1024 * 1024;
-    private static final int TIMEOUT_MILLIS = 30_000;
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    /** How long to wait for a TSA. */
+    public enum Patience {
+        /** The caller asked for a timestamp, so give a slow server time. */
+        REQUIRED(30_000, 30_000),
+        /** Signing goes ahead without one, so an unreachable server must not hold it up. */
+        OPTIONAL(5_000, 10_000);
+
+        private final int connectMillis;
+        private final int readMillis;
+
+        Patience(int connectMillis, int readMillis) {
+            this.connectMillis = connectMillis;
+            this.readMillis = readMillis;
+        }
+    }
 
     private final ApplicationProperties applicationProperties;
 
@@ -115,26 +130,31 @@ public class TimestampAuthorityService {
                 || (fallback != null && !fallback.isBlank());
     }
 
-    /** A timestamp token over the SHA-256 digest of {@code content}. */
-    public TimeStampToken timestamp(InputStream content, String tsaUrl) throws IOException {
+    /**
+     * A timestamp token over the SHA-256 digest of {@code content}. A token whose signer fails
+     * {@link #verifySigner} is refused when {@code strict}, and only logged otherwise.
+     */
+    public TimeStampToken timestamp(InputStream content, String tsaUrl, boolean strict)
+            throws IOException {
         MessageDigest digest = sha256();
         byte[] buffer = new byte[8192];
         int read;
         while ((read = content.read(buffer)) != -1) {
             digest.update(buffer, 0, read);
         }
-        return timestampDigest(digest.digest(), tsaUrl);
+        return timestampDigest(digest.digest(), tsaUrl, Patience.REQUIRED, strict);
     }
 
     /**
      * Adds a signature-time-stamp unsigned attribute (RFC 3161 appendix A) to every signer: the
      * token covers the signer's signature value, which turns a PAdES B-B signature into B-T.
      */
-    public CMSSignedData addSignatureTimestamp(CMSSignedData signedData, String tsaUrl)
-            throws IOException {
+    public CMSSignedData addSignatureTimestamp(
+            CMSSignedData signedData, String tsaUrl, Patience patience) throws IOException {
         List<SignerInformation> signers = new ArrayList<>();
         for (SignerInformation signer : signedData.getSignerInfos().getSigners()) {
-            TimeStampToken token = timestampDigest(sha256().digest(signer.getSignature()), tsaUrl);
+            TimeStampToken token =
+                    timestampDigest(sha256().digest(signer.getSignature()), tsaUrl, patience, true);
             AttributeTable unsigned = signer.getUnsignedAttributes();
             ASN1EncodableVector attributes =
                     unsigned != null ? unsigned.toASN1EncodableVector() : new ASN1EncodableVector();
@@ -149,7 +169,9 @@ public class TimestampAuthorityService {
         return CMSSignedData.replaceSigners(signedData, new SignerInformationStore(signers));
     }
 
-    private TimeStampToken timestampDigest(byte[] sha256Digest, String tsaUrl) throws IOException {
+    private TimeStampToken timestampDigest(
+            byte[] sha256Digest, String tsaUrl, Patience patience, boolean strict)
+            throws IOException {
         TimeStampRequestGenerator generator = new TimeStampRequestGenerator();
         generator.setCertReq(true);
         TimeStampRequest request =
@@ -157,7 +179,7 @@ public class TimestampAuthorityService {
                         NISTObjectIdentifiers.id_sha256,
                         sha256Digest,
                         BigInteger.valueOf(RANDOM.nextLong() & Long.MAX_VALUE));
-        byte[] responseBytes = post(resolveUrl(tsaUrl), request.getEncoded());
+        byte[] responseBytes = post(resolveUrl(tsaUrl), request.getEncoded(), patience);
         try {
             TimeStampResponse response = new TimeStampResponse(responseBytes);
             response.validate(request);
@@ -170,7 +192,14 @@ public class TimestampAuthorityService {
                                         ? ""
                                         : " (" + response.getStatusString() + ")"));
             }
-            verifySigner(token, tsaUrl);
+            try {
+                verifySigner(token, tsaUrl);
+            } catch (Exception e) {
+                if (strict) {
+                    throw e;
+                }
+                log.warn("Keeping a timestamp validators may reject: {}", e.getMessage());
+            }
             log.info(
                     "RFC 3161 timestamp obtained from {} at {}",
                     tsaUrl,
@@ -208,7 +237,7 @@ public class TimestampAuthorityService {
         }
     }
 
-    private static byte[] post(String tsaUrl, byte[] body) throws IOException {
+    private static byte[] post(String tsaUrl, byte[] body, Patience patience) throws IOException {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) URI.create(tsaUrl).toURL().openConnection();
@@ -216,8 +245,8 @@ public class TimestampAuthorityService {
             connection.setDoOutput(true);
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Content-Type", "application/timestamp-query");
-            connection.setConnectTimeout(TIMEOUT_MILLIS);
-            connection.setReadTimeout(TIMEOUT_MILLIS);
+            connection.setConnectTimeout(patience.connectMillis);
+            connection.setReadTimeout(patience.readMillis);
             try (OutputStream out = connection.getOutputStream()) {
                 out.write(body);
             }

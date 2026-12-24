@@ -69,11 +69,14 @@ public final class HttpRevocationSource implements RevocationSource {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final InetAddress AWS_IPV6_METADATA = literalAddress("fd00:ec2::254");
 
-    private static final HttpClient CLIENT =
-            HttpClient.newBuilder()
-                    .connectTimeout(TIMEOUT)
-                    .followRedirects(HttpClient.Redirect.NEVER)
-                    .build();
+    // Built on first fetch: a client owns a selector thread, and B-B signing never needs one.
+    private static final class ClientHolder {
+        private static final HttpClient CLIENT =
+                HttpClient.newBuilder()
+                        .connectTimeout(TIMEOUT)
+                        .followRedirects(HttpClient.Redirect.NEVER)
+                        .build();
+    }
 
     private static final Duration DEADLINE = Duration.ofSeconds(20);
 
@@ -82,6 +85,8 @@ public final class HttpRevocationSource implements RevocationSource {
 
     private final Predicate<String> urlPolicy;
     private final Duration deadline;
+    // System.nanoTime() at which the whole lookup is out of time; null when only fetches are timed.
+    private final Long expiresAt;
 
     public HttpRevocationSource(Predicate<String> urlPolicy) {
         this(urlPolicy, DEADLINE);
@@ -93,8 +98,25 @@ public final class HttpRevocationSource implements RevocationSource {
      *     signing indefinitely
      */
     HttpRevocationSource(Predicate<String> urlPolicy, Duration deadline) {
+        this(urlPolicy, deadline, null);
+    }
+
+    private HttpRevocationSource(Predicate<String> urlPolicy, Duration deadline, Long expiresAt) {
         this.urlPolicy = urlPolicy;
         this.deadline = deadline;
+        this.expiresAt = expiresAt;
+    }
+
+    @Override
+    public RevocationSource within(Duration budget) {
+        return new HttpRevocationSource(urlPolicy, deadline, System.nanoTime() + budget.toNanos());
+    }
+
+    private long remainingMillis() {
+        long perFetch = deadline.toMillis();
+        return expiresAt == null
+                ? perFetch
+                : Math.min(perFetch, (expiresAt - System.nanoTime()) / 1_000_000);
     }
 
     @Override
@@ -230,16 +252,20 @@ public final class HttpRevocationSource implements RevocationSource {
     }
 
     private byte[] send(HttpRequest request, URI url) throws IOException {
+        long timeLimit = remainingMillis();
+        if (timeLimit <= 0) {
+            log.warn("Out of time for revocation data, skipping {}", url);
+            return null;
+        }
         CompletableFuture<HttpResponse<byte[]>> exchange =
-                CLIENT.sendAsync(
+                ClientHolder.CLIENT.sendAsync(
                         request,
                         info ->
                                 info.statusCode() == 200
                                         ? new CappedBody(MAX_RESPONSE_BYTES)
                                         : new DiscardedBody());
         try {
-            HttpResponse<byte[]> response =
-                    exchange.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
+            HttpResponse<byte[]> response = exchange.get(timeLimit, TimeUnit.MILLISECONDS);
             if (response.statusCode() != 200) {
                 log.warn("Revocation fetch from {} returned HTTP {}", url, response.statusCode());
                 return null;
@@ -247,7 +273,7 @@ public final class HttpRevocationSource implements RevocationSource {
             return response.body();
         } catch (TimeoutException e) {
             exchange.cancel(true);
-            log.warn("Revocation fetch from {} took longer than {}", url, deadline);
+            log.warn("Revocation fetch from {} took longer than {} ms", url, timeLimit);
             return null;
         } catch (ExecutionException e) {
             log.warn("Revocation fetch from {} failed: {}", url, e.getCause().getMessage());
@@ -334,7 +360,8 @@ public final class HttpRevocationSource implements RevocationSource {
     private List<URI> fetchable(List<String> urls) {
         List<URI> fetchable = new ArrayList<>();
         for (String url : urls) {
-            if (fetchable.size() == MAX_URLS_PER_LOOKUP) {
+            // Checked per URL because the policy resolves the host, which can itself be slow.
+            if (fetchable.size() == MAX_URLS_PER_LOOKUP || remainingMillis() <= 0) {
                 break;
             }
             URI uri = httpUri(url);

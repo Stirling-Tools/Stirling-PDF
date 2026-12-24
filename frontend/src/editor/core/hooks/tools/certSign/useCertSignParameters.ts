@@ -40,6 +40,19 @@ export function normaliseSignatureLevel(
     : null;
 }
 
+/** The level the server signs at when a request names none: its default, raised to its minimum. */
+export function serverSignatureLevel(
+  defaultLevel: string | null | undefined,
+  minimumLevel: string | null | undefined,
+): SignatureLevel {
+  const level = normaliseSignatureLevel(defaultLevel) ?? "B-B";
+  const minimum = normaliseSignatureLevel(minimumLevel);
+  if (level === "AUTO" || !minimum || minimum === "AUTO") return level;
+  return PADES_LEVELS.indexOf(level) < PADES_LEVELS.indexOf(minimum)
+    ? minimum
+    : level;
+}
+
 /** 0 signs; 1 to 3 certify, allowing no changes, form filling and signing, or also comments. */
 export type CertificationLevel = 0 | 1 | 2 | 3;
 

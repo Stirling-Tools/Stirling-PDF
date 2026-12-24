@@ -1843,6 +1843,21 @@ saml2 = "SAML2 Only"
 description = "Time before failed login attempts are reset"
 label = "Login Reset Time (minutes)"
 
+[admin.settings.security.signing]
+title = "Certificate signatures"
+
+[admin.settings.security.signing.defaultLevel]
+description = "Used by Sign with Certificate and shared signing unless someone picks another level. Every level except Basic contacts servers on the internet."
+label = "Default signature level"
+
+[admin.settings.security.signing.minimumLevel]
+description = "Signing fails when this level can't be reached. Leave at Basic unless your policy requires more."
+label = "Minimum signature level"
+
+[admin.settings.security.signing.timestampServer]
+description = "Used by the Timestamp tool and by every signature level above Basic. Add your own servers under security.timestamp.customTsaUrls in settings.yml."
+label = "Default timestamp server"
+
 [admin.settings.security.ssoNotice]
 message = "OAuth2 and SAML2 authentication providers live under Single sign-on, next to this section."
 title = "Looking for SSO/SAML settings?"
@@ -3212,7 +3227,7 @@ none = "A standard digital signature. Others can still sign, and viewers flag ch
 
 [certSign.standard.level]
 archive = "Long-term archive (B-LTA)"
-automatic = "Automatic (recommended)"
+automatic = "Automatic"
 basic = "Basic (B-B)"
 longTerm = "Long-term (B-LT)"
 timestamped = "Timestamped (B-T)"

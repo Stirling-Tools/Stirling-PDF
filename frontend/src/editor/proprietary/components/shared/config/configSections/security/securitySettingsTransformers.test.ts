@@ -32,6 +32,21 @@ describe("PDF owner-password policy", () => {
   });
 });
 
+describe("certificate signature level", () => {
+  it("saves the level, minimum and timestamp server under security", () => {
+    expect(
+      saveSecuritySettings({
+        signing: { defaultLevel: "AUTO", minimumLevel: "B-T" },
+        timestamp: { defaultTsaUrl: "http://ts.ssl.com" },
+      }).deltaSettings,
+    ).toMatchObject({
+      "security.signing.defaultLevel": "AUTO",
+      "security.signing.minimumLevel": "B-T",
+      "security.timestamp.defaultTsaUrl": "http://ts.ssl.com",
+    });
+  });
+});
+
 describe("SSO auto-login security setting", () => {
   beforeEach(() => vi.clearAllMocks());
 

@@ -81,6 +81,10 @@ export function saveSecuritySettings(
     "security.loginAttemptCount": securitySettings.loginAttemptCount,
     "security.loginResetTimeMinutes": securitySettings.loginResetTimeMinutes,
     "security.xFrameOptions": securitySettings.xFrameOptions,
+    "security.signing.defaultLevel": securitySettings.signing?.defaultLevel,
+    "security.signing.minimumLevel": securitySettings.signing?.minimumLevel,
+    "security.timestamp.defaultTsaUrl":
+      securitySettings.timestamp?.defaultTsaUrl,
     "security.jwt.enableKeyCleanup": securitySettings.jwt?.enableKeyCleanup,
     "security.jwt.tokenExpiryMinutes": securitySettings.jwt?.tokenExpiryMinutes,
     "security.jwt.desktopTokenExpiryMinutes":

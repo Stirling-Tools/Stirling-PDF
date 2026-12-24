@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -38,6 +39,13 @@ import stirling.software.common.util.TempFileManager;
 @Slf4j
 @Service
 public class PadesSignatureService {
+
+    // A firewall that drops packets makes every lookup time out, and a chain needs several.
+    private static final Duration AUTOMATIC_EVIDENCE_BUDGET = Duration.ofSeconds(20);
+    private static final Duration REQUIRED_EVIDENCE_BUDGET = Duration.ofSeconds(60);
+
+    /** Bytes reserved in the PDF for a signature timestamp; public TSAs send 5 to 8 KB. */
+    public static final int TIMESTAMP_ALLOWANCE = 16384;
 
     private final TimestampAuthorityService timestampAuthority;
     private final RevocationSource revocationSource;
@@ -102,18 +110,28 @@ public class PadesSignatureService {
         }
         String tsaUrl = profile.tsaUrl();
         boolean required = profile.floor().includes(PadesLevel.B_T);
+        TimestampAuthorityService.Patience patience =
+                required
+                        ? TimestampAuthorityService.Patience.REQUIRED
+                        : TimestampAuthorityService.Patience.OPTIONAL;
         signer.setTimestamper(
                 signedData -> {
                     try {
                         CMSSignedData stamped =
-                                timestampAuthority.addSignatureTimestamp(signedData, tsaUrl);
+                                timestampAuthority.addSignatureTimestamp(
+                                        signedData, tsaUrl, patience);
+                        int added = stamped.getEncoded().length - signedData.getEncoded().length;
+                        if (added > TIMESTAMP_ALLOWANCE) {
+                            throw new IOException(
+                                    "its timestamp is too large to embed (" + added + " bytes)");
+                        }
                         attempt.timestamped = true;
                         return stamped;
                     } catch (IOException e) {
                         if (required) {
                             throw ExceptionUtils.createIllegalArgumentException(
                                     "error.timestampUnavailable",
-                                    "The timestamp server {0} could not be reached: {1}. Try"
+                                    "No timestamp from the server {0}: {1}. Try"
                                             + " another timestamp server, or a lower signature"
                                             + " level.",
                                     tsaUrl,
@@ -129,6 +147,16 @@ public class PadesSignatureService {
         return attempt;
     }
 
+    /** Whether {@link #extend} has anything to add once the signature is written. */
+    public static boolean needsExtension(SignatureProfile profile) {
+        return profile.level().includes(PadesLevel.B_LT);
+    }
+
+    /** The level a signature reaches on its own, before {@link #extend}. */
+    public static PadesLevel signedLevel(Attempt attempt) {
+        return attempt.timestamped() ? PadesLevel.B_T : PadesLevel.B_B;
+    }
+
     /**
      * Writes {@code signedPdf} to {@code output}, appending the validation data and archive
      * timestamp the level asks for as incremental updates.
@@ -139,19 +167,22 @@ public class PadesSignatureService {
     public PadesLevel extend(
             Path signedPdf, OutputStream output, SignatureProfile profile, Attempt attempt)
             throws IOException {
-        if (!profile.timestamped() || !attempt.timestamped()) {
+        if (!needsExtension(profile) || !attempt.timestamped()) {
             Files.copy(signedPdf, output);
-            return PadesLevel.B_B;
+            return signedLevel(attempt);
         }
-        if (!profile.level().includes(PadesLevel.B_LT)) {
-            Files.copy(signedPdf, output);
-            return PadesLevel.B_T;
-        }
+        boolean mayFallBack = profile.accepts(PadesLevel.B_T);
         try (TempFile withDss = tempFileManager.createManagedTempFile(".pdf")) {
             try (OutputStream dssOut = Files.newOutputStream(withDss.getPath())) {
-                ValidationInfoEmbedder.embed(signedPdf.toFile(), dssOut, revocationSource);
-            } catch (IllegalArgumentException e) {
-                if (e instanceof RevokedCertificateException || !profile.accepts(PadesLevel.B_T)) {
+                ValidationInfoEmbedder.embed(
+                        signedPdf.toFile(),
+                        dssOut,
+                        revocationSource.within(
+                                mayFallBack
+                                        ? AUTOMATIC_EVIDENCE_BUDGET
+                                        : REQUIRED_EVIDENCE_BUDGET));
+            } catch (IOException | RuntimeException e) {
+                if (e instanceof RevokedCertificateException || !mayFallBack) {
                     throw e;
                 }
                 log.info("Keeping the signature at B-T: {}", e.getMessage());
@@ -163,7 +194,7 @@ public class PadesSignatureService {
                 return PadesLevel.B_LT;
             }
             try (PDDocument document = Loader.loadPDF(withDss.getFile())) {
-                DocumentTimestamps.add(document, timestampAuthority, profile.tsaUrl());
+                DocumentTimestamps.add(document, timestampAuthority, profile.tsaUrl(), true);
                 document.saveIncremental(output);
             }
             return PadesLevel.B_LTA;

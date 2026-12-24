@@ -10,6 +10,7 @@ import {
   CertSignParameters,
   defaultParameters,
   normaliseSignatureLevel,
+  serverSignatureLevel,
 } from "@editor/hooks/tools/certSign/useCertSignParameters";
 
 const pdf = () =>
@@ -495,5 +496,17 @@ describe("normaliseSignatureLevel", () => {
 
   test.each([undefined, "", "  ", "B-X"])("gives null for %j", (value) => {
     expect(normaliseSignatureLevel(value)).toBeNull();
+  });
+});
+
+describe("serverSignatureLevel", () => {
+  test.each([
+    [undefined, undefined, "B-B"],
+    ["", "", "B-B"],
+    ["AUTO", "B-T", "AUTO"],
+    ["B-B", "B-LT", "B-LT"],
+    ["B-LTA", "B-T", "B-LTA"],
+  ])("default %j with minimum %j signs at %s", (level, minimum, expected) => {
+    expect(serverSignatureLevel(level, minimum)).toBe(expected);
   });
 });

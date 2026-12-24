@@ -18,10 +18,14 @@ public final class DocumentTimestamps {
 
     /**
      * Registers a document timestamp on {@code document}; the caller must save it incrementally,
-     * which is when the TSA is contacted. {@code tsaUrl} must already be allowlisted.
+     * which is when the TSA is contacted. {@code tsaUrl} must already be allowlisted. {@code
+     * strict} refuses a token whose signing certificate validators would reject.
      */
     public static void add(
-            PDDocument document, TimestampAuthorityService timestampAuthority, String tsaUrl)
+            PDDocument document,
+            TimestampAuthorityService timestampAuthority,
+            String tsaUrl,
+            boolean strict)
             throws IOException {
         PDSignature signature = new PDSignature();
         signature.setType(COSName.DOC_TIME_STAMP);
@@ -29,7 +33,8 @@ public final class DocumentTimestamps {
         signature.setSubFilter(COSName.getPDFName("ETSI.RFC3161"));
         signature.setSignDate(Calendar.getInstance());
         document.addSignature(
-                signature, content -> timestampAuthority.timestamp(content, tsaUrl).getEncoded());
+                signature,
+                content -> timestampAuthority.timestamp(content, tsaUrl, strict).getEncoded());
         dropAppearance(document, signature);
     }
 

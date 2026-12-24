@@ -13,7 +13,7 @@ import { SignatureStandardSettings } from "@editor/components/tools/certSign/Sig
 import { SignatureLevelNotice } from "@editor/components/tools/certSign/SignatureLevelNotice";
 import { signatureLevelsFor } from "@editor/hooks/tools/certSign/signatureLevelResults";
 import {
-  normaliseSignatureLevel,
+  serverSignatureLevel,
   useCertSignParameters,
 } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { useCertSignOperation } from "@editor/hooks/tools/certSign/useCertSignOperation";
@@ -362,8 +362,10 @@ const CertSign = (props: BaseToolProps) => {
           results={signatureLevels}
           automatic={
             (base.params.parameters.signatureLevel ??
-              normaliseSignatureLevel(config?.signingDefaultLevel) ??
-              "AUTO") === "AUTO"
+              serverSignatureLevel(
+                config?.signingDefaultLevel,
+                config?.signingMinimumLevel,
+              )) === "AUTO"
           }
         />
       ),
