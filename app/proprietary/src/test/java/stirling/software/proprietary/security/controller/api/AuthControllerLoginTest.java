@@ -45,6 +45,7 @@ import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.LoginLandingService;
 import stirling.software.proprietary.security.service.MfaService;
 import stirling.software.proprietary.security.service.RefreshRateLimitService;
+import stirling.software.proprietary.security.service.SsoLogoutService;
 import stirling.software.proprietary.security.service.TotpService;
 import stirling.software.proprietary.security.service.UserService;
 
@@ -96,7 +97,8 @@ class AuthControllerLoginTest {
                         teamLeadLookup,
                         org.mockito.Mockito.mock(
                                 stirling.software.proprietary.service.OrgOwnerService.class),
-                        loginLandingService);
+                        loginLandingService,
+                        org.mockito.Mockito.mock(SsoLogoutService.class));
         lenient()
                 .when(loginLandingService.getLandingView(any()))
                 .thenReturn(LoginLandingView.EDITOR);
