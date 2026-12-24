@@ -16,6 +16,7 @@ import { useInViewport } from "@editor/hooks/useInViewport";
 import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
 import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
 import { formatFileSize, IMAGE_EXTENSIONS } from "@editor/utils/fileUtils";
+import { normalizeLanguageCode } from "@editor/i18n/languages";
 import "@editor/components/shared/FileSidebarFileItem.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
@@ -82,7 +83,28 @@ export function getDateGroup(lastModified: number | undefined): DateGroup {
   return "older";
 }
 
-export function formatFileDate(lastModifiedTs: number): string {
+const DEFAULT_DATE_LOCALE = "en-US";
+
+// Tibetan translations ship under zh-BO; Intl treats that tag as Chinese.
+const DATE_LOCALE_ALIASES: Record<string, string> = { "zh-BO": "bo" };
+
+function dateLocale(locale: string): string {
+  const normalized = normalizeLanguageCode(locale);
+  const mapped = DATE_LOCALE_ALIASES[normalized] ?? normalized;
+  try {
+    return Intl.getCanonicalLocales(mapped)[0] ?? DEFAULT_DATE_LOCALE;
+  } catch {
+    return DEFAULT_DATE_LOCALE;
+  }
+}
+
+function capitalizeLabel(label: string, locale: string): string {
+  if (!label) return label;
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
+}
+
+export function formatFileDate(lastModifiedTs: number, locale: string): string {
+  const resolvedLocale = dateLocale(locale);
   const lastModified = lastModifiedTs ? new Date(lastModifiedTs) : new Date();
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -96,22 +118,27 @@ export function formatFileDate(lastModifiedTs: number): string {
 
   if (fileDay.getTime() === today.getTime()) {
     return lastModified
-      .toLocaleTimeString("en-US", {
+      .toLocaleTimeString(resolvedLocale, {
         hour: "numeric",
         minute: "2-digit",
-        hour12: true,
       })
       .toLowerCase();
   }
   if (fileDay.getTime() === yesterday.getTime()) {
-    return "Yesterday";
+    return capitalizeLabel(
+      new Intl.RelativeTimeFormat(resolvedLocale, { numeric: "auto" }).format(
+        -1,
+        "day",
+      ),
+      resolvedLocale,
+    );
   }
   const weekAgo = new Date(today);
   weekAgo.setDate(weekAgo.getDate() - 7);
   if (fileDay >= weekAgo) {
-    return lastModified.toLocaleDateString("en-US", { weekday: "long" });
+    return lastModified.toLocaleDateString(resolvedLocale, { weekday: "long" });
   }
-  return lastModified.toLocaleDateString("en-US", {
+  return lastModified.toLocaleDateString(resolvedLocale, {
     month: "short",
     day: "numeric",
   });
@@ -280,7 +307,7 @@ export const FileItem = React.memo(function FileItem({
   onVersionHistory,
   hasVersionHistory = false,
 }: FileItemProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const oneDriveBadgeLabel = oneDriveUnsaved
     ? t("oneDriveSave.status.unsaved", "Changes not saved to OneDrive yet")
     : t("oneDriveSave.fromOneDrive", "From OneDrive");
@@ -290,7 +317,9 @@ export const FileItem = React.memo(function FileItem({
   const terminology = useFileActionTerminology();
   const downloadIcon = useFileActionIcons().download;
   const ext = getFileExtension(name);
-  const dateLabel = lastModified ? formatFileDate(lastModified) : "";
+  const dateLabel = lastModified
+    ? formatFileDate(lastModified, i18n.language)
+    : "";
   const typeLabel = ext ? ext.toUpperCase() : "File";
   const metaLine = [typeLabel, size ? formatFileSize(size) : null, dateLabel]
     .filter(Boolean)
