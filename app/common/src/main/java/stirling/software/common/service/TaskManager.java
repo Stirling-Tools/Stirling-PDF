@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -36,14 +37,23 @@ import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.JobStoreEntry.JobState;
+import stirling.software.common.cluster.JobStoreEntry.SharedResult;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.model.job.JobStats;
 import stirling.software.common.model.job.ResultFile;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /** Manages async tasks and their results */
 @Service
 @Slf4j
 public class TaskManager {
+    private static final ObjectMapper RESULT_MAPPER = new ObjectMapper();
+
+    // Keeps an unusually large result out of the shared store; only its own node serves it.
+    private static final int MAX_SHARED_RESULT_CHARS = 1024 * 1024;
+
     private final Map<String, JobResult> jobResults = new ConcurrentHashMap<>();
 
     @Value("${stirling.jobResultExpiryMinutes:30}")
@@ -485,7 +495,62 @@ public class TaskManager {
                 completedAt,
                 result.getError(),
                 fileIds,
-                meta);
+                meta,
+                sharedResult(result));
+    }
+
+    /** Lets other nodes answer for this job. Null, at no cost, unless nodes share their files. */
+    private SharedResult sharedResult(JobResult result) {
+        if (clusterBackplane == null
+                || clusterBackplane.shouldRunLocalCleanup()
+                || !fileStorage.isShared()) {
+            return null;
+        }
+        String resultJson = null;
+        if (result.getResult() != null) {
+            try {
+                String json = RESULT_MAPPER.writeValueAsString(result.getResult());
+                resultJson = json.length() <= MAX_SHARED_RESULT_CHARS ? json : null;
+            } catch (JacksonException e) {
+                log.debug("Result of job {} cannot be shared", result.getJobId(), e);
+            }
+        }
+        return new SharedResult(result.getAllResultFiles(), resultJson, result.getNotes());
+    }
+
+    /** Rebuilds a job another node ran; empty if its entry does not carry what that needs. */
+    public static Optional<JobResult> fromPeer(JobStoreEntry entry) {
+        SharedResult shared = entry.shared();
+        if (shared == null) {
+            return Optional.empty();
+        }
+        boolean hasFiles = shared.files() != null && !shared.files().isEmpty();
+        if (entry.state() == JobState.COMPLETE && !hasFiles && shared.resultJson() == null) {
+            return Optional.empty();
+        }
+        JobResult result = new JobResult();
+        result.setJobId(entry.jobId());
+        result.setComplete(entry.state() == JobState.COMPLETE || entry.state() == JobState.FAILED);
+        result.setError(entry.error());
+        result.setCreatedAt(toLocal(entry.createdAt()));
+        result.setCompletedAt(toLocal(entry.completedAt()));
+        if (hasFiles) {
+            result.setResultFiles(shared.files());
+        }
+        if (shared.resultJson() != null) {
+            result.setResult(RESULT_MAPPER.readValue(shared.resultJson(), Object.class));
+        }
+        if (shared.notes() != null) {
+            shared.notes().forEach(result::addNote);
+        }
+        if (entry.resultMeta() != null) {
+            entry.resultMeta().forEach(result::putMetadata);
+        }
+        return Optional.of(result);
+    }
+
+    private static LocalDateTime toLocal(Instant instant) {
+        return instant == null ? null : LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
     }
 
     private Instant toInstant(LocalDateTime ldt) {

@@ -1,12 +1,18 @@
 package stirling.software.common.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +27,7 @@ import stirling.software.common.cluster.inprocess.InProcessClusterBackplane;
 import stirling.software.common.cluster.inprocess.InProcessJobStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResult;
+import stirling.software.common.model.job.ResultFile;
 
 class TaskManagerJobStoreDelegationTest {
 
@@ -118,5 +125,43 @@ class TaskManagerJobStoreDelegationTest {
         JobResult result = jobResults.get(jobId);
         ReflectionTestUtils.setField(result, "completedAt", LocalDateTime.now().minusHours(2));
         ReflectionTestUtils.setField(result, "complete", true);
+    }
+
+    private TaskManager clusteredTaskManager(boolean sharedFiles) {
+        ClusterBackplane clustered = mock(ClusterBackplane.class);
+        when(clustered.localNodeId()).thenReturn("node-a");
+        when(clustered.shouldRunLocalCleanup()).thenReturn(false);
+        when(fileStorage.isShared()).thenReturn(sharedFiles);
+        return new TaskManager(fileStorage, jobStore, clustered);
+    }
+
+    @Test
+    void singleNodeOrLocalFiles_shareNothing() {
+        when(fileStorage.isShared()).thenReturn(true);
+        taskManager.setResult("single", Map.of("a", 1));
+        assertNull(jobStore.get("single").orElseThrow().shared());
+
+        clusteredTaskManager(false).setResult("local-files", "ok");
+        assertNull(jobStore.get("local-files").orElseThrow().shared());
+    }
+
+    @Test
+    void clusteredJob_canBeRebuiltByAPeer() {
+        TaskManager node = clusteredTaskManager(true);
+        node.setResult("json", Map.of("pages", 3));
+        JobResult rebuilt = TaskManager.fromPeer(jobStore.get("json").orElseThrow()).orElseThrow();
+        assertTrue(rebuilt.isComplete());
+        assertEquals(Map.of("pages", 3), rebuilt.getResult());
+
+        ResultFile file = new ResultFile("f", "a.pdf", "application/pdf", 9);
+        node.setMultipleFileResults("files", List.of(file));
+        rebuilt = TaskManager.fromPeer(jobStore.get("files").orElseThrow()).orElseThrow();
+        assertEquals(List.of(file), rebuilt.getAllResultFiles());
+    }
+
+    @Test
+    void resultTooLargeToShare_staysWithItsNode() {
+        clusteredTaskManager(true).setResult("big", "x".repeat(2 * 1024 * 1024));
+        assertTrue(TaskManager.fromPeer(jobStore.get("big").orElseThrow()).isEmpty());
     }
 }

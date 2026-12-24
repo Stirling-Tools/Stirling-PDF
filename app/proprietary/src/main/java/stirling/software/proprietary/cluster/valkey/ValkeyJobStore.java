@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
+import stirling.software.common.cluster.JobStoreEntry.SharedResult;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -133,6 +134,10 @@ public class ValkeyJobStore implements JobStore {
         fields.put(
                 "resultMeta",
                 writeJson(entry.resultMeta() == null ? Map.of() : entry.resultMeta()));
+
+        if (entry.shared() != null) {
+            fields.put("shared", writeJson(entry.shared()));
+        }
 
         List<String> indexKeys = new ArrayList<>();
         if (entry.fileIds() != null) {
@@ -252,7 +257,8 @@ public class ValkeyJobStore implements JobStore {
                         completedAt,
                         error,
                         fileIds,
-                        resultMeta));
+                        resultMeta,
+                        parseShared(entries.get("shared"), key)));
     }
 
     private Instant parseInstant(Object v, String key, String field) {
@@ -276,6 +282,18 @@ public class ValkeyJobStore implements JobStore {
             return new ArrayList<>();
         }
         return readJsonList(v.toString(), key);
+    }
+
+    private SharedResult parseShared(Object v, String key) {
+        if (v == null) {
+            return null;
+        }
+        try {
+            return MAPPER.readValue(v.toString(), SharedResult.class);
+        } catch (JacksonException e) {
+            log.warn("JobStore {} field 'shared' is not valid JSON - treating as missing", key);
+            return null;
+        }
     }
 
     private Map<String, String> parseMap(Object v, String key) {

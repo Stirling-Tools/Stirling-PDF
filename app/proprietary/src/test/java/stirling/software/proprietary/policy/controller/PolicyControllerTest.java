@@ -43,6 +43,7 @@ import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.inprocess.InProcessJobStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResponse;
+import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.model.tool.ToolDiagnostic;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.util.TempFileManager;
@@ -578,6 +579,28 @@ class PolicyControllerTest {
 
             assertThat(controller.status("alice:run").getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(controller.status("alice:run").getBody().outputs()).hasSize(1);
+        }
+
+        @Test
+        void returnsAnotherNodesAdHocRunWithItsFileNames() {
+            when(jobOwnershipService.extractJobId("alice:adhoc")).thenReturn("adhoc");
+            when(jobOwnershipService.createScopedJobKey("adhoc")).thenReturn("alice:adhoc");
+            ResultFile output = new ResultFile("f", "out.pdf", "application/pdf", 7);
+            jobStore.put(
+                    new JobStoreEntry(
+                            "alice:adhoc",
+                            JobStoreEntry.JobState.COMPLETE,
+                            "peer",
+                            Instant.now(),
+                            Instant.now(),
+                            null,
+                            List.of("f"),
+                            Map.of(),
+                            new JobStoreEntry.SharedResult(List.of(output), null, List.of())),
+                    Duration.ofMinutes(5));
+
+            assertThat(controller.status("alice:adhoc").getBody().outputs())
+                    .containsExactly(output);
         }
 
         @Test

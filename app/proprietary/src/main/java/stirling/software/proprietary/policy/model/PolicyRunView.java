@@ -68,12 +68,15 @@ public record PolicyRunView(
                     case FAILED -> PolicyRunStatus.FAILED;
                     case RUNNING, PENDING -> PolicyRunStatus.RUNNING;
                 };
+        boolean named = entry.shared() != null && entry.shared().files() != null;
         List<ResultFile> outputs =
-                entry.fileIds() == null
-                        ? List.of()
-                        : entry.fileIds().stream()
-                                .map(id -> ResultFile.builder().fileId(id).build())
-                                .toList();
+                named
+                        ? entry.shared().files()
+                        : entry.fileIds() == null
+                                ? List.of()
+                                : entry.fileIds().stream()
+                                        .map(id -> ResultFile.builder().fileId(id).build())
+                                        .toList();
         long createdAt = entry.createdAt() == null ? 0L : entry.createdAt().toEpochMilli();
         return new PolicyRunView(
                 entry.jobId(),

@@ -8,6 +8,11 @@ import java.nio.file.Path;
 /** Low-level storage seam for result/job files. */
 public interface FileStore {
 
+    /** Whether every node of a cluster can read what any node stored. */
+    default boolean isShared() {
+        return false;
+    }
+
     /** Stored file record. */
     record Stored(String fileId, long size) {}
 

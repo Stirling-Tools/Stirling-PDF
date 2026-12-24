@@ -68,6 +68,11 @@ public class S3FileStore implements FileStore, AutoCloseable {
     }
 
     @Override
+    public boolean isShared() {
+        return true;
+    }
+
+    @Override
     public Stored store(InputStream in, String originalName, String owner) throws IOException {
         String fileId = UUID.randomUUID().toString();
         // S3 PUT requires a known content-length; spool to a temp file first so memory stays

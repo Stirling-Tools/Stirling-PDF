@@ -31,6 +31,7 @@ import stirling.software.common.cluster.DistributedLock;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.RateLimitStore.RateLimitDecision;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.model.job.ResultFile;
 
 /**
  * The {@code @EnabledIf} Docker probe must stay: without it {@code @Testcontainers} throws {@code
@@ -98,13 +99,20 @@ class LiveValkeyIntegrationTest {
                         null,
                         null,
                         List.of("live-file-1"),
-                        Map.of("k", "v"));
+                        Map.of("k", "v"),
+                        new JobStoreEntry.SharedResult(
+                                List.of(
+                                        new ResultFile(
+                                                "live-file-1", "a.pdf", "application/pdf", 9)),
+                                "{\"pages\":3}",
+                                List.of("note")));
         storeA.put(entry, Duration.ofSeconds(30));
 
         Optional<JobStoreEntry> seen = storeB.get("live-job-1");
         assertTrue(seen.isPresent(), "storeB on different connection must see storeA's write");
         assertEquals("node-A", seen.get().owningNodeId());
         assertEquals(JobStoreEntry.JobState.RUNNING, seen.get().state());
+        assertEquals(entry.shared(), seen.get().shared());
         assertEquals("live-job-1", storeB.findJobIdByFileId("live-file-1").orElse(null));
     }
 

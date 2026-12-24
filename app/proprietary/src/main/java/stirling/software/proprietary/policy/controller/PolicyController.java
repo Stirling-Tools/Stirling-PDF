@@ -218,12 +218,14 @@ public class PolicyController {
         }
         // Not local: read the run's shared projection so any node can serve its status.
         Optional<JobStoreEntry> entry = jobStore.get(runId);
-        if (entry.isPresent()
-                && entry.get().resultMeta() != null
-                && entry.get().resultMeta().containsKey("policyId")) {
+        if (entry.isPresent() && (isStoredPolicyRun(entry.get()) || entry.get().shared() != null)) {
             return ResponseEntity.ok(PolicyRunView.ofEntry(entry.get()));
         }
         return ResponseEntity.notFound().build();
+    }
+
+    private static boolean isStoredPolicyRun(JobStoreEntry entry) {
+        return entry.resultMeta() != null && entry.resultMeta().containsKey("policyId");
     }
 
     @GetMapping("/runs")
