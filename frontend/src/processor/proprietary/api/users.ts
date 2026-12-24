@@ -134,6 +134,8 @@ export interface UsersSummary {
 }
 
 export interface UsersResponse {
+  /** Company-managed membership uses SSO admission instead of invitations or self-removal. */
+  companySsoManaged?: boolean;
   summary: UsersSummary;
   members: Member[];
   roles: Role[];
@@ -256,7 +258,7 @@ function roleIdFor(u: AdminUserSummaryDto): RoleId {
 }
 
 /** A member's last-seen time as plain language; "Never" when no session is tracked. */
-function relativeTime(value: number | string | undefined): string {
+export function relativeTime(value: number | string | undefined): string {
   if (value === undefined || value === null)
     return i18n.t("users.activity.never");
   const ts = typeof value === "string" ? Date.parse(value) : value;

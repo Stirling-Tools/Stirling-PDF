@@ -21,4 +21,13 @@ public interface SaasTeamExtensionsRepositoryCustom {
                     + ")";
 
     int incrementSeatsUsed(Long teamId);
+
+    String CLAIM_ENTERPRISE_SEAT_SQL =
+            "UPDATE stirling_pdf.saas_team_extensions e SET seats_used = seats_used + 1"
+                    + " WHERE team_id = :teamId AND "
+                    + SaasTeamExtensionsRepository.ENTERPRISE_ACCESS.replace(
+                            "CURRENT_TIMESTAMP", "clock_timestamp()");
+
+    /** Requires a transaction. An SSO join cannot consume ordinary free capacity. */
+    int claimEnterpriseSeat(Long teamId);
 }

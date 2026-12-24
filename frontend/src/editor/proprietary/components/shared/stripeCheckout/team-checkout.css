@@ -25,6 +25,7 @@
 
 .team-capacity__pills {
   display: grid;
+  align-items: end;
   gap: 0.5rem;
 }
 .team-capacity__pill {
@@ -37,13 +38,35 @@
   color: var(--c-accent-text);
   background: var(--c-primary-subtle);
 }
-.team-capacity__pill--input {
+.team-capacity__custom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  cursor: text;
+}
+.team-capacity__custom-label {
+  font-size: 0.75rem;
+  color: var(--c-text-muted);
+}
+.team-capacity__custom-input {
   display: flex;
   align-items: center;
-  border: 2px solid var(--c-primary);
-  background: var(--c-primary-subtle);
+  gap: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 0.375rem;
+  background: var(--c-input-bg);
 }
-.team-capacity__pill--input input {
+.team-capacity__custom-input:focus-within {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 1px var(--c-primary);
+}
+.team-capacity__custom-input > svg {
+  flex-shrink: 0;
+  color: var(--c-text-muted);
+}
+.team-capacity__custom-input input {
   width: 100%;
   min-width: 0;
   border: 0;
@@ -52,7 +75,7 @@
   color: var(--c-text);
   font: inherit;
   font-weight: 600;
-  text-align: center;
+  text-align: left;
 }
 .team-capacity__hint {
   min-height: 1.25em;

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * An encrypted upload opens the unlock prompt and dispatches its policy in the same tick, so the
  * two race. If the user wins, the run fails on a document they have already replaced, billing for
