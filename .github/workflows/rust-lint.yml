@@ -45,7 +45,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
         with:
-          toolchain: stable
+          toolchain: 1.94.1
           components: clippy, rustfmt
 
       # Registry + compiled dependencies; a cold Clippy run rebuilds the whole
