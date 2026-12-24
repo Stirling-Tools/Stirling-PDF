@@ -21,6 +21,7 @@ import { useManifestUrl } from "@editor/hooks/useManifestUrl";
 import AppConfigLoader from "@editor/components/shared/AppConfigLoader";
 import { UpdateStartupPopup } from "@editor/components/shared/UpdateStartupPopup";
 import { RedactionProvider } from "@editor/contexts/RedactionContext";
+import { MeasurementProvider } from "@editor/contexts/MeasurementContext";
 import { FormFillProvider } from "@editor/tools/formFill/FormFillContext";
 import { FolderProvider } from "@editor/contexts/FolderContext";
 import { OcrLanguagesPrefetch } from "@editor/components/tools/ocr/OcrLanguagesPrefetch";
@@ -88,20 +89,22 @@ export function AppProviders({ children }: AppProvidersProps) {
                         <SignatureProvider>
                           <SigningOverlayProvider>
                             <RedactionProvider>
-                              <FormFillProvider>
-                                <AnnotationProvider>
-                                  <WorkbenchBarProvider>
-                                    <TourOrchestrationProvider>
-                                      <AdminTourOrchestrationProvider>
-                                        <WorkbenchSessionPersistence />
-                                        <DamagedFileRepairProvider>
-                                          {children}
-                                        </DamagedFileRepairProvider>
-                                      </AdminTourOrchestrationProvider>
-                                    </TourOrchestrationProvider>
-                                  </WorkbenchBarProvider>
-                                </AnnotationProvider>
-                              </FormFillProvider>
+                              <MeasurementProvider>
+                                <FormFillProvider>
+                                  <AnnotationProvider>
+                                    <WorkbenchBarProvider>
+                                      <TourOrchestrationProvider>
+                                        <AdminTourOrchestrationProvider>
+                                          <WorkbenchSessionPersistence />
+                                          <DamagedFileRepairProvider>
+                                            {children}
+                                          </DamagedFileRepairProvider>
+                                        </AdminTourOrchestrationProvider>
+                                      </TourOrchestrationProvider>
+                                    </WorkbenchBarProvider>
+                                  </AnnotationProvider>
+                                </FormFillProvider>
+                              </MeasurementProvider>
                             </RedactionProvider>
                           </SigningOverlayProvider>
                         </SignatureProvider>

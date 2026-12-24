@@ -70,10 +70,7 @@ import {
 } from "@editor/types/fileContext";
 import { useViewerWorkbenchBarButtons } from "@editor/components/viewer/useViewerWorkbenchBarButtons";
 import { StampPlacementOverlay } from "@editor/components/viewer/StampPlacementOverlay";
-import {
-  RulerOverlay,
-  type RulerOverlayHandle,
-} from "@editor/components/viewer/RulerOverlay";
+import { RulerOverlay } from "@editor/components/viewer/RulerOverlay";
 import { useWheelZoom } from "@editor/hooks/useWheelZoom";
 import { useFormFill } from "@editor/tools/formFill/FormFillContext";
 import { FormSaveBar } from "@editor/tools/formFill/FormSaveBar";
@@ -83,7 +80,8 @@ import {
   type FormApplyDetail,
 } from "@editor/tools/formFill/formFillEvents";
 import { useViewerKeyCommand } from "@editor/hooks/useViewerKeyCommand";
-import { useMeasurementManager } from "@editor/hooks/useMeasurementManager";
+import { useMeasurementFileBinding } from "@editor/hooks/useMeasurementFileBinding";
+import { useMeasurements } from "@editor/contexts/MeasurementContext";
 import { ScaleCalibrationDialog } from "@editor/components/viewer/ScaleCalibrationDialog";
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { alert } from "@editor/components/toast";
@@ -1947,47 +1945,20 @@ const EmbedPdfViewerContent = ({
     };
   }, [applyChanges, setApplyChanges]);
 
-  // Ruler / measurement tool state is handled by the dedicated hook.
-  const rulerOverlayRef = useRef<RulerOverlayHandle | null>(null);
-
-  const {
-    isRulerActive,
-    setIsRulerActive,
-    pageMeasureScales,
-    customScale,
-    handleSetCustomScale,
-    isScaleCalibrationActive,
-    scaleCalibrationMeasurement,
-    startScaleCalibration,
-    cancelScaleCalibration,
-    handleScaleCalibrationMeasurement,
-    applyScaleCalibration,
-  } = useMeasurementManager({
-    currentFile,
-    effectiveFile,
-    rulerOverlayRef,
-  });
+  useMeasurementFileBinding(currentFile, effectiveFile?.file);
+  const { calibrationSample, applyCalibration, cancelCalibration, fileScales } =
+    useMeasurements();
 
   // A page tool takes the pages' pointer input and draws its own find, so the
-  // viewer's ruler, pan and search stand down while it is open.
+  // viewer's pan and search stand down while it is open. Measure needs no such
+  // handling: it is a tool itself, so opening a page tool already closes it.
   useEffect(() => {
     if (!pageToolActive) return;
-    setIsRulerActive(false);
     panActions.disablePan();
     searchInterfaceActions.close();
-  }, [pageToolActive, setIsRulerActive, panActions, searchInterfaceActions]);
+  }, [pageToolActive, panActions, searchInterfaceActions]);
 
-  // Register workbench bar buttons for the viewer
-  useViewerWorkbenchBarButtons(
-    isRulerActive,
-    setIsRulerActive,
-    customScale,
-    handleSetCustomScale,
-    isScaleCalibrationActive,
-    startScaleCalibration,
-    cancelScaleCalibration,
-    currentFile,
-  );
+  useViewerWorkbenchBarButtons(currentFile);
 
   // Auto-fetch form fields when a PDF is loaded in the viewer.
   // In normal viewer mode, this uses PDFium WASM (frontend-only).
@@ -2231,23 +2202,15 @@ const EmbedPdfViewerContent = ({
               signatureConfig={signatureConfig}
               signatureLineZoom={signatureLineZoom}
             />
-            <RulerOverlay
-              ref={rulerOverlayRef}
-              containerRef={pdfContainerRef}
-              isActive={isRulerActive}
-              pageMeasureScales={pageMeasureScales}
-              customScale={customScale}
-              isCalibrationActive={isScaleCalibrationActive}
-              onCalibrationMeasure={handleScaleCalibrationMeasurement}
-            />
+            <RulerOverlay containerRef={pdfContainerRef} />
           </Box>
           {pageTool?.BottomBar && <pageTool.BottomBar />}
           <ScaleCalibrationDialog
-            opened={!!scaleCalibrationMeasurement}
-            measurement={scaleCalibrationMeasurement}
-            defaultUnit={customScale?.unit ?? "m"}
-            onApplyScale={applyScaleCalibration}
-            onClose={cancelScaleCalibration}
+            opened={!!calibrationSample}
+            measurement={calibrationSample}
+            defaultUnit={fileScales.defaultScale?.unit ?? "m"}
+            onApplyScale={applyCalibration}
+            onClose={cancelCalibration}
           />
         </>
       )}

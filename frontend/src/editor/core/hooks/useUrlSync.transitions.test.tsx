@@ -18,7 +18,8 @@ const h = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
   useLocation: () => h.location,
   useNavigate: () => h.navigate,
 }));
@@ -105,4 +106,17 @@ describe("useNavigationUrlSync router transitions", () => {
       expect(selectTool).toHaveBeenCalledExactlyOnceWith("scalePages");
     },
   );
+
+  it("returns to a tool whose address is still shown while the move away is pending", () => {
+    const { rerender } = renderHook(
+      ({ selectedTool }: { selectedTool: ToolId | null }) =>
+        useNavigationUrlSync(selectedTool, vi.fn(), vi.fn(), registry),
+      { initialProps: { selectedTool: "scalePages" as ToolId | null } },
+    );
+
+    rerender({ selectedTool: null });
+    expect(h.navigate).toHaveBeenLastCalledWith(EDITOR_BASENAME);
+    rerender({ selectedTool: "scalePages" });
+    expect(h.navigate).toHaveBeenLastCalledWith("/scale-pages");
+  });
 });
