@@ -67,9 +67,8 @@ export async function enforceDocumentPrivacy(
     .filter((base): base is string => Boolean(base))
     .some((base) => isWithinBase(target, base));
   const path = decodeURIComponent(target.pathname);
-  const accountApi = /^\/api\/v1\/(?:auth|team|payg|user|admin)(?:\/|$)/.test(
-    path,
-  );
+  const accountApi =
+    /^\/api\/v1\/(?:auth|company-sso|team|payg|user|admin)(?:\/|$)/.test(path);
   const metadata =
     method === "GET" &&
     /^\/api\/v1\/(?:config|info|proprietary\/ui-data)(?:\/|$)/.test(path);

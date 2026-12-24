@@ -16,6 +16,7 @@ import { useBackendInitializer } from "@editor/hooks/useBackendInitializer";
 import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
 import {
   connectionModeService,
+  isOfflineLicensed,
   JWT_EXPIRED_PROMPTED_KEY,
   type ConnectionConfig,
 } from "@editor/services/connectionModeService";
@@ -139,16 +140,25 @@ export function DesktopSessionProvider({ children }: { children: ReactNode }) {
         // can complete without switchToSaaS() being called (race condition), leaving
         // LOCAL_MODE_STORAGE_KEY set while the user has a valid session. Upgrade to
         // SaaS mode automatically so credits/billing/team features work correctly.
-        authService
-          .isAuthenticated()
-          .then(async (isAuth) => {
-            if (isAuth) {
-              await connectionModeService
-                .switchToSaaS(STIRLING_SAAS_URL)
-                .catch(console.error);
-              setConnectionMode("saas");
+        connectionModeService
+          .getCurrentConfig()
+          .then(async (config) => {
+            if (isOfflineLicensed(config)) {
+              // Local only: an air-gapped machine cannot reach the logout
+              // endpoint. Saving local mode keeps it if the key later expires.
+              // Runs every start, because an interrupted cleanup can leave a
+              // refresh token or saved server with no access token to signal it.
+              await authService.localClearAuth();
+              await connectionModeService.switchToLocal();
+              return;
             }
+            if (!(await authService.isAuthenticated())) return;
+            await connectionModeService
+              .switchToSaaS(STIRLING_SAAS_URL)
+              .catch(console.error);
+            setConnectionMode("saas");
           })
+          .catch(console.error)
           .finally(() => setAuthChecked(true));
       } else {
         authService

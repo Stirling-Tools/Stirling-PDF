@@ -47,7 +47,7 @@ export const useScannerImageSplitTips = (): SidebarTooltipContent => {
           ),
           t(
             "scannerImageSplit.tooltip.problem3",
-            "Crops are too tight → increase Border Size to 5–10",
+            "Background left around photos → increase Border Size to 5–10",
           ),
           t(
             "scannerImageSplit.tooltip.problem4",

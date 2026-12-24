@@ -100,6 +100,10 @@ html[data-app-theme="light"] {
   --c-accent-stripe: var(--p-periwinkle-500); /* Stripe "connect" CTA */
 
   /* Feature-accent hues (fixed) used as stops in multi-hue gradients. */
+  --c-hue-red: var(--p-red-500);
+  --c-hue-amber: var(--p-amber-400);
+  --c-hue-green: var(--p-green-500);
+  --c-hue-cyan: var(--p-cyan-400);
   --c-hue-blue: var(--p-blue-500);
   --c-hue-indigo: var(--p-indigo-500);
   --c-hue-violet: var(--p-violet-600);

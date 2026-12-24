@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Staged edits are keyed to the file they were made against, and a commit's skip
  * report must survive the re-fetch that the commit itself triggers.
