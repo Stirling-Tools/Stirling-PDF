@@ -129,7 +129,7 @@ export function ViewerPageViewMenu({ disabled }: { disabled?: boolean }) {
         </Menu.Item>
       ))}
       <Menu.Divider />
-      <Menu.Label>{t("workbenchBar.pageColours", "Page colours")}</Menu.Label>
+      <Menu.Label>{t("workbenchBar.pageColours", "Page colors")}</Menu.Label>
       {colours.map(([mode, label]) => (
         <Menu.Item
           key={mode}

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { useState } from "react";
 import { SignMenu } from "@editor/components/shared/signing/SignMenu";
 import { useSignMenuEmpty } from "@editor/components/shared/signing/useSignMenuEmpty";
@@ -34,7 +35,9 @@ const SIZE = "1.125rem";
 
 export function QuickNavRailHost() {
   const { t } = useTranslation();
-  const localOnly = useLocalProcessingOnly();
+  const localProcessingOnly = useLocalProcessingOnly();
+  const offlineLicensed = useOfflineLicensed();
+  const localOnly = localProcessingOnly || offlineLicensed;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const host = useQuickNavHost();
