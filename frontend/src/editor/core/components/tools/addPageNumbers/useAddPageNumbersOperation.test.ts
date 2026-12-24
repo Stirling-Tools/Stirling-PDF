@@ -28,4 +28,17 @@ describe("page number format mapping", () => {
 
     expect(params.numberFormat).toBe("roman-uppercase");
   });
+
+  it("does not reopen a formatted padded label as Bates", () => {
+    const params = addPageNumbersFromApiParams({
+      fontType: "times",
+      numberFormat: "roman-uppercase",
+      customText: "ABC-{n}",
+      zeroPad: 6,
+      pagesToNumber: "",
+    });
+
+    expect(params.numberFormat).toBe("roman-uppercase");
+    expect(params).not.toHaveProperty("numberingStyle");
+  });
 });
