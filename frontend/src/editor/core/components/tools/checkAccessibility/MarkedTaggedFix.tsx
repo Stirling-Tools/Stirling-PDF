@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
+import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import { useReviewMarkedTagged } from "@editor/tools/pdfTextEditor/store/reviewMarkedTagged";
 import type { FileId } from "@editor/types/file";
 
@@ -49,13 +50,14 @@ export function MarkedTaggedField({ untaggedLeft }: { untaggedLeft: boolean }) {
   const { t } = useTranslation();
   const cautionId = useId();
   const control = useMarkedTagged();
+  const revealRef = useRevealedControl<HTMLDivElement>("markedTagged");
   if (!control) return null;
   const hint = t(
     "checkAccessibility.markedTagged.hint",
     "Records in the file that its tags are complete. Screen readers that see it read the tags alone, so tick it once everything is tagged.",
   );
   return (
-    <div className="a11y-issue__fix">
+    <div className="a11y-issue__fix" ref={revealRef}>
       <Checkbox
         checked={control.marked}
         onChange={(event) => control.set(event.currentTarget.checked)}

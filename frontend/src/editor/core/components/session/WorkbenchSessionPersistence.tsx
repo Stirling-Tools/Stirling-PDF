@@ -214,8 +214,13 @@ export function WorkbenchSessionPersistence() {
       clearTimeout(timer);
       timer = setTimeout(() => writeRef.current(), WRITE_DEBOUNCE_MS);
     });
+    // Hydrating files keeps resetting the debounce, and a reload or a navigation that leaves
+    // before the shell switch commits never unmounts this, so the page going away flushes too.
+    const flushOnPageHide = () => writeRef.current();
+    window.addEventListener("pagehide", flushOnPageHide);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("pagehide", flushOnPageHide);
       // Flush, so the state at the moment of the shell switch is what survives.
       writeRef.current();
       unsubscribe();

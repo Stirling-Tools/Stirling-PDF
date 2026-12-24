@@ -4,10 +4,7 @@ import type {
   RGBA,
   TableCellStyle,
 } from "@editor/tools/pdfTextEditor/types";
-import {
-  familyOf,
-  nearestStandardFont,
-} from "@editor/tools/pdfTextEditor/util/fontFamily";
+import { standardFontFor } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
 
 // Reads a table's existing text back into the style new cells should be written
 // in. PDF carries no table styling of its own, so "the column's style" is
@@ -83,12 +80,10 @@ function fillKey(fill: RGBA): string {
 export function styleOfCells(cells: StyledCell[]): TableCellStyle | null {
   if (cells.length === 0) return null;
   const runs = cells.map((c) => c.run);
-  const familyRun = mode(runs, (r) => nearestStandardFont(familyOf(r.fontId)));
+  const familyRun = mode(runs, (r) => standardFontFor(r.fontId));
   const fillRun = mode(runs, (r) => fillKey(r.fill));
   return {
-    family: familyRun
-      ? nearestStandardFont(familyOf(familyRun.fontId))
-      : "Helvetica",
+    family: familyRun ? standardFontFor(familyRun.fontId) : "Helvetica",
     fontSize: median(runs.map((r) => r.fontSize).filter((n) => n > 0)) || 11,
     fill: fillRun ? { ...fillRun.fill } : { r: 0, g: 0, b: 0, a: 255 },
     align: alignmentOf(cells),

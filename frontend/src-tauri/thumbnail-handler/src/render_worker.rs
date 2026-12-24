@@ -16,7 +16,7 @@ use windows::Win32::System::LibraryLoader::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
-use crate::{render_page, DLL_REF_COUNT};
+use crate::{bgra_to_hbitmap, render_page, DLL_REF_COUNT};
 
 /// Posted to the view window when finished renders are ready to collect
 pub(crate) const WM_RENDERED: u32 = WM_APP + 1;
@@ -163,7 +163,7 @@ fn render_key(doc: &PdfDocument, key: RenderKey) -> windows::core::Result<HBITMA
         (key.width, key.height)
     };
     let page = doc.GetPage(key.index)?;
-    render_page(&page, w as u32, h as u32, key.turns)
+    bgra_to_hbitmap(&render_page(&page, w as u32, h as u32, key.turns)?)
 }
 
 fn delete_raw(raw: isize) {

@@ -15,17 +15,10 @@ import {
   type ReviewItem,
 } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { headingOutline } from "@editor/tools/pdfTextEditor/util/headingOutline";
+import { showControl } from "@editor/utils/showControl";
 
 /** How many frames to wait for a fix's control to appear: a popover opening, a page mounting. */
 const SHOW_WAIT_FRAMES = 90;
-/** Tried in order, so a field's input wins over the help icon in its label, and a chosen tag over the others. */
-const FOCUSABLE = [
-  "input, textarea, select",
-  'button[data-active="true"]',
-  "button",
-  "[tabindex]",
-];
-const FLASH_CLASS = "review-fix-flash";
 /** Read pages this long before letting the browser paint and take input. */
 const SCAN_SLICE_MS = 50;
 
@@ -54,8 +47,7 @@ async function select(
     case "image": {
       const matches =
         target === "image"
-          ? (item: ReviewItem) =>
-              item.kind === "image" && item.status === "todo"
+          ? todo("image")
           : (item: ReviewItem) => item.status === "todo";
       return (await selectFirst(store, pageIndex, matches)) ? target : null;
     }
@@ -63,10 +55,30 @@ async function select(
       return selectFlaggedHeading(store, pageIndex) ? target : null;
     case "link":
       return selectLinkToFix(store, pageIndex);
+    case "formField":
+      return (await selectFirst(store, pageIndex, todo("formField")))
+        ? target
+        : null;
+    case "annotation": {
+      const doc = store.document;
+      if (await selectFirst(store, pageIndex, todo("comment"))) return target;
+      if (store.document !== doc) return null;
+      // The rule wanting a description covers links too.
+      return selectLinkToFix(store, pageIndex);
+    }
     case "markedTagged":
+    case "tabOrder":
       // Applied directly by useReviewStart: there is no control to go to.
       return null;
+    case "documentTitle":
+    case "embedFonts":
+      // Applied by their bridges from the report's request.
+      return null;
   }
+}
+
+function todo(kind: ReviewItem["kind"]): (item: ReviewItem) => boolean {
+  return (item) => item.kind === kind && item.status === "todo";
 }
 
 /**
@@ -171,22 +183,7 @@ function focusFixControl(target: AccessibilityFixTarget): void {
       if (++frames < SHOW_WAIT_FRAMES) window.requestAnimationFrame(attempt);
       return;
     }
-    const focusable = FOCUSABLE.map((selector) =>
-      el.matches(selector) ? el : el.querySelector<HTMLElement>(selector),
-    ).find((candidate) => candidate !== null);
-    focusable?.focus({ preventScroll: true });
-    el.scrollIntoView({ block: "nearest" });
-    el.classList.remove(FLASH_CLASS);
-    // Reading layout restarts the animation when the same control flashes twice in a row.
-    void el.offsetWidth;
-    el.classList.add(FLASH_CLASS);
-    el.addEventListener(
-      "animationend",
-      () => el.classList.remove(FLASH_CLASS),
-      {
-        once: true,
-      },
-    );
+    showControl(el);
   };
   window.requestAnimationFrame(attempt);
 }
