@@ -330,3 +330,49 @@ test("text inside scaled forms is measured at its size on the page", async () =>
   const doc = await open(nestedFormBodyPdf());
   expect(bodyTextStyle(doc, doc.page(0))?.size).toBe(12);
 });
+
+// 4pt text in a form the page draws at 3x, then page-level 12pt text: both 12pt on the page, grouped as one paragraph.
+function mixedContainerBodyPdf(): Uint8Array {
+  return buildClassicPdf(
+    [
+      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+          "/Resources << /Font << /F1 6 0 R >> /XObject << /Fm0 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          "q 3 0 0 3 72 500 cm /Fm0 Do Q\n" +
+            "BT /F1 12 Tf 72 486 Td (and a much longer second line of the same body text, drawn on the page) Tj ET\n",
+        ),
+      },
+      {
+        num: 5,
+        body: streamBody(
+          "/Type /XObject /Subtype /Form /BBox [0 0 200 100] " +
+            "/Resources << /Font << /F1 6 0 R >> >>",
+          "BT /F1 4 Tf 0 0 Td (Body text in a form) Tj ET\n",
+        ),
+      },
+      {
+        num: 6,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+      },
+    ],
+    1,
+  );
+}
+
+test("a paragraph drawn partly inside a scaled form is measured at its size on the page", async () => {
+  const doc = await open(mixedContainerBodyPdf());
+  const page = doc.page(0);
+  const mixed = page.runs.find((run) => run.text.includes("second line"))!;
+
+  expect(new Set(mixed.paragraphMemberContainers).size).toBeGreaterThan(1);
+  expect(bodyTextStyle(doc, page)?.size).toBe(12);
+});

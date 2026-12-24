@@ -4,7 +4,10 @@ import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDoc
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import { isScanRun } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
-import { collectMemberPtrs } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
+import {
+  collectContainersByPtr,
+  collectMemberPtrs,
+} from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import type { RGBA } from "@editor/tools/pdfTextEditor/types";
 import { BLACK } from "@editor/tools/pdfTextEditor/model/Color";
 import { readTextSource } from "@editor/tools/pdfTextEditor/commands/textPieces";
@@ -101,7 +104,9 @@ interface DrawnText {
 /**
  * The text of a run split by the objects that draw it. A grouped line or
  * paragraph keeps the font of its first object, so a bold lead-in would
- * otherwise claim every character of the line.
+ * otherwise claim every character of the line. A run drawn from more than one
+ * form is counted whole at its own size: the form scale is read off its first
+ * object, so it would misjudge members drawn by another form.
  */
 function drawnTextOf(
   doc: EditorDocument,
@@ -111,7 +116,8 @@ function drawnTextOf(
   const m = doc.module;
   const pieces: DrawnText[] = [];
   const scale = scaleOntoPage(m, run);
-  for (const ptr of collectMemberPtrs(run)) {
+  const oneForm = new Set(collectContainersByPtr(run).values()).size <= 1;
+  for (const ptr of oneForm ? collectMemberPtrs(run) : []) {
     const source = readTextSource(m, ptr);
     if (!source) continue;
     // Bytes of UTF-16 including the terminator; the length is returned however small the buffer.
