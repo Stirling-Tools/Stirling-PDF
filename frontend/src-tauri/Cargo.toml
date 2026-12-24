@@ -74,6 +74,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Com",
     "Win32_UI_Shell",
     "Win32_System_ApplicationInstallationAndServicing",
+    "Win32_System_Registry",
     # shell_print: headless printing for Explorer's print/printto verbs
     "Win32_Graphics_Gdi",
     "Win32_Graphics_Printing",
