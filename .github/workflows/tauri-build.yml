@@ -506,7 +506,7 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          AI=$(find "$PWD/frontend/src-tauri/target" -name "*.AppImage" | head -1)
+          AI=$(find "$PWD/frontend/src-tauri/target" -name "*.AppImage" -not -path "*/appimage/tools/*" | head -1)
           if [ -z "$AI" ]; then echo "No AppImage found - skipping"; exit 0; fi
           chmod +x "$AI"
           WORK=$(mktemp -d)
@@ -575,7 +575,8 @@ jobs:
           else
             find . -name "*.deb" -exec cp {} "$DIST/Stirling-PDF-${{ matrix.name }}.deb" \;
             find . -name "*.rpm" -exec cp {} "$DIST/Stirling-PDF-${{ matrix.name }}.rpm" \;
-            find . -name "*.AppImage" -exec cp {} "$DIST/Stirling-PDF-${{ matrix.name }}.AppImage" \;
+            # Tauri keeps its own bundling tools as .AppImage files in appimage/tools.
+            find . -name "*.AppImage" -not -path "*/appimage/tools/*" -exec cp {} "$DIST/Stirling-PDF-${{ matrix.name }}.AppImage" \;
           fi
 
       - name: Verify bundled runtime signatures
