@@ -26,6 +26,19 @@ import {
   type BlockKey,
 } from "@editor/tools/pdfTextEditor/pdfium/LineGrouper";
 import { ParagraphGrouper } from "@editor/tools/pdfTextEditor/pdfium/ParagraphGrouper";
+import {
+  speckShare,
+  wordsOnSolidFill,
+} from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
+import {
+  SPECKLED_MIN_JUNK,
+  ocrTextStats,
+  textLooksGarbled,
+} from "@editor/tools/pdfTextEditor/util/ocrTextQuality";
+import {
+  isScanRun,
+  ocrLayerMisplaced,
+} from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
 import { PdfiumAnnotationReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumAnnotationReader";
 import { primeFontGlyphMap } from "@editor/tools/pdfTextEditor/charcode/CmapResolver";
 import {
@@ -69,6 +82,43 @@ const RULE_MIN_LENGTH_PT = 6;
 // fpdf_edit.h path segment types.
 const SEG_LINETO = 0;
 const SEG_MOVETO = 2;
+
+type OcrVerdict = "kept" | "misread" | "garbled";
+
+// Each page's OCR verdict, read once from its untouched scan; re-reads after an edit reuse it.
+const ocrVerdicts = new WeakMap<EditorDocument, Map<number, OcrVerdict>>();
+
+// A clean scan has almost no lone dark pixels; salt-and-pepper noise leaves about one in seven.
+const SPECKLED_MIN_SHARE = 0.03;
+
+function readOcrVerdict(doc: EditorDocument, page: Page): OcrVerdict {
+  if (ocrLayerMisplaced(doc, page)) return "misread";
+  const text = page.runs
+    .filter(isScanRun)
+    .map((run) => run.text)
+    .join(" ");
+  const stats = ocrTextStats(text);
+  if (textLooksGarbled(stats)) return "garbled";
+  const speckled =
+    stats.latin &&
+    stats.junkShare > SPECKLED_MIN_JUNK &&
+    speckShare(doc.module, page) >= SPECKLED_MIN_SHARE;
+  return speckled ? "garbled" : "kept";
+}
+
+// OCR text that misses its scan is set aside, so the page reads as a scan nobody has OCR'd.
+// Text that sits on its scan but reads as nonsense stays, flagged so the user can read it again.
+function judgeOcr(doc: EditorDocument, page: Page): void {
+  if (!page.runs.some(isScanRun)) return;
+  let verdicts = ocrVerdicts.get(doc);
+  if (!verdicts) ocrVerdicts.set(doc, (verdicts = new Map()));
+  if (!verdicts.has(page.index))
+    verdicts.set(page.index, readOcrVerdict(doc, page));
+  const verdict = verdicts.get(page.index);
+  page.misreadOcr = verdict === "misread";
+  page.garbledOcr = verdict === "garbled";
+  if (page.misreadOcr) page.setRuns(page.runs.filter((run) => !isScanRun(run)));
+}
 
 /** Reads the editable objects out of a PDFium page. */
 export class PdfiumTextReader {
@@ -132,6 +182,7 @@ export class PdfiumTextReader {
     } finally {
       closeTextPage(m, textPagePtr);
     }
+    judgeOcr(doc, page);
     page.loaded = true;
   }
 
@@ -221,6 +272,18 @@ function groupAndMeasure(
         ? glyphsWithCompanions(doc.module, page, textPagePtr, companions)
         : null,
       companions,
+      solidGap: (left, right, baseline, size) =>
+        wordsOnSolidFill(
+          doc.module,
+          page,
+          {
+            x0: left,
+            x1: right,
+            bottom: baseline + size * 0.05,
+            top: baseline + size * 0.6,
+          },
+          [{ x: left, right }],
+        )[0],
     },
   );
   if (mode === "auto") {

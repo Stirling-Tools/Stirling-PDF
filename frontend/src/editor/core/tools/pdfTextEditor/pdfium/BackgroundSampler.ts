@@ -205,7 +205,8 @@ const INK_SOFT = 1;
 const INK_SOLID = 2;
 const SOLID_INK_CUT = 60;
 const SOFT_INK_CUT = 30;
-const GROUND_SHARE = 0.65;
+// The median, so bold light capitals filling a tight OCR box still read as on a dark ground.
+const GROUND_SHARE = 0.5;
 const HIGHLIGHT_SHARE = 0.97;
 const REVERSED_GROUND_MAX = 110;
 const REVERSED_CONTRAST = 60;
@@ -590,6 +591,208 @@ export function measureScanInk(
     };
   } catch {
     return null;
+  }
+}
+
+// Glyphs never ink this much of their OCR box; a filled box (a redaction) does.
+const SOLID_FILL_SHARE = 0.8;
+// Light glyphs on a dark band leave lighter pixels inside its rows; a fill's rows have none.
+const SOLID_FILL_MAX_LIGHT = 0.03;
+const DARK_PAPER = 110;
+
+// Which `words` of a scanned line sit on a solid fill rather than on paper, read from the pixels.
+export function wordsOnSolidFill(
+  m: WrappedPdfiumModule,
+  page: Page,
+  region: ScanRegion,
+  words: ReadonlyArray<{ x: number; right: number }>,
+): boolean[] {
+  const none = words.map(() => false);
+  try {
+    const d = rawView(page);
+    const boxH = region.top - region.bottom;
+    const box = {
+      x: region.x0,
+      y: region.bottom,
+      width: region.x1 - region.x0,
+      height: boxH,
+    };
+    const slice = renderSlice(m, page, box, Math.max(boxH * 1.5, 6), INK_SCALE);
+    if (!slice) return none;
+    const { rgba, width, height, stride, scale } = slice;
+    const lumaAt = (x: number, y: number) => {
+      const i = y * stride + x * 4;
+      return luma(rgba[i], rgba[i + 1], rgba[i + 2]);
+    };
+    const all: number[] = [];
+    for (let y = 0; y < height; y += 2)
+      for (let x = 0; x < width; x += 2) all.push(lumaAt(x, y));
+    all.sort((p, q) => p - q);
+    const paper = all[Math.floor(all.length * 0.75)] ?? 255;
+    // On a dark band light text is the ink, and a fill would not show.
+    if (paper < DARK_PAPER) return none;
+    const top = Math.max(
+      0,
+      Math.round((slice.top - d.apply(0, region.top).y) * scale),
+    );
+    const bottom = Math.min(
+      height - 1,
+      Math.round((slice.top - d.apply(0, region.bottom).y) * scale),
+    );
+    return words.map((w) => {
+      const x0 = Math.max(
+        0,
+        Math.round((d.apply(w.x, 0).x - slice.left) * scale),
+      );
+      const x1 = Math.min(
+        width - 1,
+        Math.round((d.apply(w.right, 0).x - slice.left) * scale),
+      );
+      const row = x1 - x0 + 1;
+      const rows: Array<{ dark: number; first: number; last: number }> = [];
+      for (let y = top; y <= bottom; y++) {
+        const r = { dark: 0, first: -1, last: -1 };
+        for (let x = x0; x <= x1; x++) {
+          if (lumaAt(x, y) >= paper - SOLID_INK_CUT) continue;
+          r.dark++;
+          if (r.first < 0) r.first = x;
+          r.last = x;
+        }
+        rows.push(r);
+      }
+      const n = rows.length * row;
+      const dark = rows.reduce((sum, r) => sum + r.dark, 0);
+      const banded = (r: { dark: number }) => r.dark * 2 >= row;
+      const from = rows.findIndex(banded);
+      const to = rows.length - 1 - [...rows].reverse().findIndex(banded);
+      let light = 0;
+      let bandPx = 0;
+      for (let i = Math.max(0, from); from >= 0 && i <= to; i++) {
+        const r = rows[i];
+        // A light row between dark ones is a glyph on a dark band; a fill has none.
+        if (!banded(r)) {
+          light += row - r.dark;
+          bandPx += row;
+          continue;
+        }
+        // Only the dark span counts, as paper beside a fill narrower than OCR's box is not in it.
+        bandPx += r.last - r.first + 1;
+        for (let x = r.first; x <= r.last; x++)
+          if (lumaAt(x, top + i) >= paper - SOLID_INK_CUT) light++;
+      }
+      return (
+        n > 0 &&
+        dark / n >= SOLID_FILL_SHARE &&
+        light / Math.max(1, bandPx) < SOLID_FILL_MAX_LIGHT
+      );
+    });
+  } catch {
+    return none;
+  }
+}
+
+// About 100 dpi, as specks that size are what salt-and-pepper noise leaves; capped for huge pages.
+const SPECK_SCALE = 100 / 72;
+const SPECK_MAX_PIXELS = 2_000_000;
+const SPECK_DARK = 80;
+const SPECK_LIGHT = 30;
+
+/** Share of the page's dark pixels that stand alone, as specks of noise do. */
+export function speckShare(m: WrappedPdfiumModule, page: Page): number {
+  const area = page.width * page.height;
+  const scale = Math.min(SPECK_SCALE, Math.sqrt(SPECK_MAX_PIXELS / area));
+  const slice = renderSlice(
+    m,
+    page,
+    { x: 0, y: 0, width: page.width, height: page.height },
+    0,
+    scale,
+  );
+  if (!slice) return 0;
+  const { rgba, width, height, stride } = slice;
+  const l = new Uint8Array(width * height);
+  const sample: number[] = [];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = y * stride + x * 4;
+      l[y * width + x] = luma(rgba[i], rgba[i + 1], rgba[i + 2]);
+      if ((x & 3) === 0 && (y & 3) === 0) sample.push(l[y * width + x]);
+    }
+  sample.sort((p, q) => p - q);
+  const paper = sample[Math.floor(sample.length * 0.75)] ?? 255;
+  const dark = paper - SPECK_DARK;
+  const light = paper - SPECK_LIGHT;
+  let inked = 0;
+  let alone = 0;
+  for (let y = 1; y < height - 1; y++)
+    for (let x = 1; x < width - 1; x++) {
+      if (l[y * width + x] >= dark) continue;
+      inked++;
+      let isolated = true;
+      for (let dy = -1; dy <= 1 && isolated; dy++)
+        for (let dx = -1; dx <= 1; dx++)
+          if ((dx || dy) && l[(y + dy) * width + x + dx] <= light) {
+            isolated = false;
+            break;
+          }
+      if (isolated) alone++;
+    }
+  return inked ? alone / inked : 0;
+}
+
+// The rows of a fill under `rect`'s middle, so its cover takes the whole box and leaves no edge behind.
+export function fillExtent(
+  m: WrappedPdfiumModule,
+  page: Page,
+  rect: PageRect,
+): PageRect {
+  try {
+    const d = rawView(page);
+    const o = d.apply(0, 0);
+    const uy = d.apply(0, 1);
+    const slice = renderSlice(m, page, rect, rect.height, INK_SCALE);
+    if (!slice) return rect;
+    const { rgba, width, height, stride, scale } = slice;
+    const all: number[] = [];
+    for (let i = 0; i < rgba.length; i += 8)
+      all.push(luma(rgba[i], rgba[i + 1], rgba[i + 2]));
+    all.sort((p, q) => p - q);
+    const cut = (all[Math.floor(all.length * 0.97)] ?? 255) - SOLID_INK_CUT;
+    const colOf = (px: number) =>
+      Math.min(
+        width - 1,
+        Math.max(0, Math.round((d.apply(px, 0).x - slice.left) * scale)),
+      );
+    const x0 = colOf(rect.x + rect.width * 0.2);
+    const x1 = colOf(rect.x + rect.width * 0.8);
+    const filled = (y: number) => {
+      let dark = 0;
+      for (let x = x0; x <= x1; x++) {
+        const i = y * stride + x * 4;
+        if (luma(rgba[i], rgba[i + 1], rgba[i + 2]) < cut) dark++;
+      }
+      return dark >= (x1 - x0 + 1) * SOLID_FILL_SHARE;
+    };
+    const rowOf = (py: number) =>
+      Math.round((slice.top - (o.y + (uy.y - o.y) * py)) * scale);
+    const mid = Math.min(
+      height - 1,
+      Math.max(0, rowOf(rect.y + rect.height / 2)),
+    );
+    if (!filled(mid)) return rect;
+    let top = mid;
+    let bottom = mid;
+    while (top > 0 && filled(top - 1)) top--;
+    while (bottom < height - 1 && filled(bottom + 1)) bottom++;
+    // Two pixels past the last dark row take the fill's anti-aliased edge too.
+    const pageY = (row: number) =>
+      (slice.top - row / scale - o.y) / (uy.y - o.y);
+    const ys = [pageY(top - 2), pageY(bottom + 3)];
+    const y0 = Math.min(rect.y, ...ys);
+    const y1 = Math.max(rect.y + rect.height, ...ys);
+    return { x: rect.x, y: y0, width: rect.width, height: y1 - y0 };
+  } catch {
+    return rect;
   }
 }
 
