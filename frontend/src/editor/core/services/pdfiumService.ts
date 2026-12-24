@@ -1468,8 +1468,8 @@ export async function setPageRotation(
 /**
  * The part of the page a viewer shows, in PDF user space: the CropBox
  * clipped to the MediaBox, with boxes inherited from the page tree resolved.
- * pdf.js measures a page's view the same way. Falls back to the page's own
- * boxes when PDFium cannot work it out.
+ * Auto crop measures pages by the same box (utils/pdfiumPageContent). Falls
+ * back to the page's own boxes when PDFium cannot work it out.
  */
 function readVisiblePageBox(m: WrappedPdfiumModule, pagePtr: number): PageBox {
   const rect = m.pdfium.wasmExports.malloc(4 * 4); // FS_RECTF: left, top, right, bottom

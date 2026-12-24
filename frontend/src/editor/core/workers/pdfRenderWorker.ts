@@ -19,6 +19,11 @@ import {
   type MemoryDocument,
   type RenderPdfiumPageOptions,
 } from "@editor/utils/pdfiumRenderCore";
+import {
+  readPageContents,
+  type PageReading,
+  type PageToRead,
+} from "@editor/utils/pdfiumPageContent";
 
 export type PdfRenderRequest =
   | {
@@ -51,7 +56,22 @@ export type PdfRenderRequest =
       scale: number;
       render: RenderPdfiumPageOptions;
     }
+  | {
+      id: number;
+      type: "content";
+      /** Identifies the document across calls, so its parse is reused. */
+      key: string;
+      source: Blob;
+      password: string;
+      pages: readonly PageToRead[];
+    }
   | { id: number; type: "release"; key: string };
+
+export interface ContentReading {
+  pageCount: number;
+  /** One per page asked for, in the same order. */
+  readings: PageReading[];
+}
 
 export interface PageRender {
   pageNumber: number;
@@ -63,7 +83,7 @@ export type PdfRenderResponse =
   | {
       id: number;
       ok: true;
-      result?: FirstPageRender | PageRender[];
+      result?: FirstPageRender | PageRender[] | ContentReading;
     }
   | {
       id: number;
@@ -139,7 +159,7 @@ async function documentFor(
 
 async function handle(
   request: PdfRenderRequest,
-): Promise<FirstPageRender | PageRender[] | undefined> {
+): Promise<FirstPageRender | PageRender[] | ContentReading | undefined> {
   switch (request.type) {
     case "init":
       wasm = {
@@ -202,6 +222,19 @@ async function handle(
         }
       }
       return results;
+    }
+    case "content": {
+      const m = await pdfium();
+      const { docPtr } = await documentFor(
+        m,
+        request.key,
+        request.source,
+        request.password,
+      );
+      return {
+        pageCount: m.FPDF_GetPageCount(docPtr),
+        readings: readPageContents(m, docPtr, request.pages),
+      };
     }
     case "release": {
       if (modulePromise) closeDocument(await modulePromise, request.key);

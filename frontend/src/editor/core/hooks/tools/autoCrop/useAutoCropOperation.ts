@@ -12,9 +12,9 @@ import {
 } from "@editor/services/autoCropService";
 
 /**
- * Runs in the browser: the page analysis is pdf.js and the crop box is set
- * with PDFium, so nothing is uploaded. Each file comes back as a new version
- * with every page cropped to its content.
+ * Runs in the browser: PDFium analyses the pages and sets the crop boxes, so
+ * nothing is uploaded. Each file comes back as a new version with every page
+ * cropped to its content.
  */
 export const autoCropOperationConfig = defineCustomTool<AutoCropOptions>({
   operationType: "crop",

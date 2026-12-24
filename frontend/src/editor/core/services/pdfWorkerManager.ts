@@ -71,11 +71,7 @@ class PDFWorkerManager {
    * Supports ArrayBuffer, Uint8Array, URL string, or {data: ArrayBuffer} object
    */
   async createDocument(
-    data:
-      | ArrayBuffer
-      | Uint8Array
-      | string
-      | { data: ArrayBuffer; password?: string },
+    data: ArrayBuffer | Uint8Array | string | { data: ArrayBuffer },
     options: {
       disableAutoFetch?: boolean;
       disableStream?: boolean;

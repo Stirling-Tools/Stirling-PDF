@@ -34,7 +34,7 @@ export async function autoCropFilePages(
 ): Promise<PageCropChange[]> {
   const source = await asPdfSource(file);
   const crops = await autoCropPageCrops(
-    await source.arrayBuffer(),
+    source,
     options,
     pages.map((page) => page.sourcePageNumber - 1),
     signal,

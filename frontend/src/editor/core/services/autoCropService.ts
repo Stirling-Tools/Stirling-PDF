@@ -1,4 +1,3 @@
-import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { analysePages } from "@editor/services/cropPageAnalysis";
 import {
   clearPageCrop,
@@ -14,7 +13,6 @@ import {
   type AutoCropSettings,
   type FurnitureMode,
 } from "@editor/utils/autoCrop";
-import type { PageGeometry } from "@editor/utils/pageCrops";
 import type { PageCrop } from "@editor/components/pageTracks/types";
 import { viewRectToPageCrop } from "@editor/components/pageTracks/pageCrop";
 
@@ -60,58 +58,27 @@ function settingsFor(options: AutoCropOptions): AutoCropSettings {
  * Each page's crop to its content, keyed by zero-based page index, for the
  * pages in `pageIndices` (every page when omitted). Blank pages get no entry.
  * Every page is read for its text either way, so a running header is told
- * from body text. Takes ownership of `pdf`: pdf.js may detach the buffer.
- * `password` opens a PDF that has a user password.
+ * from body text. `password` opens a PDF that has a user password.
  */
 export async function autoCropPageCrops(
-  pdf: ArrayBuffer,
+  pdf: Blob,
   options: AutoCropOptions,
   pageIndices?: readonly number[],
   signal?: AbortSignal,
   password?: string,
 ): Promise<Map<number, PageCrop>> {
-  const doc = await pdfWorkerManager.createDocument(
-    { data: pdf, password },
-    {
-      disableAutoFetch: true,
-      disableStream: true,
-      stopAtErrors: false,
-    },
-  );
-  try {
-    const indices = pageIndices
-      ? [...new Set(pageIndices)].filter((i) => i >= 0 && i < doc.numPages)
-      : Array.from({ length: doc.numPages }, (_, i) => i);
-    const geometries = new Map<
-      number,
-      { geometry: PageGeometry; userUnit: number }
-    >();
-    for (const index of indices) {
-      const page = await doc.getPage(index + 1);
-      geometries.set(index, {
-        geometry: {
-          view: page.view as [number, number, number, number],
-          rotate: page.rotate,
-        },
-        userUnit: page.userUnit,
-      });
-    }
-    const contents = await analysePages(doc, { signal, pages: indices });
-    const rects = autoCropRects(contents, settingsFor(options));
-    const crops = new Map<number, PageCrop>();
-    for (const [index, rect] of rects) {
-      const page = geometries.get(index);
-      if (page) {
-        crops.set(
-          index,
-          viewRectToPageCrop(rect, page.geometry, page.userUnit),
-        );
-      }
-    }
-    return crops;
-  } finally {
-    await pdfWorkerManager.destroyDocument(doc);
+  const pages = await analysePages(pdf, {
+    password,
+    signal,
+    pages: pageIndices,
+  });
+  const rects = autoCropRects(pages, settingsFor(options));
+  const crops = new Map<number, PageCrop>();
+  for (const { pageIndex, geometry } of pages) {
+    const rect = rects.get(pageIndex);
+    if (rect) crops.set(pageIndex, viewRectToPageCrop(rect, geometry));
   }
+  return crops;
 }
 
 /**
@@ -128,10 +95,10 @@ export async function autoCropPdfFile(
   const docPtr = await openRawDocumentSafe(await file.arrayBuffer());
   try {
     const cropped = new Set(await croppedPageIndices(docPtr));
-    let analysed = await file.arrayBuffer();
+    let analysed: Blob = file;
     let pages: number[] | undefined;
     if (options.overwrite && cropped.size > 0) {
-      analysed = await withCropsCleared(analysed, cropped);
+      analysed = await withCropsCleared(file, cropped);
     } else if (cropped.size > 0) {
       pages = Array.from(
         { length: pdfium.FPDF_GetPageCount(docPtr) },
@@ -154,14 +121,14 @@ export async function autoCropPdfFile(
 
 /** A copy of `pdf` with these pages' crops cleared, for reading their whole page. */
 async function withCropsCleared(
-  pdf: ArrayBuffer,
+  pdf: Blob,
   pages: ReadonlySet<number>,
-): Promise<ArrayBuffer> {
+): Promise<Blob> {
   const pdfium = await getPdfiumModule();
-  const docPtr = await openRawDocumentSafe(pdf);
+  const docPtr = await openRawDocumentSafe(await pdf.arrayBuffer());
   try {
     for (const index of pages) await clearPageCrop(docPtr, index);
-    return await saveRawDocument(docPtr);
+    return new Blob([await saveRawDocument(docPtr)]);
   } finally {
     closeDocAndFreeBuffer(pdfium, docPtr);
   }

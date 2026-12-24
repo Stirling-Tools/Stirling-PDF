@@ -5,6 +5,7 @@
  */
 import PdfRenderWorker from "@editor/workers/pdfRenderWorker?worker";
 import type {
+  ContentReading,
   PageRender,
   PdfRenderRequest,
   PdfRenderResponse,
@@ -13,6 +14,7 @@ import type {
   FirstPageRender,
   RenderPdfiumPageOptions,
 } from "@editor/utils/pdfiumRenderCore";
+import type { PageToRead } from "@editor/utils/pdfiumPageContent";
 import { PdfiumOpenError } from "@editor/services/pdfiumService";
 import { getLocalFontFallbackConfig } from "@editor/services/pdfiumFontFallback";
 import {
@@ -217,6 +219,20 @@ export function renderPagesInWorker(
     scale,
     render,
   });
+}
+
+/**
+ * Reads what pages of a document draw, from a document the worker keeps open
+ * under `key`. Ask for a few pages at a time: the worker takes one request at
+ * a time, so thumbnails wait for this one to finish.
+ */
+export function readPagesInWorker(
+  key: string,
+  source: Blob,
+  password: string,
+  pages: readonly PageToRead[],
+): Promise<ContentReading> {
+  return request({ type: "content", key, source, password, pages });
 }
 
 /** Closes a kept-open document; a stopped worker has nothing left to close. */

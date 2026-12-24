@@ -168,28 +168,17 @@ export function unrotateDelta(
 }
 
 /**
- * An auto crop result, in pdf.js view space (rotation applied), as a
- * PageCrop of the unrotated page that `geometry.view` describes. pdf.js
- * scales its viewports by the page's `userUnit` (PDF 1.6 /UserUnit), so the
- * rect is divided by it to get back to the view's own units.
+ * An auto crop result, in view space (rotation applied), as a PageCrop of the
+ * unrotated page that `geometry.view` describes.
  */
 export function viewRectToPageCrop(
   rect: ViewRect,
   geometry: PageGeometry,
-  userUnit = 1,
 ): PageCrop {
   const [x0, y0, x1, y1] = geometry.view;
   const width = x1 - x0;
   const height = y1 - y0;
-  const box = viewRectToPdfBox(
-    {
-      x: rect.x / userUnit,
-      y: rect.y / userUnit,
-      width: rect.width / userUnit,
-      height: rect.height / userUnit,
-    },
-    geometry,
-  );
+  const box = viewRectToPdfBox(rect, geometry);
   const x = clamp((box.x - x0) / width, 0, 1);
   const y = clamp((y1 - (box.y + box.height)) / height, 0, 1);
   return {

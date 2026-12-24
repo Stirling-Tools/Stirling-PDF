@@ -147,7 +147,7 @@ describe("autoCropFilePages", () => {
     );
 
     expect(analysis.autoCropPageCrops).toHaveBeenCalledWith(
-      expect.any(ArrayBuffer),
+      expect.any(Blob),
       DEFAULT_AUTO_CROP_OPTIONS,
       [1],
       undefined,

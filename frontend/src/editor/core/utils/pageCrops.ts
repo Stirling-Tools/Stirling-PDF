@@ -1,6 +1,6 @@
 /**
  * Geometry for auto crop. Page analysis works in "view space": the page as
- * pdf.js displays it, in PDF points, origin top-left, rotation applied. A
+ * displayed, in PDF points, origin top-left, rotation applied. A
  * crop box is set in PDF user space: origin bottom-left of the unrotated
  * page, offset by the page's view box.
  */
@@ -23,7 +23,7 @@ export interface PdfBox {
 
 /** What view-space conversion needs to know about one page. */
 export interface PageGeometry {
-  /** pdf.js `page.view`: [x0, y0, x1, y1] of the unrotated page in user space. */
+  /** The visible page box, unrotated, in user space: [x0, y0, x1, y1]. */
   view: readonly [number, number, number, number];
   /** Clockwise rotation in degrees: 0, 90, 180 or 270. */
   rotate: number;

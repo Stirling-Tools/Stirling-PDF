@@ -2,34 +2,43 @@
  * Reads what each page of a document draws, for auto crop: the ink, grouped
  * into lines and paragraphs, and which of it is a running header, footer,
  * page number or watermark. Ink is found by rendering each page small, so
- * pictures, rules and scanned pages count as content, not only text.
+ * pictures, rules and scanned pages count as content, not only text. The
+ * reading itself is utils/pdfiumPageContent, run in the render worker.
  * Furniture comes from the text layer through recogniseFurniture; pages with
  * no text layer are matched by position later, in utils/autoCrop.
  */
-import type {
-  PDFDocumentProxy,
-  PDFPageProxy,
-} from "pdfjs-dist/types/src/display/api";
 import {
   recogniseFurniture,
   type FurniturePage,
 } from "@editor/tools/pdfTextEditor/util/pageFurniture";
 import type { Furniture } from "@editor/tools/pdfTextEditor/model/artifactKind";
 import type { DisplayTransformData } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
-import {
-  dropLoneInk,
-  findInkBlobs,
-  inkThreshold,
-  type ContentBlob,
-  type ContentKind,
-  type PageContent,
+import type {
+  ContentBlob,
+  ContentKind,
+  PageContent,
 } from "@editor/utils/autoCrop";
-import type { ViewRect } from "@editor/utils/pageCrops";
+import type { PageGeometry, ViewRect } from "@editor/utils/pageCrops";
+import {
+  readPageContents,
+  type PageReading,
+  type PageToRead,
+  type TextRun,
+} from "@editor/utils/pdfiumPageContent";
+import {
+  canRenderInWorker,
+  readPagesInWorker,
+  releaseWorkerDocument,
+  RenderWorkerUnavailable,
+} from "@editor/services/pdfRenderWorkerClient";
+import {
+  closeDocAndFreeBuffer,
+  getPdfiumModule,
+  openRawDocumentSafe,
+} from "@editor/services/pdfiumService";
 
-/** Render scale for finding ink: 72 dpi, so a point is a pixel. */
-const INK_SCALE = 1;
-/** Ink this close, in rendered pixels, joins one patch: 6 pt, about a word space at 10 pt. */
-const JOIN_RADIUS = 6;
+/** Pages the worker reads per request; it renders thumbnails between requests. */
+const WORKER_BATCH = 4;
 /** Share of the font size a glyph can reach below its baseline. */
 const DESCENT = 0.25;
 /** Ink touching the page edge along more than this share of it may be a scanner's shadow. */
@@ -49,68 +58,6 @@ const FURNITURE_KIND: Record<Furniture, ContentKind> = {
   PageNum: "pageNumber",
   Watermark: "watermark",
 };
-
-interface TextRun {
-  id: string;
-  text: string;
-  /** In view space. */
-  rect: ViewRect;
-  matrix: { a: number; b: number; c: number; d: number; e: number; f: number };
-}
-
-function isTextItem(
-  item: unknown,
-): item is { str: string; transform: number[]; width: number } {
-  return (
-    typeof item === "object" &&
-    item !== null &&
-    "str" in item &&
-    "transform" in item &&
-    "width" in item
-  );
-}
-
-function multiply(m: number[], n: number[]): number[] {
-  return [
-    m[0] * n[0] + m[2] * n[1],
-    m[1] * n[0] + m[3] * n[1],
-    m[0] * n[2] + m[2] * n[3],
-    m[1] * n[2] + m[3] * n[3],
-    m[0] * n[4] + m[2] * n[5] + m[4],
-    m[1] * n[4] + m[3] * n[5] + m[5],
-  ];
-}
-
-async function readTextRuns(page: PDFPageProxy): Promise<TextRun[]> {
-  const viewport = page.getViewport({ scale: 1 });
-  const content = await page.getTextContent();
-  const runs: TextRun[] = [];
-  content.items.forEach((item, index) => {
-    if (!isTextItem(item) || !item.str.trim()) return;
-    const t = multiply(viewport.transform, item.transform);
-    const size = Math.hypot(t[2], t[3]);
-    const length = item.width * (Math.hypot(t[0], t[1]) / Math.max(size, 1e-6));
-    const horizontal = Math.abs(t[1]) <= Math.abs(t[0]);
-    const rect: ViewRect = horizontal
-      ? { x: t[4], y: t[5] - size, width: length, height: size }
-      : { x: t[4] - size, y: t[5] - length, width: size, height: length };
-    runs.push({
-      id: String(index),
-      text: item.str,
-      rect,
-      // Back to y-up, the orientation recogniseFurniture reads angles in.
-      matrix: {
-        a: t[0],
-        b: -t[1],
-        c: t[2],
-        d: -t[3],
-        e: t[4],
-        f: viewport.height - t[5],
-      },
-    });
-  });
-  return runs;
-}
 
 function identityDisplay(width: number, height: number): DisplayTransformData {
   return {
@@ -138,8 +85,8 @@ function furniturePage(
   return {
     pageIndex,
     display: identityDisplay(size.width, size.height),
-    runs: runs.map((run) => ({
-      id: run.id,
+    runs: runs.map((run, index) => ({
+      id: String(index),
       text: run.text,
       bounds: {
         x: run.rect.x,
@@ -151,39 +98,6 @@ function furniturePage(
       fill: { r: 0, g: 0, b: 0, a: 255 },
     })),
   };
-}
-
-async function renderInkMask(
-  page: PDFPageProxy,
-  canvas: HTMLCanvasElement,
-): Promise<{ mask: Uint8Array; width: number; height: number }> {
-  const viewport = page.getViewport({ scale: INK_SCALE });
-  const width = Math.max(1, Math.round(viewport.width));
-  const height = Math.max(1, Math.round(viewport.height));
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("Canvas 2D context unavailable");
-  context.fillStyle = "white";
-  context.fillRect(0, 0, width, height);
-  await page.render({ canvasContext: context, viewport, canvas }).promise;
-  const pixels = context.getImageData(0, 0, width, height).data;
-  const luminance = new Uint8Array(width * height);
-  const histogram = new Uint32Array(256);
-  for (let i = 0; i < luminance.length; i++) {
-    const o = i * 4;
-    const value = Math.round(
-      0.299 * pixels[o] + 0.587 * pixels[o + 1] + 0.114 * pixels[o + 2],
-    );
-    luminance[i] = value;
-    histogram[value]++;
-  }
-  const threshold = inkThreshold(histogram);
-  const mask = new Uint8Array(width * height);
-  for (let i = 0; i < mask.length; i++) {
-    if (luminance[i] < threshold) mask[i] = 1;
-  }
-  return { mask: dropLoneInk(mask, width, height), width, height };
 }
 
 /** A thin strip of ink along a page edge: the shadow a scanner leaves, not content. */
@@ -219,9 +133,8 @@ function overlaps(a: ViewRect, b: ViewRect, pad: number): boolean {
 
 /** A run's box with room for descenders, so a crop pinned to it never clips the bottom of the glyphs. */
 function glyphRect(run: TextRun): ViewRect {
-  const { rect } = run;
-  const horizontal = rect.width >= rect.height || run.text.length < 2;
-  return horizontal ? { ...rect, height: rect.height * (1 + DESCENT) } : rect;
+  const { rect, upright } = run;
+  return upright ? { ...rect, height: rect.height * (1 + DESCENT) } : rect;
 }
 
 function unionInto(rect: ViewRect, other: ViewRect): ViewRect {
@@ -248,8 +161,8 @@ function classifyBlobs(
 ): ContentBlob[] {
   const special: ContentBlob[] = [];
   const blobs: ContentBlob[] = [];
-  for (const run of runs) {
-    const furniture = marked?.get(run.id);
+  for (const [index, run] of runs.entries()) {
+    const furniture = marked?.get(String(index));
     const blob = {
       rect: glyphRect(run),
       kind: furniture ? FURNITURE_KIND[furniture] : "body",
@@ -266,77 +179,118 @@ function classifyBlobs(
   return [...special, ...blobs];
 }
 
+interface PageReader {
+  pageCount: number;
+  /** Most pages to ask for at once. */
+  batch: number;
+  read: (pages: readonly PageToRead[]) => Promise<PageReading[]>;
+  close: () => void;
+}
+
+let nextReader = 1;
+
+async function openWorkerReader(
+  source: Blob,
+  password: string,
+): Promise<PageReader> {
+  const key = `crop-analysis-${nextReader++}`;
+  const { pageCount } = await readPagesInWorker(key, source, password, []);
+  return {
+    pageCount,
+    batch: WORKER_BATCH,
+    read: async (pages) =>
+      (await readPagesInWorker(key, source, password, pages)).readings,
+    close: () => releaseWorkerDocument(key),
+  };
+}
+
+async function openMainThreadReader(
+  source: Blob,
+  password: string,
+): Promise<PageReader> {
+  const m = await getPdfiumModule();
+  const docPtr = await openRawDocumentSafe(
+    await source.arrayBuffer(),
+    password || undefined,
+  );
+  return {
+    pageCount: m.FPDF_GetPageCount(docPtr),
+    batch: 1,
+    read: async (pages) => {
+      // Lets the browser paint between pages.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return readPageContents(m, docPtr, pages);
+    },
+    close: () => closeDocAndFreeBuffer(m, docPtr),
+  };
+}
+
+async function openReader(source: Blob, password: string): Promise<PageReader> {
+  if (canRenderInWorker()) {
+    try {
+      return await openWorkerReader(source, password);
+    } catch (error) {
+      if (!(error instanceof RenderWorkerUnavailable)) throw error;
+    }
+  }
+  return openMainThreadReader(source, password);
+}
+
+export interface AnalysedPage extends PageContent {
+  geometry: PageGeometry;
+}
+
 /**
- * Analyses every page. Reads all text first, since a header is only a header
- * when other pages repeat it, then renders each page for its ink. Yields to
- * the browser between pages; `signal` stops it early.
+ * Analyses `pages` (0-based; every page when absent) of a PDF. Every page is
+ * read for its text either way, since a header is only a header when other
+ * pages repeat it. `signal` stops it early, with an AbortError.
  */
 export async function analysePages(
-  pdf: PDFDocumentProxy,
+  pdf: Blob,
   options: {
+    password?: string;
     signal?: AbortSignal;
-    /** Share of the work done, 0 to 1. Reading text is the first quarter. */
-    onProgress?: (fraction: number) => void;
-    /**
-     * 0-based pages to analyse; every page when absent. Text is still read
-     * from every page, since a running header is found by repeating.
-     */
     pages?: readonly number[];
   } = {},
-): Promise<PageContent[]> {
-  const { signal, onProgress } = options;
-  const total = pdf.numPages;
-  const sizes: { width: number; height: number }[] = [];
-  const runsByPage: TextRun[][] = [];
-
-  for (let i = 0; i < total; i++) {
+): Promise<AnalysedPage[]> {
+  const { password = "", signal, pages } = options;
+  const wanted = pages && new Set(pages);
+  const throwIfAborted = () => {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    const page = await pdf.getPage(i + 1);
-    const viewport = page.getViewport({ scale: 1 });
-    sizes.push({ width: viewport.width, height: viewport.height });
-    runsByPage.push(await readTextRuns(page));
-    page.cleanup();
-    onProgress?.(((i + 1) / total) * 0.25);
-  }
-
-  const furnitureIds = recogniseFurniture(
-    runsByPage.map((runs, i) => furniturePage(i, sizes[i], runs)),
-    total,
-  );
-
-  const targets = (
-    options.pages ?? Array.from({ length: total }, (_, i) => i)
-  ).filter((i) => i >= 0 && i < total);
-  const canvas = document.createElement("canvas");
-  const pages: PageContent[] = [];
+  };
+  throwIfAborted();
+  const reader = await openReader(pdf, password);
+  const readings: PageReading[] = [];
   try {
-    for (const [done, i] of targets.entries()) {
-      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-      const page = await pdf.getPage(i + 1);
-      const { mask, width, height } = await renderInkMask(page, canvas);
-      page.cleanup();
-      const size = sizes[i];
-      const rects = findInkBlobs(mask, width, height, JOIN_RADIUS)
-        .map((box) => ({
-          x: box.x0 / INK_SCALE,
-          y: box.y0 / INK_SCALE,
-          width: (box.x1 - box.x0) / INK_SCALE,
-          height: (box.y1 - box.y0) / INK_SCALE,
-        }))
-        .filter((rect) => !isScanBorder(rect, size));
-      const content: PageContent = {
-        pageIndex: i,
-        size,
-        blobs: classifyBlobs(rects, runsByPage[i], furnitureIds.get(i)),
-        hasTextLayer: runsByPage[i].length > 0,
-      };
-      pages.push(content);
-      onProgress?.(0.25 + ((done + 1) / targets.length) * 0.75);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    while (readings.length < reader.pageCount) {
+      throwIfAborted();
+      const start = readings.length;
+      const count = Math.min(reader.batch, reader.pageCount - start);
+      const batch = Array.from({ length: count }, (_, i) => ({
+        index: start + i,
+        withInk: wanted?.has(start + i) ?? true,
+      }));
+      readings.push(...(await reader.read(batch)));
     }
   } finally {
-    canvas.width = 0;
-    canvas.height = 0;
+    reader.close();
   }
-  return pages;
+
+  const furniture = recogniseFurniture(
+    readings.map(({ size, runs }, i) => furniturePage(i, size, runs)),
+    readings.length,
+  );
+  return readings.flatMap(({ geometry, size, runs, ink }, pageIndex) => {
+    if (!ink) return [];
+    const patches = ink.filter((rect) => !isScanBorder(rect, size));
+    return [
+      {
+        pageIndex,
+        size,
+        geometry,
+        blobs: classifyBlobs(patches, runs, furniture.get(pageIndex)),
+        hasTextLayer: runs.length > 0,
+      },
+    ];
+  });
 }

@@ -155,19 +155,6 @@ describe("viewRectToPageCrop", () => {
     expect(crop.height).toBeCloseTo(0.4);
   });
 
-  it("reads the rect in pdf.js's UserUnit-scaled space", () => {
-    // pdf.js draws a /UserUnit 2 page at twice its view size.
-    const crop = viewRectToPageCrop(
-      { x: 200, y: 400, width: 600, height: 800 },
-      { view: [0, 0, 500, 1000], rotate: 0 },
-      2,
-    );
-    expect(crop.x).toBeCloseTo(0.2);
-    expect(crop.y).toBeCloseTo(0.2);
-    expect(crop.width).toBeCloseTo(0.6);
-    expect(crop.height).toBeCloseTo(0.4);
-  });
-
   it("undoes the page's own rotation", () => {
     // Shown turned 90°: the view's top-left strip is the unrotated left edge.
     const crop = viewRectToPageCrop(
