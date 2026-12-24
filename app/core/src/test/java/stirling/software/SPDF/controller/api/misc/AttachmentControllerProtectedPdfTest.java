@@ -200,8 +200,8 @@ class AttachmentControllerProtectedPdfTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("readEndpoints")
-    void withPurviewOffReadsAttachmentsAsBefore(AttachmentCall endpoint) throws Exception {
+    @MethodSource({"readEndpoints", "writeEndpoints"})
+    void withPurviewOffKeepsAcceptingRestrictedPdfs(AttachmentCall endpoint) throws Exception {
         properties
                 .getPremium()
                 .getProFeatures()
