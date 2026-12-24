@@ -187,6 +187,10 @@ tasks:
     # a stale, too-old JRE slips through.
     cmds:
       - task: jlink:verify
+      - cmd: |
+          JDK_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(command -v jlink)")")}"
+          node scripts/use-vendor-signed-jdk-binaries.mjs src-tauri/runtime/jre "$JDK_HOME"
+        platforms: [windows]
       - task: jlink:natives
 
   jlink:natives:
