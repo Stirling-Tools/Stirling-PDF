@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -34,6 +35,7 @@ import stirling.software.common.util.FileReadinessChecker;
 import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
 import stirling.software.proprietary.policy.model.InputSpec;
 import stirling.software.proprietary.policy.webhook.SharedWebhookSpool;
+import stirling.software.proprietary.policy.webhook.SharedWebhookSpool.Delivery;
 import stirling.software.proprietary.policy.webhook.WebhookConfig;
 import stirling.software.proprietary.policy.webhook.WebhookSpool;
 
@@ -59,6 +61,7 @@ class WebhookInputSourceTest {
         ledger = new InProcessProcessedLedger();
         ctx = new RecordingContext();
         lenient().when(readinessChecker.isReady(any())).thenReturn(true);
+        lenient().when(readinessChecker.isNameAllowed(any())).thenReturn(true);
     }
 
     private static InputSpec spec(String mode) {
@@ -176,8 +179,37 @@ class WebhookInputSourceTest {
         assertEquals(1, shared.contents.size());
     }
 
+    @Test
+    void inACluster_aFileTypeThatIsNotAllowedIsSkipped() throws IOException {
+        FakeSharedSpool shared = new FakeSharedSpool();
+        ReflectionTestUtils.setField(source, "sharedSpool", shared);
+        Delivery delivery = shared.store(WEBHOOK_ID, "notes.txt", "data".getBytes());
+        when(readinessChecker.isNameAllowed(delivery.name())).thenReturn(false);
+
+        assertTrue(source.resolve(spec("consume"), ctx).isEmpty());
+        assertEquals(1, shared.contents.size());
+    }
+
+    @Test
+    void inACluster_aProcessedDeliveryThatCouldNotBeRemovedIsRemovedByTheNextSweep()
+            throws IOException {
+        FakeSharedSpool shared = new FakeSharedSpool();
+        ReflectionTestUtils.setField(source, "sharedSpool", shared);
+        shared.store(WEBHOOK_ID, "doc.pdf", "data".getBytes());
+        ResolvedInput work = source.resolve(spec("consume"), ctx).get(0);
+
+        shared.removable = false;
+        work.onComplete().accept(true);
+        assertEquals(1, shared.contents.size());
+
+        shared.removable = true;
+        assertTrue(source.resolve(spec("consume"), ctx).isEmpty());
+        assertTrue(shared.contents.isEmpty());
+    }
+
     private static final class FakeSharedSpool implements SharedWebhookSpool {
         private final Map<Delivery, byte[]> contents = new LinkedHashMap<>();
+        private boolean removable = true;
 
         @Override
         public Delivery store(String webhookId, String filename, byte[] content) {
@@ -202,7 +234,9 @@ class WebhookInputSourceTest {
 
         @Override
         public void remove(String webhookId, Delivery delivery) {
-            contents.remove(delivery);
+            if (removable) {
+                contents.remove(delivery);
+            }
         }
     }
 

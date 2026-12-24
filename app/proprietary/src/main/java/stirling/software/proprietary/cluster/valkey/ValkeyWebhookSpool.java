@@ -12,6 +12,7 @@ import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.FileStore;
 import stirling.software.proprietary.policy.webhook.SharedWebhookSpool;
@@ -21,6 +22,7 @@ import stirling.software.proprietary.policy.webhook.WebhookSpool;
 import tools.jackson.databind.ObjectMapper;
 
 /** Contents go to the shared file store; one hash per webhook lists its waiting deliveries. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 @ConditionalOnValkeyBackplane
@@ -54,7 +56,7 @@ public class ValkeyWebhookSpool implements SharedWebhookSpool {
                     mapper.writeValueAsString(delivery),
                     Long.toString(RETENTION.toMillis()));
         } catch (RuntimeException e) {
-            fileStore.delete(fileId);
+            dropUnrecorded(key, delivery);
             throw new IOException("Could not record the delivery", e);
         }
         return delivery;
@@ -79,8 +81,20 @@ public class ValkeyWebhookSpool implements SharedWebhookSpool {
 
     @Override
     public void remove(String webhookId, Delivery delivery) {
-        template.opsForHash().delete(key(webhookId), delivery.name());
-        fileStore.delete(delivery.fileId());
+        // Entry last: if the file could not be deleted, a later sweep finds it and tries again.
+        if (fileStore.delete(delivery.fileId())) {
+            template.opsForHash().delete(key(webhookId), delivery.name());
+        }
+    }
+
+    /** The write may have landed without a reply, so the file goes only once the entry is gone. */
+    private void dropUnrecorded(String key, Delivery delivery) {
+        try {
+            template.opsForHash().delete(key, delivery.name());
+            fileStore.delete(delivery.fileId());
+        } catch (RuntimeException e) {
+            log.warn("Webhook delivery {} may still be queued", delivery.name(), e);
+        }
     }
 
     private static String key(String webhookId) {

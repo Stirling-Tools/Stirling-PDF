@@ -136,9 +136,16 @@ public class WebhookInputSource implements InputSource {
 
         List<ResolvedInput> work = new ArrayList<>();
         for (Delivery delivery : present) {
+            if (!readinessChecker.isNameAllowed(delivery.name())) {
+                continue;
+            }
             String identity = sharedIdentity(webhookId, delivery);
             // A delivery never changes once stored, so its file id is its version.
             if (!ctx.claim(identity, delivery.fileId(), null)) {
+                // Already processed everywhere, but its removal failed or never ran.
+                if (ctx.allSettledDone(identity)) {
+                    removeShared(webhookId, delivery);
+                }
                 continue;
             }
             work.add(
