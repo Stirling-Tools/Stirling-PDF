@@ -60,7 +60,7 @@
     "@tauri-apps/plugin-shell": "~2.6.0",
     "@userback/widget": "^0.3.12",
     "autoprefixer": "^10.4.21",
-    "axios": "^1.20.0",
+    "axios": "^1.21.0",
     "d3": "^7.9.0",
     "harfbuzzjs": "^1.6.4",
     "i18next": "^26.3.6",
