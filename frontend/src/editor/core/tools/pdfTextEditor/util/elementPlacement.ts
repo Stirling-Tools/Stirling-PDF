@@ -72,7 +72,7 @@ function lastTaggedBefore(
   return last?.mcid ?? null;
 }
 
-/** The page's tagged content, text, images and shapes alike, top to bottom then left to right. */
+/** The tagged content the page draws itself, text, images and shapes alike, top to bottom then left to right. */
 export function taggedContentInReadingOrder(page: Page): TaggedContent[] {
   return taggedContent(page)
     .map((content) => ({ content, box: displayBox(page, content.bounds) }))
@@ -80,11 +80,15 @@ export function taggedContentInReadingOrder(page: Page): TaggedContent[] {
     .map(({ content }) => content);
 }
 
+// Content in a form XObject is left out: its MCIDs number the form's own
+// marked content, not the page's.
 function taggedContent(page: Page): TaggedContent[] {
   const content: TaggedContent[] = [];
   for (const run of page.runs) {
     const mcid = innermostMcid(run.tagMarks);
-    if (mcid !== null) content.push({ mcid, bounds: run.bounds });
+    if (mcid !== null && !run.containerPtr) {
+      content.push({ mcid, bounds: run.bounds });
+    }
   }
   for (const object of [...page.images, ...page.shapes]) {
     if (object.mcid === null || object.containerPtr !== 0) continue;

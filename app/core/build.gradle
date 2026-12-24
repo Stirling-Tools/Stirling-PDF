@@ -53,26 +53,24 @@ dependencies {
     implementation libs.stirling.office.convert.topdf
     implementation libs.stirling.office.convert.pdfa
     implementation libs.stirling.office.convert.optimize
-
-    // General PDF dependencies
-    implementation libs.pdfbox.preflight
-    implementation libs.pdfbox.xmpbox
+    // JBIG2 for OCR pages replaced as 1-bit; desktop builds drop proprietary, which also uses it.
+    implementation libs.stirling.office.convert.lineart
 
     implementation libs.verapdf.validation.model
     // CVE-2025-66453: verapdf depends on an old rhino, so pin the fixed line explicitly here
     // rather than relying on the resolution strategy alone.
     implementation libs.rhino
 
-    // CVE-2022-25647: tabula pulls an old gson with unsafe deserialization. The central
-    // resolutionStrategy.force is not enough on its own - a module only pulled transitively
-    // gets the Spring Boot BOM's version instead - so this declaration is what holds the pin.
-    implementation libs.gson
     // veraPDF still uses javax.xml.bind, not the new jakarta namespace
     implementation libs.jaxb.api
     implementation libs.jaxb.impl
     implementation libs.jaxb.core
 
     implementation libs.jbig2.imageio
+    // ImageIO plugins PDFBox finds at runtime: without jpeg2000 a JPXDecode image in a PDF cannot
+    // be read, and jai-imageio-core is also what lets image to PDF accept PCX.
+    runtimeOnly libs.jai.imageio.core
+    runtimeOnly libs.jai.imageio.jpeg2000
     // OpenCSV: Stirling-PDF only uses CSVWriter, not the opencsv-bean module.
     // Exclude commons-beanutils + commons-collections.
     implementation(libs.opencsv) {
