@@ -9,7 +9,6 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 /** Commits the installation credential and reserved sequence before any outbound request. */
 @Service
 @Profile("!saas")
-@ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerRegistrationStateStore {
     private final ServerRegistrationStateRepository repository;
     private final SecureRandom random = new SecureRandom();

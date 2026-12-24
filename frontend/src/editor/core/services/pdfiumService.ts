@@ -626,6 +626,119 @@ export function writeUtf16(m: WrappedPdfiumModule, str: string): number {
   return ptr;
 }
 
+const PDFX_DECLARATION_KEYS = new Set([
+  "GTS_PDFXVersion",
+  "GTS_PDFXConformance",
+]);
+
+function readMetaKeyName(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  index: number,
+  customOnly: boolean,
+): string | null {
+  const len = m.EPDF_GetMetaKeyName(docPtr, index, customOnly, 0, 0);
+  if (!len) return null;
+  const buf = m.pdfium.wasmExports.malloc(len);
+  try {
+    m.EPDF_GetMetaKeyName(docPtr, index, customOnly, buf, len);
+    return m.pdfium.UTF8ToString(buf);
+  } finally {
+    m.pdfium.wasmExports.free(buf);
+  }
+}
+
+function readMetaText(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  key: string,
+): string {
+  const len = m.FPDF_GetMetaText(docPtr, key, 0, 0);
+  if (len <= 2) return "";
+  const buf = m.pdfium.wasmExports.malloc(len);
+  try {
+    m.FPDF_GetMetaText(docPtr, key, buf, len);
+    return readUtf16(m, buf, len);
+  } finally {
+    m.pdfium.wasmExports.free(buf);
+  }
+}
+
+function isCopiedKey(key: string): boolean {
+  return key !== "Trapped" && !PDFX_DECLARATION_KEYS.has(key);
+}
+
+function readInfoEntries(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  customOnly: boolean,
+): Map<string, string> {
+  const entries = new Map<string, string>();
+  const count = Number(m.EPDF_GetMetaKeyCount(docPtr, customOnly));
+  for (let index = 0; index < count; index++) {
+    const key = readMetaKeyName(m, docPtr, index, customOnly);
+    if (!key || !isCopiedKey(key)) continue;
+    const value = readMetaText(m, docPtr, key);
+    if (value) entries.set(key, value);
+  }
+  return entries;
+}
+
+export function readDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+): Map<string, string> {
+  return readInfoEntries(m, docPtr, false);
+}
+
+export function combinedDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtrs: number[],
+): Map<string, string> {
+  if (docPtrs.length === 0) return new Map();
+  const combined = readDocumentInfo(m, docPtrs[0]);
+  let agreed: Map<string, string> | null = null;
+  for (const docPtr of docPtrs) {
+    const custom = readInfoEntries(m, docPtr, true);
+    if (docPtr === docPtrs[0]) {
+      for (const key of custom.keys()) combined.delete(key);
+    }
+    if (custom.size === 0) continue;
+    if (agreed === null) {
+      agreed = custom;
+    } else {
+      for (const [key, value] of agreed) {
+        if (custom.get(key) !== value) agreed.delete(key);
+      }
+    }
+  }
+  for (const [key, value] of agreed ?? []) combined.set(key, value);
+  return combined;
+}
+
+export function writeDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  entries: Map<string, string>,
+): void {
+  for (const [key, value] of entries) {
+    const valuePtr = writeUtf16(m, value);
+    try {
+      m.EPDF_SetMetaText(docPtr, key, valuePtr);
+    } finally {
+      m.pdfium.wasmExports.free(valuePtr);
+    }
+  }
+}
+
+export function copyDocumentInfo(
+  m: WrappedPdfiumModule,
+  srcDocPtr: number,
+  destDocPtr: number,
+): void {
+  writeDocumentInfo(m, destDocPtr, readDocumentInfo(m, srcDocPtr));
+}
+
 export interface PdfiumFormField {
   name: string;
   type: PDF_FORM_FIELD_TYPE;

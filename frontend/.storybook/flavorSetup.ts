@@ -8,3 +8,7 @@ import type { RequestHandler } from "msw";
 export const flavorHandlers: RequestHandler[] = [];
 
 export function startFlavor(): void {}
+
+export function setUpFlavorStory(
+  _parameters: Readonly<Record<string, unknown>>,
+): void {}
