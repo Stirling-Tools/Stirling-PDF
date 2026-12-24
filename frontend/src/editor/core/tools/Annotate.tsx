@@ -199,13 +199,14 @@ const Annotate = (_props: BaseToolProps) => {
     [],
   );
 
-  const { styleState, styleActions, buildToolOptions, getActiveColor } =
+  const { styleState, styleActions, applyStyle, buildToolOptions } =
     useAnnotationStyleState(cssToPdfSize);
 
   const {
     setInkWidth,
     setShapeThickness,
     setTextColor,
+    setTextSize,
     setTextBackgroundColor,
     setNoteBackgroundColor,
     setInkColor,
@@ -676,36 +677,36 @@ const Annotate = (_props: BaseToolProps) => {
     [],
   );
 
-  const { selectedAnn, setSelectedAnn, setSelectedAnnId } =
-    useAnnotationSelection({
-      annotationApiRef,
-      deriveToolFromAnnotation,
-      activeToolRef,
-      setActiveTool,
-      setSelectedTextDraft,
-      setSelectedFontSize,
-      setInkWidth,
-      setShapeThickness,
-      setTextColor,
-      setTextBackgroundColor,
-      setNoteBackgroundColor,
-      setInkColor,
-      setHighlightColor,
-      setHighlightOpacity,
-      setFreehandHighlighterWidth,
-      setUnderlineColor,
-      setUnderlineOpacity,
-      setStrikeoutColor,
-      setStrikeoutOpacity,
-      setSquigglyColor,
-      setSquigglyOpacity,
-      setShapeStrokeColor,
-      setShapeFillColor,
-      setShapeOpacity,
-      setShapeStrokeOpacity,
-      setShapeFillOpacity,
-      setTextAlignment,
-    });
+  const { setSelectedAnn, setSelectedAnnId } = useAnnotationSelection({
+    annotationApiRef,
+    deriveToolFromAnnotation,
+    activeToolRef,
+    setActiveTool,
+    setSelectedTextDraft,
+    setSelectedFontSize,
+    setInkWidth,
+    setShapeThickness,
+    setTextColor,
+    setTextSize,
+    setTextBackgroundColor,
+    setNoteBackgroundColor,
+    setInkColor,
+    setHighlightColor,
+    setHighlightOpacity,
+    setFreehandHighlighterWidth,
+    setUnderlineColor,
+    setUnderlineOpacity,
+    setStrikeoutColor,
+    setStrikeoutOpacity,
+    setSquigglyColor,
+    setSquigglyOpacity,
+    setShapeStrokeColor,
+    setShapeFillColor,
+    setShapeOpacity,
+    setShapeStrokeOpacity,
+    setShapeFillOpacity,
+    setTextAlignment,
+  });
 
   const resetAnnotationInteractionState = useCallback(() => {
     const annotationApi = annotationApiRef.current;
@@ -831,11 +832,8 @@ const Annotate = (_props: BaseToolProps) => {
                 activeTool={activeTool}
                 activateAnnotationTool={activateAnnotationTool}
                 styleState={styleState}
-                styleActions={styleActions}
-                getActiveColor={getActiveColor}
+                applyStyle={applyStyle}
                 buildToolOptions={buildToolOptions}
-                deriveToolFromAnnotation={deriveToolFromAnnotation}
-                selectedAnn={selectedAnn}
                 selectedTextDraft={selectedTextDraft}
                 setSelectedTextDraft={setSelectedTextDraft}
                 selectedFontSize={selectedFontSize}

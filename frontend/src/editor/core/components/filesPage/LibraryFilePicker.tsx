@@ -418,6 +418,7 @@ export function LibraryFilePicker({
       stageFiles(
         await openFilesFromDisk({
           multiple: maxSelectable !== 1,
+          supportedFormats,
           onFallbackOpen: () => fileInput.current?.click(),
         }),
       );

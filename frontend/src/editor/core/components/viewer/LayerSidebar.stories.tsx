@@ -26,6 +26,53 @@ async function layeredPdf(): Promise<Blob> {
   return new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
 }
 
+async function blankPdf(): Promise<Blob> {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  const bytes = await doc.save();
+  return new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+}
+
+/**
+ * Gives the sidebar `pdf` and records when it has finished reading the layers.
+ * The read opens the file in a fresh pdf.js worker, which takes seconds while
+ * other stories share the browser, so plays await it rather than a findBy
+ * deadline.
+ */
+function withDocument(
+  pdf: () => Promise<Blob>,
+): Pick<Story, "loaders" | "render"> {
+  return {
+    loaders: [
+      async () => {
+        let onRead!: () => void;
+        const read = new Promise<void>((resolve) => {
+          onRead = resolve;
+        });
+        return { file: await pdf(), read, onRead };
+      },
+    ],
+    render: (args, { loaded }) => (
+      <LayerSidebar
+        {...args}
+        file={loaded.file as Blob}
+        onLayersDetected={loaded.onRead as () => void}
+      />
+    ),
+  };
+}
+
+async function canvasOnceRead({
+  canvasElement,
+  loaded,
+}: {
+  canvasElement: HTMLElement;
+  loaded: Record<string, unknown>;
+}) {
+  await (loaded.read as Promise<void>);
+  return within(canvasElement);
+}
+
 const meta = {
   title: "Viewer/LayerSidebar",
   component: LayerSidebar,
@@ -50,18 +97,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithLayers: Story = {
-  loaders: [async () => ({ file: await layeredPdf() })],
-  render: (args, { loaded }) => (
-    <LayerSidebar {...args} file={loaded.file as Blob} />
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const furniture = await canvas.findByRole(
-      "checkbox",
-      { name: "Furniture" },
-      // The first read loads pdf.js.
-      { timeout: 15_000 },
-    );
+  ...withDocument(layeredPdf),
+  play: async (context) => {
+    const canvas = await canvasOnceRead(context);
+    const furniture = await canvas.findByRole("checkbox", {
+      name: "Furniture",
+    });
     const dimensions = canvas.getByRole("checkbox", { name: "Dimensions" });
     await expect(
       canvas.getByRole("checkbox", { name: "Base plan" }),
@@ -97,14 +138,11 @@ export const WithLayers: Story = {
 export const ReadOnly: Story = {
   ...WithLayers,
   args: { readOnly: true },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const furniture = await canvas.findByRole(
-      "checkbox",
-      { name: "Furniture" },
-      // The first read loads pdf.js.
-      { timeout: 15_000 },
-    );
+  play: async (context) => {
+    const canvas = await canvasOnceRead(context);
+    const furniture = await canvas.findByRole("checkbox", {
+      name: "Furniture",
+    });
     for (const box of canvas.getAllByRole("checkbox")) {
       await expect(box).toBeDisabled();
     }
@@ -122,22 +160,11 @@ export const ReadOnly: Story = {
 
 /** A document without layers says so. */
 export const NoLayers: Story = {
-  loaders: [
-    async () => {
-      const doc = await PDFDocument.create();
-      doc.addPage();
-      const bytes = await doc.save();
-      return {
-        file: new Blob([new Uint8Array(bytes)], { type: "application/pdf" }),
-      };
-    },
-  ],
-  render: (args, { loaded }) => (
-    <LayerSidebar {...args} file={loaded.file as Blob} />
-  ),
-  play: async ({ canvasElement }) => {
+  ...withDocument(blankPdf),
+  play: async (context) => {
+    const canvas = await canvasOnceRead(context);
     await expect(
-      await within(canvasElement).findByText("This document has no layers."),
+      await canvas.findByText("This document has no layers."),
     ).toBeVisible();
   },
 };

@@ -31,6 +31,11 @@ describe("helveticaVariantFor", () => {
     );
   });
 
+  it("reads Roman as the upright weight of a sans family, not a serif", () => {
+    expect(helveticaVariantFor("HelveticaNeue-Roman")).toBe("Helvetica");
+    expect(helveticaVariantFor("MicrosoftSansSerif")).toBe("Helvetica");
+  });
+
   it("monospace classification wins over an incidental serif keyword", () => {
     // "Courier" is monospace even though it could read as a serif face.
     expect(helveticaVariantFor("CourierBold")).toBe("Courier-Bold");
