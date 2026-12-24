@@ -1646,9 +1646,12 @@ export async function getPageLabels(
       const len = m.FPDF_GetPageLabel(docPtr, i, 0, 0);
       if (len > 2) {
         const buf = m.pdfium.wasmExports.malloc(len);
-        m.FPDF_GetPageLabel(docPtr, i, buf, len);
-        labels.push(readUtf16(m, buf, len));
-        m.pdfium.wasmExports.free(buf);
+        try {
+          m.FPDF_GetPageLabel(docPtr, i, buf, len);
+          labels.push(readUtf16(m, buf, len));
+        } finally {
+          m.pdfium.wasmExports.free(buf);
+        }
         hasLabel = true;
       } else {
         labels.push("");
