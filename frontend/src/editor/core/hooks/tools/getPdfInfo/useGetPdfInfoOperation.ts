@@ -5,11 +5,15 @@ import { useFileContext } from "@editor/contexts/file/fileHooks";
 import { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import type { StirlingFile } from "@editor/types/fileContext";
 import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
+import { prepareReadOnlyInput } from "@editor/services/pdfSessionUnlock";
+import { purview } from "@editor/services/purview";
 import {
   PdfInfoReportEntry,
   INFO_JSON_FILENAME,
 } from "@editor/types/getPdfInfo";
 import type { GetPdfInfoParameters } from "@editor/hooks/tools/getPdfInfo/useGetPdfInfoParameters";
+
+const ENDPOINT = "/api/v1/security/get-info-on-pdf";
 
 export interface GetPdfInfoOperationHook extends ToolOperationHook<GetPdfInfoParameters> {
   results: PdfInfoReportEntry[];
@@ -75,14 +79,13 @@ export const useGetPdfInfoOperation = (): GetPdfInfoOperationHook => {
         for (const file of selectedFiles) {
           if (cancelRequested.current) break;
 
-          const formData = new FormData();
-          formData.append("fileInput", file);
-
           try {
-            const response = await apiClient.post(
-              "/api/v1/security/get-info-on-pdf",
-              formData,
-            );
+            const input = await prepareReadOnlyInput(file, ENDPOINT);
+            if (cancelRequested.current) break;
+            const formData = new FormData();
+            formData.append("fileInput", input.file);
+            const response = await apiClient.post(ENDPOINT, formData);
+            const info = response.data ?? {};
 
             const stub = selectors.getStirlingFileStub(file.fileId);
             const entry: PdfInfoReportEntry = {
@@ -91,7 +94,13 @@ export const useGetPdfInfoOperation = (): GetPdfInfoOperationHook => {
               fileSize: file.size ?? null,
               lastModified: file.lastModified ?? null,
               thumbnailUrl: stub?.thumbnailUrl ?? null,
-              data: response.data ?? {},
+              data:
+                (input.rightsManaged &&
+                  purview()?.withRightsManagedProtection(
+                    info,
+                    input.rightsManaged.protection,
+                  )) ||
+                info,
               error: null,
               summaryGeneratedAt: generatedAt,
             };

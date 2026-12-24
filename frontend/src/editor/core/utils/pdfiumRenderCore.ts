@@ -230,6 +230,24 @@ export async function renderPageDataUrl(
   return encodePixels(pixels, w, h, format, quality);
 }
 
+/** Catalog facts that decide whether the viewer needs a full parse at all. */
+export interface DocumentFacts {
+  /** FPDF_GetFormType: 0 none, 1 AcroForm, 2/3 XFA. */
+  formType: number;
+  /** Entries in the EmbeddedFiles name tree; a portfolio has at least one. */
+  attachmentCount: number;
+}
+
+export function readDocumentFacts(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+): DocumentFacts {
+  return {
+    formType: m.FPDF_GetFormType(docPtr),
+    attachmentCount: m.FPDFDoc_GetAttachmentCount(docPtr),
+  };
+}
+
 export interface FirstPageRender {
   pageCount: number;
   /** One data URL per requested rotation mode. */

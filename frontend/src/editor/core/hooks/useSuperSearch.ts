@@ -17,6 +17,7 @@ import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { ViewerContext } from "@editor/contexts/ViewerContext";
 import { usePortalAccess } from "@editor/hooks/usePortalAccess";
 import { isProcessorGateOpen } from "@editor/hooks/processorSearchGate";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useFileActions } from "@editor/contexts/file/fileHooks";
 import { fileStorage } from "@editor/services/fileStorage";
@@ -55,7 +56,7 @@ import {
 import { reportFocus } from "@editor/hooks/tools/checkAccessibility/reportFocus";
 import {
   useEditOrReview,
-  useReviewAvailable,
+  useCanOpenReview,
 } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import {
   PORTAL_ENTITY_SCOPE_DEFS,
@@ -102,6 +103,7 @@ export function useSuperSearchGates(): SuperSearchGates | null {
   // Through the seam, not authState: on SaaS the editor's Supabase session
   // carries no permission flags, so reading it here hid every processor lane.
   const portalAccessible = usePortalAccess();
+  const offlineLicensed = useOfflineLicensed();
   return useMemo(
     () =>
       config
@@ -112,9 +114,16 @@ export function useSuperSearchGates(): SuperSearchGates | null {
             isAnonymous: authState.isAnonymous,
             showSettingsWhenNoLogin: config.showSettingsWhenNoLogin ?? true,
             mcpEnabled: config.mcpEnabled ?? false,
+            offlineLicensed,
           }
         : null,
-    [authState.isAdmin, authState.isAnonymous, portalAccessible, config],
+    [
+      authState.isAdmin,
+      authState.isAnonymous,
+      portalAccessible,
+      offlineLicensed,
+      config,
+    ],
   );
 }
 
@@ -278,10 +287,14 @@ export function rankToolResults(
 ): SuperSearchResult[] {
   if (!trimmed) return [];
   // Coming-soon placeholders are listed in the catalogue but can't open —
-  // selecting one would land on the "tool not found" panel.
+  // selecting one would land on the "tool not found" panel. Tools kept out of
+  // the tool list have nothing usable to open either.
   const entries = (
     Object.entries(registry) as [ToolId, ToolRegistry[ToolId] | undefined][]
-  ).filter(([id, tool]) => tool && !isComingSoonTool(id, tool));
+  ).filter(
+    ([id, tool]) =>
+      tool && !tool.hiddenFromToolList && !isComingSoonTool(id, tool),
+  );
   return rankByFuzzy(entries, trimmed, [
     ([id]) => idToWords(id),
     ([, v]) => v?.name ?? "",
@@ -333,6 +346,7 @@ export function rankSettingsResults(
     // The processor's own sections mirror its nav builder's portalAccess gate.
     if (s.requiresPortalAccess && gates?.portalAccessible !== true)
       return false;
+    if (s.hiddenWhenOfflineLicensed && gates?.offlineLicensed) return false;
     if (s.requiresMcp && gates?.mcpEnabled !== true) return false;
     return true;
   });
@@ -623,12 +637,7 @@ export function useSuperSearch(
     },
     [openTool, startReview],
   );
-  // Not while the tool is unavailable: selecting it does nothing, so a review
-  // asked for would never open.
-  const accessibilityAvailable =
-    useReviewAvailable() &&
-    !!toolRegistry.checkAccessibility &&
-    toolAvailability.checkAccessibility?.available !== false;
+  const accessibilityAvailable = useCanOpenReview();
 
   // --- Assemble ----------------------------------------------------------
   const gates = useSuperSearchGates();
