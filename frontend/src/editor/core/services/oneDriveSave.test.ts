@@ -6,9 +6,9 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CloudOrigin } from "@editor/types/file";
 
-const post = vi.fn();
+const post = vi.hoisted(() => vi.fn());
 vi.mock("@editor/services/apiClient", () => ({ default: { post } }));
-const isProtected = vi.fn();
+const isProtected = vi.hoisted(() => vi.fn());
 vi.mock("@editor/services/rightsManagedPdf", () => ({
   isMicrosoftProtectedPdf: (file: File) => isProtected(file),
 }));
