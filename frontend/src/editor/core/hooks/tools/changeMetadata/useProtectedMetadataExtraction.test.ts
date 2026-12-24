@@ -14,18 +14,18 @@ import {
   openInViewer,
   pdfFile,
   rememberSessionPassword,
-  servePdfs,
+  type FakePdf,
 } from "@editor/tests/utils/protectedPdfFixtures";
+import { TrappedStatus } from "@editor/types/metadata";
 
-const pdfjs = vi.hoisted(() => ({ getDocument: vi.fn() }));
+const pdfjs = vi.hoisted(() => ({ extractPDFMetadata: vi.fn() }));
 const scope = vi.hoisted(() => ({
   files: [] as File[],
   stubs: [] as { id: string; parentFileId?: string }[],
 }));
 
-vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
-  GlobalWorkerOptions: {},
-  getDocument: pdfjs.getDocument,
+vi.mock("@editor/services/pdfMetadataService", () => ({
+  extractPDFMetadata: pdfjs.extractPDFMetadata,
 }));
 vi.mock("@editor/services/apiClient", () => ({
   default: { post: vi.fn(), get: vi.fn() },
@@ -44,6 +44,33 @@ const SECOND = "%PDF-1.7 second report";
 const coverInfo = { Title: "Protected document", Author: "Microsoft" };
 const reportInfo = { Title: "Quarterly report", Author: "Alice Example" };
 
+function serveMetadata(...pdfs: FakePdf[]) {
+  return async (file: File, password?: string) => {
+    const text = new TextDecoder().decode(await file.arrayBuffer());
+    const pdf = pdfs.find((candidate) => candidate.text === text);
+    if (!pdf)
+      return { success: false as const, error: "Invalid PDF structure." };
+    if (pdf.password !== undefined && pdf.password !== password)
+      return { success: false as const, error: "No password given" };
+    const info = pdf.info ?? {};
+    return {
+      success: true as const,
+      metadata: {
+        title: String(info.Title ?? ""),
+        author: String(info.Author ?? ""),
+        subject: "",
+        keywords: "",
+        creator: "",
+        producer: "",
+        creationDate: "",
+        modificationDate: "",
+        trapped: TrappedStatus.UNKNOWN,
+        customMetadata: [],
+      },
+    };
+  };
+}
+
 function extract() {
   const updateParameter = vi.fn();
   const hook = renderHook(() => useMetadataExtraction({ updateParameter }));
@@ -53,7 +80,7 @@ function extract() {
 beforeEach(turnPurviewOn);
 
 beforeEach(() => {
-  pdfjs.getDocument.mockReset();
+  pdfjs.extractPDFMetadata.mockReset();
   clearPdfAccess();
   clearRightsManagedPdfs();
 });
@@ -65,8 +92,8 @@ describe("useMetadataExtraction with Purview on", () => {
   it("pre-fills an unprotected PDF as stored", async () => {
     const file = createStirlingFile(pdfFile(REPORT));
     scope.files = [file];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs({ text: REPORT, info: reportInfo }),
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata({ text: REPORT, info: reportInfo }),
     );
 
     const updateParameter = extract();
@@ -80,8 +107,8 @@ describe("useMetadataExtraction with Purview on", () => {
     const file = createStirlingFile(pdfFile(REPORT));
     rememberSessionPassword(file, "secret");
     scope.files = [file];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs({ text: REPORT, password: "secret", info: reportInfo }),
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata({ text: REPORT, password: "secret", info: reportInfo }),
     );
 
     const updateParameter = extract();
@@ -96,8 +123,8 @@ describe("useMetadataExtraction with Purview on", () => {
     const file = createStirlingFile(pdfFile(COVER));
     await openInViewer(file, REPORT);
     scope.files = [file];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs(
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata(
         { text: COVER, info: coverInfo },
         { text: REPORT, info: reportInfo },
       ),
@@ -117,8 +144,8 @@ describe("useMetadataExtraction with Purview on", () => {
   it("waits for the viewer to open a Purview PDF instead of pre-filling the cover", async () => {
     const file = createStirlingFile(pdfFile(COVER));
     scope.files = [file];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs(
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata(
         { text: COVER, info: coverInfo },
         { text: REPORT, info: reportInfo },
       ),
@@ -142,8 +169,8 @@ describe("useMetadataExtraction with Purview on", () => {
     const other = createStirlingFile(pdfFile(REPORT));
     await openInViewer(file, REPORT);
     scope.files = [file];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs(
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata(
         { text: COVER, info: coverInfo },
         { text: REPORT, info: reportInfo },
       ),
@@ -172,8 +199,8 @@ describe("useMetadataExtraction with Purview on", () => {
     const first = createStirlingFile(pdfFile(REPORT));
     const second = createStirlingFile(pdfFile(SECOND));
     scope.files = [first];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs(
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata(
         { text: REPORT, info: reportInfo },
         { text: SECOND, info: { Title: "Second", Author: "Bob" } },
       ),
@@ -197,8 +224,8 @@ describe("useMetadataExtraction with Purview on", () => {
     const output = createStirlingFile(pdfFile(SECOND));
     scope.files = [first];
     scope.stubs = [{ id: first.fileId }];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs(
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata(
         { text: REPORT, info: reportInfo },
         { text: SECOND, info: { Title: "Second", Author: "Bob" } },
       ),
@@ -222,8 +249,8 @@ describe("useMetadataExtraction with Purview on", () => {
     const broken = createStirlingFile(pdfFile("%PDF-1.7 unreadable"));
     const second = createStirlingFile(pdfFile(SECOND));
     scope.files = [broken];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs({ text: SECOND, info: { Title: "Second", Author: "Bob" } }),
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata({ text: SECOND, info: { Title: "Second", Author: "Bob" } }),
     );
 
     const updateParameter = extract();
@@ -241,8 +268,8 @@ describe("useMetadataExtraction with Purview on", () => {
   it("pre-fills once while re-rendering with a new updater during the read", async () => {
     const file = createStirlingFile(pdfFile(REPORT));
     scope.files = [file];
-    pdfjs.getDocument.mockImplementation(
-      servePdfs({ text: REPORT, info: reportInfo }),
+    pdfjs.extractPDFMetadata.mockImplementation(
+      serveMetadata({ text: REPORT, info: reportInfo }),
     );
     const updateParameter = vi.fn();
     const { rerender } = renderHook(() =>
