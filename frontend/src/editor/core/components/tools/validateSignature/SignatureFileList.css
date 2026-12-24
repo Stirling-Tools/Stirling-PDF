@@ -1,0 +1,77 @@
+.signature-file-list {
+  --signature-valid-text: var(--c-success-solid);
+  max-height: 24rem;
+  overflow-y: auto;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+[data-mantine-color-scheme="dark"] .signature-file-list {
+  --signature-valid-text: var(--c-success);
+}
+
+.signature-file-list__file + .signature-file-list__file {
+  border-top: 1px solid var(--c-border);
+}
+
+.signature-file-list__heading,
+.signature-file-list__toggle {
+  padding: 10px 0;
+}
+
+.signature-file-list__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.signature-file-list__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.signature-file-list__nested {
+  padding-inline-start: 22px;
+}
+
+.signature-file-list__signatures {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signature-file-list__signature {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.signature-file-list__signature + .signature-file-list__signature {
+  border-top: 1px solid var(--c-border-subtle);
+}
+
+.signature-file-list__signer {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.signature-file-list__index {
+  color: var(--c-text-muted);
+}
+
+.signature-file-list__status {
+  flex-shrink: 0;
+  font-weight: 600;
+}

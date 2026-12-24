@@ -48,7 +48,7 @@ const FileSummaryHeader = ({
     ),
   ];
 
-  return <div className="grid-container">{infoBlocks}</div>;
+  return <dl className="field-list">{infoBlocks}</dl>;
 };
 
 export default FileSummaryHeader;

@@ -32,6 +32,12 @@ const buildCsvRows = (
     "version",
     "keyUsages",
     "selfSigned",
+    "padesLevel",
+    "timestampAuthority",
+    "timestampTime",
+    "certificationLevel",
+    "certificationViolations",
+    "offlineEvidenceComplete",
     "errorMessage",
   ];
 
@@ -65,33 +71,21 @@ const buildCsvRows = (
           signature.version || "",
           keyUsagesToString(signature.keyUsages),
           booleanToString(signature.selfSigned),
+          signature.padesLevel ?? "",
+          signature.timestampAuthority ?? "",
+          signature.timestampTime ?? "",
+          signature.certificationLevel !== null
+            ? String(signature.certificationLevel)
+            : "",
+          signature.certificationViolations.join("; "),
+          booleanToString(signature.offlineEvidenceComplete),
           signature.errorMessage || fileResult.error || "",
         ]);
       });
     } else {
       rows.push([
         fileResult.fileName,
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
+        ...Array<string>(headers.length - 2).fill(""),
         fileResult.error || "",
       ]);
     }

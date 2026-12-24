@@ -1,22 +1,30 @@
-.grid-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
+.field-list {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
-.field-container {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--c-text) !important;
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 30%) minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  color: var(--c-text);
+}
+
+.field-row + .field-row {
+  border-top: 1px solid var(--c-border);
+}
+
+.field-label {
+  color: var(--c-text-muted);
 }
 
 .field-value {
-  border: 1px solid var(--c-border) !important;
-  border-radius: 8px;
-  padding: 0.65rem 0.75rem;
-  background-color: var(--c-surface-raised) !important;
-  min-height: 44px;
+  margin: 0;
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Status badge colors sourced from light palette tokens */
@@ -55,6 +63,11 @@
   display: flex;
   flex-direction: column;
   color: var(--c-text) !important;
+}
+
+/* As tall as its file needs, so a short report is not mostly blank sheet. */
+.simulated-page--fit-content {
+  min-height: 0;
 }
 
 [data-mantine-color-scheme="dark"] .simulated-page {

@@ -31,6 +31,15 @@ const buildSignature = (
   keyUsages: ["digitalSignature", "nonRepudiation"],
   selfSigned: false,
   errorMessage: null,
+  padesLevel: "B-B",
+  certifying: false,
+  certificationLevel: null,
+  certificationViolations: [],
+  dssPresent: false,
+  offlineEvidenceComplete: false,
+  offlineEvidence: [],
+  timestampAuthority: null,
+  timestampTime: null,
   ...overrides,
 });
 
@@ -76,5 +85,67 @@ export const SelfSignedMinimalData: Story = {
       selfSigned: true,
     }),
     index: 2,
+  },
+};
+
+export const LongTermCertified: Story = {
+  args: {
+    signature: buildSignature({
+      validationTimeSource: "timestamp",
+      padesLevel: "B-LTA",
+      certifying: true,
+      certificationLevel: 2,
+      dssPresent: true,
+      offlineEvidenceComplete: true,
+      timestampAuthority: "Example TSA",
+      timestampTime: "2025-01-15T10:30:02Z",
+      offlineEvidence: [
+        {
+          subjectDN: "CN=Jane Doe, O=Example Corp",
+          role: "signer",
+          status: "ocsp",
+        },
+        {
+          subjectDN: "CN=Example TSA, O=Example Corp",
+          role: "timestamp",
+          status: "ocsp",
+        },
+        {
+          subjectDN: "CN=Example CA, O=Example Corp",
+          role: "ca",
+          status: "crl",
+        },
+        {
+          subjectDN: "CN=Example Root, O=Example Corp",
+          role: "ca",
+          status: "self-signed",
+        },
+      ],
+    }),
+    index: 0,
+  },
+};
+
+export const CertificationBroken: Story = {
+  args: {
+    signature: buildSignature({
+      padesLevel: "B-T",
+      certifying: true,
+      certificationLevel: 1,
+      certificationViolations: ["signatures", "annotations"],
+      offlineEvidence: [
+        {
+          subjectDN: "CN=Jane Doe, O=Example Corp",
+          role: "signer",
+          status: "missing",
+        },
+        {
+          subjectDN: "CN=Example CA, O=Example Corp",
+          role: "ca",
+          status: "issuer-missing",
+        },
+      ],
+    }),
+    index: 0,
   },
 };

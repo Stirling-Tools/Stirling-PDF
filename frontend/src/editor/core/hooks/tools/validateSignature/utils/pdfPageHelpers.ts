@@ -6,6 +6,7 @@ import {
 } from "@editor/services/pdfiumDocBuilder";
 import type { TFunction } from "i18next";
 import { colorPalette } from "@editor/services/reportPdf/reportPalette";
+import { wrapText } from "@editor/services/reportPdf/reportText";
 
 interface StartPageParams {
   doc: PdfiumDocument;
@@ -21,7 +22,7 @@ interface StartPageParams {
   t: TFunction<"translation">;
 }
 
-const CONTINUATION_HEADING_HEIGHT = 36;
+const CONTINUATION_HEADING_HEIGHT = 30;
 
 export const startReportPage = ({
   doc,
@@ -29,6 +30,7 @@ export const startReportPage = ({
   fontBold,
   marginX,
   marginY,
+  contentWidth,
   pageWidth,
   pageHeight,
   title,
@@ -39,11 +41,18 @@ export const startReportPage = ({
   let cursorY = pageHeight - marginY;
 
   if (isContinuation) {
-    const heading = `${title} - ${t("validateSignature.report.continued", "Continued")}`;
+    const suffix = ` - ${t("validateSignature.report.continued", "Continued")}`;
+    const [name = "", ...rest] = wrapText(
+      title,
+      fontBold,
+      10,
+      contentWidth - fontBold.widthOfTextAtSize(`…${suffix}`, 10),
+    );
+    const heading = `${name}${rest.length > 0 ? "…" : ""}${suffix}`;
     page.drawText(heading, {
       x: marginX,
-      y: cursorY - 18,
-      size: 12,
+      y: cursorY - 10,
+      size: 10,
       font: fontBold,
       color: colorPalette.textMuted,
     });
@@ -74,42 +83,48 @@ export const startReportPage = ({
 };
 
 /**
- * One file's pages in the signature report. A block asks for its height with `ensureSpace` before
- * drawing at `cursorY`, and moves to a continuation page if it would reach below `bottomY`.
+ * The signature report's pages, shared by every file in it. A block asks for its height with
+ * `ensureSpace` before drawing at `cursorY`, and moves to a new page if it would reach below
+ * `bottomY`. Pages that carry on with a file open with that file's name.
  */
 export class ReportPager {
   page: PdfiumPage;
   cursorY: number;
+  /** The file whose content is being drawn, named at the top of its continuation pages. */
+  title = "";
   readonly bottomY: number;
-  private readonly params: Omit<StartPageParams, "isContinuation">;
+  private readonly params: Omit<StartPageParams, "isContinuation" | "title">;
 
   constructor(
-    params: Omit<StartPageParams, "isContinuation">,
+    params: Omit<StartPageParams, "isContinuation" | "title">,
     bottomY: number,
   ) {
     this.params = params;
     this.bottomY = bottomY;
-    ({ page: this.page, cursorY: this.cursorY } = startReportPage({
-      ...params,
-      isContinuation: false,
-    }));
+    ({ page: this.page, cursorY: this.cursorY } = this.start(false));
   }
 
-  /** Height of the tallest block a continuation page holds; a taller one must be cut to fit. */
+  /** Height a continuation page holds; a taller block must be split or cut to fit. */
   get maxBlockHeight(): number {
     const { pageHeight, marginY } = this.params;
     return pageHeight - marginY - CONTINUATION_HEADING_HEIGHT - this.bottomY;
   }
 
-  newPage(): void {
-    ({ page: this.page, cursorY: this.cursorY } = startReportPage({
-      ...this.params,
-      isContinuation: true,
-    }));
+  /** Starts a page; `isContinuation` heads it with the current file's name. */
+  newPage(isContinuation = true): void {
+    ({ page: this.page, cursorY: this.cursorY } = this.start(isContinuation));
   }
 
-  ensureSpace(height: number): void {
-    if (this.cursorY - height < this.bottomY) this.newPage();
+  ensureSpace(height: number, isContinuation = true): void {
+    if (this.cursorY - height < this.bottomY) this.newPage(isContinuation);
+  }
+
+  private start(isContinuation: boolean) {
+    return startReportPage({
+      ...this.params,
+      title: this.title,
+      isContinuation,
+    });
   }
 }
 

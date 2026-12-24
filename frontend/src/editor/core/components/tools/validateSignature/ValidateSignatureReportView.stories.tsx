@@ -32,6 +32,15 @@ const baseSignature: SignatureValidationSignature = {
   keyUsages: ["digitalSignature", "nonRepudiation"],
   selfSigned: false,
   errorMessage: null,
+  padesLevel: "B-B",
+  certifying: false,
+  certificationLevel: null,
+  certificationViolations: [],
+  dssPresent: false,
+  offlineEvidenceComplete: false,
+  offlineEvidence: [],
+  timestampAuthority: null,
+  timestampTime: null,
 };
 
 const validData: SignatureValidationReportData = {

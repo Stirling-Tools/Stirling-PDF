@@ -1,42 +1,21 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   Alert,
-  Badge,
   Divider,
   Group,
   Loader,
+  Menu,
   Stack,
   Text,
 } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
-import { SegmentedControl } from "@editor/ui/SegmentedControl";
+import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import type { SignatureValidationReportEntry } from "@editor/types/validateSignature";
 import type { ValidateSignatureOperationHook } from "@editor/hooks/tools/validateSignature/useValidateSignatureOperation";
-import "@editor/components/tools/validateSignature/reportView/styles.css";
-import type { TFunction } from "i18next";
-import FitText from "@editor/components/shared/FitText";
+import { SignatureFileList } from "@editor/components/tools/validateSignature/SignatureFileList";
 import { SuggestedToolsSection } from "@editor/components/tools/shared/SuggestedToolsSection";
 import { downloadFile } from "@editor/services/downloadService";
-import {
-  computeSignatureStatus,
-  type SignatureStatusKind,
-} from "@editor/hooks/tools/validateSignature/utils/signatureStatus";
-import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
-
-// Worst trust-aware status across a file's signatures - keeps the summary badge
-// consistent with the per-signature badges in the report (valid vs unverified vs invalid).
-const fileStatusKind = (
-  result: SignatureValidationReportEntry,
-  t: TFunction<"translation">,
-): SignatureStatusKind => {
-  if (result.error) return "invalid";
-  if (result.signatures.length === 0) return "neutral";
-  const kinds = result.signatures.map((s) => computeSignatureStatus(s, t).kind);
-  if (kinds.includes("invalid")) return "invalid";
-  if (kinds.includes("warning")) return "warning";
-  return "valid";
-};
 
 interface ValidateSignatureResultsProps {
   operation: ValidateSignatureOperationHook;
@@ -45,36 +24,6 @@ interface ValidateSignatureResultsProps {
   errorMessage: string | null;
   reportAvailable?: boolean;
 }
-
-const useFileSummary = (
-  results: SignatureValidationReportEntry[],
-  t: TFunction<"translation">,
-) => {
-  return useMemo(() => {
-    let signatureCount = 0;
-    let validCount = 0;
-    let warningCount = 0;
-    let invalidCount = 0;
-
-    results.forEach((result) => {
-      signatureCount += result.signatures.length;
-      result.signatures.forEach((signature) => {
-        const kind = computeSignatureStatus(signature, t).kind;
-        if (kind === "valid") validCount += 1;
-        else if (kind === "warning") warningCount += 1;
-        else if (kind === "invalid") invalidCount += 1;
-      });
-    });
-
-    return {
-      fileCount: results.length,
-      signatureCount,
-      validCount,
-      warningCount,
-      invalidCount,
-    };
-  }, [results, t]);
-};
 
 const findFileByExtension = (files: File[], extension: string) => {
   return files.find((file) => file.name.toLowerCase().endsWith(extension));
@@ -87,7 +36,6 @@ const ValidateSignatureResults = ({
   errorMessage,
 }: ValidateSignatureResultsProps) => {
   const { t } = useTranslation();
-  const summary = useFileSummary(results, t);
 
   const pdfFile = useMemo(
     () => findFileByExtension(operation.files, ".pdf"),
@@ -101,36 +49,6 @@ const ValidateSignatureResults = ({
     () => findFileByExtension(operation.files, ".json"),
     [operation.files],
   );
-
-  const [selectedType, setSelectedType] = useState<"pdf" | "csv" | "json">(
-    "pdf",
-  );
-
-  const selectedFile = useMemo(() => {
-    if (selectedType === "pdf") return pdfFile ?? null;
-    if (selectedType === "csv") return csvFile ?? null;
-    return jsonFile ?? null;
-  }, [selectedType, pdfFile, csvFile, jsonFile]);
-
-  const selectedDownloadLabel = useMemo(() => {
-    if (selectedType === "pdf")
-      return t("validateSignature.downloadPdf", "Download PDF Report");
-    if (selectedType === "csv")
-      return t("validateSignature.downloadCsv", "Download CSV");
-    return t("validateSignature.downloadJson", "Download JSON");
-  }, [selectedType, t]);
-
-  const downloadTypeOptions: {
-    label: string;
-    value: "pdf" | "csv" | "json";
-  }[] = [
-    { label: t("validateSignature.downloadType.pdf", "PDF"), value: "pdf" },
-    { label: t("validateSignature.downloadType.csv", "CSV"), value: "csv" },
-    {
-      label: t("validateSignature.downloadType.json", "JSON"),
-      value: "json",
-    },
-  ];
 
   const handleDownload = useCallback((file: File) => {
     void downloadFile({ data: file, filename: file.name });
@@ -183,132 +101,54 @@ const ValidateSignatureResults = ({
         </Alert>
       )}
 
-      <Group gap="sm">
-        <Badge color="blue" variant="light">
-          {t(
-            "validateSignature.report.filesEvaluated",
-            "{{count}} files evaluated",
-            {
-              count: summary.fileCount,
-            },
-          )}
-        </Badge>
-        <Badge color="teal" variant="light">
-          {t(
-            "validateSignature.report.signaturesFound",
-            "{{count}} signatures detected",
-            {
-              count: summary.signatureCount,
-            },
-          )}
-        </Badge>
-        {summary.validCount > 0 && (
-          <Badge color="green" variant="light">
-            {t(
-              "validateSignature.report.signaturesValid",
-              "{{count}} fully valid",
-              { count: summary.validCount },
-            )}
-          </Badge>
-        )}
-        {summary.warningCount > 0 && (
-          <Badge color="yellow" variant="light">
-            {t(
-              "validateSignature.report.signaturesUnverified",
-              "{{count}} need review",
-              { count: summary.warningCount },
-            )}
-          </Badge>
-        )}
-        {summary.invalidCount > 0 && (
-          <Badge color="red" variant="light">
-            {t(
-              "validateSignature.report.signaturesInvalid",
-              "{{count}} invalid",
-              { count: summary.invalidCount },
-            )}
-          </Badge>
-        )}
-      </Group>
-
-      <Stack gap="sm" style={{ maxHeight: "20rem", overflowY: "auto" }}>
-        {results.map((result) => {
-          const kind = fileStatusKind(result, t);
-          const badgeLabel =
-            kind === "invalid"
-              ? t("validateSignature.status.invalid", "Invalid")
-              : kind === "warning"
-                ? t("validateSignature.status.untrustedShort", "Unverified")
-                : kind === "valid"
-                  ? t("validateSignature.status.valid", "Valid")
-                  : t("validateSignature.noSignaturesShort", "No signatures");
-          const badgeClass = `status-badge status-badge--${kind}`;
-
-          return (
-            <Stack
-              key={result.fileId}
-              gap={4}
-              p="xs"
-              style={{ borderLeft: "2px solid var(--mantine-color-gray-4)" }}
-            >
-              <Group justify="space-between" align="flex-start">
-                <div
-                  className={privateContentClassName}
-                  style={{ flex: 1, minWidth: 0 }}
-                >
-                  <FitText
-                    text={result.fileName}
-                    lines={2}
-                    as="div"
-                    minimumFontScale={0.5}
-                    style={{ fontWeight: 600 }}
-                  />
-                </div>
-                <Badge className={badgeClass} variant="light">
-                  {badgeLabel}
-                </Badge>
-              </Group>
-              <Text size="xs" c="dimmed">
-                {t(
-                  "validateSignature.report.signatureCountLabel",
-                  "{{count}} signatures",
-                  {
-                    count: result.signatures.length,
-                  },
-                )}
-              </Text>
-              {!result.error && result.signatures.length === 0 && (
-                <Text size="xs" c="dimmed">
-                  {t(
-                    "validateSignature.noSignatures",
-                    "No digital signatures found in this document",
-                  )}
-                </Text>
-              )}
-            </Stack>
-          );
-        })}
-      </Stack>
+      <SignatureFileList results={results} />
 
       <Divider />
 
       <Stack gap="xs">
-        <Text size="sm" fw={600}>
-          {t("validateSignature.report.downloads", "Downloads")}
-        </Text>
-        <SegmentedControl
-          value={selectedType}
-          onChange={(v) => setSelectedType(v)}
-          options={downloadTypeOptions}
-        />
-        <Button
-          onClick={() => selectedFile && handleDownload(selectedFile)}
-          disabled={!selectedFile}
-          fullWidth
-        >
-          {selectedDownloadLabel}
-        </Button>
-        {selectedType === "pdf" && !pdfFile && (
+        <Button.Group style={{ width: "100%" }}>
+          <Button
+            onClick={() => pdfFile && handleDownload(pdfFile)}
+            disabled={!pdfFile}
+            style={{ flex: 1 }}
+          >
+            {t("validateSignature.downloadPdf", "Download PDF Report")}
+          </Button>
+          <Menu
+            position="bottom-end"
+            shadow="md"
+            withinPortal
+            withInitialFocusPlaceholder={false}
+          >
+            <Menu.Target>
+              <Button
+                disabled={!csvFile && !jsonFile}
+                aria-label={t(
+                  "validateSignature.report.otherFormats",
+                  "Other formats",
+                )}
+                px="sm"
+              >
+                <Icon name="chevron-down" size={16} />
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                disabled={!csvFile}
+                onClick={() => csvFile && handleDownload(csvFile)}
+              >
+                {t("validateSignature.downloadCsv", "Download CSV")}
+              </Menu.Item>
+              <Menu.Item
+                disabled={!jsonFile}
+                onClick={() => jsonFile && handleDownload(jsonFile)}
+              >
+                {t("validateSignature.downloadJson", "Download JSON")}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </Button.Group>
+        {!pdfFile && (
           <Text size="xs" c="dimmed">
             {t(
               "validateSignature.report.noPdf",

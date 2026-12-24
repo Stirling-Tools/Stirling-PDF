@@ -1,13 +1,12 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   endpointUnavailable,
   toolPanelMeta,
   toolPanelServer,
 } from "@editor/components/tools/toolPanelStory/toolPanelMeta";
 import {
-  choose,
   openTooltip,
   type PlayContext,
   runTool,
@@ -80,9 +79,10 @@ async function validate(context: PlayContext) {
   return panel;
 }
 
-async function pickDownloadType(context: PlayContext, type: string) {
-  await validate(context);
-  return choose(context, type);
+async function openOtherFormats(context: PlayContext) {
+  const panel = await validate(context);
+  await userEvent.click(panel.getByRole("button", { name: "Other formats" }));
+  return within(context.canvasElement.ownerDocument.body);
 }
 
 export const Panel: Story = {};
@@ -136,16 +136,17 @@ export const Results: Story = {
   parameters: validSignature,
   play: async (context) => {
     const panel = await validate(context);
-    await expect(panel.getByText("1 fully valid")).toBeVisible();
+    await expect(panel.getByText("Stirling Test Signer")).toBeVisible();
+    await expect(panel.getByText("Valid")).toBeVisible();
   },
 };
 
 export const CsvDownload: Story = {
   parameters: validSignature,
   play: async (context) => {
-    const panel = await pickDownloadType(context, "CSV");
+    const page = await openOtherFormats(context);
     await expect(
-      panel.getByRole("button", { name: "Download CSV" }),
+      await page.findByRole("menuitem", { name: "Download CSV" }),
     ).toBeEnabled();
   },
 };
@@ -153,9 +154,9 @@ export const CsvDownload: Story = {
 export const JsonDownload: Story = {
   parameters: validSignature,
   play: async (context) => {
-    const panel = await pickDownloadType(context, "JSON");
+    const page = await openOtherFormats(context);
     await expect(
-      panel.getByRole("button", { name: "Download JSON" }),
+      await page.findByRole("menuitem", { name: "Download JSON" }),
     ).toBeEnabled();
   },
 };
@@ -168,8 +169,8 @@ export const MixedResults: Story = {
   ]),
   play: async (context) => {
     const panel = await validate(context);
-    await expect(panel.getByText("1 needs review")).toBeVisible();
-    await expect(panel.getByText("1 invalid")).toBeVisible();
+    await expect(panel.getByText("Needs review")).toBeVisible();
+    await expect(panel.getByText("Invalid")).toBeVisible();
   },
 };
 
