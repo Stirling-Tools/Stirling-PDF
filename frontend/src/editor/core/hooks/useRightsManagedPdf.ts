@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  enablePurview,
   loadPurview,
   purview,
   purviewEnabled,
@@ -23,6 +30,16 @@ export function usePurviewRevision(): number {
     purviewRevision,
     purviewRevision,
   );
+}
+
+/**
+ * Turns Purview on once the server's config says so, before children read any file.
+ * Called at startup, which also keeps these hooks out of a chunk of their own.
+ */
+export function usePurviewSwitch(on: boolean): void {
+  useLayoutEffect(() => {
+    if (on) enablePurview();
+  }, [on]);
 }
 
 /** Whether a file is Purview protected and opened. Always "none", without reading it, when off. */
