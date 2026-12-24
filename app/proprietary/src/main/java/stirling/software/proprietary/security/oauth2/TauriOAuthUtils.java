@@ -127,6 +127,10 @@ public final class TauriOAuthUtils {
     }
 
     public static boolean isLocalRedirectPath(String path) {
+        // URI drops an empty authority, so "///host" parses as the local path "/host".
+        if (path == null || path.startsWith("//")) {
+            return false;
+        }
         try {
             URI uri = URI.create(path);
             String decoded = uri.getPath();
@@ -135,7 +139,8 @@ public final class TauriOAuthUtils {
                     && uri.getRawFragment() == null
                     && decoded != null
                     && decoded.startsWith("/")
-                    && !decoded.startsWith("//")
+                    // Jetty collapses "/.//host" into "//host", which leaves the site.
+                    && !decoded.contains("//")
                     && !decoded.contains("\\")
                     && decoded.chars().noneMatch(c -> c < 32 || c == 127);
         } catch (IllegalArgumentException e) {
