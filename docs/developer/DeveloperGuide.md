@@ -220,7 +220,7 @@ services:
         limits:
           memory: 4G
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080$${SYSTEM_ROOTURIPATH:-''}/api/v1/info/status | grep -q 'UP' && curl -fL http://localhost:8080/ | grep -q 'Please sign in'"]
+      test: ["CMD", "/opt/venv/bin/python", "-c", "import os,sys,urllib.request; port=os.environ.get('SERVER_PORT','8080'); root=os.environ.get('SYSTEM_ROOTURIPATH','') or ''; r=urllib.request.urlopen(f'http://localhost:{port}{root}/api/v1/info/status', timeout=10); sys.exit(0 if r.status==200 and b'UP' in r.read() else 1)"]
       interval: 5s
       timeout: 10s
       retries: 16
@@ -233,8 +233,6 @@ services:
     environment:
       DISABLE_ADDITIONAL_FEATURES: "false"
       SECURITY_ENABLELOGIN: "true"
-      PUID: 1002
-      PGID: 1002
       UMASK: "022"
       SYSTEM_DEFAULTLOCALE: en-US
       UI_APPNAME: Stirling-PDF
@@ -252,6 +250,15 @@ To use these example files, copy the desired file to your project root and renam
 ```bash
 docker-compose -f exampleYmlFiles/docker-compose-latest-security.yml up
 ```
+
+The standard image (`docker/embedded/Dockerfile`) is distroless and runs as a fixed UID/GID `1000:1000`; `PUID`/`PGID` remapping is not available. Before the first start, create each bind-mounted host directory and own it by `1000:1000`:
+
+```bash
+mkdir -p stirling/latest/data stirling/latest/config stirling/latest/logs
+sudo chown -R 1000:1000 stirling/latest
+```
+
+Docker creates missing host directories as `root:root`, which leaves `/configs`, `/logs`, `/customFiles`, `/pipeline`, and `/storage` unwritable. The entrypoint logs a warning naming any required mount that is not writable.
 
 ### Building Docker Images
 

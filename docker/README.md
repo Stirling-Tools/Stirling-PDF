@@ -55,6 +55,24 @@ docker-compose -f docker/compose/docker-compose.fat.yml up --build
 ```
 
 
+## Host bind-mount ownership
+
+The standard image built from `docker/embedded/Dockerfile` is distroless and
+runs as a fixed UID/GID `1000:1000`; `PUID`/`PGID` remapping is not available.
+Create the bind-mounted host directories before first start and give them to
+`1000:1000`. Docker creates missing host directories as `root:root`, which
+leaves `/configs`, `/logs`, `/customFiles`, `/pipeline`, `/storage` and
+`/usr/share/tessdata` unwritable:
+
+```bash
+mkdir -p stirling/latest/{data,config,logs,customFiles,pipeline,storage}
+sudo chown -R 1000:1000 stirling/latest
+```
+
+Adjust the paths to match the compose file you use. The entrypoint logs a
+warning naming any required mount that is not writable. The fat and ultra-lite
+images keep their existing root/`PUID`/`PGID` behavior.
+
 ## Access Points
 
 - **Frontend**: http://localhost:3000

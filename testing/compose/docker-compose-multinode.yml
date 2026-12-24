@@ -19,7 +19,7 @@ x-stirling-node: &stirling-node
       limits:
         memory: 4G
   healthcheck:
-    test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/v1/info/status | grep -q UP"]
+    test: ["CMD", "/opt/venv/bin/python", "-c", "import os,sys,urllib.request; port=os.environ.get('SERVER_PORT','8080'); root=os.environ.get('SYSTEM_ROOTURIPATH','') or ''; r=urllib.request.urlopen(f'http://localhost:{port}{root}/api/v1/info/status', timeout=10); sys.exit(0 if r.status==200 and b'UP' in r.read() else 1)"]
     interval: 10s
     timeout: 10s
     retries: 30

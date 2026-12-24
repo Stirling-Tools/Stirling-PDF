@@ -339,20 +339,108 @@ jobs:
           # Deploy to VPS
           scp -i ../private.key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null docker-compose.yml ${NEW_VPS_USERNAME}@${NEW_VPS_HOST}:/tmp/docker-compose-v2.yml
 
-          ssh -i ../private.key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -T ${NEW_VPS_USERNAME}@${NEW_VPS_HOST} << ENDSSH
-            # Create V2 PR-specific directories
-            mkdir -p /stirling/V2-PR-${{ needs.check-pr.outputs.pr_number }}/{data,config,logs,storage}
+          ssh -i ../private.key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -T ${NEW_VPS_USERNAME}@${NEW_VPS_HOST} << 'ENDSSH'
+            set -eu
+            DIR=/stirling/V2-PR-${{ needs.check-pr.outputs.pr_number }}
+            CONTAINER="stirling-pdf-v2-pr-${{ needs.check-pr.outputs.pr_number }}"
+
+            # Create V2 PR-specific directories and repair ownership when the
+            # SSH account is allowed to. The distroless image runs as fixed
+            # UID/GID 1000:1000 and cannot chown bind mounts itself.
+            mkdir -p "$DIR"/{data,config,logs,storage}
+            if [ "$(id -u)" -eq 0 ]; then
+              chown -R 1000:1000 "$DIR"/{data,config,logs,storage}
+            elif command -v sudo >/dev/null 2>&1; then
+              sudo -n chown -R 1000:1000 "$DIR"/{data,config,logs,storage} 2>/dev/null || true
+            else
+              chown -R 1000:1000 "$DIR"/{data,config,logs,storage} 2>/dev/null || true
+            fi
 
             # Move docker-compose file to correct location
-            mv /tmp/docker-compose-v2.yml /stirling/V2-PR-${{ needs.check-pr.outputs.pr_number }}/docker-compose.yml
+            mv /tmp/docker-compose-v2.yml "$DIR/docker-compose.yml"
+            cd "$DIR"
+
+            # Pull the replacement image, then verify UID 1000 can access the
+            # bind mounts with a trusted checker image (never the candidate
+            # image, which must not get write access before cutover).
+            docker-compose pull
+            if ! docker run --rm --user 1000:1000 \
+              -v "$DIR/data:/usr/share/tessdata:ro" \
+              -v "$DIR/config:/configs:rw" \
+              -v "$DIR/logs:/logs:rw" \
+              -v "$DIR/storage:/storage:rw" \
+              busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662 sh -c '
+          set -eu
+          check_entry() {
+            local p="$1"
+            if [ -d "$p" ]; then
+              if [ ! -r "$p" ] || [ ! -w "$p" ] || [ ! -x "$p" ]; then
+                echo "preflight: directory not accessible by UID $(id -u): $p" >&2
+                return 1
+              fi
+            elif [ -f "$p" ]; then
+              if [ ! -r "$p" ] || [ ! -w "$p" ]; then
+                echo "preflight: file not accessible by UID $(id -u): $p" >&2
+                return 1
+              fi
+            else
+              echo "preflight: unusable entry: $p" >&2
+              return 1
+            fi
+          }
+          check_tree() {
+            local root="$1" entry
+            check_entry "$root" || return 1
+            for entry in "$root"/* "$root"/.[!.]* "$root"/..?*; do
+              [ -e "$entry" ] || [ -L "$entry" ] || continue
+              if [ -d "$entry" ] && [ ! -L "$entry" ]; then
+                check_tree "$entry" || return 1
+              else
+                check_entry "$entry" || return 1
+              fi
+            done
+          }
+          for d in /configs /logs /storage; do
+            [ -d "$d" ] || { echo "preflight: missing directory $d" >&2; exit 1; }
+            [ -r "$d" ] && [ -w "$d" ] && [ -x "$d" ] || { echo "preflight: $d is not writable by UID $(id -u)" >&2; exit 1; }
+            probe="$d/.preflight-$$"
+            if ! : > "$probe" 2>/dev/null; then
+              echo "preflight: cannot write $d" >&2
+              exit 1
+            fi
+            rm -f "$probe"
+          done
+          [ -d /usr/share/tessdata ] || { echo "preflight: missing directory /usr/share/tessdata" >&2; exit 1; }
+          [ -r /usr/share/tessdata ] && [ -x /usr/share/tessdata ] || { echo "preflight: /usr/share/tessdata is not readable by UID $(id -u)" >&2; exit 1; }
+          check_tree /configs
+          check_tree /logs
+          check_tree /storage
+          '; then
+              echo "V2 preview preflight failed; keeping the existing preview running." >&2
+              exit 1
+            fi
 
             # Stop any existing container and clean up
-            cd /stirling/V2-PR-${{ needs.check-pr.outputs.pr_number }}
             docker-compose down --remove-orphans 2>/dev/null || true
 
             # Start the new container
-            docker-compose pull
             docker-compose up -d
+
+            # Verify the replacement actually became ready; a detached start
+            # alone does not prove Java opened the existing state.
+            ready=0
+            for _attempt in $(seq 1 60); do
+              if docker exec "$CONTAINER" /opt/venv/bin/python -c 'import sys,urllib.request; r=urllib.request.urlopen("http://localhost:8080/api/v1/info/status", timeout=5); sys.exit(0 if r.status==200 and b"UP" in r.read() else 1)' >/dev/null 2>&1; then
+                ready=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "$ready" -ne 1 ]; then
+              echo "V2 preview did not become ready; recent logs:" >&2
+              docker-compose logs --tail=120 stirling-pdf-v2 >&2 || true
+              exit 1
+            fi
 
             # Clean up unused Docker resources to save space
             docker system prune -af --volumes || true
