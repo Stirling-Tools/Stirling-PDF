@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -91,7 +92,7 @@ public final class CertificationInspector {
             Integer level = docMdpLevel(document, signature);
             return level == null ? Certification.NONE : new Certification(true, level, List.of());
         }
-        try (PDDocument certified = Loader.loadPDF(Arrays.copyOf(pdf, (int) end))) {
+        try (PDDocument certified = loadRevision(pdf, end)) {
             // Only the signed revision counts: a later one can redefine /P or add or drop /Perms.
             Integer level = signedLevel(certified, signature);
             if (level == null) {
@@ -100,6 +101,11 @@ public final class CertificationInspector {
             return new Certification(
                     true, level, List.copyOf(new Comparison(certified, document, level).run()));
         }
+    }
+
+    // Reads the shared bytes in place: a copy per signature would multiply a large file in memory.
+    static PDDocument loadRevision(byte[] pdf, long end) throws IOException {
+        return Loader.loadPDF(new RandomAccessReadBuffer(pdf).createView(0, end));
     }
 
     private static Integer signedLevel(PDDocument revision, PDSignature signature)
@@ -122,7 +128,7 @@ public final class CertificationInspector {
         if (signedLength <= 0 || signedLength >= pdf.length) {
             return true;
         }
-        try (PDDocument signed = Loader.loadPDF(Arrays.copyOf(pdf, (int) signedLength))) {
+        try (PDDocument signed = loadRevision(pdf, signedLength)) {
             return new Comparison(signed, document, 1).run().isEmpty();
         }
     }

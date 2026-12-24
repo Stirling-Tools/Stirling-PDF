@@ -52,9 +52,9 @@ const ReportHeader = ({ generatedAt }: { generatedAt: number }) => {
   const { t } = useTranslation();
   return (
     <Stack gap="xs" align="center">
-      <Badge size="lg" color="blue" variant="light">
+      <Text size="lg" fw={700}>
         {t("validateSignature.report.title", "Signature Validation Report")}
-      </Badge>
+      </Text>
       <Text size="sm" c="dimmed">
         {t("validateSignature.report.generatedAt", "Generated")}{" "}
         {new Date(generatedAt).toLocaleString()}
@@ -63,13 +63,7 @@ const ReportHeader = ({ generatedAt }: { generatedAt: number }) => {
   );
 };
 
-const PageSummary = ({
-  page,
-  pageNumber,
-}: {
-  page: ReportPageDef;
-  pageNumber: number;
-}) => {
+const PageSummary = ({ page }: { page: ReportPageDef }) => {
   const { t } = useTranslation();
   if (!page.includeSummary) return null;
   const { entry } = page;
@@ -81,24 +75,19 @@ const PageSummary = ({
           fileName={entry.fileName}
         />
         <Stack gap="sm" style={{ flex: 1 }}>
-          <Group justify="space-between" align="flex-start">
-            <div>
-              <Text
-                fw={700}
-                size="xl"
-                style={{ lineHeight: 1.1 }}
-                className={privateContentClassName}
-              >
-                {entry.fileName}
-              </Text>
-              <Text size="sm" c="dimmed">
-                {t("validateSignature.report.entryLabel", "Signature Summary")}
-              </Text>
-            </div>
-            <Badge color="gray" variant="light">
-              {t("validateSignature.report.page", "Page")} {pageNumber}
-            </Badge>
-          </Group>
+          <div>
+            <Text
+              fw={700}
+              size="xl"
+              style={{ lineHeight: 1.1 }}
+              className={privateContentClassName}
+            >
+              {entry.fileName}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {t("validateSignature.report.entryLabel", "Signature Summary")}
+            </Text>
+          </div>
 
           <FileSummaryHeader
             fileSize={entry.fileSize}
@@ -177,7 +166,7 @@ const ReportPage = ({
 }) => (
   <div className="simulated-page">
     <Stack gap="lg" style={{ flex: 1 }}>
-      <PageSummary page={page} pageNumber={pageNumber} />
+      <PageSummary page={page} />
       <PageSignature page={page} />
     </Stack>
     <PageFooter pageNumber={pageNumber} pageCount={pageCount} />

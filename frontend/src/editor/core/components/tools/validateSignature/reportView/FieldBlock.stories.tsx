@@ -7,6 +7,13 @@ import FieldBlock from "@editor/components/tools/validateSignature/reportView/Fi
 // `args`.
 const meta = {
   title: "Tools/Validate PDF Signature/Parts/ReportView/FieldBlock",
+  decorators: [
+    (Story) => (
+      <dl className="field-list">
+        <Story />
+      </dl>
+    ),
+  ],
 } satisfies Meta;
 export default meta;
 

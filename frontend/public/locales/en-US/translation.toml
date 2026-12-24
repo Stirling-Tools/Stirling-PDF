@@ -15196,6 +15196,7 @@ certificationLabel = "Certification"
 evidenceLabel = "Embedded revocation data"
 levelLabel = "PAdES level"
 offlineLabel = "Offline validation"
+summaryLabel = "Long-term"
 
 [validateSignature.longTerm.certification]
 annotations = "Certified: filling, signing, comments allowed"
@@ -15221,6 +15222,7 @@ blta = "B-LTA: B-LT plus archive timestamp"
 bt = "B-T: signed with a trusted timestamp"
 documentTimestamp = "Document timestamp"
 notPades = "Not a PAdES signature"
+notPadesShort = "Not PAdES"
 
 [validateSignature.longTerm.offline]
 complete = "Yes, all revocation data is embedded"
@@ -15232,6 +15234,11 @@ ca = "Certificate authority"
 responder = "OCSP responder"
 signer = "Signer"
 timestamp = "Timestamp authority"
+
+[validateSignature.longTerm.summary]
+complete = "{{level}}, can be checked offline"
+none = "{{level}}, needs the CA online"
+partial = "{{level}}, some revocation data is missing"
 
 [validateSignature.longTerm.violation]
 annotations = "comments or other annotations changed"

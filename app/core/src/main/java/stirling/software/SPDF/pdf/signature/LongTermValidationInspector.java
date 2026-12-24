@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -427,7 +426,7 @@ public final class LongTermValidationInspector {
                     || !documentTimestampValid(pdf, candidate)) {
                 continue;
             }
-            try (PDDocument revision = Loader.loadPDF(Arrays.copyOf(pdf, (int) end))) {
+            try (PDDocument revision = CertificationInspector.loadRevision(pdf, end)) {
                 if (evaluate(pool(revision, signature), subject).complete()) {
                     return true;
                 }

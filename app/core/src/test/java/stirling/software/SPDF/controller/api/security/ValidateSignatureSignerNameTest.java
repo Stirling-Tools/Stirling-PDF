@@ -54,4 +54,17 @@ class ValidateSignatureSignerNameTest {
 
         assertThat(ValidateSignatureController.signerName(null, cert)).isEqualTo("Doe, Jane");
     }
+
+    @Test
+    void reportsKeySizeForRsaAndEllipticCurveKeys() throws Exception {
+        var ec = java.security.KeyPairGenerator.getInstance("EC");
+        ec.initialize(256);
+        var rsa = java.security.KeyPairGenerator.getInstance("RSA");
+        rsa.initialize(2048);
+
+        assertThat(ValidateSignatureController.keySize(ec.generateKeyPair().getPublic()))
+                .isEqualTo(256);
+        assertThat(ValidateSignatureController.keySize(rsa.generateKeyPair().getPublic()))
+                .isEqualTo(2048);
+    }
 }

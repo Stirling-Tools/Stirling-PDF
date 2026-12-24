@@ -8,6 +8,8 @@ import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.PKIXCertPathBuilderResult;
 import java.security.cert.X509Certificate;
+import java.security.PublicKey;
+import java.security.interfaces.ECPublicKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -327,16 +329,7 @@ public class ValidateSignatureController {
                         result.setValidUntil(signerCert.getNotAfter().toString());
                         result.setSignatureAlgorithm(signerCert.getSigAlgName());
 
-                        // Get key size (if possible)
-                        try {
-                            result.setKeySize(
-                                    ((RSAPublicKey) signerCert.getPublicKey())
-                                            .getModulus()
-                                            .bitLength());
-                        } catch (Exception e) {
-                            // If not RSA or error, set to 0
-                            result.setKeySize(0);
-                        }
+                        result.setKeySize(keySize(signerCert.getPublicKey()));
 
                         result.setVersion(String.valueOf(signerCert.getVersion()));
 
@@ -441,6 +434,14 @@ public class ValidateSignatureController {
             out.write(signedContent);
         }
         return java.util.Arrays.equals(digest.getDigest(), info.getMessageImprintDigest());
+    }
+
+    /** Key length in bits, or 0 for a key type with no single meaningful size. */
+    static int keySize(PublicKey key) {
+        if (key instanceof RSAPublicKey rsa) {
+            return rsa.getModulus().bitLength();
+        }
+        return key instanceof ECPublicKey ec ? ec.getParams().getOrder().bitLength() : 0;
     }
 
     // ISO 32000-1 12.8.1: /Name is only for when the certificate cannot name the signer, so most

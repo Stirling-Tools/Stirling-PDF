@@ -12,7 +12,7 @@ import { Icon } from "@editor/ui/Icon";
 import {
   certificationStateText,
   certificationText,
-  offlineEvidenceText,
+  longTermSummaryText,
   padesLevelText,
   revocationCheckText,
   validationTimeText,
@@ -91,12 +91,8 @@ const SignatureSection = ({
     ),
     FieldBlock(t("validateSignature.time.label", "Signed at"), signedAt),
     FieldBlock(
-      t("validateSignature.longTerm.levelLabel", "PAdES level"),
-      padesLevelText(signature, t),
-    ),
-    FieldBlock(
-      t("validateSignature.longTerm.offlineLabel", "Offline validation"),
-      offlineEvidenceText(signature, t),
+      t("validateSignature.longTerm.summaryLabel", "Long-term"),
+      longTermSummaryText(signature, t),
     ),
   ];
   if (signature.certifying) {
@@ -134,6 +130,10 @@ const SignatureSection = ({
   }
 
   const checkFields = [
+    FieldBlock(
+      t("validateSignature.longTerm.levelLabel", "PAdES level"),
+      padesLevelText(signature, t),
+    ),
     FieldBlock(
       t("validateSignature.time.checkedLabel", "Certificates checked"),
       validationTimeText(signature, t),
@@ -205,7 +205,7 @@ const SignatureSection = ({
         )}
       </Group>
 
-      <div className="grid-container">{summaryFields}</div>
+      <dl className="field-list">{summaryFields}</dl>
 
       <Group>
         <Button
@@ -228,7 +228,7 @@ const SignatureSection = ({
 
       <Collapse in={showDetails}>
         <Stack gap="md">
-          <div className="grid-container">{checkFields}</div>
+          <dl className="field-list">{checkFields}</dl>
           <EmbeddedEvidenceList signature={signature} />
           {signature.certifying && (
             <Text size="xs" c="dimmed">
@@ -242,7 +242,7 @@ const SignatureSection = ({
           <SectionHeading>
             {t("validateSignature.cert.details", "Certificate Details")}
           </SectionHeading>
-          <div className="grid-container">{certificateFields}</div>
+          <dl className="field-list">{certificateFields}</dl>
         </Stack>
       </Collapse>
     </Stack>

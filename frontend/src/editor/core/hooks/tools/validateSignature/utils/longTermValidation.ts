@@ -158,6 +158,37 @@ export const offlineEvidenceText = (
   );
 };
 
+/** The level and whether the file can be checked offline, as one line for the report summary. */
+export const longTermSummaryText = (
+  signature: SignatureValidationSignature,
+  t: TFunction<"translation">,
+): string => {
+  const level =
+    signature.padesLevel ??
+    (signature.validationTimeSource === "document-timestamp"
+      ? t(
+          "validateSignature.longTerm.level.documentTimestamp",
+          "Document timestamp",
+        )
+      : t("validateSignature.longTerm.level.notPadesShort", "Not PAdES"));
+  if (signature.offlineEvidenceComplete) {
+    return t("validateSignature.longTerm.summary.complete", {
+      level,
+      defaultValue: "{{level}}, can be checked offline",
+    });
+  }
+  if (signature.dssPresent) {
+    return t("validateSignature.longTerm.summary.partial", {
+      level,
+      defaultValue: "{{level}}, some revocation data is missing",
+    });
+  }
+  return t("validateSignature.longTerm.summary.none", {
+    level,
+    defaultValue: "{{level}}, needs the CA online",
+  });
+};
+
 export const evidenceTone = (status: EmbeddedEvidenceStatus): EvidenceTone => {
   switch (status) {
     case "ocsp":

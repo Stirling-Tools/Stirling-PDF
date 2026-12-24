@@ -1,19 +1,12 @@
+import type React from "react";
 import { useCallback, useMemo, useState } from "react";
-import {
-  Alert,
-  Badge,
-  Divider,
-  Group,
-  Loader,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Alert, Divider, Group, Loader, Stack, Text } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
+import { Icon, type IconName } from "@editor/ui/Icon";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { useTranslation } from "react-i18next";
 import type { SignatureValidationReportEntry } from "@editor/types/validateSignature";
 import type { ValidateSignatureOperationHook } from "@editor/hooks/tools/validateSignature/useValidateSignatureOperation";
-import "@editor/components/tools/validateSignature/reportView/styles.css";
 import type { TFunction } from "i18next";
 import FitText from "@editor/components/shared/FitText";
 import { SuggestedToolsSection } from "@editor/components/tools/shared/SuggestedToolsSection";
@@ -37,6 +30,37 @@ const fileStatusKind = (
   if (kinds.includes("warning")) return "warning";
   return "valid";
 };
+
+const STATUS_ICONS: Record<
+  SignatureStatusKind,
+  { name: IconName; color: string }
+> = {
+  valid: { name: "circle-check", color: "var(--c-success)" },
+  warning: { name: "triangle-alert", color: "var(--c-warning)" },
+  invalid: { name: "circle-x", color: "var(--c-danger)" },
+  neutral: { name: "circle-alert", color: "var(--c-text-muted)" },
+};
+
+const StatusIcon = ({ kind }: { kind: SignatureStatusKind }) => (
+  <Icon
+    name={STATUS_ICONS[kind].name}
+    size={16}
+    style={{ color: STATUS_ICONS[kind].color, flexShrink: 0, marginTop: 2 }}
+  />
+);
+
+const StatusLine = ({
+  kind,
+  children,
+}: {
+  kind: SignatureStatusKind;
+  children: React.ReactNode;
+}) => (
+  <Group gap="xs" wrap="nowrap" align="flex-start">
+    <StatusIcon kind={kind} />
+    <Text size="sm">{children}</Text>
+  </Group>
+);
 
 interface ValidateSignatureResultsProps {
   operation: ValidateSignatureOperationHook;
@@ -183,109 +207,102 @@ const ValidateSignatureResults = ({
         </Alert>
       )}
 
-      <Group gap="sm">
-        <Badge color="blue" variant="light">
-          {t(
-            "validateSignature.report.filesEvaluated",
-            "{{count}} files evaluated",
-            {
-              count: summary.fileCount,
-            },
+      {/* With one signature the file row below already says everything. */}
+      {summary.signatureCount > 1 && (
+        <Stack gap={6}>
+          <Text size="sm" fw={600}>
+            {t(
+              "validateSignature.report.signaturesFound",
+              "{{count}} signatures detected",
+              { count: summary.signatureCount },
+            )}
+          </Text>
+          {results.length > 1 && (
+            <Text size="xs" c="dimmed">
+              {t(
+                "validateSignature.report.filesEvaluated",
+                "{{count}} files evaluated",
+                { count: summary.fileCount },
+              )}
+            </Text>
           )}
-        </Badge>
-        <Badge color="teal" variant="light">
-          {t(
-            "validateSignature.report.signaturesFound",
-            "{{count}} signatures detected",
-            {
-              count: summary.signatureCount,
-            },
+          {summary.validCount > 0 && (
+            <StatusLine kind="valid">
+              {t(
+                "validateSignature.report.signaturesValid",
+                "{{count}} fully valid",
+                { count: summary.validCount },
+              )}
+            </StatusLine>
           )}
-        </Badge>
-        {summary.validCount > 0 && (
-          <Badge color="green" variant="light">
-            {t(
-              "validateSignature.report.signaturesValid",
-              "{{count}} fully valid",
-              { count: summary.validCount },
-            )}
-          </Badge>
-        )}
-        {summary.warningCount > 0 && (
-          <Badge color="yellow" variant="light">
-            {t(
-              "validateSignature.report.signaturesUnverified",
-              "{{count}} need review",
-              { count: summary.warningCount },
-            )}
-          </Badge>
-        )}
-        {summary.invalidCount > 0 && (
-          <Badge color="red" variant="light">
-            {t(
-              "validateSignature.report.signaturesInvalid",
-              "{{count}} invalid",
-              { count: summary.invalidCount },
-            )}
-          </Badge>
-        )}
-      </Group>
+          {summary.warningCount > 0 && (
+            <StatusLine kind="warning">
+              {t(
+                "validateSignature.report.signaturesUnverified",
+                "{{count}} need review",
+                { count: summary.warningCount },
+              )}
+            </StatusLine>
+          )}
+          {summary.invalidCount > 0 && (
+            <StatusLine kind="invalid">
+              {t(
+                "validateSignature.report.signaturesInvalid",
+                "{{count}} invalid",
+                { count: summary.invalidCount },
+              )}
+            </StatusLine>
+          )}
+        </Stack>
+      )}
 
       <Stack gap="sm" style={{ maxHeight: "20rem", overflowY: "auto" }}>
         {results.map((result) => {
           const kind = fileStatusKind(result, t);
-          const badgeLabel =
+          const status =
             kind === "invalid"
               ? t("validateSignature.status.invalid", "Invalid")
               : kind === "warning"
                 ? t("validateSignature.status.untrustedShort", "Unverified")
                 : kind === "valid"
                   ? t("validateSignature.status.valid", "Valid")
-                  : t("validateSignature.noSignaturesShort", "No signatures");
-          const badgeClass = `status-badge status-badge--${kind}`;
+                  : t(
+                      "validateSignature.noSignatures",
+                      "No digital signatures found in this document",
+                    );
+          const count = t(
+            "validateSignature.report.signatureCountLabel",
+            "{{count}} signatures",
+            {
+              count: result.signatures.length,
+            },
+          );
 
           return (
-            <Stack
+            <Group
               key={result.fileId}
-              gap={4}
-              p="xs"
-              style={{ borderLeft: "2px solid var(--mantine-color-gray-4)" }}
+              gap="xs"
+              wrap="nowrap"
+              align="flex-start"
             >
-              <Group justify="space-between" align="flex-start">
-                <div
+              <StatusIcon kind={kind} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <FitText
                   className={privateContentClassName}
-                  style={{ flex: 1, minWidth: 0 }}
-                >
-                  <FitText
-                    text={result.fileName}
-                    lines={2}
-                    as="div"
-                    minimumFontScale={0.5}
-                    style={{ fontWeight: 600 }}
-                  />
-                </div>
-                <Badge className={badgeClass} variant="light">
-                  {badgeLabel}
-                </Badge>
-              </Group>
-              <Text size="xs" c="dimmed">
-                {t(
-                  "validateSignature.report.signatureCountLabel",
-                  "{{count}} signatures",
-                  {
-                    count: result.signatures.length,
-                  },
-                )}
-              </Text>
-              {!result.error && result.signatures.length === 0 && (
+                  text={result.fileName}
+                  lines={2}
+                  as="div"
+                  fontSize={14}
+                  minimumFontScale={0.5}
+                  style={{ fontWeight: 600 }}
+                />
                 <Text size="xs" c="dimmed">
-                  {t(
-                    "validateSignature.noSignatures",
-                    "No digital signatures found in this document",
-                  )}
+                  {result.signatures.length > 0
+                    ? `${status} · ${count}`
+                    : status}
                 </Text>
-              )}
-            </Stack>
+              </div>
+            </Group>
           );
         })}
       </Stack>
