@@ -18,6 +18,7 @@ vi.mock("@editor/services/authService", () => ({
 // literals (not SAAS_URL/LOCAL_URL) to avoid a TDZ ReferenceError.
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {
+    getCachedOfflineLicensed: () => false,
     getCurrentConfig: vi
       .fn()
       .mockResolvedValue({ local_processing_only: false }),

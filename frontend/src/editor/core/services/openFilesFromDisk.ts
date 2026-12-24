@@ -3,7 +3,10 @@ import {
   openFileDialog,
 } from "@editor/services/fileDialogService";
 import { pendingFilePathMappings } from "@editor/services/pendingFilePathMappings";
-import { getDocumentFileDialogFilter } from "@editor/utils/fileDialogUtils";
+import {
+  getDocumentFileDialogFilter,
+  supportedFormatsToDialogFilter,
+} from "@editor/utils/fileDialogUtils";
 
 interface OpenFilesFromDiskOptions {
   multiple?: boolean;
@@ -11,6 +14,7 @@ interface OpenFilesFromDiskOptions {
     name: string;
     extensions: string[];
   }>;
+  supportedFormats?: string[];
   onFallbackOpen?: () => void;
 }
 
@@ -19,7 +23,10 @@ export async function openFilesFromDisk(
 ): Promise<File[]> {
   const filesWithPaths = await openFileDialog({
     multiple: options.multiple ?? true,
-    filters: options.filters ?? getDocumentFileDialogFilter(),
+    filters:
+      options.filters ??
+      supportedFormatsToDialogFilter(options.supportedFormats ?? []) ??
+      getDocumentFileDialogFilter(),
   });
 
   if (filesWithPaths.length > 0) {
