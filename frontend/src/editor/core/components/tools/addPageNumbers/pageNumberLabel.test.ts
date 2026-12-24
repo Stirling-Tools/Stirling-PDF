@@ -41,6 +41,45 @@ describe("formatPageNumberLabel", () => {
     ).toBe("{filename}: 1 of {total}");
   });
 
+  it("formats {n} and {total} as Roman numerals, ignoring zero-pad", () => {
+    expect(
+      formatPageNumberLabel("{n} of {total}", {
+        n: 44,
+        zeroPad: 6,
+        numberFormat: "roman-uppercase",
+        total: 2026,
+      }),
+    ).toBe("XLIV of MMXXVI");
+  });
+
+  it("formats lowercase Roman numerals", () => {
+    expect(
+      formatPageNumberLabel("{n}", {
+        n: 9,
+        zeroPad: 0,
+        numberFormat: "roman-lowercase",
+      }),
+    ).toBe("ix");
+  });
+
+  it("formats alphabetic page numbers bijectively", () => {
+    expect(
+      formatPageNumberLabel("{n}/{total}", {
+        n: 28,
+        zeroPad: 0,
+        numberFormat: "alpha-uppercase",
+        total: 27,
+      }),
+    ).toBe("AB/AA");
+    expect(
+      formatPageNumberLabel("{n}", {
+        n: 703,
+        zeroPad: 0,
+        numberFormat: "alpha-lowercase",
+      }),
+    ).toBe("aaa");
+  });
+
   it("keeps a $ in the file name literal", () => {
     expect(
       formatPageNumberLabel("{filename}", {

@@ -202,6 +202,7 @@ export default function PageNumberPreview({
   const label = formatPageNumberLabel(pageNumberText(parameters), {
     n: parameters.startingNumber,
     zeroPad: pageNumberPadding(parameters),
+    numberFormat: parameters.numberFormat,
     total: pageCount ?? undefined,
     filename: file ? fileNameWithoutExtension(file.name) : undefined,
   });

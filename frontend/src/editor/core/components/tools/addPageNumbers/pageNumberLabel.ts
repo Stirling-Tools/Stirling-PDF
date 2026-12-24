@@ -23,20 +23,85 @@ const FONT_FAMILIES: Record<AddPageNumbersParameters["fontType"], string> = {
 export interface PageNumberLabelValues {
   n: number;
   zeroPad: number;
+  numberFormat?: AddPageNumbersParameters["numberFormat"];
   /** Unknown until a file is loaded; the variable then stays as typed. */
   total?: number;
   filename?: string;
 }
 
+const ROMAN_VALUES = [900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+const ROMAN_SYMBOLS = [
+  "CM",
+  "D",
+  "CD",
+  "C",
+  "XC",
+  "L",
+  "XL",
+  "X",
+  "IX",
+  "V",
+  "IV",
+  "I",
+];
+
+function toRoman(value: number): string {
+  if (value <= 0) return String(value);
+  let rest = value;
+  let roman = "M".repeat(Math.floor(rest / 1000));
+  rest %= 1000;
+  for (let i = 0; i < ROMAN_VALUES.length; i++) {
+    while (rest >= ROMAN_VALUES[i]) {
+      roman += ROMAN_SYMBOLS[i];
+      rest -= ROMAN_VALUES[i];
+    }
+  }
+  return roman;
+}
+
+function toAlphabetic(value: number): string {
+  if (value <= 0) return String(value);
+  let letters = "";
+  let rest = value;
+  while (rest > 0) {
+    rest--;
+    letters = String.fromCharCode(65 + (rest % 26)) + letters;
+    rest = Math.floor(rest / 26);
+  }
+  return letters;
+}
+
+function formatNumberValue(
+  value: number,
+  numberFormat: PageNumberLabelValues["numberFormat"],
+): string {
+  switch (numberFormat) {
+    case "roman-uppercase":
+      return toRoman(value);
+    case "roman-lowercase":
+      return toRoman(value).toLowerCase();
+    case "alpha-uppercase":
+      return toAlphabetic(value);
+    case "alpha-lowercase":
+      return toAlphabetic(value).toLowerCase();
+    default:
+      return String(value);
+  }
+}
+
 export function formatPageNumberLabel(
   customText: string,
-  { n, zeroPad, total, filename }: PageNumberLabelValues,
+  { n, zeroPad, numberFormat, total, filename }: PageNumberLabelValues,
 ): string {
-  const number = zeroPad > 0 ? String(n).padStart(zeroPad, "0") : String(n);
+  const format = numberFormat ?? "numeric";
+  const number =
+    format === "numeric" && zeroPad > 0
+      ? String(n).padStart(zeroPad, "0")
+      : formatNumberValue(n, format);
   // Replacer functions, so a "$" in a file name is not read as a pattern.
   let label = (customText || "{n}").replaceAll("{n}", () => number);
   if (total !== undefined) {
-    label = label.replaceAll("{total}", () => String(total));
+    label = label.replaceAll("{total}", () => formatNumberValue(total, format));
   }
   if (filename !== undefined) {
     label = label.replaceAll("{filename}", () => filename);
