@@ -106,7 +106,8 @@ public class JobResult {
         markFinished("success");
     }
 
-    private void markFinished(String outcome) {
+    // A worker can finish while the user cancels; synchronized so the job is still counted once
+    private synchronized void markFinished(String outcome) {
         boolean first = !complete;
         completedAt = LocalDateTime.now();
         complete = true;
