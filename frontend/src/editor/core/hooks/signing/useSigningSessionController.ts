@@ -116,6 +116,13 @@ function acknowledgeRequest(
   });
 }
 
+/** Changes whenever the server starts serving a different document for the session. */
+const documentStage = (session: SessionDetail) =>
+  `${session.finalized}:${(session.awaitingDeviceSignatures ?? []).join()}`;
+
+const requestStage = (request: SignRequestDetail) =>
+  `${Boolean(request.finalized)}:${Boolean(request.awaitingDevices)}:${Boolean(request.deviceSigning)}`;
+
 /** True for the 403 the server sends once a participant's access has lapsed, raw text or ProblemDetail. */
 async function isParticipantAccessExpired(error: unknown): Promise<boolean> {
   if (!isAxiosError(error) || error.response?.status !== 403) return false;
@@ -164,6 +171,8 @@ export function useSigningSessionController(
   const openVersion = useRef(0);
   const requestRefreshVersion = useRef(0);
   const openRequestSessionIdRef = useRef<string | null>(null);
+  // Which document is on screen, so a refresh downloads it only when the server's has changed.
+  const shownDocumentStage = useRef<string | null>(null);
 
   // Leaving the workspace releases its document and signature overlays.
   useEffect(() => {
@@ -189,7 +198,9 @@ export function useSigningSessionController(
     await apiClient.post(
       `/api/v1/security/cert-sign/sign-requests/${sessionId}/sign`,
       certificateData,
-      { suppressErrorToast: true },
+      {
+        suppressErrorToast: true,
+      },
     );
     alert({
       alertType: "success",
@@ -231,16 +242,22 @@ export function useSigningSessionController(
       );
       if (!isCurrent()) return;
       let finalFile: File | undefined;
-      if (detail.finalized) {
+      const stage = requestStage(detail);
+      const processed = detail.finalized || detail.awaitingDevices;
+      if (processed && stage !== shownDocumentStage.current) {
         const response = await apiClient.get(
           `/api/v1/security/cert-sign/sign-requests/${sessionId}/document`,
-          { responseType: "blob", suppressErrorToast: true },
+          {
+            responseType: "blob",
+            suppressErrorToast: true,
+          },
         );
         finalFile = new File([response.data], detail.documentName, {
           type: "application/pdf",
         });
       }
       if (!isCurrent()) return;
+      shownDocumentStage.current = stage;
       setRequestData((previous) =>
         previous
           ? {
@@ -292,9 +309,7 @@ export function useSigningSessionController(
     withoutDevices = false,
   ) => {
     const response = await apiClient.post(
-      `/api/v1/security/cert-sign/sessions/${sessionId}/${
-        withoutDevices ? "finish-without-devices" : "finalize"
-      }`,
+      `/api/v1/security/cert-sign/sessions/${sessionId}/${withoutDevices ? "finish-without-devices" : "finalize"}`,
       null,
       { responseType: "blob" },
     );
@@ -313,17 +328,7 @@ export function useSigningSessionController(
         expandable: false,
         durationMs: 4000,
       });
-      setOverlay((prev) =>
-        prev
-          ? {
-              ...prev,
-              file: new File([response.data], documentName, {
-                type: "application/pdf",
-              }),
-              signaturePreviews: [],
-            }
-          : prev,
-      );
+      // The refresh shows the processed document, unless another session was opened meanwhile.
       await handleRefreshSession(sessionId);
       return;
     }
@@ -351,7 +356,9 @@ export function useSigningSessionController(
   ) => {
     const response = await apiClient.get(
       `/api/v1/security/cert-sign/sessions/${sessionId}/signed-pdf`,
-      { responseType: "blob" },
+      {
+        responseType: "blob",
+      },
     );
     const signedFile = createFileFromApiResponse(
       response.data,
@@ -378,16 +385,36 @@ export function useSigningSessionController(
     // Discard a refresh that resolves after the user navigated away, so we
     // never paint this session's data onto another document.
     if (openDetailSessionIdRef.current !== session.sessionId) return;
+    const stage = documentStage(session);
+    let file: File | null = null;
+    if (stage !== shownDocumentStage.current) {
+      const version = openVersion.current;
+      const { data } = await apiClient.get(
+        `/api/v1/security/cert-sign/sessions/${sessionId}/${session.finalized ? "signed-pdf" : "pdf"}`,
+        { responseType: "blob" },
+      );
+      if (version !== openVersion.current) return;
+      shownDocumentStage.current = stage;
+      file = new File([data], session.documentName, {
+        type: "application/pdf",
+      });
+    }
     acknowledgeSession(
       accountId,
       session,
       signRequests.find((request) => request.sessionId === sessionId),
     );
-    setDetailData((prev) => (prev ? { ...prev, session } : prev));
+    setDetailData((prev) =>
+      prev ? { ...prev, session, pdfFile: file ?? prev.pdfFile } : prev,
+    );
     // Keep the read-only overlay in sync as participants sign.
     setOverlay((prev) =>
       prev
-        ? { ...prev, signaturePreviews: getSubmittedSignaturePreviews(session) }
+        ? {
+            ...prev,
+            file: file ?? prev.file,
+            signaturePreviews: getSubmittedSignaturePreviews(session),
+          }
         : prev,
     );
   };
@@ -439,11 +466,16 @@ export function useSigningSessionController(
       const [detailResult, pdfResult] = await Promise.allSettled([
         apiClient.get<SignRequestDetail>(
           `/api/v1/security/cert-sign/sign-requests/${request.sessionId}`,
-          { suppressErrorToast: true },
+          {
+            suppressErrorToast: true,
+          },
         ),
         apiClient.get(
           `/api/v1/security/cert-sign/sign-requests/${request.sessionId}/document`,
-          { responseType: "blob", suppressErrorToast: true },
+          {
+            responseType: "blob",
+            suppressErrorToast: true,
+          },
         ),
       ]);
       if (version !== openVersion.current) return;
@@ -463,6 +495,7 @@ export function useSigningSessionController(
       // Leaving the detail view: stop any in-flight detail refresh from applying.
       openDetailSessionIdRef.current = null;
       openRequestSessionIdRef.current = request.sessionId;
+      shownDocumentStage.current = requestStage(detailResponse.data);
       // Seed the viewer with the document immediately; the request panel enriches
       // the overlay with interactive placement props once it mounts.
       setOverlay({
@@ -525,7 +558,9 @@ export function useSigningSessionController(
         try {
           const pdfResponse = await apiClient.get(
             `/api/v1/security/cert-sign/sessions/${session.sessionId}/signed-pdf`,
-            { responseType: "blob" },
+            {
+              responseType: "blob",
+            },
           );
           pdfFile = new File([pdfResponse.data], session.documentName, {
             type: "application/pdf",
@@ -551,7 +586,9 @@ export function useSigningSessionController(
         try {
           const pdfResponse = await apiClient.get(
             `/api/v1/security/cert-sign/sessions/${session.sessionId}/pdf`,
-            { responseType: "blob" },
+            {
+              responseType: "blob",
+            },
           );
           pdfFile = new File([pdfResponse.data], session.documentName, {
             type: "application/pdf",

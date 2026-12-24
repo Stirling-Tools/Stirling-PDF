@@ -49,7 +49,11 @@ export interface ParticipantInfo {
   showLogo?: boolean;
   // Wet signatures (visual annotations placed by participant)
   wetSignatures?: WetSignatureMetadata[];
+  deviceSignature?: DeviceSignatureState | null;
 }
+
+/** A signature from the participant's own device: chosen, being waited for, or left out. */
+export type DeviceSignatureState = "DECLARED" | "PENDING" | "OMITTED";
 
 export interface UserSummary {
   userId: number;
@@ -125,5 +129,5 @@ export interface SessionStampSettings {
 /** Public participant progress; contains neither certificate credentials nor share tokens. */
 export type SigningParticipantPreview = Pick<
   ParticipantInfo,
-  "id" | "name" | "status" | "wetSignatures"
+  "id" | "name" | "status" | "wetSignatures" | "deviceSignature"
 >;

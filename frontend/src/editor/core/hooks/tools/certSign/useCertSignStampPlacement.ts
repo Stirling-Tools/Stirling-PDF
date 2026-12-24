@@ -24,6 +24,7 @@ import {
   stampDetails,
 } from "@editor/services/signatureStampPreview";
 import {
+  pdfBoxToViewerRect,
   readSignatureLayout,
   viewerRectToPdfBox,
   type SignatureLayout,
@@ -327,10 +328,11 @@ export function useCertSignStampPlacement({
   const fullLayout = useSignatureLayout(
     active && parameters.showSignature ? file : null,
   );
-  const excludeKey = (excludeFields ?? []).join("\n");
+  // JSON keeps the memo stable by content; a field name may itself hold any separator.
+  const excludeKey = JSON.stringify(excludeFields ?? []);
   const layout = useMemo(() => {
-    if (!fullLayout || !excludeKey) return fullLayout;
-    const excluded = new Set(excludeKey.split("\n"));
+    const excluded = new Set<string>(JSON.parse(excludeKey));
+    if (!fullLayout || excluded.size === 0) return fullLayout;
     return {
       ...fullLayout,
       emptyFields: fullLayout.emptyFields.filter(
@@ -342,6 +344,8 @@ export function useCertSignStampPlacement({
 
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
+  // A box chosen before this step was left and reopened, put back once the pages are known.
+  const [restoring, setRestoring] = useState(parameters.stampBox ?? null);
   const offeredFieldFor = useRef<SignatureLayout | null>(null);
   const fieldJustOffered = useRef(false);
 
@@ -353,7 +357,20 @@ export function useCertSignStampPlacement({
   );
 
   useEffect(() => {
-    if (!layout || offeredFieldFor.current === layout) return;
+    if (!layout || !restoring) return;
+    setRestoring(null);
+    const pageIndex = parameters.pageNumber - 1;
+    const cropBox = layout.cropBoxes[pageIndex];
+    if (!cropBox || parameters.fieldName) return;
+    setPlaced({
+      pageIndex,
+      rect: pdfBoxToViewerRect(restoring, cropBox),
+      chosen: true,
+    });
+  }, [layout, restoring, parameters.pageNumber, parameters.fieldName]);
+
+  useEffect(() => {
+    if (!layout || restoring || offeredFieldFor.current === layout) return;
     offeredFieldFor.current = layout;
     const pageCount = layout.cropBoxes.length;
     if (pageCount > 0 && parameters.pageNumber > pageCount) {
@@ -368,6 +385,7 @@ export function useCertSignStampPlacement({
     }
   }, [
     layout,
+    restoring,
     parameters.fieldName,
     parameters.pageNumber,
     placed,
@@ -402,10 +420,9 @@ export function useCertSignStampPlacement({
   );
 
   const scrollTarget = useRef<ScrollTarget | null>(null);
-  const showingFile =
-    !!workbenchFileId &&
-    workbench === "viewer" &&
-    activeFileId === workbenchFileId;
+  const showingFile = workbenchFileId
+    ? workbench === "viewer" && activeFileId === workbenchFileId
+    : !!file;
   const scrollToTarget = useCallback(() => {
     const target = scrollTarget.current;
     if (!target) return;
@@ -436,6 +453,7 @@ export function useCertSignStampPlacement({
   useEffect(() => {
     if (!active || !placingActive || !file || !layout || placed || placing)
       return;
+    if (restoring) return;
     // The field just offered reaches the parameters on the next render.
     if (fieldJustOffered.current) {
       fieldJustOffered.current = false;
@@ -455,6 +473,7 @@ export function useCertSignStampPlacement({
     layout,
     placed,
     placing,
+    restoring,
     parameters.pageNumber,
     showDefaultBox,
     showingFile,
@@ -551,6 +570,7 @@ export function useCertSignStampPlacement({
     placedFor.current = fileKey;
     setPlacing(false);
     setPlaced(null);
+    setRestoring(null);
   }, [fileKey]);
 
   useEffect(() => {
@@ -561,10 +581,10 @@ export function useCertSignStampPlacement({
   }, [active, placingActive]);
 
   useEffect(() => {
-    if (active && !placed?.chosen && parameters.stampBox) {
+    if (active && !restoring && !placed?.chosen && parameters.stampBox) {
       onParameterChange("stampBox", undefined);
     }
-  }, [active, placed, parameters.stampBox, onParameterChange]);
+  }, [active, restoring, placed, parameters.stampBox, onParameterChange]);
 
   const stampPage = placed?.pageIndex;
 

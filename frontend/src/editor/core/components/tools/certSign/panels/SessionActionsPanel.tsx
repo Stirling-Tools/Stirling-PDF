@@ -13,7 +13,8 @@ import { privateContentClassName } from "@editor/components/shared/privateConten
 
 interface SessionActionsPanelProps {
   session: SessionDetail;
-  onFinalize: () => void;
+  /** `withoutDevices` is the operation the owner confirmed, whatever the session does since. */
+  onFinalize: (withoutDevices: boolean) => void;
   onLoadSignedPdf: () => void;
   finalizing: boolean;
   loadingPdf: boolean;
@@ -24,6 +25,8 @@ interface FinalizeState {
   signed: number;
   allSigned: boolean;
   awaitingDevices: number;
+  /** Signers whose device signs only after this finalization. */
+  devicesToFollow: number;
 }
 
 function finalizeHint(t: TFunction, state: FinalizeState): string {
@@ -59,12 +62,32 @@ function finalizeLabel(t: TFunction, state: FinalizeState): string {
       "Finalize without device signatures",
     );
   }
+  if (state.devicesToFollow > 0) {
+    return t(
+      "certSign.collab.finalize.beforeDevices",
+      "Finalize and wait for device signatures",
+    );
+  }
   if (state.allSigned) {
     return t("certSign.collab.finalize.button", "Finalize and Load Signed PDF");
   }
   return t(
     "certSign.collab.finalize.early",
     "Finalize with Current Signatures",
+  );
+}
+
+function confirmDescription(t: TFunction, state: FinalizeState): string {
+  if (state.devicesToFollow > 0) {
+    return t(
+      "certSign.collab.finalize.confirmBeforeDevices",
+      "This applies the signatures received, and nobody else can join or submit one. The document is final once {{count}} participants have signed on their own devices.",
+      { count: state.devicesToFollow },
+    );
+  }
+  return t(
+    "certSign.collab.finalize.confirmDescription",
+    "Finalizing closes this session. No more signatures can be submitted.",
   );
 }
 
@@ -77,18 +100,28 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
   disabled = false,
 }) => {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
   const signed = session.participants.filter((p) => p.status === "SIGNED");
   // Finishing now drops the signatures still due from participants' devices.
   const waitingOnDevice = new Set(session.awaitingDeviceSignatures ?? []);
-  const included = signed.filter((p) => !waitingOnDevice.has(p.id));
+  const included = signed.filter(
+    (p) => !waitingOnDevice.has(p.id) && p.deviceSignature !== "OMITTED",
+  );
   const excluded = session.participants.filter((p) => !included.includes(p));
   const state: FinalizeState = {
     signed: signed.length,
     allSigned:
       signed.length > 0 && signed.length === session.participants.length,
     awaitingDevices: waitingOnDevice.size,
+    devicesToFollow: signed.filter((p) => p.deviceSignature === "DECLARED")
+      .length,
   };
+  // What the owner was asked to confirm. A refresh that changes it closes the dialog, so a click
+  // meant for one operation never runs the other.
+  const withoutDevices = state.awaitingDevices > 0;
+  const [asked, setAsked] = useState<{ withoutDevices: boolean } | null>(null);
+  const confirming = asked?.withoutDevices === withoutDevices;
+  const setConfirming = (open: boolean) =>
+    setAsked(open ? { withoutDevices } : null);
 
   return (
     <div className="signing-detail__section">
@@ -148,7 +181,7 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
                   disabled={signed.length === 0 || disabled || finalizing}
                   onClick={() => {
                     setConfirming(false);
-                    onFinalize();
+                    onFinalize(withoutDevices);
                   }}
                 >
                   {t(
@@ -160,12 +193,7 @@ export const SessionActionsPanel: React.FC<SessionActionsPanelProps> = ({
             }
           >
             <Stack gap="lg">
-              <Text size="sm">
-                {t(
-                  "certSign.collab.finalize.confirmDescription",
-                  "Finalizing closes this session. No more signatures can be submitted.",
-                )}
-              </Text>
+              <Text size="sm">{confirmDescription(t, state)}</Text>
               <section className="signing-finalize__group">
                 <StatusBadge tone="success">
                   {t(

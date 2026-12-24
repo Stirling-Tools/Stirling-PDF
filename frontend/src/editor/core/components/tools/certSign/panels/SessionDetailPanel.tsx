@@ -38,7 +38,7 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
   const [deleting, setDeleting] = useState(false);
   const [loadingPdf, setLoadingPdf] = useState(false);
   const signedCount = session.participants.filter(
-    (p) => p.status === "SIGNED",
+    (p) => p.status === "SIGNED" && !p.deviceSignature,
   ).length;
   const busy = finalizing || deleting || loadingPdf;
 
@@ -101,10 +101,10 @@ export const SessionDetailPanel = ({ data }: SessionDetailPanelProps) => {
     }
   };
 
-  const handleFinalize = async () => {
+  const handleFinalize = async (withoutDevices: boolean) => {
     setFinalizing(true);
     try {
-      await onFinalize(Boolean(session.awaitingDeviceSignatures?.length));
+      await onFinalize(withoutDevices);
     } catch (_error) {
       alert({
         alertType: "error",

@@ -4,6 +4,7 @@ import { Avatar } from "@editor/ui/Avatar";
 import { Icon } from "@editor/ui/Icon";
 import { StatusBadge } from "@editor/ui/StatusBadge";
 import type {
+  DeviceSignatureState,
   ParticipantInfo,
   SigningParticipantPreview,
 } from "@editor/types/signingSession";
@@ -32,6 +33,11 @@ export const ParticipantListPanel: React.FC<ParticipantListPanelProps> = ({
     NOTIFIED: t("signingDetail.notified", "Notified"),
     PENDING: t("certSign.pending", "Pending"),
   };
+  const deviceLabels: Record<DeviceSignatureState, string> = {
+    DECLARED: t("signingDetail.deviceSigner", "Signs on their device"),
+    PENDING: t("signingDetail.deviceSigner", "Signs on their device"),
+    OMITTED: t("signingDetail.deviceOmitted", "Device signature not included"),
+  };
   return (
     <ul
       className="signing-participants"
@@ -43,6 +49,7 @@ export const ParticipantListPanel: React.FC<ParticipantListPanelProps> = ({
       {participants.map((participant, participantIndex) => {
         const isSigned = participant.status === "SIGNED";
         const isDeclined = participant.status === "DECLINED";
+        const device = isSigned ? participant.deviceSignature : null;
         const name = participant.name || participant.email || "";
         return (
           <li className="signing-participant" key={participant.id}>
@@ -62,10 +69,18 @@ export const ParticipantListPanel: React.FC<ParticipantListPanelProps> = ({
                 </span>
               )}
               <StatusBadge
-                tone={isSigned ? "success" : isDeclined ? "danger" : "neutral"}
+                tone={
+                  isDeclined
+                    ? "danger"
+                    : isSigned && !device
+                      ? "success"
+                      : "neutral"
+                }
                 size="sm"
               >
-                {statusLabels[participant.status]}
+                {device
+                  ? deviceLabels[device]
+                  : statusLabels[participant.status]}
               </StatusBadge>
             </div>
             {participant.wetSignatures?.length ? (
