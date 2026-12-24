@@ -4,7 +4,8 @@ use rand::distr::Alphanumeric;
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_store::StoreExt;
@@ -43,6 +44,134 @@ fn get_keyring_entry() -> Result<Entry, String> {
     })?;
     log::debug!("Keyring entry created successfully");
     Ok(entry)
+}
+
+/// The keychain read blocks until its OS prompt is answered, and an unanswered prompt never
+/// returns. Past this bound the caller falls through to the Store rather than hanging the app.
+const KEYRING_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+static KEYRING_READ_GATE: KeyringReadGate = KeyringReadGate::new();
+
+/// Lets one keyring read run at a time and remembers whether that read has outlived its caller.
+struct KeyringReadGate {
+    permit: tokio::sync::Semaphore,
+    holder_timed_out: Mutex<Option<Arc<AtomicBool>>>,
+}
+
+impl KeyringReadGate {
+    const fn new() -> Self {
+        Self {
+            permit: tokio::sync::Semaphore::const_new(1),
+            holder_timed_out: Mutex::new(None),
+        }
+    }
+
+    fn holder(&self) -> std::sync::MutexGuard<'_, Option<Arc<AtomicBool>>> {
+        self.holder_timed_out
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn is_stalled(&self) -> bool {
+        self.permit.available_permits() == 0
+            && self
+                .holder()
+                .as_ref()
+                .is_some_and(|timed_out| timed_out.load(Ordering::SeqCst))
+    }
+}
+
+/// None means "no usable keyring value" for every reason - missing, errored, or timed out - so
+/// the caller always has the Store fallback available.
+async fn read_keyring_password(
+    entry: fn() -> Result<Entry, String>,
+    label: &'static str,
+) -> Option<String> {
+    read_keyring_password_with_limit(entry, label, &KEYRING_READ_GATE).await
+}
+
+async fn read_keyring_password_with_limit(
+    entry: impl FnOnce() -> Result<Entry, String> + Send + 'static,
+    label: &'static str,
+    gate: &'static KeyringReadGate,
+) -> Option<String> {
+    // Waiting on a read that already timed out would spend the caller's whole refresh budget.
+    if gate.is_stalled() {
+        log::warn!(
+            "Keyring is not responding - trying Tauri Store for {}",
+            label
+        );
+        return None;
+    }
+    let deadline = tokio::time::Instant::now() + KEYRING_READ_TIMEOUT;
+    let Ok(Ok(permit)) = tokio::time::timeout_at(deadline, gate.permit.acquire()).await else {
+        log::warn!(
+            "Keyring read still in flight - trying Tauri Store for {}",
+            label
+        );
+        return None;
+    };
+    let timed_out = Arc::new(AtomicBool::new(false));
+    *gate.holder() = Some(timed_out.clone());
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let worker = std::thread::Builder::new().spawn(move || {
+        // The OS read cannot be cancelled: keep the permit until the worker exits,
+        // even if its caller times out or drops the future.
+        let _permit = permit;
+        let password = match entry() {
+            Ok(entry) => match entry.get_password() {
+                Ok(password) => Some(password),
+                Err(keyring::Error::NoEntry) => {
+                    log::debug!("No {} in keyring, trying Tauri Store", label);
+                    None
+                }
+                Err(e) => {
+                    log::warn!(
+                        "Keyring error reading {}: {} - trying Tauri Store",
+                        label,
+                        e
+                    );
+                    None
+                }
+            },
+            Err(e) => {
+                log::warn!(
+                    "Keyring entry unavailable for {}: {} - trying Tauri Store",
+                    label,
+                    e
+                );
+                None
+            }
+        };
+        let _ = tx.send(password);
+    });
+    if let Err(error) = worker {
+        log::warn!(
+            "Could not start keyring read for {}: {} - trying Tauri Store",
+            label,
+            error
+        );
+        return None;
+    }
+
+    match tokio::time::timeout_at(deadline, rx).await {
+        Ok(Ok(Some(password))) => {
+            log::info!("{} retrieved from keyring", label);
+            Some(password)
+        }
+        Ok(Ok(None)) => None,
+        Ok(Err(_)) => {
+            log::warn!(
+                "Keyring read for {} was dropped - trying Tauri Store",
+                label
+            );
+            None
+        }
+        Err(_) => {
+            timed_out.store(true, Ordering::SeqCst);
+            log::warn!("Keyring read for {} timed out - trying Tauri Store", label);
+            None
+        }
+    }
 }
 
 pub fn get_refresh_token_keyring_entry() -> Result<Entry, String> {
@@ -144,25 +273,8 @@ pub async fn save_auth_token(app_handle: AppHandle, token: String) -> Result<(),
 pub async fn get_auth_token(app_handle: AppHandle) -> Result<Option<String>, String> {
     // Try keyring first (production / unrestricted environments). Any failure -
     // including entry creation - falls through to the Tauri Store fallback below.
-    match get_keyring_entry() {
-        Ok(entry) => match entry.get_password() {
-            Ok(token) => return Ok(Some(token)),
-            Err(keyring::Error::NoEntry) => {
-                log::debug!("No auth token in keyring, trying Tauri Store");
-            }
-            Err(e) => {
-                log::warn!(
-                    "Keyring error reading auth token: {} - trying Tauri Store",
-                    e
-                );
-            }
-        },
-        Err(e) => {
-            log::warn!(
-                "Keyring entry unavailable for auth token: {} - trying Tauri Store",
-                e
-            );
-        }
+    if let Some(token) = read_keyring_password(get_keyring_entry, "auth token").await {
+        return Ok(Some(token));
     }
 
     // Fallback to Tauri Store
@@ -265,28 +377,10 @@ pub async fn get_refresh_token<R: Runtime>(
 ) -> Result<Option<String>, String> {
     // Try keyring first (production / unrestricted environments). Any failure -
     // including entry creation - falls through to the Tauri Store fallback below.
-    match get_refresh_token_keyring_entry() {
-        Ok(entry) => match entry.get_password() {
-            Ok(token) => {
-                log::info!("Refresh token retrieved from keyring");
-                return Ok(Some(token));
-            }
-            Err(keyring::Error::NoEntry) => {
-                log::debug!("No refresh token in keyring, trying Tauri Store");
-            }
-            Err(e) => {
-                log::warn!(
-                    "Keyring error reading refresh token: {} - trying Tauri Store",
-                    e
-                );
-            }
-        },
-        Err(e) => {
-            log::warn!(
-                "Keyring entry unavailable for refresh token: {} - trying Tauri Store",
-                e
-            );
-        }
+    if let Some(token) =
+        read_keyring_password(get_refresh_token_keyring_entry, "refresh token").await
+    {
+        return Ok(Some(token));
     }
 
     // Fallback to Tauri Store (dev or restricted environments)
@@ -1095,6 +1189,99 @@ fn parse_oauth_callback(url_str: &str) -> Result<OAuthCallbackData, String> {
 
     // No authorization code or error found
     Err("No authorization code or error found in OAuth callback".to_string())
+}
+
+#[cfg(test)]
+mod keyring_timeout_tests {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn timed_out_read_holds_the_permit_until_the_worker_exits() {
+        static GATE: KeyringReadGate = KeyringReadGate::new();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let read = read_keyring_password_with_limit(
+            move || {
+                release_rx.recv().unwrap();
+                Err("keyring unavailable".to_string())
+            },
+            "test token",
+            &GATE,
+        );
+
+        assert!(read.await.is_none());
+        assert_eq!(GATE.permit.available_permits(), 0);
+        let stalled_at = tokio::time::Instant::now();
+        for _ in 0..5 {
+            assert!(read_keyring_password_with_limit(
+                || panic!("must not spawn another worker while the first is blocked"),
+                "test token",
+                &GATE,
+            )
+            .await
+            .is_none());
+        }
+        assert_eq!(stalled_at.elapsed(), std::time::Duration::ZERO);
+
+        release_tx.send(()).unwrap();
+        let permit = GATE.permit.acquire().await.unwrap();
+        drop(permit);
+        let (started_tx, started_rx) = std::sync::mpsc::channel();
+        assert!(read_keyring_password_with_limit(
+            move || {
+                started_tx.send(()).unwrap();
+                Err("keyring unavailable".to_string())
+            },
+            "test token",
+            &GATE,
+        )
+        .await
+        .is_none());
+        started_rx
+            .recv_timeout(std::time::Duration::from_secs(1))
+            .unwrap();
+    }
+
+    fn random_test_token() -> String {
+        format!("{:032x}", rand::random::<u128>())
+    }
+
+    fn mock_entry_with(password: &str) -> Result<Entry, String> {
+        let entry = Entry::new_with_credential(
+            keyring::mock::default_credential_builder()
+                .build(None, "test", "token")
+                .unwrap(),
+        );
+        entry.set_password(password).unwrap();
+        Ok(entry)
+    }
+
+    #[tokio::test]
+    async fn waits_for_an_earlier_read_to_release_the_permit() {
+        static GATE: KeyringReadGate = KeyringReadGate::new();
+        let held = GATE.permit.acquire().await.unwrap();
+        let token = random_test_token();
+        let stored = token.clone();
+        let (password, ()) = tokio::join!(
+            read_keyring_password_with_limit(move || mock_entry_with(&stored), "test token", &GATE,),
+            async move {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                drop(held);
+            }
+        );
+        assert_eq!(password, Some(token));
+    }
+
+    #[tokio::test]
+    async fn returns_a_successful_keyring_read_and_releases_the_permit() {
+        static GATE: KeyringReadGate = KeyringReadGate::new();
+        let token = random_test_token();
+        let stored = token.clone();
+        let password =
+            read_keyring_password_with_limit(move || mock_entry_with(&stored), "test token", &GATE)
+                .await;
+        assert_eq!(password, Some(token));
+        assert!(GATE.permit.acquire().await.is_ok());
+    }
 }
 
 #[cfg(test)]
