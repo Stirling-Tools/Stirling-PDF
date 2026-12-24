@@ -110,6 +110,15 @@ public class CustomOAuth2AuthenticationSuccessHandler
                     response.sendRedirect(contextPath + "/logout?oAuth2AdminBlockedUser=true");
                     return;
                 }
+                // No account will be created, so a JWT here would point at a missing user
+                if (!userExists && !oauth2Properties.getAutoCreateUser()) {
+                    response.sendRedirect(contextPath + "/logout?oAuth2AutoCreateDisabled=true");
+                    return;
+                }
+                if (!userExists && !userService.isUsernameValid(username)) {
+                    response.sendRedirect(contextPath + "/logout?invalidUsername=true");
+                    return;
+                }
                 if (principal instanceof OAuth2User oAuth2User) {
                     // Extract SSO provider information from OAuth2User
                     String ssoProviderId = oAuth2User.getAttribute("sub"); // OIDC ID
@@ -129,8 +138,10 @@ public class CustomOAuth2AuthenticationSuccessHandler
                 if (jwtService.isJwtEnabled()) {
                     Map<String, Object> claims = Map.of("authType", AuthenticationType.OAUTH2);
 
-                    // Detect desktop client and issue longer-lived tokens
-                    boolean isDesktopClient = DesktopClientUtils.isDesktopClient(request);
+                    // Desktop SSO completes in the system browser, so also trust the Tauri state
+                    boolean isDesktopClient =
+                            DesktopClientUtils.isDesktopClient(request)
+                                    || TauriOAuthUtils.isTauriState(request);
                     String jwt;
                     if (isDesktopClient) {
                         // Desktop: Use configured desktop token expiry (default 30 days)

@@ -71,12 +71,16 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
                         applicationProperties);
 
         when(userService.usernameExistsIgnoreCase("user")).thenReturn(false);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(true);
         when(userService.isUserDisabled("user")).thenReturn(false);
         when(jwtService.isJwtEnabled()).thenReturn(true);
+        // Tauri state alone must earn the desktop lifetime; the browser UA does not say Tauri
         when(jwtService.generateToken(
-                        org.mockito.Mockito.any(
-                                org.springframework.security.core.Authentication.class),
-                        org.mockito.Mockito.anyMap()))
+                        org.mockito.Mockito.eq("user"),
+                        org.mockito.Mockito.anyMap(),
+                        org.mockito.Mockito.eq(43200)))
                 .thenReturn("jwt");
 
         Map<String, Object> attributes = Map.of("sub", "provider-sub", "name", "user");
@@ -92,6 +96,7 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
         request.setServerName("localhost");
         request.setServerPort(8080);
         request.setParameter("state", "tauri:abc");
+        request.addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0) Edg/131.0");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         handler.onAuthenticationSuccess(request, response, authentication);
@@ -135,6 +140,9 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
                         applicationProperties);
 
         when(userService.usernameExistsIgnoreCase("user")).thenReturn(false);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(true);
         when(userService.isUserDisabled("user")).thenReturn(false);
         when(jwtService.isJwtEnabled()).thenReturn(true);
         when(jwtService.generateToken(
@@ -250,6 +258,9 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
                 new UserLicenseSettingsService(
                         repository, userService, properties, checkerProvider, entitlementProvider);
         when(userService.usernameExistsIgnoreCase("user")).thenReturn(existingUser);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid(org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(true);
         if (!existingUser) {
             UserLicenseSettings settings = new UserLicenseSettings();
             settings.setGrandfatheredUserCount(5);
@@ -298,5 +309,52 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
                             anyString(), anyString(), anyString(), anyBoolean(), any());
             verifyNoInteractions(jwtService);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "false, true, /stirling/logout?oAuth2AutoCreateDisabled=true",
+        "true, false, /stirling/logout?invalidUsername=true"
+    })
+    void newUserWithoutAccountIsRefusedInsteadOfGettingDeadToken(
+            boolean autoCreateUser, boolean usernameValid, String expected) throws Exception {
+        UserService userService = mock(UserService.class);
+        JwtServiceInterface jwtService = mock(JwtServiceInterface.class);
+        ApplicationProperties properties = new ApplicationProperties();
+        ApplicationProperties.Security.OAUTH2 oauth2 = properties.getSecurity().getOauth2();
+        oauth2.setAutoCreateUser(autoCreateUser);
+        oauth2.setBlockRegistration(false);
+
+        when(userService.usernameExistsIgnoreCase("New User")).thenReturn(false);
+        when(userService.isUserDisabled("New User")).thenReturn(false);
+        org.mockito.Mockito.lenient()
+                .when(userService.isUsernameValid("New User"))
+                .thenReturn(usernameValid);
+
+        CustomOAuth2AuthenticationSuccessHandler handler =
+                new CustomOAuth2AuthenticationSuccessHandler(
+                        mock(LoginAttemptService.class),
+                        oauth2,
+                        userService,
+                        jwtService,
+                        mock(UserLicenseSettingsService.class),
+                        properties);
+        DefaultOAuth2User principal =
+                new DefaultOAuth2User(
+                        List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                        Map.of("sub", "provider-sub", "name", "New User"),
+                        "name");
+        OAuth2AuthenticationToken authentication =
+                new OAuth2AuthenticationToken(principal, principal.getAuthorities(), "keycloak");
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setContextPath("/stirling");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, authentication);
+
+        assertEquals(expected, response.getRedirectedUrl());
+        verify(userService, never())
+                .processSSOPostLogin(anyString(), anyString(), anyString(), anyBoolean(), any());
+        verifyNoInteractions(jwtService);
     }
 }
