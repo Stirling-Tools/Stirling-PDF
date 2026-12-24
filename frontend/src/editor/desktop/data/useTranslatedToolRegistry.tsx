@@ -4,7 +4,9 @@ import {
   type TranslatedToolCatalog,
 } from "@editor-core/data/useTranslatedToolRegistry";
 import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { useMultipleEndpointsEnabled } from "@editor/hooks/useEndpointConfig";
+import { isOffDeviceEndpointName } from "@editor/services/documentPrivacyService";
 import type { ToolRegistryEntry } from "@editor/data/toolsTaxonomy";
 
 export type { TranslatedToolCatalog } from "@editor-core/data/useTranslatedToolRegistry";
@@ -13,6 +15,7 @@ export type { TranslatedToolCatalog } from "@editor-core/data/useTranslatedToolR
 export function useTranslatedToolCatalog(): TranslatedToolCatalog {
   const catalog = useCoreCatalog();
   const localOnly = useLocalProcessingOnly();
+  const offlineLicensed = useOfflineLicensed();
   const endpoints = useMemo(
     () =>
       localOnly
@@ -28,7 +31,13 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
   );
   const { endpointStatus } = useMultipleEndpointsEnabled(endpoints);
   return useMemo(() => {
-    if (!localOnly) return catalog;
+    if (!localOnly && !offlineLicensed) return catalog;
+    // On a licence alone only the tools that need a server go; the policy also
+    // drops whatever this device cannot run.
+    const usable = (endpoint: string) =>
+      localOnly
+        ? endpointStatus[endpoint] === true
+        : !isOffDeviceEndpointName(endpoint);
     const restrict = <T extends Record<string, ToolRegistryEntry>>(
       registry: T,
     ): T =>
@@ -39,12 +48,7 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
             ...tool,
             hiddenFromToolList:
               tool.hiddenFromToolList ||
-              Boolean(
-                tool.endpoints?.length &&
-                !tool.endpoints.some(
-                  (endpoint) => endpointStatus[endpoint] === true,
-                ),
-              ),
+              Boolean(tool.endpoints?.length && !tool.endpoints.some(usable)),
           },
         ]),
       ) as T;
@@ -54,5 +58,5 @@ export function useTranslatedToolCatalog(): TranslatedToolCatalog {
       superTools: restrict(catalog.superTools),
       linkTools: catalog.linkTools,
     };
-  }, [catalog, endpointStatus, localOnly]);
+  }, [catalog, endpointStatus, localOnly, offlineLicensed]);
 }

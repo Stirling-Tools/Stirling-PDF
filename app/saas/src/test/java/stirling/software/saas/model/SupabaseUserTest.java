@@ -2,6 +2,7 @@ package stirling.software.saas.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -31,6 +32,9 @@ class SupabaseUserTest {
         assertThat(u.isSSOUser()).isTrue();
         assertThat(u.isAnonymous()).isFalse();
         assertThat(u.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 6, 1, 0, 0));
+        Instant signedIn = Instant.parse("2026-12-01T09:30:00Z");
+        u.setLastSignInAt(signedIn);
+        assertThat(u.getLastSignInAt()).isEqualTo(signedIn);
     }
 
     @Test

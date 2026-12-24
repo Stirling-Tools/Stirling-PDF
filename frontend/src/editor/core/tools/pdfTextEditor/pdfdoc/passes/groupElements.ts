@@ -16,12 +16,18 @@ import {
 import { unusedObjectNumber } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import type { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 
+/** Content a block owns on a page. */
+export interface ContentAt {
+  pageIndex: number;
+  mcid: number;
+}
+
 export interface BlockGroup {
   type: StructureType;
   /** The type each block is wrapped in first; null to hold the blocks themselves. */
   item: StructureType | null;
   /** Content each block owns, in the order the group reads them. */
-  members: readonly { pageIndex: number; mcid: number }[];
+  members: readonly ContentAt[];
 }
 
 /**
@@ -54,51 +60,24 @@ function writeGroup(
   parentTree: ParentTreeWriter,
   group: BlockGroup,
 ): string | null {
-  const blocks: number[] = [];
-  for (const { pageIndex, mcid } of group.members) {
-    const owner = parentTree.owner(pageIndex, mcid);
-    if (owner === null) return "no structure element owns a member's text";
-    const block = nodes.blockOf(owner);
-    if (!blocks.includes(block)) blocks.push(block);
-  }
-  const updates = new Map<number, string>();
-  const body = (num: number) =>
-    updates.get(num) ?? bodies.get(num) ?? pdf.objectBody(num) ?? "";
-  const parentOf = (num: number) => pdf.dictRef(body(num), "P");
-  const members = new Set(blocks);
-  const isMember = (kid: string) => {
-    const ref = referencedObject(kid);
-    return ref !== null && members.has(ref);
-  };
-
-  const parent = blocks.length > 0 ? parentOf(blocks[0]) : null;
-  const parentKids = parent === null ? null : elementKids(pdf, body(parent));
-  const at = parentKids?.findIndex(isMember) ?? -1;
-  if (parent === null || !parentKids || at < 0) {
-    return "a member's parent cannot be read";
-  }
-  for (const block of blocks) {
-    const from = parentOf(block);
-    if (from === null) return "a member's parent cannot be read";
-    if (from === parent) continue;
-    const kids = elementKids(pdf, body(from));
-    const left = kids && setDictEntry(body(from), "K", kidList(kids, isMember));
-    if (!left) return "a member's parent cannot be read";
-    updates.set(from, left);
-  }
-
+  const owners = memberBlocks(nodes, parentTree, group.members);
+  if (typeof owners === "string") return owners;
+  const blocks = [...new Set(owners)];
   const groupNum = unusedObjectNumber(pdf, bodies);
+  const taken = takeBlocks(pdf, bodies, blocks, `${groupNum} 0 R`);
+  if (typeof taken === "string") return taken;
+  const { parent, updates } = taken;
+
   const items = blocks.map((block, index) => {
     if (!group.item) return { block, holder: groupNum };
     return { block, holder: groupNum + 1 + index };
   });
-  const kept = parentKids.filter((kid) => !isMember(kid));
-  kept.splice(at, 0, `${groupNum} 0 R`);
-  const placed = setDictEntry(body(parent), "K", `[${kept.join(" ")}]`);
-  if (!placed) return "a member's parent cannot be read";
-  updates.set(parent, placed);
   for (const { block, holder } of items) {
-    const reparented = setDictEntry(body(block), "P", `${holder} 0 R`);
+    const reparented = setDictEntry(
+      currentBody(pdf, bodies, updates, block),
+      "P",
+      `${holder} 0 R`,
+    );
     // The group and its items carry no /Lang: the parent decides.
     const moved =
       reparented && nodes.keepingLanguage(block, reparented, parent);
@@ -124,6 +103,76 @@ function writeGroup(
   for (const [num, value] of updates) bodies.set(num, value);
   nodes.forget(blocks);
   return null;
+}
+
+/** The block each member's content belongs to, in member order, or why one cannot be found. */
+export function memberBlocks(
+  nodes: StructureNodes,
+  parentTree: ParentTreeWriter,
+  members: readonly ContentAt[],
+): number[] | string {
+  const blocks: number[] = [];
+  for (const { pageIndex, mcid } of members) {
+    const owner = parentTree.owner(pageIndex, mcid);
+    if (owner === null) return "no structure element owns a member's text";
+    blocks.push(nodes.blockOf(owner));
+  }
+  return blocks;
+}
+
+/**
+ * Take `blocks` out of their parents, putting `groupRef` where the earliest
+ * of them stood among the first's parent's kids. Returns that parent, and
+ * the new bodies of every parent changed, for the caller to write with its
+ * own; or why it cannot. Writes nothing.
+ */
+export function takeBlocks(
+  pdf: RawPdf,
+  bodies: ReadonlyMap<number, string>,
+  blocks: readonly number[],
+  groupRef: string,
+): { parent: number; updates: Map<number, string> } | string {
+  const updates = new Map<number, string>();
+  const body = (num: number) => currentBody(pdf, bodies, updates, num);
+  const parentOf = (num: number) => pdf.dictRef(body(num), "P");
+  const members = new Set(blocks);
+  const isMember = (kid: string) => {
+    const ref = referencedObject(kid);
+    return ref !== null && members.has(ref);
+  };
+
+  const parent = blocks.length > 0 ? parentOf(blocks[0]) : null;
+  const parentKids = parent === null ? null : elementKids(pdf, body(parent));
+  const at = parentKids?.findIndex(isMember) ?? -1;
+  if (parent === null || !parentKids || at < 0) {
+    return "a member's parent cannot be read";
+  }
+  for (const block of blocks) {
+    const from = parentOf(block);
+    if (from === null) return "a member's parent cannot be read";
+    if (from === parent) continue;
+    const kids = elementKids(pdf, body(from));
+    const left = kids && setDictEntry(body(from), "K", kidList(kids, isMember));
+    if (!left) return "a member's parent cannot be read";
+    updates.set(from, left);
+  }
+
+  const kept = parentKids.filter((kid) => !isMember(kid));
+  kept.splice(at, 0, groupRef);
+  const placed = setDictEntry(body(parent), "K", `[${kept.join(" ")}]`);
+  if (!placed) return "a member's parent cannot be read";
+  updates.set(parent, placed);
+  return { parent, updates };
+}
+
+/** Object `num`'s body as a pass has it: its own `updates`, then the save's `bodies`, then the file's. */
+export function currentBody(
+  pdf: RawPdf,
+  bodies: ReadonlyMap<number, string>,
+  updates: ReadonlyMap<number, string>,
+  num: number,
+): string {
+  return updates.get(num) ?? bodies.get(num) ?? pdf.objectBody(num) ?? "";
 }
 
 function kidList(kids: readonly string[], drop: (kid: string) => boolean) {

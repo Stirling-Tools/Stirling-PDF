@@ -35,7 +35,7 @@ const meta = {
       interval: null,
       maxQuantity: 999999,
     },
-    serverQuantity: 1,
+    serverQuantity: 95,
     setServerQuantity: () => {},
     onContinue: () => {},
   },
@@ -55,7 +55,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SingleSeat: Story = {};
+export const FirstPurchase: Story = {};
 
 export const SevenSeatsMonthly: Story = {
   args: { selectedPlan: monthlyPlan, serverQuantity: 7 },

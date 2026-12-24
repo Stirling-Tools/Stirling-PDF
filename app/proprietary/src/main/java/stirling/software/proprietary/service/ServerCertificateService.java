@@ -29,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.ServerCertificateServiceInterface;
+import stirling.software.common.util.KeystoreLimits;
 
 @Service
 @Slf4j
@@ -116,8 +117,12 @@ public class ServerCertificateService implements ServerCertificateServiceInterfa
 
     public void uploadServerCertificate(InputStream p12Stream, String password) throws Exception {
         // Validate the uploaded certificate
+        byte[] keystoreBytes = p12Stream.readAllBytes();
+        if (!KeystoreLimits.allows(keystoreBytes, password.toCharArray())) {
+            throw new IllegalArgumentException("Unsupported keystore encryption parameters");
+        }
         KeyStore uploadedKeyStore = KeyStore.getInstance("PKCS12");
-        uploadedKeyStore.load(p12Stream, password.toCharArray());
+        uploadedKeyStore.load(new ByteArrayInputStream(keystoreBytes), password.toCharArray());
 
         // Find the first private key entry
         String alias = null;
