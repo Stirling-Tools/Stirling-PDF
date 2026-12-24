@@ -22,6 +22,7 @@ import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import jakarta.servlet.http.Cookie;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.security.model.exception.UserLimitExceededException;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
@@ -196,6 +197,45 @@ class SamlRedirectTest {
         handler.onAuthenticationSuccess(request, response, auth("user"));
 
         assertThat(response.getRedirectedUrl()).isEqualTo("/login?errorOAuth=" + errorCode);
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'', /", "/pdf, /pdf"})
+    void rejectionDeletesTheRememberMeCookie(String contextPath, String cookiePath)
+            throws Exception {
+        var properties = new ApplicationProperties();
+        properties.getSecurity().getSaml2().setAutoCreateUser(true);
+        var request = new MockHttpServletRequest();
+        request.setContextPath(contextPath);
+        var response = new MockHttpServletResponse();
+
+        handler(properties, mock(UserService.class))
+                .onAuthenticationSuccess(request, response, auth("bad user"));
+
+        Cookie rememberMe = response.getCookie("remember-me");
+        assertThat(rememberMe).isNotNull();
+        assertThat(rememberMe.getMaxAge()).isZero();
+        assertThat(rememberMe.getPath()).isEqualTo(cookiePath);
+    }
+
+    @Test
+    void losingTheLastSeatDuringCreationReturnsToTheLoginPage() throws Exception {
+        var properties = new ApplicationProperties();
+        properties.getSecurity().getSaml2().setAutoCreateUser(true);
+        var users = mock(UserService.class);
+        when(users.isUsernameValid("user")).thenReturn(true);
+        doThrow(new UserLimitExceededException(5, 5))
+                .when(users)
+                .processSSOPostLogin(any(), any(), any(), anyBoolean(), any());
+        var request = new MockHttpServletRequest();
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
+        var response = new MockHttpServletResponse();
+
+        handler(properties, users).onAuthenticationSuccess(request, response, auth("user"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?errorOAuth=maxUsersReached");
         assertThat(session.isInvalid()).isTrue();
     }
 
