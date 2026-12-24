@@ -4,6 +4,7 @@ import static stirling.software.proprietary.security.model.AuthenticationType.SA
 
 import java.io.IOException;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Map;
@@ -258,6 +259,20 @@ public class CustomSaml2AuthenticationSuccessHandler
         rememberMe.setHttpOnly(true);
         rememberMe.setSecure(true);
         response.addCookie(rememberMe);
+        if (TauriSamlUtils.isTauriRelayState(request)) {
+            // The desktop app waits for this callback, which only the backend serves
+            String nonce = TauriSamlUtils.extractNonceFromRequest(request);
+            String nonceQuery =
+                    nonce == null
+                            ? ""
+                            : "&nonce=" + URLEncoder.encode(nonce, StandardCharsets.UTF_8);
+            response.sendRedirect(
+                    TauriOAuthUtils.defaultTauriCallbackPath(contextPath)
+                            + "?errorOAuth="
+                            + errorCode
+                            + nonceQuery);
+            return;
+        }
         response.sendRedirect(resolveOrigin() + contextPath + "/login?errorOAuth=" + errorCode);
     }
 

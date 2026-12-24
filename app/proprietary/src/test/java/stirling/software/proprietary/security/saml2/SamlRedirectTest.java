@@ -219,6 +219,30 @@ class SamlRedirectTest {
         assertThat(rememberMe.getPath()).isEqualTo(cookiePath);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "tauri, /pdf/auth/callback/tauri?errorOAuth=invalidUsername",
+        "tauri:a&b=c, /pdf/auth/callback/tauri?errorOAuth=invalidUsername&nonce=a%26b%3Dc"
+    })
+    void desktopRejectionReturnsToTheDesktopCallback(String relayState, String expected)
+            throws Exception {
+        var properties = new ApplicationProperties();
+        properties.getSystem().setFrontendUrl("https://app.example");
+        properties.getSecurity().getSaml2().setAutoCreateUser(true);
+        var request = new MockHttpServletRequest();
+        request.setContextPath("/pdf");
+        request.setParameter("RelayState", relayState);
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
+        var response = new MockHttpServletResponse();
+
+        handler(properties, mock(UserService.class))
+                .onAuthenticationSuccess(request, response, auth("bad user"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(expected);
+        assertThat(session.isInvalid()).isTrue();
+    }
+
     @Test
     void losingTheLastSeatDuringCreationReturnsToTheLoginPage() throws Exception {
         var properties = new ApplicationProperties();
