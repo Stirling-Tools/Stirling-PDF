@@ -109,6 +109,16 @@ describe("managed document request boundary", () => {
     expect(state.fetch).toHaveBeenCalledTimes(2);
   });
 
+  test("permits the signature logo from the bundled backend only", async () => {
+    const logo = "/api/v1/security/cert-sign/logo";
+    await create({ baseURL: "http://127.0.0.1:62994" }).get(logo);
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+    await expect(
+      create({ baseURL: "https://cloud.test" }).get(logo),
+    ).rejects.toThrow("stay on this device");
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+  });
+
   test("permits reading an uploaded certificate on the bundled backend", async () => {
     await create().post(
       "http://127.0.0.1:62994/api/v1/security/cert-sign/certificate-info",
