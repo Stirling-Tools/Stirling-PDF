@@ -1,7 +1,6 @@
 import { fetch } from "@tauri-apps/plugin-http";
 import { STIRLING_SAAS_BACKEND_API_URL } from "@editor/constants/connection";
 import { connectionModeService } from "@editor/services/connectionModeService";
-import { enablePurview } from "@editor/services/purview";
 import type { AppConfig } from "@editor/types/appConfig";
 
 /**
@@ -61,8 +60,6 @@ class SaasAppConfigService {
         return null;
       }
       const data = (await response.json()) as AppConfig;
-      // The app's own config comes from the bundled backend, which never has it on.
-      if (data.purviewProtectionEnabled) enablePurview();
       this.cache = data;
       this.cacheExpiry = Date.now() + CACHE_MS;
       return data;

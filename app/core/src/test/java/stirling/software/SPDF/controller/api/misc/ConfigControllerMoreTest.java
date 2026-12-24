@@ -247,7 +247,10 @@ class ConfigControllerMoreTest {
             ApplicationProperties.Premium.ProFeatures.Microsoft microsoft =
                     applicationProperties.getPremium().getProFeatures().getMicrosoft();
             HttpServletRequest request = mock(HttpServletRequest.class);
+            applicationProperties.getSecurity().setEnableLogin(true);
             microsoft.setEnabled(true);
+            microsoft.setClientId("app-id");
+            microsoft.setClientSecret("server-only");
             assertThat(bodyOf(newController().getAppConfig(request)))
                     .doesNotContainKey("purviewProtectionEnabled");
 
@@ -256,6 +259,25 @@ class ConfigControllerMoreTest {
                     .containsEntry("purviewProtectionEnabled", true);
 
             microsoft.setEnabled(false);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
+        }
+
+        @Test
+        @DisplayName("does not offer Purview protection where no account can be connected")
+        void purviewProtectionNeedsAccounts() {
+            ApplicationProperties.Premium.ProFeatures.Microsoft microsoft =
+                    applicationProperties.getPremium().getProFeatures().getMicrosoft();
+            HttpServletRequest request = mock(HttpServletRequest.class);
+            microsoft.setEnabled(true);
+            microsoft.getRightsManagement().setEnabled(true);
+            applicationProperties.getSecurity().setEnableLogin(true);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
+
+            microsoft.setClientId("app-id");
+            microsoft.setClientSecret("server-only");
+            applicationProperties.getSecurity().setEnableLogin(false);
             assertThat(bodyOf(newController().getAppConfig(request)))
                     .doesNotContainKey("purviewProtectionEnabled");
         }

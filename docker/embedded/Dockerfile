@@ -105,11 +105,6 @@ RUN apt-get update \
     && sh /tmp/slim-onnxruntime.sh /layers/dependencies
 
 
-FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS mip-build
-COPY docker/mip/ /src/mip/
-RUN /src/mip/build.sh
-
-
 # Stage 3: Final runtime image on top of pre-built base
 FROM ${BASE_IMAGE}
 
@@ -126,9 +121,6 @@ COPY --link --from=jar-extract --chown=1000:1000 /layers/application/           
 COPY --link --from=app-build --chown=1000:1000 \
      /app/build/libs/restart-helper.jar /restart-helper.jar
 COPY --link --chown=1000:1000 scripts/ /scripts/
-COPY --link --from=mip-build /opt/stirling-mip/ /opt/stirling-mip/
-COPY docker/mip/install-runtime.sh docker/mip/runtime-packages.txt /tmp/mip/
-RUN sh /tmp/mip/install-runtime.sh && rm -rf /tmp/mip
 
 # Baked-in detection model; FormDetectionModelManager seeds it into /configs on startup.
 COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
