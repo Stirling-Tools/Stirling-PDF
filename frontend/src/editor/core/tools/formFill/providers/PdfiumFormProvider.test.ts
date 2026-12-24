@@ -168,7 +168,7 @@ describe("PdfiumFormProvider", () => {
         "../../../tests/test-fixtures/form-options-sample.pdf",
       ),
     );
-    (documentHasFormFields as Mock).mockResolvedValue(true);
+    (sourceHasFormFields as Mock).mockResolvedValue(true);
     (getDocumentBytes as Mock).mockResolvedValue(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     );
@@ -205,7 +205,7 @@ describe("PdfiumFormProvider", () => {
         "../../../tests/test-fixtures/form-options-sample.pdf",
       ),
     );
-    (documentHasFormFields as Mock).mockResolvedValue(true);
+    (sourceHasFormFields as Mock).mockResolvedValue(true);
     (getDocumentBytes as Mock).mockResolvedValue(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     );
@@ -237,7 +237,7 @@ describe("PdfiumFormProvider", () => {
 
   it("keeps the pdfium fields when the AcroForm read fails", async () => {
     allowConsole.warn(/Failed to read AcroForm field info/);
-    (documentHasFormFields as Mock).mockResolvedValue(true);
+    (sourceHasFormFields as Mock).mockResolvedValue(true);
     (getDocumentBytes as Mock).mockResolvedValue(new ArrayBuffer(16));
     (extractFormFields as Mock).mockResolvedValue([
       {
