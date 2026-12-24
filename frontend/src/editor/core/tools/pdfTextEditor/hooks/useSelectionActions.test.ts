@@ -158,7 +158,7 @@ function fakeStore(
   };
   let doc = openDocument();
   const selection = { value: { runIds: selected } };
-  const dispatch = vi.fn();
+  const dispatch = vi.fn<(step: unknown) => boolean>(() => true);
   const setError = vi.fn();
   const store = {
     selection,

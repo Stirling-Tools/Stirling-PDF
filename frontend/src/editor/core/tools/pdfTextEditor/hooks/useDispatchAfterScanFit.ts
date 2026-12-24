@@ -8,7 +8,7 @@ import {
 } from "@editor/tools/pdfTextEditor/commands/scanFitSlices";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 
-/** Fits any scanned targets in slices first, then dispatches `build()` as one undo step and resolves to it; `busy` while fitting, and nothing dispatches (null) if the document changed meanwhile or `build()` returned nothing. */
+/** Fits any scanned targets in slices first, then dispatches `build()` as one undo step and resolves to it; `busy` while fitting. Null when the document changed meanwhile, `build()` returned nothing, or the step failed. */
 export function useDispatchAfterScanFit(store: EditorStore) {
   const [busy, setBusy] = useState(false);
   const dispatch = useCallback(
@@ -31,8 +31,7 @@ export function useDispatchAfterScanFit(store: EditorStore) {
       const cmds = build();
       if (cmds.length === 0) return null;
       const step = cmds.length === 1 ? cmds[0] : new CompositeCommand(cmds);
-      store.dispatch(step);
-      return step;
+      return store.dispatch(step) ? step : null;
     },
     [store],
   );

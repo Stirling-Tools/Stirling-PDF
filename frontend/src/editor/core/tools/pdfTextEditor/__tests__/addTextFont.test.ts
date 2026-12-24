@@ -7,6 +7,9 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@editor/services/apiClient", () => ({ default: { get } }));
 
+import { RolledBackError } from "@editor/tools/pdfTextEditor/commands/Command";
+import { SetColourCommand } from "@editor/tools/pdfTextEditor/commands/SetColourCommand";
+import { SetFontSizeCommand } from "@editor/tools/pdfTextEditor/commands/SetFontSizeCommand";
 import type { FontPickFailure } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
@@ -228,4 +231,30 @@ test("the toolbar remembers a size and colour only once they applied", async () 
   await act(() => toolbar.current.onChangeFill("#cc0000"));
   expect(newTextStyle(doc, doc.page(0)).size).toBe(20);
   expect(newTextFill(doc)).toEqual({ r: 204, g: 0, b: 0, a: 255 });
+});
+
+test("the toolbar does not remember a size or colour whose change was taken back", async () => {
+  const store = await selectedBody("paragraph-sample.pdf");
+  const doc = store.document!;
+  const toolbar = toolbarFor(store);
+  const refuse = () => {
+    throw new RolledBackError(new Error("lifting the form would change it"));
+  };
+  const size = vi
+    .spyOn(SetFontSizeCommand.prototype, "apply")
+    .mockImplementation(refuse);
+  const colour = vi
+    .spyOn(SetColourCommand.prototype, "apply")
+    .mockImplementation(refuse);
+  try {
+    await act(() => toolbar.current.onChangeFontSize(30));
+    await act(() => toolbar.current.onChangeFill("#cc0000"));
+  } finally {
+    size.mockRestore();
+    colour.mockRestore();
+  }
+
+  expect(store.history.size().undo).toBe(0);
+  expect(newTextStyle(doc, doc.page(0)).size).not.toBe(30);
+  expect(newTextFill(doc)).toEqual({ r: 0, g: 0, b: 0, a: 255 });
 });

@@ -580,8 +580,7 @@ export function useSelectionActions(store: EditorStore) {
         return leftAsIs > 0 ? "styleUnavailable" : null;
       if (coverage === "none")
         return leftAsIs > 0 ? "styleUnavailable" : "noGlyphs";
-      store.dispatch(command);
-      onRecorded?.(command);
+      if (store.dispatch(command)) onRecorded?.(command);
       if (leftAsIs > 0) return "styleSkipped";
       return coverage === "some" ? "closestMatch" : null;
     },
