@@ -39,7 +39,12 @@ async function seedFiles(page: Page, files: SeedFile[]): Promise<void> {
       open.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         if (!db.objectStoreNames.contains("files")) {
-          const store = db.createObjectStore("files", { keyPath: "id" });
+          db.createObjectStore("files", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("file_metadata")) {
+          const store = db.createObjectStore("file_metadata", {
+            keyPath: "id",
+          });
           store.createIndex("name", "name", { unique: false });
           store.createIndex("folderId", "folderId", { unique: false });
           store.createIndex("originalFileId", "originalFileId", {
@@ -59,10 +64,11 @@ async function seedFiles(page: Page, files: SeedFile[]): Promise<void> {
         // Yield the connection if the app ever needs to upgrade, and drop it
         // once the writes commit, so the seed never blocks the app's open.
         db.onversionchange = () => db.close();
-        const tx = db.transaction("files", "readwrite");
-        const store = tx.objectStore("files");
+        const tx = db.transaction(["files", "file_metadata"], "readwrite");
+        const store = tx.objectStore("file_metadata");
         const now = Date.now();
         for (const f of records) {
+          tx.objectStore("files").put({ id: f.id, data: new ArrayBuffer(8) });
           store.put({
             id: f.id,
             fileId: f.id,
@@ -72,7 +78,6 @@ async function seedFiles(page: Page, files: SeedFile[]): Promise<void> {
             size: 1024,
             lastModified: now,
             createdAt: now,
-            data: new ArrayBuffer(8),
             thumbnail: null,
             isLeaf: true,
             versionNumber: 1,

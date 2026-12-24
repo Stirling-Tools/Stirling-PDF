@@ -47,7 +47,10 @@ const savedLeaves = (page: Page) =>
     const records = await new Promise<
       { isLeaf?: boolean; isDirty?: boolean; size: number }[]
     >((resolve, reject) => {
-      const req = db.transaction(["files"]).objectStore("files").getAll();
+      const req = db
+        .transaction("file_metadata")
+        .objectStore("file_metadata")
+        .getAll();
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
