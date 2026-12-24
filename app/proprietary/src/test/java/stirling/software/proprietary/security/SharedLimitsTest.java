@@ -61,6 +61,29 @@ class SharedLimitsTest {
     }
 
     @Test
+    void valkeyOutage_keepsALockThisNodeAlreadySaw_andReportsAFailedUnlock() {
+        LoginAttemptService service = login(counter);
+        for (int i = 0; i < 4; i++) {
+            service.loginFailed("alice");
+        }
+        counter.broken = true;
+        assertThat(service.isBlocked("alice")).isTrue();
+        assertThat(service.resetAttempts("alice")).isFalse();
+    }
+
+    @Test
+    void lockFromAnOutage_endsWhenTheClusterCountIsReadableAgain() {
+        LoginAttemptService service = login(counter);
+        counter.broken = true;
+        for (int i = 0; i < 4; i++) {
+            service.loginFailed("alice");
+        }
+        counter.broken = false;
+        assertThat(service.isBlocked("alice")).isFalse();
+        assertThat(service.getAllBlockedUsers()).isEmpty();
+    }
+
+    @Test
     void tokenRefreshes_addUpAcrossNodes() {
         RefreshRateLimitService a = with(new RefreshRateLimitService(properties), counter);
         RefreshRateLimitService b = with(new RefreshRateLimitService(properties), counter);

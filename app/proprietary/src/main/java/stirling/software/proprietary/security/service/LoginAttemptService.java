@@ -1,11 +1,9 @@
 package stirling.software.proprietary.security.service;
 
 import java.time.Duration;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -30,7 +28,7 @@ public class LoginAttemptService {
 
     private final ApplicationProperties applicationProperties;
 
-    // Present only in a cluster; without it, and while Valkey is unreachable, counts are local.
+    // Present only in a cluster. This node also keeps its own counts, used while Valkey is down.
     @Autowired(required = false)
     private SharedCounter sharedCounter;
 
@@ -73,7 +71,6 @@ public class LoginAttemptService {
             try {
                 sharedCounter.addAndExtend(
                         SHARED_PREFIX + normalizedKey, Duration.ofMillis(ATTEMPT_INCREMENT_TIME));
-                return;
             } catch (RuntimeException e) {
                 logFallback(e);
             }
@@ -96,23 +93,29 @@ public class LoginAttemptService {
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
         Integer shared = sharedAttempts(normalizedKey);
-        if (shared != null && shared >= MAX_ATTEMPT) {
-            return true;
+        if (shared != null) {
+            return shared >= MAX_ATTEMPT;
         }
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
-        if (attemptCounter == null) {
+        if (attemptCounter == null || isStale(attemptCounter)) {
             return false;
         }
         return attemptCounter.getAttemptCount() >= MAX_ATTEMPT;
     }
 
-    public void resetAttempts(String key) {
+    // In a cluster the shared count expires on time, so this node's copy must too.
+    private boolean isStale(AttemptCounter counter) {
+        return sharedCounter != null && counter.shouldReset(ATTEMPT_INCREMENT_TIME);
+    }
+
+    /** False when the cluster's count could not be cleared, so the user may still be locked. */
+    public boolean resetAttempts(String key) {
         if (key == null || key.trim().isEmpty()) {
-            return;
+            return true;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
         attemptsCache.remove(normalizedKey);
-        clearShared(normalizedKey);
+        return clearShared(normalizedKey);
     }
 
     /** Null without a cluster. The first failure counts as 0, as in {@link AttemptCounter}. */
@@ -128,14 +131,16 @@ public class LoginAttemptService {
         }
     }
 
-    private void clearShared(String normalizedKey) {
+    private boolean clearShared(String normalizedKey) {
         if (sharedCounter != null) {
             try {
                 sharedCounter.reset(SHARED_PREFIX + normalizedKey);
             } catch (RuntimeException e) {
                 logFallback(e);
+                return false;
             }
         }
+        return true;
     }
 
     private static void logFallback(RuntimeException e) {
@@ -150,28 +155,21 @@ public class LoginAttemptService {
         if (!isBlockedEnabled) {
             return List.of();
         }
-        List<String> blockedHere =
-                attemptsCache.entrySet().stream()
-                        .filter(entry -> entry.getValue().getAttemptCount() >= MAX_ATTEMPT)
+        if (sharedCounter != null) {
+            try {
+                return sharedCounter.withPrefix(SHARED_PREFIX).entrySet().stream()
+                        .filter(entry -> entry.getValue() - 1 >= MAX_ATTEMPT)
                         .map(Map.Entry::getKey)
                         .toList();
-        if (sharedCounter == null) {
-            return blockedHere;
+            } catch (RuntimeException e) {
+                logFallback(e);
+            }
         }
-        Set<String> blocked = new LinkedHashSet<>(blockedHere);
-        try {
-            sharedCounter
-                    .withPrefix(SHARED_PREFIX)
-                    .forEach(
-                            (user, count) -> {
-                                if (count - 1 >= MAX_ATTEMPT) {
-                                    blocked.add(user);
-                                }
-                            });
-        } catch (RuntimeException e) {
-            logFallback(e);
-        }
-        return List.copyOf(blocked);
+        return attemptsCache.entrySet().stream()
+                .filter(entry -> entry.getValue().getAttemptCount() >= MAX_ATTEMPT)
+                .filter(entry -> !isStale(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .toList();
     }
 
     public int getRemainingAttempts(String key) {
@@ -185,7 +183,7 @@ public class LoginAttemptService {
             return MAX_ATTEMPT - shared;
         }
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
-        if (attemptCounter == null) {
+        if (attemptCounter == null || isStale(attemptCounter)) {
             return MAX_ATTEMPT;
         }
         return MAX_ATTEMPT - attemptCounter.getAttemptCount();

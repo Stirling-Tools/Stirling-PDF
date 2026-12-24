@@ -82,7 +82,12 @@ public class RateLimitService {
         }
         if (sharedCounter.add(DAILY + key, 1, Duration.ofDays(1)) > INVITATION_LIMIT_PER_DAY) {
             log.warn("{} exceeded daily invitation limit", key);
-            sharedCounter.add(HOURLY + key, -1, hour);
+            try {
+                sharedCounter.add(HOURLY + key, -1, hour);
+            } catch (RuntimeException e) {
+                // Still a refusal; the extra hourly count expires by itself.
+                log.warn("Hourly invitation count not returned: {}", e.getMessage());
+            }
             return false;
         }
         return true;
