@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.controller.api.security.CertSignController;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.signing.PadesLevel;
 import stirling.software.common.signing.SignatureProfile;
@@ -120,16 +121,11 @@ class PdfSigningServiceImplTest {
         SignatureProfile profile = SignatureProfile.strict(PadesLevel.B_LT, null, 0);
 
         service(pades)
-                .signWithKeystore(
+                .sign(
                         blankPdf(),
                         realKeystore(),
                         "password".toCharArray(),
-                        false,
-                        null,
-                        "Alice",
-                        "London",
-                        "approval",
-                        false,
+                        PdfSigningService.Appearance.builder().name("Alice").build(),
                         profile);
 
         verify(pades).resolve(profile);

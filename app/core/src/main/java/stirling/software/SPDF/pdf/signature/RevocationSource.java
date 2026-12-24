@@ -2,6 +2,7 @@ package stirling.software.SPDF.pdf.signature;
 
 import java.io.IOException;
 import java.security.cert.X509Certificate;
+import java.time.Duration;
 import java.util.function.Predicate;
 
 /**
@@ -13,6 +14,11 @@ import java.util.function.Predicate;
  * from the next. An exception {@code accept} throws ends the search and propagates.
  */
 public interface RevocationSource {
+
+    /** This source with every fetch together held to {@code budget}; spent, it finds nothing. */
+    default RevocationSource within(Duration budget) {
+        return this;
+    }
 
     /** A DER-encoded, successful OCSPResponse covering {@code cert}. */
     byte[] fetchOcsp(X509Certificate cert, X509Certificate issuer, Predicate<byte[]> accept)

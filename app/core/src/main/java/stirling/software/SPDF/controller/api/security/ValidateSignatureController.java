@@ -4,11 +4,11 @@ import java.beans.PropertyEditorSupport;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.security.PublicKey;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.PKIXCertPathBuilderResult;
 import java.security.cert.X509Certificate;
-import java.security.PublicKey;
 import java.security.interfaces.ECPublicKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
@@ -16,17 +16,8 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
-import javax.security.auth.x500.X500Principal;
-
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
-import org.bouncycastle.asn1.ASN1Encodable;
-import org.bouncycastle.asn1.ASN1String;
-import org.bouncycastle.asn1.x500.AttributeTypeAndValue;
-import org.bouncycastle.asn1.x500.RDN;
-import org.bouncycastle.asn1.x500.X500Name;
-import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cms.CMSProcessable;
@@ -55,6 +46,7 @@ import stirling.software.SPDF.config.swagger.JsonDataResponse;
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
 import stirling.software.SPDF.pdf.signature.CertificationInspector;
+import stirling.software.SPDF.pdf.signature.DistinguishedNames;
 import stirling.software.SPDF.pdf.signature.LongTermValidationInspector;
 import stirling.software.SPDF.service.CertificateValidationService;
 import stirling.software.common.annotations.AutoJobPostMapping;
@@ -75,6 +67,9 @@ public class ValidateSignatureController {
 
     /** PDF sub-filter identifying an RFC 3161 document timestamp (PAdES-LTV). */
     private static final String SUBFILTER_RFC3161 = "ETSI.RFC3161";
+
+    private static final String SUBFILTER_PADES =
+            PDSignature.SUBFILTER_ETSI_CADES_DETACHED.getName();
 
     @InitBinder
     public void initBinder(WebDataBinder binder) {
@@ -227,7 +222,9 @@ public class ValidateSignatureController {
 
                         // Determine validation time (TSA timestamp or signingTime, or current)
                         CertificateValidationService.ValidationTime validationTimeResult =
-                                certValidationService.extractValidationTime(signerInfo);
+                                claimedTime(
+                                        certValidationService.extractValidationTime(signerInfo),
+                                        sig);
                         Date validationTime;
                         if (timeStampGenTime != null) {
                             // The TSA's own asserted time is the authoritative one here, and is
@@ -444,23 +441,24 @@ public class ValidateSignatureController {
         return key instanceof ECPublicKey ec ? ec.getParams().getOrder().bitLength() : 0;
     }
 
+    // PAdES signatures have no CMS signing-time attribute: their claimed time is the /M entry.
+    static CertificateValidationService.ValidationTime claimedTime(
+            CertificateValidationService.ValidationTime fromCms, PDSignature signature) {
+        if (fromCms != null
+                || !SUBFILTER_PADES.equals(signature.getSubFilter())
+                || signature.getSignDate() == null) {
+            return fromCms;
+        }
+        return new CertificateValidationService.ValidationTime(
+                signature.getSignDate().getTime(), "signing-time");
+    }
+
     // ISO 32000-1 12.8.1: /Name is only for when the certificate cannot name the signer, so most
     // signatures leave it out and the certificate's common name is the signer.
     static String signerName(String signatureName, X509Certificate signerCert) {
         if (signatureName != null && !signatureName.isBlank()) {
             return signatureName;
         }
-        X500Principal subject = signerCert.getSubjectX500Principal();
-        for (RDN rdn : X500Name.getInstance(subject.getEncoded()).getRDNs()) {
-            for (AttributeTypeAndValue attribute : rdn.getTypesAndValues()) {
-                if (BCStyle.CN.equals(attribute.getType())) {
-                    ASN1Encodable value = attribute.getValue();
-                    return value instanceof ASN1String text
-                            ? text.getString()
-                            : IETFUtils.valueToString(value);
-                }
-            }
-        }
-        return subject.getName();
+        return DistinguishedNames.commonName(signerCert.getSubjectX500Principal());
     }
 }

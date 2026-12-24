@@ -40,7 +40,7 @@ import stirling.software.proprietary.security.service.UserService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-@DataJpaTest(properties = "stirling.server-registration.enabled=true")
+@DataJpaTest
 @Import(ServerRegistrationStateStore.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class ServerRegistrationStateStoreDbTest {

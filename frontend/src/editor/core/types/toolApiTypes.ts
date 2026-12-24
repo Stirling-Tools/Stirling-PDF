@@ -298,6 +298,19 @@ export interface BookletImpositionRequest {
    */
   spineLocation?: "LEFT" | "RIGHT";
 }
+export interface CertificateInfoRequest {
+  certFile?: File;
+  /**
+   * Format of the uploaded certificate
+   */
+  certType: "PEM" | "PKCS12" | "PFX" | "JKS";
+  jksFile?: File;
+  p12File?: File;
+  /**
+   * Keystore password for PKCS12, PFX and JKS.
+   */
+  password?: string;
+}
 export interface ContainsTextRequest {
   /**
    * The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')
@@ -895,6 +908,20 @@ export interface PdfToCsvRequest {
    */
   tableDetection?: "STRICT" | "BALANCED" | "LENIENT";
 }
+export interface PdfToExcelRequest {
+  /**
+   * The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')
+   */
+  pageNumbers?: string;
+  /**
+   * How the workbook is split into sheets. TABLE puts each table on its own sheet; PAGE puts each page on its own sheet; SINGLE puts the whole document on one sheet.
+   */
+  sheetLayout?: "TABLE" | "PAGE" | "SINGLE";
+  /**
+   * How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+   */
+  tableDetection?: "STRICT" | "BALANCED" | "LENIENT";
+}
 export interface PdfToPdfARequest {
   /**
    * pdfa, pdfa-2, pdfa-2b = PDF/A-2b (usual choice); pdfa-1 = PDF/A-1b; pdfa-3, pdfa-3b = PDF/A-3b (allows attachments, e.g. e-invoice XML); pdfa-1a/2a/3a also tag, else fall back to level B (strict=true errors instead); pdfx = PDF/X.
@@ -1433,7 +1460,7 @@ export interface SignPDFWithCertRequest {
    */
   locationLabel?: string;
   /**
-   * Signer name stored in the signature properties; the visible box shows the certificate's name instead. Omitted when not set.
+   * Signer name stored in the signature properties and shown as the signer on the visible box. When not set, the certificate's common name is shown and the property is omitted.
    */
   name?: string;
   p12File?: File;
@@ -1488,7 +1515,7 @@ export interface SignPDFWithCertRequest {
    */
   signatureLevel?: "AUTO" | "B-B" | "B-T" | "B-LT" | "B-LTA";
   /**
-   * The visible signature's first detail line, with {name} exactly once where the certificate's name goes. Defaults to "Digitally signed by {name}".
+   * The visible signature's first detail line, with {name} exactly once where the signer's name goes: name when set, else the certificate's. Defaults to "Digitally signed by {name}".
    */
   signedByLabel?: string;
   /**
@@ -1581,16 +1608,6 @@ export interface SvgToPdfRequest {
    * Whether to combine all SVG files into a single PDF (each SVG as a separate page) or create separate PDF files for each SVG.
    */
   combineIntoSinglePdf?: boolean;
-}
-export interface TableExtractionRequest {
-  /**
-   * The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')
-   */
-  pageNumbers?: string;
-  /**
-   * How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
-   */
-  tableDetection?: "STRICT" | "BALANCED" | "LENIENT";
 }
 export interface TimestampPdfRequest {
   /**
@@ -1696,6 +1713,7 @@ export type ToolEndpoint =
   | "/api/v1/security/add-watermark"
   | "/api/v1/security/auto-redact"
   | "/api/v1/security/cert-sign"
+  | "/api/v1/security/cert-sign/certificate-info"
   | "/api/v1/security/cert-sign/hardware/pkcs11-certificates"
   | "/api/v1/security/cert-sign/sessions"
   | "/api/v1/security/cert-sign/validate-certificate"
@@ -1732,7 +1750,7 @@ export interface ToolApiParams {
   "/api/v1/convert/pdf/text": PdfToTextOrRTFRequest;
   "/api/v1/convert/pdf/ua": PdfToPdfUaRequest;
   "/api/v1/convert/pdf/word": PdfToWordRequest;
-  "/api/v1/convert/pdf/xlsx": TableExtractionRequest;
+  "/api/v1/convert/pdf/xlsx": PdfToExcelRequest;
   "/api/v1/convert/pdf/xml": ConvertPdfXmlRequest;
   "/api/v1/convert/svg/pdf": SvgToPdfRequest;
   "/api/v1/convert/url/pdf": UrlToPdfRequest;
@@ -1800,6 +1818,7 @@ export interface ToolApiParams {
   "/api/v1/security/add-watermark": AddWatermarkRequest;
   "/api/v1/security/auto-redact": RedactPdfRequest;
   "/api/v1/security/cert-sign": SignPDFWithCertRequest;
+  "/api/v1/security/cert-sign/certificate-info": CertificateInfoRequest;
   "/api/v1/security/cert-sign/hardware/pkcs11-certificates": Pkcs11CertificatesRequest;
   "/api/v1/security/cert-sign/sessions": SecurityCertSignSessionsRequest;
   "/api/v1/security/cert-sign/validate-certificate": SecurityCertSignValidateCertificateRequest;
@@ -1905,6 +1924,7 @@ export const TOOL_ENDPOINTS = [
   "/api/v1/security/add-watermark",
   "/api/v1/security/auto-redact",
   "/api/v1/security/cert-sign",
+  "/api/v1/security/cert-sign/certificate-info",
   "/api/v1/security/cert-sign/hardware/pkcs11-certificates",
   "/api/v1/security/cert-sign/sessions",
   "/api/v1/security/cert-sign/validate-certificate",
@@ -1934,6 +1954,11 @@ export const TOOL_FILE_FIELDS = {
     "p12File",
     "jksFile",
     "signatureImage",
+  ],
+  "/api/v1/security/cert-sign/certificate-info": [
+    "certFile",
+    "p12File",
+    "jksFile",
   ],
   "/api/v1/security/cert-sign/validate-certificate": [
     "p12File",

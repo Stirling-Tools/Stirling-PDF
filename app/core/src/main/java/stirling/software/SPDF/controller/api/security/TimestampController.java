@@ -63,7 +63,8 @@ public class TimestampController {
         try (PDDocument document = pdfDocumentFactory.load(inputFile);
                 OutputStream outputStream =
                         java.nio.file.Files.newOutputStream(tempOutputFile.getPath())) {
-            DocumentTimestamps.add(document, timestampAuthority, tsaUrl);
+            // Not strict: internal TSAs with imperfect certificates have always worked here.
+            DocumentTimestamps.add(document, timestampAuthority, tsaUrl, false);
             document.saveIncremental(outputStream);
         } catch (Exception e) {
             tempOutputFile.close();

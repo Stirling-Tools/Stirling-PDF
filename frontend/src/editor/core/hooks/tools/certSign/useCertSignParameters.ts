@@ -40,6 +40,19 @@ export function normaliseSignatureLevel(
     : null;
 }
 
+/** The level the server signs at when a request names none: its default, raised to its minimum. */
+export function serverSignatureLevel(
+  defaultLevel: string | null | undefined,
+  minimumLevel: string | null | undefined,
+): SignatureLevel {
+  const level = normaliseSignatureLevel(defaultLevel) ?? "B-B";
+  const minimum = normaliseSignatureLevel(minimumLevel);
+  if (level === "AUTO" || !minimum || minimum === "AUTO") return level;
+  return PADES_LEVELS.indexOf(level) < PADES_LEVELS.indexOf(minimum)
+    ? minimum
+    : level;
+}
+
 /** 0 signs; 1 to 3 certify, allowing no changes, form filling and signing, or also comments. */
 export type CertificationLevel = 0 | 1 | 2 | 3;
 
@@ -47,7 +60,8 @@ export interface CertSignParameters extends BaseParameters {
   // Where the signing certificate comes from:
   //  MANUAL = upload a keystore file, AUTO = server certificate,
   //  DEVICE = a certificate held on this machine (Windows store or USB PKCS#11 token, desktop only).
-  signMode: "MANUAL" | "AUTO" | "DEVICE";
+  //  PERSONAL = the certificate the server keeps for this account (signing requests only).
+  signMode: "MANUAL" | "AUTO" | "DEVICE" | "PERSONAL";
   // For MANUAL this is the uploaded file format; for DEVICE it is the hardware kind
   // (WINDOWS_STORE, MACOS_KEYCHAIN or PKCS11). Hardware kinds are only offered in the desktop app.
   certType:
@@ -131,7 +145,7 @@ export function validateCertSignParameters(
   }
 
   // Auto mode (server certificate) - no additional validation needed
-  if (params.signMode === "AUTO") {
+  if (params.signMode === "AUTO" || params.signMode === "PERSONAL") {
     return true;
   }
 

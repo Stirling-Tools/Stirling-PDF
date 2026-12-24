@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,6 +17,7 @@ import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -1172,6 +1174,91 @@ class PadesSignatureTest {
 
         assertThatThrownBy(() -> sign(blankPdf(), level(PadesLevel.B_T)))
                 .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("invalid timestamp");
+    }
+
+    @Test
+    @DisplayName("automatic signs within its time budget when the CA's servers never answer")
+    void automaticIsNotHeldUpByUnresponsiveServers() throws Exception {
+        List<Duration> budgets = new ArrayList<>();
+        RevocationSource slow =
+                new RevocationSource() {
+                    @Override
+                    public RevocationSource within(Duration budget) {
+                        budgets.add(budget);
+                        return this;
+                    }
+
+                    @Override
+                    public byte[] fetchOcsp(
+                            X509Certificate cert,
+                            X509Certificate issuer,
+                            Predicate<byte[]> accept) {
+                        return null;
+                    }
+
+                    @Override
+                    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) {
+                        return null;
+                    }
+                };
+
+        Signed result =
+                signed(
+                        blankPdf(),
+                        SignatureProfile.automatic(PadesLevel.B_B, trust.tsaUrl(), 0),
+                        trust.sealKeyStore(PASSWORD),
+                        pades(slow));
+
+        assertThat(result.level()).isEqualTo(PadesLevel.B_T);
+        assertThat(budgets).containsExactly(Duration.ofSeconds(20));
+    }
+
+    @Test
+    @DisplayName("automatic keeps the signature when collecting evidence fails unexpectedly")
+    void automaticSurvivesUnexpectedEvidenceFailure() throws Exception {
+        RevocationSource broken =
+                new RevocationSource() {
+                    @Override
+                    public byte[] fetchOcsp(
+                            X509Certificate cert,
+                            X509Certificate issuer,
+                            Predicate<byte[]> accept) {
+                        throw new IllegalStateException("malformed extension");
+                    }
+
+                    @Override
+                    public byte[] fetchCrl(X509Certificate cert, Predicate<byte[]> accept) {
+                        return null;
+                    }
+                };
+
+        Signed result =
+                signed(
+                        blankPdf(),
+                        SignatureProfile.automatic(PadesLevel.B_B, trust.tsaUrl(), 0),
+                        trust.sealKeyStore(PASSWORD),
+                        pades(broken));
+
+        assertThat(result.level()).isEqualTo(PadesLevel.B_T);
+        assertThat(hasSignatureTimestamp(result.pdf())).isTrue();
+    }
+
+    @Test
+    @DisplayName("the document timestamp tool still accepts a TSA whose certificate is imperfect")
+    void timestampToolStaysLenient() throws Exception {
+        trust.forgeTimestamps = true;
+        byte[] content = {1, 2, 3};
+
+        assertThat(
+                        timestampAuthority.timestamp(
+                                new ByteArrayInputStream(content), trust.tsaUrl(), false))
+                .isNotNull();
+        assertThatThrownBy(
+                        () ->
+                                timestampAuthority.timestamp(
+                                        new ByteArrayInputStream(content), trust.tsaUrl(), true))
+                .isInstanceOf(IOException.class)
                 .hasMessageContaining("invalid timestamp");
     }
 

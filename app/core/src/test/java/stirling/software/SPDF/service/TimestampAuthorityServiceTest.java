@@ -67,7 +67,8 @@ class TimestampAuthorityServiceTest {
                         () ->
                                 service.timestamp(
                                         new ByteArrayInputStream(new byte[] {1}),
-                                        "http://169.254.169.254/latest/meta-data"))
+                                        "http://169.254.169.254/latest/meta-data",
+                                        false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not in the allowed list");
     }

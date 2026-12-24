@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -103,9 +102,10 @@ public final class CertificationInspector {
         }
     }
 
-    // Reads the shared bytes in place: a copy per signature would multiply a large file in memory.
+    // A copy, not RandomAccessReadBuffer.createView: PDFBox misreads signature contents through
+    // one.
     static PDDocument loadRevision(byte[] pdf, long end) throws IOException {
-        return Loader.loadPDF(new RandomAccessReadBuffer(pdf).createView(0, end));
+        return Loader.loadPDF(Arrays.copyOf(pdf, (int) end));
     }
 
     private static Integer signedLevel(PDDocument revision, PDSignature signature)
