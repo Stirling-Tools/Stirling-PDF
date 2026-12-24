@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
 import { createContext, type ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -221,6 +225,7 @@ beforeEach(() => {
 
 describe("tool file selection", () => {
   test("explains why a Microsoft Purview protected PDF is excluded", async () => {
+    await turnPurviewOn();
     purview.known.add(workspace.files[0].fileId);
     purview.selectedEndpoint = "/api/v1/security/cert-sign";
     try {
@@ -246,6 +251,7 @@ describe("tool file selection", () => {
     } finally {
       purview.known.clear();
       purview.selectedEndpoint = undefined;
+      turnPurviewOff();
     }
   });
 

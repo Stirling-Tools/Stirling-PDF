@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { turnPurviewOn } from "@editor/tests/utils/purviewSwitch";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
@@ -103,6 +104,8 @@ function setup(
     useSuggestedTools({ rightsManaged }),
   ).result.current.map((t) => t.id);
 }
+
+beforeEach(turnPurviewOn);
 
 describe("useSuggestedTools", () => {
   beforeEach(() => vi.clearAllMocks());

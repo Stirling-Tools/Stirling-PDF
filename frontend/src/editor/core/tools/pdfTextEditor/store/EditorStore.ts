@@ -191,6 +191,8 @@ export class EditorStore {
   /** When the debounced position refresh last actually ran. */
   private lastPositionRefreshAt = 0;
   /** Monotonic token so a superseded async load can detect it lost the race. */
+  /** False when the open document's rights forbid taking its content out by copying. */
+  contentCopyAllowed = true;
   private loadToken = 0;
   /** File awaiting a password retry; held off the view state (not serialisable). */
   private _pendingPasswordFile: File | null = null;

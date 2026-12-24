@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { turnPurviewOn } from "@editor/tests/utils/purviewSwitch";
 import { createContext } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -200,6 +201,8 @@ function renderTool() {
     </MantineProvider>,
   );
 }
+
+beforeEach(turnPurviewOn);
 
 beforeEach(() => {
   listAttachments.mockReset();

@@ -1,6 +1,7 @@
 import axios from "axios";
 import i18n from "i18next";
 import apiClient from "@editor/services/apiClient";
+import { notifyPurview } from "@editor/services/purview";
 import {
   rememberPdfAccess,
   type PdfAccess,
@@ -98,16 +99,11 @@ const detectedIds = new Set<string>();
 let thumbnails = new WeakMap<OpenedRightsManagedPdf, string>();
 let openedByFile = new WeakMap<Blob, OpenedRightsManagedPdf>();
 const filesById = new Map<string, Blob>();
-// Protected files closed from the workbench; a late open must not keep their plaintext.
-const closedIds = new Set<string>();
+// Opened source of a tool run, so closing the file mid-run cannot strip its results' protection.
+const runSources = new WeakMap<Blob, OpenedRightsManagedPdf>();
+// Bumped when a file closes or its bytes are replaced; an open started before that is stale.
+const lifetimes = new Map<string, number>();
 let clearGeneration = 0;
-const listeners = new Set<() => void>();
-let revision = 0;
-
-function publish(): void {
-  revision++;
-  for (const listener of listeners) listener();
-}
 
 function includesMarker(bytes: Uint8Array): boolean {
   outer: for (let i = 0; i <= bytes.length - MARKER.length; i++) {
@@ -180,12 +176,19 @@ function fileIdOf(file: Blob): string | undefined {
   return typeof fileId === "string" ? fileId : undefined;
 }
 
+function lifetimeCheck(file: Blob): () => boolean {
+  const fileId = fileIdOf(file);
+  const current = () =>
+    `${clearGeneration}:${fileId ? (lifetimes.get(fileId) ?? 0) : 0}`;
+  const started = current();
+  return () => current() === started;
+}
+
 function recordDetection(file: Blob, isProtected: boolean): void {
   const fileId = fileIdOf(file);
   if (!fileId || !isProtected || detectedIds.has(fileId)) return;
-  closedIds.delete(fileId);
   detectedIds.add(fileId);
-  publish();
+  notifyPurview();
 }
 
 export function isMicrosoftProtectedPdf(file: Blob): Promise<boolean> {
@@ -243,7 +246,7 @@ async function generatePlaintextThumbnail(
     const thumbnail = await generateThumbnailForFile(opened.plaintext);
     if (thumbnail && openedByFile.get(opened.original) === opened) {
       thumbnails.set(opened, thumbnail);
-      publish();
+      notifyPurview();
     }
   } catch {
     return;
@@ -257,30 +260,52 @@ function rememberOpened(opened: OpenedRightsManagedPdf): void {
   openedByFile.set(opened.original, opened);
   const fileId = fileIdOf(opened.original);
   if (fileId) filesById.set(fileId, opened.original);
-  publish();
+  notifyPurview();
   void generatePlaintextThumbnail(opened);
 }
 
-export function subscribeRightsManagedPdfs(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+/** Source to protect a run's results with, even after the file was closed. */
+export function rightsManagedRunSource(
+  file: Blob,
+): OpenedRightsManagedPdf | undefined {
+  return getOpenedRightsManagedPdf(file) ?? runSources.get(file);
 }
 
-export function rightsManagedPdfRevision(): number {
-  return revision;
+export function holdRightsManagedRunSource(
+  file: Blob,
+  opened: OpenedRightsManagedPdf,
+): void {
+  runSources.set(file, opened);
 }
 
+/** A rename swaps the held File; the opened copy moves with it, under the new name. */
+export function renameRightsManagedPdf(held: File, renamed: File): void {
+  const known = detections.get(held);
+  if (known) detections.set(renamed, known);
+  const opened = openedByFile.get(held);
+  if (!opened) return;
+  const { plaintext } = opened;
+  openedByFile.delete(held);
+  rememberOpened({
+    ...opened,
+    original: renamed,
+    plaintext: new File([plaintext], renamed.name, {
+      type: plaintext.type,
+      lastModified: plaintext.lastModified,
+    }),
+  });
+}
+
+/** Drops the opened copies of closed or replaced files, and any open still in flight for them. */
 export function forgetRightsManagedPdfs(ids: readonly string[]): void {
   for (const id of ids) {
-    if (detectedIds.has(id) || filesById.has(id)) closedIds.add(id);
+    lifetimes.set(id, (lifetimes.get(id) ?? 0) + 1);
     const file = filesById.get(id);
     if (file) openedByFile.delete(file);
     filesById.delete(id);
     detectedIds.delete(id);
   }
-  publish();
+  notifyPurview();
 }
 
 export function clearRightsManagedPdfs(): void {
@@ -288,9 +313,9 @@ export function clearRightsManagedPdfs(): void {
   thumbnails = new WeakMap();
   filesById.clear();
   detectedIds.clear();
-  closedIds.clear();
+  lifetimes.clear();
   clearGeneration++;
-  publish();
+  notifyPurview();
 }
 
 export function accessForProtection(
@@ -397,14 +422,18 @@ export async function fetchRightsManagementStatus(): Promise<RightsManagementSta
   }
 }
 
+/**
+ * Decrypts on the server and keeps the plaintext, its rights and a thumbnail in memory until
+ * {@link forgetRightsManagedPdfs} or {@link clearRightsManagedPdfs} drops them.
+ */
 export async function openRightsManagedPdf(
   original: File,
   accountId?: number,
   signal?: AbortSignal,
+  isCurrent: () => boolean = lifetimeCheck(original),
 ): Promise<OpenedRightsManagedPdf> {
   const form = new FormData();
   form.append("fileInput", original);
-  const generation = clearGeneration;
   try {
     const response = await apiClient.post<Blob>(
       "/api/v1/rights-management/open",
@@ -429,11 +458,7 @@ export async function openRightsManagedPdf(
       protection,
       accountId,
     };
-    const fileId = fileIdOf(original);
-    const closed =
-      generation !== clearGeneration ||
-      (fileId !== undefined && closedIds.has(fileId));
-    if (!closed) rememberOpened(opened);
+    if (isCurrent()) rememberOpened(opened);
     return opened;
   } catch (error) {
     throw await toRightsError(error);
@@ -445,6 +470,7 @@ const openingWithOnlyAccount = new WeakMap<
   Promise<OpenedRightsManagedPdf | null>
 >();
 
+/** Opens without asking when exactly one Microsoft account is connected; null otherwise. */
 export function openWithOnlyConnectedAccount(
   original: File,
 ): Promise<OpenedRightsManagedPdf | null> {
@@ -452,22 +478,30 @@ export function openWithOnlyConnectedAccount(
   if (existing) return Promise.resolve(existing);
   const pending = openingWithOnlyAccount.get(original);
   if (pending) return pending;
+  const isCurrent = lifetimeCheck(original);
   const opening = (async () => {
     const status = await fetchRightsManagementStatus();
     const connected = connectedAccounts(status);
-    if (!status.available || connected.length !== 1) return null;
-    return openRightsManagedPdf(original, connected[0].id);
+    if (!status.available || connected.length !== 1 || !isCurrent())
+      return null;
+    const opened = await openRightsManagedPdf(
+      original,
+      connected[0].id,
+      undefined,
+      isCurrent,
+    );
+    return isCurrent() ? opened : null;
   })().catch(() => null);
   openingWithOnlyAccount.set(original, opening);
-  void opening.then((opened) => {
-    if (!opened) openingWithOnlyAccount.delete(original);
-  });
+  void opening.then(() => openingWithOnlyAccount.delete(original));
   return opening;
 }
 
+/** remember: keep the result opened for further edits; false for bytes that only leave the app. */
 export async function protectLikeOriginal(
   opened: OpenedRightsManagedPdf,
   output: File,
+  { remember = true }: { remember?: boolean } = {},
 ): Promise<File> {
   const form = new FormData();
   form.append("original", opened.original);
@@ -489,6 +523,7 @@ export async function protectLikeOriginal(
       type: "application/pdf",
     });
     detections.set(file, Promise.resolve(true));
+    if (!remember) return file;
     rememberOpened({
       original: file,
       plaintext: new File([output], output.name, {

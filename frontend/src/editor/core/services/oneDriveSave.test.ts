@@ -1,3 +1,7 @@
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
 import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CloudOrigin } from "@editor/types/file";
@@ -49,6 +53,8 @@ function failure(status: number, data: object | string = {}) {
 }
 
 const file = new File(["%PDF-1.7"], "Report.pdf", { type: "application/pdf" });
+
+beforeEach(turnPurviewOn);
 
 describe("saveToOneDrive", () => {
   beforeEach(() => {
@@ -138,6 +144,17 @@ describe("saveToOneDrive", () => {
     await expect(
       saveToOneDrive(file, { kind: "replace", origin }),
     ).rejects.toMatchObject({ code });
+  });
+
+  it("with Purview off, uploads as before without inspecting the file", async () => {
+    turnPurviewOff();
+    post.mockResolvedValue({ data: saved });
+    const next = await saveToOneDrive(file, { kind: "replace", origin });
+
+    expect(isProtected).not.toHaveBeenCalled();
+    expect(next).not.toHaveProperty("protected");
+    const form = post.mock.calls[0][1] as FormData;
+    expect(form.has("mustBeProtected")).toBe(false);
   });
 
   it("never uploads plaintext over a Purview-protected original", async () => {

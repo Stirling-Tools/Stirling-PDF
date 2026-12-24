@@ -12,10 +12,8 @@ import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
-import {
-  assertPdfSessionEditable,
-  openedRightsManagedInput,
-} from "@editor/services/pdfSessionUnlock";
+import { assertPdfSessionEditable } from "@editor/services/pdfSessionUnlock";
+import { loadPurview, purviewEnabled } from "@editor/services/purview";
 import { readPdfiumAccess } from "@editor/utils/pdfiumAccess";
 
 const EAGER_PAGE_LIMIT = 5;
@@ -57,7 +55,9 @@ export async function loadDocument(
   });
   try {
     await yieldToBrowser();
-    const rightsManaged = await openedRightsManagedInput(file);
+    const rightsManaged = purviewEnabled()
+      ? await (await loadPurview())?.openedRightsManagedInput(file)
+      : null;
     if (rightsManaged) assertPdfSessionEditable(getPdfAccess(file));
     const source = rightsManaged?.plaintext ?? file;
     const bytes = new Uint8Array(await source.arrayBuffer());
@@ -95,6 +95,8 @@ export async function loadDocument(
       }
       return false;
     }
+    store.contentCopyAllowed =
+      rightsManaged?.protection.permissions.copy !== false;
     await store.setDocument(doc);
     installed = doc;
 

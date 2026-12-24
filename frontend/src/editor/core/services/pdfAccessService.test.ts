@@ -1,3 +1,7 @@
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearPdfAccess,
@@ -482,6 +486,9 @@ describe("warm workers and background signature details", () => {
 });
 
 describe("Microsoft Purview access", () => {
+  beforeEach(turnPurviewOn);
+  afterEach(turnPurviewOff);
+
   it("keeps Purview rights when the opened plaintext parses as unencrypted", () => {
     const plaintext = new Blob(["%PDF-1.7"]);
     rememberPdfAccess(plaintext, {

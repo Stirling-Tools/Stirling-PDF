@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { turnPurviewOn } from "@editor/tests/utils/purviewSwitch";
 import { render, renderHook, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { PdfPermissionFlag } from "@embedpdf/models";
@@ -11,6 +12,7 @@ const state = vi.hoisted(() => ({
   known: new Set<string>(),
   opened: new Set<string>(),
   access: null as null | Record<string, unknown>,
+  selectedTool: null as string | null,
 }));
 
 vi.mock("@editor/hooks/useWorkbenchBarButtons", () => ({
@@ -68,7 +70,7 @@ vi.mock("@editor/contexts/ToolWorkflowContext", () => ({
   }),
 }));
 vi.mock("@editor/contexts/NavigationContext", () => ({
-  useNavigationState: () => ({ selectedTool: null }),
+  useNavigationState: () => ({ selectedTool: state.selectedTool }),
   useNavigationActions: () => ({ actions: { requestNavigation: vi.fn() } }),
   useNavigationGuard: () => ({ requestNavigation: vi.fn() }),
 }));
@@ -89,11 +91,14 @@ vi.mock("@editor/components/viewer/useViewerReadAloud", () => ({
   }),
 }));
 
+beforeEach(turnPurviewOn);
+
 beforeEach(() => {
   state.registered = [];
   state.known.clear();
   state.opened.clear();
   state.access = null;
+  state.selectedTool = null;
   vi.stubGlobal("speechSynthesis", {});
 });
 
@@ -138,5 +143,44 @@ describe("useViewerWorkbenchBarButtons", () => {
     );
     const button = screen.getByTestId("viewer-edit-text");
     expect(button.hasAttribute("disabled")).toBe(blocked);
+  });
+
+  it("keeps the Edit Text exit usable when the shown file forbids editing", () => {
+    state.known.add("file-1");
+    state.opened.add("file-1");
+    state.access = { rightsManaged: true, encrypted: true, permissions: 0 };
+    state.selectedTool = "pdfTextEditor";
+    renderHook(() => useViewerWorkbenchBarButtons());
+    const editText = state.registered.find((b) => b.id === "viewer-edit-text");
+    render(
+      <MantineProvider>
+        {editText?.render?.({
+          id: "viewer-edit-text",
+          disabled: false,
+          allButtonsDisabled: false,
+          triggerAction: vi.fn(),
+          active: true,
+        })}
+      </MantineProvider>,
+    );
+    expect(screen.getByTestId("viewer-edit-text")).toBeEnabled();
+  });
+
+  it("judges a preview by its own protection, not the active file's", () => {
+    state.known.add("file-1");
+    const preview = new File(["%PDF-1.7"], "preview.pdf");
+    renderHook(() =>
+      useViewerWorkbenchBarButtons(
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        preview,
+      ),
+    );
+    expect(state.registered.some((button) => button.disabled)).toBe(false);
   });
 });

@@ -96,12 +96,8 @@ import {
   CONNECTED_ACCOUNTS_SETTINGS_PATH,
   useOneDriveSave,
 } from "@editor/hooks/useOneDriveSave";
-import {
-  getRightsManagedThumbnail,
-  isKnownRightsManagedPdf,
-  isMicrosoftProtectedPdf,
-} from "@editor/services/rightsManagedPdf";
-import { useRightsManagedPdfRevision } from "@editor/hooks/useRightsManagedPdf";
+import { loadPurview, purview, purviewEnabled } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { hasUnsavedCloudChanges } from "@editor/services/oneDriveSave";
 
 // Shared with the processor sidebar via tokens, so the two cannot drift.
@@ -595,7 +591,8 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
   ) {
     const { t } = useTranslation();
     const labelName = useLabelName();
-    useRightsManagedPdfRevision();
+    usePurviewRevision();
+    const purviewOn = purviewEnabled();
     // Classification off (non-SaaS / AI-off) → never show the per-row label chip,
     // even if a stub carries labels from an imported PDF; keeps the row plain.
     const classificationEnabled = useClassificationEnabled();
@@ -612,10 +609,15 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
     const { actions: fileActions } = useFileActions();
     const fileSelectors = useFileSelectors();
     useEffect(() => {
-      for (const file of fileSelectors.getFiles(state.files.ids)) {
-        if (isPdfFile(file)) void isMicrosoftProtectedPdf(file);
-      }
-    }, [fileSelectors, state.files.ids]);
+      if (!purviewOn) return;
+      loadPurview()
+        .then((module) => {
+          for (const file of fileSelectors.getFiles(state.files.ids)) {
+            if (isPdfFile(file)) void module?.isMicrosoftProtectedPdf(file);
+          }
+        })
+        .catch(() => undefined);
+    }, [purviewOn, fileSelectors, state.files.ids]);
     const damagedRepair = useDamagedFileRepair();
     const { actions: navActions } = useNavigationActions();
     const { workbench: currentWorkbench } = useNavigationState();
@@ -1208,7 +1210,7 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
       const isActive = isViewedInViewer;
       const isEncryptedFile = stub.processedFile?.isEncrypted === true;
       const thumbnailUrl =
-        getRightsManagedThumbnail(stub.id) ||
+        purview()?.getRightsManagedThumbnail(stub.id) ||
         (workbenchFileId
           ? state.files.byId[workbenchFileId]?.thumbnailUrl
           : undefined) ||
@@ -1243,7 +1245,7 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           isViewedInViewer={isViewedInViewer}
           thumbnailUrl={thumbnailUrl}
           isEncrypted={isEncryptedFile}
-          isRightsManaged={isKnownRightsManagedPdf(stub.id)}
+          isRightsManaged={purview()?.isKnownRightsManagedPdf(stub.id)}
           onClick={handleFileClick}
           onEyeClick={handleEyeClick}
           dataUnavailable={dataUnavailable}

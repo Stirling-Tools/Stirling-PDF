@@ -487,7 +487,7 @@ export const FileItem = React.memo(function FileItem({
           </AppTooltip>
           <span className="file-sidebar-file-meta-row">
             <span
-              className={`file-sidebar-file-meta${primaryLabel ? " labelled" : ""}`}
+              className={`file-sidebar-file-meta${isRightsManaged && !primaryLabel ? " keep-width" : ""}`}
             >
               {primaryLabel ? (
                 <>

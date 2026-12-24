@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  getOpenedRightsManagedPdf,
-  getRightsManagedThumbnail,
-  isMicrosoftProtectedPdf,
-  openWithOnlyConnectedAccount,
-  protectLikeOriginal,
-  rightsManagedPdfRevision,
-  subscribeRightsManagedPdfs,
-  type OpenedRightsManagedPdf,
-} from "@editor/services/rightsManagedPdf";
+  loadPurview,
+  purview,
+  purviewEnabled,
+  purviewRevision,
+  subscribePurview,
+} from "@editor/services/purview";
+import type { OpenedRightsManagedPdf } from "@editor/services/rightsManagedPdf";
 
 export type RightsManagedPdfState =
   | { status: "checking" }
@@ -16,57 +14,65 @@ export type RightsManagedPdfState =
   | { status: "locked" }
   | { status: "opened"; opened: OpenedRightsManagedPdf };
 
-export function useRightsManagedPdfRevision(): number {
+const NONE: RightsManagedPdfState = { status: "none" };
+
+/** Re-renders on Purview changes; there are none while the server has it off. */
+export function usePurviewRevision(): number {
   return useSyncExternalStore(
-    subscribeRightsManagedPdfs,
-    rightsManagedPdfRevision,
-    rightsManagedPdfRevision,
+    subscribePurview,
+    purviewRevision,
+    purviewRevision,
   );
 }
 
+/** Whether a file is Purview protected and opened. Always "none", without reading it, when off. */
 export function useRightsManagedPdf(
   file: File | null | undefined,
   { openWithOnlyAccount = false }: { openWithOnlyAccount?: boolean } = {},
 ): RightsManagedPdfState {
-  useRightsManagedPdfRevision();
+  usePurviewRevision();
+  const enabled = purviewEnabled();
   const [detected, setDetected] = useState<{
     file: File;
     isProtected: boolean;
   } | null>(null);
 
   useEffect(() => {
-    if (!file) return;
+    if (!file || !enabled) return;
     let cancelled = false;
-    void isMicrosoftProtectedPdf(file).then((isProtected) => {
-      if (!cancelled) setDetected({ file, isProtected });
-    });
+    loadPurview()
+      .then((module) => module?.isMicrosoftProtectedPdf(file) ?? false)
+      .then(
+        (isProtected) => {
+          if (!cancelled) setDetected({ file, isProtected });
+        },
+        // Stays "checking": a file nothing could check must not read as unprotected.
+        () => undefined,
+      );
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [file, enabled]);
 
+  const opened = purview()?.getOpenedRightsManagedPdf(file);
   const locked =
-    !!file &&
-    !getOpenedRightsManagedPdf(file) &&
-    detected?.file === file &&
-    detected.isProtected;
+    !!file && !opened && detected?.file === file && detected.isProtected;
   useEffect(() => {
     if (openWithOnlyAccount && locked && file)
-      void openWithOnlyConnectedAccount(file);
+      void purview()?.openWithOnlyConnectedAccount(file);
   }, [openWithOnlyAccount, locked, file]);
 
-  if (!file) return { status: "none" };
-  const opened = getOpenedRightsManagedPdf(file);
+  if (!file || !enabled) return NONE;
   if (opened) return { status: "opened", opened };
   if (detected?.file !== file) return { status: "checking" };
-  return detected.isProtected ? { status: "locked" } : { status: "none" };
+  return detected.isProtected ? { status: "locked" } : NONE;
 }
 
 export function useRightsManagedThumbnail(
   file: Blob | string | null | undefined,
 ): string | undefined {
-  useRightsManagedPdfRevision();
-  return getRightsManagedThumbnail(file);
+  usePurviewRevision();
+  return purview()?.getRightsManagedThumbnail(file);
 }
 
 export interface RightsManagedExport {
@@ -78,16 +84,18 @@ export function useRightsManagedExport(
   opened: OpenedRightsManagedPdf | null,
 ): RightsManagedExport | undefined {
   return useMemo(() => {
-    if (!opened) return undefined;
-    const protectFile = (plain: File) => protectLikeOriginal(opened, plain);
+    const module = purview();
+    if (!opened || !module) return undefined;
     return {
-      protectFile,
+      protectFile: (plain: File) => module.protectLikeOriginal(opened, plain),
       protectBytes: async (bytes: ArrayBuffer) =>
         (
-          await protectFile(
+          await module.protectLikeOriginal(
+            opened,
             new File([bytes], opened.original.name, {
               type: "application/pdf",
             }),
+            { remember: false },
           )
         ).arrayBuffer(),
     };

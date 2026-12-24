@@ -9,8 +9,7 @@ import { useFileContext } from "@editor/contexts/FileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { ViewerContext } from "@editor/contexts/ViewerContext";
 import { toolAcceptsFile } from "@editor/utils/toolIOCompat";
-import { rightsManagedToolAccepts } from "@editor/services/rightsManagedTools";
-import { isKnownRightsManagedPdf } from "@editor/services/rightsManagedPdf";
+import { purview } from "@editor/services/purview";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
 import {
   prepareUnlockedFile,
@@ -189,7 +188,7 @@ export const useToolOperation = <TParams>(
         (config.toolType === ToolType.singleFile &&
           config.allOrNothing?.(params)) ||
         !notificationsAvailable ||
-        fileIds.some(isKnownRightsManagedPdf)
+        fileIds.some((id) => purview()?.isKnownRightsManagedPdf(id))
       ) {
         return;
       }
@@ -213,6 +212,10 @@ export const useToolOperation = <TParams>(
     [config, notificationsAvailable],
   );
 
+  const combinesFiles =
+    config.toolType !== ToolType.singleFile &&
+    config.operationType !== "extractPages";
+
   const editsInBrowser = useCallback(
     (endpoint: string | undefined) =>
       !endpoint &&
@@ -234,7 +237,12 @@ export const useToolOperation = <TParams>(
             endpoint ?? undefined,
             selectors.getStirlingFileStub(file.fileId) ?? file,
           ) &&
-          rightsManagedToolAccepts(endpoint ?? undefined, file.fileId) &&
+          // A tool that combines files must refuse a protected one, not quietly leave it out.
+          (combinesFiles ||
+            purview()?.rightsManagedToolAccepts(
+              endpoint ?? undefined,
+              file.fileId,
+            ) !== false) &&
           !signedPdfEditRefused(
             getPdfAccess(file),
             endpoint ?? undefined,
@@ -242,7 +250,7 @@ export const useToolOperation = <TParams>(
           ),
       );
     },
-    [config.endpoint, editsInBrowser, selectors],
+    [combinesFiles, config.endpoint, editsInBrowser, selectors],
   );
 
   const eligibleFilesRef = useRef<StirlingFile[]>([]);
@@ -374,12 +382,11 @@ export const useToolOperation = <TParams>(
         const permitted = await preflightPdfOperation(
           validFiles,
           runtimeEndpoint,
-          config.toolType !== ToolType.singleFile &&
-            config.operationType !== "extractPages",
+          combinesFiles,
           (file) =>
             fileActions.requestPdfOwnerAccess(
               file.fileId,
-              t(`home.${config.operationType}.title`, config.operationType),
+              t(`${config.operationType}.title`, config.operationType),
             ),
           cancellation.signal,
           (file) =>

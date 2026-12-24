@@ -42,6 +42,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const [pdfBounds, setPdfBounds] = useState<PDFBounds | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const loadPDFDimensions = async () => {
       if (!selectedStub || !selectedFile) {
         setPdfBounds(null);
@@ -65,6 +66,9 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
 
         const firstPage = await pdf.getPage(1);
         const viewport = firstPage.getViewport({ scale: 1 });
+        // Cleanup PDF
+        pdfWorkerManager.destroyDocument(pdf);
+        if (cancelled) return;
 
         const pdfWidth = viewport.width;
         const pdfHeight = viewport.height;
@@ -81,10 +85,8 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
         if (parameters.parameters.cropArea === DEFAULT_CROP_AREA) {
           parameters.resetToFullPDF(bounds);
         }
-
-        // Cleanup PDF
-        pdfWorkerManager.destroyDocument(pdf);
       } catch (error) {
+        if (cancelled) return;
         console.error("Failed to load PDF dimensions:", error);
         // Fallback to A4 dimensions if PDF loading fails
         const bounds = calculatePDFBounds(
@@ -105,6 +107,9 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     };
 
     loadPDFDimensions();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedStub, selectedFile, readable, parameters]);
 
   // Listen for tour events to set crop area

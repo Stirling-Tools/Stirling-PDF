@@ -11,7 +11,7 @@ import {
 } from "@cantoo/pdf-lib";
 import type { PdfAttachmentObject } from "@embedpdf/models";
 import { getDocumentFacts } from "@editor/services/documentFacts";
-import { isMicrosoftProtectedPdf } from "@editor/services/rightsManagedPdf";
+import { loadPurview, purviewEnabled } from "@editor/services/purview";
 
 // Reads a portfolio's members from the file's own bytes. The viewer's attachment
 // capability only covers the open document, which stops being the portfolio.
@@ -163,7 +163,10 @@ export async function readPortfolioMembers(
     return null;
   }
 
-  if (await isMicrosoftProtectedPdf(file)) {
+  if (
+    purviewEnabled() &&
+    (await (await loadPurview())?.isMicrosoftProtectedPdf(file))
+  ) {
     answers.set(file, null);
     return null;
   }

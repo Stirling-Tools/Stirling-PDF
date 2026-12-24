@@ -22,9 +22,8 @@ import {
   protectUnlockedResults,
 } from "@editor/services/pdfSessionUnlock";
 import { FileActionsContext } from "@editor/contexts/file/contexts";
-import { useRightsManagedPdfRevision } from "@editor/hooks/useRightsManagedPdf";
-import { getOpenedRightsManagedPdf } from "@editor/services/rightsManagedPdf";
-import { rightsManagedRunBlockReason } from "@editor/services/rightsManagedTools";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
+import { purview, purviewEnabled } from "@editor/services/purview";
 import { isStirlingFile } from "@editor/types/fileContext";
 
 const LIST_ENDPOINT = "/api/v1/misc/list-attachments";
@@ -108,7 +107,9 @@ export function useAttachmentManager({
     setIsLoading(true);
     try {
       const list = await listAttachments(
-        await prepareUnlockedFile(file, LIST_ENDPOINT),
+        purviewEnabled()
+          ? await prepareUnlockedFile(file, LIST_ENDPOINT)
+          : file,
       );
       if (currentGen !== genRef.current) return;
       const initialRows: DraftAttachmentRow[] = list.map((att, idx) => ({
@@ -265,6 +266,7 @@ export function useAttachmentManager({
 
   const unlockedFor = useCallback(
     async (file: File, endpoint: string): Promise<File | null> => {
+      if (!purviewEnabled()) return file;
       if (
         isStirlingFile(file) &&
         !(await preflightPdfOperation([file], endpoint, false, (target) =>
@@ -319,11 +321,12 @@ export function useAttachmentManager({
     [activeFile, onError, unlockedFor],
   );
 
-  const rightsRevision = useRightsManagedPdfRevision();
+  const rightsRevision = usePurviewRevision();
   const extractBlockedReason = useMemo(() => {
-    const opened = getOpenedRightsManagedPdf(activeFile);
-    return opened
-      ? rightsManagedRunBlockReason(opened, EXTRACT_ALL_ENDPOINT)
+    const module = purview();
+    const opened = module?.getOpenedRightsManagedPdf(activeFile);
+    return module && opened
+      ? module.rightsManagedRunBlockReason(opened, EXTRACT_ALL_ENDPOINT)
       : undefined;
   }, [activeFile, rightsRevision]);
 
@@ -341,7 +344,11 @@ export function useAttachmentManager({
       setActiveAction("save");
 
       try {
-        if (convertToPdfA3b && getPdfAccess(activeFile)?.encrypted)
+        if (
+          purviewEnabled() &&
+          convertToPdfA3b &&
+          getPdfAccess(activeFile)?.encrypted
+        )
           throw new Error(
             t(
               "attachments.pdfaNeedsPasswordRemoved",
@@ -372,11 +379,13 @@ export function useAttachmentManager({
         if (saveGen !== genRef.current) return false;
 
         const unlockedResult = createUpdatedFile(updatedBlob, activeFile);
-        const [updatedFile] = await protectUnlockedResults(
-          [unlockedResult],
-          [activeFile],
-          SAVE_ENDPOINT,
-        );
+        const [updatedFile] = purviewEnabled()
+          ? await protectUnlockedResults(
+              [unlockedResult],
+              [activeFile],
+              SAVE_ENDPOINT,
+            )
+          : [unlockedResult];
         if (saveGen !== genRef.current) return false;
 
         const newList = await listAttachments(unlockedResult);

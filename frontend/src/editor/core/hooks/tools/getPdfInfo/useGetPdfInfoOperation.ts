@@ -6,7 +6,7 @@ import { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import type { StirlingFile } from "@editor/types/fileContext";
 import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
 import { prepareReadOnlyInput } from "@editor/services/pdfSessionUnlock";
-import { withRightsManagedProtection } from "@editor/hooks/tools/getPdfInfo/rightsManagedInfo";
+import { purview } from "@editor/services/purview";
 import {
   PdfInfoReportEntry,
   INFO_JSON_FILENAME,
@@ -81,6 +81,7 @@ export const useGetPdfInfoOperation = (): GetPdfInfoOperationHook => {
 
           try {
             const input = await prepareReadOnlyInput(file, ENDPOINT);
+            if (cancelRequested.current) break;
             const formData = new FormData();
             formData.append("fileInput", input.file);
             const response = await apiClient.post(ENDPOINT, formData);
@@ -93,12 +94,13 @@ export const useGetPdfInfoOperation = (): GetPdfInfoOperationHook => {
               fileSize: file.size ?? null,
               lastModified: file.lastModified ?? null,
               thumbnailUrl: stub?.thumbnailUrl ?? null,
-              data: input.rightsManaged
-                ? withRightsManagedProtection(
+              data:
+                (input.rightsManaged &&
+                  purview()?.withRightsManagedProtection(
                     info,
                     input.rightsManaged.protection,
-                  )
-                : info,
+                  )) ||
+                info,
               error: null,
               summaryGeneratedAt: generatedAt,
             };

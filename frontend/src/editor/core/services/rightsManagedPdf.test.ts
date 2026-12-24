@@ -1,9 +1,11 @@
 // @vitest-environment node
+import { turnPurviewOn } from "@editor/tests/utils/purviewSwitch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, AxiosHeaders } from "axios";
 import { PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
 import apiClient from "@editor/services/apiClient";
 import {
+  forgetPdfAccess,
   getPdfAccess,
   inspectLocalPdfAccess,
   rememberPdfAccess,
@@ -20,6 +22,7 @@ import {
   isMicrosoftProtectedPdf,
   openRightsManagedPdf,
   openWithOnlyConnectedAccount,
+  renameRightsManagedPdf,
   RightsManagementError,
   rightsManagedSaveBlocked,
   type RightsManagedProtection,
@@ -186,6 +189,8 @@ function preflight(
   );
 }
 
+beforeEach(turnPurviewOn);
+
 beforeEach(() => {
   post.mockReset();
   get.mockReset();
@@ -307,6 +312,62 @@ describe("opening a protected PDF", () => {
     expect(error).toBeInstanceOf(RightsManagementError);
     expect(error.code).toBe("no_permissions");
     expect(error.owner).toBe("alice@contoso.com");
+    expect(getOpenedRightsManagedPdf(original)).toBeUndefined();
+  });
+
+  it("drops an open of the old bytes when a replacement is detected under the same id", async () => {
+    const original = await lockedFile();
+    await isMicrosoftProtectedPdf(original);
+    let respond!: (value: unknown) => void;
+    post.mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
+    const opening = openRightsManagedPdf(original, 7);
+
+    forgetRightsManagedPdfs([original.fileId]);
+    const replacement = createStirlingFile(
+      new File([await original.arrayBuffer()], original.name, {
+        type: "application/pdf",
+      }),
+      original.fileId,
+    );
+    await isMicrosoftProtectedPdf(replacement);
+    respond(openResponse({ edit: true }));
+    await opening;
+
+    expect(getOpenedRightsManagedPdf(original)).toBeUndefined();
+    expect(getOpenedRightsManagedPdf(original.fileId)).toBeUndefined();
+  });
+
+  it("does not open a file closed while the account status was loading", async () => {
+    const original = await lockedFile();
+    let respond!: (value: unknown) => void;
+    get.mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
+    const opening = openWithOnlyConnectedAccount(original);
+
+    clearRightsManagedPdfs();
+    respond({
+      data: {
+        enabled: true,
+        available: true,
+        accounts: [{ id: 7, email: null, status: "CONNECTED" }],
+      },
+    });
+
+    await expect(opening).resolves.toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("stays opened under its new name after a rename", async () => {
+    const original = await openedFile({ edit: true });
+    const renamed = createStirlingFile(
+      new File([original], "renamed.pdf", { type: "application/pdf" }),
+      original.fileId,
+    );
+    renameRightsManagedPdf(original, renamed);
+
+    const opened = getOpenedRightsManagedPdf(renamed)!;
+    expect(opened.original).toBe(renamed);
+    expect(opened.plaintext.name).toBe("renamed.pdf");
+    expect(getOpenedRightsManagedPdf(original.fileId)).toBe(opened);
     expect(getOpenedRightsManagedPdf(original)).toBeUndefined();
   });
 
@@ -517,6 +578,22 @@ describe("tools on protected PDFs", () => {
     expect(sentOutput.name).toBe(output.name);
     expect(await sentOutput.text()).toBe("%PDF-1.7 rotated");
     expect(config?.params).toEqual({ accountId: 7 });
+  });
+
+  it("re-protects the results of a run whose input was closed meanwhile", async () => {
+    const original = await openedFile({ edit: true });
+    await prepareUnlockedFile(original, merge);
+    forgetRightsManagedPdfs([original.fileId]);
+    forgetPdfAccess([original.fileId]);
+
+    post.mockResolvedValueOnce({ data: new Blob(["%PDF-2.0 reprotected"]) });
+    const [result] = await protectUnlockedResults(
+      [new File(["%PDF-1.7 merged"], "out.pdf", { type: "application/pdf" })],
+      [original],
+      merge,
+    );
+
+    expect(await result.text()).toBe("%PDF-2.0 reprotected");
   });
 
   it("never hands back an unprotected result when re-protection fails", async () => {

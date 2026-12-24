@@ -1,4 +1,4 @@
-import { workingCopyOf } from "@editor/services/rightsManagedPdf";
+import { purview } from "@editor/services/purview";
 import { useEffect, useState } from "react";
 import { Modal, Loader, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
@@ -66,7 +66,7 @@ export function TrackPageViewModal({
       setFailed(true);
       return;
     }
-    const file = workingCopyOf(stored);
+    const file = purview()?.workingCopyOf(stored) ?? stored;
     if (isPageImage(file)) {
       const url = URL.createObjectURL(file);
       setHiRes(url);

@@ -1,10 +1,10 @@
 import { vi } from "vitest";
 import apiClient from "@editor/services/apiClient";
+import { subscribePurview } from "@editor/services/purview";
 import { rememberPdfAccess } from "@editor/services/pdfAccessService";
 import {
   getOpenedRightsManagedPdf,
   openRightsManagedPdf,
-  subscribeRightsManagedPdfs,
   type OpenedRightsManagedPdf,
   type RightsManagedProtection,
 } from "@editor/services/rightsManagedPdf";
@@ -87,7 +87,7 @@ export async function openInViewer(
     data: new Blob([plaintextText]),
     headers: { "x-stirling-protection": btoa(JSON.stringify(FULL_RIGHTS)) },
   });
-  const stopGivingBytes = subscribeRightsManagedPdfs(() => {
+  const stopGivingBytes = subscribePurview(() => {
     const opened = getOpenedRightsManagedPdf(original);
     if (opened) withBytes(opened.plaintext, encode(plaintextText));
   });

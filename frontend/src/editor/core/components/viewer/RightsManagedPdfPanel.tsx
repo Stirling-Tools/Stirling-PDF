@@ -15,6 +15,7 @@ import { openExternal } from "@editor/platform/openExternal";
 import { useConnectedServer } from "@editor/hooks/useConnectedServer";
 import { connectErrorMessage } from "@editor/services/connectedAccountsService";
 import {
+  connectedAccountFor,
   ensureConnectedAccount,
   refreshConnectedAccounts,
   useConnectedAccounts,
@@ -128,14 +129,26 @@ export function RightsManagedPdfPanel({
     }
   }
 
-  const connectThenOpen = async () => {
+  // signInAgain: the cached account was just refused, so it must not be reused.
+  const connectThenOpen = async (signInAgain = false) => {
     // Bound to this file: a different file must not receive this sign-in's open.
     const controller = lifetime.current;
     if (!controller || controller.signal.aborted) return;
     setError(null);
     let connected;
     try {
-      connected = await ensureConnectedAccount("microsoft", connect);
+      if (signInAgain) {
+        const outcome = await connect("microsoft");
+        connected = {
+          account:
+            outcome === "connected"
+              ? connectedAccountFor("microsoft")
+              : undefined,
+          outcome,
+        };
+      } else {
+        connected = await ensureConnectedAccount("microsoft", connect);
+      }
     } catch (cause) {
       if (!controller.signal.aborted)
         setError({
@@ -206,7 +219,7 @@ export function RightsManagedPdfPanel({
     if (error?.reconnect && signedIn.length > 0) {
       return (
         <Group gap="sm" justify="center">
-          <Button onClick={() => void connectThenOpen()} loading={busy}>
+          <Button onClick={() => void connectThenOpen(true)} loading={busy}>
             {t("rightsManagedPdf.signInAgain", "Sign in again")}
           </Button>
           <Button variant="secondary" onClick={() => void open(accountId)}>

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { turnPurviewOn } from "@editor/tests/utils/purviewSwitch";
 import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +67,8 @@ async function expectPageShape(
     ).toBe(`${page.width / page.height} / 1`),
   );
 }
+
+beforeEach(turnPurviewOn);
 
 beforeEach(() => {
   pdfjs.getDocument.mockReset();

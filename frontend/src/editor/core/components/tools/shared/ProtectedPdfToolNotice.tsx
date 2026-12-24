@@ -1,3 +1,4 @@
+import { signedPdfEditsBlockedMessage } from "@editor/services/pdfSessionUnlock";
 import { Group, Stack, Text } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ActionIcon } from "@editor/ui/ActionIcon";
@@ -6,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import type { StirlingFileStub } from "@editor/types/fileContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
+import { getPdfAccess } from "@editor/services/pdfAccessService";
 
 function RemovePasswordAction() {
   const { t } = useTranslation();
@@ -34,25 +36,35 @@ function RemovePasswordAction() {
   );
 }
 
-export interface UnavailableProtectedFile {
-  file: StirlingFileStub;
-  reason: string;
-  passwordProtected: boolean;
-}
-
 /** Protected inputs remain visible in the Files list even when this tool cannot process them. */
 export function ProtectedPdfToolNotice({
   files,
+  purviewReasons,
 }: {
-  files: readonly UnavailableProtectedFile[];
+  files: readonly StirlingFileStub[];
+  /** By file id, for Purview files: those have no password to remove. */
+  purviewReasons?: ReadonlyMap<string, string>;
 }) {
   const { t } = useTranslation();
   if (!files.length) return null;
   return (
     <Stack gap="xs" role="list">
-      {files.map(({ file, reason, passwordProtected }) => (
+      {files.map((file) => (
         <Group key={file.id} gap={6} wrap="nowrap" role="listitem">
-          <Tooltip content={reason} position="bottom" maxWidth={260} arrow>
+          <Tooltip
+            content={
+              purviewReasons?.get(file.id) ??
+              (getPdfAccess(file.id)?.encrypted
+                ? t(
+                    "encryptedPdfUnlock.toolUnavailable",
+                    "This tool doesn't support encrypted PDFs. Remove the password first.",
+                  )
+                : signedPdfEditsBlockedMessage())
+            }
+            position="top"
+            maxWidth={260}
+            arrow
+          >
             <ActionIcon
               variant="quiet"
               accent="warning"
@@ -78,7 +90,8 @@ export function ProtectedPdfToolNotice({
           >
             <PrivateContent>{file.name}</PrivateContent>
           </Text>
-          {passwordProtected && <RemovePasswordAction />}
+          {!purviewReasons?.has(file.id) &&
+            getPdfAccess(file.id)?.encrypted && <RemovePasswordAction />}
         </Group>
       ))}
     </Stack>

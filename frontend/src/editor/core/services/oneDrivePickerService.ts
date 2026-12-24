@@ -12,7 +12,7 @@ import {
 } from "@editor/services/connectedAccountsService";
 import type { AppConfig } from "@editor/types/appConfig";
 import { rememberCloudOrigin } from "@editor/services/cloudOrigin";
-import { isMicrosoftProtectedPdf } from "@editor/services/rightsManagedPdf";
+import { loadPurview, purviewEnabled } from "@editor/services/purview";
 
 export interface OneDriveConfig {
   clientId: string;
@@ -147,7 +147,11 @@ class OneDrivePickerService {
               name: details.name,
               eTag: details.eTag ?? null,
               webUrl: details.webUrl ?? null,
-              protected: await isMicrosoftProtectedPdf(file),
+              ...(purviewEnabled() && {
+                protected: await (
+                  await loadPurview()
+                )?.isMicrosoftProtectedPdf(file),
+              }),
             });
           }
           return file;

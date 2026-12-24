@@ -168,8 +168,14 @@ describe("rightsManagedToolBlockReason", () => {
     ).toBeUndefined();
   });
 
+  it("needs the copy right for a report that lists form values", () => {
+    openWith("info", { ...FULL, edit: false, copy: false });
+    expect(
+      rightsManagedToolBlockReason("/api/v1/security/get-info-on-pdf", "info"),
+    ).toContain("do not allow copying its content");
+  });
+
   it.each([
-    "/api/v1/security/get-info-on-pdf",
     "/api/v1/security/validate-signature",
     "/api/v1/security/accessibility-report",
   ])("lets a view-only file run the report %s", (endpoint) => {

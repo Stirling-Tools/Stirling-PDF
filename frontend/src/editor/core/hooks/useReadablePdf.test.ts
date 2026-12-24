@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { turnPurviewOn } from "@editor/tests/utils/purviewSwitch";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import apiClient from "@editor/services/apiClient";
@@ -23,6 +24,8 @@ vi.mock("@editor/utils/thumbnailUtils", () => ({
 }));
 
 const COVER = "%PDF-1.7 cover /MicrosoftIRMServices";
+
+beforeEach(turnPurviewOn);
 
 beforeEach(() => {
   vi.mocked(apiClient.get).mockReset();

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { purviewEnabled } from "@editor/services/purview";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { useRightsManagedPdf } from "@editor/hooks/useRightsManagedPdf";
 
@@ -7,6 +8,7 @@ export interface ReadablePdf {
   password?: string;
 }
 
+/** What a preview should read. With Purview off that is always the file as stored. */
 export function useReadablePdf(
   file: File | null | undefined,
 ): ReadablePdf | null {
@@ -17,7 +19,8 @@ export function useReadablePdf(
   const plaintext =
     rightsManaged.status === "opened" ? rightsManaged.opened.plaintext : null;
   const readAsStored = rightsManaged.status === "none";
-  const password = access?.encrypted ? access.password : undefined;
+  const password =
+    purviewEnabled() && access?.encrypted ? access.password : undefined;
 
   return useMemo(() => {
     if (plaintext) return { file: plaintext };

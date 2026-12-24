@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import FileStatusIndicator from "@editor/components/tools/shared/FileStatusIndicator";
-import { signedPdfEditsBlockedMessage } from "@editor/services/pdfSessionUnlock";
 import {
   clearRecentFiles,
   seedRecentFile,
@@ -118,16 +117,7 @@ export const NeedsOneMoreFile: Story = {
  * reason behind its warning icon, and the tiles offer something usable.
  */
 export const LockedFile: Story = {
-  args: {
-    selectedFiles: [],
-    unavailableFiles: [
-      {
-        file: storyFileStub("signed.pdf"),
-        reason: signedPdfEditsBlockedMessage(),
-        passwordProtected: false,
-      },
-    ],
-  },
+  args: { selectedFiles: [], unavailableFiles: [storyFileStub("signed.pdf")] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(

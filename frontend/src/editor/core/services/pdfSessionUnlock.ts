@@ -12,24 +12,10 @@ import { toolIOFor } from "@editor/types/toolIO";
 import apiClient from "@editor/services/apiClient";
 import axios, { type CancelToken } from "axios";
 import i18n from "i18next";
-import {
-  connectedAccounts,
-  fetchRightsManagementStatus,
-  getOpenedRightsManagedPdf,
-  openWithOnlyConnectedAccount,
-  rightsManagementUnavailableMessage,
-  isMicrosoftProtectedPdf,
-  protectLikeOriginal,
-  type OpenedRightsManagedPdf,
-} from "@editor/services/rightsManagedPdf";
-import {
-  assertRightsManagedRun,
-  rightsManagedEditNotAllowed,
-  rightsManagedToolRule,
-  rightsManagedWithPasswordError,
-} from "@editor/services/rightsManagedTools";
+import { loadPurview, purview, purviewEnabled } from "@editor/services/purview";
 
 import type { StirlingFile } from "@editor/types/fileContext";
+import type { OpenedRightsManagedPdf } from "@editor/services/rightsManagedPdf";
 import { PdfErrorCode, PdfPermissionFlag } from "@embedpdf/models";
 import { zipFileService } from "@editor/services/zipFileService";
 
@@ -39,59 +25,21 @@ import {
 } from "@editor/services/pdfPermissions";
 import { isDamagedPdfError } from "@editor/utils/pdfDamage";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
-import { isPdfFile } from "@editor/utils/fileUtils";
 
-const PASSWORD_ENDPOINTS = new Set([
+const SUPPORTED_ENDPOINTS = new Set([
   "/api/v1/security/add-password",
   "/api/v1/security/remove-password",
-]);
-
-const {
-  AssembleDocument: assemble,
-  CopyContents: copy,
-  ModifyAnnotations: annotate,
-  ModifyContents: modify,
-} = PdfPermissionFlag;
-
-export const PDF_SESSION_OPERATIONS: ReadonlyMap<
-  string,
-  readonly PdfPermissionFlag[]
-> = new Map<string, readonly PdfPermissionFlag[]>([
-  ["/api/v1/general/rotate-pdf", [assemble]],
-  ["/api/v1/general/remove-pages", [assemble]],
-  ["/api/v1/general/rearrange-pages", [assemble]],
-  ["/api/v1/general/merge-pdfs", [assemble]],
-  ["/api/v1/general/split-pages", [copy]],
-  ["/api/v1/general/split-pdf-by-sections", [copy]],
-  ["/api/v1/general/split-by-size-or-count", [copy]],
-  ["/api/v1/general/split-pdf-by-chapters", [copy]],
-  ["/api/v1/general/split-for-poster-print", [copy]],
-  ["/api/v1/misc/auto-split-pdf", [copy]],
-  ["/api/v1/misc/compress-pdf", [modify]],
-  ["/api/v1/security/add-watermark", [modify]],
-  ["/api/v1/misc/add-stamp", [modify]],
-  ["/api/v1/misc/add-page-numbers", [modify]],
-  ["/api/v1/general/scale-pages", [modify, annotate]],
-  ["/api/v1/general/crop", [modify, annotate]],
-  ["/api/v1/misc/replace-invert-pdf", [modify]],
-  ["/api/v1/general/remove-image-pdf", [modify]],
-  ["/api/v1/security/auto-redact", [modify]],
-  ["/api/v1/misc/ocr-pdf", [modify]],
-  ["/api/v1/misc/repair", [modify]],
-  ["/api/v1/misc/update-metadata", [modify]],
-  ["/api/v1/misc/flatten", [modify, annotate]],
-  ["/api/v1/security/sanitize-pdf", [modify, annotate]],
-  ["/api/v1/misc/unlock-pdf-forms", [modify, annotate]],
-  ["/api/v1/general/booklet-imposition", [modify, assemble, annotate]],
-  ["/api/v1/general/pdf-to-single-page", [modify, assemble, annotate]],
-  ["/api/v1/general/multi-page-layout", [modify, assemble, annotate]],
-  ["/api/v1/misc/remove-blanks", [assemble, copy]],
-  ["/api/v1/misc/auto-rename", [copy]],
-  ["/api/v1/misc/list-attachments", []],
-  ["/api/v1/misc/extract-attachments", [copy]],
-  ["/api/v1/misc/extract-single-attachment", [copy]],
-  ["/api/v1/misc/add-attachments", [modify]],
-  ["/api/v1/misc/batch-process-attachments", [modify]],
+  "/api/v1/general/rotate-pdf",
+  "/api/v1/general/remove-pages",
+  "/api/v1/general/rearrange-pages",
+  "/api/v1/general/merge-pdfs",
+  "/api/v1/general/split-pages",
+  "/api/v1/general/split-pdf-by-sections",
+  "/api/v1/general/split-by-size-or-count",
+  "/api/v1/general/split-pdf-by-chapters",
+  "/api/v1/general/split-for-poster-print",
+  "/api/v1/misc/auto-split-pdf",
+  "/api/v1/misc/compress-pdf",
 ]);
 
 async function requestWorkingPdf(
@@ -122,6 +70,11 @@ const SIGNATURE_ENDPOINTS = new Set([
   "/api/v1/security/cert-sign",
   "/api/v1/security/timestamp-pdf",
   "/api/v1/security/remove-cert-sign",
+]);
+
+const PASSWORD_ENDPOINTS = new Set([
+  "/api/v1/security/add-password",
+  "/api/v1/security/remove-password",
 ]);
 
 /** An endpoint missing from TOOL_IO counts as a rewrite, so it is refused on signed PDFs until it declares its output. */
@@ -230,7 +183,8 @@ export async function assertSignedPdfsEditable(
 export function supportsSessionUnlock(endpoint: string | undefined): boolean {
   return (
     endpoint !== undefined &&
-    (PDF_SESSION_OPERATIONS.has(endpoint) || PASSWORD_ENDPOINTS.has(endpoint))
+    (SUPPORTED_ENDPOINTS.has(endpoint) ||
+      purview()?.EXTENDED_SESSION_OPERATIONS.has(endpoint) === true)
   );
 }
 
@@ -238,10 +192,12 @@ function allowsOperation(
   access: PdfAccess | undefined,
   endpoint: string | undefined,
 ): boolean {
-  const required = (endpoint && PDF_SESSION_OPERATIONS.get(endpoint)) || [
-    modify,
-  ];
-  return required.every((flag) => pdfAllows(access, flag));
+  const required = endpoint
+    ? purview()?.EXTENDED_SESSION_OPERATIONS.get(endpoint)
+    : undefined;
+  return required
+    ? required.every((flag) => pdfAllows(access, flag))
+    : pdfAllows(access, operationPermission(endpoint));
 }
 
 /**
@@ -262,74 +218,6 @@ async function ensureAccessUnlessDamaged(
   }
 }
 
-async function unopenedRightsManagedMessage(): Promise<string> {
-  const status = await fetchRightsManagementStatus();
-  if (!status.available) return rightsManagementUnavailableMessage();
-  if (connectedAccounts(status).length === 0)
-    return i18n.t(
-      "rightsManagedPdf.signInFirst",
-      "Sign in with Microsoft in the viewer to open this Microsoft Purview protected PDF, then run the tool again.",
-    );
-  return i18n.t(
-    "rightsManagedPdf.openFirst",
-    "Open this Microsoft Purview protected PDF in the viewer first, then run the tool again.",
-  );
-}
-
-export async function openedRightsManagedInput(
-  file: File,
-): Promise<OpenedRightsManagedPdf | null> {
-  const opened = getOpenedRightsManagedPdf(file);
-  if (opened) return opened;
-  if (!isPdf(file) || !(await isMicrosoftProtectedPdf(file))) return null;
-  const openedNow = await openWithOnlyConnectedAccount(file);
-  if (!openedNow) throw new Error(await unopenedRightsManagedMessage());
-  return openedNow;
-}
-
-export interface ReadOnlyInput {
-  file: File;
-  rightsManaged: OpenedRightsManagedPdf | null;
-}
-
-export async function prepareReadOnlyInput(
-  file: File,
-  endpoint: string,
-): Promise<ReadOnlyInput> {
-  const rightsManaged = await openedRightsManagedInput(file);
-  if (!rightsManaged) return { file, rightsManaged };
-  await assertRightsManagedRun(rightsManaged, endpoint);
-  return { file: rightsManaged.plaintext, rightsManaged };
-}
-
-async function preflightRightsManaged(
-  files: readonly StirlingFile[],
-  endpoint: string | undefined,
-  combinesFiles: boolean,
-): Promise<void> {
-  const protectedFiles: StirlingFile[] = [];
-  for (const file of files) {
-    if (!isPdfFile(file)) continue;
-    if (await isMicrosoftProtectedPdf(file)) protectedFiles.push(file);
-  }
-  if (protectedFiles.length === 0) return;
-  const rule = rightsManagedToolRule(endpoint);
-  if (!rule.supported) throw new Error(rule.reason);
-  if (combinesFiles && protectedFiles.length > 1)
-    throw new Error(
-      i18n.t(
-        "rightsManagedPdf.mixedProtection",
-        "Process Microsoft Purview protected PDFs one at a time. Protected files: {{files}}.",
-        { files: protectedFiles.map((file) => file.name).join(", ") },
-      ),
-    );
-  for (const file of protectedFiles) {
-    const opened = await openedRightsManagedInput(file);
-    if (!opened) throw new Error(await unopenedRightsManagedMessage());
-    await assertRightsManagedRun(opened, endpoint);
-  }
-}
-
 /** Checks the whole selection before processing; encryption hints request authentication but never grant access. */
 export async function preflightPdfOperation(
   files: readonly StirlingFile[],
@@ -340,14 +228,17 @@ export async function preflightPdfOperation(
   isKnownEncrypted: (file: StirlingFile) => boolean = () => false,
   editsInBrowser = false,
 ): Promise<boolean> {
-  await preflightRightsManaged(files, endpoint, combinesFiles);
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    await module?.preflightRightsManaged(files, endpoint, combinesFiles);
+  }
   const protectedFiles: StirlingFile[] = [];
   const changesProtection =
     endpoint !== undefined && PASSWORD_ENDPOINTS.has(endpoint);
   for (const file of files) {
     if (signal?.aborted) throw new axios.CanceledError("Operation cancelled");
     if (!isPdf(file)) continue;
-    if (getOpenedRightsManagedPdf(file)) continue;
+    if (purview()?.getOpenedRightsManagedPdf(file)) continue;
     // Password endpoints validate the requested change themselves; unknown roles need no preflight upload.
     const access = changesProtection
       ? getPdfAccess(file)
@@ -378,12 +269,11 @@ export async function preflightPdfOperation(
       );
     protectedFiles.push(file);
   }
-  if (
-    combinesFiles &&
-    protectedFiles.length > 0 &&
-    files.some((file) => getOpenedRightsManagedPdf(file))
-  )
-    throw rightsManagedWithPasswordError();
+  if (combinesFiles && protectedFiles.length > 0) {
+    const module = purview();
+    if (module && files.some((file) => module.getOpenedRightsManagedPdf(file)))
+      throw module.rightsManagedWithPasswordError();
+  }
   if (combinesFiles && protectedFiles.length > 1)
     throw new Error(
       i18n.t(
@@ -404,6 +294,14 @@ export async function preflightPdfOperation(
   return true;
 }
 
+function operationPermission(endpoint: string | undefined): PdfPermissionFlag {
+  return endpoint === "/api/v1/misc/compress-pdf"
+    ? PdfPermissionFlag.ModifyContents
+    : endpoint?.includes("split")
+      ? PdfPermissionFlag.CopyContents
+      : PdfPermissionFlag.AssembleDocument;
+}
+
 /** Signed protected PDFs remain view-only until their edits can preserve signatures. */
 export function assertPdfSessionEditable(access: PdfAccess | undefined): void {
   if (signedPdfEditsBlocked(access)) throw new SignedPdfEditsBlockedError();
@@ -411,7 +309,7 @@ export function assertPdfSessionEditable(access: PdfAccess | undefined): void {
     access?.rightsManaged &&
     !pdfAllows(access, PdfPermissionFlag.ModifyContents)
   )
-    throw new Error(rightsManagedEditNotAllowed());
+    throw new Error(purview()?.rightsManagedEditNotAllowed());
   if (access?.encrypted && access.signed)
     throw new Error(
       i18n.t(
@@ -438,10 +336,10 @@ export async function prepareUnlockedFile(
   inspectionSignal?: AbortSignal,
   cancelToken?: CancelToken,
 ): Promise<File> {
-  const rightsManaged = getOpenedRightsManagedPdf(file);
-  if (rightsManaged) {
-    await assertRightsManagedRun(rightsManaged, endpoint);
-    return rightsManaged.plaintext;
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    const opened = await module?.prepareRightsManagedFile(file, endpoint);
+    if (opened) return opened;
   }
   if ((endpoint && PASSWORD_ENDPOINTS.has(endpoint)) || !isPdf(file))
     return file;
@@ -497,16 +395,8 @@ function protectionRestoreError(): Error {
   );
 }
 
-function rightsManagedRestoreError(): Error {
-  return new Error(
-    i18n.t(
-      "rightsManagedPdf.protectFailed",
-      "Unable to re-apply Microsoft Purview protection. No unprotected result was saved.",
-    ),
-  );
-}
-
-async function protectEachPdf(
+/** Applies protect to every PDF a tool returned, opening result ZIPs to reach theirs. */
+export async function protectEachPdf(
   outputs: File[],
   protect: (output: File) => Promise<File>,
   failure: () => Error,
@@ -536,18 +426,6 @@ async function protectEachPdf(
     }
   }
   return protectedFiles;
-}
-
-async function protectRightsManagedOutput(
-  output: File,
-  source: OpenedRightsManagedPdf,
-): Promise<File> {
-  if (!isPdfFile(output)) throw rightsManagedRestoreError();
-  try {
-    return await protectLikeOriginal(source, output);
-  } catch {
-    throw rightsManagedRestoreError();
-  }
 }
 
 async function protectPdfOutput(
@@ -580,24 +458,11 @@ export async function protectUnlockedResults(
   inputs: readonly File[],
   endpoint: string | undefined,
 ): Promise<File[]> {
-  const rightsSources = inputs
-    .map((file) => getOpenedRightsManagedPdf(file))
-    .filter((opened): opened is OpenedRightsManagedPdf => Boolean(opened));
-  if (rightsSources.length > 1) throw rightsManagedRestoreError();
-  if (
-    rightsSources.length === 1 &&
-    inputs.some(
-      (file) =>
-        !getOpenedRightsManagedPdf(file) && getPdfAccess(file)?.encrypted,
-    )
-  )
-    throw rightsManagedWithPasswordError();
-  if (rightsSources.length === 1)
-    return protectEachPdf(
-      outputs,
-      (output) => protectRightsManagedOutput(output, rightsSources[0]),
-      rightsManagedRestoreError,
-    );
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    const kept = await module?.protectRightsManagedResults(outputs, inputs);
+    if (kept) return kept;
+  }
   if (
     endpoint === "/api/v1/security/remove-password" ||
     endpoint === "/api/v1/security/add-password"
@@ -618,6 +483,24 @@ export async function protectUnlockedResults(
     (output) => protectPdfOutput(output, source, access),
     protectionRestoreError,
   );
+}
+
+export interface ReadOnlyInput {
+  file: File;
+  rightsManaged: OpenedRightsManagedPdf | null;
+}
+
+/** What a report tool should read: the opened copy of a Purview PDF, else the file itself. */
+export async function prepareReadOnlyInput(
+  file: File,
+  endpoint: string,
+): Promise<ReadOnlyInput> {
+  if (!purviewEnabled()) return { file, rightsManaged: null };
+  const module = await loadPurview();
+  const rightsManaged = (await module?.openedRightsManagedInput(file)) ?? null;
+  if (!module || !rightsManaged) return { file, rightsManaged: null };
+  await module.assertRightsManagedRun(rightsManaged, endpoint);
+  return { file: rightsManaged.plaintext, rightsManaged };
 }
 
 /** Session credentials authenticate the source without selecting which passwords to remove. */

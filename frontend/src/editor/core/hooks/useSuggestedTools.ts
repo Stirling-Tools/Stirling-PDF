@@ -7,7 +7,7 @@ import {
   isComingSoonTool,
   type ToolRegistryEntry,
 } from "@editor/data/toolsTaxonomy";
-import { rightsManagedToolRule } from "@editor/services/rightsManagedTools";
+import { purview } from "@editor/services/purview";
 import { isValidToolId, ToolId } from "@editor/types/toolId";
 
 export interface SuggestedTool {
@@ -37,7 +37,7 @@ const SUGGESTION_COUNT = 4;
 const FETCH_LIMIT = 12;
 
 const keepsRightsManagedProtection = (endpoint: string) =>
-  rightsManagedToolRule(endpoint).supported;
+  purview()?.rightsManagedToolRule(endpoint).supported !== false;
 
 function keepsRightsManagement(tool: ToolRegistryEntry): boolean {
   const config = tool.operationConfig;

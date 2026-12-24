@@ -5,7 +5,7 @@ import {
   RIGHTS_MANAGED_COPY_ENDPOINTS,
   RIGHTS_MANAGED_UNSUPPORTED_ENDPOINTS,
 } from "@editor/services/rightsManagedTools";
-import { PDF_SESSION_OPERATIONS } from "@editor/services/pdfSessionUnlock";
+import { EXTENDED_SESSION_OPERATIONS } from "@editor/services/rightsManagedSession";
 import { PdfPermissionFlag } from "@embedpdf/models";
 
 const REPO_ROOT = path.resolve(__dirname, "../../../../..");
@@ -40,8 +40,8 @@ const JAVA_PERMISSIONS: [RegExp, PdfPermissionFlag][] = [
 
 function javaSessionOperations(): Map<string, PdfPermissionFlag[]> {
   const body = SESSION_PERMISSIONS.slice(
-    SESSION_PERMISSIONS.indexOf("switch (endpoint)"),
-    SESSION_PERMISSIONS.indexOf("default ->"),
+    SESSION_PERMISSIONS.indexOf("boolean extendedOperationPermitted("),
+    SESSION_PERMISSIONS.indexOf("default -> throw"),
   );
   const operations = new Map<string, PdfPermissionFlag[]>();
   for (const [, endpoints, rule] of body.matchAll(
@@ -69,9 +69,9 @@ describe("Purview and protected-session endpoint lists (frontend ↔ backend)", 
     );
   });
 
-  it("asks for the same PDF permissions per protected-session tool", () => {
+  it("asks for the same PDF permissions per tool added with Purview", () => {
     const frontend = new Map(
-      [...PDF_SESSION_OPERATIONS].map(([endpoint, flags]) => [
+      [...EXTENDED_SESSION_OPERATIONS].map(([endpoint, flags]) => [
         endpoint,
         [...flags].sort(),
       ]),

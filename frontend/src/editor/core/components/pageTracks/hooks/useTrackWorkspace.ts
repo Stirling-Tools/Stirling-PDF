@@ -4,11 +4,7 @@ import { FileId } from "@editor/types/file";
 import { PageSize, TrackSource } from "@editor/components/pageTracks/types";
 import { ProcessedFilePage } from "@editor/types/fileContext";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
-import {
-  getOpenedRightsManagedPdf,
-  isKnownRightsManagedPdf,
-  openWithOnlyConnectedAccount,
-} from "@editor/services/rightsManagedPdf";
+import { purview } from "@editor/services/purview";
 import { isPdfFile } from "@editor/utils/fileUtils";
 import { isPageImage } from "@editor/components/pageTracks/trackFileKind";
 import {
@@ -89,9 +85,9 @@ export function useTrackWorkspace(): TrackWorkspaceHook {
         anyEditable = true;
 
         if (
-          isKnownRightsManagedPdf(fileId) &&
+          purview()?.isKnownRightsManagedPdf(fileId) &&
           !(
-            getOpenedRightsManagedPdf(fileId) &&
+            purview()?.getOpenedRightsManagedPdf(fileId) &&
             stub.processedFile?.rightsManagedPages
           )
         ) {
@@ -133,10 +129,12 @@ export function useTrackWorkspace(): TrackWorkspaceHook {
   }, [sources]);
 
   useEffect(() => {
+    const module = purview();
+    if (!module) return;
     for (const fileId of pendingFileIds) {
-      if (!isKnownRightsManagedPdf(fileId)) continue;
+      if (!module.isKnownRightsManagedPdf(fileId)) continue;
       const file = selectors.getFile(fileId);
-      if (file) void openWithOnlyConnectedAccount(file);
+      if (file) void module.openWithOnlyConnectedAccount(file);
     }
   }, [pendingFileIds, selectors]);
 

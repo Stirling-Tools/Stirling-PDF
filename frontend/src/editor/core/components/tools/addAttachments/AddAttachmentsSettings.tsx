@@ -3,6 +3,7 @@ import { AddAttachmentsParameters } from "@editor/hooks/tools/addAttachments/use
 import { useAttachmentManager } from "@editor/hooks/tools/addAttachments/useAttachmentManager";
 import { AttachmentManagerUI } from "@editor/components/tools/addAttachments/AttachmentManagerUI";
 import ErrorNotification from "@editor/components/tools/shared/ErrorNotification";
+import { purviewEnabled } from "@editor/services/purview";
 
 interface AddAttachmentsSettingsProps {
   parameters: AddAttachmentsParameters;
@@ -34,7 +35,7 @@ const AddAttachmentsSettings = ({
   const [error, setError] = useState<string | null>(null);
   const handleError = useCallback(
     (message: string) => {
-      setError(message);
+      if (purviewEnabled()) setError(message);
       onError?.(message);
     },
     [onError],
@@ -62,7 +63,9 @@ const AddAttachmentsSettings = ({
 
   return (
     <>
-      <ErrorNotification error={error} onClose={() => setError(null)} />
+      {error && (
+        <ErrorNotification error={error} onClose={() => setError(null)} />
+      )}
       <AttachmentManagerUI
         rows={manager.rows}
         hasChanges={manager.hasChanges}

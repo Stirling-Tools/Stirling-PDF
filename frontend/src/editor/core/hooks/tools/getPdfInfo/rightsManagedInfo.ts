@@ -11,6 +11,12 @@ import { PdfPermissionFlag } from "@embedpdf/models";
 
 export const RIGHTS_MANAGED_ALGORITHM = "Microsoft Purview";
 
+export function isRightsManagedReport(encryption: {
+  EncryptionAlgorithm?: string | null;
+}): boolean {
+  return encryption.EncryptionAlgorithm === RIGHTS_MANAGED_ALGORITHM;
+}
+
 export function withRightsManagedProtection(
   data: PdfInfoBackendData,
   protection: RightsManagedProtection,

@@ -228,7 +228,7 @@
   text-overflow: ellipsis;
 }
 
-.file-sidebar-file-meta:not(.labelled) {
+.file-sidebar-file-meta.keep-width {
   flex-shrink: 0;
 }
 

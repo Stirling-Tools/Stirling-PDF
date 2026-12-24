@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
+import { beforeEach, afterEach, describe, expect, it } from "vitest";
 import { policyAcceptsFile } from "@editor/services/policyInput";
 import {
   clearPdfAccess,
@@ -15,6 +19,8 @@ import {
   type StirlingFile,
 } from "@editor/types/fileContext";
 import type { PolicyState } from "@editor/types/policies";
+
+beforeEach(turnPurviewOn);
 
 describe("policy input compatibility", () => {
   it.each<[PolicyState["firstOperation"], string, string, boolean]>([
@@ -138,5 +144,23 @@ describe("policy input protection", () => {
     } finally {
       setSignedPdfEditPolicy(false);
     }
+  });
+
+  it("with Purview off, judges the file by its format alone as before", () => {
+    turnPurviewOff();
+    const file = workspaceFile("locked.pdf");
+    rememberPdfAccess(file, {
+      password: "permissions-secret",
+      encrypted: true,
+      signed: false,
+      ownerAuthenticated: true,
+      permissions: -4,
+      pageCount: 1,
+    });
+    const firstOperation = "/api/v1/general/rotate-pdf";
+
+    expect(policyAcceptsFile({ firstOperation }, stubOf(file, false))).toBe(
+      true,
+    );
   });
 });

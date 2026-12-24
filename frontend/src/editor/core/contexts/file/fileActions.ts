@@ -32,8 +32,7 @@ import { zipFileService } from "@editor/services/zipFileService";
 import { FileAnalyzer } from "@editor/services/fileAnalyzer";
 import { trackPdfUploaded } from "@editor/services/analytics";
 import { cloudOriginOf } from "@editor/services/cloudOrigin";
-import { assertOutputsKeepPurviewProtection } from "@editor/services/purviewVersionGuard";
-import { forgetRightsManagedPdfs } from "@editor/services/rightsManagedPdf";
+import { loadPurview, purview, purviewEnabled } from "@editor/services/purview";
 import {
   reportBulkAddProgress,
   clearBulkAddProgress,
@@ -710,20 +709,22 @@ export async function consumeFiles(
     );
   }
 
-  const storedFiles = (ids: readonly FileId[]) =>
-    ids
-      .map((id) => filesRef.current.get(id))
-      .filter((file): file is File => Boolean(file));
-  await assertOutputsKeepPurviewProtection(
-    outputStirlingFiles.map((output, index) => {
-      const stub = outputStirlingFileStubs[index];
-      const own = stub.parentFileId ? [stub.parentFileId] : [...inputFileIds];
-      return {
-        output,
-        sources: storedFiles([...own, ...(stub.sourceFileIds ?? [])]),
-      };
-    }),
-  );
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    await module?.assertOutputsKeepPurviewProtection(
+      outputStirlingFiles.map((output, index) => {
+        // Not sourceFileIds: a batch stamps every input there, including unrelated siblings.
+        const { parentFileId } = outputStirlingFileStubs[index];
+        const sourceIds = parentFileId ? [parentFileId] : inputFileIds;
+        return {
+          output,
+          sources: sourceIds
+            .map((id) => filesRef.current.get(id))
+            .filter((file): file is File => Boolean(file)),
+        };
+      }),
+    );
+  }
 
   // Store StirlingFiles in filesRef using their existing IDs (no ID generation needed)
   for (let i = 0; i < outputStirlingFiles.length; i++) {
@@ -970,7 +971,7 @@ function reconcilePort(
     listStubs: () => Object.values(stateRef.current.files.byId),
     putFile: (fileId, file) => {
       // New bytes under the same id: drop the old Purview state so detection reruns.
-      forgetRightsManagedPdfs([fileId]);
+      purview()?.forgetRightsManagedPdfs([fileId]);
       filesRef.current.set(fileId, createStirlingFile(file, fileId));
     },
     updateStub: (fileId, updates) =>
@@ -1132,7 +1133,8 @@ export async function addStirlingFileStubs(
           return;
         }
 
-        if (decision.contentReplaced) forgetRightsManagedPdfs([fileId]);
+        if (decision.contentReplaced)
+          purview()?.forgetRightsManagedPdfs([fileId]);
         filesRef.current.set(fileId, stirlingFile);
         bindPdfAccess(stirlingFile, fileId);
         Object.assign(record, decision.updates);

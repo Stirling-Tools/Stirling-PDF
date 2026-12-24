@@ -17,6 +17,7 @@ import type {
   AppConfig,
   AppConfigBootstrapMode,
 } from "@editor/types/appConfig";
+import { enablePurview } from "@editor/services/purview";
 import { useJwtConfigSync } from "@editor/hooks/useJwtConfigSync";
 import {
   setPdfAccessPolicy,
@@ -186,6 +187,11 @@ export const AppConfigProvider: React.FC<AppConfigProviderProps> = ({
     if (!appliesPdfPolicies) return;
     setSignedPdfEditPolicy(value.config?.blockSignedPdfEdits === true);
   }, [appliesPdfPolicies, value.config?.blockSignedPdfEdits]);
+
+  useLayoutEffect(() => {
+    if (appliesPdfPolicies && value.config?.purviewProtectionEnabled)
+      enablePurview();
+  }, [appliesPdfPolicies, value.config?.purviewProtectionEnabled]);
 
   useLayoutEffect(() => {
     if (!appliesPdfPolicies) return;

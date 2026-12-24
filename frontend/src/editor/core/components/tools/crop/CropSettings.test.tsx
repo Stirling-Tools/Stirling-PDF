@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { turnPurviewOn } from "@editor/tests/utils/purviewSwitch";
 import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,6 +80,8 @@ async function expectCropSize(width: string, height: string) {
     height,
   );
 }
+
+beforeEach(turnPurviewOn);
 
 beforeEach(() => {
   pdfjs.getDocument.mockReset();

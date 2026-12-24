@@ -406,6 +406,7 @@ stampType = "Stamp Type"
 submit = "Add Stamp"
 tags = "Stamp, Add image, center image, Watermark, PDF, Embed, Customize"
 timeDesc = "Current time"
+title = "Stamp PDF"
 totalPagesDesc = "Total number of pages"
 useTemplate = "Use Template"
 uuidDesc = "Short unique identifier (8 chars)"
@@ -1997,6 +1998,7 @@ wrapUp = "That's the admin tour! You've seen the enterprise features that make S
 
 [adminUserSettings]
 admin = "Admin"
+title = "User Control Settings"
 
 [alphabetOptions]
 arabic = "Arabic"
@@ -2328,6 +2330,7 @@ user = "User"
 [auto-rename]
 submit = "Auto Rename"
 tags = "auto-detect,header-based,organize,relabel"
+title = "Auto Rename"
 
 [auto-rename.error]
 failed = "An error occurred while auto-renaming the PDF."
@@ -2615,6 +2618,7 @@ dividerDownload2 = "Download 'Auto Splitter Divider (with instructions).pdf'"
 duplexMode = "Duplex mode"
 duplexModeDesc = "Turn on when the pages were scanned front and back."
 tags = "QR-based,separate,scan-segment,organize"
+title = "Auto Split PDF"
 
 [backendHealth]
 checking = "Checking backend status..."
@@ -3196,6 +3200,7 @@ header = "Update Your Account Details"
 newUsername = "New Username"
 oldPassword = "Current Password"
 ssoManaged = "Your account is managed by your identity provider."
+title = "Change Credentials"
 
 [changeMetadata]
 submit = "Update Metadata"
@@ -4887,6 +4892,7 @@ repairFailed = "Couldn't repair {{name}}"
 [database]
 backupCreated = "Database backup successful"
 fileName = "File Name"
+title = "Database Import/Export"
 
 [defaultApp]
 title = "Set as Default PDF App"
@@ -5167,6 +5173,9 @@ viewerUnlock = "Open PDF"
 label = "PDF password"
 placeholder = "Enter the PDF password"
 
+[endpointStatistics]
+title = "Endpoint Statistics"
+
 [error]
 _value = "Error"
 dismissAllErrors = "Dismiss All Errors"
@@ -5316,6 +5325,7 @@ sortByName = "Sort by Name"
 sortBySize = "Sort by Size"
 storage = "Storage"
 storageUsed = "Storage used"
+title = "Upload PDF Files"
 unsupported = "Unsupported"
 unzip = "Unzip"
 updateOnServer = "Update on Server"
@@ -5825,6 +5835,7 @@ unreachableTitle = "Could not reach the cloud library"
 
 [fileToPDF]
 tags = "transformation,format,document,picture,slide,text,conversion,office,docs,word,excel,powerpoint"
+title = "File to PDF"
 
 [fileUpload]
 dropFilesHere = "Drop files here or click the upload button"
@@ -6521,6 +6532,7 @@ title = "Add Watermark"
 [HTMLToPDF]
 header = "HTML To PDF"
 tags = "markup,web-content,transformation,convert"
+title = "HTML To PDF"
 
 [image.upload]
 hint = "Upload a PNG, JPG, SVG, or other image file to place on the PDF. SVG files will be converted to PNG for compatibility."
@@ -6529,6 +6541,7 @@ placeholder = "Select image file"
 
 [imageToPDF]
 header = "Image to PDF"
+title = "Image to PDF"
 
 [imageToPdf]
 tags = "conversion,img,jpg,picture,photo"
@@ -6600,6 +6613,9 @@ privacy = "Privacy Policy"
 showCookieBanner = "Cookie Preferences"
 terms = "Terms and Conditions"
 
+[licenses]
+title = "3rd Party Licenses"
+
 [localMode]
 automationUnavailable = "Sign in to Stirling Cloud or a self-hosted server to use processing folders and pipelines."
 toolUnavailable = "This tool requires an account. Sign in to Stirling Cloud or connect to a self-hosted server to use it."
@@ -6661,6 +6677,7 @@ xLarge = "Extra Large"
 [MarkdownToPDF]
 header = "Markdown To PDF"
 tags = "markup,web-content,transformation,convert,md"
+title = "Markdown To PDF"
 
 [merge]
 goToFileEditor = "Go to file editor"
@@ -6748,6 +6765,7 @@ sessionInvalid = "Session Error"
 sessionNotFound = "Session not found. Please refresh and try again."
 sessionValidationError = "Unable to verify session. Please try again."
 startingCamera = "Starting camera…"
+title = "Mobile Scanner"
 uploadFailed = "Upload failed. Please try again."
 uploading = "Uploading..."
 uploadSuccess = "Upload Successful!"
@@ -7280,6 +7298,9 @@ selectAll = "Check All"
 redo = "Redo"
 undo = "Undo"
 
+[pageExtracter]
+title = "Extract Pages"
+
 [pageLayout]
 addBorder = "Add Borders"
 borderWidth = "Border Thickness"
@@ -7400,6 +7421,9 @@ title = "Pages per Sheet (Default Mode)"
 [pageLayout.tooltip.rowsCols]
 text = "Set exact grid dimensions. Total pages per sheet = rows × columns."
 title = "Rows & Columns (Custom Mode)"
+
+[pageRemover]
+title = "Page Remover"
 
 [pageSelection.tooltip]
 description = "Choose which pages to use for the operation. Supports single pages, ranges, formulas, and the all keyword."
@@ -7856,6 +7880,7 @@ title = "Get Stirling Team"
 [pdfOrganiser]
 placeholder = "(e.g. 1,3,2 or 4-8,2,10-12 or 2n-1)"
 tags = "duplex,even,odd,sort,move"
+title = "Page Organizer"
 
 [pdfOrganiser.mode]
 1 = "Custom Page Order"
@@ -8583,10 +8608,12 @@ title = "Text and Image Focus"
 
 [PDFToCSV]
 header = "PDF to CSV"
+title = "PDF to CSV"
 
 [PDFToHTML]
 header = "PDF to HTML"
 tags = "web content,browser friendly"
+title = "PDF to HTML"
 
 [pdfToImage]
 tags = "conversion,img,jpg,picture,photo"
@@ -8595,21 +8622,26 @@ title = "PDF to Image"
 [PDFToMarkdown]
 header = "PDF To Markdown"
 tags = "markup,web-content,transformation,convert,md"
+title = "PDF To Markdown"
 
 [pdfToPDFA]
 header = "PDF To PDF/A"
 tags = "archive,long-term,standard,conversion,storage,preservation"
+title = "PDF To PDF/A"
 
 [pdfToPDFUA]
 header = "PDF To PDF/UA"
 tags = "accessibility,accessible,tagged,screen reader,wcag,eaa,section 508,conversion"
+title = "PDF To PDF/UA"
 
 [pdfToPDFX]
 tags = "print,standard,conversion,production,prepress,archive"
+title = "PDF To PDF/X"
 
 [PDFToPresentation]
 header = "PDF to Presentation"
 tags = "slides,show,office,microsoft"
+title = "PDF to Presentation"
 
 [PdfToSinglePage]
 tags = "single page"
@@ -8629,18 +8661,22 @@ title = "Single Page Results"
 [PDFToText]
 header = "PDF to RTF (Text)"
 tags = "richformat,richtextformat,rich text format"
+title = "PDF to RTF (Text)"
 
 [PDFToWord]
 header = "PDF to Word"
 tags = "doc,docx,odt,word,transformation,format,conversion,office,microsoft,docfile"
+title = "PDF to Word"
 
 [PDFToXLSX]
 header = "PDF to Excel"
 tags = "spreadsheet,excel,xlsx,table,extract,convert"
+title = "PDF to Excel (XLSX)"
 
 [PDFToXML]
 header = "PDF to XML"
 tags = "data-extraction,structured-content,interop,transformation,convert"
+title = "PDF to XML"
 
 [permissions]
 tags = "read,write,edit,print"
@@ -8648,6 +8684,7 @@ title = "Change Permissions"
 
 [pipeline]
 tags = "automate,sequence,scripted,batch-process"
+title = "Pipeline"
 
 [plan]
 contact = "Contact Us"
@@ -12101,6 +12138,9 @@ limited = "{{used}} / {{limit}} seats"
 unlimited_one = "{{count}} seat · Unlimited"
 unlimited_other = "{{count}} seats · Unlimited"
 
+[printFile]
+title = "Print File"
+
 [processingFolders.setup]
 addFolder = "Add folder"
 advancedSteps = "This folder uses a processing setup this wizard cannot edit. Its saved steps have not been changed."
@@ -12607,6 +12647,9 @@ title = "Manual Redaction"
 [redact.tooltip.words.header]
 title = "Redaction Settings"
 
+[releases]
+title = "Release Notes"
+
 [removeAnnotations]
 submit = "Remove Annotations"
 tags = "comments,highlight,notes,markup,remove"
@@ -13024,6 +13067,9 @@ label = "Remove XMP Metadata"
 
 [sanitize.steps]
 settings = "Settings"
+
+[sanitizePDF]
+title = "Sanitize PDF"
 
 [sanitizePdf]
 tags = "clean,secure,safe,remove-threats"
@@ -14452,6 +14498,7 @@ placeholder = "e.g. 5, 10"
 [split-by-sections]
 merge = "Merge Into One PDF"
 tags = "Section Split, Divide, Customize"
+title = "Split PDF by Sections"
 
 [split-by-sections.customPages]
 label = "Custom Page Numbers"
@@ -14473,6 +14520,9 @@ splitAllExceptLast = "Split all except last"
 label = "Vertical Divisions"
 placeholder = "Enter number of vertical divisions"
 
+[split-by-size-or-count]
+title = "Split PDF by Size or Count"
+
 [split-by-size-or-count.value]
 label = "Enter Value"
 placeholder = "Enter size (e.g., 2MB or 3KB) or count (e.g., 5)"
@@ -14481,6 +14531,7 @@ placeholder = "Enter size (e.g., 2MB or 3KB) or count (e.g., 5)"
 allowDuplicates = "Allow Duplicates"
 bookmarkLevel = "Bookmark Level"
 includeMetadata = "Include Metadata"
+title = "Split PDF by Chapters"
 
 [splitPdfByChapters]
 tags = "split,chapters,bookmarks,organize"
@@ -14613,11 +14664,15 @@ processor = "Processor"
 settings = "Settings"
 tools = "Tools"
 
+[survey]
+title = "Stirling-PDF Survey"
+
 [swagger]
 clickHere = "click here"
 fallback = "If it didn't open automatically,"
 opening = "Opening Swagger UI in a new tab..."
 tags = "api,documentation,swagger,endpoints,development"
+title = "API Documentation"
 
 [tableExtraxt]
 tags = "CSV,Table Extraction,extract,convert"
@@ -14906,6 +14961,7 @@ upgradeButton = "Upgrade Now"
 
 [URLToPDF]
 tags = "web-capture,save-page,web-to-doc,archive"
+title = "URL To PDF"
 
 [usage]
 aboutUsageAnalytics = "About Usage Analytics"
@@ -15456,6 +15512,7 @@ title = "Pages"
 
 [viewPdf]
 tags = "view,read,annotate,text,image,highlight,edit"
+title = "View/Edit PDF"
 
 [warning]
 tooltipTitle = "Warning"

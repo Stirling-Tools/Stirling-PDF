@@ -60,8 +60,7 @@ import {
   PolicyBlockedError,
 } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
-import { workingCopyOf } from "@editor/services/rightsManagedPdf";
-import { rightsManagedCopyBlockReason } from "@editor/services/rightsManagedTools";
+import { purview } from "@editor/services/purview";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
@@ -137,9 +136,12 @@ async function saveErrorMessage(err: unknown, t: TFunction): Promise<string> {
 class RightsManagedExtractError extends Error {}
 
 function assertCanExtract(file: File): void {
-  const blocked = rightsManagedCopyBlockReason(file);
+  const blocked = purview()?.rightsManagedCopyBlockReason(file);
   if (blocked) throw new RightsManagedExtractError(blocked);
 }
+
+const workingCopyOf = (file: File): File =>
+  purview()?.workingCopyOf(file) ?? file;
 
 async function applyFormChanges(blob: Blob): Promise<void> {
   assertFilesNotBlocked();

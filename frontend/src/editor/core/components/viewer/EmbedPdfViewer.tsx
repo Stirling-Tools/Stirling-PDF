@@ -92,8 +92,6 @@ import {
   useRightsManagedExport,
   useRightsManagedPdf,
 } from "@editor/hooks/useRightsManagedPdf";
-import { RightsManagedPdfPanel } from "@editor/components/viewer/RightsManagedPdfPanel";
-import { RightsManagedPdfBanner } from "@editor/components/viewer/RightsManagedPdfBanner";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import {
   PAGES_PAST_INSET_ATTR,
@@ -172,6 +170,17 @@ function viewerFileName(
   return undefined;
 }
 
+const RightsManagedPdfPanel = React.lazy(() =>
+  import("@editor/components/viewer/RightsManagedPdfPanel").then((module) => ({
+    default: module.RightsManagedPdfPanel,
+  })),
+);
+const RightsManagedPdfBanner = React.lazy(() =>
+  import("@editor/components/viewer/RightsManagedPdfBanner").then((module) => ({
+    default: module.RightsManagedPdfBanner,
+  })),
+);
+
 /** The missing-file error wins over the Purview panel, which wins over the lock prompt. */
 function ViewerUnavailable({
   hasFile,
@@ -199,10 +208,12 @@ function ViewerUnavailable({
   }
   if (rightsLockedFile) {
     return (
-      <RightsManagedPdfPanel
-        file={rightsLockedFile}
-        onClose={onCloseRightsLocked}
-      />
+      <React.Suspense fallback={null}>
+        <RightsManagedPdfPanel
+          file={rightsLockedFile}
+          onClose={onCloseRightsLocked}
+        />
+      </React.Suspense>
     );
   }
   return (
@@ -1458,7 +1469,7 @@ const EmbedPdfViewerContent = ({
               setActiveFileId(newFileId);
               // The saved file may be protected; its fields are in the readable copy.
               return fetchFormFields(
-                filledBlob,
+                rightsManagedExport ? filledBlob : stirlingFiles[0],
                 getFormFillFileId(stirlingFiles[0]) ?? undefined,
               );
             }),
@@ -1531,6 +1542,7 @@ const EmbedPdfViewerContent = ({
         await actions.consumeFiles([currentFileId], stirlingFiles, stubs);
       } catch (error) {
         console.error("[Viewer] Apply layer changes failed:", error);
+        if (!rightsManagedExport) return;
         alert({
           title: t("viewer.saveChangesErrorTitle", "Could not save changes"),
           body:
@@ -1555,6 +1567,7 @@ const EmbedPdfViewerContent = ({
       selectors,
       activeFileIds.length,
       rotationState.rotation,
+      rightsManagedExport,
       t,
     ],
   );
@@ -2200,10 +2213,12 @@ const EmbedPdfViewerContent = ({
             <PdfProtectionStatus key={currentFile.fileId} file={currentFile} />
           )}
           {rightsManagedOpened && (
-            <RightsManagedPdfBanner
-              protection={rightsManagedOpened.protection}
-              fileName={rightsManagedOpened.original.name}
-            />
+            <React.Suspense fallback={null}>
+              <RightsManagedPdfBanner
+                protection={rightsManagedOpened.protection}
+                fileName={rightsManagedOpened.original.name}
+              />
+            </React.Suspense>
           )}
           {pageTool && <pageTool.Toolbar />}
           {/* EmbedPDF Viewer */}

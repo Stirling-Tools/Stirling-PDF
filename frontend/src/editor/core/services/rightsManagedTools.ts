@@ -71,7 +71,8 @@ const EXCLUDED = new Map<string, () => string>([
 
 const READS_ONLY = new Map<string, boolean>([
   ["/api/v1/misc/list-attachments", false],
-  ["/api/v1/security/get-info-on-pdf", false],
+  // The report carries form field values, which are document content.
+  ["/api/v1/security/get-info-on-pdf", true],
   ["/api/v1/security/validate-signature", false],
   ["/api/v1/security/accessibility-report", false],
   ["/api/v1/misc/show-javascript", true],

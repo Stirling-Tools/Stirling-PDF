@@ -1,10 +1,8 @@
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { pdfAllows } from "@editor/services/pdfPermissions";
 
-import {
-  getOpenedRightsManagedPdf,
-  rightsManagedSaveBlocked,
-} from "@editor/services/rightsManagedPdf";
+import { purview } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { PdfPermissionFlag } from "@embedpdf/models";
 import React, {
   useCallback,
@@ -238,13 +236,14 @@ export default function WorkbenchBar({
     fileFor: workbenchSave.viewerFileFor,
   });
 
+  usePurviewRevision();
   const printAccess = usePdfAccess(activeFileId);
   const canPrint =
     pdfAllows(printAccess, PdfPermissionFlag.Print) &&
     pdfAllows(printAccess, PdfPermissionFlag.PrintHighQuality);
   const printDisabledReason =
     printAccess?.encrypted && !canPrint
-      ? getOpenedRightsManagedPdf(activeFileId)
+      ? purview()?.getOpenedRightsManagedPdf(activeFileId)
         ? t(
             "rightsManagedPdf.printNotAllowed",
             "Your Microsoft Purview permissions do not allow printing this PDF.",
@@ -260,7 +259,8 @@ export default function WorkbenchBar({
             )
       : undefined;
   const downloadDisabledReason =
-    currentView === "viewer" && rightsManagedSaveBlocked(activeFileId)
+    currentView === "viewer" &&
+    purview()?.rightsManagedSaveBlocked(activeFileId)
       ? t(
           "rightsManagedPdf.saveNotAllowed",
           "Your Microsoft Purview permissions do not allow saving a copy of this PDF.",

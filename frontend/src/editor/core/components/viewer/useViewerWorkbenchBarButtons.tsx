@@ -6,11 +6,8 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { pdfAllows } from "@editor/services/pdfPermissions";
 import { PdfPermissionFlag } from "@editor/contexts/viewer/viewerBridges";
-import {
-  getOpenedRightsManagedPdf,
-  isKnownRightsManagedPdf,
-} from "@editor/services/rightsManagedPdf";
-import { useRightsManagedPdfRevision } from "@editor/hooks/useRightsManagedPdf";
+import { purview } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import {
   useWorkbenchBarButtons,
@@ -155,12 +152,20 @@ export function useViewerWorkbenchBarButtons(
   const readAloudSpeedLabel = t("workbenchBar.readAloudSpeed", "Speed");
 
   const isFormFillActive = (selectedTool as string) === "formFill";
-  const access = usePdfAccess(viewer.activeFileId);
-  useRightsManagedPdfRevision();
+  // A preview shows a file other than the active one, and its own protection applies.
+  const shownFile = displayedFile ?? viewer.activeFileId;
+  const access = usePdfAccess(shownFile);
+  usePurviewRevision();
+  const purviewModule = purview();
+  const shownFileId =
+    shownFile && typeof shownFile !== "string"
+      ? (shownFile as Partial<StirlingFile>).fileId
+      : shownFile;
   const documentLocked =
-    !!viewer.activeFileId &&
-    isKnownRightsManagedPdf(viewer.activeFileId) &&
-    !getOpenedRightsManagedPdf(viewer.activeFileId);
+    !!purviewModule &&
+    !!shownFileId &&
+    purviewModule.isKnownRightsManagedPdf(shownFileId) &&
+    !purviewModule.getOpenedRightsManagedPdf(shownFile);
   const restricted = access?.rightsManaged === true;
   const annotationsRestricted =
     restricted && !pdfAllows(access, PdfPermissionFlag.ModifyAnnotations);
@@ -616,7 +621,7 @@ export function useViewerWorkbenchBarButtons(
             hint={textEditRestricted ? restrictedLabel : undefined}
             tooltipPosition={tooltipPosition}
             active={isTextEditActive}
-            disabled={disabled || textEditRestricted}
+            disabled={disabled || (textEditRestricted && !isTextEditActive)}
             onClick={toggleTextEdit}
             onPointerEnter={preloadTextEditor}
             onFocus={preloadTextEditor}
@@ -639,7 +644,7 @@ export function useViewerWorkbenchBarButtons(
                   hint={textEditRestricted ? restrictedLabel : undefined}
                   tooltipPosition={tooltipPosition}
                   active={reviewing}
-                  disabled={disabled || textEditRestricted}
+                  disabled={disabled || (textEditRestricted && !reviewing)}
                   onClick={() =>
                     reviewing ? reviewMode.requestClose() : startReview()
                   }
@@ -667,7 +672,9 @@ export function useViewerWorkbenchBarButtons(
             hint={annotationsHint}
             tooltipPosition={tooltipPosition}
             active={isAnnotationsActive}
-            disabled={disabled || annotationsRestricted}
+            disabled={
+              disabled || (annotationsRestricted && !isAnnotationsActive)
+            }
             onClick={() => {
               if (isAnnotationsActive) {
                 // The tool's own exit path, so pending annotations get the
@@ -712,7 +719,7 @@ export function useViewerWorkbenchBarButtons(
             hint={formFillRestricted ? restrictedLabel : undefined}
             tooltipPosition={tooltipPosition}
             active={isFormFillActive}
-            disabled={disabled || formFillRestricted}
+            disabled={disabled || (formFillRestricted && !isFormFillActive)}
             onClick={() =>
               isFormFillActive
                 ? handleBackToTools()

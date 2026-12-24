@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, test, vi, afterEach } from "vitest";
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
+import { beforeEach, describe, expect, test, vi, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useAttachmentManager } from "@editor/hooks/tools/addAttachments/useAttachmentManager";
 import { applyBatchAttachmentOps } from "@editor/services/attachmentService";
@@ -77,6 +81,8 @@ function passwordProtected(file: File): File {
   });
   return file;
 }
+
+beforeEach(turnPurviewOn);
 
 describe("useAttachmentManager", () => {
   test("keeps a file staged while the initial list request is in flight", async () => {
@@ -230,5 +236,32 @@ describe("useAttachmentManager", () => {
     });
 
     expect(applyBatchAttachmentOps).not.toHaveBeenCalled();
+  });
+
+  test("with Purview off, sends the stored file and skips every protection step", async () => {
+    turnPurviewOff();
+    const locked = passwordProtected(pdfFile("locked.pdf"));
+    vi.mocked(applyBatchAttachmentOps).mockResolvedValue(new Blob(["edited"]));
+    listAttachments.mockResolvedValue([]);
+    const onFileUpdated = vi.fn();
+
+    const { result } = renderHook(() =>
+      useAttachmentManager({ activeFile: locked, onFileUpdated }),
+    );
+    await waitFor(() => expect(listAttachments).toHaveBeenCalledWith(locked));
+    await act(async () => {
+      result.current.stageFiles([pdfFile("notes.pdf")]);
+    });
+    await act(async () => {
+      expect(await result.current.saveDraft(true)).toBe(true);
+    });
+
+    expect(applyBatchAttachmentOps).toHaveBeenCalledWith(
+      locked,
+      expect.anything(),
+    );
+    expect(session.prepareUnlockedFile).not.toHaveBeenCalled();
+    expect(session.preflightPdfOperation).not.toHaveBeenCalled();
+    expect(session.protectUnlockedResults).not.toHaveBeenCalled();
   });
 });

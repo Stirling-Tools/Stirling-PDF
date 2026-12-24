@@ -28,10 +28,6 @@ vi.mock("@editor/utils/thumbnailUtils", () => ({
   generateThumbnailPairWithMetadata: () => new Promise(() => {}),
 }));
 vi.mock("@editor/components/toast", () => ({ alert: vi.fn() }));
-// The Purview registry reaches the desktop API client, whose i18n setup needs a DOM.
-vi.mock("@editor/services/apiClient", () => ({
-  default: { post: vi.fn(), get: vi.fn() },
-}));
 
 const LOST_PATH = "C:/docs/report.pdf";
 

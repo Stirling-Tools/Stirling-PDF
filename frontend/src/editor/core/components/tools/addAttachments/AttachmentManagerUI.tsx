@@ -65,6 +65,20 @@ export const AttachmentManagerUI = memo(function AttachmentManagerUI({
     r.name.toLowerCase().includes(filterQuery.trim().toLowerCase()),
   );
 
+  const extractAllButton = (
+    <DSButton
+      size="sm"
+      variant="tertiary"
+      fullWidth
+      leftSection={<Icon name="download" size={13} />}
+      onClick={onExtractAllZip}
+      disabled={disabled || isSaving || Boolean(extractBlockedReason)}
+      loading={activeAction === "extractAll"}
+    >
+      {t("attachments.extractAll", "Extract all")}
+    </DSButton>
+  );
+
   return (
     <Stack gap="md" w="100%">
       {rows.length > 3 && (
@@ -144,25 +158,14 @@ export const AttachmentManagerUI = memo(function AttachmentManagerUI({
         </ScrollArea.Autosize>
       )}
 
-      {rows.length > 0 && (
-        <Tooltip
-          content={extractBlockedReason}
-          disabled={!extractBlockedReason}
-          position="top"
-        >
-          <DSButton
-            size="sm"
-            variant="tertiary"
-            fullWidth
-            leftSection={<Icon name="download" size={13} />}
-            onClick={onExtractAllZip}
-            disabled={disabled || isSaving || Boolean(extractBlockedReason)}
-            loading={activeAction === "extractAll"}
-          >
-            {t("attachments.extractAll", "Extract all")}
-          </DSButton>
-        </Tooltip>
-      )}
+      {rows.length > 0 &&
+        (extractBlockedReason ? (
+          <Tooltip content={extractBlockedReason} position="top">
+            {extractAllButton}
+          </Tooltip>
+        ) : (
+          extractAllButton
+        ))}
 
       <FilePicker
         variant="secondary"
