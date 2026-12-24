@@ -456,14 +456,14 @@
         {
             "moduleName": "com.stirling:jpdfium",
             "moduleUrl": "https://github.com/Stirling-Tools/JPDFium",
-            "moduleVersion": "1.3.3",
+            "moduleVersion": "1.3.4",
             "moduleLicense": "MIT License",
             "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
         },
         {
             "moduleName": "com.stirling:jpdfium-natives-linux-x64",
-            "moduleUrl": "https://repo1.maven.org/maven2/com/stirling/jpdfium-natives-linux-x64/1.3.3/jpdfium-natives-linux-x64-1.3.3-sources.jar",
-            "moduleVersion": "1.3.3",
+            "moduleUrl": "https://repo1.maven.org/maven2/com/stirling/jpdfium-natives-linux-x64/1.3.4/jpdfium-natives-linux-x64-1.3.4-sources.jar",
+            "moduleVersion": "1.3.4",
             "moduleLicense": "COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.0",
             "moduleLicenseUrl": "https://opensource.org/licenses/CDDL-1.0"
         },
@@ -1293,13 +1293,6 @@
         },
         {
             "moduleName": "org.apache.pdfbox:pdfbox-io",
-            "moduleUrl": "https://pdfbox.apache.org",
-            "moduleVersion": "3.0.8",
-            "moduleLicense": "Apache-2.0",
-            "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-            "moduleName": "org.apache.pdfbox:preflight",
             "moduleUrl": "https://pdfbox.apache.org",
             "moduleVersion": "3.0.8",
             "moduleLicense": "Apache-2.0",
