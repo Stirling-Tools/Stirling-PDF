@@ -518,8 +518,9 @@ cluster:
   backplane: inprocess # How Stirling PDF nodes share state: 'inprocess' (one JVM) or 'valkey'.
   artifactStore: local # Job artifacts: 'local' (per-node disk) or 's3'. Multi-node MUST use 's3'.
   # Where artifactStore=s3 keeps temporary job files. Separate from long-term storage: with this filled in, storage.enabled can be 'false'.
+  # Switching buckets does not move files, so results of jobs already finished can no longer be downloaded.
   s3:
-    bucket: "" # Blank = share the storage.s3 bucket and ignore the settings below, except keyPrefix.
+    bucket: "" # Blank = share the storage.s3 bucket; endpoint, accessKey and secretKey must then be blank too. keyPrefix always applies.
     endpoint: "" # Blank = AWS. Otherwise full URL; see the vendor list under 'storage'.
     region: us-east-1
     accessKey: "" # Blank = AWS default credentials (env / profile / instance role).
