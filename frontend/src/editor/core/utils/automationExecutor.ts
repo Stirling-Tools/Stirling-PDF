@@ -65,10 +65,12 @@ const executeApiRequest = async (
   filePrefix: string,
   preserveBackendFilename?: boolean,
   signal?: AbortSignal,
+  endpointName?: string,
 ): Promise<File[]> => {
   const response = await apiClient.post(endpoint, formData, {
     responseType: "blob",
     signal,
+    endpointName,
   });
 
   return await processMultiFileResponse(
@@ -113,6 +115,7 @@ const executeSingleFileOperation = async (
       filePrefix,
       config.preserveBackendFilename,
       signal,
+      config.endpointName?.(parameters),
     );
     resultFiles.push(...processedFiles);
   }

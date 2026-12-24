@@ -15,6 +15,8 @@ interface FileNameInputProps {
   /** The edit is over: renamed, left unchanged or cancelled. */
   onClose: () => void;
   className?: string;
+  /** False while a virtualized card is hidden so moving focus does not commit. */
+  commitOnBlur?: boolean;
 }
 
 const keepInField = (event: SyntheticEvent) => event.stopPropagation();
@@ -31,6 +33,7 @@ export function FileNameInput({
   onRename,
   onClose,
   className,
+  commitOnBlur = true,
 }: FileNameInputProps) {
   const { t } = useTranslation();
   const [base, extension] = splitFileName(name);
@@ -106,7 +109,9 @@ export function FileNameInput({
           setError(null);
         }}
         onFocus={(event) => event.currentTarget.select()}
-        onBlur={() => void commit()}
+        onBlur={() => {
+          if (commitOnBlur) void commit();
+        }}
         onPointerDown={keepInField}
         onClick={keepInField}
         onDoubleClick={keepInField}

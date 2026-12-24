@@ -14,17 +14,8 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
-import javax.security.auth.x500.X500Principal;
-
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
-import org.bouncycastle.asn1.ASN1Encodable;
-import org.bouncycastle.asn1.ASN1String;
-import org.bouncycastle.asn1.x500.AttributeTypeAndValue;
-import org.bouncycastle.asn1.x500.RDN;
-import org.bouncycastle.asn1.x500.X500Name;
-import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.asn1.x500.style.IETFUtils;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cms.CMSProcessable;
@@ -52,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.config.swagger.JsonDataResponse;
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
+import stirling.software.SPDF.pdf.signature.DistinguishedNames;
 import stirling.software.SPDF.service.CertificateValidationService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.SecurityApi;
@@ -393,17 +385,6 @@ public class ValidateSignatureController {
         if (signatureName != null && !signatureName.isBlank()) {
             return signatureName;
         }
-        X500Principal subject = signerCert.getSubjectX500Principal();
-        for (RDN rdn : X500Name.getInstance(subject.getEncoded()).getRDNs()) {
-            for (AttributeTypeAndValue attribute : rdn.getTypesAndValues()) {
-                if (BCStyle.CN.equals(attribute.getType())) {
-                    ASN1Encodable value = attribute.getValue();
-                    return value instanceof ASN1String text
-                            ? text.getString()
-                            : IETFUtils.valueToString(value);
-                }
-            }
-        }
-        return subject.getName();
+        return DistinguishedNames.commonName(signerCert.getSubjectX500Principal());
     }
 }

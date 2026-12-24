@@ -1,5 +1,6 @@
+use crate::commands::license::{has_valid_license, LICENSE_KEY_KEY};
 use crate::state::connection_state::{AppConnectionState, ConnectionMode, ServerConfig};
-use crate::utils::{add_log, app_data_dir, system_provisioning_dir};
+use crate::utils::{add_log, app_data_dir, parse_company_sso_link, system_provisioning_dir};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -14,6 +15,8 @@ const SERVER_CONFIG_KEY: &str = "server_config";
 const LOCK_CONNECTION_KEY: &str = "lock_connection_mode";
 const REQUIRE_SIGN_IN_KEY: &str = "require_sign_in";
 const CLOUD_ONLY_KEY: &str = "cloud_only";
+/// Connection ID from the provisioned company sign-in link.
+const COMPANY_SSO_CONNECTION_KEY: &str = "company_sso_connection";
 const LOCAL_PROCESSING_ONLY_KEY: &str = "local_processing_only";
 const LOGIN_AGREEMENT_KEY: &str = "login_agreement_enabled";
 const BLOCK_SIGNED_PDF_EDITS_KEY: &str = "block_signed_pdf_edits";
@@ -66,7 +69,55 @@ pub struct ConnectionConfig {
     pub lock_connection_mode: bool,
     pub require_sign_in: bool,
     pub cloud_only: bool,
+    /// When set, only this company's SSO may sign in.
+    pub company_sso_connection: Option<String>,
     pub local_processing_only: bool,
+    /// A provisioned offline licence key verifies for this app version.
+    pub licensed: bool,
+}
+
+/// Sign-in restrictions in force. Company SSO implies the other two without overwriting their
+/// stored values, so clearing it restores whatever was provisioned separately.
+struct SignInPolicy {
+    require_sign_in: bool,
+    cloud_only: bool,
+    company_sso_connection: Option<String>,
+}
+
+impl SignInPolicy {
+    fn new(
+        require_sign_in: bool,
+        cloud_only: bool,
+        company_sso_connection: Option<String>,
+    ) -> Self {
+        let company_sso = company_sso_connection.is_some();
+        Self {
+            require_sign_in: require_sign_in || company_sso,
+            cloud_only: cloud_only || company_sso,
+            company_sso_connection,
+        }
+    }
+
+    fn read<R: tauri::Runtime>(store: &tauri_plugin_store::Store<R>) -> Self {
+        Self::new(
+            store
+                .get(REQUIRE_SIGN_IN_KEY)
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false),
+            stored_cloud_only(store),
+            store
+                .get(COMPANY_SSO_CONNECTION_KEY)
+                .and_then(|v| v.as_str().map(str::to_string)),
+        )
+    }
+}
+
+fn stored_cloud_only<R: tauri::Runtime>(store: &tauri_plugin_store::Store<R>) -> bool {
+    store
+        .get(CLOUD_ONLY_KEY)
+        .or_else(|| store.get("saas_only"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
 }
 
 #[tauri::command]
@@ -100,23 +151,19 @@ pub async fn get_connection_config(
         conn_state.lock_connection_mode = lock_connection_mode;
     }
 
+    let policy = SignInPolicy::read(&store);
     Ok(ConnectionConfig {
         mode,
         server_config,
         lock_connection_mode,
-        require_sign_in: store
-            .get(REQUIRE_SIGN_IN_KEY)
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false),
-        cloud_only: store
-            .get(CLOUD_ONLY_KEY)
-            .or_else(|| store.get("saas_only"))
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false),
+        require_sign_in: policy.require_sign_in,
+        cloud_only: policy.cloud_only,
+        company_sso_connection: policy.company_sso_connection,
         local_processing_only: store
             .get(LOCAL_PROCESSING_ONLY_KEY)
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
+        licensed: has_valid_license(&app_handle),
     })
 }
 
@@ -134,16 +181,10 @@ pub async fn set_connection_mode(
         .store(STORE_FILE)
         .map_err(|e| format!("Failed to access store: {}", e))?;
 
+    let policy = SignInPolicy::read(&store);
     validate_managed_connection(
-        store
-            .get(REQUIRE_SIGN_IN_KEY)
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false),
-        store
-            .get(CLOUD_ONLY_KEY)
-            .or_else(|| store.get("saas_only"))
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false),
+        policy.require_sign_in,
+        policy.cloud_only,
         &mode,
         server_config.as_ref(),
     )?;
@@ -217,9 +258,13 @@ struct ProvisioningConfig {
     require_sign_in: Option<bool>,
     #[serde(alias = "saasOnly")]
     cloud_only: Option<bool>,
+    /// Company sign-in link. Implies `cloud_only` and `require_sign_in`; empty clears it.
+    company_sso_url: Option<String>,
     local_processing_only: Option<bool>,
     login_agreement_enabled: Option<bool>,
     block_signed_pdf_edits: Option<bool>,
+    /// Offline Keygen licence key; verified at read time, so storing an invalid one unlocks nothing.
+    license_key: Option<String>,
     remove_missing_recent_files: Option<bool>,
     /// Optional headless-install update policy (`"prompt"`, `"auto"`, `"disabled"`).
     /// When omitted the existing stored mode is left unchanged.
@@ -255,6 +300,19 @@ pub(crate) fn provisioning_path_is_admin_owned(
     }
 }
 
+/// Whether Stirling Cloud is the only permitted connection once this file is applied.
+fn cloud_only_after(
+    config: &ProvisioningConfig,
+    stored_cloud_only: bool,
+    stored_company_sso: bool,
+) -> Result<bool, String> {
+    let company_sso = match config.company_sso_url.as_deref() {
+        Some(link) => parse_company_sso_link(link)?.is_some(),
+        None => stored_company_sso,
+    };
+    Ok(company_sso || config.cloud_only.unwrap_or(stored_cloud_only))
+}
+
 enum ProvisioningLoad {
     Ready(ProvisioningConfig),
     Quarantined { backup: PathBuf, reason: String },
@@ -264,6 +322,7 @@ fn load_provisioning(
     path: &std::path::Path,
     system_dir: Option<&std::path::Path>,
     stored_cloud_only: bool,
+    stored_company_sso: bool,
 ) -> Result<ProvisioningLoad, String> {
     let parsed = fs::read_to_string(path)
         .map_err(|err| format!("Failed to read provisioning file: {err}"))
@@ -272,13 +331,16 @@ fn load_provisioning(
                 .map_err(|err| format!("Failed to parse provisioning file: {err}"))
         })
         .and_then(|config| {
-            if config.cloud_only.unwrap_or(stored_cloud_only)
+            if cloud_only_after(&config, stored_cloud_only, stored_company_sso)?
                 && config
                     .server_url
                     .as_ref()
                     .is_some_and(|url| !url.trim().is_empty())
             {
-                Err("cloudOnly cannot be combined with a self-hosted serverUrl".to_string())
+                Err(
+                    "cloudOnly and companySsoUrl cannot be combined with a self-hosted serverUrl"
+                        .to_string(),
+                )
             } else {
                 Ok(config)
             }
@@ -364,15 +426,13 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
             provisioning_path.display()
         )
     })?;
-    let stored_cloud_only = store
-        .get(CLOUD_ONLY_KEY)
-        .or_else(|| store.get("saas_only"))
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+    let stored_cloud_only = stored_cloud_only(&store);
+    let stored_company_sso = store.get(COMPANY_SSO_CONNECTION_KEY).is_some();
     let parsed = match load_provisioning(
         &provisioning_path,
         system_provisioning_dir().as_deref(),
         stored_cloud_only,
+        stored_company_sso,
     )? {
         ProvisioningLoad::Ready(config) => config,
         ProvisioningLoad::Quarantined { backup, reason } => {
@@ -392,7 +452,7 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
             return Ok(());
         }
     };
-    let cloud_only = parsed.cloud_only.unwrap_or(stored_cloud_only);
+    let cloud_only = cloud_only_after(&parsed, stored_cloud_only, stored_company_sso)?;
     set_missing_recents_lock(
         &store,
         missing_recents_locked(
@@ -435,6 +495,16 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         ));
     }
 
+    let license_key = parsed
+        .license_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(key) = license_key {
+        store.set(LICENSE_KEY_KEY, serde_json::json!(key));
+        add_log("🧩 Provisioned licence key".to_string());
+    }
+
     let server_url = parsed
         .server_url
         .map(|value| value.trim().to_string())
@@ -448,8 +518,10 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
         && parsed.login_agreement_enabled.is_none()
         && parsed.require_sign_in.is_none()
         && parsed.cloud_only.is_none()
+        && parsed.company_sso_url.is_none()
         && parsed.local_processing_only.is_none()
         && parsed.block_signed_pdf_edits.is_none()
+        && license_key.is_none()
         && parsed.remove_missing_recent_files.is_none()
     {
         add_log(
@@ -467,6 +539,16 @@ pub fn apply_provisioning_if_present(app_handle: &AppHandle) -> Result<(), Strin
     if let Some(only) = parsed.cloud_only {
         store.set(CLOUD_ONLY_KEY, serde_json::json!(only));
         store.delete("saas_only");
+    }
+    if let Some(link) = parsed.company_sso_url.as_deref() {
+        match parse_company_sso_link(link)? {
+            Some(connection) => {
+                store.set(COMPANY_SSO_CONNECTION_KEY, serde_json::json!(connection))
+            }
+            None => {
+                store.delete(COMPANY_SSO_CONNECTION_KEY);
+            }
+        }
     }
     if let Some(only) = parsed.local_processing_only {
         store.set(LOCAL_PROCESSING_ONLY_KEY, serde_json::json!(only));
@@ -799,7 +881,7 @@ mod tests {
         ] {
             fs::write(&path, input).unwrap();
             let ProvisioningLoad::Quarantined { backup, .. } =
-                load_provisioning(&path, None, false).unwrap()
+                load_provisioning(&path, None, false, false).unwrap()
             else {
                 panic!("invalid per-user input must be quarantined");
             };
@@ -819,7 +901,7 @@ mod tests {
             r#"{"cloudOnly":false,"saasOnly":true}"#,
         ] {
             fs::write(&path, input).unwrap();
-            let Err(message) = load_provisioning(&path, Some(dir.path()), false) else {
+            let Err(message) = load_provisioning(&path, Some(dir.path()), false, false) else {
                 panic!("invalid machine provisioning must block startup");
             };
             assert!(message.contains(&path.display().to_string()));
@@ -827,12 +909,52 @@ mod tests {
         }
     }
 
+    const COMPANY_LINK: &str =
+        "https://stirling.com/company-sso?connection=0b7e2f5c-6a1d-4c3e-9f80-1234567890ab";
+
+    #[test]
+    fn company_sso_implies_managed_cloud_sign_in() {
+        let policy = SignInPolicy::new(false, false, Some("id".into()));
+        assert!(policy.require_sign_in && policy.cloud_only);
+        let cleared = SignInPolicy::new(false, true, None);
+        assert!(!cleared.require_sign_in && cleared.cloud_only);
+    }
+
+    #[test]
+    fn company_sso_stays_in_force_until_explicitly_cleared() {
+        let config = |json: serde_json::Value| -> ProvisioningConfig {
+            serde_json::from_value(json).unwrap()
+        };
+        let set = config(serde_json::json!({"companySsoUrl": COMPANY_LINK}));
+        assert!(cloud_only_after(&set, false, false).unwrap());
+        let unrelated = config(serde_json::json!({"updateMode": "auto", "cloudOnly": false}));
+        assert!(cloud_only_after(&unrelated, false, true).unwrap());
+        let cleared = config(serde_json::json!({"companySsoUrl": ""}));
+        assert!(!cloud_only_after(&cleared, false, true).unwrap());
+    }
+
+    #[test]
+    fn invalid_or_conflicting_company_sso_blocks_machine_startup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(PROVISIONING_FILE_NAME);
+        for input in [
+            serde_json::json!({"companySsoUrl": "https://stirling.com/login"}),
+            serde_json::json!({"companySsoUrl": COMPANY_LINK, "serverUrl": "https://example.org"}),
+        ] {
+            fs::write(&path, input.to_string()).unwrap();
+            assert!(load_provisioning(&path, Some(dir.path()), false, false).is_err());
+        }
+        fs::write(&path, r#"{"serverUrl":"https://example.org"}"#).unwrap();
+        assert!(load_provisioning(&path, Some(dir.path()), false, true).is_err());
+    }
+
     #[test]
     fn valid_provisioning_remains_available_for_application() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(PROVISIONING_FILE_NAME);
         fs::write(&path, r#"{"requireSignIn":true}"#).unwrap();
-        let ProvisioningLoad::Ready(config) = load_provisioning(&path, None, false).unwrap() else {
+        let ProvisioningLoad::Ready(config) = load_provisioning(&path, None, false, false).unwrap()
+        else {
             panic!("valid provisioning must be applied");
         };
         assert_eq!(config.require_sign_in, Some(true));
@@ -844,7 +966,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(PROVISIONING_FILE_NAME);
         fs::create_dir(&path).unwrap();
-        assert!(load_provisioning(&path, None, false).is_err());
+        assert!(load_provisioning(&path, None, false, false).is_err());
         assert!(path.exists());
     }
 
@@ -944,7 +1066,9 @@ mod tests {
             lock_connection_mode: false,
             require_sign_in: true,
             cloud_only: true,
+            company_sso_connection: None,
             local_processing_only: false,
+            licensed: true,
         };
         let value = serde_json::to_value(config).unwrap();
         assert_eq!(value["cloud_only"], true);

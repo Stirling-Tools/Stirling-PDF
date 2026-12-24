@@ -63,9 +63,25 @@ public interface SessionRepository extends JpaRepository<SessionEntity, String> 
                     + "WHERE s.expired = false AND s.lastRequest < :cutoff")
     int expireOlderThan(@Param("cutoff") Instant cutoff);
 
-    /** Purge long-expired sessions to bound table growth. */
+    /** Purge long-expired sessions to bound table growth, sparing ids matching keepPattern. */
     @Modifying
     @Transactional
-    @Query("DELETE FROM SessionEntity s WHERE s.expired = true AND s.lastRequest < :cutoff")
-    int deleteExpiredOlderThan(@Param("cutoff") Instant cutoff);
+    @Query(
+            "DELETE FROM SessionEntity s WHERE s.expired = true AND s.lastRequest < :cutoff "
+                    + "AND s.sessionId NOT LIKE :keepPattern")
+    int deleteExpiredOlderThan(
+            @Param("cutoff") Instant cutoff, @Param("keepPattern") String keepPattern);
+
+    @Modifying
+    @Transactional
+    @Query(
+            "UPDATE SessionEntity s SET s.principalName = :newName "
+                    + "WHERE s.principalName = :previousName")
+    int renamePrincipal(
+            @Param("previousName") String previousName, @Param("newName") String newName);
+
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM SessionEntity s WHERE s.principalName = :principalName")
+    int deleteByPrincipalName(@Param("principalName") String principalName);
 }

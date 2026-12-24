@@ -1,0 +1,6 @@
+libcurl4t64
+libglib2.0-0t64
+libgmime-3.0-0t64
+libgsf-1-114
+libsecret-1-0
+libxml2
