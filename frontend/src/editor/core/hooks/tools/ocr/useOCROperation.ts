@@ -188,7 +188,7 @@ export const useOCROperation = () => {
       parameters.additionalOptions?.includes("sidecar")
         ? t(
             "ocr.error.sidecarUnprotected",
-            "A text file can't be password-protected. Turn off \"Also save as a Plain Text file\", or remove the password first.",
+            'A text file can\'t be password-protected. Turn off "Also save as a Plain Text file", or remove the password first.',
           )
         : undefined,
     getErrorMessage: (error) => {
