@@ -32,6 +32,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
+import org.springframework.boot.actuate.audit.AuditEvent;
+import org.springframework.boot.actuate.audit.AuditEventRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 
@@ -121,6 +125,35 @@ class ControllerAuditAspectTest {
                 .contains(fail ? "failure" : "success", "keyLength=256")
                 .doesNotContain("restore-secret", "owner-secret", "source-secret");
         assertThat(request.get("ownerPassword")).isEqualTo("owner-secret");
+    }
+
+    @Test
+    void errorResponseIsRecordedAsFailureWithItsStatus() throws Throwable {
+        var properties = new ApplicationProperties();
+        properties.getPremium().getEnterpriseFeatures().getAudit().setLevel(2);
+        var config = new AuditConfigurationProperties(properties);
+        var writer = mock(AuditEventRepository.class);
+        var realAspect =
+                new ControllerAuditAspect(
+                        new AuditService(writer, config, true, null, null), config);
+        var jp = mock(ProceedingJoinPoint.class);
+        var sig = mock(MethodSignature.class);
+        when(jp.getSignature()).thenReturn(sig);
+        when(sig.getMethod())
+                .thenReturn(
+                        SampleController.class.getMethod(
+                                "passwordEndpoint", String.class, Map.class));
+        when(jp.getTarget()).thenReturn(new SampleController());
+        lenient().when(jp.getArgs()).thenReturn(new Object[] {"x", Map.of()});
+        when(jp.proceed()).thenReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).build());
+
+        realAspect.auditPostMethod(jp);
+
+        var captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(writer).add(captor.capture());
+        assertThat(captor.getValue().getData())
+                .containsEntry("outcome", "failure")
+                .containsEntry("statusCode", 403);
     }
 
     @Nested

@@ -5,9 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -48,6 +51,8 @@ import stirling.software.saas.model.SupabaseUser;
 import stirling.software.saas.model.exception.UserNotFoundException;
 import stirling.software.saas.service.SaasTeamService;
 import stirling.software.saas.service.SupabaseUserService;
+import stirling.software.saas.sso.CompanySsoException;
+import stirling.software.saas.sso.CompanySsoPolicy;
 
 /**
  * Additional branch coverage for {@link SupabaseAuthenticationFilter}: public-auth and
@@ -204,6 +209,30 @@ class SupabaseAuthenticationFilterMoreTest {
         }
 
         @Test
+        void shareLinkReadCannotAuthenticateACompanyMemberWithAnUnadmittedSession()
+                throws Exception {
+            CompanySsoPolicy policy = mock(CompanySsoPolicy.class);
+            filter.withCompanySsoPolicy(policy);
+            Jwt jwt = fullJwt(UUID.randomUUID(), "company@example.com", false, "email");
+            User member = newUser("company@example.com");
+            when(jwtDecoder.decode("token")).thenReturn(jwt);
+            when(policy.resolve(jwt)).thenReturn(Optional.of(member));
+            doThrow(new CompanySsoException("COMPANY_SSO_REQUIRED", "Sign in"))
+                    .when(policy)
+                    .assertAccess(member, jwt);
+            request.setRequestURI(SHARE_LINK);
+            request.setMethod("GET");
+            request.addHeader("Authorization", "Bearer token");
+
+            filter.doFilter(request, response, chain);
+
+            HttpServletRequest forwarded = (HttpServletRequest) chain.getRequest();
+            assertThat(forwarded.getHeader("Authorization")).isNull();
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+            assertThat(response.getStatus()).isEqualTo(200);
+        }
+
+        @Test
         @DisplayName("already-authenticated context passes through without decoding")
         void alreadyAuthenticatedPassesThrough() throws Exception {
             SecurityContextHolder.getContext()
@@ -313,8 +342,10 @@ class SupabaseAuthenticationFilterMoreTest {
     class ApiKeyShortCircuit {
 
         @Test
-        @DisplayName("returns true and skips lookup when an api key sets an authenticated context")
+        @DisplayName("a valid API key is independent of the browser sign-in policy")
         void apiKeyValidStillAuthenticates() throws Exception {
+            var policy = mock(CompanySsoPolicy.class);
+            filter.withCompanySsoPolicy(policy);
             User user = newUser("alice");
             when(apiKeyAuthenticationService.authenticate("k1"))
                     .thenReturn(
@@ -330,6 +361,7 @@ class SupabaseAuthenticationFilterMoreTest {
             filter.doFilter(request, response, chain);
 
             assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+            verifyNoInteractions(policy);
             verify(userService).trackApiKeyFirstUse(user);
             verify(jwtDecoder, never()).decode(any());
         }
