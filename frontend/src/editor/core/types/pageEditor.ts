@@ -13,6 +13,8 @@ export interface PDFPage {
   blankSize?: { width: number; height: number };
   isPlaceholder?: boolean;
   originalFileId?: FileId;
+  /** The part of a copied page to keep, as fractions of its unrotated visible area from the top-left. */
+  crop?: { x: number; y: number; width: number; height: number };
 }
 
 export interface PDFDocument {

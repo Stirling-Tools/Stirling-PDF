@@ -6,11 +6,26 @@ export interface PageSize {
   height: number;
 }
 
+/**
+ * The part of a page to keep, as fractions (0 to 1) of the page before its
+ * rotation is applied, measured from the top-left of what the page shows now
+ * (its current crop box). Fractions keep it right whatever the page's size
+ * or rotation; the save works out points from the page itself.
+ */
+export interface PageCrop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 interface TrackPageBase extends PageSize {
   /** Per-instance; survives moves. */
   id: string;
   /** Absolute rotation in degrees. */
   rotation: number;
+  /** Applied on save; absent for an uncropped page. */
+  crop?: PageCrop;
 }
 
 /**
@@ -78,12 +93,20 @@ export interface TrackSource {
 export const sourcePageKey = (page: SourceTrackPage): string =>
   `${page.sourceFileId}@${page.sourceContentKey}#${page.sourcePageNumber}`;
 
+const cropSignature = (crop: PageCrop | undefined): string =>
+  crop
+    ? `:crop(${[crop.x, crop.y, crop.width, crop.height]
+        .map((n) => n.toFixed(4))
+        .join(",")})`
+    : "";
+
 export const trackSignature = (pages: TrackPage[]): string =>
   pages
-    .map((p) =>
-      isSourcePage(p)
-        ? `${p.sourceFileId}:${p.sourcePageNumber}:${p.rotation}`
-        : `blank:${p.id}:${p.rotation}`,
+    .map(
+      (p) =>
+        (isSourcePage(p)
+          ? `${p.sourceFileId}:${p.sourcePageNumber}:${p.rotation}`
+          : `blank:${p.id}:${p.rotation}`) + cropSignature(p.crop),
     )
     .join("|");
 
