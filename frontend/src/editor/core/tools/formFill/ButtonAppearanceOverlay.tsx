@@ -15,7 +15,7 @@ import {
   type SignatureFieldAppearance,
 } from "@editor/services/pdfiumService";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
-import { documentHasFormFields } from "@editor/services/documentFormProbe";
+import { sourceHasFormFields } from "@editor/services/documentFormProbe";
 import { runPdfiumScan } from "@editor/services/pdfiumScanQueue";
 
 interface ButtonAppearanceOverlayProps {
@@ -34,10 +34,11 @@ async function resolveButtonAppearances(
 ): Promise<SignatureFieldAppearance[]> {
   if (source === _cachedSource && _cachePromise) return _cachePromise;
   _cachedSource = source;
-  _cachePromise = getDocumentBytes(source).then(async (buf) => {
-    if (!(await documentHasFormFields(buf, source.size))) return [];
+  _cachePromise = (async () => {
+    if (!(await sourceHasFormFields(source))) return [];
+    const buf = await getDocumentBytes(source);
     return runPdfiumScan(() => renderButtonFieldAppearances(buf));
-  });
+  })();
   return _cachePromise;
 }
 function ButtonBitmapCanvas({

@@ -248,7 +248,7 @@ export function FormatGroup({
       }
       onChange={(value) => {
         const next = typeof value === "number" ? value : Number(value);
-        if (Number.isFinite(next) && next > 0) onChangeFontSize(next);
+        if (Number.isFinite(next) && next > 0) void onChangeFontSize(next);
       }}
       disabled={selectionTextReadOnly}
       title={readOnlyNote ?? undefined}
@@ -269,7 +269,7 @@ export function FormatGroup({
     ) {
       return;
     }
-    onChangeFill(next);
+    void onChangeFill(next);
   };
   const fillInput = (
     <ColorInput

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.enumeration.TeamRole;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.repository.TeamMembershipRepository;
@@ -68,6 +69,23 @@ public class TeamSecurityExpressions {
             return false;
         }
         return membershipRepository.existsByTeamIdAndUserId(teamId, currentUser.getId());
+    }
+
+    /**
+     * Whether the caller may see when each member of the team last signed in: that team's leaders
+     * and server admins. Any member can read the roster, so this is checked per response rather
+     * than on the endpoint.
+     */
+    public boolean canSeeMemberActivity(Long teamId) {
+        return isServerAdmin() || isTeamLeader(teamId);
+    }
+
+    private boolean isServerAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream()
+                        .anyMatch(a -> Role.ADMIN.getRoleId().equals(a.getAuthority()));
     }
 
     /** Resolve the current user from a saas-mode JWT or API-key authentication. */

@@ -25,6 +25,10 @@ public class MicrosoftOAuthClient implements CloudOAuthClient {
     private static final String SIGN_IN_SCOPES =
             "openid profile email " + DEFAULT_SCOPES + " " + BROWSER_SCOPE;
 
+    public static final String RIGHTS_MANAGEMENT_CONSENT_SCOPES =
+            "https://aadrm.com/user_impersonation"
+                    + " https://syncservice.o365syncservice.com/UnifiedPolicy.User.Read";
+
     private final ApplicationProperties applicationProperties;
     private final GraphEndpoints endpoints;
 
@@ -45,7 +49,7 @@ public class MicrosoftOAuthClient implements CloudOAuthClient {
         query.put("response_type", "code");
         query.put("response_mode", "query");
         query.put("redirect_uri", redirectUri);
-        query.put("scope", SIGN_IN_SCOPES);
+        query.put("scope", authorizeScopes());
         query.put("state", state);
         query.put("code_challenge", codeChallenge);
         query.put("code_challenge_method", "S256");
@@ -96,11 +100,19 @@ public class MicrosoftOAuthClient implements CloudOAuthClient {
                         ? DEFAULT_SCOPES
                         : "offline_access " + String.join(" ", scopes));
         return OAuthHttp.tokens(
-                OAuthHttp.postTokenRequest(endpoints.tokenUrl(tenant()), form), null);
+                OAuthHttp.postTokenRequest(
+                        endpoints.tokenUrl(tenant()), form, app().rightsManagementEnabled()),
+                null);
     }
 
     @Override
     public void revoke(String refreshToken) {}
+
+    String authorizeScopes() {
+        return app().rightsManagementEnabled()
+                ? SIGN_IN_SCOPES + " " + RIGHTS_MANAGEMENT_CONSENT_SCOPES
+                : SIGN_IN_SCOPES;
+    }
 
     private String tenant() {
         String tenant = app().getTenant();

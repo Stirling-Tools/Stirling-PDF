@@ -40,3 +40,26 @@ if (!major || major < required) {
   );
   process.exit(1);
 }
+
+const requiredModules = (process.env.JLINK_MODULES ?? "")
+  .split(",")
+  .map((module) => module.trim())
+  .filter(Boolean);
+if (requiredModules.length) {
+  const present = new Set(
+    (raw.match(/MODULES="([^"]+)"/)?.[1] ?? "").split(/\s+/).filter(Boolean),
+  );
+  const missing = requiredModules.filter((module) => !present.has(module));
+  console.log(
+    `Bundled JRE modules: ${
+      missing.length ? `missing ${missing.join(", ")}` : "all required present"
+    }`,
+  );
+  if (missing.length) {
+    console.error(
+      `FATAL: bundled runtime/jre is missing required modules: ${missing.join(", ")}. ` +
+        `Run 'task desktop:jlink:clean' and rebuild the runtime.`,
+    );
+    process.exit(1);
+  }
+}

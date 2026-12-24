@@ -1,6 +1,8 @@
 package stirling.software.saas.repository;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,6 +45,18 @@ public interface SupabaseUserRepository extends JpaRepository<SupabaseUser, UUID
             "SELECT s.id FROM SupabaseUser s WHERE s.isAnonymous = true AND s.createdAt < :cutoffDate")
     Stream<UUID> findByCreatedAtBeforeAndIsAnonymousTrue(
             @Param("cutoffDate") LocalDateTime cutoffDate);
+
+    /** Last sign-in per Supabase id. An id with no {@code auth.users} row is simply absent. */
+    @Query(
+            "SELECT s.id AS id, s.lastSignInAt AS lastSignInAt FROM SupabaseUser s"
+                    + " WHERE s.id IN :ids")
+    List<LastSignIn> findLastSignIns(@Param("ids") Collection<UUID> ids);
+
+    interface LastSignIn {
+        UUID getId();
+
+        Instant getLastSignInAt();
+    }
 
     @Modifying(clearAutomatically = true)
     @Query("DELETE FROM SupabaseUser u WHERE u.id IN :ids")
