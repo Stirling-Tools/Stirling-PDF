@@ -61,8 +61,9 @@ public class ClusterStorageGate {
                     storage.getProvider(),
                     "Local filesystem storage cannot be shared across cluster nodes."
                             + " Configure storage.provider=s3 (with storage.s3.bucket /"
-                            + " endpoint / credentials) or storage.provider=database before"
-                            + " enabling clustering.");
+                            + " endpoint / credentials) or storage.provider=database, or set"
+                            + " storage.enabled=false if you do not need long-term storage,"
+                            + " before enabling clustering.");
         }
         validate(
                 "cluster.artifactStore",
@@ -70,7 +71,8 @@ public class ClusterStorageGate {
                 "Per-node disk cannot back transient job-result files in a multi-node"
                         + " deployment; downloads would 404 whenever the load balancer routes"
                         + " a follow-up request to a different node. Configure"
-                        + " cluster.artifactStore=s3 (reuses storage.s3.* config)"
+                        + " cluster.artifactStore=s3 (with cluster.s3.*, or storage.s3.* to share"
+                        + " one bucket)"
                         + " before enabling clustering.");
     }
 
