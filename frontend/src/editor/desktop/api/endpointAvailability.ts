@@ -134,7 +134,7 @@ export async function resolveEndpointsAvailability(
   const map = await resolveForEnvironment(endpoints);
   if ((await connectionModeService.getCurrentMode()) !== "local") return map;
   for (const endpoint of endpoints) {
-    if (requiresSignIn(endpoint))
+    if (await requiresSignIn(endpoint))
       map[endpoint] = { enabled: false, reason: "NOT_SUPPORTED_LOCALLY" };
   }
   return map;
@@ -178,7 +178,7 @@ export async function resolveEndpointEnabled(
   endpoint: string,
 ): Promise<boolean> {
   if (
-    requiresSignIn(endpoint) &&
+    (await requiresSignIn(endpoint)) &&
     (await connectionModeService.getCurrentMode()) === "local"
   )
     return false;

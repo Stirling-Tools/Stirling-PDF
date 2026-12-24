@@ -10,15 +10,12 @@ bootRun {
 }
 dependencies {
     implementation project(':common')
-    implementation libs.stirling.office.convert.lineart
     implementation 'org.apache.httpcomponents.client5:httpclient5'
-    api libs.guava
+    implementation libs.stirling.office.convert
+    implementation libs.stirling.office.convert.lineart
 
     api 'org.springframework:spring-jdbc'
-    api 'org.springframework:spring-webmvc'
-    api 'org.springframework.session:spring-session-core'
-    api libs.spring.security.core
-    api libs.spring.security.saml2.service.provider
+    api 'org.springframework.security:spring-security-saml2-service-provider'
     api 'org.springframework.boot:spring-boot-starter-jetty'
     api 'org.springframework.boot:spring-boot-starter-security'
     api 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -36,7 +33,6 @@ dependencies {
     // Supplies GenericObjectPoolConfig for the Lettuce pool, which today backs only the single
     // shared native connection; headroom for a future dedicated-connection path.
     implementation 'org.apache.commons:commons-pool2'
-    api libs.swagger.core.jakarta
     implementation libs.bucket4j.core
     // Lettuce-backed Bucket4j ProxyManager used by ValkeyRateLimitStore for cluster-wide
     // token-bucket rate limiting (parity with in-process Bucket4j semantics; no fixed-window
@@ -51,11 +47,6 @@ dependencies {
     // CVE-2025-66453: verapdf depends on an old rhino, so pin the fixed line explicitly here
     // rather than relying on the resolution strategy alone.
     implementation libs.rhino
-
-    // CVE-2022-25647: tabula pulls an old gson with unsafe deserialization. The central
-    // resolutionStrategy.force is not enough on its own - a module only pulled transitively
-    // gets the Spring Boot BOM's version instead - so this declaration is what holds the pin.
-    implementation libs.gson
     // veraPDF still uses javax.xml.bind, not the new jakarta namespace
     implementation libs.jaxb.api
     runtimeOnly libs.jaxb.impl
@@ -70,11 +61,6 @@ dependencies {
     if ((project.findProperty('bundleOnnxRuntime') ?: 'false').toString().toBoolean()) {
         runtimeOnly libs.onnxruntime
     }
-
-    // jinjava/jjwt transitively request older Jackson 2 versions; declare the current
-    // version directly so it is selected consistently (root build.gradle pins are the fallback).
-    runtimeOnly libs.jackson2.core
-    runtimeOnly libs.jackson2.databind
 
     implementation(libs.jinjava) {
         // Compile-time-only annotation artifacts (class-retention annotations, not needed at

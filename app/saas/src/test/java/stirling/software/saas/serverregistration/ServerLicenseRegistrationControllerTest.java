@@ -1,6 +1,7 @@
 package stirling.software.saas.serverregistration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,11 +12,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,6 +28,7 @@ import stirling.software.common.cluster.RateLimitStore;
 import stirling.software.common.cluster.RateLimitStore.RateLimitDecision;
 import stirling.software.proprietary.serverregistration.ServerRegistrationProtocol;
 import stirling.software.proprietary.serverregistration.ServerRegistrationProtocol.*;
+import stirling.software.saas.procurement.config.KeygenConfigurationProperties;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -45,10 +50,17 @@ class ServerLicenseRegistrationControllerTest {
     }
 
     @Test
-    void featureIsAbsentByDefaultEvenInCloudProfile() {
+    void featureIsPresentByDefaultAndStartsWithoutKeygenConfiguration() {
         new ApplicationContextRunner()
                 .withPropertyValues("spring.profiles.active=saas")
+                .withConfiguration(
+                        AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
+                .withBean(ObjectMapper.class, ObjectMapper::new)
+                .withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class))
+                .withBean(RateLimitStore.class, () -> limits)
                 .withUserConfiguration(
+                        KeygenConfigurationProperties.class,
+                        ServerRegistrationCloudProperties.class,
                         ServerLicenseRegistrationController.class,
                         KeygenServerLicenseVerifier.class,
                         ServerLicenseRegistrationStore.class)
@@ -56,10 +68,17 @@ class ServerLicenseRegistrationControllerTest {
                         context -> {
                             assertThat(context).hasNotFailed();
                             assertThat(context)
-                                    .doesNotHaveBean(ServerLicenseRegistrationController.class);
-                            assertThat(context).doesNotHaveBean(KeygenServerLicenseVerifier.class);
-                            assertThat(context)
-                                    .doesNotHaveBean(ServerLicenseRegistrationStore.class);
+                                    .hasSingleBean(ServerLicenseRegistrationController.class);
+                            assertThat(context).hasSingleBean(ServerLicenseRegistrationStore.class);
+                            var unconfigured = context.getBean(KeygenServerLicenseVerifier.class);
+                            assertThatThrownBy(() -> unconfigured.verify("proof", "machine"))
+                                    .isInstanceOfSatisfying(
+                                            ResponseStatusException.class,
+                                            e ->
+                                                    assertThat(e.getStatusCode())
+                                                            .isEqualTo(
+                                                                    HttpStatus
+                                                                            .SERVICE_UNAVAILABLE));
                         });
     }
 

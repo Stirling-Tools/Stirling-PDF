@@ -42,6 +42,17 @@ interface EditorWindow {
   __prev_document?: unknown;
 }
 
+interface BlockTypeWindow {
+  __editor_store: {
+    state: { pages: { runs: { id: string; mcid?: number }[] }[] };
+    document: {
+      structure: (pageIndex: number) => {
+        block: (mcid: number) => { type: string | null } | null;
+      };
+    };
+  };
+}
+
 const FIRST_IMAGE = () =>
   (window as unknown as EditorWindow).__editor_store.state.pages[0].images[0];
 
@@ -321,6 +332,45 @@ test.describe("PDF accessibility review", () => {
         ),
       )
       .toBe("a is the rate");
+  });
+
+  test("tags text as a heading level the chips leave out, from More", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFixture(page);
+    await page.getByTestId("viewer-review-accessibility").click();
+    const card = page.getByTestId("pdf-editor-quick-tag");
+    await expect(card).toBeVisible({ timeout: 15_000 });
+
+    const runId = await page.evaluate(
+      () =>
+        (
+          window as unknown as EditorWindow
+        ).__editor_store.state.pages[0].runs.find(
+          (run) => run.text.trim().length >= 8,
+        )!.id,
+    );
+    const more = card.getByTestId("pdf-editor-quick-tag-more");
+    await expect(async () => {
+      await page
+        .getByTestId(`pdf-editor-run-${runId}`)
+        .click({ timeout: 2_000 });
+      await expect(more).toBeEnabled({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await more.click();
+    await page.getByRole("menuitem", { name: "Heading 5" }).click();
+
+    const blockType = () =>
+      page.evaluate((id) => {
+        const store = (window as unknown as BlockTypeWindow).__editor_store;
+        const mcid = store.state.pages[0].runs.find(
+          (run) => run.id === id,
+        )?.mcid;
+        if (mcid === undefined) return null;
+        return store.document.structure(0).block(mcid)?.type ?? null;
+      }, runId);
+    await expect.poll(blockType).toBe("H5");
   });
 
   test("sets the language of a selected block from the card", async ({

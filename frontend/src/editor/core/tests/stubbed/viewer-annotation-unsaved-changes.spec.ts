@@ -112,7 +112,7 @@ test("entering manual redact mode preserves annotations through the save guard",
     .poll(() => viewerCursor(page), { timeout: 15_000 })
     .toBe("crosshair");
 
-  await expect(
-    page.getByRole("button", { name: "Save Changes" }).first(),
-  ).toBeDisabled({ timeout: 10_000 });
+  await expect(page.getByTestId("redaction-save")).toBeDisabled({
+    timeout: 10_000,
+  });
 });

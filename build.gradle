@@ -28,7 +28,6 @@ ext {
 
 def buildJavaMajorVersion = (project.findProperty('javaVersion') ?: ext.modernJavaVersion).toString().toInteger()
 def buildJavaLanguageVersion = JavaLanguageVersion.of(buildJavaMajorVersion)
-def buildJavaVersion = JavaVersion.toVersion(buildJavaMajorVersion.toString())
 
 java {
     toolchain {
@@ -91,7 +90,7 @@ springBoot {
 
 allprojects {
     group = 'stirling.software'
-    version = '3.5.0'
+    version = '3.6.3'
 
     configurations.configureEach {
         exclude group: "org.springframework.boot", module: "spring-boot-starter-tomcat"
@@ -216,9 +215,9 @@ subprojects {
 
         // Security CVE fixes - hardcoded resolution strategy to ensure safe versions
         // Primary fixes via explicit dependencies in app/core/build.gradle:
-        // - CVE-2022-25647: gson 2.8.9+ (explicit dependency overrides tabula 2.8.7)
         // - CVE-2025-66453: rhino 1.7.15 (explicit dependency overrides verapdf 1.7.13)
         // Fallback strategy force declarations for additional safety:
+        // CVE-2022-25647: gson 2.8.9+ prevents unsafe deserialization
         resolutionStrategy.force rootProject.libs.gson.get()
         resolutionStrategy.force rootProject.libs.rhino.get()
         // CVE-2025-48924: commons-lang3 3.20.0 DoS prevention
@@ -281,7 +280,6 @@ subprojects {
 
         testImplementation 'org.springframework.boot:spring-boot-starter-test'
         testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-        testRuntimeOnly rootProject.libs.mockito.inline
         testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
         testImplementation platform(rootProject.libs.okhttp.bom)
@@ -305,6 +303,9 @@ subprojects {
 
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
+        // Half the cores per module: org.gradle.parallel runs the modules' test
+        // tasks side by side, and --max-workers caps the forks across all of them.
+        maxParallelForks = Math.max(1, (Runtime.runtime.availableProcessors().intdiv(2)) as int)
         jvmArgs '--enable-native-access=ALL-UNNAMED'
         systemProperty 'java.awt.headless', 'true'
         systemProperty 'apple.awt.UIElement', 'true'
@@ -678,12 +679,6 @@ dependencies {
         implementation project(':proprietary')
     }
     rootProject.ext.getEnv()
-
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-
-    testImplementation platform(rootProject.libs.okhttp.bom)
-    testImplementation "com.squareup.okhttp3:mockwebserver"
 }
 
 tasks.named("test") {
@@ -758,12 +753,6 @@ tasks.register('buildRestartHelper', Jar) {
     doLast {
         println "restart-helper.jar created at: ${destinationDirectory.get()}/restart-helper.jar"
     }
-}
-
-tasks.withType(Test).configureEach {
-    // maxParallelForks: parallelise JUnit across cores
-    // Half of available CPUs is a safe default; bump if your tests are I/O-bound.
-    maxParallelForks = Math.max(1, (Runtime.runtime.availableProcessors().intdiv(2)) as int)
 }
 
 // ----------------------------------------------------------------------------
