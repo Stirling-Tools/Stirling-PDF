@@ -200,6 +200,12 @@ interface SingleFileToolBody<
   /** This tool processes one file at a time. */
   toolType: ToolType.singleFile;
 
+  /**
+   * Backend endpoint key for these parameters, for a tool whose URL covers work that
+   * needs different server dependencies. Absent means the key follows from the URL.
+   */
+  endpointName?: (params: TParams) => string;
+
   /** Builds FormData for API request. */
   buildFormData: (params: TParams, file: File) => FormData;
 

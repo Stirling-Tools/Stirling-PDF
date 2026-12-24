@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Modal } from "@mantine/core";
 import { SetupWizard } from "@editor/components/SetupWizard";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { OPEN_SIGN_IN_EVENT } from "@editor/constants/signInEvents";
 import { Z_INDEX_SIGN_IN_MODAL } from "@editor/styles/zIndex";
 
 export function SignInModal() {
+  const offlineLicensed = useOfflineLicensed();
   const [opened, setOpened] = useState(false);
   const [locked, setLocked] = useState(false);
 
@@ -18,7 +20,7 @@ export function SignInModal() {
     return () => window.removeEventListener(OPEN_SIGN_IN_EVENT, handler);
   }, []);
 
-  if (!opened) return null;
+  if (!opened || offlineLicensed) return null;
 
   return (
     <Modal
