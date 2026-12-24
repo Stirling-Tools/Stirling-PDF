@@ -19,7 +19,7 @@ pub use auth::{
     get_refresh_token, get_user_info, login, save_auth_token, save_refresh_token, save_user_info,
     start_company_sso_login, start_oauth_login,
 };
-pub use backend::{cleanup_backend, get_backend_port, start_backend};
+pub use backend::{get_backend_port, start_backend, stop_backend, StopReport};
 pub use connection::{
     get_connection_config, get_remove_missing_recent_files, get_update_mode, is_first_launch,
     reset_setup_completion, set_connection_mode, set_remove_missing_recent_files, set_update_mode,
