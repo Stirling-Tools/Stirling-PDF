@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.beans.MutablePropertyValues;
 import org.springframework.mock.web.MockMultipartFile;
@@ -61,11 +64,10 @@ import stirling.software.jpdfium.redact.RedactResult;
 /**
  * Gap-coverage tests for {@link RedactExecuteService}. Drives the full {@code execute()} pipeline
  * end to end: a mocked {@link CustomPDFDocumentFactory} hands back a freshly parsed in-memory PDF
- * on each load (so the overlay-only reload branch works), while a real {@link
- * ManualRedactionService} and {@link TextRedactionService} do the actual content-stream and overlay
- * work. The existing {@code RedactExecuteServiceTest} only covers {@code collectRangeBlocks}; these
- * tests cover the public {@code execute()} entry point, the per-operation dispatch methods, and the
- * static helpers.
+ * on each load, while a real {@link ManualRedactionService} and {@link TextRedactionService} do the
+ * actual content-stream and overlay work. The existing {@code RedactExecuteServiceTest} only covers
+ * {@code collectRangeBlocks}; these tests cover the public {@code execute()} entry point, the
+ * per-operation dispatch methods, and the static helpers.
  */
 @DisplayName("RedactExecuteService additional coverage")
 class RedactExecuteServiceMoreTest {
@@ -121,8 +123,7 @@ class RedactExecuteServiceMoreTest {
 
     /**
      * Wires the mocked factory so every {@code load()} call returns a brand-new PDDocument parsed
-     * from {@code pdfBytes}. execute() may load twice (initial scan + clean overlay reload), so a
-     * fresh document each time is essential.
+     * from {@code pdfBytes}.
      */
     private void factoryReturns(byte[] pdfBytes) throws IOException {
         lenient()
@@ -349,6 +350,74 @@ class RedactExecuteServiceMoreTest {
                 redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
                         .thenThrow(new RedactUnverifiableException("text page unavailable"));
 
+                assertThatThrownBy(() -> service.execute(req))
+                        .isInstanceOf(ToolFailedException.class)
+                        .satisfies(
+                                e ->
+                                        assertThat(((ToolFailedException) e).getErrorCode())
+                                                .isEqualTo("E083"));
+            }
+        }
+
+        @Test
+        @DisplayName("an engine crash fails the request instead of returning a box-only redaction")
+        void engineCrashFailsTheRequest() throws IOException {
+            byte[] pdf = singlePageTextPdf("Hide the SECRET word");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setTextValues(List.of("SECRET"));
+
+            try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
+                redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
+                        .thenThrow(new IllegalStateException("worker died"));
+
+                assertThatThrownBy(() -> service.execute(req))
+                        .isInstanceOf(ToolFailedException.class)
+                        .satisfies(
+                                e ->
+                                        assertThat(((ToolFailedException) e).getErrorCode())
+                                                .isEqualTo("E083"));
+            }
+        }
+
+        @Test
+        @DisplayName("a null engine result fails the request instead of returning box-only")
+        void nullEngineResultFailsTheRequest() throws IOException {
+            byte[] pdf = singlePageTextPdf("Order 12345 confirmed");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setRegexPatterns(List.of("\\d+"));
+
+            try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
+                redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
+                        .thenReturn(null);
+
+                assertThatThrownBy(() -> service.execute(req))
+                        .isInstanceOf(ToolFailedException.class)
+                        .satisfies(
+                                e ->
+                                        assertThat(((ToolFailedException) e).getErrorCode())
+                                                .isEqualTo("E083"));
+            }
+        }
+
+        @Test
+        @DisplayName("a crashed text scan fails the request instead of reporting zero matches")
+        void scanCrashFailsTheRequest() throws IOException {
+            byte[] pdf = singlePageTextPdf("Hide the SECRET word");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setTextValues(List.of("SECRET"));
+
+            try (MockedConstruction<MultiPatternTextFinder> finders =
+                    mockConstruction(
+                            MultiPatternTextFinder.class,
+                            (finder, ctx) ->
+                                    when(finder.getText(any(PDDocument.class)))
+                                            .thenThrow(new IOException("bad content stream")))) {
                 assertThatThrownBy(() -> service.execute(req))
                         .isInstanceOf(ToolFailedException.class)
                         .satisfies(
@@ -600,6 +669,22 @@ class RedactExecuteServiceMoreTest {
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("not a valid regular expression")
                     .hasMessageNotContaining("secret-term");
+        }
+
+        @Test
+        @DisplayName("an overlong text value is rejected instead of being skipped")
+        void overlongTextValueRejected() throws IOException {
+            byte[] pdf = singlePageTextPdf("text");
+            factoryReturns(pdf);
+
+            RedactExecuteRequest req = requestFor(pdf);
+            req.setTextValues(
+                    new ArrayList<>(
+                            List.of(" ", "x".repeat(TextRedactionService.MAX_TERM_LENGTH + 1))));
+
+            assertThatThrownBy(() -> service.execute(req))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("textValues[1] is longer than");
         }
 
         @Test
