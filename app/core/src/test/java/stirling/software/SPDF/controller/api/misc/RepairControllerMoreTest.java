@@ -274,6 +274,41 @@ class RepairControllerMoreTest {
     }
 
     @Test
+    @DisplayName("Ghostscript's blank page for a file it could not read is not a repair")
+    void ghostscriptBlankPlaceholderIsUnrepairable() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        pdfBoxFails();
+        when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+        when(ghostscript.runCommandWithOutputHandling(any()))
+                .thenAnswer(
+                        inv -> {
+                            List<String> cmd = inv.getArgument(0);
+                            Files.write(Path.of(cmd.get(2)), pdfBytes(1));
+                            return rc(0);
+                        });
+
+        assertThrows(PdfUnrepairableException.class, () -> repairController.repairPdf(input()));
+        assertTrue(registry.getAllRegisteredFiles().isEmpty());
+    }
+
+    @Test
+    @DisplayName("a password-protected file asks for its password instead of a blank repair")
+    void lockedFileReportsPassword() throws Exception {
+        officeConvertThrows(new IOException("Cannot decrypt PDF, the password is incorrect"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        when(pdfDocumentFactory.load(any(File.class)))
+                .thenThrow(ExceptionUtils.createPdfPasswordException(new IOException("locked")));
+        when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+
+        assertThrows(
+                ExceptionUtils.PdfPasswordException.class,
+                () -> repairController.repairPdf(input()));
+        processes.verify(() -> ProcessExecutor.getInstance(any()), never());
+        assertTrue(registry.getAllRegisteredFiles().isEmpty());
+    }
+
+    @Test
     @DisplayName("a Ghostscript refusal is coded, not passed on with its temp paths")
     void ghostscriptRefusalIsCoded() throws Exception {
         officeConvertThrows(new IOException("no"));
