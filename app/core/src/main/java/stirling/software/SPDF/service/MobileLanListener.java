@@ -46,8 +46,16 @@ public class MobileLanListener implements JettyServerCustomizer {
         return enabled;
     }
 
+    /**
+     * Opens the listener phones connect to, or reuses the one already open: all sessions share it.
+     * Do not keep the URL, since a changed network address moves the listener.
+     *
+     * @return the base URL for phones, or empty when the listener is disabled, no session is live
+     *     or the port could not be opened
+     */
     public synchronized Optional<String> open() {
-        if (!enabled || server == null) {
+        // The session may have been deleted since it was created, and nothing would close the port.
+        if (!enabled || server == null || !mobileScannerService.hasLiveSessions()) {
             return Optional.empty();
         }
         String ip = GeneralUtils.getLocalNetworkIp();
