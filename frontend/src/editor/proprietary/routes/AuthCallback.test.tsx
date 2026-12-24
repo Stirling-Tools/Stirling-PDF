@@ -91,6 +91,53 @@ describe("AuthCallback", () => {
     });
   });
 
+  it("dispatches jwt-available only after the token is validated", async () => {
+    const mockToken = "oauth-jwt-token";
+    window.location.hash = `#access_token=${mockToken}`;
+    let resolveSession!: (value: unknown) => void;
+    vi.mocked(springAuth.getSession).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveSession = resolve;
+      }) as ReturnType<typeof springAuth.getSession>,
+    );
+    const dispatchEventSpy = vi.spyOn(window, "dispatchEvent");
+    const jwtEventDispatched = () =>
+      dispatchEventSpy.mock.calls.some(
+        ([event]) => event instanceof Event && event.type === "jwt-available",
+      );
+
+    render(
+      <BrowserRouter>
+        <AuthCallback />
+      </BrowserRouter>,
+    );
+
+    await waitFor(() => expect(springAuth.getSession).toHaveBeenCalled());
+    expect(jwtEventDispatched()).toBe(false);
+
+    resolveSession({
+      data: {
+        session: {
+          user: {
+            id: "123",
+            email: "oauth@example.com",
+            username: "oauthuser",
+            role: "USER",
+          },
+          access_token: mockToken,
+          expires_in: 3600,
+          expires_at: Date.now() + 3600000,
+        },
+      },
+      error: null,
+    });
+
+    await waitFor(() => expect(jwtEventDispatched()).toBe(true));
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith("/editor", { replace: true }),
+    );
+  });
+
   it("should redirect to login when no access token in hash", async () => {
     expectConsole.error(/\[AuthCallback\] No access_token in URL fragment/);
     // No hash or empty hash
