@@ -19,7 +19,7 @@ export const useRemoveBlanksTips = (): SidebarTooltipContent => {
         ),
         description: t(
           "removeBlanks.tooltip.threshold.text",
-          "Controls how white a pixel must be to be considered 'white'. This helps determine what counts as a blank area on the page.",
+          "Controls how white a pixel must be to count as white. A higher value accepts more shades, so more pages are treated as blank.",
         ),
         bullets: [
           t(
@@ -45,20 +45,6 @@ export const useRemoveBlanksTips = (): SidebarTooltipContent => {
           "removeBlanks.tooltip.whitePercent.text",
           "Sets the minimum percentage of white pixels required for a page to be considered blank and removed.",
         ),
-        bullets: [
-          t(
-            "removeBlanks.tooltip.whitePercent.bullet1",
-            "Lower values (e.g., 80%) = More pages removed",
-          ),
-          t(
-            "removeBlanks.tooltip.whitePercent.bullet2",
-            "Higher values (e.g., 95%) = Only very blank pages removed",
-          ),
-          t(
-            "removeBlanks.tooltip.whitePercent.bullet3",
-            "Use higher values for documents with light backgrounds",
-          ),
-        ],
       },
       {
         title: t(
@@ -69,20 +55,6 @@ export const useRemoveBlanksTips = (): SidebarTooltipContent => {
           "removeBlanks.tooltip.includeBlankPages.text",
           "When enabled, creates a separate PDF containing all the blank pages that were detected and removed from the original document.",
         ),
-        bullets: [
-          t(
-            "removeBlanks.tooltip.includeBlankPages.bullet1",
-            "Useful for reviewing what was removed",
-          ),
-          t(
-            "removeBlanks.tooltip.includeBlankPages.bullet2",
-            "Helps verify the detection accuracy",
-          ),
-          t(
-            "removeBlanks.tooltip.includeBlankPages.bullet3",
-            "Can be disabled to reduce output file size",
-          ),
-        ],
       },
     ],
   };

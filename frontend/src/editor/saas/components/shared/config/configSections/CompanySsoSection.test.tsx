@@ -98,15 +98,30 @@ it("SAML-01 shows the saved issuer and replacement control on a fresh settings r
 });
 
 it.each([
-  "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.",
-  "Testing won’t link your account. To test a different work account, sign out of your identity provider first, then select Test again.",
-  "Enabling SSO links the work account you tested. Next time, you can sign in with SSO or keep using your current sign-in method.",
-])("SAML-01 explains setup on keyboard focus: %s", async (help) => {
+  [
+    "Connect a SAML 2.0 identity provider. Your team's sign-in stays the same until you require SSO.",
+    "1. Configure your identity provider",
+  ],
+  [
+    "Testing won’t link your account. To test a different work account, sign out of your identity provider first, then select Test again.",
+    "2. Test your connection",
+  ],
+  [
+    "Enabling SSO links the work account you tested. Next time, you can sign in with SSO or keep using your current sign-in method.",
+    "3. Enable SSO",
+  ],
+])("SAML-01 explains setup on keyboard focus: %s", async (help, heading) => {
   renderSettings({ tested: false });
-  const button = await screen.findByRole("button", { name: help });
+  const title = await screen.findByRole("heading", { name: heading });
+  const button = within(title.parentElement as HTMLElement).getByRole(
+    "button",
+    { name: "common.moreInformationAbout" },
+  );
   expect(screen.queryByText(help)).toBeNull();
   fireEvent.focus(button);
-  expect(await screen.findByRole("tooltip")).toHaveTextContent(help);
+  expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent(
+    help,
+  );
 });
 
 it("shows the Entra name in the confirmation and keeps the full issuer available", async () => {
@@ -174,7 +189,9 @@ it.each([
     fireEvent.focus(
       await screen.findByRole("button", { name: "About Company sign-in link" }),
     );
-    expect((await screen.findByRole("tooltip")).textContent).toContain(hint);
+    expect(
+      await screen.findByRole("dialog", { hidden: true }),
+    ).toHaveTextContent(hint);
   },
 );
 
@@ -183,7 +200,7 @@ it("SAML-04 explains the policy without sign-in instructions on the info icon", 
   fireEvent.focus(
     await screen.findByRole("button", { name: "About Require company SSO" }),
   );
-  expect((await screen.findByRole("tooltip")).textContent).toBe(
+  expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent(
     "Everyone must use company SSO to sign in to Stirling. API keys and MCP connections keep working.",
   );
 });
@@ -327,11 +344,14 @@ it.each([
     expect(await screen.findByLabelText(label)).toBeVisible();
     const button = screen.getByRole("button", { name: "About " + label });
     fireEvent.focus(button);
-    const tip = await screen.findByRole("tooltip");
-    expect(tip).toHaveTextContent(guidance);
-    expect(button).toHaveAttribute("aria-describedby", tip.id);
+    expect(
+      await screen.findByRole("dialog", { hidden: true }),
+    ).toHaveTextContent(guidance);
+    expect(button).toHaveAttribute("aria-expanded", "true");
     fireEvent.keyDown(button, { key: "Escape" });
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { hidden: true })).toBeNull(),
+    );
   },
 );
 

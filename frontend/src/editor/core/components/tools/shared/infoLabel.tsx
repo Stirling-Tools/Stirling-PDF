@@ -8,8 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
-import { Tooltip } from "@editor/components/shared/Tooltip";
-import { Icon } from "@editor/ui/Icon";
+import { InfoTooltip } from "@editor/ui/InfoTooltip";
 import type { SidebarTooltipContent } from "@editor/types/tips";
 import classes from "@editor/components/tools/shared/infoLabel.module.css";
 
@@ -150,21 +149,15 @@ function InfoDescription({
       {buttonSlot &&
         createPortal(
           sidebar ? (
-            <Tooltip
-              sidebarTooltip
-              pinOnClick
-              header={sidebar.header}
+            <InfoTooltip
+              title={sidebar.header?.title ?? buttonName}
               tips={sidebar.tips}
               content={sidebar.content}
-            >
-              <button
-                type="button"
-                className="sui-info"
-                aria-label={buttonName}
-              >
-                <Icon name="info" size={14} strokeWidth={2} />
-              </button>
-            </Tooltip>
+              ariaLabel={buttonName}
+              position="right"
+              width={400}
+              iconSize={14}
+            />
           ) : (
             <ToolInfoTooltip label={info} ariaLabel={buttonName} />
           ),

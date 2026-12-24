@@ -2,9 +2,7 @@ import { Group, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@editor/ui/Checkbox";
 import { ToolCheckbox } from "@editor/components/tools/shared/ToolCheckbox";
-import { ActionIcon } from "@editor/ui/ActionIcon";
-import { Icon } from "@editor/ui/Icon";
-import { Tooltip } from "@editor/ui/Tooltip";
+import { InfoTooltip } from "@editor/ui/InfoTooltip";
 import {
   PageNumberInput,
   SignatureDetails,
@@ -87,14 +85,14 @@ export function SessionStampSettingsInput({
           }
           disabled={disabled}
         />
-        <HelpTip
+        <InfoTooltip
           label={t(
-            "certSign.collab.sessionCreation.includeSummaryPage",
-            "Include Signature Summary Page",
-          )}
-          help={t(
             "certSign.collab.sessionCreation.includeSummaryPageHelp",
             "A summary page will be added at the end with all signature metadata. The digital certificate signature boxes on individual pages will be suppressed (wet signatures are unaffected).",
+          )}
+          ariaLabel={t(
+            "certSign.collab.sessionCreation.includeSummaryPage",
+            "Include Signature Summary Page",
           )}
         />
       </Group>
@@ -108,17 +106,7 @@ function InfoHeading({ label, help }: { label: string; help: string }) {
       <Text size="sm" fw={600}>
         {label}
       </Text>
-      <HelpTip label={label} help={help} />
+      <InfoTooltip label={help} ariaLabel={label} />
     </Group>
-  );
-}
-
-function HelpTip({ label, help }: { label: string; help: string }) {
-  return (
-    <Tooltip content={help}>
-      <ActionIcon variant="quiet" aria-label={label}>
-        <Icon name="info" size={16} />
-      </ActionIcon>
-    </Tooltip>
   );
 }
