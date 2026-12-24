@@ -35,6 +35,7 @@ class UserSpecAgent:
         self.runtime = runtime
         self.pdf_edit_agent = PdfEditAgent(runtime)
         self.agent = Agent(
+            name="agent_draft",
             model=runtime.smart_model,
             output_type=NativeOutput(UserSpecMetadata),
             system_prompt=(

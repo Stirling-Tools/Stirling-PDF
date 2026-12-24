@@ -87,6 +87,7 @@ class OrchestratorAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         self.runtime = runtime
         self.agent = Agent(
+            name="orchestrator",
             model=runtime.fast_model,
             output_type=[
                 ToolOutput(
@@ -156,6 +157,7 @@ class OrchestratorAgent:
         # would tempt a local model to answer in plain text and never call it.
         self._router = (
             Agent(
+                name="orchestrator_router",
                 model=runtime.fast_model,
                 output_type=NativeOutput([_RouteDecision]),
                 retries=output_retries(runtime.settings.chat_provider),

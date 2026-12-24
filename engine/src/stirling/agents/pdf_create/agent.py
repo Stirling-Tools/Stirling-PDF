@@ -314,6 +314,7 @@ class PdfCreateAgent:
         self.runtime = runtime
 
         self._meta_planner: Agent[object, DocumentMeta] = Agent(
+            name="pdf_create_meta",
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentMeta),
             system_prompt=_META_PLANNER_SYSTEM_PROMPT,
@@ -321,6 +322,7 @@ class PdfCreateAgent:
         )
 
         self._sections_planner: Agent[object, DocumentSections] = Agent(
+            name="pdf_create_sections",
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentSections),
             system_prompt=_SECTIONS_PLANNER_SYSTEM_PROMPT,
@@ -328,6 +330,7 @@ class PdfCreateAgent:
         )
 
         self._writer: Agent[object, WrittenSections] = Agent(
+            name="pdf_create_writer",
             model=runtime.smart_model,
             output_type=NativeOutput(WrittenSections),
             system_prompt=_WRITER_SYSTEM_PROMPT,

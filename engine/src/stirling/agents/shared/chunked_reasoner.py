@@ -190,6 +190,7 @@ class ChunkedReasoner:
         self._runtime = runtime
         self._notes_char_budget = budget
         self._extractor: Agent[object, _ExtractedNotes] = Agent(
+            name="whole_document_notes",
             model=runtime.fast_model,
             output_type=NativeOutput(_ExtractedNotes),
             system_prompt=_EXTRACTOR_SYSTEM_PROMPT,
@@ -499,6 +500,7 @@ class ChunkedReasoner:
         answer_type: type[T],
     ) -> T:
         agent: Agent[object, T] = Agent(
+            name="whole_document_answer",
             model=self._runtime.smart_model,
             output_type=NativeOutput(answer_type),
             system_prompt=answer_prompt,

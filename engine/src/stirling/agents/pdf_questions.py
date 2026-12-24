@@ -98,6 +98,7 @@ class PdfQuestionAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         self.runtime = runtime
         self._math_synth_agent: Agent[object, str] = Agent(
+            name="pdf_question_math",
             model=runtime.fast_model,
             output_type=str,
             system_prompt=_MATH_SYNTH_SYSTEM_PROMPT,
@@ -209,6 +210,7 @@ class PdfQuestionAgent:
         # structured result via a tool call or the model answers ungrounded. See agents.output_mode.
         provider = self.runtime.settings.chat_provider
         agent = Agent(
+            name="pdf_question",
             model=self.runtime.smart_model,
             output_type=structured_output(
                 [PdfQuestionAnswerResponse, PdfQuestionNotFoundResponse], chat_provider=provider

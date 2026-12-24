@@ -10,6 +10,7 @@ from typing import Any
 from opentelemetry.context import Context
 from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor, TracerProvider
 from opentelemetry.semconv._incubating.attributes.gen_ai_attributes import (  # No public import for these constants yet
+    GEN_AI_AGENT_NAME,
     GEN_AI_OPERATION_NAME,
     GEN_AI_REQUEST_MAX_TOKENS,
     GEN_AI_REQUEST_MODEL,
@@ -100,6 +101,7 @@ class PostHogSpanProcessor(SpanProcessor):
     def _build_generation_properties(self, span: ReadableSpan, attrs: Mapping[str, Any]) -> dict[str, object]:
         """Build the $ai_generation event properties from span data."""
         properties: dict[str, object] = {
+            "$ai_span_name": attrs.get(GEN_AI_AGENT_NAME, ""),
             "$ai_provider": attrs.get(GEN_AI_SYSTEM, ""),
             "$ai_model": attrs.get(GEN_AI_RESPONSE_MODEL) or attrs.get(GEN_AI_REQUEST_MODEL, ""),
             "$ai_input_tokens": attrs.get(GEN_AI_USAGE_INPUT_TOKENS, 0),
@@ -130,6 +132,7 @@ class PostHogSpanProcessor(SpanProcessor):
         self._seen_traces.add(trace_id)
         trace_properties: dict[str, object] = {
             "$ai_trace_id": trace_id,
+            "$ai_trace_name": attrs.get(GEN_AI_AGENT_NAME, ""),
             "$ai_provider": attrs.get(GEN_AI_SYSTEM, ""),
         }
         if span.start_time and span.end_time:

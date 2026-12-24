@@ -19,11 +19,16 @@ from pydantic_ai.models.test import TestModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 
+from stirling.agents.document_classifier import DocumentClassifierAgent
+from stirling.contracts import ClassifyDocumentRequest, LabelOption, PageText
 from stirling.models import UserId
+from stirling.services.runtime import AppRuntime
 from stirling.services.tracking import PostHogSpanProcessor, current_user_id
 
 _USER_EMAIL = "person@example.com"
 _ALLOWED_PROPERTIES = {
+    "$ai_span_name",
+    "$ai_trace_name",
     "$ai_provider",
     "$ai_model",
     "$ai_input_tokens",
@@ -181,3 +186,29 @@ def test_events_are_personless_without_a_user_or_secret(user_id: UserId | None, 
         current_user_id.reset(token)
         provider.shutdown()
     assert [call.kwargs["distinct_id"] for call in client.capture.call_args_list] == [None, None]
+
+
+@pytest.mark.anyio
+async def test_classification_events_are_named_without_document_content(
+    runtime: AppRuntime,
+    tracking_capture: tuple[TracerProvider, Mock, InMemorySpanExporter],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    tracer_provider, client, _ = tracking_capture
+    monkeypatch.setattr(Agent, "_instrument_default", InstrumentationSettings(tracer_provider=tracer_provider))
+    classifier = DocumentClassifierAgent(runtime)
+    request = ClassifyDocumentRequest(
+        file_name="private-file.pdf",
+        pages=[PageText(page_number=1, text="private page text")],
+        labels=[LabelOption(id="invoice", name="Invoice")],
+    )
+    model = TestModel(custom_output_text='{"labels": ["Invoice"]}', profile={"supports_json_schema_output": True})
+    with classifier._agent.override(model=model):
+        assert (await classifier.classify(request)).labels == ["invoice"]
+
+    events = [call.kwargs for call in client.capture.call_args_list]
+    assert [event["event"] for event in events] == ["$ai_trace", "$ai_generation"]
+    assert events[0]["properties"]["$ai_trace_name"] == "classification"
+    assert events[1]["properties"]["$ai_span_name"] == "classification"
+    for text in ("private-file.pdf", "private page text", "Invoice"):
+        assert text not in str(events)

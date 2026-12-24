@@ -46,6 +46,7 @@ class ContradictionIntentClassifier:
 
     def __init__(self, runtime: AppRuntime) -> None:
         self._agent: Agent[object, _ContradictionIntentDecision] = Agent(
+            name="contradiction_intent",
             model=runtime.fast_model,
             output_type=_ContradictionIntentDecision,
             system_prompt=_CONTRADICTION_INTENT_SYSTEM_PROMPT,

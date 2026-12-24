@@ -126,6 +126,7 @@ class MathAuditorAgent:
         model_settings = runtime.fast_model_settings
         self._runtime = runtime
         self._examiner = Agent(
+            name="math_audit_examine",
             model=fast_model,
             deps_type=FolioManifest,
             output_type=Requisition,
@@ -133,24 +134,28 @@ class MathAuditorAgent:
             model_settings=model_settings,
         )
         self._figure_extractor = Agent(
+            name="math_audit_figures",
             model=fast_model,
             output_type=FigureExtractionResult,
             system_prompt=FIGURE_EXTRACTOR_PROMPT,
             model_settings=model_settings,
         )
         self._table_analyser = Agent(
+            name="math_audit_tables",
             model=fast_model,
             output_type=TableFormulas,
             system_prompt=TABLE_FORMULA_PROMPT,
             model_settings=model_settings,
         )
         self._statement_verifier = Agent(
+            name="math_audit_statements",
             model=fast_model,
             output_type=StatementsResult,
             system_prompt=STATEMENT_VERIFIER_PROMPT,
             model_settings=model_settings,
         )
         self._summary_agent = Agent(
+            name="math_audit_summary",
             model=fast_model,
             output_type=str,
             system_prompt=SUMMARY_PROMPT,

@@ -76,6 +76,7 @@ class PdfCommentAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         self._runtime = runtime
         self._agent = Agent(
+            name="pdf_comment",
             model=runtime.fast_model,
             output_type=LlmCommentOutput,
             system_prompt=COMMENT_AGENT_SYSTEM_PROMPT,

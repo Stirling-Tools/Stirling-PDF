@@ -114,6 +114,7 @@ class PdfEditSelectionAgent:
                 "Set file_names to only the files that need to be read; omit it to read all files."
             )
         self.agent = Agent(
+            name="pdf_edit_plan",
             model=runtime.smart_model,
             output_type=NativeOutput(output_types),
             system_prompt=system_prompt,
@@ -147,6 +148,7 @@ class PdfEditParameterSelector:
     def __init__(self, runtime: AppRuntime) -> None:
         self.runtime = runtime
         self.agent = Agent(
+            name="pdf_edit_parameters",
             model=runtime.smart_model,
             system_prompt=(
                 "Generate only the parameter object for the selected PDF operation. "

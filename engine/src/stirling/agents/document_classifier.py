@@ -109,6 +109,7 @@ class DocumentClassifierAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         self.runtime = runtime
         self._agent = Agent(
+            name="classification",
             model=runtime.fast_model,
             output_type=NativeOutput(_ClassifierOutput),
             system_prompt=_SYSTEM_PROMPT,
