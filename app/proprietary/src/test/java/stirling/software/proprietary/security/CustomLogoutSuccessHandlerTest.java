@@ -49,6 +49,24 @@ class CustomLogoutSuccessHandlerTest {
     }
 
     @Test
+    void unauthenticatedLogoutWithErrorRedirectsToLoginWithCode() throws IOException {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        String expected = "/pdf/login?errorOAuth=oAuth2AutoCreateDisabled";
+
+        when(response.isCommitted()).thenReturn(false);
+        when(jwtService.extractToken(request)).thenReturn(null);
+        when(request.getContextPath()).thenReturn("/pdf");
+        when(request.getParameter(org.mockito.ArgumentMatchers.anyString())).thenReturn(null);
+        when(request.getParameter("oAuth2AutoCreateDisabled")).thenReturn("true");
+        when(response.encodeRedirectURL(expected)).thenReturn(expected);
+
+        customLogoutSuccessHandler.onLogoutSuccess(request, response, null);
+
+        verify(response).sendRedirect(expected);
+    }
+
+    @Test
     void testSuccessfulLogoutViaJWT() throws IOException {
         HttpServletRequest request = mock(HttpServletRequest.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
@@ -254,6 +272,7 @@ class CustomLogoutSuccessHandlerTest {
         when(request.getParameter("saml2RequiresLicense")).thenReturn(null);
         when(request.getParameter("maxUsersReached")).thenReturn(null);
         when(request.getParameter("userIsDisabled")).thenReturn(null);
+        when(request.getParameter("invalidUsername")).thenReturn(null);
         when(request.getParameter("error")).thenReturn("!@$!@£" + error + "£$%^*$");
         when(request.getScheme()).thenReturn("http");
         when(request.getServerName()).thenReturn("localhost");
@@ -286,6 +305,7 @@ class CustomLogoutSuccessHandlerTest {
         when(request.getParameter("saml2RequiresLicense")).thenReturn(null);
         when(request.getParameter("maxUsersReached")).thenReturn(null);
         when(request.getParameter("userIsDisabled")).thenReturn(null);
+        when(request.getParameter("invalidUsername")).thenReturn(null);
         when(request.getParameter("error")).thenReturn(null);
         when(request.getParameter(error)).thenReturn("true");
         when(request.getScheme()).thenReturn("http");

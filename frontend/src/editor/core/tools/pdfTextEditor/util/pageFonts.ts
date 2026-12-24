@@ -40,6 +40,9 @@ const ALNUM_CODEPOINTS: readonly number[] = (() => {
   return out;
 })();
 
+/** The same probe as a string, for checks that take text rather than code points. */
+export const ALNUM_LETTERS = String.fromCodePoint(...ALNUM_CODEPOINTS);
+
 /** Pure: which of a-z A-Z 0-9 are absent from a Unicode→glyphId cmap. */
 export function missingAlnumFromCmap(cmap: {
   has(codePoint: number): boolean;
@@ -108,7 +111,7 @@ function isStandard14(fontId: string): boolean {
   // family first so the `pdf:<ptr>:` prefix can't defeat the prefix match.
   const f = stripSubsetTag(familyOf(fontId))
     .toLowerCase()
-    .replace(/[-_\s]/g, "");
+    .replace(/[-_,\s]/g, "");
   if (NON_BASE14_MODIFIERS.some((mod) => f.includes(mod))) return false;
   // Exact match, or a base-14 root whose remainder is ONLY a recognised style
   // suffix (Bold/Italic/Oblique/MT/PS...).

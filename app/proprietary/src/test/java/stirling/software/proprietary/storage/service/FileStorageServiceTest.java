@@ -30,6 +30,7 @@ import stirling.software.proprietary.security.database.repository.UserRepository
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionException;
 import stirling.software.proprietary.storage.crypto.StorageKeyRevokedException;
+import stirling.software.proprietary.storage.model.FilePurpose;
 import stirling.software.proprietary.storage.model.FileShare;
 import stirling.software.proprietary.storage.model.ShareAccessRole;
 import stirling.software.proprietary.storage.model.StoredFile;
@@ -531,6 +532,39 @@ class FileStorageServiceTest {
 
         verify(storedFileRepository, never()).sumStorageBytesByOwner(any());
         verify(storedFileRepository, never()).sumStorageBytesTotal();
+    }
+
+    @Test
+    void replaceFile_signingDocument_isRejected() throws IOException {
+        User owner = user(1L);
+        StoredFile existing = ownedFile(owner);
+        existing.setPurpose(FilePurpose.SIGNING_ORIGINAL);
+        MockMultipartFile newFile =
+                new MockMultipartFile("file", "b.pdf", "application/pdf", new byte[16]);
+
+        assertThatThrownBy(() -> service.replaceFile(owner, existing, newFile))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting(e -> ((ResponseStatusException) e).getStatusCode().value())
+                .isEqualTo(409);
+
+        verify(storageProvider, never()).store(any(), any());
+        verify(storedFileRepository, never()).save(any());
+    }
+
+    @Test
+    void replaceFile_fileLinkedToWorkflow_isRejected() throws IOException {
+        User owner = user(1L);
+        StoredFile existing = ownedFile(owner);
+        existing.setWorkflowSession(mock(WorkflowSession.class));
+        MockMultipartFile newFile =
+                new MockMultipartFile("file", "b.pdf", "application/pdf", new byte[16]);
+
+        assertThatThrownBy(() -> service.replaceFile(owner, existing, newFile))
+                .isInstanceOf(ResponseStatusException.class)
+                .extracting(e -> ((ResponseStatusException) e).getStatusCode().value())
+                .isEqualTo(409);
+
+        verify(storageProvider, never()).store(any(), any());
     }
 
     // -------------------------------------------------------------------------

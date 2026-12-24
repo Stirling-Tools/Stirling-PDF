@@ -38,10 +38,19 @@ export function validateReplaceColorParameters(
   return true;
 }
 
+/** CMYK conversion needs Ghostscript on the server, so it has an endpoint key of its own. */
+export function replaceColorEndpointName(
+  params: ReplaceColorParameters,
+): string {
+  return params.replaceAndInvertOption === "COLOR_SPACE_CONVERSION"
+    ? "replace-invert-cmyk"
+    : "replace-invert-pdf";
+}
+
 export const useReplaceColorParameters = (): ReplaceColorParametersHook => {
   return useBaseParameters({
     defaultParameters,
-    endpointName: "replace-invert-pdf",
+    endpointName: replaceColorEndpointName,
     validateFn: validateReplaceColorParameters,
   });
 };

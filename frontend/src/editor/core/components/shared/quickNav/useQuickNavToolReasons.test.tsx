@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useQuickNavToolReasons } from "@editor/components/shared/quickNav/useQuickNavToolReasons";

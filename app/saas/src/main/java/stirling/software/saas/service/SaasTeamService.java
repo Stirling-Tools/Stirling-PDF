@@ -56,6 +56,9 @@ public class SaasTeamService {
     private final SupabaseUserRepository supabaseUserRepository;
     private final TeamInvitationCleanupService invitationCleanup;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private stirling.software.saas.sso.CompanySsoPolicy companySsoPolicy;
+
     public static final String DEFAULT_TEAM_NAME = "Default";
     public static final String INTERNAL_TEAM_NAME = "Internal";
 
@@ -157,7 +160,11 @@ public class SaasTeamService {
                 UserLicenseSettingsService.DEFAULT_USER_LIMIT,
                 UserLicenseSettingsService.DEFAULT_USER_LIMIT);
         saasTeamExtensionService.setCreatedByUserId(savedTeam, user.getId());
-        saasTeamExtensionsRepository.incrementSeatsUsed(savedTeam.getId());
+        // A pending extension write can overwrite the native seat claim with its initial zero.
+        saasTeamExtensionsRepository.flush();
+        if (saasTeamExtensionsRepository.incrementSeatsUsed(savedTeam.getId()) != 1) {
+            throw new IllegalStateException("Could not reserve the team owner's seat");
+        }
 
         // Create membership
         TeamMembership membership = new TeamMembership();
@@ -271,6 +278,10 @@ public class SaasTeamService {
 
         if (!inviterMembership.isLeader()) {
             throw new SecurityException("Only team leaders can invite members");
+        }
+        if (companySsoPolicy != null && companySsoPolicy.isManaged(teamId)) {
+            throw new IllegalStateException(
+                    "Share your company's SSO sign-in link to add members.");
         }
 
         // Auto-convert personal team to non-personal team for Pro users
@@ -407,6 +418,18 @@ public class SaasTeamService {
                         .findByInvitationToken(invitationToken)
                         .orElseThrow(() -> new IllegalArgumentException("Invitation not found"));
 
+        if (companySsoPolicy != null) {
+            // Activation takes the same team locks; an invitation cannot race SSO enforcement.
+            java.util.stream.Stream.concat(
+                            membershipRepository.findByUserId(acceptingUser.getId()).stream()
+                                    .map(m -> m.getTeam().getId()),
+                            java.util.stream.Stream.of(invitation.getTeam().getId()))
+                    .distinct()
+                    .sorted()
+                    .forEach(id -> teamRepository.lockById(id).orElseThrow());
+            companySsoPolicy.assertCanAcceptInvitation(acceptingUser, invitation.getTeam().getId());
+        }
+
         // Force lazy-load inviter early to ensure it's in managed state
         User inviter = invitation.getInviter();
 
@@ -514,6 +537,8 @@ public class SaasTeamService {
     @Transactional
     public void removeTeamMember(Long teamId, Long memberUserId, User remover) {
         teamRepository.lockById(teamId).orElseThrow();
+        if (companySsoPolicy != null && remover.getId().equals(memberUserId))
+            companySsoPolicy.assertCanLeave(teamId);
         // Validate: remover is team leader
         TeamMembership removerMembership =
                 membershipRepository
@@ -613,6 +638,7 @@ public class SaasTeamService {
     @Transactional
     public void leaveTeam(Long teamId, User user) {
         teamRepository.lockById(teamId).orElseThrow();
+        if (companySsoPolicy != null) companySsoPolicy.assertCanLeave(teamId);
         TeamMembership membership =
                 membershipRepository
                         .findByTeamIdAndUserId(teamId, user.getId())

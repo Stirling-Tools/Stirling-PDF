@@ -678,6 +678,57 @@ class ConvertImgPDFControllerGapTest {
         }
 
         @Test
+        @DisplayName("US grayscale spelling maps to GRAY image type")
+        void grayscaleSpellingMapsToGray() throws Exception {
+            byte[] pdfBytes = tinyPdfBytes(1);
+            MockMultipartFile file = imagePdf(pdfBytes);
+
+            ConvertToImageRequest request = new ConvertToImageRequest();
+            request.setFileInput(file);
+            request.setImageFormat("png");
+            request.setSingleOrMultiple("single");
+            request.setColorType("grayscale");
+            request.setDpi(72);
+            request.setPageNumbers("all");
+            request.setIncludeAnnotations(false);
+
+            Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
+                    .thenReturn(tinyDocument(1));
+
+            byte[] imageBytes = "gray-image".getBytes();
+            ResponseEntity<byte[]> expected = ResponseEntity.ok(imageBytes);
+
+            try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
+                    MockedStatic<WebResponseUtils> wr =
+                            Mockito.mockStatic(WebResponseUtils.class)) {
+
+                pu.when(
+                                () ->
+                                        PdfUtils.convertFromPdf(
+                                                eq(pdfDocumentFactory),
+                                                any(byte[].class),
+                                                eq("PNG"),
+                                                eq(ImageType.GRAY),
+                                                eq(true),
+                                                eq(72),
+                                                any(String.class),
+                                                eq(false)))
+                        .thenReturn(imageBytes);
+                wr.when(
+                                () ->
+                                        WebResponseUtils.bytesToWebResponse(
+                                                eq(imageBytes),
+                                                any(String.class),
+                                                any(MediaType.class)))
+                        .thenReturn(expected);
+
+                ResponseEntity<?> response = controller.convertToImage(request);
+
+                assertSame(expected, response);
+            }
+        }
+
+        @Test
         @DisplayName("null page numbers fall back to all pages")
         void nullPageNumbersDefaultsToAll() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(1);
