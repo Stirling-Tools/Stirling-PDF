@@ -22,7 +22,7 @@ export const useSplitSettingsTips = (
           title: t("split.tooltip.byPages.title", "Split at Page Numbers"),
           description: t(
             "split.tooltip.byPages.text",
-            "Split your PDF at specific page numbers. n splits after page n; n-m splits before page n and after page m.",
+            "Split your PDF at specific page numbers. Using 'n' splits after page n. Using 'n-m' splits after every page from n to m.",
           ),
           bullets: [
             t(
@@ -31,9 +31,12 @@ export const useSplitSettingsTips = (
             ),
             t(
               "split.tooltip.byPages.bullet2",
-              "Range split points: 3-8 (splits before page 3 and after page 8)",
+              "Range split points: 3-8 (splits after every page from 3 to 8)",
             ),
-            t("split.tooltip.byPages.bullet3", "Mixed: 2,5-10,15"),
+            t(
+              "split.tooltip.byPages.bullet3",
+              "Mixed: 2,5-10,15 (splits after page 2, after every page from 5 to 10, and after page 15)",
+            ),
           ],
         },
       ],
@@ -173,7 +176,7 @@ export const useSplitSettingsTips = (
           bullets: [
             t(
               "split.tooltip.byChapters.bullet1",
-              "Bookmark Level: 0 = top-level bookmarks only; raise it to include deeper levels",
+              "Bookmark Level: Which level to split on (0=top level)",
             ),
             t(
               "split.tooltip.byChapters.bullet2",

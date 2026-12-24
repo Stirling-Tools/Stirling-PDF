@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -277,6 +278,19 @@ class UserServiceTest {
         assertEquals("id", captured.getSsoProviderId());
         assertEquals("prov", captured.getSsoProvider());
         assertEquals(AuthenticationType.SAML2, captured.getAuthenticationType());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\u017Fam", "adm\u0131n", "\u212Aim"})
+    void processSSOPostLogin_lookalikeClaimNeverBindsToAnotherAccount(String claim)
+            throws IllegalArgumentException, SQLException, UnsupportedProviderException {
+        // These fold onto sam/admin/kim under upper(), so they must stop before any lookup
+        userService.processSSOPostLogin(
+                claim, "attacker-sub", "prov", true, AuthenticationType.OAUTH2);
+
+        verify(userRepository, never()).findByUsernameIgnoreCase(any());
+        verify(userRepository, never()).save(any(User.class));
+        verify(userService, never()).saveUserCore(any(SaveUserRequest.class));
     }
 
     @Test

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { useSignaturePreviewHistory } from "@editor/hooks/signing/useSignaturePreviewHistory";

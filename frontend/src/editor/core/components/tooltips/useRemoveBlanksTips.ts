@@ -24,12 +24,15 @@ export const useRemoveBlanksTips = (): SidebarTooltipContent => {
         bullets: [
           t(
             "removeBlanks.tooltip.threshold.bullet1",
-            "0 = only pure white counts (strictest, fewest pages removed)",
+            "0 = Only pure white counts (most restrictive)",
           ),
-          t("removeBlanks.tooltip.threshold.bullet2", "128 = medium gray"),
+          t(
+            "removeBlanks.tooltip.threshold.bullet2",
+            "128 = Medium gray and lighter count",
+          ),
           t(
             "removeBlanks.tooltip.threshold.bullet3",
-            "255 = every pixel counts as white (removes almost every image page)",
+            "255 = Every pixel counts, even black (least restrictive)",
           ),
         ],
       },
