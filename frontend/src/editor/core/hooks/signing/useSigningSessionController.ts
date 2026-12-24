@@ -116,6 +116,10 @@ function acknowledgeRequest(
   });
 }
 
+/** Finalize has run, so the owner sees the processed PDF. It stays right if the last device signs meanwhile. */
+const isProcessed = (session: SessionDetail) =>
+  session.finalized || (session.awaitingDeviceSignatures ?? []).length > 0;
+
 /** Changes whenever the server starts serving a different document for the session. */
 const documentStage = (session: SessionDetail) =>
   `${session.finalized}:${(session.awaitingDeviceSignatures ?? []).join()}`;
@@ -395,7 +399,7 @@ export function useSigningSessionController(
     if (stage !== shownDocumentStage.current) {
       const version = openVersion.current;
       const { data } = await apiClient.get(
-        `/api/v1/security/cert-sign/sessions/${sessionId}/${session.finalized ? "signed-pdf" : "pdf"}`,
+        `/api/v1/security/cert-sign/sessions/${sessionId}/${isProcessed(session) ? "signed-pdf" : "pdf"}`,
         { responseType: "blob" },
       );
       if (
@@ -565,7 +569,7 @@ export function useSigningSessionController(
         `/api/v1/security/cert-sign/sessions/${session.sessionId}`,
       );
       let pdfFile: File | null = null;
-      if (detailResponse.data.finalized) {
+      if (isProcessed(detailResponse.data)) {
         try {
           const pdfResponse = await apiClient.get(
             `/api/v1/security/cert-sign/sessions/${session.sessionId}/signed-pdf`,

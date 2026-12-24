@@ -670,12 +670,10 @@ async function shownText(): Promise<string | null> {
 it("shows the owner each document a session awaiting devices produces, downloading it once", async () => {
   let session = ownedSession("one");
   mocks.get.mockImplementation(async (url: string) => {
-    if (url.endsWith("/signed-pdf")) return { data: "final" };
-    if (url.endsWith("/pdf")) {
-      return {
-        data: session.awaitingDeviceSignatures?.length ? "marked" : "original",
-      };
+    if (url.endsWith("/signed-pdf")) {
+      return { data: session.finalized ? "final" : "marked" };
     }
+    if (url.endsWith("/pdf")) return { data: "original" };
     return { data: session };
   });
   const { result } = renderHook(() => useSigningSessionController(true));
@@ -794,7 +792,7 @@ it("keeps the newer document when an older owner refresh finishes last", async (
   let session = ownedSession("one");
   let pdf: () => Promise<string> = async () => "original";
   mocks.get.mockImplementation(async (url: string) => ({
-    data: url.endsWith("/pdf") ? await pdf() : session,
+    data: url.endsWith("pdf") ? await pdf() : session,
   }));
   const { result } = renderHook(() => useSigningSessionController(true));
   await act(async () => {
