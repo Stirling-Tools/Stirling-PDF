@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Clicking text places a caret. It must not move the page, and it must not
 // move a single word. Every regression in this area has been something
 // shifting at the moment of focus, so this pins the whole class.

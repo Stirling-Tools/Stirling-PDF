@@ -13,6 +13,8 @@ import {
   waitForReopenedPage,
 } from "@editor/tests/stubbed/saveHelpers";
 
+test.use({ autoGoto: false });
+
 // Save round-trip fidelity, judged on PIXELS.
 //
 // The overlay paints no glyphs of its own (see the edit-mask spec), so the

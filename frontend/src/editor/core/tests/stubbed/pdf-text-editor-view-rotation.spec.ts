@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { fileRows } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",

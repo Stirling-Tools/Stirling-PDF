@@ -1,6 +1,8 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { Page, Route } from "@playwright/test";
 
+test.use({ autoGoto: false });
+
 /**
  * The AI page's status card and mode chooser.
  *

@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import { waitForEditorReady } from "@editor/tests/stubbed/editorReady";
 
+test.use({ autoGoto: false });
+
 const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",

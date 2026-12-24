@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Visual validation of the PDF text editor's SELECTION AFFORDANCES.
 //
 // Every affordance here is painted by the run overlay (or the marquee div) on

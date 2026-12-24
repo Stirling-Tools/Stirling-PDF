@@ -5,6 +5,8 @@ import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 import { waitForEditorReady } from "@editor/tests/stubbed/editorReady";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 // Every click on a run's text places the caret; the move frame and the width
 // handle sit just outside the box, so they never compete with the text.
 

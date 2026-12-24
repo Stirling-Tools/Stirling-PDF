@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Fill colour and outline colour sat side by side, so the common case (change
 // the text colour) had two pickers to choose between. Outline colour and width
 // live behind an advanced control. The font list names a family once, so bold

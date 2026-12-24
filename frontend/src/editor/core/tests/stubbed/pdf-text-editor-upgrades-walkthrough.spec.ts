@@ -8,6 +8,8 @@ import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 import { waitForEditorReady } from "@editor/tests/stubbed/editorReady";
 
+test.use({ autoGoto: false });
+
 /** Drives the real UI control by control; the screenshots are the record. */
 const SAMPLE = path.join(
   import.meta.dirname,

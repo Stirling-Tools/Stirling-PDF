@@ -8,6 +8,8 @@ import {
   runToolAndWaitForReview,
 } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 const FIXTURES_DIR = path.join(import.meta.dirname, "../test-fixtures");
 const SAMPLE_PDF = path.join(FIXTURES_DIR, "sample.pdf");
 const SAMPLE_PDF_BYTES = fs.readFileSync(SAMPLE_PDF);

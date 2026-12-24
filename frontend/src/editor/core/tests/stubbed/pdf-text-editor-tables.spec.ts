@@ -4,6 +4,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Drives the real PDFium object path: insert a bordered table, grow it by a row
 // and a column, type into a cell, and undo/redo the lot. The unit tests cover
 // the bookkeeping; this proves the actual engine calls render and survive.

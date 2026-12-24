@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import { selectWrapWidthMode } from "@editor/tests/stubbed/widthModeHelpers";
 
+test.use({ autoGoto: false });
+
 // The sidebar promises two distinct behaviours:
 //
 //   Grow - boxes widen as you type until they reach the page edge, then the

@@ -9,6 +9,8 @@ import {
   saveAndDownload,
 } from "@editor/tests/stubbed/saveHelpers";
 
+test.use({ autoGoto: false });
+
 // Opening a file and pressing save is not an edit, so it must not rewrite the
 // file. Routed through the full PDFium serialiser it changed the bytes of 8 of
 // this suite's 10 fixtures: paragraph-sample 1390 -> 1884 (+35.5%),

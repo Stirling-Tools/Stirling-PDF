@@ -7,6 +7,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import { waitForEditorReady } from "@editor/tests/stubbed/editorReady";
 
+test.use({ autoGoto: false });
+
 // Where keyboard focus goes as Find, the selection bar and the right-click
 // menu open and close, and what the menu offers on locked text.
 

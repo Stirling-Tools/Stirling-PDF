@@ -1,5 +1,7 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
+test.use({ autoGoto: false });
+
 /**
  * Smoke test: verify every tool page loads without crashing,
  * including sub-modes for tools that have them (Split methods,
