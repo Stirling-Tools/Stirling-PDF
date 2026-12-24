@@ -16,6 +16,10 @@ import java.util.List;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,6 +74,43 @@ class RearrangePagesPDFControllerTest {
             doc.addPage(new PDPage());
         }
         return doc;
+    }
+
+    /** Build a PDF whose pages each contain the text "Page N". */
+    private PDDocument buildLabeledPdf(int pageCount) throws IOException {
+        PDDocument doc = new PDDocument();
+        PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+        for (int i = 1; i <= pageCount; i++) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            try (PDPageContentStream content = new PDPageContentStream(doc, page)) {
+                content.beginText();
+                content.setFont(font, 12);
+                content.newLineAtOffset(50, 700);
+                content.showText("Page " + i);
+                content.endText();
+            }
+        }
+        return doc;
+    }
+
+    /** Return the text of each output page in order. */
+    private List<String> reloadAndExtractText(ResponseEntity<Resource> response)
+            throws IOException {
+        try (var in = response.getBody().getInputStream();
+                var baos = new ByteArrayOutputStream()) {
+            in.transferTo(baos);
+            try (PDDocument out = Loader.loadPDF(baos.toByteArray())) {
+                PDFTextStripper stripper = new PDFTextStripper();
+                List<String> pages = new ArrayList<>();
+                for (int i = 1; i <= out.getNumberOfPages(); i++) {
+                    stripper.setStartPage(i);
+                    stripper.setEndPage(i);
+                    pages.add(stripper.getText(out).trim());
+                }
+                return pages;
+            }
+        }
     }
 
     /**
@@ -628,8 +669,8 @@ class RearrangePagesPDFControllerTest {
         request.setPageNumbers("");
         request.setCustomMode("SIDE_STITCH_BOOKLET_SORT");
 
-        // 6 pages is not a multiple of 4, so booklet padding repeats the last page index
-        // several times; each repeat must be a distinct page node, not one shared node.
+        // 6 pages is not a multiple of 4, so booklet padding adds blank pages; every page
+        // node must be distinct.
         try (PDDocument realDoc = buildRealPdf(6)) {
             when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
 
@@ -641,6 +682,26 @@ class RearrangePagesPDFControllerTest {
             List<Object> savedPages = reloadAndSnapshot(response);
             assertEquals(8, savedPages.size());
             assertEquals(8, new HashSet<>(savedPages).size());
+        }
+    }
+
+    @Test
+    void testRearrangePages_SideStitchBooklet_PadsWithBlankPages() throws IOException {
+        MockMultipartFile file = createMockPdf();
+        RearrangePagesRequest request = new RearrangePagesRequest();
+        request.setFileInput(file);
+        request.setPageNumbers("");
+        request.setCustomMode("SIDE_STITCH_BOOKLET_SORT");
+
+        try (PDDocument realDoc = buildLabeledPdf(6)) {
+            when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+            ResponseEntity<Resource> response = controller.rearrangePages(request);
+
+            assertEquals(200, response.getStatusCode().value());
+            assertEquals(
+                    List.of("Page 4", "Page 1", "Page 2", "Page 3", "", "Page 5", "Page 6", ""),
+                    reloadAndExtractText(response));
         }
     }
 }
