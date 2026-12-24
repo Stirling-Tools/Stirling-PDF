@@ -1,6 +1,7 @@
 package stirling.software.proprietary.policy.input;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.AbstractResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,8 @@ import stirling.software.proprietary.policy.ledger.FolderIdentities;
 import stirling.software.proprietary.policy.model.InputSpec;
 import stirling.software.proprietary.policy.model.PolicyInputs;
 import stirling.software.proprietary.policy.source.Source;
+import stirling.software.proprietary.policy.webhook.SharedWebhookSpool;
+import stirling.software.proprietary.policy.webhook.SharedWebhookSpool.Delivery;
 import stirling.software.proprietary.policy.webhook.WebhookConfig;
 import stirling.software.proprietary.policy.webhook.WebhookIds;
 import stirling.software.proprietary.policy.webhook.WebhookSpool;
@@ -35,6 +40,10 @@ public class WebhookInputSource implements InputSource {
 
     private final WebhookSpool spool;
     private final FileReadinessChecker readinessChecker;
+
+    // Present only in a cluster; without it deliveries wait on this node's disk.
+    @Autowired(required = false)
+    private SharedWebhookSpool sharedSpool;
 
     @Override
     public String type() {
@@ -76,6 +85,9 @@ public class WebhookInputSource implements InputSource {
     @Override
     public List<ResolvedInput> resolve(InputSpec spec, ResolveContext ctx) throws IOException {
         WebhookConfig config = WebhookConfig.from(spec.options());
+        if (sharedSpool != null) {
+            return resolveShared(config.webhookId(), ctx);
+        }
         Path dir = spool.dirFor(config.webhookId());
         if (!Files.isDirectory(dir)) {
             ctx.reportPresent(List.of());
@@ -114,6 +126,84 @@ public class WebhookInputSource implements InputSource {
                             success -> completeConsumed(ctx, identity, file, gate, success)));
         }
         return work;
+    }
+
+    /** Same claim and clean-up rules as the local spool; the claim decides which node runs it. */
+    private List<ResolvedInput> resolveShared(String webhookId, ResolveContext ctx)
+            throws IOException {
+        List<Delivery> present = sharedSpool.list(webhookId);
+        ctx.reportPresent(present.stream().map(d -> sharedIdentity(webhookId, d)).toList());
+
+        List<ResolvedInput> work = new ArrayList<>();
+        for (Delivery delivery : present) {
+            String identity = sharedIdentity(webhookId, delivery);
+            // A delivery never changes once stored, so its file id is its version.
+            if (!ctx.claim(identity, delivery.fileId(), null)) {
+                continue;
+            }
+            work.add(
+                    ResolvedInput.forFile(
+                            PolicyInputs.of(List.of(new DeliveryResource(sharedSpool, delivery))),
+                            identity,
+                            success -> {
+                                ctx.settle(identity, delivery.fileId(), null, success);
+                                if (success && ctx.allSettledDone(identity)) {
+                                    removeShared(webhookId, delivery);
+                                }
+                            }));
+        }
+        return work;
+    }
+
+    private void removeShared(String webhookId, Delivery delivery) {
+        try {
+            sharedSpool.remove(webhookId, delivery);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Could not remove consumed webhook delivery {}: {}",
+                    delivery.name(),
+                    e.getMessage());
+        }
+    }
+
+    private static String sharedIdentity(String webhookId, Delivery delivery) {
+        return "webhook:" + webhookId + "/" + delivery.name();
+    }
+
+    @RequiredArgsConstructor
+    private static final class DeliveryResource extends AbstractResource {
+        private final SharedWebhookSpool spool;
+        private final Delivery delivery;
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            return spool.open(delivery);
+        }
+
+        @Override
+        public String getFilename() {
+            return WebhookSpool.displayName(delivery.name());
+        }
+
+        @Override
+        public long contentLength() {
+            return delivery.size();
+        }
+
+        @Override
+        public String getDescription() {
+            return "webhook delivery " + delivery.name();
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof DeliveryResource that && delivery.equals(that.delivery);
+        }
+
+        @Override
+        public int hashCode() {
+            return delivery.hashCode();
+        }
     }
 
     private static void completeConsumed(
