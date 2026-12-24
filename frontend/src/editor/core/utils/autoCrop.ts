@@ -268,10 +268,14 @@ export function pageCropRect(
   if (settings.furniture === "pin") {
     const below = furniture.filter((f) => f.y > middle);
     const above = furniture.filter((f) => f.y <= middle);
+    // The body counts too: a line beyond the pinned item must not be cut off.
     if (below.length) {
-      edges.bottom = Math.max(...below.map((f) => bottom(f))) + PIN_PAD;
+      edges.bottom =
+        Math.max(bottom(content), ...below.map((f) => bottom(f))) + PIN_PAD;
     }
-    if (above.length) edges.top = Math.min(...above.map((f) => f.y)) - PIN_PAD;
+    if (above.length) {
+      edges.top = Math.min(content.y, ...above.map((f) => f.y)) - PIN_PAD;
+    }
     for (const f of furniture) {
       edges.left = Math.min(edges.left, f.x - PIN_PAD);
       edges.right = Math.max(edges.right, right(f) + PIN_PAD);

@@ -88,6 +88,20 @@ describe("pageCropRect", () => {
     }
   });
 
+  test("keeps body that sits beyond a pinned header or page number", () => {
+    const header: ContentBlob = {
+      rect: { x: 100, y: 50, width: 400, height: 10 },
+      kind: "header",
+    };
+    const rect = pageCropRect(
+      PAGE,
+      [body(100, 20, 400, 765), header, pageNumber],
+      settings(),
+    );
+    expect(rect!.y).toBe(20 - 2);
+    expect(rect!.y + rect!.height).toBe(785 + 2);
+  });
+
   test("crops a page number out when asked to drop furniture", () => {
     const rect = pageCropRect(
       PAGE,
