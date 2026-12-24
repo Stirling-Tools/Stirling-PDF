@@ -11,7 +11,11 @@ import {
   renderFirstPageInWorker,
   RenderWorkerUnavailable,
 } from "@editor/services/pdfRenderWorkerClient";
-import { jpegExifOrientation } from "@editor/utils/jpegOrientation";
+import {
+  exifSwapsAxes,
+  jpegExifOrientation,
+  readJpegFrame,
+} from "@editor/utils/jpegHeader";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
@@ -280,60 +284,18 @@ async function readImageDimensions(
         end === bytes.length
           ? bytes
           : new Uint8Array(await file.slice(0, end).arrayBuffer());
-      const dimensions = readJpegDimensions(
-        window,
-        new DataView(window.buffer, window.byteOffset, window.byteLength),
-      );
-      if (dimensions) {
-        // EXIF orientations 5-8 rotate the image, so the bitmap
-        // createImageBitmap produces has the header's axes swapped.
-        const orientation = jpegExifOrientation(window);
-        return orientation >= 5 && orientation <= 8
-          ? { width: dimensions.height, height: dimensions.width }
-          : dimensions;
+      const frame = readJpegFrame(window);
+      if (frame) {
+        // createImageBitmap applies EXIF orientation, so the bitmap has the
+        // header's axes swapped for orientations that turn the image.
+        return exifSwapsAxes(jpegExifOrientation(window))
+          ? { width: frame.height, height: frame.width }
+          : { width: frame.width, height: frame.height };
       }
       if (end >= limit) return null;
     }
   }
 
-  return null;
-}
-
-/** Walk JPEG segments to the start-of-frame marker that carries the size. */
-function readJpegDimensions(
-  bytes: Uint8Array,
-  view: DataView,
-): { width: number; height: number } | null {
-  let offset = 2;
-  while (offset + 9 <= bytes.length) {
-    if (bytes[offset] !== 0xff) return null;
-    const marker = bytes[offset + 1];
-    if (marker === 0xff) {
-      offset += 1;
-      continue;
-    }
-    // Standalone markers have no length field.
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
-      offset += 2;
-      continue;
-    }
-    if (marker === 0xd9) return null;
-    const length = view.getUint16(offset + 2);
-    if (length < 2) return null;
-    const isStartOfFrame =
-      marker >= 0xc0 &&
-      marker <= 0xcf &&
-      marker !== 0xc4 &&
-      marker !== 0xc8 &&
-      marker !== 0xcc;
-    if (isStartOfFrame) {
-      return {
-        height: view.getUint16(offset + 5),
-        width: view.getUint16(offset + 7),
-      };
-    }
-    offset += 2 + length;
-  }
   return null;
 }
 

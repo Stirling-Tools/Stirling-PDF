@@ -1,8 +1,21 @@
+import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
 import {
   getPdfiumModule,
   saveRawDocument,
 } from "@editor/services/pdfiumService";
-import { copyRgbaToBgraHeap } from "@editor/utils/pdfiumBitmapUtils";
+import {
+  isJpegBytes,
+  jpegColourProfileIsSrgb,
+  jpegExifOrientation,
+  readJpegFrame,
+} from "@editor/utils/jpegHeader";
+import {
+  createJpegImageObject,
+  createUnplacedBitmapImageObject,
+  decodeBlobToRgba,
+  setImageObjectMatrix,
+  rectMatrix,
+} from "@editor/utils/pdfiumBitmapUtils";
 
 export interface ImageToPdfOptions {
   imageResolution?: "full" | "reduced";
@@ -16,8 +29,28 @@ const PAGE_SIZES = {
   Letter: [612, 792] as [number, number],
 };
 
+interface PageLayout {
+  pageWidth: number;
+  pageHeight: number;
+  drawX: number;
+  drawY: number;
+  drawWidth: number;
+  drawHeight: number;
+}
+
+/** An image object not yet on a page, with its pixel size. */
+interface UnplacedImage {
+  imageObjPtr: number;
+  width: number;
+  height: number;
+}
+
 /**
  * Convert an image file to a PDF file using PDFium WASM.
+ *
+ * JPEGs that draw correctly as-is (see canEmbedJpegAsIs) and that PDFium can
+ * parse are embedded as their original bytes, with no pixel decode. Everything
+ * else is decoded and stored Flate-compressed.
  */
 export async function convertImageToPdf(
   imageFile: File,
@@ -32,137 +65,51 @@ export async function convertImageToPdf(
   try {
     const m = await getPdfiumModule();
 
-    // Read the image file
     let imageBlob: Blob = imageFile;
-
-    // Apply image resolution reduction if requested
     if (imageResolution === "reduced") {
       imageBlob = await reduceImageResolution(imageFile, 1200);
     }
 
-    // Decode image to RGBA pixels via canvas
-    const decoded = await decodeImageToRgba(imageBlob);
-    if (!decoded) {
-      throw new Error("Failed to decode image");
-    }
-
-    const { rgba, width: imageWidth, height: imageHeight } = decoded;
-
-    // Determine page dimensions
-    let pageWidth: number;
-    let pageHeight: number;
-
-    if (pageFormat === "keep") {
-      pageWidth = imageWidth;
-      pageHeight = imageHeight;
-    } else if (pageFormat === "letter") {
-      [pageWidth, pageHeight] = PAGE_SIZES.Letter;
-    } else {
-      [pageWidth, pageHeight] = PAGE_SIZES.A4;
-    }
-
-    // Adjust orientation to match image
-    if (pageFormat !== "keep") {
-      const imageIsLandscape = imageWidth > imageHeight;
-      const pageIsLandscape = pageWidth > pageHeight;
-      if (imageIsLandscape !== pageIsLandscape) {
-        [pageWidth, pageHeight] = [pageHeight, pageWidth];
-      }
-    }
-
-    // Calculate image placement
-    let drawX: number;
-    let drawY: number;
-    let drawWidth: number;
-    let drawHeight: number;
-
-    if (stretchToFit || pageFormat === "keep") {
-      drawX = 0;
-      drawY = 0;
-      drawWidth = pageWidth;
-      drawHeight = pageHeight;
-    } else {
-      const imageAspectRatio = imageWidth / imageHeight;
-      const pageAspectRatio = pageWidth / pageHeight;
-
-      if (imageAspectRatio > pageAspectRatio) {
-        drawWidth = pageWidth;
-        drawHeight = pageWidth / imageAspectRatio;
-        drawX = 0;
-        drawY = (pageHeight - drawHeight) / 2;
-      } else {
-        drawHeight = pageHeight;
-        drawWidth = pageHeight * imageAspectRatio;
-        drawY = 0;
-        drawX = (pageWidth - drawWidth) / 2;
-      }
-    }
-
-    // Create new PDF document
     const docPtr = m.FPDF_CreateNewDocument();
     if (!docPtr) throw new Error("PDFium: failed to create document");
 
     try {
-      // Create a page
-      const pagePtr = m.FPDFPage_New(docPtr, 0, pageWidth, pageHeight);
-      if (!pagePtr) throw new Error("PDFium: failed to create page");
-
-      // Create bitmap from RGBA data (PDFium uses BGRA)
-      const bitmapPtr = m.FPDFBitmap_Create(imageWidth, imageHeight, 1);
-      if (!bitmapPtr) throw new Error("PDFium: failed to create bitmap");
-
-      const bufferPtr = m.FPDFBitmap_GetBuffer(bitmapPtr);
-      const stride = m.FPDFBitmap_GetStride(bitmapPtr);
-
-      // Bulk RGBA → BGRA copy via shared utility
-      copyRgbaToBgraHeap(m, rgba, bufferPtr, imageWidth, imageHeight, stride);
-
-      // Create image page object
-      const imageObjPtr = m.FPDFPageObj_NewImageObj(docPtr);
-      if (!imageObjPtr) {
-        m.FPDFBitmap_Destroy(bitmapPtr);
-        throw new Error("PDFium: failed to create image object");
-      }
-
-      const setBitmapOk = m.FPDFImageObj_SetBitmap(
-        pagePtr,
-        0,
-        imageObjPtr,
-        bitmapPtr,
+      // Loaded from the blob actually embedded: a reduced copy has its
+      // orientation baked into the pixels and no EXIF left, so it can go as-is.
+      const image = await loadUnplacedImage(m, docPtr, imageBlob);
+      const layout = computeLayout(
+        image.width,
+        image.height,
+        pageFormat,
+        stretchToFit,
       );
-      m.FPDFBitmap_Destroy(bitmapPtr);
 
-      if (!setBitmapOk) {
-        m.FPDFPageObj_Destroy(imageObjPtr);
-        throw new Error("PDFium: failed to set bitmap on image object");
+      let unplacedPtr = image.imageObjPtr;
+      const pagePtr = m.FPDFPage_New(
+        docPtr,
+        0,
+        layout.pageWidth,
+        layout.pageHeight,
+      );
+      try {
+        if (!pagePtr) throw new Error("PDFium: failed to create page");
+        const matrix = rectMatrix(
+          layout.drawX,
+          layout.drawY,
+          layout.drawWidth,
+          layout.drawHeight,
+        );
+        if (!setImageObjectMatrix(m, unplacedPtr, matrix)) {
+          throw new Error("PDFium: failed to set image matrix");
+        }
+        m.FPDFPage_InsertObject(pagePtr, unplacedPtr);
+        unplacedPtr = 0; // the page owns it now
+        m.FPDFPage_GenerateContent(pagePtr);
+      } finally {
+        if (unplacedPtr) m.FPDFPageObj_Destroy(unplacedPtr);
+        if (pagePtr) m.FPDF_ClosePage(pagePtr);
       }
 
-      // Set transformation matrix: scale + translate
-      // FS_MATRIX: {a, b, c, d, e, f} — 6 floats
-      const matrixPtr = m.pdfium.wasmExports.malloc(6 * 4);
-      m.pdfium.setValue(matrixPtr, drawWidth, "float"); // a = scaleX
-      m.pdfium.setValue(matrixPtr + 4, 0, "float"); // b
-      m.pdfium.setValue(matrixPtr + 8, 0, "float"); // c
-      m.pdfium.setValue(matrixPtr + 12, drawHeight, "float"); // d = scaleY
-      m.pdfium.setValue(matrixPtr + 16, drawX, "float"); // e = translateX
-      m.pdfium.setValue(matrixPtr + 20, drawY, "float"); // f = translateY
-
-      const setMatrixOk = m.FPDFPageObj_SetMatrix(imageObjPtr, matrixPtr);
-      m.pdfium.wasmExports.free(matrixPtr);
-
-      if (!setMatrixOk) {
-        m.FPDFPageObj_Destroy(imageObjPtr);
-        throw new Error("PDFium: failed to set image matrix");
-      }
-
-      // Insert image into page
-      m.FPDFPage_InsertObject(pagePtr, imageObjPtr);
-
-      // Generate page content stream
-      m.FPDFPage_GenerateContent(pagePtr);
-      m.FPDF_ClosePage(pagePtr);
-
-      // Save document
       const pdfBytes = await saveRawDocument(docPtr);
       const pdfFilename = imageFile.name.replace(/\.[^.]+$/, ".pdf");
 
@@ -181,48 +128,138 @@ export async function convertImageToPdf(
   }
 }
 
+async function loadUnplacedImage(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  blob: Blob,
+): Promise<UnplacedImage> {
+  const magic = new Uint8Array(await blob.slice(0, 3).arrayBuffer());
+  if (isJpegBytes(magic)) {
+    const jpeg = loadJpegAsIs(
+      m,
+      docPtr,
+      new Uint8Array(await blob.arrayBuffer()),
+    );
+    if (jpeg) return jpeg;
+  }
+
+  const decoded = await decodeBlobToRgba(blob);
+  if (!decoded) throw new Error("Failed to decode image");
+  const imageObjPtr = createUnplacedBitmapImageObject(m, docPtr, decoded);
+  if (!imageObjPtr) throw new Error("PDFium: failed to create image object");
+  return {
+    imageObjPtr,
+    width: decoded.width,
+    height: decoded.height,
+  };
+}
+
 /**
- * Decode an image Blob to RGBA pixel data via canvas.
+ * Whether a JPEG's stored bytes show as the browser would once placed. PDFium
+ * tags an as-is JPEG DeviceRGB, dropping any ICC profile, and PDF cannot say
+ * whether an Adobe CMYK JPEG is stored inverted. An EXIF-rotated JPEG could be
+ * turned upright by its matrix, but tools that read the stored pixels (Extract
+ * Images, the text editor's Replace Image) would then get them sideways.
  */
-function decodeImageToRgba(
-  imageBlob: Blob,
-): Promise<{ rgba: Uint8Array; width: number; height: number } | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(imageBlob);
+function canEmbedJpegAsIs(bytes: Uint8Array): boolean {
+  const frame = readJpegFrame(bytes);
+  return (
+    frame !== null &&
+    frame.components !== 4 &&
+    jpegExifOrientation(bytes) === 1 &&
+    jpegColourProfileIsSrgb(bytes)
+  );
+}
 
-    img.onload = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          URL.revokeObjectURL(url);
-          resolve(null);
-          return;
-        }
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        resolve({
-          rgba: new Uint8Array(imageData.data.buffer),
-          width: canvas.width,
-          height: canvas.height,
-        });
-      } catch {
-        URL.revokeObjectURL(url);
-        resolve(null);
-      }
+/** Null when the JPEG must be decoded instead. */
+function loadJpegAsIs(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  bytes: Uint8Array,
+): UnplacedImage | null {
+  if (!canEmbedJpegAsIs(bytes)) return null;
+  const imageObjPtr = createJpegImageObject(m, docPtr, bytes);
+  if (!imageObjPtr) return null;
+
+  const sizePtr = m.pdfium.wasmExports.malloc(8);
+  try {
+    const sized = m.FPDFImageObj_GetImagePixelSize(
+      imageObjPtr,
+      sizePtr,
+      sizePtr + 4,
+    );
+    const width = m.pdfium.getValue(sizePtr, "i32");
+    const height = m.pdfium.getValue(sizePtr + 4, "i32");
+    // PDFium accepts a JPEG whose header it cannot parse and reports 0x0.
+    if (!sized || width <= 0 || height <= 0) {
+      m.FPDFPageObj_Destroy(imageObjPtr);
+      return null;
+    }
+    return { imageObjPtr, width, height };
+  } finally {
+    m.pdfium.wasmExports.free(sizePtr);
+  }
+}
+
+function computeLayout(
+  imageWidth: number,
+  imageHeight: number,
+  pageFormat: NonNullable<ImageToPdfOptions["pageFormat"]>,
+  stretchToFit: boolean,
+): PageLayout {
+  let pageWidth: number;
+  let pageHeight: number;
+
+  if (pageFormat === "keep") {
+    pageWidth = imageWidth;
+    pageHeight = imageHeight;
+  } else if (pageFormat === "letter") {
+    [pageWidth, pageHeight] = PAGE_SIZES.Letter;
+  } else {
+    [pageWidth, pageHeight] = PAGE_SIZES.A4;
+  }
+
+  if (pageFormat !== "keep") {
+    const imageIsLandscape = imageWidth > imageHeight;
+    const pageIsLandscape = pageWidth > pageHeight;
+    if (imageIsLandscape !== pageIsLandscape) {
+      [pageWidth, pageHeight] = [pageHeight, pageWidth];
+    }
+  }
+
+  if (stretchToFit || pageFormat === "keep") {
+    return {
+      pageWidth,
+      pageHeight,
+      drawX: 0,
+      drawY: 0,
+      drawWidth: pageWidth,
+      drawHeight: pageHeight,
     };
+  }
 
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
+  const imageAspectRatio = imageWidth / imageHeight;
+  const pageAspectRatio = pageWidth / pageHeight;
+  if (imageAspectRatio > pageAspectRatio) {
+    const drawHeight = pageWidth / imageAspectRatio;
+    return {
+      pageWidth,
+      pageHeight,
+      drawX: 0,
+      drawY: (pageHeight - drawHeight) / 2,
+      drawWidth: pageWidth,
+      drawHeight,
     };
-
-    img.src = url;
-  });
+  }
+  const drawWidth = pageHeight * imageAspectRatio;
+  return {
+    pageWidth,
+    pageHeight,
+    drawX: (pageWidth - drawWidth) / 2,
+    drawY: 0,
+    drawWidth,
+    drawHeight: pageHeight,
+  };
 }
 
 /**

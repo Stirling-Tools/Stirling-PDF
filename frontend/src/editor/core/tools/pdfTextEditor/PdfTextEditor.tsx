@@ -86,7 +86,7 @@ import {
 } from "@editor/tools/pdfTextEditor/commands/InsertImageCommand";
 import { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import { InsertTextCommand } from "@editor/tools/pdfTextEditor/commands/InsertTextCommand";
-import { jpegExifOrientation } from "@editor/utils/jpegOrientation";
+import { jpegExifOrientation } from "@editor/utils/jpegHeader";
 import { MergeRunsCommand } from "@editor/tools/pdfTextEditor/commands/MergeRunsCommand";
 import { UngroupParagraphCommand } from "@editor/tools/pdfTextEditor/commands/UngroupParagraphCommand";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
