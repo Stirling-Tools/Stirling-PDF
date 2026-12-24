@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import json
+import hashlib
+import hmac
 from collections import OrderedDict
 from collections.abc import Mapping
 from contextvars import ContextVar
@@ -9,15 +10,12 @@ from typing import Any
 from opentelemetry.context import Context
 from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor, TracerProvider
 from opentelemetry.semconv._incubating.attributes.gen_ai_attributes import (  # No public import for these constants yet
-    GEN_AI_INPUT_MESSAGES,
     GEN_AI_OPERATION_NAME,
-    GEN_AI_OUTPUT_MESSAGES,
     GEN_AI_REQUEST_MAX_TOKENS,
     GEN_AI_REQUEST_MODEL,
     GEN_AI_REQUEST_TEMPERATURE,
     GEN_AI_RESPONSE_MODEL,
     GEN_AI_SYSTEM,
-    GEN_AI_TOOL_DEFINITIONS,
     GEN_AI_USAGE_INPUT_TOKENS,
     GEN_AI_USAGE_OUTPUT_TOKENS,
 )
@@ -63,63 +61,23 @@ class LRUSet:
             self._data.popitem(last=False)
 
 
-def _parse_json_attr(attrs: Mapping[str, Any], key: str) -> Any | None:
-    """Parse a JSON string span attribute, returning None on failure."""
-    raw = attrs.get(key)
-    if raw is None:
+def _pseudonymous_id(user_id: UserId | None, secret: str) -> str | None:
+    """Keyed hash of the user ID (often an email); None, so personless, when there is no key."""
+    if user_id is None or not secret:
         return None
-    try:
-        return json.loads(str(raw))
-    except (json.JSONDecodeError, TypeError):
-        return None
-
-
-def _transform_output_choices(choices: list[Any]) -> list[Any]:
-    """Transform Pydantic AI's parts-based output format to PostHog-compatible format.
-
-    Pydantic AI emits: ``[{"role": "assistant", "parts": [{"type": "tool_call", "name": "..."}]}]``
-    PostHog expects: ``[{"role": "assistant", "tool_calls": [{"type": "function", "function": {"name": "..."}}]}]``
-    """
-    for choice in choices:
-        if not isinstance(choice, dict) or "parts" not in choice:
-            continue
-        tool_calls: list[dict[str, Any]] = []
-        for part in choice.get("parts", []):
-            if isinstance(part, dict) and part.get("type") == "tool_call":
-                tool_calls.append(
-                    {
-                        "type": "function",
-                        "id": part.get("id", ""),
-                        "function": {"name": part.get("name", "")},
-                    }
-                )
-        if tool_calls:
-            choice["tool_calls"] = tool_calls
-        choice["content"] = choice.pop("parts")
-    return choices
-
-
-def _extract_user_message(attrs: Mapping[str, Any]) -> str:
-    """Extract the last user message text from the input messages span attribute."""
-    messages = _parse_json_attr(attrs, GEN_AI_INPUT_MESSAGES)
-    if not isinstance(messages, list):
-        return ""
-    for msg in reversed(messages):
-        if not isinstance(msg, dict):
-            continue
-        if msg.get("role") == "user":
-            for part in msg.get("parts", []):
-                if isinstance(part, dict) and part.get("type") == "text":
-                    return str(part.get("content", ""))
-    return ""
+    return hmac.new(secret.encode(), f"posthog:{user_id}".encode(), hashlib.sha256).hexdigest()
 
 
 # TODO: Replace with an official PostHog integration if one ever exists
 class PostHogSpanProcessor(SpanProcessor):
-    """Translates Pydantic AI OpenTelemetry spans into PostHog $ai_generation events."""
+    """Translates Pydantic AI OpenTelemetry spans into PostHog $ai_generation events.
 
-    def __init__(self, client: PostHogClient) -> None:
+    Metadata only: never add prompts, outputs, tool data or raw user IDs, as they can hold file content.
+    """
+
+    def __init__(self, client: PostHogClient, id_secret: str) -> None:
         self._client = client
+        self._id_secret = id_secret
         self._seen_traces = LRUSet(max_size=10_000)
 
     def on_start(self, span: Span, parent_context: Context | None = None) -> None:
@@ -134,7 +92,7 @@ class PostHogSpanProcessor(SpanProcessor):
         properties = self._build_generation_properties(span, attrs)
         self._maybe_emit_trace_event(span, attrs, properties)
         self._client.capture(
-            distinct_id=current_user_id.get(),
+            distinct_id=_pseudonymous_id(current_user_id.get(), self._id_secret),
             event="$ai_generation",
             properties=properties,
         )
@@ -156,9 +114,7 @@ class PostHogSpanProcessor(SpanProcessor):
         if span.start_time and span.end_time:
             properties["$ai_latency"] = (span.end_time - span.start_time) / 1e9
 
-        self._add_message_properties(properties, attrs)
         self._add_model_parameters(properties, attrs)
-        self._add_tool_definitions(properties, attrs)
         self._add_base_url(properties, attrs)
 
         return properties
@@ -174,28 +130,15 @@ class PostHogSpanProcessor(SpanProcessor):
         self._seen_traces.add(trace_id)
         trace_properties: dict[str, object] = {
             "$ai_trace_id": trace_id,
-            "$ai_trace_name": _extract_user_message(attrs),
             "$ai_provider": attrs.get(GEN_AI_SYSTEM, ""),
         }
         if span.start_time and span.end_time:
             trace_properties["$ai_latency"] = (span.end_time - span.start_time) / 1e9
         self._client.capture(
-            distinct_id=current_user_id.get(),
+            distinct_id=_pseudonymous_id(current_user_id.get(), self._id_secret),
             event="$ai_trace",
             properties=trace_properties,
         )
-
-    @staticmethod
-    def _add_message_properties(properties: dict[str, object], attrs: Mapping[str, Any]) -> None:
-        input_messages = _parse_json_attr(attrs, GEN_AI_INPUT_MESSAGES)
-        if input_messages is not None:
-            properties["$ai_input"] = input_messages
-
-        output_messages = _parse_json_attr(attrs, GEN_AI_OUTPUT_MESSAGES)
-        if isinstance(output_messages, list):
-            properties["$ai_output_choices"] = _transform_output_choices(output_messages)
-        elif output_messages is not None:
-            properties["$ai_output_choices"] = output_messages
 
     @staticmethod
     def _add_model_parameters(properties: dict[str, object], attrs: Mapping[str, Any]) -> None:
@@ -206,12 +149,6 @@ class PostHogSpanProcessor(SpanProcessor):
             model_parameters["max_tokens"] = attrs[GEN_AI_REQUEST_MAX_TOKENS]
         if model_parameters:
             properties["$ai_model_parameters"] = model_parameters
-
-    @staticmethod
-    def _add_tool_definitions(properties: dict[str, object], attrs: Mapping[str, Any]) -> None:
-        tools = _parse_json_attr(attrs, GEN_AI_TOOL_DEFINITIONS)
-        if tools is not None:
-            properties["$ai_tools"] = tools
 
     @staticmethod
     def _add_base_url(properties: dict[str, object], attrs: Mapping[str, Any]) -> None:
@@ -241,7 +178,7 @@ def setup_posthog_tracking(settings: AppSettings) -> TracerProvider | None:
         return None
 
     client = PostHogClient(project_api_key=settings.posthog_api_key, host=settings.posthog_host)
-    processor = PostHogSpanProcessor(client)
+    processor = PostHogSpanProcessor(client, settings.engine_shared_secret)
 
     provider = TracerProvider()
     provider.add_span_processor(processor)

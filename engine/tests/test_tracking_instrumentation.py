@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from unittest.mock import Mock
 
@@ -21,15 +22,29 @@ from pydantic_ai.providers.openai import OpenAIProvider
 from stirling.models import UserId
 from stirling.services.tracking import PostHogSpanProcessor, current_user_id
 
+_USER_EMAIL = "person@example.com"
+_ALLOWED_PROPERTIES = {
+    "$ai_provider",
+    "$ai_model",
+    "$ai_input_tokens",
+    "$ai_output_tokens",
+    "$ai_trace_id",
+    "$ai_span_id",
+    "$ai_parent_id",
+    "$ai_latency",
+    "$ai_model_parameters",
+    "$ai_base_url",
+}
+
 
 @pytest.fixture
 def tracking_capture() -> Iterator[tuple[TracerProvider, Mock, InMemorySpanExporter]]:
     client = Mock(spec=Client)
     exporter = InMemorySpanExporter()
     provider = TracerProvider()
-    provider.add_span_processor(PostHogSpanProcessor(client))
+    provider.add_span_processor(PostHogSpanProcessor(client, "test-secret"))
     provider.add_span_processor(SimpleSpanProcessor(exporter))
-    token = current_user_id.set(UserId("tracking-test-user"))
+    token = current_user_id.set(UserId(_USER_EMAIL))
     try:
         yield provider, client, exporter
     finally:
@@ -79,7 +94,15 @@ def _assert_tracking(capture: tuple[TracerProvider, Mock, InMemorySpanExporter],
         expected_span_ids.add(format(span.context.span_id, "016x"))
     assert {event["properties"]["$ai_span_id"] for event in generations} == expected_span_ids
     assert len(traces) == 1
-    assert all(call.kwargs["distinct_id"] == "tracking-test-user" for call in client.capture.call_args_list)
+    events = [call.kwargs for call in client.capture.call_args_list]
+    distinct_ids = {event["distinct_id"] for event in events}
+    assert len(distinct_ids) == 1
+    assert re.fullmatch(r"[0-9a-f]{64}", distinct_ids.pop())
+    assert all(event["properties"].keys() <= _ALLOWED_PROPERTIES for event in events)
+    # The spans carry content, so its absence from the events is down to the processor.
+    assert any("hello" in str(span.attributes) for span in chat_spans)
+    for text in ("hello", _USER_EMAIL, "tool result", "_sample_tool"):
+        assert text not in str(events)
 
 
 @pytest.mark.anyio
@@ -143,3 +166,18 @@ async def test_tool_spans_do_not_create_generation_events(
         (span.attributes or {}).get("gen_ai.operation.name") == "execute_tool" for span in exporter.get_finished_spans()
     )
     _assert_tracking(tracking_capture, expected_generations=2)
+
+
+@pytest.mark.parametrize(("user_id", "secret"), [(UserId(_USER_EMAIL), ""), (None, "test-secret")])
+def test_events_are_personless_without_a_user_or_secret(user_id: UserId | None, secret: str) -> None:
+    client = Mock(spec=Client)
+    provider = TracerProvider()
+    provider.add_span_processor(PostHogSpanProcessor(client, secret))
+    token = current_user_id.set(user_id)
+    try:
+        with provider.get_tracer("test").start_as_current_span("chat", attributes={"gen_ai.operation.name": "chat"}):
+            pass
+    finally:
+        current_user_id.reset(token)
+        provider.shutdown()
+    assert [call.kwargs["distinct_id"] for call in client.capture.call_args_list] == [None, None]

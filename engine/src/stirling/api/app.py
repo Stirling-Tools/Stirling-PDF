@@ -162,7 +162,7 @@ async def lifespan(fast_api: FastAPI):
     runtime = app_state.runtime
     tracer_provider = setup_posthog_tracking(effective)
     if tracer_provider:
-        Agent.instrument_all(InstrumentationSettings(tracer_provider=tracer_provider))
+        Agent.instrument_all(InstrumentationSettings(tracer_provider=tracer_provider, include_content=False))
     stop_background = asyncio.Event()
     reaper_task = asyncio.create_task(
         _run_expired_doc_reaper(
