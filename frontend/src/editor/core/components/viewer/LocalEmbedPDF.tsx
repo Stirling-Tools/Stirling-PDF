@@ -168,6 +168,12 @@ interface LocalEmbedPDFProps {
   file?: File | Blob;
   url?: string | null;
   fileName?: string;
+  /** Source whose access policy applies when `file` is a derived view. */
+  accessSource?: File | Blob;
+  /** Combined access policy for a derived view, when narrower than accessSource. */
+  accessOverride?: PdfAccess;
+  /** Source bytes to export when `file` is a derived view. */
+  exportSource?: File | Blob;
   enableAnnotations?: boolean;
   enableRedaction?: boolean;
   enableFormFill?: boolean;
@@ -1060,6 +1066,9 @@ export function LocalEmbedPDF({
   file,
   url,
   fileName,
+  accessSource,
+  accessOverride,
+  exportSource,
   enableAnnotations = false,
   enableRedaction = false,
   enableFormFill = false,
@@ -1107,7 +1116,10 @@ export function LocalEmbedPDF({
     stage: stageUrlSource,
     settle: settleUrlSource,
   } = useActiveUrlSource();
-  const pdfAccess = usePdfAccess(file ?? urlSource ?? fileId);
+  const livePdfAccess = usePdfAccess(
+    accessSource ?? file ?? urlSource ?? fileId,
+  );
+  const pdfAccess = accessOverride ?? livePdfAccess;
   const permissionOverride =
     pdfAccess?.ownerAuthenticated === true ||
     (pdfAccess?.honorOwnerPasswords ?? config?.honorOwnerPasswords) === false;
@@ -1936,7 +1948,9 @@ export function LocalEmbedPDF({
             onPasswordRequired={onPasswordRequired}
           />
           <ExportAPIBridge
-            originalFile={exportOriginalFile(pdfAccess, file, urlSource)}
+            originalFile={
+              exportSource ?? exportOriginalFile(pdfAccess, file, urlSource)
+            }
             disabled={
               pendingDocument !== null ||
               (pdfAccess?.encrypted && !file) ||

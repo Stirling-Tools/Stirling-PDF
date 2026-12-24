@@ -28,7 +28,13 @@ type SignatureOverlayPassThrough = Pick<
   | "signatureOverlayApiRef"
 >;
 
-const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
+type ViewerComponentProps = ViewerProps &
+  SignatureOverlayPassThrough & {
+    /** Signing coordinates belong to the source document's pages; never swap them for a preview. */
+    preserveSourcePages?: boolean;
+  };
+
+const Viewer = (props: ViewerComponentProps) => {
   const { files: activeFiles } = useAllFiles();
   const {
     activeFileId,
@@ -48,13 +54,27 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
 
   // A portfolio stays pinned while its members are read, so the panel below
   // outlives the viewer swap that opening a non-PDF member causes.
-  const { session, activeMemberName } = usePortfolioSession(
+  const {
+    session,
+    activeMemberName,
+    autoOpen,
+    renderedFile,
+    renderedPermissions,
+    renderedMembersEncrypted,
+    preparing,
+  } = usePortfolioSession(
     activeFile instanceof File ? activeFile : null,
+    !props.preserveSourcePages,
   );
 
   const hadSession = useRef(false);
   useEffect(() => {
-    if (session && !isAttachmentSidebarVisible && !activeMemberName) {
+    if (
+      session &&
+      autoOpen &&
+      !isAttachmentSidebarVisible &&
+      !activeMemberName
+    ) {
       toggleAttachmentSidebar();
     }
     // Don't carry the portfolio panel over to the next file.
@@ -64,7 +84,7 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
     hadSession.current = session !== null;
     // Keyed on the portfolio alone: opening a member must not reopen a panel the
     // reader has closed, and switching portfolios should offer it again.
-  }, [session?.file]);
+  }, [session?.file, autoOpen]);
 
   // Closing the preview unmounts Viewer mid-portfolio, before the effect above sees it end.
   const sessionActive = useRef(false);
@@ -87,7 +107,14 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
     activeFile && !isPdfFile(activeFile) ? (
       <NonPdfViewerWrapper {...props} />
     ) : (
-      <EmbedPdfViewer {...props} portfolioPinned={portfolio !== null} />
+      <EmbedPdfViewer
+        {...props}
+        renderedFile={renderedFile}
+        renderedFilePending={preparing}
+        renderedPermissions={renderedPermissions}
+        renderedMembersEncrypted={renderedMembersEncrypted}
+        portfolioPinned={portfolio !== null}
+      />
     );
 
   if (!portfolio) return viewer;
