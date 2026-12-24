@@ -74,7 +74,7 @@ const signature = (
     timestampAuthority: null,
     timestampTime: null,
     ...overrides,
-  }) as SignatureValidationSignature;
+  });
 
 const detailed = (id: string) =>
   signature(id, {

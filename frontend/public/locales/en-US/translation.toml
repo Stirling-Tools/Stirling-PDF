@@ -7858,8 +7858,6 @@ upgradeSuccess = "Payment successful! Your subscription has been upgraded. The l
 upgradeTitle = "Upgrade to {{planName}}"
 yearly = "Yearly"
 
-[payment.addCapacity]
-
 [payment.adjustTeam]
 title = "Adjust Team plan"
 
@@ -9378,8 +9376,6 @@ rateUnknown = "We'll show the exact price at checkout."
 [portal.billing.prepaid.consent]
 label = "I understand that when my prepaid capacity is used up or expires after 12 months, processing automatically continues at the standard metered pay-as-you-go rate (up to my spend limit) unless I cancel, and that I can cancel anytime from the billing portal."
 
-[portal.billing.prepaid.deploy]
-
 [portal.billing.prepaid.offer]
 title = "Get 12 months for the price of 10"
 
@@ -9393,15 +9389,9 @@ payOnline = "Pay online"
 poNumber = "PO number (optional)"
 poNumberPlaceholder = "e.g. PO-2026-0142"
 
-[portal.billing.prepaid.pipelines]
-
-[portal.billing.prepaid.posture]
-
 [portal.billing.prepaid.review]
 download = "Download quote (PDF)"
 downloading = "Preparing…"
-
-[portal.billing.prepaid.size]
 
 [portal.billing.processor]
 activate = "Switch on the Processor"
@@ -9497,8 +9487,6 @@ useSuggested = "Use suggested · {{amount}} / month"
 body_one = "At {{rate}}/day you reach the cap in ~{{count}} day (~{{monthEnd}} month-end). Suggested limit ~{{suggested}}."
 body_other = "At {{rate}}/day you reach the cap in ~{{count}} days (~{{monthEnd}} month-end). Suggested limit ~{{suggested}}."
 label = "Projected to exceed."
-
-[portal.billing.spendLimitModal]
 
 [portal.billing.subscribedPlan.capWarn]
 approachingBody = "Raise it now so automated processing never pauses."
@@ -15217,11 +15205,6 @@ validFrom = "Valid From"
 validUntil = "Valid Until"
 version = "Version"
 
-[validateSignature.downloadType]
-csv = "CSV"
-json = "JSON"
-pdf = "PDF"
-
 [validateSignature.error]
 allFailed = "Unable to validate the selected files."
 partial = "Some files could not be validated."
@@ -15244,7 +15227,6 @@ trustInvalid = "Certificate not trusted"
 certificationLabel = "Certification"
 evidenceLabel = "Embedded revocation data"
 levelLabel = "PAdES level"
-offlineLabel = "Offline validation"
 summaryLabel = "Long-term"
 
 [validateSignature.longTerm.certification]
@@ -15299,10 +15281,7 @@ signatures = "signatures added"
 
 [validateSignature.report]
 continued = "Continued"
-downloads = "Downloads"
 entryLabel = "Signature Summary"
-filesEvaluated_one = "{{count}} file evaluated"
-filesEvaluated_other = "{{count}} files evaluated"
 footer = "Validated via Stirling PDF"
 generatedAt = "Generated"
 noPdf = "PDF report will be available after a successful validation."
@@ -15311,20 +15290,14 @@ page = "Page"
 shortTitle = "Signature Summary"
 signatureCountLabel_one = "{{count}} signature"
 signatureCountLabel_other = "{{count}} signatures"
-signaturesFound_one = "{{count}} signature detected"
-signaturesFound_other = "{{count}} signatures detected"
 signaturesInvalid = "{{count}} invalid"
 signaturesUnverified_one = "{{count}} needs review"
 signaturesUnverified_other = "{{count}} need review"
-signaturesValid = "{{count}} fully valid"
 thumbnailAlt = "{{fileName}} thumbnail"
 title = "Signature Validation Report"
 
 [validateSignature.report.fields]
 created = "Created"
-fileSize = "File Size"
-signatureCount = "Total Signatures"
-signatureDate = "Signature Date"
 
 [validateSignature.revocation]
 good = "Not revoked"
@@ -15350,7 +15323,6 @@ complete = "Validation complete"
 failed = "Couldn't check"
 invalid = "Invalid"
 needsReview = "Needs review"
-untrustedShort = "Unverified"
 valid = "Valid"
 validUntrusted = "Valid, signer not verified"
 
