@@ -1,6 +1,7 @@
 package stirling.software.common.service;
 
 import java.security.KeyStore;
+import java.security.cert.X509Certificate;
 
 import lombok.Builder;
 
@@ -43,6 +44,14 @@ public interface PdfSigningService {
 
     /** Throws IllegalArgumentException when {@code appearance} cannot be drawn on this PDF. */
     void checkAppearance(byte[] pdfBytes, Appearance appearance) throws Exception;
+
+    /** Adds a stamped signature for {@code certificate} whose value a device supplies later. */
+    byte[] prepareDeviceSignature(
+            byte[] pdfBytes, X509Certificate certificate, Appearance appearance) throws Exception;
+
+    /** Writes the device's CMS into a prepared signature after checking it signs for it. */
+    byte[] embedDeviceSignature(byte[] prepared, byte[] cms, X509Certificate certificate)
+            throws Exception;
 
     /** The default stamp layout; {@code pageNumber} is 0-based. */
     default byte[] signWithKeystore(

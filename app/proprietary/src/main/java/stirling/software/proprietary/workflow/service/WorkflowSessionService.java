@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.KeyStore;
 import java.security.MessageDigest;
@@ -50,10 +51,13 @@ import org.bouncycastle.pkcs.PKCS8EncryptedPrivateKeyInfo;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -108,7 +112,7 @@ public class WorkflowSessionService {
 
     private static final String ORIGINAL_DIGEST_KEY = "originalSha256";
     private static final Set<String> SIGNER_ONLY_METADATA_KEYS =
-            Set.of("wetSignatures", "certificateSubmission");
+            Set.of("wetSignatures", "certificateSubmission", DeviceSigningService.PREPARED_KEY);
 
     private static final Set<ASN1ObjectIdentifier> ALLOWED_PBKDF2_PRFS =
             Set.of(
@@ -135,6 +139,7 @@ public class WorkflowSessionService {
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final ApplicationEventPublisher eventPublisher;
     private final SigningAppearanceService signingAppearanceService;
+    private final PlatformTransactionManager transactionManager;
 
     /**
      * Personal account certificates require a paid entitlement; organization certificates do not.
@@ -248,6 +253,7 @@ public class WorkflowSessionService {
     /** Requires an active session, unexpired editor access, and no previous signing decision. */
     public void ensureParticipantCanRespond(WorkflowParticipant participant) {
         requireActiveSession(participant.getWorkflowSession());
+        requireNotAwaitingDevices(participant.getWorkflowSession());
         requireUnexpiredAccess(participant);
         if (participant.getAccessRole() != ShareAccessRole.EDITOR) {
             throw new ResponseStatusException(
@@ -266,7 +272,16 @@ public class WorkflowSessionService {
         }
     }
 
-    private void requireUnexpiredAccess(WorkflowParticipant participant) {
+    // Finalization has applied every other signature; changing who signs now would be lost.
+    private static void requireNotAwaitingDevices(WorkflowSession session) {
+        if (DeviceSigningService.awaiting(session)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This session is being finalized and only waits for device signatures");
+        }
+    }
+
+    void requireUnexpiredAccess(WorkflowParticipant participant) {
         if (participant.isExpired()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Participant access expired");
         }
@@ -351,6 +366,9 @@ public class WorkflowSessionService {
                         "Invalid workflowMetadata: must be a valid JSON object");
             }
         }
+        // Device-signing state is server-owned, never taken from the creator
+        workflowMetadata.remove(DeviceSigningService.PENDING_KEY);
+        workflowMetadata.remove(DeviceSigningService.OMITTED_KEY);
         workflowMetadata.put(ORIGINAL_DIGEST_KEY, originalDigest);
         session.setWorkflowMetadata(workflowMetadata);
 
@@ -597,6 +615,7 @@ public class WorkflowSessionService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Cannot add participants to inactive workflow");
         }
+        requireNotAwaitingDevices(session);
 
         addParticipantsToSession(session, participants);
         log.info("Added {} participants to session {}", participants.size(), sessionId);
@@ -606,6 +625,7 @@ public class WorkflowSessionService {
     @Transactional
     public void removeParticipant(String sessionId, Long participantId, User owner) {
         WorkflowSession session = lockActiveSessionForOwner(sessionId, owner);
+        requireNotAwaitingDevices(session);
 
         WorkflowParticipant participant =
                 workflowParticipantRepository
@@ -699,16 +719,16 @@ public class WorkflowSessionService {
     }
 
     /** Retrieves the processed file data for a workflow session. */
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] getProcessedFile(String sessionId, User owner) throws IOException {
-        WorkflowSession session = getSessionForOwner(sessionId, owner);
-
-        if (session.getProcessedFile() == null) {
+        // A device signature replaces this file and deletes the old one; the lock keeps it
+        // readable.
+        WorkflowSession session = lockSession(sessionId);
+        if (!session.getOwner().equals(owner)) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "No processed file available for this session");
+                    HttpStatus.FORBIDDEN, "Not authorized to access this workflow session");
         }
-
-        return readBlob(session.getProcessedFile().getStorageKey());
+        return readProcessedFile(session);
     }
 
     /**
@@ -939,6 +959,7 @@ public class WorkflowSessionService {
                         .toSigningParticipantPreviews(session, objectMapper));
         dto.setCanSign(
                 session.isActive()
+                        && !DeviceSigningService.awaiting(session)
                         && !participant.hasCompleted()
                         && participant.getAccessRole() == ShareAccessRole.EDITOR);
 
@@ -971,6 +992,9 @@ public class WorkflowSessionService {
         dto.setShowCertificateDetails(stamp.showCertificateDetails());
         dto.setIncludeSummaryPage(stamp.includeSummaryPage());
         dto.setClaimedFields(SigningAppearanceService.claimedFields(session, participant));
+        dto.setDeviceSigning(DeviceSigningService.deviceKeyFor(session, participant));
+        dto.setAwaitingDevices(DeviceSigningService.awaiting(session));
+        dto.setSignsOnDevice(DeviceSigningService.declaresDevice(participant));
 
         return dto;
     }
@@ -985,13 +1009,16 @@ public class WorkflowSessionService {
      * @param user The participant user
      * @return PDF document bytes
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] getSignRequestDocument(String sessionId, User user) {
-        WorkflowSession session = getSession(sessionId);
+        // As in getProcessedFile: a device signature may be replacing the file being read.
+        WorkflowSession session = lockSession(sessionId);
         requireUnexpiredAccess(getParticipantForUser(session, user));
 
         // After finalization, serve the signed document instead of the original
-        boolean signed = session.isFinalized() && session.getProcessedFile() != null;
+        boolean signed =
+                (session.isFinalized() || DeviceSigningService.awaiting(session))
+                        && session.getProcessedFile() != null;
         StoredFile fileToServe = signed ? session.getProcessedFile() : session.getOriginalFile();
 
         if (fileToServe == null) {
@@ -1036,14 +1063,20 @@ public class WorkflowSessionService {
             metadata.keySet().removeAll(SIGNER_ONLY_METADATA_KEYS);
         }
 
-        ensureCertificateTypeAllowed(request.getCertType());
-        ensureCertificateFilesPresent(
-                request.getCertType(),
-                request.getP12File(),
-                request.getJksFile(),
-                request.getPrivateKeyFile(),
-                request.getCertFile());
-        metadata.put("certificateSubmission", keystoreSubmission(request));
+        Map<String, Object> certSubmission;
+        if (DeviceSigningService.CERT_TYPE.equals(request.getCertType())) {
+            certSubmission = DeviceSigningService.submission(request);
+        } else {
+            ensureCertificateTypeAllowed(request.getCertType());
+            ensureCertificateFilesPresent(
+                    request.getCertType(),
+                    request.getP12File(),
+                    request.getJksFile(),
+                    request.getPrivateKeyFile(),
+                    request.getCertFile());
+            certSubmission = keystoreSubmission(request);
+        }
+        metadata.put("certificateSubmission", certSubmission);
         captureStampAppearance(session, participant, request, metadata);
 
         // 2. Parse wet signatures from JSON string if provided
@@ -1203,6 +1236,58 @@ public class WorkflowSessionService {
         certSubmission.put("reason", request.getReason());
         certSubmission.put("location", request.getLocation());
         return certSubmission;
+    }
+
+    /** The current signed document, before or after its device signatures. */
+    public byte[] readProcessedFile(WorkflowSession session) throws IOException {
+        if (session.getProcessedFile() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "No processed file available for this session");
+        }
+        return readBlob(session.getProcessedFile().getStorageKey());
+    }
+
+    /** Swaps the processed file for {@code fileData}, deleting the one it replaces. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void replaceProcessedFile(WorkflowSession session, byte[] fileData) throws IOException {
+        StoredFile previous = session.getProcessedFile();
+        String filename =
+                previous != null
+                        ? previous.getOriginalFilename()
+                        : session.getDocumentName().replaceFirst("(?i)\\.pdf$", "") + ".pdf";
+        storeProcessedFile(session, fileData, filename);
+        if (previous != null) {
+            previous.setWorkflowSession(null);
+            storedFileRepository.delete(previous);
+            // A rollback keeps pointing at the previous file, so its blob goes only after commit.
+            deleteBlobAfterCommit(previous.getStorageKey());
+        }
+    }
+
+    private void deleteBlobAfterCommit(String storageKey) {
+        // REQUIRES_NEW: the committed transaction is still bound to the thread, and the database
+        // provider's delete would join it and never be flushed.
+        TransactionTemplate separate = new TransactionTemplate(transactionManager);
+        separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            separate.executeWithoutResult(status -> deleteBlob(storageKey));
+                        } catch (Exception e) {
+                            log.warn("Could not delete replaced signing file {}", storageKey, e);
+                        }
+                    }
+                });
+    }
+
+    private void deleteBlob(String storageKey) {
+        try {
+            storageProvider.delete(storageKey);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Stores the participant's checked stamp, or drops it when the session draws none. */

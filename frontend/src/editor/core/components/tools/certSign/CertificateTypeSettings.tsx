@@ -21,8 +21,6 @@ interface CertificateTypeSettingsProps {
   disabled?: boolean;
   /** Offer the certificate the server keeps for this account (signing requests only). */
   offerPersonal?: boolean;
-  /** Offer this device's certificates when the desktop app can reach them. */
-  offerDevice?: boolean;
 }
 
 const CertificateTypeSettings = ({
@@ -30,14 +28,12 @@ const CertificateTypeSettings = ({
   onParameterChange,
   disabled = false,
   offerPersonal = false,
-  offerDevice = true,
 }: CertificateTypeSettingsProps) => {
   const { t } = useTranslation();
   const { config } = useAppConfig();
   const isServerCertificateEnabled = config?.serverCertificateEnabled ?? false;
   // Hardware-backed signing only works when the backend runs locally (desktop app).
-  const isHardwareAvailable =
-    offerDevice && (config?.hardwareSigningAvailable ?? false);
+  const isHardwareAvailable = config?.hardwareSigningAvailable ?? false;
   const isPersonalAvailable =
     offerPersonal && (config?.runningProOrHigher ?? false);
 
@@ -49,6 +45,7 @@ const CertificateTypeSettings = ({
       onParameterChange("signMode", "MANUAL");
     } else if (parameters.signMode === "DEVICE" && !isHardwareAvailable) {
       onParameterChange("signMode", "MANUAL");
+      onParameterChange("password", "");
     } else if (parameters.signMode === "PERSONAL" && !isPersonalAvailable) {
       onParameterChange(
         "signMode",
@@ -104,6 +101,8 @@ const CertificateTypeSettings = ({
     onParameterChange("signMode", "MANUAL");
     if (parameters.signMode !== "MANUAL") {
       onParameterChange("certType", "");
+      // A token PIN typed for this device must not be sent as the upload's password.
+      onParameterChange("password", "");
     }
   };
 

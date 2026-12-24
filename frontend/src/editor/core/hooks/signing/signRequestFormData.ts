@@ -13,6 +13,7 @@ import {
   type ToolApiParams,
 } from "@editor/hooks/tools/shared/toolApiMapping";
 import type { SignaturePreview } from "@editor/components/viewer/viewerTypes";
+import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 
 type CertSignApiParams = ToolApiParams["/api/v1/security/cert-sign"];
 
@@ -20,19 +21,38 @@ type CertSignApiParams = ToolApiParams["/api/v1/security/cert-sign"];
 const certTypeOf = (parameters: CertSignParameters) => {
   if (parameters.signMode === "PERSONAL") return "USER_CERT";
   if (parameters.signMode === "AUTO") return "SERVER";
+  if (parameters.signMode === "DEVICE") return "DEVICE";
   return parameters.certType;
 };
+
+// A device key never leaves the device: only which key, and its public certificate, are sent.
+const deviceFields = (
+  parameters: CertSignParameters,
+  device: HardwareCertificateInfo | null | undefined,
+) =>
+  parameters.signMode === "DEVICE"
+    ? {
+        deviceCertType: parameters.certType,
+        deviceCertificate: device?.certificate,
+        alias: parameters.alias,
+        pkcs11LibraryPath: parameters.pkcs11LibraryPath,
+        pkcs11Slot: parameters.pkcs11Slot,
+        requireToken: parameters.requireToken,
+      }
+    : {};
 
 /** A participant's submission: certificate and stamp as cert-sign sends them, plus page marks. */
 export function buildSignRequestFormData(
   parameters: CertSignParameters,
   marks: SignaturePreview[],
+  device?: HardwareCertificateInfo | null,
 ): FormData {
   const apiParams = {
     certType: certTypeOf(parameters),
     ...(parameters.signMode === "MANUAL"
       ? { password: parameters.password }
       : {}),
+    ...deviceFields(parameters, device),
   } as CertSignApiParams;
   const form = objectToFormData(
     withStampLanguage(

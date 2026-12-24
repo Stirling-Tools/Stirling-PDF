@@ -1388,6 +1388,15 @@ export interface ScannerEffectRequest {
    */
   yellowish?: boolean;
 }
+export interface SecurityCertSignHardwareSignPreparedRequest {
+  alias?: string;
+  certType: string;
+  expectedCertificateSha256?: string;
+  password?: string;
+  pkcs11LibraryPath?: string;
+  pkcs11Slot?: number;
+  requireToken?: boolean;
+}
 export interface SecurityCertSignSessionsRequest {
   request?: WorkflowCreationRequest;
 }
@@ -1703,6 +1712,7 @@ export type ToolEndpoint =
   | "/api/v1/security/cert-sign"
   | "/api/v1/security/cert-sign/certificate-info"
   | "/api/v1/security/cert-sign/hardware/pkcs11-certificates"
+  | "/api/v1/security/cert-sign/hardware/sign-prepared"
   | "/api/v1/security/cert-sign/sessions"
   | "/api/v1/security/cert-sign/validate-certificate"
   | "/api/v1/security/get-info-on-pdf"
@@ -1808,6 +1818,7 @@ export interface ToolApiParams {
   "/api/v1/security/cert-sign": SignPDFWithCertRequest;
   "/api/v1/security/cert-sign/certificate-info": CertificateInfoRequest;
   "/api/v1/security/cert-sign/hardware/pkcs11-certificates": Pkcs11CertificatesRequest;
+  "/api/v1/security/cert-sign/hardware/sign-prepared": SecurityCertSignHardwareSignPreparedRequest;
   "/api/v1/security/cert-sign/sessions": SecurityCertSignSessionsRequest;
   "/api/v1/security/cert-sign/validate-certificate": SecurityCertSignValidateCertificateRequest;
   "/api/v1/security/get-info-on-pdf": SecurityGetInfoOnPdfRequest;
@@ -1914,6 +1925,7 @@ export const TOOL_ENDPOINTS = [
   "/api/v1/security/cert-sign",
   "/api/v1/security/cert-sign/certificate-info",
   "/api/v1/security/cert-sign/hardware/pkcs11-certificates",
+  "/api/v1/security/cert-sign/hardware/sign-prepared",
   "/api/v1/security/cert-sign/sessions",
   "/api/v1/security/cert-sign/validate-certificate",
   "/api/v1/security/get-info-on-pdf",

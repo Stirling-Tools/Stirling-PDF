@@ -29,8 +29,12 @@ function participant(
   };
 }
 
-function renderSession(participants: ParticipantInfo[], finalized = false) {
-  const onFinalize = vi.fn();
+function sessionPanel(
+  onFinalize: (withoutDevices: boolean) => void,
+  participants: ParticipantInfo[],
+  finalized = false,
+  awaitingDeviceSignatures: number[] = [],
+) {
   const session: SessionDetail = {
     sessionId: "session",
     documentName: "agreement.pdf",
@@ -41,8 +45,9 @@ function renderSession(participants: ParticipantInfo[], finalized = false) {
     updatedAt: "2026-09-24",
     finalized,
     participants,
+    awaitingDeviceSignatures,
   };
-  render(
+  return (
     <MantineProvider>
       <SessionActionsPanel
         session={session}
@@ -51,7 +56,18 @@ function renderSession(participants: ParticipantInfo[], finalized = false) {
         finalizing={false}
         loadingPdf={false}
       />
-    </MantineProvider>,
+    </MantineProvider>
+  );
+}
+
+function renderSession(
+  participants: ParticipantInfo[],
+  finalized = false,
+  awaitingDeviceSignatures: number[] = [],
+) {
+  const onFinalize = vi.fn();
+  render(
+    sessionPanel(onFinalize, participants, finalized, awaitingDeviceSignatures),
   );
   return onFinalize;
 }
@@ -91,6 +107,66 @@ describe("signing finalization confirmation", () => {
       dialog.getByRole("button", { name: "Confirm and finalize" }),
     );
     expect(onFinalize).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists signers still due on their devices as left out", () => {
+    renderSession(
+      [participant(1, "Alice", "SIGNED"), participant(2, "Bob", "SIGNED")],
+      false,
+      [2],
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Finalize without device signatures",
+      }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("Alice")).toBeInTheDocument();
+    expect(dialog.getByText(/^Bob .* Pending$/)).toBeInTheDocument();
+  });
+
+  it("does not promise a final PDF while a device still has to sign", () => {
+    const onFinalize = renderSession([
+      participant(1, "Alice", "SIGNED"),
+      { ...participant(2, "Bob", "SIGNED"), deviceSignature: "DECLARED" },
+    ]);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Finalize and wait for device signatures",
+      }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.queryByText(/closes this session/)).not.toBeInTheDocument();
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Confirm and finalize" }),
+    );
+    expect(onFinalize).toHaveBeenCalledWith(false);
+  });
+
+  it("asks again when the session starts waiting for devices under an open confirmation", () => {
+    const onFinalize = vi.fn();
+    const people = [
+      participant(1, "Alice", "SIGNED"),
+      participant(2, "Bob", "SIGNED"),
+    ];
+    const { rerender } = render(sessionPanel(onFinalize, people));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Finalize and Load Signed PDF" }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    rerender(sessionPanel(onFinalize, people, false, [2]));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Finalize without device signatures",
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm and finalize" }),
+    );
+    expect(onFinalize).toHaveBeenCalledTimes(1);
+    expect(onFinalize).toHaveBeenCalledWith(true);
   });
 
   it("allows cancelling without finalizing", () => {

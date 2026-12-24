@@ -26,7 +26,7 @@ public class SignDocumentRequest extends StampAppearanceRequest {
     // Certificate-related fields
     @NotNull(message = "Certificate type is required")
     @Pattern(
-            regexp = "SERVER|USER_CERT|UPLOAD|PEM|PKCS12|PFX|JKS",
+            regexp = "SERVER|USER_CERT|UPLOAD|PEM|PKCS12|PFX|JKS|DEVICE",
             message = "Invalid certificate type")
     private String certType;
 
@@ -35,6 +35,14 @@ public class SignDocumentRequest extends StampAppearanceRequest {
     private MultipartFile privateKeyFile;
     private MultipartFile certFile;
     private MultipartFile jksFile;
+
+    // A certificate on the participant's own device (certType DEVICE); the key never leaves it.
+    private String deviceCertType;
+    private String deviceCertificate;
+    private String alias;
+    private String pkcs11LibraryPath;
+    private Integer pkcs11Slot;
+    private Boolean requireToken;
 
     // Signature metadata (participant can override owner defaults)
     private String reason; // Participant's reason for signing

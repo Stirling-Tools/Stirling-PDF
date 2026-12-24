@@ -5,9 +5,18 @@ import type { SigningParticipantPreview } from "@editor/types/signingSession";
 /** Only submitted marks overlay the original PDF; finalized PDFs already contain those marks. */
 export function getSubmittedSignaturePreviews(session: {
   finalized?: boolean;
+  /** The document shown already has the marks while device signatures are outstanding. */
+  awaitingDevices?: boolean;
+  awaitingDeviceSignatures?: number[];
   participants?: SigningParticipantPreview[];
 }): SignaturePreview[] {
-  if (session.finalized) return [];
+  if (
+    session.finalized ||
+    session.awaitingDevices ||
+    (session.awaitingDeviceSignatures?.length ?? 0) > 0
+  ) {
+    return [];
+  }
   return (session.participants ?? []).flatMap(
     (participant, participantIndex) =>
       participant.status !== "SIGNED"
