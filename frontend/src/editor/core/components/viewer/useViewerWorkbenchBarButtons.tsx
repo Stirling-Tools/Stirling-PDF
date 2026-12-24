@@ -41,7 +41,7 @@ import {
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
 import {
   useEditOrReview,
-  useReviewAvailable,
+  useCanOpenReview,
 } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 
 function panelPopoverPosition(isPhone: boolean, railOwned: boolean) {
@@ -140,7 +140,7 @@ export function useViewerWorkbenchBarButtons(
   const reviewLabel = t("workbenchBar.reviewAccessibility", "Accessibility");
   const { reviewing } = useReviewMode();
   const { startReview, startEditing } = useEditOrReview();
-  const reviewAvailable = useReviewAvailable();
+  const canOpenReview = useCanOpenReview();
   const rulerLabel = t("workbenchBar.ruler", "Ruler / Measure");
   const rulerSettingsLabel = t("workbenchBar.rulerSettings", "Scale Settings");
   const readAloudLabel = t("workbenchBar.readAloud", "Read Aloud");
@@ -593,7 +593,7 @@ export function useViewerWorkbenchBarButtons(
           />
         ),
       },
-      ...(reviewAvailable
+      ...(canOpenReview
         ? [
             {
               id: "viewer-review-accessibility",
@@ -741,7 +741,7 @@ export function useViewerWorkbenchBarButtons(
     reviewing,
     startReview,
     startEditing,
-    reviewAvailable,
+    canOpenReview,
     isTextEditActive,
     pageTool,
     leaveTextEditThen,

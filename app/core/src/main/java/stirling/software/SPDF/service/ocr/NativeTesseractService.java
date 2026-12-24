@@ -12,6 +12,7 @@ import static org.bytedeco.leptonica.global.leptonica.pixRotateOrth;
 import static org.bytedeco.leptonica.global.leptonica.pixScale;
 import static org.bytedeco.leptonica.global.leptonica.pixSetResolution;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
@@ -74,6 +75,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
+import stirling.software.SPDF.utils.AutoRotateDetection.OsdResult;
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
@@ -270,6 +272,59 @@ public class NativeTesseractService {
             boolean ok = api.Init(nativePath(tessdataDir), language, tesseract.OEM_LSTM_ONLY) == 0;
             api.End();
             return ok;
+        }
+    }
+
+    /**
+     * Tesseract's orientation verdict on one rendered page, or empty when it has none. The tessdata
+     * folder must hold osd.traineddata.
+     */
+    public Optional<OsdResult> detectOrientation(BufferedImage page, int dpi)
+            throws IOException, InterruptedException {
+        ensureLoaded();
+        sessions.acquire();
+        PIX pix = null;
+        TessBaseAPI osd = null;
+        try {
+            osd = openOsd(nativePath(Path.of(runtimePathConfig.getTessDataPath())));
+            if (osd == null) throw new IOException("Tesseract could not load osd.traineddata");
+            pix = OcrPageImages.fromImage(page);
+            if (pix == null) throw new IOException("Could not allocate the page image");
+            pixSetResolution(pix, dpi, dpi);
+            return orientation(osd, pix);
+        } finally {
+            if (osd != null) {
+                osd.End();
+                osd.close();
+            }
+            if (pix != null) pixDestroy(pix);
+            sessions.release();
+        }
+    }
+
+    /** Tesseract with only its orientation model, or null when that cannot be loaded. */
+    private static TessBaseAPI openOsd(String tessData) {
+        TessBaseAPI osd = new TessBaseAPI();
+        if (osd.Init(tessData, "osd") != 0) {
+            osd.close();
+            return null;
+        }
+        osd.SetPageSegMode(tesseract.PSM_OSD_ONLY);
+        return osd;
+    }
+
+    private static Optional<OsdResult> orientation(TessBaseAPI osd, PIX pix) {
+        osd.SetImage(pix);
+        try (IntPointer degrees = new IntPointer(1);
+                FloatPointer confidence = new FloatPointer(1);
+                FloatPointer scriptConfidence = new FloatPointer(1);
+                PointerPointer<BytePointer> script = new PointerPointer<>(1)) {
+            if (!osd.DetectOrientationScript(degrees, confidence, script, scriptConfidence)) {
+                return Optional.empty();
+            }
+            // OSD reports the image's clockwise rotation; the correction turns it back.
+            return Optional.of(
+                    new OsdResult(Math.floorMod(360 - degrees.get(), 360), confidence.get()));
         }
     }
 
@@ -782,13 +837,9 @@ public class NativeTesseractService {
             ocr.SetPageSegMode(tesseract.PSM_AUTO);
             smoothing = kernelCreateFromString(3, 3, 1, 1, "1 2 1 2 4 2 1 2 1");
             if (withOsd) {
-                TessBaseAPI orientation = new TessBaseAPI();
-                if (orientation.Init(tessData, "osd") != 0) {
-                    orientation.close();
+                osd = openOsd(tessData);
+                if (osd == null) {
                     log.warn("Tesseract could not load osd.traineddata; pages are not rotated");
-                } else {
-                    orientation.SetPageSegMode(tesseract.PSM_OSD_ONLY);
-                    osd = orientation;
                 }
             }
         }
@@ -910,17 +961,10 @@ public class NativeTesseractService {
 
         /** Clockwise degrees that make the page upright, or 0 when OSD is unsure. */
         private int orientationCorrection(PIX pix) {
-            osd.SetImage(pix);
-            IntPointer degrees = new IntPointer(1);
-            FloatPointer confidence = new FloatPointer(1);
-            FloatPointer scriptConfidence = new FloatPointer(1);
-            PointerPointer<BytePointer> script = new PointerPointer<>(1);
-            if (!osd.DetectOrientationScript(degrees, confidence, script, scriptConfidence)
-                    || confidence.get() < OSD_MIN_CONFIDENCE) {
-                return 0;
-            }
-            // OSD reports the image's clockwise rotation; the correction turns it back.
-            return Math.floorMod(360 - degrees.get(), 360);
+            return orientation(osd, pix)
+                    .filter(verdict -> verdict.confidence() >= OSD_MIN_CONFIDENCE)
+                    .map(OsdResult::rotate)
+                    .orElse(0);
         }
 
         /**

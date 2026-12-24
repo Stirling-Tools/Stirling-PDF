@@ -102,6 +102,23 @@ async function selectSearchResult(page: Page, query: string, name: RegExp) {
   await page.getByRole("option", { name }).first().click();
 }
 
+test("offers no accessibility button when the server has no accessibility tool", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/config/endpoints-availability", (route) =>
+    route.fulfill({
+      json: { "accessibility-report": { enabled: false, reason: "CONFIG" } },
+    }),
+  );
+  await page.reload();
+  await uploadFiles(page, TAGGED);
+
+  await expect(page.getByTestId("viewer-edit-text")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByTestId("viewer-review-accessibility")).toHaveCount(0);
+});
+
 test("auto-tags the file in view from a search result", async ({ page }) => {
   test.setTimeout(120_000);
   await viewFile(page, UNTAGGED);
