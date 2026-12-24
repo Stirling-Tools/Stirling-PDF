@@ -20,7 +20,7 @@ Feature: Heavy conversion endpoints
         And the pdf contains 2 pages with random text
         When I send the API request to the endpoint "/api/v1/convert/pdf/xlsx"
         Then the response status code should be 422
-        And the response JSON field "errorCode" should equal "E088"
+        And the response JSON field "errorCode" should equal "E091"
         And the response JSON error should contain "No tables were found"
 
 
@@ -30,7 +30,7 @@ Feature: Heavy conversion endpoints
         And the pdf contains 2 images of size 100x100 on 2 pages
         When I send the API request to the endpoint "/api/v1/convert/pdf/xlsx"
         Then the response status code should be 422
-        And the response JSON field "errorCode" should equal "E090"
+        And the response JSON field "errorCode" should equal "E093"
         And the response JSON error should contain "Run OCR"
 
 

@@ -220,7 +220,7 @@ class ExtractCSVControllerMoreTest {
 
         assertThatThrownBy(() -> controller.pdfToCsv(request))
                 .isInstanceOf(NothingToExtractException.class)
-                .hasFieldOrPropertyWithValue("errorCode", "E088");
+                .hasFieldOrPropertyWithValue("errorCode", "E091");
         verify(tempFiles.getFirst()).close();
     }
 
@@ -241,7 +241,7 @@ class ExtractCSVControllerMoreTest {
 
         assertThatThrownBy(() -> controller.pdfToCsv(request))
                 .isInstanceOf(NothingToExtractException.class)
-                .hasFieldOrPropertyWithValue("errorCode", "E090");
+                .hasFieldOrPropertyWithValue("errorCode", "E093");
     }
 
     @ParameterizedTest

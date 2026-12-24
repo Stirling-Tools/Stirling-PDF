@@ -265,5 +265,5 @@ Feature: Miscellaneous PDF Operations API Validation
             | format    | png   |
         When I send the API request to the endpoint "/api/v1/misc/extract-images"
         Then the response status code should be 422
-        And the response JSON field "errorCode" should equal "E089"
+        And the response JSON field "errorCode" should equal "E092"
         And the response JSON error should contain "No images were found"

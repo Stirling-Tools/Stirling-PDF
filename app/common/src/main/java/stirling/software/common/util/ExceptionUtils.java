@@ -646,6 +646,12 @@ public class ExceptionUtils {
         return new ComplianceNotMetException(message, ErrorCode.COMPLIANCE_NOT_MET.getCode());
     }
 
+    /** detail may name files and owners; PolicyFailureRecorder drops it, so keep it out of logs. */
+    public static RightsManagedInputException createRightsManagedInputException(String detail) {
+        String message = getMessage(ErrorCode.RIGHTS_MANAGED_INPUT, detail);
+        return new RightsManagedInputException(message, ErrorCode.RIGHTS_MANAGED_INPUT.getCode());
+    }
+
     /** Raised once every available repair tool has tried the document and declined it. */
     public static PdfUnrepairableException createPdfUnrepairableException() {
         return new PdfUnrepairableException(
@@ -1283,6 +1289,8 @@ public class ExceptionUtils {
         // profile and failing rules.
         COMPLIANCE_NOT_MET("E074", "error.complianceNotMet", "{0}"),
 
+        RIGHTS_MANAGED_INPUT("E088", "error.rightsManagedInput", "{0}"),
+
         // Every repair strategy declined it. Distinct from PDF_CORRUPTED, which says a document
         // is damaged: this says the damage has already survived the tools that fix damage.
         PDF_UNREPAIRABLE(
@@ -1334,15 +1342,15 @@ public class ExceptionUtils {
 
         // Extraction ran but the document holds nothing of the requested kind.
         NO_TABLES_FOUND(
-                "E088",
+                "E091",
                 "error.noTablesFound",
                 "No tables were found in the selected pages, so no file was returned."),
         NO_IMAGES_FOUND(
-                "E089",
+                "E092",
                 "error.noImagesFound",
                 "No images were found in this document, so no file was returned."),
         NO_TEXT_LAYER(
-                "E090",
+                "E093",
                 "error.noTextLayer",
                 "The selected pages are scanned images with no text to read tables from. Run OCR on the PDF first, then try again.");
 
@@ -1417,6 +1425,13 @@ public class ExceptionUtils {
     /** Exception thrown when an extraction finds nothing to put in its output file. */
     public static class NothingToExtractException extends BaseAppException {
         public NothingToExtractException(String message, String errorCode) {
+            super(message, null, errorCode);
+        }
+    }
+
+    /** A Purview protected PDF that a run cannot process under its protection. */
+    public static class RightsManagedInputException extends BaseAppException {
+        public RightsManagedInputException(String message, String errorCode) {
             super(message, null, errorCode);
         }
     }

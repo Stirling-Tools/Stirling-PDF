@@ -92,6 +92,19 @@ public enum FailureKind {
             global(VIEW_IN_PROCESSOR, TEAM_REVIEWER, OVERFLOW),
             global(DISMISS, ANYONE_WHO_SEES, OVERFLOW)),
 
+    INPUT_RIGHTS_MANAGED(
+            FailureStage.INPUT,
+            FailureSeverity.ERROR,
+            FailureRemedy.NEEDS_USER_INPUT,
+            FailureScope.FILE,
+            errorCodes("E088"),
+            fallback(
+                    "This document is protected with Microsoft Purview, and the run could not"
+                            + " process it under its protection."),
+            global(VIEW_FILE, OWNER, SECONDARY),
+            global(VIEW_IN_PROCESSOR, TEAM_REVIEWER, OVERFLOW),
+            global(DISMISS, ANYONE_WHO_SEES, OVERFLOW)),
+
     /**
      * The format checks a tool runs before it reads anything: a PDF tool handed a .docx, a comic
      * reader handed something that is not the archive it names.
@@ -133,7 +146,7 @@ public enum FailureKind {
             FailureSeverity.ERROR,
             FailureRemedy.PERMANENT,
             FailureScope.FILE,
-            errorCodes("E005", "E012", "E016", "E020", "E032", "E088", "E089", "E090"),
+            errorCodes("E005", "E012", "E016", "E020", "E032", "E091", "E092", "E093"),
             fallback("This document has no content in it, so there was nothing to work on."),
             global(VIEW_FILE, OWNER, SECONDARY),
             global(VIEW_IN_PROCESSOR, TEAM_REVIEWER, OVERFLOW),

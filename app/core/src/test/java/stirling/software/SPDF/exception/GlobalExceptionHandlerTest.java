@@ -416,7 +416,7 @@ class GlobalExceptionHandlerTest {
                 handler.handleRuntimeException(new RuntimeException("wrapped", ex), request);
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, direct.getStatusCode());
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, wrapped.getStatusCode());
-        assertEquals("E088", direct.getBody().getProperties().get("errorCode"));
+        assertEquals("E091", direct.getBody().getProperties().get("errorCode"));
     }
 
     @Test

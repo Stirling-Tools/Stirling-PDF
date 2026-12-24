@@ -83,7 +83,7 @@ Feature: Convert API Validation (additional endpoints)
             | pageNumbers | all   |
         When I send the API request to the endpoint "/api/v1/convert/pdf/csv"
         Then the response status code should be 422
-        And the response JSON field "errorCode" should equal "E088"
+        And the response JSON field "errorCode" should equal "E091"
         And the response JSON error should contain "No tables were found"
 
 
@@ -96,5 +96,5 @@ Feature: Convert API Validation (additional endpoints)
             | pageNumbers | all   |
         When I send the API request to the endpoint "/api/v1/convert/pdf/csv"
         Then the response status code should be 422
-        And the response JSON field "errorCode" should equal "E090"
+        And the response JSON field "errorCode" should equal "E093"
         And the response JSON error should contain "Run OCR"

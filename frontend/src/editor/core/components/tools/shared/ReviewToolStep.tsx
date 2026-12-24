@@ -13,6 +13,8 @@ import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
 import { saveOperationResults } from "@editor/services/operationResultsSaveService";
 import { useFileActions, useFileSelectors } from "@editor/contexts/FileContext";
 import i18n from "@editor/i18n";
+import { purview } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { useSaveStoredFile } from "@editor/hooks/useSaveStoredFile";
 import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import type { FileId } from "@editor/types/file";
@@ -99,11 +101,23 @@ function ReviewStepContent<TParams = unknown>({
     }
   };
 
+  usePurviewRevision();
+  const purviewModule = purview();
   const previewFiles =
     operation.files?.map((file, index) => ({
       file,
-      thumbnail: operation.thumbnails[index],
+      thumbnail:
+        purviewModule?.getRightsManagedThumbnail(file) ??
+        operation.thumbnails[index],
     })) || [];
+  const rightsManagedOutput =
+    operation.files?.some((file) =>
+      purviewModule?.getOpenedRightsManagedPdf(file),
+    ) ?? false;
+  const copyBlocked =
+    operation.files?.some((file) =>
+      purviewModule?.rightsManagedSaveBlocked(file),
+    ) ?? false;
 
   const handleDownload = async () => {
     if (!operation.downloadUrl) return;
@@ -241,6 +255,7 @@ function ReviewStepContent<TParams = unknown>({
               <Button
                 data-testid="download-result-menu"
                 px="none"
+                disabled={copyBlocked}
                 style={{
                   width: SAVE_MENU_BUTTON_WIDTH,
                   borderInlineStart:
@@ -271,7 +286,7 @@ function ReviewStepContent<TParams = unknown>({
         </Button.Group>
       )}
 
-      <SuggestedToolsSection />
+      <SuggestedToolsSection rightsManaged={rightsManagedOutput} />
     </Stack>
   );
 }
