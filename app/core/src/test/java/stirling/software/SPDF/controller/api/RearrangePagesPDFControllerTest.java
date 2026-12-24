@@ -16,9 +16,16 @@ import java.util.List;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -619,28 +626,81 @@ class RearrangePagesPDFControllerTest {
         }
     }
 
-    @Test
-    void testRearrangePages_SideStitchBooklet_RepeatedPaddingPagesAreDistinctNodes()
-            throws IOException {
+    @ParameterizedTest
+    @CsvSource({
+        "1, 4, '|Page 1||'",
+        "4, 4, 'Page 4|Page 1|Page 2|Page 3'",
+        "5, 8, 'Page 4|Page 1|Page 2|Page 3||Page 5||'",
+        "6, 8, 'Page 4|Page 1|Page 2|Page 3||Page 5|Page 6|'",
+        "7, 8, 'Page 4|Page 1|Page 2|Page 3||Page 5|Page 6|Page 7'",
+        "8, 8, 'Page 4|Page 1|Page 2|Page 3|Page 8|Page 5|Page 6|Page 7'"
+    })
+    void sideStitchBooklet_ordersPagesAndPadsWithBlanks(
+            int pageCount, int expectedPages, String expectedOrder) throws IOException {
         MockMultipartFile file = createMockPdf();
         RearrangePagesRequest request = new RearrangePagesRequest();
         request.setFileInput(file);
         request.setPageNumbers("");
         request.setCustomMode("SIDE_STITCH_BOOKLET_SORT");
 
-        // 6 pages is not a multiple of 4, so booklet padding repeats the last page index
-        // several times; each repeat must be a distinct page node, not one shared node.
-        try (PDDocument realDoc = buildRealPdf(6)) {
+        PDRectangle bodySize = new PDRectangle(200, 300);
+        PDRectangle lastPageSize = new PDRectangle(400, 500);
+
+        try (PDDocument realDoc = buildLabeledPdf(pageCount, bodySize, lastPageSize)) {
             when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
 
             ResponseEntity<Resource> response = controller.rearrangePages(request);
 
             assertNotNull(response);
             assertEquals(200, response.getStatusCode().value());
-            assertEquals(8, realDoc.getNumberOfPages());
-            List<Object> savedPages = reloadAndSnapshot(response);
-            assertEquals(8, savedPages.size());
-            assertEquals(8, new HashSet<>(savedPages).size());
+            assertEquals(expectedPages, realDoc.getNumberOfPages());
+
+            List<String> expected = List.of(expectedOrder.split("\\|", -1));
+            assertEquals(expectedPages, expected.size());
+
+            try (var in = response.getBody().getInputStream();
+                    var baos = new ByteArrayOutputStream()) {
+                in.transferTo(baos);
+                try (PDDocument out = Loader.loadPDF(baos.toByteArray())) {
+                    assertEquals(expectedPages, out.getNumberOfPages());
+                    PDFTextStripper stripper = new PDFTextStripper();
+                    for (int i = 0; i < expectedPages; i++) {
+                        stripper.setStartPage(i + 1);
+                        stripper.setEndPage(i + 1);
+                        String text = stripper.getText(out).trim();
+                        assertEquals(expected.get(i), text, "page " + (i + 1));
+
+                        PDPage page = out.getPage(i);
+                        if (expected.get(i).isEmpty()) {
+                            assertEquals(
+                                    lastPageSize.getWidth(), page.getMediaBox().getWidth(), 0.01f);
+                            assertEquals(
+                                    lastPageSize.getHeight(),
+                                    page.getMediaBox().getHeight(),
+                                    0.01f);
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    private PDDocument buildLabeledPdf(
+            int pageCount, PDRectangle bodySize, PDRectangle lastPageSize) throws IOException {
+        PDDocument doc = new PDDocument();
+        PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+        for (int i = 1; i <= pageCount; i++) {
+            PDRectangle size = i == pageCount ? lastPageSize : bodySize;
+            PDPage page = new PDPage(size);
+            doc.addPage(page);
+            try (PDPageContentStream content = new PDPageContentStream(doc, page)) {
+                content.beginText();
+                content.setFont(font, 12);
+                content.newLineAtOffset(40, 40);
+                content.showText("Page " + i);
+                content.endText();
+            }
+        }
+        return doc;
     }
 }
