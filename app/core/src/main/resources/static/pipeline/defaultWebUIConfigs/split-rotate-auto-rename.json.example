@@ -1,13 +1,14 @@
 {
-  "name": "split-rotate-auto-rename",
+  "name": "Split into quarters, rotate and rename",
   "pipeline": [
     {
       "operation": "/api/v1/general/split-pdf-by-sections",
       "parameters": {
         "horizontalDivisions": 2,
         "verticalDivisions": 2,
-        "fileInput": "automated",
-        "merge": false
+        "merge": false,
+        "splitMode": "SPLIT_ALL",
+        "fileInput": "automated"
       }
     },
     {

@@ -2497,6 +2497,8 @@ title = "Frequent workflows"
 title = "Saved"
 
 [automate.selection.suggested]
+addedByAdmin = "Added by your administrator"
+serverLoadFailed = "Couldn't load your server's automations."
 title = "Suggested"
 
 [automate.sequence]
@@ -2505,6 +2507,9 @@ run = "Run automation"
 signInToRun = "Sign in to run automations."
 steps_one = "{{count}} step"
 steps_other = "{{count}} steps"
+unmappedStep = "step {{index}} ({{operation}})"
+unmappedSteps_one = "Can't run: {{count}} unmapped operation: {{steps}}"
+unmappedSteps_other = "Can't run: {{count}} unmapped operations: {{steps}}"
 unnamed = "Unnamed automation"
 
 [automate.steps]

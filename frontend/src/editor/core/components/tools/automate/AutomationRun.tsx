@@ -95,7 +95,7 @@ export default function AutomationRun({
 }: AutomationRunProps) {
   const { t } = useTranslation();
   const selectedFiles = useViewScopedFiles();
-  const { regularTools: toolRegistry } = useToolRegistry();
+  const { regularTools: toolRegistry, allTools } = useToolRegistry();
   const cleanup = useResourceCleanup();
 
   const [executionSteps, setExecutionSteps] = useState<ExecutionStep[]>(() =>
@@ -130,6 +130,29 @@ export default function AutomationRun({
     ? null
     : t("automate.sequence.signInToRun", "Sign in to run automations.");
 
+  const unmappedSteps = automation.operations.flatMap((op, index) =>
+    allTools[op.operation as keyof typeof allTools]?.operationConfig
+      ? []
+      : [
+          t(
+            "automate.sequence.unmappedStep",
+            "step {{index}} ({{operation}})",
+            {
+              index: index + 1,
+              operation: op.operation,
+            },
+          ),
+        ],
+  );
+  const unmappedReason =
+    unmappedSteps.length > 0
+      ? t(
+          "automate.sequence.unmappedSteps",
+          "Can't run: {{count}} unmapped operation(s): {{steps}}",
+          { count: unmappedSteps.length, steps: unmappedSteps.join(", ") },
+        )
+      : null;
+
   // A saved, imported or suggested automation can hold settings its tool no longer
   // accepts; running it would only fail at the server, so it is blocked here instead.
   const stepsNeedingConfiguration = useMemo(
@@ -149,6 +172,7 @@ export default function AutomationRun({
   );
   const runBlockedReason =
     signInReason ??
+    unmappedReason ??
     (stepsNeedingConfiguration.size > 0
       ? t(
           "automate.sequence.needsConfiguring",

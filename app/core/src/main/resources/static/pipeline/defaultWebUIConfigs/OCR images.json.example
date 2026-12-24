@@ -1,0 +1,39 @@
+{
+  "name": "OCR images",
+  "pipeline": [
+    {
+      "operation": "/api/v1/convert/img/pdf",
+      "parameters": {
+        "fromExtension": "image",
+        "toExtension": "pdf",
+        "fitOption": "fillPage",
+        "colorType": "color",
+        "autoRotate": "true",
+        "fileInput": "automated"
+      }
+    },
+    {
+      "operation": "/api/v1/misc/ocr-pdf",
+      "parameters": {
+        "languages": [
+          "eng"
+        ],
+        "ocrType": "skip-text",
+        "ocrRenderType": "hocr",
+        "sidecar": false,
+        "deskew": false,
+        "rotatePages": false,
+        "clean": false,
+        "cleanFinal": false,
+        "removeImagesAfter": false,
+        "fileInput": "automated"
+      }
+    }
+  ],
+  "_examples": {
+    "outputDir": "{outputFolder}/{folderName}",
+    "outputFileName": "{filename}-{pipelineName}-{date}-{time}"
+  },
+  "outputDir": "{outputFolder}",
+  "outputFileName": "{filename}"
+}
