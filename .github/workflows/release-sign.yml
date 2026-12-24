@@ -1,0 +1,89 @@
+name: Sign release assets
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      RELEASE_GPG_PRIVATE_KEY:
+        required: false
+      RELEASE_GPG_PASSPHRASE:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to sign (e.g. v3.5.0)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-sign-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    environment: release-signing
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Download the release assets
+        run: |
+          mkdir assets
+          gh release download "$TAG" --dir assets --pattern '*'
+          rm -f assets/*.asc
+          if [ -z "$(ls -A assets)" ]; then
+            echo "::error::$TAG has no assets to sign"
+            exit 1
+          fi
+          ls -l assets
+          (cd assets && sha256sum -- *) > signed.sha256
+
+      - name: Sign each asset
+        env:
+          RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+          RELEASE_GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
+          RELEASE_GPG_FINGERPRINT: ${{ vars.RELEASE_GPG_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          GNUPGHOME="$(mktemp -d)"
+          export GNUPGHOME
+          chmod 700 "$GNUPGHOME"
+          printf '%s' "$RELEASE_GPG_PRIVATE_KEY" | gpg --batch --quiet --import
+          for f in assets/*; do
+            gpg --batch --quiet --yes --pinentry-mode loopback --passphrase-fd 3 \
+              --local-user "$RELEASE_GPG_FINGERPRINT" \
+              --armor --detach-sign --output "$f.asc" "$f" 3<<<"$RELEASE_GPG_PASSPHRASE"
+            gpg --batch --quiet --verify "$f.asc" "$f"
+          done
+          gpgconf --kill gpg-agent || true
+          rm -rf "$GNUPGHOME"
+
+      - name: Upload the signatures
+        run: |
+          set -euo pipefail
+          # Refuse to upload if an asset was replaced after it was downloaded
+          gh api "repos/$GH_REPO/releases/tags/$TAG" \
+            --jq '.assets[] | select(.name | endswith(".asc") | not) | select(.digest != null) | "\(.digest | ltrimstr("sha256:"))  \(.name)"' \
+            | sort > live.sha256
+          sort signed.sha256 > signed.sorted.sha256
+          if ! comm -13 signed.sorted.sha256 live.sha256 | grep -q .; then
+            gh release upload "$TAG" assets/*.asc --clobber
+          else
+            echo "::error::Release assets changed during signing; rerun this workflow"
+            comm -13 signed.sorted.sha256 live.sha256
+            exit 1
+          fi

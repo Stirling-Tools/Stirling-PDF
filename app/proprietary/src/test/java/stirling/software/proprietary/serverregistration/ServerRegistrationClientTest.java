@@ -222,16 +222,29 @@ class ServerRegistrationClientTest {
             strings = {
                 "http://remote.example",
                 "https://user:secret@example.com",
-                "https://example.com?key=value"
+                "https://example.com?key=value",
+                "https://example.com#fragment",
+                "not a url",
+                ""
             })
-    void refusesUnsafeLicenseTransport(String url) {
+    void refusesUnsafeLicenseTransportWithoutFailingStartup(String url) {
         var properties = new AccountLinkProperties();
         properties.setSaasBaseUrl(url);
-        assertThatIllegalArgumentException()
-                .isThrownBy(
+        var http = mock(HttpClient.class);
+        var client = new ServerRegistrationClient(properties, new ObjectMapper(), http);
+        assertThatThrownBy(
                         () ->
-                                new ServerRegistrationClient(
-                                        properties, new ObjectMapper(), mock(HttpClient.class)));
+                                client.register(
+                                        new ServerRegistrationProtocol.RegistrationRequest(
+                                                UUID.randomUUID(),
+                                                "sensitive-license",
+                                                "machine",
+                                                "a".repeat(43),
+                                                new ServerRegistrationProtocol.Report(
+                                                        1L, 1L, "test", 1))))
+                .isInstanceOf(ServerRegistrationClient.UnsafeTransportException.class)
+                .hasMessageNotContaining("sensitive-license");
+        verifyNoInteractions(http);
     }
 
     @Test
