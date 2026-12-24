@@ -222,17 +222,36 @@ public interface ProcessedFileRepository
     @Query("delete from ProcessedFileEntity e where e.policyId = :policyId")
     int deleteByPolicy(@Param("policyId") String policyId);
 
-    /** Shows other nodes that this claim's run is still alive. */
+    /** Shows other nodes that this claim's run is alive; 0 when the claim is no longer ours. */
     @Modifying
     @Transactional
     @Query(
             "update ProcessedFileEntity e set e.updatedAt = :now"
-                    + " where e.policyId = :policyId and e.identityHash in :identityHashes"
-                    + " and e.status ="
+                    + " where e.policyId = :policyId and e.identityHash = :identityHash"
+                    + " and e.updatedAt = :stamp and e.status ="
                     + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.PROCESSING")
-    int renewClaims(
+    int renewClaim(
             @Param("policyId") String policyId,
-            @Param("identityHashes") Collection<String> identityHashes,
+            @Param("identityHash") String identityHash,
+            @Param("stamp") long stamp,
+            @Param("now") long now);
+
+    /** Cluster settle: 0 when the claim was recovered, and maybe re-run, by another node. */
+    @Modifying
+    @Transactional
+    @Query(
+            "update ProcessedFileEntity e set e.status = :status, e.signature = :gate,"
+                    + " e.contentHash = :contentHash, e.lastSeen = :now, e.updatedAt = :now"
+                    + " where e.policyId = :policyId and e.identityHash = :identityHash"
+                    + " and e.updatedAt = :stamp and e.status ="
+                    + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.PROCESSING")
+    int settleClaim(
+            @Param("policyId") String policyId,
+            @Param("identityHash") String identityHash,
+            @Param("gate") String gate,
+            @Param("contentHash") String contentHash,
+            @Param("status") ProcessedFileStatus status,
+            @Param("stamp") long stamp,
             @Param("now") long now);
 
     /** Cluster recovery: only claims no live node has renewed since {@code cutoff}. */

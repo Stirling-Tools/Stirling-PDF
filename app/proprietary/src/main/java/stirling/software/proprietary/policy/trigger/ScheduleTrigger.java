@@ -1,12 +1,12 @@
 package stirling.software.proprietary.policy.trigger;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,7 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.DistributedLock;
-import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.cluster.KeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
@@ -40,7 +39,7 @@ import tools.jackson.databind.ObjectMapper;
  * input, independently of the policy's other inputs.
  *
  * <p>On a single node last-fire times are in memory and reset on restart. In a cluster they are
- * shared, and one node at a time decides what is due, so each due time fires once.
+ * shared, and the first node to claim a due time fires it.
  */
 @Slf4j
 @Service
@@ -55,7 +54,8 @@ public class ScheduleTrigger implements PolicyTrigger {
     private final ApplicationProperties applicationProperties;
 
     private static final String CACHE_NAMESPACE = "policy-schedule";
-    private static final Duration LOCK_LEASE = Duration.ofSeconds(30);
+    // Never released: a claimed due time must stay claimed while a slower node catches up.
+    private static final Duration DUE_TIME_CLAIM = Duration.ofHours(1);
     // Past the next due time, so a pause in sweeping does not lose the schedule's place.
     private static final Duration CACHE_MARGIN = Duration.ofDays(7);
 
@@ -116,32 +116,7 @@ public class ScheduleTrigger implements PolicyTrigger {
 
     /** Fire every scheduled input that is due as of {@code now}. Package-visible for testing. */
     void sweep(Instant now) {
-        List<PolicyBinding> due;
-        if (isClustered()) {
-            Optional<LockHandle> held = distributedLock.tryAcquire(CACHE_NAMESPACE, LOCK_LEASE);
-            if (held.isEmpty()) {
-                return; // Another node is doing this sweep.
-            }
-            try (LockHandle lock = held.get()) {
-                due = findDue(now, new SharedFireTimes());
-            }
-        } else {
-            due = findDue(now, new LocalFireTimes());
-        }
-        for (PolicyBinding binding : due) {
-            policyRunner.runInput(binding.policy(), binding.input(), SweepKind.FULL);
-        }
-    }
-
-    private boolean isClustered() {
-        return clusterBackplane != null
-                && !clusterBackplane.shouldRunLocalCleanup()
-                && distributedLock != null
-                && keyValueCache != null;
-    }
-
-    private List<PolicyBinding> findDue(Instant now, FireTimes fireTimes) {
-        List<PolicyBinding> due = new ArrayList<>();
+        FireTimes fireTimes = isClustered() ? new SharedFireTimes() : new LocalFireTimes();
         for (PolicyBinding binding : policyStore.findBindingsByTriggerType(TYPE)) {
             Policy policy = binding.policy();
             PipelineInput input = binding.input();
@@ -169,21 +144,30 @@ public class ScheduleTrigger implements PolicyTrigger {
                 next = later;
                 later = config.schedule().nextAfter(later);
             }
-            fireTimes.put(key, next.toInstant(), config);
+            if (!fireTimes.claim(key, next.toInstant(), config)) {
+                continue; // Another node is firing it.
+            }
             log.info(
                     "Scheduled input {}/{} ({}) is due",
                     policy.id(),
                     input.sourceId(),
                     policy.name());
-            due.add(binding);
+            policyRunner.runInput(policy, input, SweepKind.FULL);
         }
-        return due;
+    }
+
+    private boolean isClustered() {
+        return clusterBackplane != null
+                && !clusterBackplane.shouldRunLocalCleanup()
+                && distributedLock != null
+                && keyValueCache != null;
     }
 
     private interface FireTimes {
         Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config);
 
-        void put(BindingKey key, Instant firedAt, ScheduleConfig config);
+        /** Records the due time as fired; false when another node already has it. */
+        boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config);
     }
 
     private final class LocalFireTimes implements FireTimes {
@@ -193,8 +177,9 @@ public class ScheduleTrigger implements PolicyTrigger {
         }
 
         @Override
-        public void put(BindingKey key, Instant firedAt, ScheduleConfig config) {
-            lastFiredByBinding.put(key, firedAt);
+        public boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config) {
+            lastFiredByBinding.put(key, dueAt);
+            return true;
         }
     }
 
@@ -210,7 +195,16 @@ public class ScheduleTrigger implements PolicyTrigger {
         }
 
         @Override
-        public void put(BindingKey key, Instant firedAt, ScheduleConfig config) {
+        public boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config) {
+            String dueTime = CACHE_NAMESPACE + ":" + cacheKey(key) + "@" + dueAt;
+            if (distributedLock.tryAcquire(dueTime, DUE_TIME_CLAIM).isEmpty()) {
+                return false;
+            }
+            put(key, dueAt, config);
+            return true;
+        }
+
+        private void put(BindingKey key, Instant firedAt, ScheduleConfig config) {
             Instant next = config.schedule().nextAfter(firedAt.atZone(config.zone())).toInstant();
             keyValueCache.put(
                     CACHE_NAMESPACE,
@@ -220,7 +214,10 @@ public class ScheduleTrigger implements PolicyTrigger {
         }
 
         private static String cacheKey(BindingKey key) {
-            return key.policyId() + "/" + key.sourceId();
+            // Encoded, since ids may contain the separator.
+            return URLEncoder.encode(key.policyId(), StandardCharsets.UTF_8)
+                    + "/"
+                    + URLEncoder.encode(key.sourceId(), StandardCharsets.UTF_8);
         }
     }
 

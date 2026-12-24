@@ -4,7 +4,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -24,7 +23,8 @@ import stirling.software.common.cluster.ClusterBackplane;
  * concurrent winner surfaces as a constraint violation; every other transition is a conditional
  * update that re-checks the observed state, so a lost race reports 0 rows and the caller skips.
  * Runs live in memory, so on a single node every PROCESSING row is stale after a restart. In a
- * cluster each node renews its own claims, and only claims nobody renews are recovered.
+ * cluster each node renews its own claims, and only claims nobody renews are recovered. A claim's
+ * last stamp identifies it, so a node that lost its claim can neither renew nor settle the next.
  */
 @Slf4j
 @Service
@@ -41,8 +41,10 @@ public class JpaProcessedLedger implements ProcessedLedger {
     @Autowired(required = false)
     private ClusterBackplane clusterBackplane;
 
-    // This node's running claims, by policy. Kept only in a cluster.
-    private final Map<String, Set<String>> ownClaims = new ConcurrentHashMap<>();
+    private record ClaimKey(String policyId, String identityHash) {}
+
+    // This node's running claims and the stamp each last wrote. Kept only in a cluster.
+    private final Map<ClaimKey, Long> ownClaims = new ConcurrentHashMap<>();
 
     @Autowired
     public JpaProcessedLedger(ProcessedFileRepository repository) {
@@ -87,7 +89,9 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String gate,
             Supplier<String> contentHash,
             ClaimState observed) {
-        return track(policyId, identity, tryClaim(policyId, identity, gate, contentHash, observed));
+        long now = nowMillis.get();
+        boolean claimed = tryClaim(policyId, identity, gate, contentHash, observed, now);
+        return track(policyId, identity, now, claimed);
     }
 
     private boolean tryClaim(
@@ -95,9 +99,9 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String identity,
             String gate,
             Supplier<String> contentHash,
-            ClaimState observed) {
+            ClaimState observed,
+            long now) {
         String identityHash = IdentityHasher.identityHash(identity);
-        long now = nowMillis.get();
         if (observed == null) {
             try {
                 repository.saveAndFlush(
@@ -143,15 +147,10 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     @Override
     public boolean reclaimFailed(String policyId, String identity, String gate) {
-        return track(
-                policyId,
-                identity,
-                repository.retryErrorAtGate(
-                                policyId,
-                                IdentityHasher.identityHash(identity),
-                                gate,
-                                nowMillis.get())
-                        > 0);
+        long now = nowMillis.get();
+        String identityHash = IdentityHasher.identityHash(identity);
+        boolean claimed = repository.retryErrorAtGate(policyId, identityHash, gate, now) > 0;
+        return track(policyId, identity, now, claimed);
     }
 
     @Override
@@ -176,15 +175,18 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String finalGate,
             String finalContentHash,
             boolean success) {
-        try {
-            upsertSettled(
-                    policyId,
-                    identity,
-                    finalGate,
-                    finalContentHash,
-                    success ? ProcessedFileStatus.DONE : ProcessedFileStatus.ERROR);
-        } finally {
-            untrack(policyId, IdentityHasher.identityHash(identity));
+        ProcessedFileStatus status = success ? ProcessedFileStatus.DONE : ProcessedFileStatus.ERROR;
+        String identityHash = IdentityHasher.identityHash(identity);
+        Long stamp = ownClaims.remove(new ClaimKey(policyId, identityHash));
+        if (stamp == null) {
+            upsertSettled(policyId, identity, finalGate, finalContentHash, status);
+            return;
+        }
+        long now = nowMillis.get();
+        if (repository.settleClaim(
+                        policyId, identityHash, finalGate, finalContentHash, status, stamp, now)
+                == 0) {
+            log.warn("Claim on {} was taken over by another node; its result stands", identity);
         }
     }
 
@@ -273,37 +275,34 @@ public class JpaProcessedLedger implements ProcessedLedger {
         if (!isClustered()) {
             return;
         }
-        long now = nowMillis.get();
-        ownClaims.forEach(
-                (policyId, claims) -> {
-                    List<String> hashes = List.copyOf(claims);
-                    for (int from = 0; from < hashes.size(); from += STAMP_CHUNK) {
-                        repository.renewClaims(
-                                policyId,
-                                hashes.subList(from, Math.min(from + STAMP_CHUNK, hashes.size())),
-                                now);
-                    }
-                });
+        ownClaims.keySet().forEach(this::renewClaim);
         recoverInterrupted();
+    }
+
+    /** Atomic with settle, which removes the entry and so must see the latest stamp. */
+    private void renewClaim(ClaimKey claim) {
+        long now = nowMillis.get();
+        try {
+            ownClaims.computeIfPresent(
+                    claim,
+                    (key, stamp) ->
+                            repository.renewClaim(key.policyId(), key.identityHash(), stamp, now)
+                                            > 0
+                                    ? now
+                                    : stamp);
+        } catch (RuntimeException e) {
+            log.warn("Could not renew a claim of policy {}: {}", claim.policyId(), e.getMessage());
+        }
     }
 
     private boolean isClustered() {
         return clusterBackplane != null && !clusterBackplane.shouldRunLocalCleanup();
     }
 
-    private boolean track(String policyId, String identity, boolean claimed) {
+    private boolean track(String policyId, String identity, long stamp, boolean claimed) {
         if (claimed && isClustered()) {
-            ownClaims
-                    .computeIfAbsent(policyId, id -> ConcurrentHashMap.newKeySet())
-                    .add(IdentityHasher.identityHash(identity));
+            ownClaims.put(new ClaimKey(policyId, IdentityHasher.identityHash(identity)), stamp);
         }
         return claimed;
-    }
-
-    private void untrack(String policyId, String identityHash) {
-        Set<String> claims = ownClaims.get(policyId);
-        if (claims != null) {
-            claims.remove(identityHash);
-        }
     }
 }

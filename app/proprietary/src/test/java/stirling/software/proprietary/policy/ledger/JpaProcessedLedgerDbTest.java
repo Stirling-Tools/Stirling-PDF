@@ -65,6 +65,29 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
         assertEquals(ProcessedFileStatus.DONE, statusOf("alive.pdf"));
     }
 
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aNodeThatLostItsClaimCannotRenewOrSettleTheNextOne() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger paused = clustered(clock);
+        JpaProcessedLedger successor = clustered(clock);
+        assertTrue(paused.claim("p", "slow.pdf", "g", null));
+
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+        successor.recoverInterrupted();
+        ClaimState interrupted =
+                successor.statesFor("p", java.util.List.of("slow.pdf")).get("slow.pdf");
+        assertTrue(successor.claim("p", "slow.pdf", "g", null, interrupted));
+
+        clock.addAndGet(1_000);
+        paused.renewClaims();
+        paused.settle("p", "slow.pdf", "g", null, true);
+        assertEquals(ProcessedFileStatus.PROCESSING, statusOf("slow.pdf"));
+
+        successor.settle("p", "slow.pdf", "g", null, false);
+        assertEquals(ProcessedFileStatus.ERROR, statusOf("slow.pdf"));
+    }
+
     private ProcessedFileStatus statusOf(String identity) {
         return repository
                 .findById(new ProcessedFileId("p", IdentityHasher.identityHash(identity)))

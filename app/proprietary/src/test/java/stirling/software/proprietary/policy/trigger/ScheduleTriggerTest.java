@@ -1,6 +1,7 @@
 package stirling.software.proprietary.policy.trigger;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -98,10 +99,22 @@ class ScheduleTriggerTest {
         clustered(cache, lock).sweep(t0.plusSeconds(121));
         verify(policyRunner, times(2)).runInput(any(), any(), any());
 
-        lock.tryAcquire("policy-schedule", Duration.ofSeconds(30));
-        a.sweep(t0.plusSeconds(181));
+        // A node acting on an old reading cannot fire a due time that was already claimed.
+        String firstMinute = t0.plusSeconds(60).toString();
+        cache.put("policy-schedule", "p1/" + binding.input().sourceId(), t0.toString(), HOUR);
+        a.sweep(t0.plusSeconds(61));
         verify(policyRunner, times(2)).runInput(any(), any(), any());
+        assertTrue(
+                lock.tryAcquire(
+                                "policy-schedule:p1/"
+                                        + binding.input().sourceId()
+                                        + "@"
+                                        + firstMinute,
+                                HOUR)
+                        .isEmpty());
     }
+
+    private static final Duration HOUR = Duration.ofHours(1);
 
     private ScheduleTrigger clustered(InProcessKeyValueCache cache, InProcessDistributedLock lock) {
         ClusterBackplane backplane = mock(ClusterBackplane.class);
