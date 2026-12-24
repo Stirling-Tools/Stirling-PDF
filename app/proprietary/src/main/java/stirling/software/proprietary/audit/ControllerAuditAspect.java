@@ -221,6 +221,14 @@ public class ControllerAuditAspect {
                 // the body ran, so it must happen here rather than with the pre-proceed HTTP data).
                 auditService.addAutomationContext(data, req);
 
+                String subject = AuditContext.subject(req);
+                String actor = subject != null ? subject : capturedPrincipal;
+                data.put("principal", actor);
+                String attempted = AuditContext.attemptedSubject(req);
+                if (attempted != null) {
+                    data.put("attemptedUsername", attempted);
+                }
+
                 // Add result only if operation result capture is explicitly enabled
                 // Skip result for UI_DATA events to avoid storing large response bodies
                 if (auditService.shouldCaptureOperationResults()
@@ -239,26 +247,15 @@ public class ControllerAuditAspect {
                     if (eventType == AuditEventType.HTTP_REQUEST
                             && StringUtils.isNotEmpty(typeString)) {
                         auditService.audit(
-                                capturedPrincipal,
-                                capturedOrigin,
-                                capturedIp,
-                                typeString,
-                                data,
-                                level);
+                                actor, capturedOrigin, capturedIp, typeString, data, level);
                     } else {
                         // Use the enum type with early-captured values
                         auditService.audit(
-                                capturedPrincipal,
-                                capturedOrigin,
-                                capturedIp,
-                                eventType,
-                                data,
-                                level);
+                                actor, capturedOrigin, capturedIp, eventType, data, level);
                     }
                 } else {
                     // Use the enum type with early-captured values
-                    auditService.audit(
-                            capturedPrincipal, capturedOrigin, capturedIp, eventType, data, level);
+                    auditService.audit(actor, capturedOrigin, capturedIp, eventType, data, level);
                 }
             }
 
