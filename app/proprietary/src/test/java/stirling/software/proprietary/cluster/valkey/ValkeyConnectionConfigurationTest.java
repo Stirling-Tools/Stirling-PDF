@@ -78,7 +78,8 @@ class ValkeyConnectionConfigurationTest {
                 TIMEOUT,
                 pooling(true),
                 ValkeyMode.STANDALONE,
-                TOPOLOGY);
+                TOPOLOGY,
+                null);
     }
 
     private static RedisKeyCommands stubKeyCommands(RedisConnection conn) {
@@ -360,7 +361,8 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(true),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
+                            TOPOLOGY,
+                            null);
             assertInstanceOf(LettucePoolingClientConfiguration.class, cfg);
         }
 
@@ -375,7 +377,8 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(false),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
+                            TOPOLOGY,
+                            null);
             assertFalse(
                     cfg instanceof LettucePoolingClientConfiguration,
                     "pool.enabled=false must not silently keep pooling");
@@ -392,7 +395,8 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(true),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
+                            TOPOLOGY,
+                            null);
             assertInstanceOf(LettucePoolingClientConfiguration.class, cfg);
             assertTrue(cfg.isUseSsl());
             assertSame(SslVerifyMode.FULL, cfg.getVerifyMode());
@@ -416,7 +420,8 @@ class ValkeyConnectionConfigurationTest {
                             Duration.ofMillis(750),
                             pooling(true),
                             ValkeyMode.STANDALONE,
-                            TOPOLOGY);
+                            TOPOLOGY,
+                            null);
             assertEquals(Duration.ofMillis(750), cfg.getCommandTimeout());
         }
 
@@ -431,7 +436,8 @@ class ValkeyConnectionConfigurationTest {
                             TIMEOUT,
                             pooling(true),
                             ValkeyMode.CLUSTER,
-                            Duration.ofMillis(15000));
+                            Duration.ofMillis(15000),
+                            null);
             ClusterClientOptions options =
                     assertInstanceOf(
                             ClusterClientOptions.class,
@@ -459,7 +465,8 @@ class ValkeyConnectionConfigurationTest {
                                 TIMEOUT,
                                 pooling(true),
                                 mode,
-                                TOPOLOGY);
+                                TOPOLOGY,
+                                null);
                 assertFalse(
                         cfg.getClientOptions().orElse(null) instanceof ClusterClientOptions,
                         mode + " must not carry cluster client options");
