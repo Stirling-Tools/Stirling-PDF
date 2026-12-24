@@ -79,6 +79,7 @@ class SaasTeamSeatClaimTest {
                         teamExtensionsRepository,
                         new SaasUserExtensionService(userExtensionsRepository),
                         linkedInstanceRepository,
+                        null,
                         null);
     }
 
