@@ -140,7 +140,7 @@ interface FileGridProps {
   ) => void;
   onRemoveFiles?: (fileIds: FileId[]) => void;
   onPromptMoveFiles?: (fileIds: FileId[]) => void;
-  /** Per-file library upload; hidden when file already has remoteStorageId. */
+  /** With a server ID, confirm replacement of the owned file. Otherwise add a new copy. */
   onSaveToServer?: (file: StirlingFileStub) => void;
   /** Open the version-history modal for a file (only when it has >1 version). */
   onVersionHistory?: (file: StirlingFileStub) => void;
@@ -1003,7 +1003,11 @@ function FileActionsMenu({
   const terminology = useFileActionTerminology();
   const downloadIcon = useFileActionIcons().download;
   const showSaveToServer =
-    saveToServerAvailable && file.remoteStorageId == null;
+    saveToServerAvailable &&
+    (file.remoteStorageId == null ||
+      (file.remoteOwnedByCurrentUser === true &&
+        !file.remoteSharedViaLink &&
+        !file.id.startsWith("server-")));
   const showVersionHistory =
     versionHistoryAvailable && (file.versionNumber ?? 1) > 1;
   if (selectionOnly) {
@@ -1128,7 +1132,9 @@ function FileActionsMenu({
                   : undefined
               }
             >
-              {t("filesPage.addToLibrary", "Add to Stirling library…")}
+              {file.remoteStorageId != null
+                ? t("fileSidebar.fileItem.updateOnServer", "Update on server")
+                : t("filesPage.addToLibrary", "Add to Stirling library…")}
             </Menu.Item>
           </Tooltip>
         )}
