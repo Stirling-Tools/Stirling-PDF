@@ -12,8 +12,15 @@ export function formatFileSize(bytes: number): string {
   if (!(bytes >= 0)) return ""; // unknown size, e.g. -1 from the PDF
   if (bytes === 0) return "0 B";
   const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  const sizes = ["B", "KB", "MB", "GB", "TB"];
+  let i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
+  // 1048575 B rounds to 1024 KB, which belongs to the next unit
+  if (
+    i < sizes.length - 1 &&
+    parseFloat((bytes / Math.pow(k, i)).toFixed(2)) >= k
+  ) {
+    i++;
+  }
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
 }
 
