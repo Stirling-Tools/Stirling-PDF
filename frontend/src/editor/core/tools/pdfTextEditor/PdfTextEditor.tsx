@@ -11,6 +11,7 @@ import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
+import { purview } from "@editor/services/purview";
 import { useFileContext, useFileSelection } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
@@ -238,7 +239,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       toolId: ToolId = "pdfTextEditor",
       isCurrent: () => boolean = () => true,
     ): Promise<File | null> => {
-      const edited = new File([blob], filename, { type: "application/pdf" });
+      let edited = new File([blob], filename, { type: "application/pdf" });
       const sourceId = sourceFileIdRef.current;
       const parentStub = sourceId
         ? selectors.getStirlingFileStub(sourceId)
@@ -252,7 +253,13 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         if (toolId === "ocr")
           assertEditorOcrAllowed(store.document, sourceId, t);
         const sourceAccess = getPdfAccess(sourceId);
-        if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
+        const module = purview();
+        const rightsManaged = module?.getOpenedRightsManagedPdf(sourceId);
+        if (module && rightsManaged) {
+          assertPdfSessionEditable(sourceAccess);
+          if (!(await module.isMicrosoftProtectedPdf(edited)))
+            edited = await module.protectLikeOriginal(rightsManaged, edited);
+        } else if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
           assertPdfSessionEditable(sourceAccess);
           // PDFium native text exports preserve encryption and credentials; regression tests cover each supported cipher.
           rememberPdfAccess(edited, sourceAccess);
@@ -834,6 +841,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     enabled: workbench === "viewer",
     hasSelection,
     getSelectedText,
+    canCopy: () => store.contentCopyAllowed,
     deleteSelection: reviewing ? noop : sel.deleteSelection,
     insertPastedText: reviewing ? noop : insertPastedText,
     insertPastedImage: reviewing ? noop : insertPastedImage,
