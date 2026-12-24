@@ -1,12 +1,24 @@
 package stirling.software.proprietary.policy.ledger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import stirling.software.common.cluster.ClusterBackplane;
 
 /**
  * {@link JpaProcessedLedger} against the shared contract on a real (H2) database. The inherited
@@ -28,6 +40,44 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
     @Override
     ProcessedLedger newLedger(Supplier<Long> nowMillis) {
         return new JpaProcessedLedger(repository, nowMillis);
+    }
+
+    // Outside the per-test transaction, whose cache would hide the bulk updates.
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aStartingNodeLeavesOtherNodesRunsAlone() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger running = clustered(clock);
+        JpaProcessedLedger dead = clustered(clock);
+        assertTrue(running.claim("p", "alive.pdf", "g", null));
+        assertTrue(dead.claim("p", "orphan.pdf", "g", null));
+
+        clustered(clock).recoverInterrupted();
+        assertEquals(ProcessedFileStatus.PROCESSING, statusOf("orphan.pdf"));
+
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+        running.renewClaims();
+        assertEquals(ProcessedFileStatus.PROCESSING, statusOf("alive.pdf"));
+        assertEquals(ProcessedFileStatus.INTERRUPTED, statusOf("orphan.pdf"));
+
+        running.settle("p", "alive.pdf", "g", null, true);
+        running.renewClaims();
+        assertEquals(ProcessedFileStatus.DONE, statusOf("alive.pdf"));
+    }
+
+    private ProcessedFileStatus statusOf(String identity) {
+        return repository
+                .findById(new ProcessedFileId("p", IdentityHasher.identityHash(identity)))
+                .orElseThrow()
+                .getStatus();
+    }
+
+    private JpaProcessedLedger clustered(AtomicLong clock) {
+        ClusterBackplane backplane = mock(ClusterBackplane.class);
+        when(backplane.shouldRunLocalCleanup()).thenReturn(false);
+        JpaProcessedLedger ledger = new JpaProcessedLedger(repository, clock::get);
+        ReflectionTestUtils.setField(ledger, "clusterBackplane", backplane);
+        return ledger;
     }
 
     @SpringBootConfiguration

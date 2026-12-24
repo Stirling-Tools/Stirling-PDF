@@ -222,6 +222,30 @@ public interface ProcessedFileRepository
     @Query("delete from ProcessedFileEntity e where e.policyId = :policyId")
     int deleteByPolicy(@Param("policyId") String policyId);
 
+    /** Shows other nodes that this claim's run is still alive. */
+    @Modifying
+    @Transactional
+    @Query(
+            "update ProcessedFileEntity e set e.updatedAt = :now"
+                    + " where e.policyId = :policyId and e.identityHash in :identityHashes"
+                    + " and e.status ="
+                    + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.PROCESSING")
+    int renewClaims(
+            @Param("policyId") String policyId,
+            @Param("identityHashes") Collection<String> identityHashes,
+            @Param("now") long now);
+
+    /** Cluster recovery: only claims no live node has renewed since {@code cutoff}. */
+    @Modifying
+    @Transactional
+    @Query(
+            "update ProcessedFileEntity e set e.status ="
+                    + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.INTERRUPTED,"
+                    + " e.updatedAt = :now"
+                    + " where e.updatedAt < :cutoff and e.status ="
+                    + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.PROCESSING")
+    int markAbandonedInterrupted(@Param("cutoff") long cutoff, @Param("now") long now);
+
     /** Boot recovery: after a restart every PROCESSING row is stale (single node). */
     @Modifying
     @Transactional

@@ -3,12 +3,14 @@ package stirling.software.proprietary.policy.trigger;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.LinkedHashMap;
@@ -21,7 +23,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
+import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
 import stirling.software.proprietary.policy.model.OutputSpec;
@@ -70,6 +76,46 @@ class ScheduleTriggerTest {
 
         trigger.sweep(t0.plusSeconds(120)); // the one-minute mark has passed
         verify(policyRunner, times(1)).runInput(eq(binding.policy()), eq(binding.input()), any());
+    }
+
+    @Test
+    void inACluster_eachDueTimeFiresOnOneNodeOnly() {
+        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
+        InProcessKeyValueCache cache = new InProcessKeyValueCache();
+        InProcessDistributedLock lock = new InProcessDistributedLock();
+        ScheduleTrigger a = clustered(cache, lock);
+        ScheduleTrigger b = clustered(cache, lock);
+
+        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
+        a.sweep(t0);
+        b.sweep(t0.plusSeconds(30)); // started later, but shares the first node's baseline
+        a.sweep(t0.plusSeconds(61));
+        b.sweep(t0.plusSeconds(91));
+        verify(policyRunner, times(1)).runInput(any(), any(), any());
+
+        // A node that restarts, or takes over from a dead one, carries on from the same place.
+        clustered(cache, lock).sweep(t0.plusSeconds(121));
+        verify(policyRunner, times(2)).runInput(any(), any(), any());
+
+        lock.tryAcquire("policy-schedule", Duration.ofSeconds(30));
+        a.sweep(t0.plusSeconds(181));
+        verify(policyRunner, times(2)).runInput(any(), any(), any());
+    }
+
+    private ScheduleTrigger clustered(InProcessKeyValueCache cache, InProcessDistributedLock lock) {
+        ClusterBackplane backplane = mock(ClusterBackplane.class);
+        when(backplane.shouldRunLocalCleanup()).thenReturn(false);
+        ScheduleTrigger node =
+                new ScheduleTrigger(
+                        policyStore,
+                        policyRunner,
+                        JsonMapper.builder().build(),
+                        new ApplicationProperties());
+        ReflectionTestUtils.setField(node, "clusterBackplane", backplane);
+        ReflectionTestUtils.setField(node, "keyValueCache", cache);
+        ReflectionTestUtils.setField(node, "distributedLock", lock);
+        return node;
     }
 
     @Test

@@ -4,22 +4,27 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.cluster.ClusterBackplane;
 
 /**
  * Durable {@link ProcessedLedger}; the runtime bean. A fresh claim is a flushed insert so a
  * concurrent winner surfaces as a constraint violation; every other transition is a conditional
  * update that re-checks the observed state, so a lost race reports 0 rows and the caller skips.
- * Boot recovery assumes the single node the folder-watch trigger assumes: runs live in memory, so
- * after a restart every PROCESSING row is stale.
+ * Runs live in memory, so on a single node every PROCESSING row is stale after a restart. In a
+ * cluster each node renews its own claims, and only claims nobody renews are recovered.
  */
 @Slf4j
 @Service
@@ -27,8 +32,17 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     private static final int STAMP_CHUNK = 500;
 
+    private static final long RENEW_MS = 60_000;
+    static final long ABANDONED_AFTER_MS = 5 * RENEW_MS;
+
     private final ProcessedFileRepository repository;
     private final Supplier<Long> nowMillis;
+
+    @Autowired(required = false)
+    private ClusterBackplane clusterBackplane;
+
+    // This node's running claims, by policy. Kept only in a cluster.
+    private final Map<String, Set<String>> ownClaims = new ConcurrentHashMap<>();
 
     @Autowired
     public JpaProcessedLedger(ProcessedFileRepository repository) {
@@ -68,6 +82,15 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     @Override
     public boolean claim(
+            String policyId,
+            String identity,
+            String gate,
+            Supplier<String> contentHash,
+            ClaimState observed) {
+        return track(policyId, identity, tryClaim(policyId, identity, gate, contentHash, observed));
+    }
+
+    private boolean tryClaim(
             String policyId,
             String identity,
             String gate,
@@ -120,9 +143,15 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     @Override
     public boolean reclaimFailed(String policyId, String identity, String gate) {
-        return repository.retryErrorAtGate(
-                        policyId, IdentityHasher.identityHash(identity), gate, nowMillis.get())
-                > 0;
+        return track(
+                policyId,
+                identity,
+                repository.retryErrorAtGate(
+                                policyId,
+                                IdentityHasher.identityHash(identity),
+                                gate,
+                                nowMillis.get())
+                        > 0);
     }
 
     @Override
@@ -147,12 +176,16 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String finalGate,
             String finalContentHash,
             boolean success) {
-        upsertSettled(
-                policyId,
-                identity,
-                finalGate,
-                finalContentHash,
-                success ? ProcessedFileStatus.DONE : ProcessedFileStatus.ERROR);
+        try {
+            upsertSettled(
+                    policyId,
+                    identity,
+                    finalGate,
+                    finalContentHash,
+                    success ? ProcessedFileStatus.DONE : ProcessedFileStatus.ERROR);
+        } finally {
+            untrack(policyId, IdentityHasher.identityHash(identity));
+        }
     }
 
     @Override
@@ -224,9 +257,53 @@ public class JpaProcessedLedger implements ProcessedLedger {
     @Override
     @EventListener(ApplicationReadyEvent.class)
     public void recoverInterrupted() {
-        int recovered = repository.markAllProcessingInterrupted(nowMillis.get());
+        long now = nowMillis.get();
+        int recovered =
+                isClustered()
+                        ? repository.markAbandonedInterrupted(now - ABANDONED_AFTER_MS, now)
+                        : repository.markAllProcessingInterrupted(now);
         if (recovered > 0) {
             log.info("Recovered {} policy input file(s) interrupted by shutdown", recovered);
+        }
+    }
+
+    /** Also recovers claims of a node that died, without waiting for any node to restart. */
+    @Scheduled(fixedDelay = RENEW_MS)
+    void renewClaims() {
+        if (!isClustered()) {
+            return;
+        }
+        long now = nowMillis.get();
+        ownClaims.forEach(
+                (policyId, claims) -> {
+                    List<String> hashes = List.copyOf(claims);
+                    for (int from = 0; from < hashes.size(); from += STAMP_CHUNK) {
+                        repository.renewClaims(
+                                policyId,
+                                hashes.subList(from, Math.min(from + STAMP_CHUNK, hashes.size())),
+                                now);
+                    }
+                });
+        recoverInterrupted();
+    }
+
+    private boolean isClustered() {
+        return clusterBackplane != null && !clusterBackplane.shouldRunLocalCleanup();
+    }
+
+    private boolean track(String policyId, String identity, boolean claimed) {
+        if (claimed && isClustered()) {
+            ownClaims
+                    .computeIfAbsent(policyId, id -> ConcurrentHashMap.newKeySet())
+                    .add(IdentityHasher.identityHash(identity));
+        }
+        return claimed;
+    }
+
+    private void untrack(String policyId, String identityHash) {
+        Set<String> claims = ownClaims.get(policyId);
+        if (claims != null) {
+            claims.remove(identityHash);
         }
     }
 }

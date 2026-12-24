@@ -1,20 +1,29 @@
 package stirling.software.proprietary.policy.trigger;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
+import stirling.software.common.cluster.KeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
 import stirling.software.proprietary.policy.engine.SweepKind;
@@ -30,7 +39,8 @@ import tools.jackson.databind.ObjectMapper;
  * Fires policy inputs on a {@link Schedule}: a fixed-interval sweep pulls each due "schedule"
  * input, independently of the policy's other inputs.
  *
- * <p>Last-fire times are in memory, so this assumes a single node and resets on restart.
+ * <p>On a single node last-fire times are in memory and reset on restart. In a cluster they are
+ * shared, and one node at a time decides what is due, so each due time fires once.
  */
 @Slf4j
 @Service
@@ -43,6 +53,20 @@ public class ScheduleTrigger implements PolicyTrigger {
     private final PolicyRunner policyRunner;
     private final ObjectMapper objectMapper;
     private final ApplicationProperties applicationProperties;
+
+    private static final String CACHE_NAMESPACE = "policy-schedule";
+    private static final Duration LOCK_LEASE = Duration.ofSeconds(30);
+    // Past the next due time, so a pause in sweeping does not lose the schedule's place.
+    private static final Duration CACHE_MARGIN = Duration.ofDays(7);
+
+    @Autowired(required = false)
+    private ClusterBackplane clusterBackplane;
+
+    @Autowired(required = false)
+    private DistributedLock distributedLock;
+
+    @Autowired(required = false)
+    private KeyValueCache keyValueCache;
 
     private final Map<BindingKey, Instant> lastFiredByBinding = new ConcurrentHashMap<>();
     private volatile ScheduledExecutorService scheduler;
@@ -92,6 +116,32 @@ public class ScheduleTrigger implements PolicyTrigger {
 
     /** Fire every scheduled input that is due as of {@code now}. Package-visible for testing. */
     void sweep(Instant now) {
+        List<PolicyBinding> due;
+        if (isClustered()) {
+            Optional<LockHandle> held = distributedLock.tryAcquire(CACHE_NAMESPACE, LOCK_LEASE);
+            if (held.isEmpty()) {
+                return; // Another node is doing this sweep.
+            }
+            try (LockHandle lock = held.get()) {
+                due = findDue(now, new SharedFireTimes());
+            }
+        } else {
+            due = findDue(now, new LocalFireTimes());
+        }
+        for (PolicyBinding binding : due) {
+            policyRunner.runInput(binding.policy(), binding.input(), SweepKind.FULL);
+        }
+    }
+
+    private boolean isClustered() {
+        return clusterBackplane != null
+                && !clusterBackplane.shouldRunLocalCleanup()
+                && distributedLock != null
+                && keyValueCache != null;
+    }
+
+    private List<PolicyBinding> findDue(Instant now, FireTimes fireTimes) {
+        List<PolicyBinding> due = new ArrayList<>();
         for (PolicyBinding binding : policyStore.findBindingsByTriggerType(TYPE)) {
             Policy policy = binding.policy();
             PipelineInput input = binding.input();
@@ -109,7 +159,7 @@ public class ScheduleTrigger implements PolicyTrigger {
 
             // Baseline a newly-seen binding to now so it does not fire immediately.
             BindingKey key = new BindingKey(policy.id(), input.sourceId());
-            Instant last = lastFiredByBinding.computeIfAbsent(key, id -> now);
+            Instant last = fireTimes.lastOrBaseline(key, now, config);
             ZonedDateTime next = config.schedule().nextAfter(last.atZone(config.zone()));
             if (next.toInstant().isAfter(now)) {
                 continue;
@@ -119,13 +169,58 @@ public class ScheduleTrigger implements PolicyTrigger {
                 next = later;
                 later = config.schedule().nextAfter(later);
             }
-            lastFiredByBinding.put(key, next.toInstant());
+            fireTimes.put(key, next.toInstant(), config);
             log.info(
                     "Scheduled input {}/{} ({}) is due",
                     policy.id(),
                     input.sourceId(),
                     policy.name());
-            policyRunner.runInput(policy, input, SweepKind.FULL);
+            due.add(binding);
+        }
+        return due;
+    }
+
+    private interface FireTimes {
+        Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config);
+
+        void put(BindingKey key, Instant firedAt, ScheduleConfig config);
+    }
+
+    private final class LocalFireTimes implements FireTimes {
+        @Override
+        public Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config) {
+            return lastFiredByBinding.computeIfAbsent(key, id -> now);
+        }
+
+        @Override
+        public void put(BindingKey key, Instant firedAt, ScheduleConfig config) {
+            lastFiredByBinding.put(key, firedAt);
+        }
+    }
+
+    private final class SharedFireTimes implements FireTimes {
+        @Override
+        public Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config) {
+            Optional<String> last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
+            if (last.isPresent()) {
+                return Instant.parse(last.get());
+            }
+            put(key, now, config);
+            return now;
+        }
+
+        @Override
+        public void put(BindingKey key, Instant firedAt, ScheduleConfig config) {
+            Instant next = config.schedule().nextAfter(firedAt.atZone(config.zone())).toInstant();
+            keyValueCache.put(
+                    CACHE_NAMESPACE,
+                    cacheKey(key),
+                    firedAt.toString(),
+                    Duration.between(firedAt, next).plus(CACHE_MARGIN));
+        }
+
+        private static String cacheKey(BindingKey key) {
+            return key.policyId() + "/" + key.sourceId();
         }
     }
 
