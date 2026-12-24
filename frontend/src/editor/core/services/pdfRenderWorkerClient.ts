@@ -11,6 +11,7 @@ import type {
   PdfRenderResponse,
 } from "@editor/workers/pdfRenderWorker";
 import type {
+  DocumentFacts,
   FirstPageRender,
   RenderPdfiumPageOptions,
 } from "@editor/utils/pdfiumRenderCore";
@@ -233,6 +234,14 @@ export function readPagesInWorker(
   pages: readonly PageToRead[],
 ): Promise<ContentReading> {
   return request({ type: "content", key, source, password, pages });
+}
+
+/** Form type and attachment count, read without parsing the pages. */
+export function readDocumentFactsInWorker(
+  source: Blob,
+  password: string,
+): Promise<DocumentFacts> {
+  return request({ type: "facts", source, password });
 }
 
 /** Closes a kept-open document; a stopped worker has nothing left to close. */

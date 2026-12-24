@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 const analysis = vi.hoisted(() => ({
   autoCropPageCrops: vi.fn(),
   getPdfAccess: vi.fn(),
+  purview: vi.fn(),
 }));
 vi.mock("@editor/services/autoCropService", async (importOriginal) => ({
   ...(await importOriginal<
@@ -10,6 +11,7 @@ vi.mock("@editor/services/autoCropService", async (importOriginal) => ({
   >()),
   autoCropPageCrops: analysis.autoCropPageCrops,
 }));
+vi.mock("@editor/services/purview", () => ({ purview: analysis.purview }));
 vi.mock("@editor/services/pdfAccessService", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@editor/services/pdfAccessService")
@@ -154,5 +156,21 @@ describe("autoCropFilePages", () => {
       "secret",
     );
     expect(changes).toEqual([{ pageId: "p2", crop: AUTO }]);
+  });
+
+  it("reads the opened copy of a Purview-protected PDF, not its encrypted bytes", async () => {
+    const stored = new File(["encrypted"], "labelled.pdf", {
+      type: "application/pdf",
+    });
+    const opened = new File(["%PDF-1.7"], "labelled.pdf", {
+      type: "application/pdf",
+    });
+    analysis.getPdfAccess.mockReturnValue(undefined);
+    analysis.purview.mockReturnValue({ workingCopyOf: () => opened });
+    analysis.autoCropPageCrops.mockResolvedValue(new Map());
+
+    await autoCropFilePages(stored, [], DEFAULT_AUTO_CROP_OPTIONS);
+
+    expect(analysis.autoCropPageCrops.mock.lastCall?.[0]).toBe(opened);
   });
 });

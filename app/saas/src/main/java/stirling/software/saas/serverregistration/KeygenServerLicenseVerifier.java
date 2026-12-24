@@ -20,11 +20,12 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.proprietary.serverregistration.RegistrationHttpTransport;
 import stirling.software.saas.procurement.config.KeygenConfigurationProperties;
@@ -35,10 +36,13 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Verifies proof and live validity without activating machines, renewing licenses or changing
  * capacity.
+ *
+ * <p>Registration is always on, so missing trust configuration answers 503 instead of stopping SaaS
+ * from starting. Reporting servers treat 503 as temporary and keep retrying.
  */
+@Slf4j
 @Service
 @Profile("saas")
-@ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class KeygenServerLicenseVerifier {
     private static final String BEGIN = "-----BEGIN LICENSE FILE-----";
     private static final String END = "-----END LICENSE FILE-----";
@@ -49,6 +53,7 @@ public class KeygenServerLicenseVerifier {
     private final HttpClient http;
     private final Clock clock;
     private final java.security.PublicKey licensePublicKey;
+    private final String configurationProblem;
     private volatile UUID canonicalAccountId;
 
     @Autowired
@@ -78,22 +83,24 @@ public class KeygenServerLicenseVerifier {
         this.mapper = mapper;
         this.http = http;
         this.clock = clock;
+        String problem = null;
         if (keygen.getAccountId() == null
                 || keygen.getAccountId().isBlank()
                 || keygen.getApiToken() == null
                 || keygen.getApiToken().isBlank()
                 || properties.getServerProductIds().isEmpty()) {
-            throw new IllegalStateException(
-                    "Server registration needs Keygen credentials and an explicit Server product allowlist");
-        }
-        try {
-            UUID accountId = UUID.fromString(keygen.getAccountId());
-            if (accountId.toString().equalsIgnoreCase(keygen.getAccountId())) {
-                canonicalAccountId = accountId;
+            problem = "Keygen credentials and an explicit Server product allowlist";
+        } else {
+            try {
+                UUID accountId = UUID.fromString(keygen.getAccountId());
+                if (accountId.toString().equalsIgnoreCase(keygen.getAccountId())) {
+                    canonicalAccountId = accountId;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Slugs need a live account lookup; startup must not depend on Keygen availability.
             }
-        } catch (IllegalArgumentException ignored) {
-            // Slugs need a live account lookup; startup must not depend on Keygen availability.
         }
+        java.security.PublicKey publicKey = null;
         try {
             byte[] rawKey = HexFormat.of().parseHex(properties.getLicensePublicKey());
             if (rawKey.length != 32) throw new IllegalArgumentException();
@@ -101,12 +108,18 @@ public class KeygenServerLicenseVerifier {
             System.arraycopy(
                     HexFormat.of().parseHex("302a300506032b6570032100"), 0, encodedKey, 0, 12);
             System.arraycopy(rawKey, 0, encodedKey, 12, 32);
-            licensePublicKey =
+            publicKey =
                     KeyFactory.getInstance("Ed25519")
                             .generatePublic(new X509EncodedKeySpec(encodedKey));
         } catch (Exception e) {
-            throw new IllegalStateException(
-                    "Server registration needs the account's 32-byte Ed25519 license public key in hexadecimal");
+            if (problem == null) {
+                problem = "the account's 32-byte Ed25519 license public key in hexadecimal";
+            }
+        }
+        this.licensePublicKey = publicKey;
+        this.configurationProblem = problem;
+        if (problem != null) {
+            log.error("Server registration answers 503 until it is configured with {}", problem);
         }
     }
 
@@ -126,6 +139,7 @@ public class KeygenServerLicenseVerifier {
      * expiry.
      */
     public VerifiedLicense verify(String proof, String fingerprint) {
+        if (configurationProblem != null) throw unavailable();
         try {
             boolean certificate = proof.strip().startsWith(BEGIN);
             UUID certificateId = certificate ? certificateId(proof.strip()) : null;

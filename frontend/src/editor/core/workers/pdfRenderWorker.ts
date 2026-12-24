@@ -13,8 +13,10 @@ import {
   closeMemoryDocument,
   openMemoryDocument,
   PdfiumOpenFailure,
+  readDocumentFacts,
   renderFirstPage,
   renderPageDataUrl,
+  type DocumentFacts,
   type FirstPageRender,
   type MemoryDocument,
   type RenderPdfiumPageOptions,
@@ -65,7 +67,8 @@ export type PdfRenderRequest =
       password: string;
       pages: readonly PageToRead[];
     }
-  | { id: number; type: "release"; key: string };
+  | { id: number; type: "release"; key: string }
+  | { id: number; type: "facts"; source: Blob; password: string };
 
 export interface ContentReading {
   pageCount: number;
@@ -83,7 +86,7 @@ export type PdfRenderResponse =
   | {
       id: number;
       ok: true;
-      result?: FirstPageRender | PageRender[] | ContentReading;
+      result?: FirstPageRender | PageRender[] | ContentReading | DocumentFacts;
     }
   | {
       id: number;
@@ -159,7 +162,9 @@ async function documentFor(
 
 async function handle(
   request: PdfRenderRequest,
-): Promise<FirstPageRender | PageRender[] | ContentReading | undefined> {
+): Promise<
+  FirstPageRender | PageRender[] | ContentReading | DocumentFacts | undefined
+> {
   switch (request.type) {
     case "init":
       wasm = {
@@ -235,6 +240,21 @@ async function handle(
         pageCount: m.FPDF_GetPageCount(docPtr),
         readings: readPageContents(m, docPtr, request.pages),
       };
+    }
+    case "facts": {
+      const m = await pdfium();
+      // FPDF_LoadMemDocument reads the cross-reference table, not the pages,
+      // so this costs the copy and little else.
+      const doc = openMemoryDocument(
+        m,
+        await readBytes(request.source),
+        request.password,
+      );
+      try {
+        return readDocumentFacts(m, doc.docPtr);
+      } finally {
+        closeMemoryDocument(m, doc);
+      }
     }
     case "release": {
       if (modulePromise) closeDocument(await modulePromise, request.key);

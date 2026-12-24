@@ -16,6 +16,7 @@ import {
 } from "@editor/components/pageTracks/types";
 import { asPdfSource } from "@editor/components/pageTracks/trackFileKind";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
+import { purview } from "@editor/services/purview";
 
 export interface PageCropChange {
   pageId: string;
@@ -32,7 +33,7 @@ export async function autoCropFilePages(
   options: AutoCropOptions,
   signal?: AbortSignal,
 ): Promise<PageCropChange[]> {
-  const source = await asPdfSource(file);
+  const source = await asPdfSource(purview()?.workingCopyOf(file) ?? file);
   const crops = await autoCropPageCrops(
     source,
     options,
