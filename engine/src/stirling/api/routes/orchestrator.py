@@ -13,6 +13,7 @@ from fastapi.responses import StreamingResponse
 from stirling.agents import OrchestratorAgent
 from stirling.api.dependencies import get_orchestrator_agent
 from stirling.api.linked_instance import LINKED_INSTANCE
+from stirling.api.plan_json import dump_json_with_secrets
 from stirling.contracts import OrchestratorRequest, OrchestratorResponse, ProgressEvent
 from stirling.services import reset_progress_emitter, set_progress_emitter
 
@@ -92,7 +93,7 @@ def _serialize_frame(frame: _StreamFrame) -> bytes:
         case _ProgressFrame(event=event):
             body = {"event": "progress", **event.model_dump(mode="json")}
         case _ResultFrame(response=response):
-            body = {"event": "result", "response": response.model_dump(mode="json")}
+            return dump_json_with_secrets({"event": "result", "response": response}) + b"\n"
         case _ErrorFrame(message=message):
             body = {"event": "error", "message": message}
         case _HeartbeatFrame():

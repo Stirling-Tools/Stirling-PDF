@@ -82,7 +82,70 @@ async function openReport(page: Page, { isDirty }: { isDirty: boolean }) {
   await openCard(page, "quarterly-report.pdf");
 }
 
+async function markRedaction(page: Page) {
+  const firstPage = page.locator('[data-page-index="0"]').first();
+  await expect(firstPage.locator(".pdf-selection-layer")).toBeAttached({
+    timeout: 30_000,
+  });
+  await firstPage.hover();
+  await page.keyboard.press("Control+A");
+  await page
+    .locator('[data-text-selection-menu] button[aria-label="Redact"]')
+    .first()
+    .click();
+  await expect(page.getByTestId("redaction-save")).toBeEnabled({
+    timeout: 20_000,
+  });
+}
+
+const toolbarSave = (page: Page) =>
+  page
+    .getByRole("button", { name: "Save", exact: true })
+    .and(page.locator(':not([data-testid="redaction-save"])'));
+
 test.describe("Saving files that live on disk", () => {
+  test("the redact panel's Save keeps the disk file until the toolbar's Save", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openReport(page, { isDirty: false });
+    await markRedaction(page);
+
+    await page.getByTestId("redaction-save").click();
+    await page.getByTestId("redaction-save-confirm").click();
+    await expect
+      .poll(() => savedLeaves(page), { timeout: 30_000 })
+      .toEqual([{ dirty: true, matchesDisk: false }]);
+    expect(await written(page)).toEqual([]);
+
+    await toolbarSave(page).click();
+    await expect.poll(() => written(page)).toEqual([REPORT]);
+    await expect
+      .poll(() => savedLeaves(page))
+      .toEqual([{ dirty: false, matchesDisk: true }]);
+  });
+
+  test("the toolbar's Save warns before it writes redactions to disk", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openReport(page, { isDirty: false });
+    await markRedaction(page);
+
+    const warning = page.getByRole("dialog", { name: "Save redactions?" });
+    await toolbarSave(page).click();
+    await warning.getByRole("button", { name: "Cancel" }).click();
+    await expect(warning).toBeHidden();
+    await expect(page.getByTestId("redaction-save")).toBeEnabled();
+    expect(await written(page)).toEqual([]);
+
+    await toolbarSave(page).click();
+    await page.getByTestId("redaction-save-confirm").click();
+    await expect
+      .poll(() => written(page), { timeout: 30_000 })
+      .toEqual([REPORT]);
+  });
+
   test("the toolbar marks unsaved disk edits and Ctrl+S saves in place", async ({
     page,
   }) => {

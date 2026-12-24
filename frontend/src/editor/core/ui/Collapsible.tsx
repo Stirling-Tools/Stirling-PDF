@@ -8,6 +8,8 @@ export interface CollapsibleProps {
   onToggle: () => void;
   /** The toggle's label, shown after the chevron. */
   header: ReactNode;
+  /** Shown under the toggle whether open or closed, above the body. */
+  persistent?: ReactNode;
   children: ReactNode;
   className?: string;
 }
@@ -21,6 +23,7 @@ export function Collapsible({
   open,
   onToggle,
   header,
+  persistent,
   children,
   className,
 }: CollapsibleProps) {
@@ -44,6 +47,7 @@ export function Collapsible({
         />
         {header}
       </button>
+      {persistent}
       {/* A closed body is only squashed to no height, so inert keeps Tab out of it. */}
       <div
         id={bodyId}

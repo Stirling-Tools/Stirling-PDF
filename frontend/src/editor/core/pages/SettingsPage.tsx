@@ -31,6 +31,7 @@ import {
 import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavHostBridge";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { READER_PATH } from "@editor/routes/readerRoute";
+import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
 import { stripBasePath } from "@editor/constants/app";
 import { Z_INDEX_OVER_CONFIG_MODAL } from "@editor/styles/zIndex";
@@ -55,12 +56,13 @@ const SettingsPageInner: React.FC = () => {
   const licenseAlert = useLicenseAlert();
   const { confirmIfDirty } = useUnsavedChanges();
   const { preferences } = usePreferences();
+  const { toolRegistry } = useToolWorkflow();
   const goToStartupView = () => {
     const view = preferences.defaultStartupView;
     navigate(
       view === "read"
         ? READER_PATH
-        : view === "automate"
+        : view === "automate" && !toolRegistry.automate?.hiddenFromToolList
           ? "/automate"
           : EDITOR_BASENAME,
     );
