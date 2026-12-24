@@ -61,6 +61,7 @@ import {
 } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
 import { purview } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
@@ -328,7 +329,12 @@ const FormFill = (_props: BaseToolProps) => {
   }, [currentFile, allValues, t]);
 
   const isActive = selectedTool === "formFill";
-  useFormAutoMode(getFormFillFileId(currentFile), isActive);
+  usePurviewRevision();
+  useFormAutoMode(
+    getFormFillFileId(currentFile),
+    isActive,
+    Boolean(purview()?.getOpenedRightsManagedPdf(currentFile)),
+  );
 
   // Arming lives in an app-level provider, so leaving the tool would otherwise keep the page
   // in crosshair mode and stage fields for whatever the user opened next.
