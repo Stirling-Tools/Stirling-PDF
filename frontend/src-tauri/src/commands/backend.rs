@@ -621,11 +621,11 @@ fn run_stirling_pdf_jar(
         None
     };
     match &jemalloc_path {
-        Some(path) => add_log(format!("🧠 Preloading jemalloc: {}", path.display())),
+        Some(path) => add_log(format!("Preloading jemalloc: {}", path.display())),
         None if !jemalloc_enabled => {
-            add_log("🧠 jemalloc disabled by STIRLING_USE_JEMALLOC".to_string())
+            add_log("jemalloc disabled by STIRLING_USE_JEMALLOC".to_string())
         }
-        None => add_log("🧠 jemalloc unavailable; using the platform allocator".to_string()),
+        None => add_log("jemalloc unavailable; using the platform allocator".to_string()),
     }
 
     let sidecar_command = app
