@@ -52,7 +52,7 @@ class CustomOAuth2AuthenticationFailureHandlerTest {
                         new OAuth2AuthenticationException(new OAuth2Error("access_denied")));
 
         assertEquals(
-                "/pdf/auth/callback/tauri?state=tauri%3Aabc&errorOAuth=access_denied",
+                "https://api.example.com/auth/callback/tauri?state=tauri%3Aabc&errorOAuth=access_denied",
                 response.getRedirectedUrl());
     }
 

@@ -38,6 +38,7 @@ import stirling.software.common.util.UrlUtils;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
+import stirling.software.proprietary.security.oauth2.OAuth2CallbackUrl;
 import stirling.software.proprietary.security.oauth2.TauriOAuthUtils;
 import stirling.software.proprietary.security.saml2.CertificateUtils;
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticatedPrincipal;
@@ -77,18 +78,13 @@ public class CustomLogoutSuccessHandler extends SimpleUrlLogoutSuccessHandler {
             if (TauriOAuthUtils.isTauriState(request)) {
                 String errorQuery = checkForErrors(request);
                 if (errorQuery.startsWith("errorOAuth=")) {
-                    String callbackBase =
-                            RedirectBaseUrl.landingBase(
+                    String redirectUrl =
+                            OAuth2CallbackUrl.resolveTauri(
+                                            request,
                                             applicationProperties
                                                     .getSecurity()
                                                     .getOauth2()
-                                                    .getRedirectBaseUrl(),
-                                            applicationProperties.getSystem().getFrontendUrl())
-                                    .orElse("");
-                    String redirectUrl =
-                            callbackBase
-                                    + TauriOAuthUtils.defaultTauriCallbackPath(
-                                            callbackBase.isEmpty() ? request.getContextPath() : "")
+                                                    .getRedirectBaseUrl())
                                     + "?"
                                     + errorQuery
                                     + "&state="

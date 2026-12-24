@@ -10,8 +10,8 @@ import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -33,6 +33,7 @@ import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.security.model.AuthenticationType;
+import stirling.software.proprietary.security.model.exception.UserLimitExceededException;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
@@ -82,11 +83,8 @@ public class CustomOAuth2AuthenticationSuccessHandler
                         : null;
 
         if (loginAttemptService.isBlocked(username)) {
-            if (session != null) {
-                session.removeAttribute("SPRING_SECURITY_SAVED_REQUEST");
-            }
-            throw new LockedException(
-                    "Your account has been locked due to too many failed login attempts.");
+            redirectToLogout(request, response, "errorOAuth", "locked");
+            return;
         }
         if (userService.isUserDisabled(username)) {
             redirectToLogout(request, response, "userIsDisabled");
@@ -163,6 +161,9 @@ public class CustomOAuth2AuthenticationSuccessHandler
                     // v1: redirect directly to home
                     response.sendRedirect(contextPath + "/");
                 }
+            } catch (UserLimitExceededException e) {
+                // Another sign-up can take the last seat after the check above
+                redirectToLogout(request, response, "maxUsersReached");
             } catch (IllegalArgumentException | SQLException | UnsupportedProviderException e) {
                 redirectToLogout(request, response, "invalidUsername");
             }
@@ -172,7 +173,23 @@ public class CustomOAuth2AuthenticationSuccessHandler
     private void redirectToLogout(
             HttpServletRequest request, HttpServletResponse response, String errorParameter)
             throws IOException {
-        String redirectUrl = request.getContextPath() + "/logout?" + errorParameter + "=true";
+        redirectToLogout(request, response, errorParameter, "true");
+    }
+
+    private void redirectToLogout(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            String errorParameter,
+            String errorValue)
+            throws IOException {
+        // A client that never follows the redirect must not keep the refused sign-in's session.
+        SecurityContextHolder.clearContext();
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        String redirectUrl =
+                request.getContextPath() + "/logout?" + errorParameter + "=" + errorValue;
         // Keep Spring's logout cleanup before returning a desktop rejection to the app.
         if (TauriOAuthUtils.isTauriState(request)) {
             redirectUrl +=

@@ -1,9 +1,12 @@
 package stirling.software.proprietary.security.oauth2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -27,7 +30,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
@@ -43,6 +48,7 @@ import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVeri
 import stirling.software.proprietary.security.configuration.ee.LicenseKeyChecker;
 import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.repository.UserLicenseSettingsRepository;
+import stirling.software.proprietary.security.model.exception.UserLimitExceededException;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
@@ -448,6 +454,100 @@ class CustomOAuth2AuthenticationSuccessHandlerTest {
         verify(userService, never())
                 .processSSOPostLogin(anyString(), anyString(), anyString(), anyBoolean(), any());
         verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void desktopTokenReturnsToTheBackendWhenAFrontendOriginIsSet() throws Exception {
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getSecurity().getOauth2().setRedirectBaseUrl("https://api.example.com");
+        properties.getSystem().setFrontendUrl("https://app.example.com");
+        UserService userService = mock(UserService.class);
+        when(userService.usernameExistsIgnoreCase("user")).thenReturn(true);
+        JwtServiceInterface jwtService = mock(JwtServiceInterface.class);
+        when(jwtService.isJwtEnabled()).thenReturn(true);
+        lenient()
+                .when(
+                        jwtService.generateToken(
+                                any(org.springframework.security.core.Authentication.class),
+                                org.mockito.Mockito.anyMap()))
+                .thenReturn("jwt");
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("state", "tauri:abc:nonce");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        refusalHandler(properties, userService, jwtService, mock(LoginAttemptService.class))
+                .onAuthenticationSuccess(request, response, googleUser());
+
+        assertEquals(
+                "https://api.example.com/auth/callback/tauri#access_token=jwt&nonce=nonce",
+                response.getRedirectedUrl());
+    }
+
+    @Test
+    void lockedAccountIsRefusedAndItsSessionEnded() throws Exception {
+        LoginAttemptService loginAttemptService = mock(LoginAttemptService.class);
+        when(loginAttemptService.isBlocked("user")).thenReturn(true);
+        JwtServiceInterface jwtService = mock(JwtServiceInterface.class);
+        UserService userService = mock(UserService.class);
+        when(userService.usernameExistsIgnoreCase("user")).thenReturn(true);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        SecurityContextHolder.getContext().setAuthentication(googleUser());
+
+        refusalHandler(new ApplicationProperties(), userService, jwtService, loginAttemptService)
+                .onAuthenticationSuccess(request, response, googleUser());
+
+        assertEquals("/logout?errorOAuth=locked", response.getRedirectedUrl());
+        assertTrue(session.isInvalid());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void losingTheLastSeatDuringCreationIsReported() throws Exception {
+        ApplicationProperties properties = new ApplicationProperties();
+        properties.getSecurity().getOauth2().setAutoCreateUser(true);
+        UserService userService = mock(UserService.class);
+        when(userService.isUsernameValid("user")).thenReturn(true);
+        doThrow(new UserLimitExceededException(5, 5))
+                .when(userService)
+                .processSSOPostLogin(any(), any(), any(), anyBoolean(), any());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        refusalHandler(
+                        properties,
+                        userService,
+                        mock(JwtServiceInterface.class),
+                        mock(LoginAttemptService.class))
+                .onAuthenticationSuccess(request, response, googleUser());
+
+        assertEquals("/logout?maxUsersReached=true", response.getRedirectedUrl());
+    }
+
+    private static CustomOAuth2AuthenticationSuccessHandler refusalHandler(
+            ApplicationProperties properties,
+            UserService userService,
+            JwtServiceInterface jwtService,
+            LoginAttemptService loginAttemptService) {
+        return new CustomOAuth2AuthenticationSuccessHandler(
+                loginAttemptService,
+                properties.getSecurity().getOauth2(),
+                userService,
+                jwtService,
+                mock(UserLicenseSettingsService.class),
+                properties);
+    }
+
+    private static OAuth2AuthenticationToken googleUser() {
+        DefaultOAuth2User principal =
+                new DefaultOAuth2User(
+                        List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                        Map.of("sub", "provider-sub", "name", "user"),
+                        "name");
+        return new OAuth2AuthenticationToken(principal, principal.getAuthorities(), "google");
     }
 
     @Test

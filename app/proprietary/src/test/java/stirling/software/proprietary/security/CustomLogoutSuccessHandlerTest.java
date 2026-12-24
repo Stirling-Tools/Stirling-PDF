@@ -422,7 +422,7 @@ class CustomLogoutSuccessHandlerTest {
                 "true, '', '', /stirling, /stirling/auth/callback/tauri",
                 "false, '', https://pdf.example.com, '', /auth/callback/tauri",
                 "true, https://api.example.com, '', /stirling, https://api.example.com/auth/callback/tauri",
-                "false, https://api.example.com, https://pdf.example.com/, /stirling, https://pdf.example.com/auth/callback/tauri",
+                "false, https://api.example.com, https://pdf.example.com/, /stirling, https://api.example.com/auth/callback/tauri",
                 "true, https://example.com/pdf/, '', /stirling, https://example.com/pdf/auth/callback/tauri"
             },
             emptyValue = "")
