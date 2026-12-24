@@ -32,6 +32,7 @@ import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.security.model.AuthenticationType;
+import stirling.software.proprietary.security.model.exception.UserLimitExceededException;
 import stirling.software.proprietary.security.oauth2.TauriOAuthUtils;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
@@ -200,6 +201,10 @@ public class CustomSaml2AuthenticationSuccessHandler
                         // v1: redirect directly to home
                         response.sendRedirect(contextPath + "/");
                     }
+                } catch (UserLimitExceededException e) {
+                    // Another sign-up can take the last seat after the check above
+                    log.debug("Licence user limit reached for new SAML user: {}", username);
+                    rejectToLogin(request, response, "maxUsersReached");
                 } catch (IllegalArgumentException | SQLException | UnsupportedProviderException e) {
                     log.debug("Invalid username detected for user: {}", username);
                     rejectToLogin(request, response, "invalidUsername");
@@ -248,8 +253,15 @@ public class CustomSaml2AuthenticationSuccessHandler
         if (session != null) {
             session.invalidate();
         }
-        response.sendRedirect(
-                resolveOrigin() + request.getContextPath() + "/login?errorOAuth=" + errorCode);
+        // Remember-me would sign the browser straight back in on its next request
+        String contextPath = request.getContextPath();
+        Cookie rememberMe = new Cookie("remember-me", null);
+        rememberMe.setPath(contextPath.isEmpty() ? "/" : contextPath);
+        rememberMe.setMaxAge(0);
+        rememberMe.setHttpOnly(true);
+        rememberMe.setSecure(true);
+        response.addCookie(rememberMe);
+        response.sendRedirect(resolveOrigin() + contextPath + "/login?errorOAuth=" + errorCode);
     }
 
     // Relative redirects preserve the browser's origin without trusting proxy or Referer headers.
