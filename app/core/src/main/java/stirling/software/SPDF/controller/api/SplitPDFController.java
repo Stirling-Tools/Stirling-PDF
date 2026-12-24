@@ -80,7 +80,8 @@ public class SplitPDFController {
                 try (PDDocument document =
                         pdfDocumentFactory.load(sourceTempFile.getFile(), true)) {
                     totalPages = document.getNumberOfPages();
-                    pageNumbers = request.getPageNumbersList(document, false);
+                    pageNumbers =
+                            request.getPageNumbersList(document, false).stream().sorted().toList();
                     hasForm = document.getDocumentCatalog().getAcroForm(null) != null;
                 }
                 if (!pageNumbers.contains(totalPages - 1)) {

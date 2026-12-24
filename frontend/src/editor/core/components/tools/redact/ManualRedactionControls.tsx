@@ -17,7 +17,7 @@ interface ManualRedactionControlsProps {
 
 /**
  * ManualRedactionControls provides UI for manual PDF redaction in the tool panel.
- * Displays controls for marking text/areas for redaction and applying them.
+ * Displays controls for marking text/areas for redaction and saving them.
  */
 export default function ManualRedactionControls({
   disabled = false,
@@ -28,7 +28,6 @@ export default function ManualRedactionControls({
   const {
     activateManualRedact,
     redactionsApplied,
-    commitAllPending,
     setActiveType,
     setManualRedactColor,
   } = useRedaction();
@@ -53,7 +52,6 @@ export default function ManualRedactionControls({
 
   const isLeavingRef = useRef(false);
   const prevFileIndexRef = useRef(activeFileIndex);
-  const [isApplying, setIsApplying] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Keep redaction tool active at all times while this component is mounted.
@@ -116,23 +114,14 @@ export default function ManualRedactionControls({
     }
   }, [activeFileIndex, activeType, setActiveType]);
 
-  const handleApplyRedactions = useCallback(async () => {
-    setIsApplying(true);
-    try {
-      await commitAllPending();
-    } finally {
-      setIsApplying(false);
-    }
-  }, [commitAllPending]);
-
-  // Handle saving changes - this will apply pending redactions and save to file
+  // The viewer warns before it commits redactions, so there is no prompt here.
   const handleSaveChanges = useCallback(async () => {
     if (applyChanges) {
       setIsSaving(true);
       try {
         await applyChanges();
       } catch {
-        // Viewer reports save failure to user.
+        // Cancelled at the warning, or a failure the viewer already reported.
       } finally {
         setIsSaving(false);
       }
@@ -171,29 +160,15 @@ export default function ManualRedactionControls({
           popoverProps={{ withinPortal: true }}
         />
 
-        {pendingCount > 0 && (
-          <Button
-            fullWidth
-            size="md"
-            accent="danger"
-            loading={isApplying}
-            onClick={handleApplyRedactions}
-          >
-            {t("viewer.redaction.applyAll", "Apply Redactions")} ({pendingCount}
-            )
-          </Button>
-        )}
-
-        {/* Save Changes Button - applies pending redactions and saves to file */}
         <Button
           fullWidth
           size="md"
-          variant={pendingCount > 0 ? "secondary" : "primary"}
-          disabled={!hasUnsavedChanges || isApplying}
+          disabled={!hasUnsavedChanges}
           loading={isSaving}
           onClick={handleSaveChanges}
+          data-testid="redaction-save"
         >
-          {t("annotation.saveChanges", "Save Changes")}
+          {t("redact.manual.save", "Save")}
         </Button>
       </Stack>
     </>

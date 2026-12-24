@@ -14,7 +14,7 @@
  */
 import { PDF_FORM_FIELD_TYPE } from "@editor/services/pdfiumService";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
-import { documentHasFormFields } from "@editor/services/documentFormProbe";
+import { sourceHasFormFields } from "@editor/services/documentFormProbe";
 import { runPdfiumScan } from "@editor/services/pdfiumScanQueue";
 import { FPDF_ANNOT_WIDGET, FLAT_PRINT } from "@editor/utils/pdfiumBitmapUtils";
 import type {
@@ -141,8 +141,8 @@ export class PdfiumFormProvider implements IFormDataProvider {
 
   async fetchFields(file: File | Blob): Promise<FormField[]> {
     try {
+      if (!(await sourceHasFormFields(file))) return [];
       const arrayBuffer = await getDocumentBytes(file);
-      if (!(await documentHasFormFields(arrayBuffer, file.size))) return [];
       const pdfiumFields = await runPdfiumScan(() =>
         extractFormFields(arrayBuffer),
       );

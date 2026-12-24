@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { SettingsEmptyState } from "@editor/components/shared/config/SettingsEmptyState";

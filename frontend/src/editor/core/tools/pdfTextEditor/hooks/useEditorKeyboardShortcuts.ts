@@ -161,7 +161,11 @@ export function useEditorKeyboardShortcuts(cbs: KeyboardShortcutCallbacks) {
         return;
       }
       if (e.key === "Escape") {
-        if (isFocusInContentEditable() || escapeBelongsToControl(e.target))
+        if (
+          e.defaultPrevented ||
+          isFocusInContentEditable() ||
+          escapeBelongsToControl(e.target)
+        )
           return;
         e.preventDefault();
         onEscape();
