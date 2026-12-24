@@ -15,7 +15,7 @@ public final class ProtectedPdfRunsFixtures {
 
     private ProtectedPdfRunsFixtures() {}
 
-    public static ProtectedPdfRuns unused() {
+    public static ProtectedPdfRuns noAccounts() {
         return new ProtectedPdfRuns(
                 mock(RightsManagementService.class),
                 mock(ConnectedAccountService.class),

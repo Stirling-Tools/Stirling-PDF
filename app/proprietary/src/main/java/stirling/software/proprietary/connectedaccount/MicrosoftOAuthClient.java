@@ -100,14 +100,16 @@ public class MicrosoftOAuthClient implements CloudOAuthClient {
                         ? DEFAULT_SCOPES
                         : "offline_access " + String.join(" ", scopes));
         return OAuthHttp.tokens(
-                OAuthHttp.postTokenRequest(endpoints.tokenUrl(tenant()), form), null);
+                OAuthHttp.postTokenRequest(
+                        endpoints.tokenUrl(tenant()), form, app().rightsManagementEnabled()),
+                null);
     }
 
     @Override
     public void revoke(String refreshToken) {}
 
     String authorizeScopes() {
-        return app().getRightsManagement().isEnabled()
+        return app().rightsManagementEnabled()
                 ? SIGN_IN_SCOPES + " " + RIGHTS_MANAGEMENT_CONSENT_SCOPES
                 : SIGN_IN_SCOPES;
     }

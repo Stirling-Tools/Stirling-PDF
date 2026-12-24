@@ -646,6 +646,7 @@ public class ExceptionUtils {
         return new ComplianceNotMetException(message, ErrorCode.COMPLIANCE_NOT_MET.getCode());
     }
 
+    /** detail may name files and owners; PolicyFailureRecorder drops it, so keep it out of logs. */
     public static RightsManagedInputException createRightsManagedInputException(String detail) {
         String message = getMessage(ErrorCode.RIGHTS_MANAGED_INPUT, detail);
         return new RightsManagedInputException(message, ErrorCode.RIGHTS_MANAGED_INPUT.getCode());
@@ -1389,6 +1390,7 @@ public class ExceptionUtils {
         }
     }
 
+    /** A Purview protected PDF that a run cannot process under its protection. */
     public static class RightsManagedInputException extends BaseAppException {
         public RightsManagedInputException(String message, String errorCode) {
             super(message, null, errorCode);

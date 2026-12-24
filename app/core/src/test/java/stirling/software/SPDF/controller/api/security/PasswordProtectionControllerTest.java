@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
@@ -510,7 +511,7 @@ class PasswordProtectionControllerTest {
                 () -> controller.prepare(request(original, USER), "/api/v1/misc/compress-pdf"));
         assertThrows(
                 ResponseStatusException.class,
-                () -> controller.prepare(request(original, OWNER), "/api/v1/security/cert-sign"));
+                () -> controller.prepare(request(original, OWNER), "/api/v1/security/auto-redact"));
         try (var stream =
                         controller
                                 .prepare(request(original, USER), "/api/v1/general/rotate-pdf")
@@ -542,8 +543,9 @@ class PasswordProtectionControllerTest {
         "/api/v1/misc/extract-attachments, extract",
         "/api/v1/misc/extract-single-attachment, extract"
     })
-    void preparationRequiresEveryPermissionTheToolNeeds(String endpoint, String forbidden)
-            throws Exception {
+    void withPurviewOnPreparationRequiresEveryPermissionTheToolNeeds(
+            String endpoint, String forbidden) throws Exception {
+        enableRightsManagement();
         var restricted = new AccessPermission();
         switch (forbidden) {
             case "modify" -> restricted.setCanModify(false);
@@ -573,6 +575,44 @@ class PasswordProtectionControllerTest {
                 var working = Loader.loadPDF(stream.readAllBytes())) {
             assertFalse(working.isEncrypted());
         }
+    }
+
+    private void enableRightsManagement() {
+        var microsoft = properties.getPremium().getProFeatures().getMicrosoft();
+        microsoft.setEnabled(true);
+        microsoft.getRightsManagement().setEnabled(true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/api/v1/security/add-watermark",
+                "/api/v1/misc/flatten",
+                "/api/v1/general/booklet-imposition",
+                "/api/v1/misc/remove-blanks",
+                "/api/v1/misc/auto-rename",
+                "/api/v1/misc/list-attachments",
+                "/api/v1/misc/extract-attachments",
+                "/api/v1/misc/batch-process-attachments"
+            })
+    void withPurviewOffPreparationStillRefusesTheAddedTools(String endpoint) throws Exception {
+        byte[] original = protectedPdf(USER, OWNER, 256, new AccessPermission());
+
+        ResponseStatusException refused =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.prepare(request(original, OWNER), endpoint));
+
+        assertEquals("This operation cannot preserve PDF protection", refused.getReason());
+    }
+
+    @Test
+    void withPurviewOnPreparationStillRefusesToolsThatCannotKeepProtection() throws Exception {
+        enableRightsManagement();
+        byte[] original = protectedPdf(USER, OWNER, 256, new AccessPermission());
+        assertThrows(
+                ResponseStatusException.class,
+                () -> controller.prepare(request(original, OWNER), "/api/v1/security/cert-sign"));
     }
 
     @Test

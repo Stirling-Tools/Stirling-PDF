@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -44,6 +45,7 @@ import stirling.software.SPDF.model.api.misc.ExtractSingleAttachmentRequest;
 import stirling.software.SPDF.model.api.misc.ListAttachmentsRequest;
 import stirling.software.SPDF.model.api.misc.RenameAttachmentRequest;
 import stirling.software.SPDF.service.AttachmentService;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.ExceptionUtils;
@@ -62,6 +64,7 @@ class AttachmentControllerProtectedPdfTest {
     @TempDir Path directory;
 
     private TempFileManager tempFiles;
+    private ApplicationProperties properties;
     private AttachmentController controller;
 
     @BeforeEach
@@ -74,13 +77,18 @@ class AttachmentControllerProtectedPdfTest {
                                         .toFile());
         when(tempFiles.createManagedTempFile(anyString()))
                 .thenAnswer(inv -> new TempFile(tempFiles, inv.getArgument(0)));
+        properties = new ApplicationProperties();
+        var microsoft = properties.getPremium().getProFeatures().getMicrosoft();
+        microsoft.setEnabled(true);
+        microsoft.getRightsManagement().setEnabled(true);
         controller =
                 new AttachmentController(
                         new CustomPDFDocumentFactory(mock(PdfMetadataService.class)),
                         new AttachmentService(),
                         mock(ConvertPDFToPDFA.class),
                         tempFiles,
-                        JsonMapper.builder().build());
+                        JsonMapper.builder().build(),
+                        properties);
     }
 
     private static MockMultipartFile pdf(StandardProtectionPolicy protection) throws IOException {
@@ -189,6 +197,30 @@ class AttachmentControllerProtectedPdfTest {
         AccessPermission permissions = new AccessPermission();
         permissions.setCanExtractContent(false);
         assertRefused(endpoint, pdf(new StandardProtectionPolicy("owner secret", "", permissions)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("readEndpoints")
+    void withPurviewOffReadsAttachmentsAsBefore(AttachmentCall endpoint) throws Exception {
+        properties
+                .getPremium()
+                .getProFeatures()
+                .getMicrosoft()
+                .getRightsManagement()
+                .setEnabled(false);
+        AccessPermission permissions = new AccessPermission();
+        permissions.setCanExtractContent(false);
+        MockMultipartFile restricted =
+                pdf(new StandardProtectionPolicy("owner secret", "", permissions));
+
+        // The PDF has no attachments, so getting past the load is a "none found" refusal or a 404.
+        String outcome;
+        try {
+            outcome = String.valueOf(endpoint.call(controller, restricted));
+        } catch (Exception e) {
+            outcome = String.valueOf(e.getMessage());
+        }
+        assertFalse(outcome.contains("doesn't support encrypted PDFs"), outcome);
     }
 
     @Test

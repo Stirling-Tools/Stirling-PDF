@@ -41,6 +41,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @RestController
+@ConditionalOnRightsManagement
 @RequestMapping("/api/v1/rights-management")
 @RequiredArgsConstructor
 @Tag(

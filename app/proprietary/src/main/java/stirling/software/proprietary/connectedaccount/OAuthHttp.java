@@ -73,6 +73,13 @@ public final class OAuthHttp {
 
     public static JsonNode postTokenRequest(String url, Map<String, String> fields)
             throws IOException {
+        return postTokenRequest(url, fields, false);
+    }
+
+    /** scopeRefusalKeepsGrant: a refused optional scope does not mark the sign-in as expired. */
+    static JsonNode postTokenRequest(
+            String url, Map<String, String> fields, boolean scopeRefusalKeepsGrant)
+            throws IOException {
         HttpRequest request =
                 HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(30))
@@ -106,7 +113,8 @@ public final class OAuthHttp {
         String detail = description != null ? firstLine(description) : error;
         throw new OAuthException(
                 "sign-in refused: " + (detail == null ? "HTTP " + response.statusCode() : detail),
-                "invalid_grant".equals(error) && !refusesOnlyTheScope(description),
+                "invalid_grant".equals(error)
+                        && !(scopeRefusalKeepsGrant && refusesOnlyTheScope(description)),
                 "consent_required".equals(text(body, "suberror"))
                         || (description != null && description.startsWith("AADSTS65001")));
     }

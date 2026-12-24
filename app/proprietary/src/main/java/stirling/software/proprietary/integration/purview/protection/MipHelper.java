@@ -36,6 +36,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Component
+@ConditionalOnRightsManagement
 @RequiredArgsConstructor
 public class MipHelper {
 

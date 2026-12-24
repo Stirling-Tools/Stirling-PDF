@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -102,7 +103,7 @@ class PolicyEngineRoutingTest {
                         resourceMonitor,
                         jobQueue,
                         new PolicyAssetResolver(new InProcessPolicyAssetStore()),
-                        ProtectedPdfRunsFixtures.unused());
+                        Optional.empty());
         when(jobOwnershipService.createScopedJobKey(anyString(), any()))
                 .thenAnswer(inv -> inv.getArgument(0));
     }

@@ -2042,6 +2042,14 @@ public class ApplicationProperties {
                             && !clientSecret.isBlank();
                 }
 
+                /**
+                 * Every Purview protection code path is gated on this; off must behave as if
+                 * absent.
+                 */
+                public boolean rightsManagementEnabled() {
+                    return enabled && rightsManagement.isEnabled();
+                }
+
                 @Data
                 public static class RightsManagement {
                     private boolean enabled = false;

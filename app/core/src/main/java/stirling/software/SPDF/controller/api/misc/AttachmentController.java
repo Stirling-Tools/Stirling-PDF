@@ -35,6 +35,7 @@ import stirling.software.SPDF.service.AttachmentServiceInterface;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.MiscApi;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
@@ -64,6 +65,8 @@ public class AttachmentController {
     private final TempFileManager tempFileManager;
 
     private final ObjectMapper objectMapper;
+
+    private final ApplicationProperties applicationProperties;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -131,9 +134,17 @@ public class AttachmentController {
         return fileInput != null ? fileInput.getOriginalFilename() : fileId;
     }
 
+    /** Refuses encrypted PDFs only while Purview protection is on; otherwise a plain load. */
     private PDDocument loadUnencrypted(PDFFile request, boolean readOnly) throws IOException {
         PDDocument document = pdfDocumentFactory.load(request, readOnly);
-        if (document.isEncrypted()
+        boolean rightsManagement =
+                applicationProperties
+                        .getPremium()
+                        .getProFeatures()
+                        .getMicrosoft()
+                        .rightsManagementEnabled();
+        if (rightsManagement
+                && document.isEncrypted()
                 && !(readOnly && document.getCurrentAccessPermission().canExtractContent())) {
             document.close();
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ENCRYPTED_PDF_UNSUPPORTED);

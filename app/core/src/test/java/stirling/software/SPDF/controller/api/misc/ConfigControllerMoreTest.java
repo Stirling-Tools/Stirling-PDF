@@ -242,6 +242,25 @@ class ConfigControllerMoreTest {
         }
 
         @Test
+        @DisplayName("mentions Purview protection only when the server has it on")
+        void purviewProtection() {
+            ApplicationProperties.Premium.ProFeatures.Microsoft microsoft =
+                    applicationProperties.getPremium().getProFeatures().getMicrosoft();
+            HttpServletRequest request = mock(HttpServletRequest.class);
+            microsoft.setEnabled(true);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
+
+            microsoft.getRightsManagement().setEnabled(true);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .containsEntry("purviewProtectionEnabled", true);
+
+            microsoft.setEnabled(false);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
+        }
+
+        @Test
         @DisplayName("includes version/machine info beans when available")
         void versionAndMachineBeans() {
             when(applicationContext.containsBean("appVersion")).thenReturn(true);

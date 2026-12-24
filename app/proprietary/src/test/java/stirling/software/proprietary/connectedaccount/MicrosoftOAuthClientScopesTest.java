@@ -11,12 +11,9 @@ class MicrosoftOAuthClientScopesTest {
 
     private static MicrosoftOAuthClient client(boolean rightsManagement) {
         ApplicationProperties properties = new ApplicationProperties();
-        properties
-                .getPremium()
-                .getProFeatures()
-                .getMicrosoft()
-                .getRightsManagement()
-                .setEnabled(rightsManagement);
+        var microsoft = properties.getPremium().getProFeatures().getMicrosoft();
+        microsoft.setEnabled(true);
+        microsoft.getRightsManagement().setEnabled(rightsManagement);
         return new MicrosoftOAuthClient(
                 properties,
                 new GraphEndpoints(

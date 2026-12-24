@@ -29,6 +29,7 @@ import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.connectedaccount.CloudProvider;
 import stirling.software.proprietary.connectedaccount.ConnectedAccount;
 import stirling.software.proprietary.connectedaccount.ConnectedAccountService;
+import stirling.software.proprietary.integration.purview.protection.ConditionalOnRightsManagement;
 import stirling.software.proprietary.integration.purview.protection.ProtectedPdfDetector;
 import stirling.software.proprietary.integration.purview.protection.ProtectedPdfDetector.Protection;
 import stirling.software.proprietary.integration.purview.protection.ProtectionInfo;
@@ -41,6 +42,7 @@ import stirling.software.proprietary.security.model.User;
 
 @Slf4j
 @Service
+@ConditionalOnRightsManagement
 @RequiredArgsConstructor
 public class ProtectedPdfRuns {
 

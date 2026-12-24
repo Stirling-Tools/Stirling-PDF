@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -99,7 +100,9 @@ public class PolicyEngine {
     private final ResourceMonitor resourceMonitor;
     private final JobQueue jobQueue;
     private final PolicyAssetResolver assetResolver;
-    private final ProtectedPdfRuns protectedPdfRuns;
+
+    /** Empty unless Purview protection is on; runs then skip every protection check. */
+    private final Optional<ProtectedPdfRuns> protectedPdfRuns;
 
     private final ExecutorService asyncExecutor = ExecutorFactory.newVirtualThreadExecutor();
 
@@ -417,8 +420,15 @@ public class PolicyEngine {
                     return;
                 }
                 try (ProtectedPdfRuns.Unlocked unlocked =
-                        protectedPdfRuns.unlock(inputs, runAccount, run.getDefinition().steps())) {
-                    result = executeUnlocked(run.getDefinition(), unlocked, listener);
+                        protectedPdfRuns.isEmpty()
+                                ? null
+                                : protectedPdfRuns
+                                        .get()
+                                        .unlock(inputs, runAccount, run.getDefinition().steps())) {
+                    result =
+                            unlocked == null
+                                    ? stepExecutor.execute(run.getDefinition(), inputs, listener)
+                                    : executeUnlocked(run.getDefinition(), unlocked, listener);
                     if (!run.beginDelivery()) {
                         // Cancelled while the steps ran: discard the produced files —
                         // delivering would stamp results over files being restored right now.
@@ -426,8 +436,10 @@ public class PolicyEngine {
                         return;
                     }
                     // Route on the readable results: a protected file hides its facts.
+                    List<Resource> delivered =
+                            unlocked == null ? result.files() : unlocked.protect(result);
                     List<ResultFile> outputs =
-                            deliver(run, runId, inputs, unlocked.protect(result), result.files());
+                            deliver(run, runId, inputs, delivered, result.files());
                     taskManager.setMultipleFileResults(runId, outputs);
                     taskManager.setComplete(runId);
                     run.complete(outputs);

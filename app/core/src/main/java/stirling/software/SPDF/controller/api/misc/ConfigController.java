@@ -280,6 +280,10 @@ public class ConfigController {
                                         "stirling.microsoft.graph-url",
                                         "https://graph.microsoft.com/v1.0"));
                 configData.put("microsoftAllowEditorSaves", microsoft.isAllowEditorSaves());
+                // Absent when off, so the browser never loads or runs any Purview code.
+                if (microsoft.rightsManagementEnabled()) {
+                    configData.put("purviewProtectionEnabled", true);
+                }
             }
             configData.put(
                     "microsoftAccountConnections",

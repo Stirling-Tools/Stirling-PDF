@@ -24,6 +24,7 @@ import stirling.software.proprietary.connectedaccount.ConnectedAccountService;
 import tools.jackson.databind.JsonNode;
 
 @Service
+@ConditionalOnRightsManagement
 @RequiredArgsConstructor
 public class RightsManagementService {
 
@@ -38,7 +39,7 @@ public class RightsManagementService {
     private final TempFileManager tempFiles;
 
     public boolean enabled() {
-        return microsoft().isEnabled() && microsoft().getRightsManagement().isEnabled();
+        return microsoft().rightsManagementEnabled();
     }
 
     public boolean available() {
