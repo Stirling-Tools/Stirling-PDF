@@ -601,6 +601,29 @@ class PolicyControllerTest {
 
             assertThat(controller.status("alice:adhoc").getBody().outputs())
                     .containsExactly(output);
+            assertThat(controller.status("alice:adhoc").getBody().errorSubscribed()).isNull();
+        }
+
+        @Test
+        void returnsWhyAnotherNodesRunWasBlocked() {
+            when(jobOwnershipService.extractJobId("alice:blocked")).thenReturn("blocked");
+            when(jobOwnershipService.createScopedJobKey("blocked")).thenReturn("alice:blocked");
+            jobStore.put(
+                    new JobStoreEntry(
+                            "alice:blocked",
+                            JobStoreEntry.JobState.FAILED,
+                            "peer",
+                            Instant.now(),
+                            Instant.now(),
+                            "Usage limit reached",
+                            List.of(),
+                            Map.of("errorCode", "PAYG_LIMIT_REACHED", "errorSubscribed", "false"),
+                            new JobStoreEntry.SharedResult(List.of(), null, List.of())),
+                    Duration.ofMinutes(5));
+
+            var view = controller.status("alice:blocked").getBody();
+            assertThat(view.errorCode()).isEqualTo("PAYG_LIMIT_REACHED");
+            assertThat(view.errorSubscribed()).isFalse();
         }
 
         @Test

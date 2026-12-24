@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -56,6 +57,9 @@ public class TaskManager {
 
     private final Map<String, JobResult> jobResults = new ConcurrentHashMap<>();
 
+    // Jobs whose latest state other nodes have not seen, because the shared store was unreachable
+    private final Set<String> unpublishedJobs = ConcurrentHashMap.newKeySet();
+
     @Value("${stirling.jobResultExpiryMinutes:30}")
     private int jobResultExpiryMinutes = 30;
 
@@ -78,6 +82,7 @@ public class TaskManager {
         this.clusterBackplane = clusterBackplane;
 
         cleanupExecutor.scheduleAtFixedRate(this::cleanupOldJobs, 10, 10, TimeUnit.MINUTES);
+        cleanupExecutor.scheduleWithFixedDelay(this::publishMissedUpdates, 5, 5, TimeUnit.SECONDS);
 
         log.debug(
                 "Task manager initialized with job result expiry of {} minutes",
@@ -421,6 +426,15 @@ public class TaskManager {
                 // memory forever.
                 if (expiredCompletedJob || abandonedPendingJob) {
 
+                    // A distributed backplane TTLs the shared row, but a forced sweep is early.
+                    // Row first: if that fails, no node offers files that are already gone.
+                    if (jobStore != null
+                            && (force
+                                    || clusterBackplane == null
+                                    || clusterBackplane.shouldRunLocalCleanup())) {
+                        jobStore.delete(entry.getKey());
+                    }
+
                     // Clean up file results
                     if (expiredCompletedJob) {
                         filesDeleted += cleanupJobFiles(result, entry.getKey());
@@ -428,14 +442,6 @@ public class TaskManager {
 
                     // Remove the job result
                     jobResults.remove(entry.getKey());
-                    // A distributed backplane TTLs the shared row on the same expiry. A forced
-                    // sweep drops files early, so there the row must go with them.
-                    if (jobStore != null
-                            && (force
-                                    || clusterBackplane == null
-                                    || clusterBackplane.shouldRunLocalCleanup())) {
-                        jobStore.delete(entry.getKey());
-                    }
                     removedCount++;
                 } else {
                     retainedCount++;
@@ -460,10 +466,31 @@ public class TaskManager {
         if (jobStore == null) {
             return;
         }
-        try {
-            jobStore.put(toEntry(jobId, result), Duration.ofMinutes(jobResultExpiryMinutes));
-        } catch (RuntimeException ex) {
-            log.warn("JobStore write-through failed for job {}: {}", jobId, ex.getMessage());
+        // Locked, so a retry cannot overwrite a newer state with the one it read before
+        synchronized (result) {
+            try {
+                jobStore.put(toEntry(jobId, result), Duration.ofMinutes(jobResultExpiryMinutes));
+                unpublishedJobs.remove(jobId);
+            } catch (RuntimeException ex) {
+                unpublishedJobs.add(jobId);
+                log.warn("JobStore write-through failed for job {}: {}", jobId, ex.getMessage());
+            }
+        }
+    }
+
+    /** Without this, other nodes would report a finished job as running until its entry expires. */
+    void publishMissedUpdates() {
+        if (unpublishedJobs.isEmpty()
+                || (clusterBackplane != null && !clusterBackplane.isHealthy())) {
+            return;
+        }
+        for (String jobId : unpublishedJobs) {
+            JobResult result = jobResults.get(jobId);
+            if (result == null) {
+                unpublishedJobs.remove(jobId);
+            } else {
+                writeThrough(jobId, result);
+            }
         }
     }
 
@@ -544,7 +571,14 @@ public class TaskManager {
             shared.notes().forEach(result::addNote);
         }
         if (entry.resultMeta() != null) {
-            entry.resultMeta().forEach(result::putMetadata);
+            entry.resultMeta()
+                    .forEach(
+                            (key, value) -> {
+                                // Derived for the shared entry; the job itself does not have it
+                                if (!"notesCount".equals(key)) {
+                                    result.putMetadata(key, value);
+                                }
+                            });
         }
         return Optional.of(result);
     }

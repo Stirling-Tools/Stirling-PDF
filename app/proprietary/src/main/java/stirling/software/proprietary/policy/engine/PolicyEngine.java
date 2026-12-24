@@ -46,6 +46,7 @@ import stirling.software.proprietary.policy.model.PipelineDefinition;
 import stirling.software.proprietary.policy.model.Policy;
 import stirling.software.proprietary.policy.model.PolicyInputs;
 import stirling.software.proprietary.policy.model.PolicyRun;
+import stirling.software.proprietary.policy.model.PolicyRunView;
 import stirling.software.proprietary.policy.model.RoutedDestination;
 import stirling.software.proprietary.policy.model.WaitState;
 import stirling.software.proprietary.policy.output.OutputDelivery;
@@ -455,17 +456,15 @@ public class PolicyEngine {
                             runId,
                             code);
                     String message = "Usage limit reached";
-                    run.failWithCode(
-                            message, code, DownstreamEntitlementError.extractSubscribed(e));
-                    taskManager.setError(runId, message);
+                    failWithCode(
+                            run, message, code, DownstreamEntitlementError.extractSubscribed(e));
                     recordFailure(run, message, e);
                 } else {
                     String message = "Policy run failed: " + downstreamMessage(e);
                     log.error("Policy run {} failed (downstream HTTP error)", runId, e);
                     // Carry the tool's own error code onto the run, so a client sees the same
                     // code the review surface classifies the failure on.
-                    run.failWithCode(message, DownstreamProblemDetail.errorCodeOf(e), null);
-                    taskManager.setError(runId, message);
+                    failWithCode(run, message, DownstreamProblemDetail.errorCodeOf(e), null);
                     recordFailure(run, message, e);
                 }
             } catch (Exception e) {
@@ -485,6 +484,19 @@ public class PolicyEngine {
         }
     }
 
+    /** Stores the code with the job too, so a client polling another node can act on it. */
+    private void failWithCode(PolicyRun run, String message, String code, Boolean subscribed) {
+        run.failWithCode(message, code, subscribed);
+        if (code != null) {
+            taskManager.putMetadata(run.getRunId(), PolicyRunView.ERROR_CODE, code);
+        }
+        if (subscribed != null) {
+            taskManager.putMetadata(
+                    run.getRunId(), PolicyRunView.ERROR_SUBSCRIBED, subscribed.toString());
+        }
+        taskManager.setError(run.getRunId(), message);
+    }
+
     private ResponseEntity<?> failRejectedRun(
             PolicyRun run, CompletableFuture<PolicyRun> completion, Throwable ex) {
         // Only reached if the run never started (e.g. queue full); a started run resolves its own
@@ -493,8 +505,7 @@ public class PolicyEngine {
             String message = "Policy run could not be queued: " + ex.getMessage();
             log.error("Policy run {} was not admitted: {}", run.getRunId(), ex.getMessage());
             // Transient admission rejection, not a processing failure (see QUEUE_FULL_CODE).
-            run.failWithCode(message, QUEUE_FULL_CODE, null);
-            taskManager.setError(run.getRunId(), message);
+            failWithCode(run, message, QUEUE_FULL_CODE, null);
             // No exception to classify here: nothing was thrown by a tool, the run simply was not
             // admitted. Record it explicitly so a run lost to load pressure is still accounted for.
             // Attributed like any other failure: a user whose run was refused is still the person

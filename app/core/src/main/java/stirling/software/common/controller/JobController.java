@@ -433,10 +433,16 @@ public class JobController {
         }
         String localId = clusterBackplane.localNodeId();
         if (owner.equals(localId)) {
-            return NOT_A_PEER;
+            // A restart with a fixed node id forgets its jobs, but a finished one is still stored
+            return serveShared && taskManager.getJobResult(jobId) == null
+                    ? sharedResult(entry.get())
+                            .filter(JobResult::isComplete)
+                            .map(result -> new Peer(null, result))
+                            .orElse(NOT_A_PEER)
+                    : NOT_A_PEER;
         }
-        if (serveShared && fileStorage.isShared()) {
-            Optional<JobResult> shared = TaskManager.fromPeer(entry.get());
+        if (serveShared) {
+            Optional<JobResult> shared = sharedResult(entry.get());
             if (shared.isPresent()) {
                 return new Peer(null, shared.get());
             }
@@ -464,6 +470,10 @@ public class JobController {
                                         "currentNode",
                                         localId == null ? "" : localId)),
                 null);
+    }
+
+    private Optional<JobResult> sharedResult(JobStoreEntry entry) {
+        return fileStorage.isShared() ? TaskManager.fromPeer(entry) : Optional.empty();
     }
 
     private boolean isRunningOnPeer(Optional<JobStoreEntry> entry) {

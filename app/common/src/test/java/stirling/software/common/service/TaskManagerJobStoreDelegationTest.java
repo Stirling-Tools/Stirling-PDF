@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -131,6 +133,7 @@ class TaskManagerJobStoreDelegationTest {
         ClusterBackplane clustered = mock(ClusterBackplane.class);
         when(clustered.localNodeId()).thenReturn("node-a");
         when(clustered.shouldRunLocalCleanup()).thenReturn(false);
+        when(clustered.isHealthy()).thenReturn(true);
         when(fileStorage.isShared()).thenReturn(sharedFiles);
         return new TaskManager(fileStorage, jobStore, clustered);
     }
@@ -163,5 +166,42 @@ class TaskManagerJobStoreDelegationTest {
     void resultTooLargeToShare_staysWithItsNode() {
         clusteredTaskManager(true).setResult("big", "x".repeat(2 * 1024 * 1024));
         assertTrue(TaskManager.fromPeer(jobStore.get("big").orElseThrow()).isEmpty());
+    }
+
+    @Test
+    void resultFinishedWhileTheStoreWasDown_isPublishedOnceItIsBack() {
+        TaskManager node = clusteredTaskManager(true);
+        node.createTask("missed");
+        doThrow(new IllegalStateException("down")).when(jobStore).put(any(), any());
+        node.setResult("missed", "ok");
+        assertEquals(JobState.PENDING, jobStore.get("missed").orElseThrow().state());
+
+        doCallRealMethod().when(jobStore).put(any(), any());
+        node.publishMissedUpdates();
+        assertEquals(JobState.COMPLETE, jobStore.get("missed").orElseThrow().state());
+    }
+
+    @Test
+    void cleanupThatCannotReachTheStore_keepsTheJobAndItsFiles() {
+        TaskManager node = clusteredTaskManager(true);
+        ResultFile file = new ResultFile("kept", "a.pdf", "application/pdf", 9);
+        node.setMultipleFileResults("kept-job", List.of(file));
+        doThrow(new IllegalStateException("down")).when(jobStore).delete(any());
+
+        node.cleanupFinishedJobsNow(id -> true);
+
+        verify(fileStorage, never()).deleteFileAsSystem(any());
+        assertTrue(node.isComplete("kept-job"));
+    }
+
+    @Test
+    void rebuiltJob_hasTheSameMetadataAsTheOriginal() {
+        TaskManager node = clusteredTaskManager(true);
+        node.createTask("noted");
+        node.addNote("noted", "started");
+        node.putMetadata("noted", "k", "v");
+        node.setResult("noted", "ok");
+        JobResult rebuilt = TaskManager.fromPeer(jobStore.get("noted").orElseThrow()).orElseThrow();
+        assertEquals(Map.of("k", "v"), rebuilt.getMetadata());
     }
 }

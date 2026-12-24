@@ -574,4 +574,18 @@ class JobControllerOwnershipTest {
                 sharedStorageController(sharedEntry(JobStoreEntry.JobState.PENDING, List.of()));
         assertEquals(HttpStatus.GONE, controller.cancelJob(JOB_ID).getStatusCode());
     }
+
+    @Test
+    void restartedNodeWithTheSameId_servesOnlyItsFinishedJobs() {
+        JobController controller =
+                sharedStorageController(
+                        sharedEntry(JobStoreEntry.JobState.COMPLETE, List.of(OUTPUT)));
+        when(clusterBackplane.localNodeId()).thenReturn(PEER_NODE);
+        assertTrue(((JobResult) controller.getJobStatus(JOB_ID).getBody()).isComplete());
+
+        controller =
+                sharedStorageController(sharedEntry(JobStoreEntry.JobState.PENDING, List.of()));
+        when(clusterBackplane.localNodeId()).thenReturn(PEER_NODE);
+        assertEquals(HttpStatus.NOT_FOUND, controller.getJobStatus(JOB_ID).getStatusCode());
+    }
 }
