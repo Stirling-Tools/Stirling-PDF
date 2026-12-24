@@ -266,33 +266,60 @@ describe.each(["self-hosted", "Supabase"] as const)(
       expect(request).not.toHaveBeenCalled();
     });
 
-    it("does not report a session that timed out while saving as signed in", async () => {
-      let finishSave!: () => void;
-      const save = new Promise<void>((resolve) => {
-        finishSave = resolve;
-      });
-      const base = invokeMock.getMockImplementation()!;
-      invokeMock.mockImplementation((command: string) =>
-        command === "save_auth_token" ? save : base(command),
+    it("does not change the status after an abandoned access token read returns", async () => {
+      let finishRead!: (token: string) => void;
+      vi.spyOn(authService, "getAuthToken").mockReturnValueOnce(
+        new Promise<string>((resolve) => {
+          finishRead = resolve;
+        }),
       );
-      request.mockResolvedValue(success);
       expectConsole.warn(/Refresh timed out/);
       const listener = vi.fn();
       authService.subscribeToAuth(listener);
       const pending = refresh();
       await vi.advanceTimersByTimeAsync(20_000);
       await expect(pending).resolves.toBe(false);
-      expect(listener).toHaveBeenLastCalledWith("unauthenticated", null);
 
       listener.mockClear();
-      finishSave();
+      finishRead(storedAccessToken);
       await vi.advanceTimersByTimeAsync(0);
 
-      expect(listener).not.toHaveBeenCalledWith(
-        "authenticated",
-        expect.anything(),
-      );
+      expect(listener).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ["saving", "save_auth_token"],
+      ["loading the user", "get_user_info"],
+    ])(
+      "does not report a session that timed out while %s as signed in",
+      async (_label, slowCommand) => {
+        let finishSave!: () => void;
+        const save = new Promise<void>((resolve) => {
+          finishSave = resolve;
+        });
+        const base = invokeMock.getMockImplementation()!;
+        invokeMock.mockImplementation((command: string) =>
+          command === slowCommand ? save : base(command),
+        );
+        request.mockResolvedValue(success);
+        expectConsole.warn(/Refresh timed out/);
+        const listener = vi.fn();
+        authService.subscribeToAuth(listener);
+        const pending = refresh();
+        await vi.advanceTimersByTimeAsync(20_000);
+        await expect(pending).resolves.toBe(false);
+        expect(listener).toHaveBeenLastCalledWith("unauthenticated", null);
+
+        listener.mockClear();
+        finishSave();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(listener).not.toHaveBeenCalledWith(
+          "authenticated",
+          expect.anything(),
+        );
+      },
+    );
 
     it.each(["success", "failure"])(
       "ignores a late %s from an expired request",

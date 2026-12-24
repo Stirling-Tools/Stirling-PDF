@@ -8,6 +8,7 @@ import axios from "axios";
 import tauriHttpClient from "@editor/services/tauriHttpClient";
 import {
   DESKTOP_DEEP_LINK_CALLBACK,
+  STIRLING_SAAS_BACKEND_API_URL,
   STIRLING_SAAS_URL,
   SUPABASE_KEY,
 } from "@editor/constants/connection";
@@ -38,6 +39,9 @@ interface OAuthCallbackResult {
   refresh_token: string | null;
   expires_in: number | null;
 }
+
+/** The company connection last signed in with, and its identity provider. */
+const COMPANY_SSO_PROVIDER_KEY = "stirling-company-sso-provider";
 
 export type AuthStatus =
   | "authenticated"
@@ -285,6 +289,7 @@ export class AuthService {
     if (!accessToken || !accessToken.trim()) {
       throw new Error("Invalid access token");
     }
+    await this.assertCompanySsoNotRequired();
     if (!SUPABASE_KEY) {
       throw new Error(
         "VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY is not configured",
@@ -305,6 +310,7 @@ export class AuthService {
   }
 
   async signUpSaas(email: string, password: string): Promise<void> {
+    await this.assertCompanySsoNotRequired();
     if (!STIRLING_SAAS_URL) {
       throw new Error("VITE_SAAS_SERVER_URL is not configured");
     }
@@ -354,6 +360,7 @@ export class AuthService {
     password: string,
     mfaCode?: string,
   ): Promise<UserInfo> {
+    await this.assertCompanySsoNotRequired();
     if (serverUrl !== STIRLING_SAAS_URL) {
       await connectionModeService.assertSelfHostedAllowed(serverUrl);
     }
@@ -676,6 +683,11 @@ export class AuthService {
     }
     if (!token || this.isTokenExpiringSoon(token, 0)) return false;
     if (
+      config.company_sso_connection &&
+      !this.isCompanySession(token, config.company_sso_connection)
+    )
+      return false;
+    if (
       this.verifiedManagedSession?.mode === config.mode &&
       this.verifiedManagedSession?.serverUrl === serverUrl &&
       this.verifiedManagedSession.token === token
@@ -833,6 +845,66 @@ export class AuthService {
     }
   }
 
+  /** Reads claims without verifying them. Throws if the payload is not JSON. */
+  private tokenPayload(token: string): Record<string, unknown> | null {
+    const base64Url = token.split(".")[1];
+    if (base64Url === undefined) return null;
+    const base64 = base64Url
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(base64Url.length / 4) * 4, "=");
+    return JSON.parse(atob(base64));
+  }
+
+  /**
+   * Whether the token came from the provisioned company's SSO, so a session from before the
+   * policy arrived, or for a previous company, is not kept. Supabase verifies the token itself.
+   */
+  private isCompanySession(token: string, connectionId: string): boolean {
+    try {
+      const saved = this.savedCompanySso();
+      const methods = this.tokenPayload(token)?.amr;
+      return (
+        saved?.connectionId === connectionId &&
+        Array.isArray(methods) &&
+        methods.some(
+          (item) =>
+            item?.method === "sso/saml" && item.provider === saved?.providerId,
+        )
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /** The account signed in on this device before the company's SSO applied, if any. */
+  async accountReplacedByCompanySso(
+    connectionId: string,
+  ): Promise<string | null> {
+    if (this.savedCompanySso()?.connectionId === connectionId) return null;
+    const user = await this.getUserInfo();
+    return user?.email || user?.username || null;
+  }
+
+  private savedCompanySso(): {
+    connectionId: string;
+    providerId: string;
+  } | null {
+    try {
+      return JSON.parse(
+        localStorage.getItem(COMPANY_SSO_PROVIDER_KEY) ?? "null",
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  private async assertCompanySsoNotRequired(): Promise<void> {
+    const config = await connectionModeService.getCurrentConfig();
+    if (config?.company_sso_connection)
+      throw new Error("Your administrator requires company single sign-on");
+  }
+
   isTokenExpiringSoon(token: string, leewaySeconds = 30): boolean {
     if (this.shouldSimulateExpiredJwt()) {
       console.warn(
@@ -841,20 +913,13 @@ export class AuthService {
       return true;
     }
     try {
-      const parts = token.split(".");
-      if (parts.length < 2) {
+      const payload = this.tokenPayload(token);
+      if (!payload) {
         console.warn(
           "[Desktop AuthService] Token malformed - less than 2 parts",
         );
         return true;
       }
-
-      const base64Url = parts[1];
-      const base64 = base64Url
-        .replace(/-/g, "+")
-        .replace(/_/g, "/")
-        .padEnd(Math.ceil(base64Url.length / 4) * 4, "=");
-      const payload = JSON.parse(atob(base64));
       const expSeconds = typeof payload?.exp === "number" ? payload.exp : 0;
 
       if (!expSeconds) {
@@ -962,6 +1027,7 @@ export class AuthService {
       if (epoch !== this.refreshEpoch) return false;
 
       const userInfo = await this.getUserInfo();
+      if (epoch !== this.refreshEpoch) return false;
       this.setAuthStatus("authenticated", userInfo);
 
       console.log("[Desktop AuthService] Token refreshed successfully");
@@ -1003,6 +1069,7 @@ export class AuthService {
     try {
       console.log("[Desktop AuthService] Refreshing Supabase token");
       const currentToken = await this.getAuthToken();
+      if (epoch !== this.refreshEpoch) return false;
       this.setAuthStatus("refreshing", this.userInfo);
 
       const refreshToken = await this.getRefreshToken();
@@ -1048,6 +1115,7 @@ export class AuthService {
       if (epoch !== this.refreshEpoch) return false;
 
       const userInfo = await this.getUserInfo();
+      if (epoch !== this.refreshEpoch) return false;
       this.setAuthStatus("authenticated", userInfo);
 
       console.log(
@@ -1141,6 +1209,7 @@ export class AuthService {
     successHtml: string,
     errorHtml: string,
   ): Promise<UserInfo> {
+    await this.assertCompanySsoNotRequired();
     try {
       console.log(
         "[Desktop AuthService] Starting OAuth login with provider:",
@@ -1211,6 +1280,106 @@ export class AuthService {
       this.setAuthStatus("unauthenticated", null);
       throw error;
     }
+  }
+
+  /**
+   * Signs in through a company's SAML provider in the system browser. The session
+   * is stored only after the server admits it. Rejects with an AuthServiceError carrying the
+   * server's code when it refuses, or `browser_login_cancelled`.
+   */
+  async loginWithCompanySso(
+    connectionId: string,
+    successHtml: string,
+    errorHtml: string,
+  ): Promise<UserInfo> {
+    const api = this.companySsoApi();
+    this.setAuthStatus("oauth_pending", null);
+    try {
+      const { data: attempt } = await tauriHttpClient.post<{
+        attempt: string;
+        providerId: string;
+      }>(`${api}/start`, { connectionId });
+      const session = await invoke<OAuthCallbackResult>(
+        "start_company_sso_login",
+        {
+          providerId: attempt.providerId,
+          authServerUrl: STIRLING_SAAS_URL,
+          supabaseKey: SUPABASE_KEY,
+          successHtml,
+          errorHtml,
+        },
+      );
+      const { data: admission } = await tauriHttpClient.post<{
+        active: boolean;
+      }>(
+        `${api}/complete`,
+        { attempt: attempt.attempt },
+        { headers: { Authorization: `Bearer ${session.access_token}` } },
+      );
+      if (!admission.active)
+        throw new Error("Company sign-in could not be completed. Try again.");
+
+      localStorage.setItem(
+        COMPANY_SSO_PROVIDER_KEY,
+        JSON.stringify({ connectionId, providerId: attempt.providerId }),
+      );
+      await this.saveTokenEverywhere(
+        session.access_token,
+        session.refresh_token,
+      );
+      const userInfo = await this.fetchSupabaseUserInfo(
+        STIRLING_SAAS_URL,
+        session.access_token,
+      );
+      await invoke("save_user_info", {
+        username: userInfo.username,
+        email: userInfo.email || null,
+      });
+      this.setAuthStatus("authenticated", userInfo);
+      return userInfo;
+    } catch (error) {
+      this.setAuthStatus("unauthenticated", null);
+      throw this.companySsoError(error);
+    }
+  }
+
+  /**
+   * Finds the company connection assigned to a work email's domain. Rejects with the server's
+   * reason when no company uses it.
+   */
+  async discoverCompanySso(email: string): Promise<string> {
+    try {
+      const { data } = await tauriHttpClient.post<{ connectionId: string }>(
+        `${this.companySsoApi()}/discover`,
+        { email },
+      );
+      return data.connectionId;
+    } catch (error) {
+      throw this.companySsoError(error);
+    }
+  }
+
+  private companySsoApi(): string {
+    return `${STIRLING_SAAS_BACKEND_API_URL.replace(/\/+$/, "")}/api/v1/company-sso`;
+  }
+
+  private companySsoError(error: unknown): unknown {
+    // Native commands reject with a plain string.
+    if (typeof error === "string") return new AuthServiceError(error, error);
+    if (
+      axios.isAxiosError<{ code?: string; message?: string }>(error) &&
+      error.response?.data?.message
+    )
+      return new AuthServiceError(
+        error.response.data.message,
+        error.response.data.code,
+      );
+    return error;
+  }
+
+  /** Ends a wait for a browser sign-in the user abandoned. */
+  async cancelBrowserLogin(): Promise<void> {
+    await invoke("cancel_browser_login");
   }
 
   /**
