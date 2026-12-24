@@ -189,7 +189,7 @@ export class FileLifecycleManager {
     // by the file and cannot be reused once it leaves the workbench.
     releaseSharedDocumentWhenIdle();
     if (file) {
-      releaseDocumentBytes(file);
+      void releaseDocumentBytes(file);
       forgetDocumentFacts(file);
     }
     thumbnailGenerationService.forgetFile(fileId);
