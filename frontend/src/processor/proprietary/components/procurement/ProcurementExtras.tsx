@@ -288,11 +288,14 @@ export function ScheduleCallModal({
   open,
   onClose,
   email,
+  url,
 }: {
   open: boolean;
   onClose: () => void;
   /** Linked account's email; prefills the Calendly booking form. */
   email?: string | null;
+  /** Calendly link to book on; the general call when omitted. */
+  url?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -303,7 +306,7 @@ export function ScheduleCallModal({
       subtitle={t("portal.procurement.schedule.subtitle")}
       wide
     >
-      <CalendlyInline email={email} />
+      <CalendlyInline email={email} url={url} />
     </SideModal>
   );
 }

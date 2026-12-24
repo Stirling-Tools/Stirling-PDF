@@ -32,6 +32,7 @@ function fakeDocument() {
       };
     },
     getPageCount: () => pages,
+    rightToLeft: false,
   };
   return {
     doc: doc as unknown as PdfiumDocument,
@@ -59,6 +60,7 @@ function writerFor(doc: PdfiumDocument) {
     layout,
     regular: font,
     bold: font,
+    language: "en-US",
     footerText: "Footer",
     pageLabel: (n) => `Page ${n}`,
   });

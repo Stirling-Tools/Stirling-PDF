@@ -57,7 +57,7 @@ export class Selection {
       runIds: [],
       imageIds: [],
       shapeIds: [],
-      formFieldId: null,
+      annotationId: null,
       caret: null,
       textRange: null,
     };
@@ -79,7 +79,7 @@ export class Selection {
       runIds: [],
       imageIds: [],
       shapeIds: [],
-      formFieldId: null,
+      annotationId: null,
       caret: null,
       textRange: null,
     });
@@ -90,7 +90,7 @@ export class Selection {
       runIds: [runId],
       imageIds: [],
       shapeIds: [],
-      formFieldId: null,
+      annotationId: null,
       caret,
       textRange: null,
     });
@@ -101,7 +101,7 @@ export class Selection {
       this.set({
         ...this.state,
         runIds: this.state.runIds.filter((id) => id !== runId),
-        formFieldId: null,
+        annotationId: null,
         caret: null,
         textRange: null,
       });
@@ -109,7 +109,7 @@ export class Selection {
       this.set({
         ...this.state,
         runIds: [...this.state.runIds, runId],
-        formFieldId: null,
+        annotationId: null,
         caret: null,
         textRange: null,
       });
@@ -121,7 +121,7 @@ export class Selection {
       runIds: [],
       imageIds: [imageId],
       shapeIds: [],
-      formFieldId: null,
+      annotationId: null,
       caret: null,
       textRange: null,
     });
@@ -132,7 +132,7 @@ export class Selection {
       runIds: [],
       imageIds: [],
       shapeIds: [shapeId],
-      formFieldId: null,
+      annotationId: null,
       caret: null,
       textRange: null,
     });
@@ -145,7 +145,7 @@ export class Selection {
     this.set({
       ...this.state,
       imageIds,
-      formFieldId: null,
+      annotationId: null,
       caret: null,
       textRange: null,
     });
@@ -158,19 +158,19 @@ export class Selection {
     this.set({
       ...this.state,
       shapeIds,
-      formFieldId: null,
+      annotationId: null,
       caret: null,
       textRange: null,
     });
   }
 
-  /** Select form field widget `annotationId` (an AnnotationBox id) alone. */
-  selectFormField(annotationId: string): void {
+  /** Select annotation `annotationId` (an AnnotationBox id) alone: a form field or a comment. */
+  selectAnnotation(annotationId: string): void {
     this.set({
       runIds: [],
       imageIds: [],
       shapeIds: [],
-      formFieldId: annotationId,
+      annotationId,
       caret: null,
       textRange: null,
     });
@@ -192,7 +192,7 @@ export class Selection {
         runIds: [...runIds],
         imageIds: [...imageIds],
         shapeIds: [...shapeIds],
-        formFieldId: null,
+        annotationId: null,
         caret: null,
         textRange: null,
       });
@@ -202,7 +202,7 @@ export class Selection {
       runIds: unionInOrder(this.state.runIds, runIds),
       imageIds: unionInOrder(this.state.imageIds, imageIds),
       shapeIds: unionInOrder(this.state.shapeIds, shapeIds),
-      formFieldId: null,
+      annotationId: null,
       caret: null,
       textRange: null,
     });

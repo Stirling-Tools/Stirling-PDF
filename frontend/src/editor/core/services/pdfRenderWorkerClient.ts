@@ -10,10 +10,12 @@ import type {
   PdfRenderResponse,
 } from "@editor/workers/pdfRenderWorker";
 import type {
+  DocumentFacts,
   FirstPageRender,
   RenderPdfiumPageOptions,
 } from "@editor/utils/pdfiumRenderCore";
 import { PdfiumOpenError } from "@editor/services/pdfiumService";
+import { getLocalFontFallbackConfig } from "@editor/services/pdfiumFontFallback";
 import {
   pdfiumWasmModulePromise,
   pdfiumWasmUrl,
@@ -136,12 +138,14 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
   };
   worker = target;
   startEagerWasmCompilation();
+  const fontFallback = getLocalFontFallbackConfig();
   ready = pdfiumWasmModulePromise
     .then(async (wasmModule) => {
       try {
         await post(target, {
           type: "init",
           wasmUrl: pdfiumWasmUrl,
+          fontFallback,
           wasmModule,
         });
       } catch (error) {
@@ -151,6 +155,7 @@ function startWorker(): { target: Worker; ready: Promise<void> } {
         await post(target, {
           type: "init",
           wasmUrl: pdfiumWasmUrl,
+          fontFallback,
           wasmModule: null,
         });
       }
@@ -213,6 +218,14 @@ export function renderPagesInWorker(
     scale,
     render,
   });
+}
+
+/** Form type and attachment count, read without parsing the pages. */
+export function readDocumentFactsInWorker(
+  source: Blob,
+  password: string,
+): Promise<DocumentFacts> {
+  return request({ type: "facts", source, password });
 }
 
 /** Closes a kept-open document; a stopped worker has nothing left to close. */

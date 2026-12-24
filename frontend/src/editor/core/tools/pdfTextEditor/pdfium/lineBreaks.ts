@@ -51,10 +51,23 @@ export function softLineStarts(
       em * LEFT_TOLERANCE_EM,
     );
     if (Math.abs(line.left - bodyLeft) > leftTolerance) continue;
-    const nextWordEnd = above.right + em * SPACE_EM + firstWordWidth(line);
-    flags[i] = nextWordEnd > margin - em * FIT_SLACK_EM;
+    flags[i] = !nextWordFits(above, line, margin);
   }
   return flags;
+}
+
+/**
+ * True when `line`'s first word would have fit at the end of `above` before
+ * `marginRight`, so the author, not the margin, ended `above`.
+ */
+export function nextWordFits(
+  above: BreakLine,
+  line: BreakLine,
+  marginRight: number,
+): boolean {
+  const em = line.fontSize > 0 ? line.fontSize : 12;
+  const nextWordEnd = above.right + em * SPACE_EM + firstWordWidth(line);
+  return nextWordEnd <= marginRight - em * FIT_SLACK_EM;
 }
 
 function firstWordWidth(line: BreakLine): number {

@@ -8,12 +8,14 @@ import org.springframework.stereotype.Component;
 import lombok.Getter;
 import lombok.Setter;
 
-/** Independent rollout switch; enabling reporting never enables migration or Team billing. */
+/**
+ * Reporting cadence. Every Server-licensed install reports, so there is no switch; reporting never
+ * enables migration or Team billing.
+ */
 @Getter
 @Setter
 @Component
 @ConfigurationProperties(prefix = "stirling.server-registration")
 public class ServerRegistrationProperties {
-    private boolean enabled = false;
     private Duration syncInterval = Duration.ofHours(24);
 }
