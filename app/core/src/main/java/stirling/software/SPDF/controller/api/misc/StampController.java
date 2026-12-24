@@ -3,6 +3,7 @@ package stirling.software.SPDF.controller.api.misc;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyEditorSupport;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -27,6 +28,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.font.PDVectorFont;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
@@ -365,7 +367,20 @@ public class StampController {
             y = overrideY;
         } else {
             x = calculatePositionX(pageSize, position, maxLineWidth, margin);
-            y = calculatePositionY(pageSize, position, totalTextHeight, margin);
+            if ((position - 1) / 3 == 0) {
+                // A rotated top-row block can reach past the page's left or right edge.
+                double[] horizontal =
+                        calculateHorizontalExtent(lines, font, effectiveFontSize, rotation);
+                float minOrigin = pageSize.getLowerLeftX() - (float) horizontal[0];
+                float maxOrigin = pageSize.getUpperRightX() - (float) horizontal[1];
+                // A block wider than the page cannot fit; keep the requested alignment then.
+                if (minOrigin <= maxOrigin) {
+                    x = Math.max(minOrigin, Math.min(maxOrigin, x));
+                }
+            }
+            float topExtent =
+                    calculateTopExtent(lines, font, effectiveFontSize, rotation, lineHeight);
+            y = calculatePositionY(pageSize, position, totalTextHeight, margin, topExtent);
         }
 
         contentStream.beginText();
@@ -724,10 +739,10 @@ public class StampController {
     }
 
     private float calculatePositionY(
-            PDRectangle pageSize, int position, float height, float margin) {
+            PDRectangle pageSize, int position, float height, float margin, float topExtent) {
         return switch ((position - 1) / 3) {
-            case 0: // Top - first line near the top
-                yield pageSize.getUpperRightY() - margin;
+            case 0: // Top - keep the highest point of the text block below the top margin
+                yield pageSize.getUpperRightY() - margin - topExtent;
             case 1: // Middle - center of text block at page center
                 yield (pageSize.getHeight() + height) / 2;
             case 2: // Bottom - first line positioned so last line is at bottom margin
@@ -735,6 +750,108 @@ public class StampController {
             default:
                 yield 0;
         };
+    }
+
+    /**
+     * Height of the highest point of the text block above the first baseline origin. Each line is
+     * rotated about its own origin, so the highest point is the highest corner of the line's box
+     * (see {@link #calculateLineBox}), which includes glyph ink so bearings and overhangs count
+     * after rotation.
+     */
+    private float calculateTopExtent(
+            String[] lines, PDFont font, float fontSize, float rotation, float lineHeight)
+            throws IOException {
+        double radians = Math.toRadians(rotation);
+        double sin = Math.sin(radians);
+        double cos = Math.cos(radians);
+
+        double topExtent = -Double.MAX_VALUE;
+        for (int i = 0; i < lines.length; i++) {
+            double[] box = calculateLineBox(lines[i], font, fontSize);
+            double lineTop =
+                    Math.max(
+                            Math.max(box[0] * sin + box[2] * cos, box[0] * sin + box[3] * cos),
+                            Math.max(box[1] * sin + box[2] * cos, box[1] * sin + box[3] * cos));
+            topExtent = Math.max(topExtent, lineTop - i * lineHeight);
+        }
+        return (float) topExtent;
+    }
+
+    /**
+     * Leftmost and rightmost horizontal offsets {min, max} of the rotated text block from the first
+     * baseline origin. A rotated point (x, y) lies at x * cos - y * sin; the vertical line offset
+     * does not change it because lines are stacked in page space.
+     */
+    private double[] calculateHorizontalExtent(
+            String[] lines, PDFont font, float fontSize, float rotation) throws IOException {
+        double radians = Math.toRadians(rotation);
+        double sin = Math.sin(radians);
+        double cos = Math.cos(radians);
+
+        double min = Double.MAX_VALUE;
+        double max = -Double.MAX_VALUE;
+        for (String line : lines) {
+            double[] box = calculateLineBox(line, font, fontSize);
+            for (double x : new double[] {box[0], box[1]}) {
+                for (double y : new double[] {box[2], box[3]}) {
+                    double rotatedX = x * cos - y * sin;
+                    min = Math.min(min, rotatedX);
+                    max = Math.max(max, rotatedX);
+                }
+            }
+        }
+        return new double[] {min, max};
+    }
+
+    /**
+     * Box {minX, maxX, minY, maxY} of a line in points relative to its origin: the advance width
+     * and font ascent/descent, widened to the glyph ink.
+     */
+    private double[] calculateLineBox(String line, PDFont font, float fontSize) throws IOException {
+        double ascent = font.getFontDescriptor().getAscent() / 1000.0 * fontSize;
+        double descent = font.getFontDescriptor().getDescent() / 1000.0 * fontSize;
+        double[] ink = calculateLineInkBounds(line, font, fontSize);
+        return new double[] {
+            Math.min(0, ink[0]),
+            Math.max(calculateTextWidth(line, font, fontSize), ink[1]),
+            Math.min(descent, ink[2]),
+            Math.max(ascent, ink[3])
+        };
+    }
+
+    /**
+     * Glyph ink bounds {minX, maxX, minY, maxY} of a line in points, relative to the line origin.
+     * Normalized glyph paths include side bearings and overhangs that advance widths alone do not
+     * capture. Non-vector fonts and lines without ink return zeros, so the caller's advance-width
+     * and ascent/descent box is used.
+     */
+    private double[] calculateLineInkBounds(String line, PDFont font, float fontSize)
+            throws IOException {
+        if (!(font instanceof PDVectorFont vectorFont)) {
+            return new double[] {0, 0, 0, 0};
+        }
+
+        double scale = fontSize / 1000.0;
+        double minX = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        double penX = 0;
+        byte[] encodedText = font.encode(line);
+        try (ByteArrayInputStream input = new ByteArrayInputStream(encodedText)) {
+            while (input.available() > 0) {
+                int code = font.readCode(input);
+                var glyphBounds = vectorFont.getNormalizedPath(code).getBounds2D();
+                if (!glyphBounds.isEmpty()) {
+                    minX = Math.min(minX, penX + glyphBounds.getMinX() * scale);
+                    maxX = Math.max(maxX, penX + glyphBounds.getMaxX() * scale);
+                    minY = Math.min(minY, glyphBounds.getMinY() * scale);
+                    maxY = Math.max(maxY, glyphBounds.getMaxY() * scale);
+                }
+                penX += font.getWidth(code) * scale;
+            }
+        }
+        return minX > maxX ? new double[] {0, 0, 0, 0} : new double[] {minX, maxX, minY, maxY};
     }
 
     private float calculateTextWidth(String text, PDFont font, float fontSize) throws IOException {

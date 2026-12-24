@@ -92,6 +92,17 @@ class StampControllerMoreTest {
                 "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, buildPdf(pageCount));
     }
 
+    /** Build a blank one-page A4 PDF so rendered ink can only come from the stamp. */
+    private static MockMultipartFile blankPdfFile() throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            document.addPage(new PDPage(PDRectangle.A4));
+            document.save(baos);
+            return new MockMultipartFile(
+                    "fileInput", "blank.pdf", MediaType.APPLICATION_PDF_VALUE, baos.toByteArray());
+        }
+    }
+
     /** Build a small PNG image as a multipart file. */
     private static MockMultipartFile pngImage(String name) throws IOException {
         BufferedImage img = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
@@ -155,6 +166,148 @@ class StampControllerMoreTest {
         void textStampMultiPage() throws Exception {
             ResponseEntity<Resource> response = stampController.addStamp(baseRequest(pdfFile(3)));
             assertValidPdf(response, 3);
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "1, 0, APPROVED",
+            "2, 0, APPROVED",
+            "3, 0, APPROVED",
+            "1, 30, APPROVED",
+            "2, 30, APPROVED",
+            "3, 30, APPROVED",
+            "1, -90, j",
+            "1, 90, f",
+            "1, 180, \u210a",
+            "3, 180, \u210a"
+        })
+        @DisplayName("keeps visible top-positioned text stamps below the top page margin")
+        void textStampTopPositionDoesNotClip(int position, float rotation, String stampText)
+                throws Exception {
+            AddStampRequest req = baseRequest(blankPdfFile());
+            req.setPosition(position);
+            req.setStampText(stampText);
+            req.setRotation(rotation);
+            req.setFontSize(40f);
+            req.setOpacity(1f);
+            req.setCustomColor("#000000");
+
+            BufferedImage rendered;
+            try (InputStream is = stampController.addStamp(req).getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                rendered = new PDFRenderer(result).renderImageWithDPI(0, 144);
+            }
+
+            int firstInkRow = rendered.getHeight();
+            int visibleInkPixels = 0;
+            for (int y = 0; y < rendered.getHeight(); y++) {
+                for (int x = 0; x < rendered.getWidth(); x++) {
+                    int rgb = rendered.getRGB(x, y) & 0x00FFFFFF;
+                    if (((rgb >> 16) & 0xFF) < 248
+                            || ((rgb >> 8) & 0xFF) < 248
+                            || (rgb & 0xFF) < 248) {
+                        firstInkRow = Math.min(firstInkRow, y);
+                        visibleInkPixels++;
+                    }
+                }
+            }
+
+            float margin = 0.035f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
+            int marginPixels = (int) Math.floor(margin * 2);
+            int topBandEnd = marginPixels + (int) (req.getFontSize() * 2);
+
+            assertThat(visibleInkPixels).as("the text stamp must be visible").isPositive();
+            assertThat(firstInkRow)
+                    .as(
+                            "the first stamp pixels must be below the top margin and within the top"
+                                    + " band")
+                    .isBetween(marginPixels, topBandEnd);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"1, 180", "3, 180", "1, 90", "3, 90", "1, -90", "3, -90", "1, 30", "3, -30"})
+        @DisplayName("keeps wide rotated top-row text stamps fully on the page")
+        void textStampTopPositionKeepsAllInkOnPage(int position, float rotation) throws Exception {
+            int unrotatedInk = renderStampInkPixels(position, 0f);
+            int rotatedInk = renderStampInkPixels(position, rotation);
+
+            assertThat(unrotatedInk).as("the reference stamp must be visible").isPositive();
+            // Rotation keeps the glyph area, so clipped ink shows up as a lower pixel count.
+            assertThat(rotatedInk)
+                    .as("no ink may be lost off the page edges")
+                    .isBetween((int) (unrotatedInk * 0.94), (int) (unrotatedInk * 1.06));
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {1, 3})
+        @DisplayName("keeps left/right alignment for top-row text wider than the page")
+        void textStampTopPositionKeepsAlignmentWhenWiderThanPage(int position) throws Exception {
+            AddStampRequest req = baseRequest(blankPdfFile());
+            req.setPosition(position);
+            req.setStampText("Confidential Confidential Confidential");
+            req.setFontSize(60f);
+            req.setOpacity(1f);
+            req.setCustomColor("#000000");
+
+            BufferedImage rendered;
+            try (InputStream is = stampController.addStamp(req).getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                rendered = new PDFRenderer(result).renderImageWithDPI(0, 144);
+            }
+
+            int firstInkColumn = rendered.getWidth();
+            int lastInkColumn = -1;
+            for (int y = 0; y < rendered.getHeight(); y++) {
+                for (int x = 0; x < rendered.getWidth(); x++) {
+                    if ((rendered.getRGB(x, y) & 0xFF) < 248) {
+                        firstInkColumn = Math.min(firstInkColumn, x);
+                        lastInkColumn = Math.max(lastInkColumn, x);
+                    }
+                }
+            }
+
+            float margin = 0.035f * (PDRectangle.A4.getWidth() + PDRectangle.A4.getHeight()) / 2;
+            int marginPixels = (int) Math.floor(margin * 2);
+            // Glyph side bearings put the ink a few pixels inside the margin edge.
+            int bearingSlackPixels = 20;
+            assertThat(lastInkColumn).as("the text stamp must be visible").isNotNegative();
+            if (position == 1) {
+                assertThat(firstInkColumn)
+                        .as("top-left text starts at the left margin")
+                        .isBetween(marginPixels - 2, marginPixels + bearingSlackPixels);
+            } else {
+                assertThat(lastInkColumn)
+                        .as("top-right text ends at the right margin")
+                        .isBetween(
+                                rendered.getWidth() - marginPixels - bearingSlackPixels,
+                                rendered.getWidth() - marginPixels + 2);
+            }
+        }
+
+        private int renderStampInkPixels(int position, float rotation) throws Exception {
+            AddStampRequest req = baseRequest(blankPdfFile());
+            req.setPosition(position);
+            req.setStampText("Confidential");
+            req.setRotation(rotation);
+            req.setFontSize(40f);
+            req.setOpacity(1f);
+            req.setCustomColor("#000000");
+
+            BufferedImage rendered;
+            try (InputStream is = stampController.addStamp(req).getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                rendered = new PDFRenderer(result).renderImageWithDPI(0, 144);
+            }
+
+            int inkPixels = 0;
+            for (int y = 0; y < rendered.getHeight(); y++) {
+                for (int x = 0; x < rendered.getWidth(); x++) {
+                    if ((rendered.getRGB(x, y) & 0xFF) < 248) {
+                        inkPixels++;
+                    }
+                }
+            }
+            return inkPixels;
         }
 
         @ParameterizedTest
