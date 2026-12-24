@@ -215,6 +215,14 @@ mod tests {
         std::fs::read(format!("{dir}{name}")).expect("bundled font is readable")
     }
 
+    fn fixture(name: &str) -> Vec<u8> {
+        let dir = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../app/core/src/test/resources/fonts/"
+        );
+        std::fs::read(format!("{dir}{name}")).expect("font fixture is readable")
+    }
+
     fn bundled_font() -> Vec<u8> {
         bundled("Carlito-Regular.ttf")
     }
@@ -401,7 +409,7 @@ mod tests {
 
     #[test]
     fn drops_a_face_with_postscript_outlines() {
-        assert!(catalog_of(bundled("NotoSansTC-Regular.ttf")).is_empty());
+        assert!(catalog_of(fixture("NotoSansTC-Regular.ttf")).is_empty());
     }
 
     #[test]

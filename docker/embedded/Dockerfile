@@ -88,6 +88,7 @@ RUN JPDFIUM_PLATFORM="$([ "$TARGETARCH" = arm64 ] && echo linux-arm64 || echo li
       -PbuildWithPortal=${BUILD_PORTAL} \
       -PjpdfiumPlatforms="$JPDFIUM_PLATFORM" \
       -PbundleOnnxRuntime=true \
+      -PexcludeBundledFonts=true \
       -x spotlessApply -x spotlessCheck -x test -x sonarqube \
       --no-daemon
 
@@ -104,6 +105,15 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && sh /tmp/slim-onnxruntime.sh /layers/dependencies
 
+
+# Stage 2b: collect the bundled faces, their precompressed siblings and licence
+# texts. The final image mounts the faces on the system classpath and docs.
+FROM app-build AS app-fonts
+RUN mkdir -p /app-fonts/fonts /app-fonts/licenses && \
+    cp app/core/build/resources/main/static/fonts/*.ttf /app-fonts/fonts/ && \
+    cp app/core/build/resources/main/static/fonts/*.br /app-fonts/fonts/ && \
+    cp app/core/src/main/resources/licenses/FONT-*.txt /app-fonts/licenses/ && \
+    cp app/core/src/main/resources/licenses/NOTICE.txt /app-fonts/licenses/NOTICE.txt
 
 # Stage 3: Final runtime image on top of pre-built base
 FROM ${BASE_IMAGE}
@@ -125,8 +135,26 @@ COPY --link --chown=1000:1000 scripts/ /scripts/
 # Baked-in detection model; FormDetectionModelManager seeds it into /configs on startup.
 COPY --link --from=app-build --chown=1000:1000 /preinstalled-models/ /opt/stirling/preinstalled-models/
 
-# Fonts go to system dir, root ownership is correct (world-readable)
-COPY app/core/src/main/resources/static/fonts/*.ttf /usr/share/fonts/truetype/
+# Older base pins still install distro/Noto font packages; remove them so the
+# app layer's classpath copy is the only font set regardless of base version.
+RUN rm -rf /usr/share/fonts/opentype/noto \
+           /usr/share/fonts/truetype/noto \
+           /usr/share/fonts/truetype/dejavu \
+           /usr/share/fonts/truetype/liberation \
+           /usr/share/fonts/truetype/liberation2 \
+           /usr/share/fonts/truetype/freefont \
+           /usr/share/fonts/truetype/terminus && \
+    rm -f /usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf \
+          /usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf \
+          /usr/share/fonts/truetype/crosextra/Caladea-Regular.ttf \
+          /usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf && \
+    find /usr/share/fonts -type d -empty -delete
+
+# Fonts live once, under a classpath root the launcher adds to the JVM; the
+# subdirectory is still scanned by fontconfig for Ghostscript/OCR. Root
+# ownership is correct (world-readable).
+COPY --link --from=app-fonts /app-fonts/fonts/ /usr/share/fonts/truetype/stirling/static/fonts/
+COPY --link --from=app-fonts /app-fonts/licenses/ /usr/share/doc/stirling-pdf/fonts/
 
 # Permissions and configuration
 RUN set -eux; \
@@ -140,7 +168,8 @@ RUN set -eux; \
     chown stirlingpdfuser:stirlingpdfgroup /app; \
     chmod 750 /tmp/stirling-pdf; \
     chmod 750 /tmp/stirling-pdf/heap_dumps; \
-    fc-cache -f
+    fc-cache -f; \
+    bash /scripts/verify-docker-fonts.sh
 
 # Write version to a file so it is readable by scripts without env-var inheritance.
 # init-without-ocr.sh reads /etc/stirling_version for the AOT cache fingerprint.

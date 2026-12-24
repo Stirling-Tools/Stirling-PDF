@@ -38,7 +38,7 @@ let wasm: Buffer<ArrayBuffer>;
 const stores: EditorStore[] = [];
 
 const SERVED = [
-  ["Noto Sans JP", "NotoSansJP-Regular.ttf"],
+  ["Droid Sans Fallback Full", "DroidSansFallbackFull.ttf"],
   ["Noto Sans Arabic", "NotoSansArabic-Regular.ttf"],
 ] as const;
 const faceId = (i: number) => (i + 1).toString(16).padStart(64, "0");
@@ -161,7 +161,7 @@ describe("typing text of a script no loaded font draws", () => {
     typeAtEnd(store, "Note:", " 日本語");
 
     await vi.waitFor(() =>
-      expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
+      expect(drawnTexts(doc)).toContain("日本語@DroidSansFallbackFull"),
     );
     expect(getDroppedBase14Chars()).not.toContain("日");
   });
@@ -182,7 +182,7 @@ describe("typing text of a script no loaded font draws", () => {
       }),
     );
     await vi.waitFor(() =>
-      expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
+      expect(drawnTexts(doc)).toContain("日本語@DroidSansFallbackFull"),
     );
 
     const after = drawnTexts(doc);
@@ -216,7 +216,7 @@ describe("typing text of a script no loaded font draws", () => {
 
     const before = typeAtEnd(store, "Note:", " 日本語");
     await vi.waitFor(() =>
-      expect(drawnTexts(doc)).toContain("日本語@NotoSansJP-Regular"),
+      expect(drawnTexts(doc)).toContain("日本語@DroidSansFallbackFull"),
     );
 
     store.undo();
