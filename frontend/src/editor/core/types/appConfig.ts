@@ -94,6 +94,8 @@ export interface AppConfig {
   timestampDefaultTsaUrl?: string;
   timestampCustomTsaUrls?: string[];
   timestampTsaPresets?: { label: string; url: string }[];
+  signingDefaultLevel?: string;
+  signingMinimumLevel?: string;
   aiEngineEnabled?: boolean;
   aiFeatures?: {
     chat?: boolean;

@@ -40,9 +40,12 @@ import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.ServerCertificateServiceInterface;
+import stirling.software.common.signing.SignatureLevelPolicy;
+import stirling.software.common.signing.SignatureProfile;
 import stirling.software.proprietary.workflow.dto.CertificateSubmission;
 import stirling.software.proprietary.workflow.dto.WetSignatureMetadata;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
@@ -69,6 +72,7 @@ public class SigningFinalizationService {
     private final PdfSigningService pdfSigningService;
     private final MetadataEncryptionService metadataEncryptionService;
     private final SigningAppearanceService signingAppearanceService;
+    private final ApplicationProperties applicationProperties;
 
     @Autowired(required = false)
     private final ServerCertificateServiceInterface serverCertificateService;
@@ -789,6 +793,11 @@ public class SigningFinalizationService {
 
     // ===== DIGITAL SIGNATURE APPLICATION =====
 
+    private SignatureProfile workflowSignatureProfile() {
+        return SignatureLevelPolicy.profile(
+                null, null, 0, applicationProperties.getSecurity().getSigning());
+    }
+
     private byte[] applyDigitalSignature(
             byte[] pdfBytes,
             WorkflowParticipant participant,
@@ -812,7 +821,8 @@ public class SigningFinalizationService {
                         pdfBytes,
                         keystore,
                         password != null ? password.toCharArray() : new char[0],
-                        appearance);
+                        appearance,
+                        workflowSignatureProfile());
 
         log.info(
                 "Digital signature applied for {} using cert type {}",

@@ -1431,6 +1431,10 @@ export interface SignPDFWithCertRequest {
     | "MACOS_KEYCHAIN"
     | "PKCS11";
   /**
+   * Certify the document (DocMDP) instead of only signing it: 1 allows no further changes, 2 allows form filling and signing, 3 also allows annotations. Only the first signature in a PDF can certify it.
+   */
+  certificationLevel?: 0 | 1 | 2 | 3;
+  /**
    * Label before the date on the visible signature. Defaults to "Date:".
    */
   dateLabel?: string;
@@ -1507,6 +1511,10 @@ export interface SignPDFWithCertRequest {
   showWatermark?: boolean;
   signatureImage?: File;
   /**
+   * PAdES baseline level (ETSI EN 319 142-1). B-B signs; B-T adds a timestamp from a time-stamp authority; B-LT also embeds the certificates and OCSP/CRL responses needed to validate the signature offline after the certificate expires; B-LTA adds a document timestamp over that. An explicit level fails when it cannot be reached. AUTO builds the highest of B-LT, B-T and B-B the certificate and network allow. Blank uses the server's security.signing.defaultLevel. The level reached is returned in the X-Stirling-Signature-Level response header.
+   */
+  signatureLevel?: "AUTO" | "B-B" | "B-T" | "B-LT" | "B-LTA";
+  /**
    * The visible signature's first detail line, with {name} exactly once where the signer's name goes: name when set, else the certificate's. Defaults to "Digitally signed by {name}".
    */
   signedByLabel?: string;
@@ -1518,6 +1526,10 @@ export interface SignPDFWithCertRequest {
    * IANA time zone the visible signature's date is written in, as in 2026.11.24 10:12:00 +01'00'. Defaults to the server's.
    */
   timeZone?: string;
+  /**
+   * Time-stamp authority for B-T and above. Must be a built-in preset or a URL the administrator allows in security.timestamp.customTsaUrls; defaults to security.timestamp.defaultTsaUrl. Only a hash is sent.
+   */
+  tsaUrl?: string;
   /**
    * Width of the visible signature box in PDF points; see x.
    */

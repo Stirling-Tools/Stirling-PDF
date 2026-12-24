@@ -4,6 +4,8 @@ import java.security.KeyStore;
 
 import lombok.Builder;
 
+import stirling.software.common.signing.SignatureProfile;
+
 /**
  * Abstraction for PDF digital signature operations. Defined in common so that proprietary services
  * can use it without creating a circular dependency on core.
@@ -38,7 +40,22 @@ public interface PdfSigningService {
             String locationLabel) {}
 
     /** Signs {@code pdfBytes} with the keystore's key as an incremental update. */
-    byte[] sign(byte[] pdfBytes, KeyStore keystore, char[] password, Appearance appearance)
+    default byte[] sign(byte[] pdfBytes, KeyStore keystore, char[] password, Appearance appearance)
+            throws Exception {
+        return sign(pdfBytes, keystore, password, appearance, SignatureProfile.BASELINE);
+    }
+
+    /**
+     * As {@link #sign(byte[], KeyStore, char[], Appearance)}, built to {@code profile}. B-T and
+     * above contact the profile's time-stamp authority, which must be on the administrator's
+     * allowlist.
+     */
+    byte[] sign(
+            byte[] pdfBytes,
+            KeyStore keystore,
+            char[] password,
+            Appearance appearance,
+            SignatureProfile profile)
             throws Exception;
 
     /** Throws IllegalArgumentException when {@code appearance} cannot be drawn on this PDF. */

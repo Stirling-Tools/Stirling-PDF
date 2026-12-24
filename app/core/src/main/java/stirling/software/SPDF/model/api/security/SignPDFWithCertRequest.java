@@ -221,4 +221,35 @@ public class SignPDFWithCertRequest extends PDFFile {
                             + " \"Location:\".",
             example = "Ort:")
     private String locationLabel;
+
+    @Schema(
+            description =
+                    "PAdES baseline level (ETSI EN 319 142-1). B-B signs; B-T adds a timestamp"
+                            + " from a time-stamp authority; B-LT also embeds the certificates and"
+                            + " OCSP/CRL responses needed to validate the signature offline after"
+                            + " the certificate expires; B-LTA adds a document timestamp over"
+                            + " that. An explicit level fails when it cannot be reached. AUTO"
+                            + " builds the highest of B-LT, B-T and B-B the certificate and network"
+                            + " allow. Blank uses the server's security.signing.defaultLevel. The"
+                            + " level reached is returned in the X-Stirling-Signature-Level"
+                            + " response header.",
+            allowableValues = {"AUTO", "B-B", "B-T", "B-LT", "B-LTA"})
+    private String signatureLevel;
+
+    @Schema(
+            description =
+                    "Time-stamp authority for B-T and above. Must be a built-in preset or a URL the"
+                            + " administrator allows in security.timestamp.customTsaUrls; defaults"
+                            + " to security.timestamp.defaultTsaUrl. Only a hash is sent.",
+            example = "http://timestamp.digicert.com")
+    private String tsaUrl;
+
+    @Schema(
+            description =
+                    "Certify the document (DocMDP) instead of only signing it: 1 allows no"
+                            + " further changes, 2 allows form filling and signing, 3 also allows"
+                            + " annotations. Only the first signature in a PDF can certify it.",
+            allowableValues = {"0", "1", "2", "3"},
+            defaultValue = "0")
+    private Integer certificationLevel = 0;
 }

@@ -18,7 +18,6 @@ package stirling.software.SPDF.pdf.signature;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URISyntaxException;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -52,7 +51,16 @@ import stirling.software.common.util.ExceptionUtils;
 public abstract class CreateSignatureBase implements SignatureInterface {
     private PrivateKey privateKey;
     @Getter private Certificate[] certificateChain;
-    @Setter private String tsaUrl;
+
+    /**
+     * Turns the finished CMS into PAdES B-T by adding a signature timestamp; null leaves it at B-B.
+     */
+    @Setter private SignatureTimestamper timestamper;
+
+    @FunctionalInterface
+    public interface SignatureTimestamper {
+        CMSSignedData addTimestamp(CMSSignedData signedData) throws IOException;
+    }
 
     /**
      * Provider that must service the signing operation. Set for hardware-held keys (SunPKCS11 for
@@ -206,19 +214,16 @@ public abstract class CreateSignatureBase implements SignatureInterface {
             gen.addSignerInfoGenerator(
                     new JcaSignerInfoGeneratorBuilder(
                                     new JcaDigestCalculatorProviderBuilder().build())
+                            .setSignedAttributeGenerator(new PadesSignedAttributes(cert))
                             .build(signer, cert));
             gen.addCertificates(new JcaCertStore(Arrays.asList(certificateChain)));
             CMSProcessableInputStream msg = new CMSProcessableInputStream(content);
             CMSSignedData signedData = gen.generate(msg, false);
-            if (tsaUrl != null && !tsaUrl.isEmpty()) {
-                ValidationTimeStamp validation = new ValidationTimeStamp(tsaUrl);
-                signedData = validation.addSignedTimeStamp(signedData);
+            if (timestamper != null) {
+                signedData = timestamper.addTimestamp(signedData);
             }
             return signedData.getEncoded();
-        } catch (GeneralSecurityException
-                | CMSException
-                | OperatorCreationException
-                | URISyntaxException e) {
+        } catch (GeneralSecurityException | CMSException | OperatorCreationException e) {
             throw new IOException(e);
         }
     }

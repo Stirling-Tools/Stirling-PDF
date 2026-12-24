@@ -1087,6 +1087,7 @@ public class ApplicationProperties {
         private Jwt jwt = new Jwt();
         private Validation validation = new Validation();
         private Timestamp timestamp = new Timestamp();
+        private Signing signing = new Signing();
         private String xFrameOptions = "DENY";
 
         public Boolean isAltLogin() {
@@ -1441,6 +1442,19 @@ public class ApplicationProperties {
         public static class Timestamp {
             private String defaultTsaUrl = "http://timestamp.digicert.com";
             private List<String> customTsaUrls = new ArrayList<>();
+        }
+
+        @Data
+        public static class Signing {
+            /**
+             * PAdES level used when a request names none: B-B, B-T, B-LT, B-LTA or AUTO. B-B makes
+             * no outbound calls; AUTO builds the highest level up to B-LT that the certificate and
+             * network allow. Raised to the minimum level when that is higher.
+             */
+            private String defaultLevel = "B-B";
+
+            /** Lowest PAdES level a signature may have: B-B, B-T, B-LT or B-LTA. */
+            private String minimumLevel = "B-B";
         }
     }
 

@@ -12,6 +12,7 @@ import {
 } from "@editor/hooks/tools/shared/toolApiMapping";
 import { createStandardErrorHandler } from "@editor/utils/toolErrorHandler";
 import type { StampLabels } from "@editor/services/signatureStampPreview";
+import { recordSignatureLevel } from "@editor/hooks/tools/certSign/signatureLevelResults";
 import {
   validateCertSignParameters,
   CertSignParameters,
@@ -67,6 +68,15 @@ export const withSignatureAppearance = (
   if (parameters.reason) apiParams.reason = parameters.reason;
   if (parameters.location) apiParams.location = parameters.location;
   if (parameters.name) apiParams.name = parameters.name;
+  if (parameters.signatureLevel) {
+    apiParams.signatureLevel = parameters.signatureLevel;
+  }
+  if (parameters.tsaUrl && parameters.signatureLevel !== "B-B") {
+    apiParams.tsaUrl = parameters.tsaUrl;
+  }
+  if (parameters.certificationLevel > 0) {
+    apiParams.certificationLevel = parameters.certificationLevel;
+  }
   if (parameters.showSignature) {
     apiParams.showSignature = true;
     apiParams.stampGraphic = parameters.stampGraphic;
@@ -175,6 +185,13 @@ export const certSignFromApiParams = (
     result.showCertificateDetails = apiParams.showCertificateDetails;
   }
   if (apiParams.fieldName !== undefined) result.fieldName = apiParams.fieldName;
+  if (apiParams.signatureLevel !== undefined) {
+    result.signatureLevel = apiParams.signatureLevel;
+  }
+  if (apiParams.tsaUrl !== undefined) result.tsaUrl = apiParams.tsaUrl;
+  if (apiParams.certificationLevel !== undefined) {
+    result.certificationLevel = apiParams.certificationLevel;
+  }
   if (
     apiParams.x !== undefined &&
     apiParams.y !== undefined &&
@@ -258,6 +275,14 @@ export const certSignOperationConfig = defineSingleFileTool({
   operationType: "certSign",
   endpoint: ENDPOINT,
   defaultParameters,
+  responseHandler: (blob, originalFiles, headers) => {
+    const output = new File([blob], originalFiles[0]?.name ?? "signed.pdf", {
+      type: blob.type || "application/pdf",
+      lastModified: Date.now(),
+    });
+    recordSignatureLevel(output, headers);
+    return [output];
+  },
 });
 
 export const useCertSignOperation = () => {

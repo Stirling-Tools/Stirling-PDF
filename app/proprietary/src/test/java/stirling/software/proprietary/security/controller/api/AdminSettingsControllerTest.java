@@ -432,6 +432,29 @@ class AdminSettingsControllerTest {
         }
 
         @Test
+        @DisplayName("applies the certificate signature level live, and leaves an unknown one out")
+        void appliesSignatureLevelLive() {
+            UpdateSettingsRequest request = new UpdateSettingsRequest();
+            request.setSettings(
+                    new HashMap<>(
+                            Map.of(
+                                    "security.signing.defaultLevel", "AUTO",
+                                    "security.signing.minimumLevel", "AUTO",
+                                    "security.timestamp.defaultTsaUrl", "http://ts.ssl.com")));
+
+            try (MockedStatic<GeneralUtils> mocked = mockStatic(GeneralUtils.class)) {
+                controller.updateSettings(request);
+            }
+
+            ApplicationProperties.Security security = applicationProperties.getSecurity();
+            assertThat(security.getSigning().getDefaultLevel()).isEqualTo("AUTO");
+            assertThat(security.getTimestamp().getDefaultTsaUrl()).isEqualTo("http://ts.ssl.com");
+            // AUTO is no minimum: signing would fail for everyone if it were applied.
+            assertThat(security.getSigning().getMinimumLevel()).isEqualTo("B-B");
+            assertThat(pending()).containsOnlyKeys("security.signing.minimumLevel");
+        }
+
+        @Test
         @DisplayName("keeps an unreadable User Preferences value pending")
         void keepsUnreadableValuePending() {
             UpdateSettingsRequest request = new UpdateSettingsRequest();
