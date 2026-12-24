@@ -57,6 +57,7 @@ describe("managed document request boundary", () => {
     "http://127.0.0.1:62994/api/v1/security/timestamp-pdf",
     "http://127.0.0.1:62994/api/v1/security/cert-sign/sessions",
     "https://selfhosted.test/api/v1/security/cert-sign/hardware/pkcs11-certificates",
+    "https://selfhosted.test/api/v1/security/cert-sign/certificate-info",
     "http://127.0.0.1:62994/api/v1/storage/files",
     "http://127.0.0.1:62994/api/v1/mobile-scanner/create-session",
     "http://127.0.0.1:7777/api/v1/misc/compress-pdf",
@@ -108,18 +109,37 @@ describe("managed document request boundary", () => {
     expect(state.fetch).toHaveBeenCalledTimes(2);
   });
 
+  test("permits the signature logo from the bundled backend only", async () => {
+    const logo = "/api/v1/security/cert-sign/logo";
+    await create({ baseURL: "http://127.0.0.1:62994" }).get(logo);
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+    await expect(
+      create({ baseURL: "https://cloud.test" }).get(logo),
+    ).rejects.toThrow("stay on this device");
+    expect(state.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  test("permits reading an uploaded certificate on the bundled backend", async () => {
+    await create().post(
+      "http://127.0.0.1:62994/api/v1/security/cert-sign/certificate-info",
+      new FormData(),
+    );
+    expect(state.fetch).toHaveBeenCalledOnce();
+  });
+
   test("permits account and billing requests, but no file payloads to account APIs", async () => {
     const client = create({ baseURL: "https://cloud.test" });
     await client.get("/api/v1/auth/me");
     await client.get("/api/v1/payg/wallet");
+    await client.post("/api/v1/company-sso/start", { connectionId: "id" });
     await client.post("/api/v1/team/invite", {
       email: "colleague@example.org",
     });
-    expect(state.fetch).toHaveBeenCalledTimes(3);
+    expect(state.fetch).toHaveBeenCalledTimes(4);
     await expect(
       client.post("/api/v1/team/invite", new Blob(["private"])),
     ).rejects.toThrow("stay on this device");
-    expect(state.fetch).toHaveBeenCalledTimes(3);
+    expect(state.fetch).toHaveBeenCalledTimes(4);
   });
 
   test("an unreadable policy or an undiscovered local backend does not permit uploads", async () => {
