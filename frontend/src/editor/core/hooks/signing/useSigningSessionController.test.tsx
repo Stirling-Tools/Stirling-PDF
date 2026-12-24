@@ -761,3 +761,60 @@ it("shows a participant the marked document once the request waits for devices",
   });
   expect(await textOf(result.current.requestData!.pdfFile)).toBe("marked");
 });
+
+it("shows a waiting participant the document again after another device signs", async () => {
+  const people = (peer: "PENDING" | null) => [
+    { id: 2, name: "Bob", status: "SIGNED", deviceSignature: "PENDING" },
+    { id: 3, name: "Carol", status: "SIGNED", deviceSignature: peer },
+  ];
+  let detail: object = {
+    ...request,
+    awaitingDevices: true,
+    participants: people("PENDING"),
+  };
+  let document = "marked";
+  mocks.get.mockImplementation(async (url: string) => ({
+    data: url.endsWith("/document") ? document : detail,
+  }));
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSignRequest(request);
+  });
+  document = "carol signed";
+  detail = { ...detail, participants: people(null) };
+  await act(async () => {
+    await result.current.requestData!.onRefresh();
+  });
+  expect(await textOf(result.current.requestData!.pdfFile)).toBe(
+    "carol signed",
+  );
+});
+
+it("keeps the newer document when an older owner refresh finishes last", async () => {
+  let session = ownedSession("one");
+  let pdf: () => Promise<string> = async () => "original";
+  mocks.get.mockImplementation(async (url: string) => ({
+    data: url.endsWith("/pdf") ? await pdf() : session,
+  }));
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSession(summaryOf(session));
+  });
+  let finishOld: (value: string) => void = () => {};
+  session = ownedSession("one", { awaitingDeviceSignatures: [2, 3] });
+  pdf = () => new Promise((resolve) => (finishOld = resolve));
+  let old: Promise<void> = Promise.resolve();
+  await act(async () => {
+    old = result.current.detailData!.onRefresh();
+  });
+  session = ownedSession("one", { awaitingDeviceSignatures: [3] });
+  pdf = async () => "newer";
+  await act(async () => {
+    await result.current.detailData!.onRefresh();
+  });
+  await act(async () => {
+    finishOld("older");
+    await old;
+  });
+  expect(await shownText()).toBe("newer");
+});

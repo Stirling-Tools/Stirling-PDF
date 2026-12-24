@@ -110,6 +110,9 @@ class DeviceSigningServiceTest {
         request.setDeviceCertificate(certificate);
         assertThatThrownBy(() -> DeviceSigningService.submission(request))
                 .isInstanceOf(ResponseStatusException.class);
+        request.setDeviceCertType(null);
+        assertThatThrownBy(() -> DeviceSigningService.submission(request))
+                .isInstanceOf(ResponseStatusException.class);
     }
 
     @Test

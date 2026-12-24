@@ -121,7 +121,7 @@ const documentStage = (session: SessionDetail) =>
   `${session.finalized}:${(session.awaitingDeviceSignatures ?? []).join()}`;
 
 const requestStage = (request: SignRequestDetail) =>
-  `${Boolean(request.finalized)}:${Boolean(request.awaitingDevices)}:${Boolean(request.deviceSigning)}`;
+  `${Boolean(request.finalized)}:${Boolean(request.awaitingDevices)}:${(request.participants ?? []).map((p) => p.deviceSignature ?? "").join()}`;
 
 /** True for the 403 the server sends once a participant's access has lapsed, raw text or ProblemDetail. */
 async function isParticipantAccessExpired(error: unknown): Promise<boolean> {
@@ -173,6 +173,7 @@ export function useSigningSessionController(
   const openRequestSessionIdRef = useRef<string | null>(null);
   // Which document is on screen, so a refresh downloads it only when the server's has changed.
   const shownDocumentStage = useRef<string | null>(null);
+  const detailRefreshVersion = useRef(0);
 
   // Leaving the workspace releases its document and signature overlays.
   useEffect(() => {
@@ -378,6 +379,7 @@ export function useSigningSessionController(
   };
 
   const handleRefreshSession = async (sessionId: string) => {
+    const refreshVersion = ++detailRefreshVersion.current;
     const response = await apiClient.get<SessionDetail>(
       `/api/v1/security/cert-sign/sessions/${sessionId}`,
     );
@@ -385,6 +387,7 @@ export function useSigningSessionController(
     // Discard a refresh that resolves after the user navigated away, so we
     // never paint this session's data onto another document.
     if (openDetailSessionIdRef.current !== session.sessionId) return;
+    if (refreshVersion !== detailRefreshVersion.current) return;
     const stage = documentStage(session);
     let file: File | null = null;
     if (stage !== shownDocumentStage.current) {
@@ -393,7 +396,12 @@ export function useSigningSessionController(
         `/api/v1/security/cert-sign/sessions/${sessionId}/${session.finalized ? "signed-pdf" : "pdf"}`,
         { responseType: "blob" },
       );
-      if (version !== openVersion.current) return;
+      if (
+        version !== openVersion.current ||
+        refreshVersion !== detailRefreshVersion.current
+      ) {
+        return;
+      }
       shownDocumentStage.current = stage;
       file = new File([data], session.documentName, {
         type: "application/pdf",

@@ -105,12 +105,23 @@ public class WorkflowMapper {
         if (objectMapper != null) {
             response.setParticipants(
                     session.getParticipants().stream()
-                            .map(p -> toParticipantResponse(p, objectMapper, includeShareTokens))
+                            .map(
+                                    p ->
+                                            withDeviceState(
+                                                    session,
+                                                    p,
+                                                    toParticipantResponse(
+                                                            p, objectMapper, includeShareTokens)))
                             .toList());
         } else {
             response.setParticipants(
                     session.getParticipants().stream()
-                            .map(p -> toParticipantResponse(p, includeShareTokens))
+                            .map(
+                                    p ->
+                                            withDeviceState(
+                                                    session,
+                                                    p,
+                                                    toParticipantResponse(p, includeShareTokens)))
                             .toList());
         }
 
@@ -127,6 +138,15 @@ public class WorkflowMapper {
                                 .filter(p -> !DeviceSigningService.omitted(session, p))
                                 .count());
 
+        return response;
+    }
+
+    // Only here, with the session already loaded: a lone participant's session is a lazy proxy.
+    private static ParticipantResponse withDeviceState(
+            WorkflowSession session,
+            WorkflowParticipant participant,
+            ParticipantResponse response) {
+        response.setDeviceSignature(DeviceSigningService.stateOf(session, participant));
         return response;
     }
 
@@ -164,10 +184,6 @@ public class WorkflowMapper {
         response.setExpiresAt(participant.getExpiresAt());
         response.setLastUpdated(participant.getLastUpdated());
         response.setHasCompleted(participant.hasCompleted());
-        if (participant.getWorkflowSession() != null) {
-            response.setDeviceSignature(
-                    DeviceSigningService.stateOf(participant.getWorkflowSession(), participant));
-        }
         response.setExpired(
                 participant.isExpired()); // Lombok generates setExpired() for isExpired field
 

@@ -45,6 +45,7 @@ const CertificateTypeSettings = ({
       onParameterChange("signMode", "MANUAL");
     } else if (parameters.signMode === "DEVICE" && !isHardwareAvailable) {
       onParameterChange("signMode", "MANUAL");
+      onParameterChange("password", "");
     } else if (parameters.signMode === "PERSONAL" && !isPersonalAvailable) {
       onParameterChange(
         "signMode",
@@ -100,6 +101,8 @@ const CertificateTypeSettings = ({
     onParameterChange("signMode", "MANUAL");
     if (parameters.signMode !== "MANUAL") {
       onParameterChange("certType", "");
+      // A token PIN typed for this device must not be sent as the upload's password.
+      onParameterChange("password", "");
     }
   };
 

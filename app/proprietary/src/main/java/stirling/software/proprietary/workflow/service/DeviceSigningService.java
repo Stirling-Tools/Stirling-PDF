@@ -56,7 +56,8 @@ public class DeviceSigningService {
 
     /** What a participant declares for a device key; nothing secret is kept. */
     public static Map<String, Object> submission(SignDocumentRequest request) {
-        if (!DEVICE_SOURCES.contains(request.getDeviceCertType())) {
+        if (request.getDeviceCertType() == null
+                || !DEVICE_SOURCES.contains(request.getDeviceCertType())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Choose a certificate held on your device");
         }

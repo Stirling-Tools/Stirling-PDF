@@ -74,6 +74,17 @@ class WorkflowMapperShareTokenTest {
                 .allMatch(p -> p.wetSignatures().isEmpty());
     }
 
+    @Test
+    void aLoneParticipantIsMappedWithoutTouchingItsLazySession() {
+        var detached = org.mockito.Mockito.mock(WorkflowSession.class);
+        var participant = buildSessionWithTwoParticipants().getParticipants().get(0);
+        participant.setWorkflowSession(detached);
+
+        WorkflowMapper.toParticipantResponse(participant, false);
+
+        org.mockito.Mockito.verifyNoInteractions(detached);
+    }
+
     private static final String TOKEN_A = "token-aaaa-1111";
     private static final String TOKEN_B = "token-bbbb-2222";
 
