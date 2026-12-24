@@ -2,7 +2,7 @@ import {
   SignedPdfEditsBlockedError,
   signedPdfEditsBlockedMessage,
 } from "@editor/services/pdfSessionUnlock";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Group, Modal, Stack, Text } from "@mantine/core";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { ProtectedPdfFileCard } from "@editor/components/shared/ProtectedPdfFileCard";
@@ -14,6 +14,8 @@ import { Icon } from "@editor/ui/Icon";
 import { useFileActions } from "@editor/contexts/FileContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
+import { purviewEnabled } from "@editor/services/purview";
 import type { StirlingFile } from "@editor/types/fileContext";
 import { Z_INDEX_OVER_FULLSCREEN_SURFACE } from "@editor/styles/zIndex";
 import { hasPdfPermissionOverride } from "@editor/services/pdfPermissions";
@@ -32,7 +34,7 @@ function permissionStatusLabel(
   return t("encryptedPdfUnlock.restricted", "Restricted");
 }
 
-function SignedPdfLockedStatus() {
+export function SignedPdfLockedStatus() {
   const { t } = useTranslation();
   return (
     <Group gap="xs" px="sm" py={4}>
@@ -54,7 +56,7 @@ function SignedPdfLockedStatus() {
 }
 
 /** Persistent document settings; authentication is requested only when an action needs it. */
-export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
+function StandardPdfProtectionStatus({ file }: { file: StirlingFile }) {
   const { t } = useTranslation();
   const access = usePdfAccess(file);
   const { actions: fileActions } = useFileActions();
@@ -318,5 +320,21 @@ export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
         </Stack>
       </Modal>
     </>
+  );
+}
+
+const UnifiedPdfProtectionStatus = lazy(
+  () =>
+    import("@editor/components/viewer/protection/UnifiedPdfProtectionStatus"),
+);
+
+/** Servers with Purview protection show one protection bar for passwords and labels alike. */
+export function PdfProtectionStatus({ file }: { file: StirlingFile }) {
+  usePurviewRevision();
+  if (!purviewEnabled()) return <StandardPdfProtectionStatus file={file} />;
+  return (
+    <Suspense fallback={null}>
+      <UnifiedPdfProtectionStatus file={file} />
+    </Suspense>
   );
 }

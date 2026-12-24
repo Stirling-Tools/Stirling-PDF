@@ -92,6 +92,11 @@
   color: var(--c-text-muted);
 }
 
+/* Over the card it opens from, which sits above the app's popovers. */
+.sui-dd__menu.review-card__menu {
+  z-index: 191;
+}
+
 .review-chip kbd {
   font-family: inherit;
   font-size: 10px;
@@ -159,21 +164,6 @@ html[data-review-card] [data-viewer-pages] *::-webkit-scrollbar {
 }
 
 /* Where an accessibility fix from the report lands. */
-.review-fix-flash {
-  border-radius: 6px;
-  animation: review-fix-flash 1.6s ease-out;
-}
-
-@keyframes review-fix-flash {
-  0%,
-  40% {
-    box-shadow: 0 0 0 3px var(--c-primary);
-  }
-  100% {
-    box-shadow: 0 0 0 3px transparent;
-  }
-}
-
 .review-error {
   position: fixed;
   z-index: 195;

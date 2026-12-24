@@ -5,6 +5,7 @@ import { tryGetPortalQueryClient } from "@processor/queryClient";
 import { qk } from "@processor/queries/keys";
 import {
   ROLES,
+  relativeTime,
   type AdminAuthConfig,
   type InviteResult,
   type Member,
@@ -37,6 +38,7 @@ interface TeamDetailsDTO {
   isLeader: boolean;
   current?: boolean;
   currentUserId?: number;
+  companySsoManaged?: boolean;
 }
 
 interface TeamMemberDTO {
@@ -46,6 +48,8 @@ interface TeamMemberDTO {
   /** "LEADER" | "MEMBER". */
   role: string;
   joinedAt?: string;
+  /** ISO instant. Null unless the viewer leads the team; null too if never signed in. */
+  lastSignInAt?: string | null;
 }
 
 interface InvitationDTO {
@@ -59,7 +63,10 @@ interface InvitationDTO {
   expiresAt?: string;
 }
 
-/** No last-activity signal on the team endpoints, so the column reads a dash. */
+/**
+ * A dash, not "Never": a null sign-in also means "hidden from this viewer", and
+ * an all-dash roster hides the column outright.
+ */
 const NO_ACTIVITY = "-";
 
 /** Free teams have a finite allowance; only an explicit unlimited entitlement has no limit. */
@@ -129,7 +136,7 @@ function toMember(dto: TeamMemberDTO, team: TeamDetailsDTO): Member {
     // members don't by default. Drives the roster's access chip.
     canAccessPortal: isLeader,
     status: "active",
-    lastActive: NO_ACTIVITY,
+    lastActive: dto.lastSignInAt ? relativeTime(dto.lastSignInAt) : NO_ACTIVITY,
     authority: "ROLE_USER",
   };
 }
@@ -202,9 +209,9 @@ export const usersBackend: UsersBackend = {
       members,
       roles: ROLES,
       access: { tier, seatsUsed, seatLimit },
-      // SaaS always has email (Supabase); no self-hosted SMTP gate.
       mailEnabled: true,
-      emailInvitesEnabled: true,
+      emailInvitesEnabled: !team.companySsoManaged,
+      companySsoManaged: team.companySsoManaged,
       invitations,
     };
   },

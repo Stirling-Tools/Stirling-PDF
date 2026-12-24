@@ -2,7 +2,6 @@ package stirling.software.saas.serverregistration;
 
 import java.time.Duration;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -35,7 +34,6 @@ import stirling.software.proprietary.serverregistration.ServerRegistrationProtoc
 @RestController
 @Profile("saas")
 @RequestMapping(ServerRegistrationProtocol.PATH)
-@ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerLicenseRegistrationController {
     private final KeygenServerLicenseVerifier verifier;
     private final ServerLicenseRegistrationStore store;
