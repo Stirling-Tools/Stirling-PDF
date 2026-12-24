@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import i18n from "i18next";
 import { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import {
@@ -14,10 +15,17 @@ import {
 } from "@editor/services/pdfAccessService";
 import { assertPdfSessionEditable } from "@editor/services/pdfSessionUnlock";
 import { readPdfiumAccess } from "@editor/utils/pdfiumAccess";
+import { isNonPdfImage } from "@editor/utils/fileUtils";
 
 const EAGER_PAGE_LIMIT = 5;
 /** Work this long before letting the browser paint. */
 const BACKGROUND_SLICE_MS = 50;
+
+/** PDF readers accept the "%PDF-" signature anywhere in the first 1024 bytes. */
+async function hasPdfHeader(file: Blob): Promise<boolean> {
+  const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+  return new TextDecoder("latin1").decode(head).includes("%PDF-");
+}
 
 /** Yield to the event loop so the React layer can paint progress. */
 const yieldToBrowser = () =>
@@ -53,6 +61,17 @@ export async function loadDocument(
     total: 0,
   });
   try {
+    // PDFium reports an image as a corrupted PDF, which sends the user looking
+    // for damage instead of a conversion. The header check keeps a real PDF
+    // with an image's name or type opening.
+    if (isNonPdfImage(file) && !(await hasPdfHeader(file))) {
+      throw new Error(
+        i18n.t(
+          "pdfTextEditor.error.imageNotPdf",
+          "This file is an image, not a PDF. Convert it to PDF to edit it here.",
+        ),
+      );
+    }
     await yieldToBrowser();
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!store.isCurrentLoad(token)) return false;

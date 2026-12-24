@@ -5,11 +5,13 @@ import { PreferencesProvider } from "@editor/contexts/PreferencesContext";
 import { ToolRegistryProvider } from "@editor/contexts/ToolRegistryProvider";
 import { NavigationProvider } from "@editor/contexts/NavigationContext";
 import { ToolWorkflowProvider } from "@editor/contexts/ToolWorkflowContext";
+import { FileContextProvider } from "@editor/contexts/FileContext";
 
 /**
  * NonPdfViewer reads tool availability (for the "Convert to PDF" action) via
  * ToolWorkflowContext, which depends on the tool registry, preferences, and
- * navigation providers being mounted above it.
+ * navigation providers being mounted above it, and selects the file through
+ * FileContext before opening Convert.
  */
 function withProviders(Story: () => ReactElement) {
   return (
@@ -17,7 +19,9 @@ function withProviders(Story: () => ReactElement) {
       <ToolRegistryProvider>
         <NavigationProvider>
           <ToolWorkflowProvider>
-            <Story />
+            <FileContextProvider>
+              <Story />
+            </FileContextProvider>
           </ToolWorkflowProvider>
         </NavigationProvider>
       </ToolRegistryProvider>
