@@ -11,6 +11,8 @@ import {
   STIRLING_SAAS_URL,
   STIRLING_SAAS_BACKEND_API_URL,
 } from "@editor/constants/connection";
+import { reportCompanySsoRequired } from "@editor/services/companySsoRequired";
+import { decodeDownloadError } from "@editor/services/paygErrorInterceptor";
 import { OPEN_SIGN_IN_EVENT } from "@editor/constants/signInEvents";
 import i18n from "@editor/i18n";
 import { requireAutomationSession } from "@editor/services/serverAutomationSession";
@@ -224,6 +226,12 @@ export function setupApiInterceptors(client: AxiosInstance): void {
     async (error) => {
       const originalRequest = error.config as ExtendedRequestConfig;
       const requestUrl = String(originalRequest?.url || "");
+      if (error.response?.status === 403 && originalRequest?._isSaaSRequest) {
+        reportCompanySsoRequired(
+          403,
+          await decodeDownloadError(error.response.data),
+        );
+      }
       const isAuthProbeRequest = requestUrl.includes("/api/v1/auth/me");
 
       // Handle 401 Unauthorized - try to refresh token

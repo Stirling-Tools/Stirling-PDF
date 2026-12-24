@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -35,12 +36,14 @@ import stirling.software.common.service.ResourceMonitor;
 import stirling.software.common.service.TaskManager;
 import stirling.software.common.util.ExecutorFactory;
 import stirling.software.common.util.JobContext;
+import stirling.software.proprietary.connectedaccount.ConnectedAccountAccess;
 import stirling.software.proprietary.document.DocumentFacts;
 import stirling.software.proprietary.document.conditions.ConditionEvaluator;
 import stirling.software.proprietary.failure.DownstreamProblemDetail;
 import stirling.software.proprietary.failure.FailureKind;
 import stirling.software.proprietary.failure.PolicyFailureRecorder;
 import stirling.software.proprietary.policy.asset.PolicyAssetResolver;
+import stirling.software.proprietary.policy.microsoft.MicrosoftDrive;
 import stirling.software.proprietary.policy.model.OutputSpec;
 import stirling.software.proprietary.policy.model.PipelineDefinition;
 import stirling.software.proprietary.policy.model.Policy;
@@ -58,6 +61,7 @@ import stirling.software.proprietary.service.DownstreamEntitlementError;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Runs pipelines asynchronously as tracked jobs. {@link #submit} returns a run id immediately; the
@@ -96,6 +100,9 @@ public class PolicyEngine {
     private final ResourceMonitor resourceMonitor;
     private final JobQueue jobQueue;
     private final PolicyAssetResolver assetResolver;
+
+    /** Empty unless Purview protection is on; runs then skip every protection check. */
+    private final Optional<ProtectedPdfRuns> protectedPdfRuns;
 
     private final ExecutorService asyncExecutor = ExecutorFactory.newVirtualThreadExecutor();
 
@@ -148,6 +155,7 @@ public class PolicyEngine {
                 policyId,
                 definition,
                 inputs,
+                new ProtectedPdfRuns.RunAccount(null, principal),
                 listener,
                 null,
                 null,
@@ -234,6 +242,7 @@ public class PolicyEngine {
                 policy.id(),
                 definition,
                 resolved,
+                new ProtectedPdfRuns.RunAccount(microsoftAccountOf(source), fileOwner),
                 listener,
                 sourceId,
                 fileIdentity,
@@ -247,6 +256,7 @@ public class PolicyEngine {
             String policyId,
             PipelineDefinition definition,
             PolicyInputs inputs,
+            ProtectedPdfRuns.RunAccount runAccount,
             PolicyProgressListener listener,
             String sourceId,
             String fileIdentity,
@@ -288,7 +298,8 @@ public class PolicyEngine {
                                         }
                                     }
                                     try {
-                                        runToCompletion(run, inputs, tracking, completion);
+                                        runToCompletion(
+                                                run, inputs, runAccount, tracking, completion);
                                     } finally {
                                         if (admission != null) {
                                             admission.release();
@@ -394,6 +405,7 @@ public class PolicyEngine {
     private void runToCompletion(
             PolicyRun run,
             PolicyInputs inputs,
+            ProtectedPdfRuns.RunAccount runAccount,
             PolicyProgressListener listener,
             CompletableFuture<PolicyRun> completion) {
         String runId = run.getRunId();
@@ -407,17 +419,31 @@ public class PolicyEngine {
                     // Cancelled before it started: nothing runs, nothing delivers.
                     return;
                 }
-                result = stepExecutor.execute(run.getDefinition(), inputs, listener);
-                if (!run.beginDelivery()) {
-                    // Cancelled while the steps ran: discard the produced files —
-                    // delivering would stamp results over files being restored right now.
-                    taskManager.addNote(runId, "Cancelled before delivery; results discarded");
-                    return;
+                try (ProtectedPdfRuns.Unlocked unlocked =
+                        protectedPdfRuns.isEmpty()
+                                ? null
+                                : protectedPdfRuns
+                                        .get()
+                                        .unlock(inputs, runAccount, run.getDefinition().steps())) {
+                    result =
+                            unlocked == null
+                                    ? stepExecutor.execute(run.getDefinition(), inputs, listener)
+                                    : executeUnlocked(run.getDefinition(), unlocked, listener);
+                    if (!run.beginDelivery()) {
+                        // Cancelled while the steps ran: discard the produced files —
+                        // delivering would stamp results over files being restored right now.
+                        taskManager.addNote(runId, "Cancelled before delivery; results discarded");
+                        return;
+                    }
+                    // Route on the readable results: a protected file hides its facts.
+                    List<Resource> delivered =
+                            unlocked == null ? result.files() : unlocked.protect(result);
+                    List<ResultFile> outputs =
+                            deliver(run, runId, inputs, delivered, result.files());
+                    taskManager.setMultipleFileResults(runId, outputs);
+                    taskManager.setComplete(runId);
+                    run.complete(outputs);
                 }
-                List<ResultFile> outputs = deliver(run, runId, inputs, result.files());
-                taskManager.setMultipleFileResults(runId, outputs);
-                taskManager.setComplete(runId);
-                run.complete(outputs);
             } catch (PolicyInputRequiredException e) {
                 // Expected path: suspend rather than fail. Persist intermediates as fileIds so the
                 // run
@@ -483,6 +509,31 @@ public class PolicyEngine {
                 completion.complete(run);
             }
         }
+    }
+
+    private PolicyExecutionResult executeUnlocked(
+            PipelineDefinition definition,
+            ProtectedPdfRuns.Unlocked unlocked,
+            PolicyProgressListener listener)
+            throws IOException {
+        try {
+            return stepExecutor.execute(definition, unlocked.inputs(), listener);
+        } catch (PolicyInputRequiredException e) {
+            if (!unlocked.hasProtectedInputs()) {
+                throw e;
+            }
+            throw new IOException(
+                    "Runs on Microsoft Purview-protected PDFs cannot pause for input: "
+                            + e.getMessage(),
+                    e);
+        }
+    }
+
+    private static Long microsoftAccountOf(Source source) {
+        if (source == null || MicrosoftDrive.fromOption(source.type()) == null) {
+            return null;
+        }
+        return ConnectedAccountAccess.accountIdOf(source.options());
     }
 
     private ResponseEntity<?> failRejectedRun(
@@ -585,7 +636,11 @@ public class PolicyEngine {
      * grouped by destination so a sink - which sets up a connection per call - is called once each.
      */
     private List<ResultFile> deliver(
-            PolicyRun run, String runId, PolicyInputs inputs, List<Resource> files)
+            PolicyRun run,
+            String runId,
+            PolicyInputs inputs,
+            List<Resource> files,
+            List<Resource> routingSources)
             throws IOException {
         OutputDelivery delivery =
                 new OutputDelivery(
@@ -606,13 +661,42 @@ public class PolicyEngine {
             return deliverGrouped(delivery, groupedToAll(files, fallback));
         }
         Map<OutputSpec, List<Resource>> byDestination = new LinkedHashMap<>();
-        for (Resource file : files) {
+        for (int i = 0; i < files.size(); i++) {
+            Resource file = files.get(i);
+            Resource source = i < routingSources.size() ? routingSources.get(i) : file;
             JsonNode facts = DocumentFacts.of(file, FACTS_MAPPER);
+            if (source != file) {
+                facts = withReadableFacts(facts, DocumentFacts.of(source, FACTS_MAPPER));
+            }
             for (OutputSpec target : destinationsFor(routing, fallback, facts)) {
                 byDestination.computeIfAbsent(target, key -> new ArrayList<>()).add(file);
             }
         }
         return deliverGrouped(delivery, byDestination);
+    }
+
+    /**
+     * A protected file hides its content facts. Take them from the readable result, keeping the
+     * delivered file's identity, encryption and sensitivity label.
+     */
+    static JsonNode withReadableFacts(JsonNode delivered, JsonNode readable) {
+        if (!(readable instanceof ObjectNode merged) || !(delivered instanceof ObjectNode)) {
+            return delivered;
+        }
+        merged = merged.deepCopy();
+        JsonNode label = delivered.get("sensitivityLabel");
+        if (label != null) {
+            merged.set("sensitivityLabel", label);
+        }
+        if (delivered.get("document") instanceof ObjectNode deliveredDoc
+                && merged.get("document") instanceof ObjectNode readableDoc) {
+            for (String key : List.of("filename", "extension", "sizeBytes", "encrypted")) {
+                if (deliveredDoc.has(key)) {
+                    readableDoc.set(key, deliveredDoc.get(key));
+                }
+            }
+        }
+        return merged;
     }
 
     private static List<OutputSpec> destinationsFor(

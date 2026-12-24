@@ -8,5 +8,6 @@ target/
 /vendor/jemalloc/*
 !/vendor/jemalloc/.gitkeep
 !/vendor/jemalloc/LICENSE
+/tessdata/
 
 **/stirling_thumbnail_handler.dll

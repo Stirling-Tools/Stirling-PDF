@@ -379,6 +379,11 @@ jobs:
           echo "APPLE_SIGNING_IDENTITY=$CERT_ID" >> $GITHUB_ENV
           echo "Certificate imported successfully."
 
+      # JavaCPP's dylibs ship unsigned inside the backend jar and fail notarization.
+      - name: Sign native libraries inside the backend jar
+        if: env.SIGN_BUNDLE == 'true' && matrix.platform == 'macos-15'
+        run: task desktop:sign:mac-natives
+
       # Notarization rejects unsigned Mach-O files, and the preload target lives
       # outside the paths Tauri signs. Sign it before the bundle is notarized.
       - name: Sign bundled jemalloc

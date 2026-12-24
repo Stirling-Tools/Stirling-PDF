@@ -2,7 +2,7 @@
   "$schema": "../../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Stirling PDF",
   "mainBinaryName": "Stirling-PDF",
-  "version": "3.5.0",
+  "version": "3.6.3",
   "identifier": "stirling.pdf.dev",
   "build": {
     "frontendDist": "../dist",
@@ -23,7 +23,12 @@
       "icons/macos/app.icns",
       "icons/macos/app-512.png"
     ],
-    "resources": ["libs/*.jar", "runtime/jre/**/*", "vendor/jemalloc/**/*"],
+    "resources": [
+      "libs/*.jar",
+      "runtime/jre/**/*",
+      "vendor/jemalloc/**/*",
+      "tessdata/*.traineddata"
+    ],
     "fileAssociations": [
       {
         "ext": ["pdf"],
@@ -54,6 +59,9 @@
         "dialogImagePath": "windows/wix/dialog.bmp",
         "fragmentPaths": ["windows/wix/provisioning.wxs"],
         "componentGroupRefs": ["ProvisioningComponentGroup"]
+      },
+      "nsis": {
+        "installerHooks": "windows/nsis/hooks.nsh"
       }
     },
     "macOS": {
