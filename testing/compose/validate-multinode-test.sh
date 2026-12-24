@@ -97,9 +97,9 @@ else
 fi
 
 echo "== 4. Seeded org is in the shared DB =="
-users=$(docker exec multinode-postgres psql -U stirling -d stirling -tAc "select count(*) from users" 2>/dev/null | tr -d '[:space:]')
-teams=$(docker exec multinode-postgres psql -U stirling -d stirling -tAc "select count(*) from teams" 2>/dev/null | tr -d '[:space:]')
-conns=$(docker exec multinode-postgres psql -U stirling -d stirling -tAc "select count(*) from integration_configs" 2>/dev/null | tr -d '[:space:]')
+users=$(printf 'SELECT count(*) FROM users;\n' | docker exec -i multinode-postgres psql -U stirling -d stirling -tA 2>/dev/null | tr -d '[:space:]')
+teams=$(printf 'SELECT count(*) FROM teams;\n' | docker exec -i multinode-postgres psql -U stirling -d stirling -tA 2>/dev/null | tr -d '[:space:]')
+conns=$(printf 'SELECT count(*) FROM integration_configs;\n' | docker exec -i multinode-postgres psql -U stirling -d stirling -tA 2>/dev/null | tr -d '[:space:]')
 echo "  users=$users teams=$teams integration_configs=$conns"
 # Not USER_COUNT: the licence caps seats, so the seed stops short of its target.
 [ "${users:-0}" -ge 10 ] && ok "$users users present" || bad "only ${users:-0} users (did the seed run?)"

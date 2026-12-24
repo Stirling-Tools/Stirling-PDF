@@ -377,7 +377,7 @@ elif [ -z "$USER_TOKEN" ]; then
 else
     if [ ! -d "$CHECK_DIR/node_modules" ]; then
         echo "   installing MCP SDK (first run)..."
-        (cd "$CHECK_DIR" && npm install --silent --no-fund --no-audit >/dev/null 2>&1)
+        (cd "$CHECK_DIR" && npm ci --silent --no-fund --no-audit >/dev/null 2>&1)
     fi
     if MODE=oauth MCP_URL="$MCP_URL" MCP_BEARER="$USER_TOKEN" node "$CHECK_DIR/check.mjs"; then
         pass "official MCP SDK client connected + validated over streamable HTTP (oauth)"

@@ -1,10 +1,17 @@
 # Stirling-PDF backend-only image — JAR built with -PbuildWithFrontend=false, UI ships separately.
 
-ARG BASE_VERSION=1.2.0@sha256:2e97e233a716a4f32acb14c6af93999d6d9735a4e4b711338a24c8574a8c409f
-ARG BASE_IMAGE=stirlingtools/stirling-pdf-base:${BASE_VERSION}
+# Pass the full base image reference, digest included, as BASE_IMAGE.
+# BASE_VERSION is rejected at build start so callers cannot silently use the default.
+ARG BASE_IMAGE=stirlingtools/stirling-pdf-base:1.2.0@sha256:2e97e233a716a4f32acb14c6af93999d6d9735a4e4b711338a24c8574a8c409f
 
 # Stage 1: Build the Java application (backend only, no frontend)
 FROM gradle:9.9.2-jdk25@sha256:a16370cdf4fab2bdec80810ba7f7d577fc2ce86eb1332b067031fcc19d947ed5 AS app-build
+
+ARG BASE_VERSION
+RUN if [ -n "${BASE_VERSION:-}" ]; then \
+      echo "BASE_VERSION is no longer supported; pass --build-arg BASE_IMAGE=stirlingtools/stirling-pdf-base:<version>@sha256:<digest>" >&2; \
+      exit 1; \
+    fi
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates \
