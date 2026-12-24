@@ -83,14 +83,7 @@ class ClusterMobileScannerServiceTest {
         desktopNode.createSession(SESSION);
         phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
         Path first = desktopNode.getFile(SESSION, "a.jpg");
-        String key = "session:" + SESSION;
-        String json = cache.get("mobile-scanner", key).orElseThrow();
-        long lapsed = System.currentTimeMillis() - ClusterMobileScannerService.DOWNLOAD_CLAIM_MS;
-        cache.put(
-                "mobile-scanner",
-                key,
-                json.replaceAll("\"claimedAt\":\\d+", "\"claimedAt\":" + lapsed),
-                Duration.ofMinutes(5));
+        ageClaim(ClusterMobileScannerService.DOWNLOAD_CLAIM_MS);
 
         assertThat(phoneNode.getFile(SESSION, "a.jpg")).hasContent("one");
 
@@ -100,6 +93,32 @@ class ClusterMobileScannerServiceTest {
         assertThat(phoneNode.getSessionFiles(SESSION)).hasSize(1);
         phoneNode.deleteFileAfterDownload(SESSION, "a.jpg");
         assertThat(phoneNode.getSessionFiles(SESSION)).isEmpty();
+        assertThat(storedFiles()).isZero();
+    }
+
+    @Test
+    void slowDownload_keepsItsClaimForAsLongAsTheDesktopWaits() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+        desktopNode.getFile(SESSION, "a.jpg");
+        ageClaim(Duration.ofMinutes(5).toMillis());
+
+        assertThatThrownBy(() -> desktopNode.getFile(SESSION, "a.jpg"))
+                .isInstanceOf(IOException.class);
+    }
+
+    @Test
+    void abandonedDownload_retriedOnTheSameNode_leavesNoLocalCopy() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+        Path first = desktopNode.getFile(SESSION, "a.jpg");
+        ageClaim(ClusterMobileScannerService.DOWNLOAD_CLAIM_MS);
+
+        Path retry = desktopNode.getFile(SESSION, "a.jpg");
+        assertThat(first).doesNotExist();
+        assertThat(retry).hasContent("one");
+        desktopNode.deleteFileAfterDownload(SESSION, "a.jpg");
+        assertThat(retry).doesNotExist();
         assertThat(storedFiles()).isZero();
     }
 
@@ -157,6 +176,14 @@ class ClusterMobileScannerServiceTest {
         phoneNode.cleanupExpiredSessions();
         assertThat(storedFiles()).isZero();
         assertThat(cache.get("mobile-scanner", "usage")).contains("{}");
+    }
+
+    private void ageClaim(long ageMs) {
+        String key = "session:" + SESSION;
+        String json = cache.get("mobile-scanner", key).orElseThrow();
+        String claimedAt = "\"claimedAt\":" + (System.currentTimeMillis() - ageMs);
+        String old = json.replaceAll("\"claimedAt\":\\d+", claimedAt);
+        cache.put("mobile-scanner", key, old, Duration.ofMinutes(5));
     }
 
     private void backdate() {

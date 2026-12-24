@@ -47,8 +47,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
     private static final Duration STATE_TTL = Duration.ofMillis(3 * SESSION_TIMEOUT_MS);
     private static final Duration LOCK_LEASE = Duration.ofSeconds(10);
     private static final long LOCK_WAIT_MS = 5_000;
-    // A download not finished by then, for example because its node stopped, can be retried.
-    static final long DOWNLOAD_CLAIM_MS = 2 * 60_000;
+    // The desktop gives up after 5 minutes, so a claim older than this is no longer in use.
+    static final long DOWNLOAD_CLAIM_MS = 6 * 60_000;
     private static final TypeReference<Map<String, Usage>> USAGE_TYPE = new TypeReference<>() {};
 
     /**
@@ -254,7 +254,11 @@ public class ClusterMobileScannerService extends MobileScannerService {
             try (InputStream in = fileStore.retrieve(scan.fileId())) {
                 Files.copy(in, copy, StandardCopyOption.REPLACE_EXISTING);
             }
-            downloads.put(downloadKey(sessionId, filename), new Download(scan, copy));
+            Download abandoned =
+                    downloads.put(downloadKey(sessionId, filename), new Download(scan, copy));
+            if (abandoned != null) {
+                deleteLocalCopy(abandoned);
+            }
             return copy;
         } catch (IOException | RuntimeException e) {
             endDownload(sessionId, new Download(scan, copy), DownloadEnd.RELEASE);
