@@ -257,6 +257,10 @@ public class MergeController {
         if (files == null) {
             files = new MultipartFile[0];
         }
+        Map<MultipartFile, Integer> inputPositions = new IdentityHashMap<>();
+        for (int index = 0; index < files.length; index++) {
+            inputPositions.putIfAbsent(files[index], index + 1);
+        }
 
         if (fileOrder != null && !fileOrder.isBlank()) {
             log.info("Reordering files based on fileOrder parameter");
@@ -269,7 +273,12 @@ public class MergeController {
         try (TempFile mt = new TempFile(tempFileManager, ".pdf")) {
 
             List<Path> inputPaths = new ArrayList<>(files.length);
-            List<Integer> invalidIndexes = new ArrayList<>();
+            List<String> lockedNames = new ArrayList<>();
+            List<String> encryptedNames = new ArrayList<>();
+            List<String> unreadableNames = new ArrayList<>();
+            Exception lockedCause = null;
+            Exception encryptedCause = null;
+            Exception unreadableCause = null;
             for (int index = 0; index < files.length; index++) {
                 MultipartFile multipartFile = files[index];
                 File tempFile;
@@ -291,12 +300,42 @@ public class MergeController {
                 try (PdfDocument ignored = PdfDocument.open(tempFile.toPath())) {
                 } catch (Exception e) {
                     ExceptionUtils.logException("PDF pre-validate", e);
-                    invalidIndexes.add(index);
+                    if (ExceptionUtils.isPasswordError(e)) {
+                        lockedNames.add("file " + inputPositions.get(multipartFile));
+                        if (lockedCause == null) {
+                            lockedCause = e;
+                        }
+                    } else if (ExceptionUtils.isEncryptionError(e)) {
+                        encryptedNames.add("file " + inputPositions.get(multipartFile));
+                        if (encryptedCause == null) {
+                            encryptedCause = e;
+                        }
+                    } else if (PdfErrorUtils.isCorruptedPdfError(e)) {
+                        unreadableNames.add("file " + inputPositions.get(multipartFile));
+                        if (unreadableCause == null) {
+                            unreadableCause = e;
+                        }
+                    } else {
+                        throw e;
+                    }
                 }
             }
 
-            List<Map<String, String>> inputCustomInfo =
-                    readInputCustomInfo(inputPaths, invalidIndexes);
+            // Password first: it is the one the user can act on without repairing anything.
+            if (lockedCause != null) {
+                throw ExceptionUtils.createPdfPasswordException(
+                        String.join(", ", lockedNames), lockedCause);
+            }
+            if (encryptedCause != null) {
+                throw ExceptionUtils.createPdfEncryptionException(
+                        String.join(", ", encryptedNames), encryptedCause);
+            }
+            if (unreadableCause != null) {
+                throw ExceptionUtils.createPdfCorruptedException(
+                        String.join(", ", unreadableNames), unreadableCause);
+            }
+
+            List<Map<String, String>> inputCustomInfo = readInputCustomInfo(inputPaths);
             boolean customInfoNeedsRewrite =
                     inputCustomInfo == null
                             || inputCustomInfo.stream().anyMatch(entries -> !entries.isEmpty());
@@ -421,14 +460,10 @@ public class MergeController {
         }
     }
 
-    private List<Map<String, String>> readInputCustomInfo(
-            List<Path> inputPaths, List<Integer> skip) {
+    private List<Map<String, String>> readInputCustomInfo(List<Path> inputPaths) {
         List<Map<String, String>> sources = new ArrayList<>();
-        for (int index = 0; index < inputPaths.size(); index++) {
-            if (skip.contains(index)) {
-                continue;
-            }
-            try (PDDocument doc = pdfDocumentFactory.load(inputPaths.get(index).toFile(), true)) {
+        for (Path inputPath : inputPaths) {
+            try (PDDocument doc = pdfDocumentFactory.load(inputPath.toFile(), true)) {
                 sources.add(PdfMetadataService.readCustomInfo(doc));
             } catch (IOException | RuntimeException e) {
                 log.debug("Unable to read custom metadata from merge input: {}", e.getMessage());
