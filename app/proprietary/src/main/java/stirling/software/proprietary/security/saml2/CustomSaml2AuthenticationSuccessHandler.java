@@ -72,10 +72,7 @@ public class CustomSaml2AuthenticationSuccessHandler
 
             var user = userService.findByUsernameIgnoreCase(username).orElse(null);
             if (!licenseSettingsService.isSamlEligible(user)) {
-                SecurityContextHolder.clearContext();
-                HttpSession deniedSession = request.getSession(false);
-                if (deniedSession != null) deniedSession.invalidate();
-                response.sendRedirect(resolveOrigin() + "/logout?saml2RequiresLicense=true");
+                rejectToLogin(request, response, "saml2RequiresLicense");
                 return;
             }
 

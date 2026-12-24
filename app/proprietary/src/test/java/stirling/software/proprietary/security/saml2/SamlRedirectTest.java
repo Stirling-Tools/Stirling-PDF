@@ -54,7 +54,7 @@ class SamlRedirectTest {
     @Test
     void deniedUsersStayOnTheApplicationOrigin() throws Exception {
         assertThat(login(null, "//attacker.example", true))
-                .isEqualTo("/logout?saml2RequiresLicense=true");
+                .isEqualTo("/login?errorOAuth=saml2RequiresLicense");
     }
 
     @ParameterizedTest
