@@ -98,11 +98,11 @@ public class FlattenController {
         // FULL rasterizes each page at the requested DPI.
         File tempInput = tempFileManager.convertMultipartFileToFile(file);
         List<TempFile> temps = new ArrayList<>();
-        TempFile decryptedInput = tempFileManager.createManagedTempFile(".pdf");
-        temps.add(decryptedInput);
-        TempFile renderedOutput = tempFileManager.createManagedTempFile(".pdf");
-        temps.add(renderedOutput);
         try {
+            TempFile decryptedInput = tempFileManager.createManagedTempFile(".pdf");
+            temps.add(decryptedInput);
+            TempFile renderedOutput = tempFileManager.createManagedTempFile(".pdf");
+            temps.add(renderedOutput);
             String title;
             String author;
             // PDFBox strips owner-only encryption; user-password and corrupt files keep
@@ -157,10 +157,11 @@ public class FlattenController {
                 result = metadataOutput;
             }
 
+            ResponseEntity<Resource> response =
+                    WebResponseUtils.pdfFileToWebResponse(
+                            result, Filenames.toSimpleFileName(file.getOriginalFilename()));
             temps.remove(result);
-            TempFile out = result;
-            return WebResponseUtils.pdfFileToWebResponse(
-                    out, Filenames.toSimpleFileName(file.getOriginalFilename()));
+            return response;
         } finally {
             for (TempFile temp : temps) {
                 temp.close();

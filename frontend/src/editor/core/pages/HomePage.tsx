@@ -213,7 +213,10 @@ export default function HomePage() {
       if (preferences.defaultStartupView === "read") {
         if (location.pathname !== READER_PATH) navigate(READER_PATH);
         setReaderMode(true);
-      } else if (preferences.defaultStartupView === "automate")
+      } else if (
+        preferences.defaultStartupView === "automate" &&
+        !toolRegistry.automate?.hiddenFromToolList
+      )
         handleToolSelect("automate");
     });
   }, [
@@ -223,6 +226,7 @@ export default function HomePage() {
     navigate,
     setReaderMode,
     handleToolSelect,
+    toolRegistry,
   ]);
 
   // Reconcile route and workspace only on transitions, or the old route can undo a view change.
@@ -626,25 +630,26 @@ export default function HomePage() {
           {t("quickAccess.allTools", "Tools")}
         </span>
       </Button>
-      {toolAvailability["automate"]?.available !== false && (
-        <Button
-          variant="tertiary"
-          className="mobile-bottom-button"
-          aria-label={t("quickAccess.automate", "Automate")}
-          onClick={() => {
-            leaveMyFiles();
-            handleToolSelect("automate");
-            if (isMobile) {
-              setActiveMobileView("tools");
-            }
-          }}
-        >
-          <Icon name="git-branch" size="1.5rem" />
-          <span className="mobile-bottom-button-label">
-            {t("quickAccess.automate", "Automate")}
-          </span>
-        </Button>
-      )}
+      {toolAvailability["automate"]?.available !== false &&
+        !toolRegistry.automate?.hiddenFromToolList && (
+          <Button
+            variant="tertiary"
+            className="mobile-bottom-button"
+            aria-label={t("quickAccess.automate", "Automate")}
+            onClick={() => {
+              leaveMyFiles();
+              handleToolSelect("automate");
+              if (isMobile) {
+                setActiveMobileView("tools");
+              }
+            }}
+          >
+            <Icon name="git-branch" size="1.5rem" />
+            <span className="mobile-bottom-button-label">
+              {t("quickAccess.automate", "Automate")}
+            </span>
+          </Button>
+        )}
       <Button
         variant="tertiary"
         className="mobile-bottom-button"

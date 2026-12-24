@@ -35,5 +35,6 @@ export const SETTINGS_SECTION_REGISTRY: SettingsSectionEntry[] = [
     keywords: ["connection", "local", "cloud", "server", "sign in"],
     groupLabelKey: "settings.connection.title",
     groupLabelFallback: "Connection Mode",
+    hiddenWhenOfflineLicensed: true,
   },
 ];

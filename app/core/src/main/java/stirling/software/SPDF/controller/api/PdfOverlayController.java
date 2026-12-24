@@ -166,7 +166,7 @@ public class PdfOverlayController {
             int basePageCount,
             List<File> tempFiles)
             throws IOException {
-        int overlayFileIndex = 0;
+        int overlayFileIndex = -1; // the first iteration advances to file 0
         int pageCountInCurrentOverlay = 0;
 
         for (int basePageIndex = 1; basePageIndex <= basePageCount; basePageIndex++) {

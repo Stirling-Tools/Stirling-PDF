@@ -21,6 +21,11 @@ class FleetSeatQueriesTest {
                 sql.execute(
                         "CREATE TABLE stirling_pdf.procurement_deal (team_id BIGINT, accepted_quote_id BIGINT, enterprise_period_start TIMESTAMP, enterprise_access_until TIMESTAMP, trial_started_at TIMESTAMP, trial_ends_at TIMESTAMP)");
                 sql.execute("INSERT INTO stirling_pdf.saas_team_extensions VALUES (1, 1, 5)");
+                String enterpriseClaim =
+                        SaasTeamExtensionsRepositoryCustom.CLAIM_ENTERPRISE_SEAT_SQL
+                                .replace(":teamId", "1")
+                                .replace("clock_timestamp()", "CURRENT_TIMESTAMP");
+                assertThat(sql.executeUpdate(enterpriseClaim)).isZero();
                 assertThat(total(db)).isEqualTo(1);
                 sql.execute(
                         "INSERT INTO stirling_pdf.linked_instance VALUES (1, 4, NULL), (1, 0, NULL), (2, 99, NULL)");
@@ -49,10 +54,12 @@ class FleetSeatQueriesTest {
                         "UPDATE stirling_pdf.procurement_deal SET accepted_quote_id=42, enterprise_period_start=CURRENT_TIMESTAMP - INTERVAL '1' DAY, enterprise_access_until=CURRENT_TIMESTAMP + INTERVAL '1' DAY");
                 assertThat(available(db)).isTrue();
                 assertThat(claim(db)).isEqualTo(1);
+                assertThat(sql.executeUpdate(enterpriseClaim)).isEqualTo(1);
                 sql.execute(
                         "UPDATE stirling_pdf.procurement_deal SET enterprise_access_until=CURRENT_TIMESTAMP - INTERVAL '1' SECOND, trial_ends_at=CURRENT_TIMESTAMP + INTERVAL '10' DAY");
                 assertThat(available(db)).isFalse();
                 assertThat(claim(db)).isZero();
+                assertThat(sql.executeUpdate(enterpriseClaim)).isZero();
             }
         }
     }

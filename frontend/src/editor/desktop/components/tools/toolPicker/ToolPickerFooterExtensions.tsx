@@ -6,15 +6,17 @@ import {
   connectionModeService,
   type ConnectionMode,
 } from "@editor/services/connectionModeService";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { OPEN_SIGN_IN_EVENT } from "@editor/constants/signInEvents";
 
 /**
  * Desktop-only footer shown at the bottom of the tool list.
  * In local (offline) mode: prompts the user to sign in to unlock cloud tools.
- * In other modes: renders nothing.
+ * In other modes, or on an offline licence: renders nothing.
  */
 export function ToolPickerFooterExtensions() {
   const { t } = useTranslation();
+  const offlineLicensed = useOfflineLicensed();
   const [connectionMode, setConnectionMode] = useState<ConnectionMode | null>(
     null,
   );
@@ -29,7 +31,7 @@ export function ToolPickerFooterExtensions() {
     return unsubscribe;
   }, []);
 
-  if (connectionMode !== "local") return null;
+  if (connectionMode !== "local" || offlineLicensed) return null;
 
   return (
     <Group

@@ -6,6 +6,8 @@ import {
   type ColorType,
   type OutputOption,
   type FitOption,
+  type TableDetection,
+  type SheetLayout,
 } from "@editor/constants/convertConstants";
 import {
   getEndpointName as getEndpointNameUtil,
@@ -60,6 +62,16 @@ export interface ConvertParameters extends BaseParameters {
   };
   pdfToCbrOptions: {
     dpi: number;
+  };
+  pdfToCsvOptions: {
+    singleFile: boolean;
+  };
+  pdfToExcelOptions: {
+    sheetLayout: SheetLayout;
+  };
+  /** Shared by PDF to CSV and PDF to Excel. */
+  tableOptions: {
+    detection: TableDetection;
   };
   cbzOptions: {
     optimizeForEbook: boolean;
@@ -126,6 +138,15 @@ export const defaultParameters: ConvertParameters = {
   },
   pdfToCbrOptions: {
     dpi: 150,
+  },
+  pdfToCsvOptions: {
+    singleFile: false,
+  },
+  pdfToExcelOptions: {
+    sheetLayout: "TABLE",
+  },
+  tableOptions: {
+    detection: "BALANCED",
   },
   cbzOptions: {
     optimizeForEbook: false,
