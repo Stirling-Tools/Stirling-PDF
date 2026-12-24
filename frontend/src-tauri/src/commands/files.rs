@@ -179,7 +179,7 @@ fn publish_processing_file_at(temporary: &Path, path: &Path) -> std::io::Result<
     if source_parent != target_parent
         || temporary
             .extension()
-            .map_or(true, |extension| extension != "tmp")
+            .is_none_or(|extension| extension != "tmp")
         || !std::fs::symlink_metadata(temporary)?.file_type().is_file()
     {
         return Err(invalid());

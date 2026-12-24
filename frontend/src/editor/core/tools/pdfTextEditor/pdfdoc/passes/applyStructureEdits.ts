@@ -26,12 +26,21 @@ import {
   type BlockGroup,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/groupElements";
 import {
+  listElements,
+  type BlockList,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/listElements";
+import { replaceListWithParagraphs } from "@editor/tools/pdfTextEditor/pdfdoc/passes/untagLists";
+import {
   replaceTableWithParagraphs,
   retagTableCells,
   type CellTagEdit,
 } from "@editor/tools/pdfTextEditor/pdfdoc/passes/tableElements";
 import { ensureStructureTree } from "@editor/tools/pdfTextEditor/pdfdoc/passes/ensureStructureTree";
 import { markDecorative } from "@editor/tools/pdfTextEditor/pdfdoc/passes/markDecorative";
+import {
+  orderElements,
+  type UnitRef,
+} from "@editor/tools/pdfTextEditor/pdfdoc/passes/orderElements";
 import { unwrapElements } from "@editor/tools/pdfTextEditor/pdfdoc/passes/unwrapElements";
 import { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 import { encodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
@@ -89,6 +98,12 @@ export interface StructureEdit {
    */
   untagTable?: boolean;
   /**
+   * Replace the list holding the element with paragraphs (see
+   * replaceListWithParagraphs). Must come before any retag of one of its
+   * items, which then sets the paragraph's /S.
+   */
+  untagList?: boolean;
+  /**
    * Set when the content was cut out of an element's: give it one of `type`,
    * or give it back to that element with null (see cutElements).
    */
@@ -104,6 +119,13 @@ export interface StructureEdit {
    * first, once every element the save adds is in the tree.
    */
   group?: BlockGroup;
+  /** As `group`, for blocks made the items of a new list (see listElements). */
+  list?: BlockList;
+  /**
+   * Read the page's reading units in this order (see orderElements), once
+   * every other element is in place. `mcid` is the first content named.
+   */
+  order?: readonly UnitRef[];
 }
 
 export interface StructureEditFailure {
@@ -175,7 +197,16 @@ export async function applyStructureEdits(
   );
   const cutsFromAdded = cutsFromAddedElements(added, cuts);
   for (const edit of edits) {
-    if (edit.newElement || edit.cut || edit.caption || edit.group) continue;
+    if (
+      edit.newElement ||
+      edit.cut ||
+      edit.caption ||
+      edit.group ||
+      edit.list ||
+      edit.order
+    ) {
+      continue;
+    }
     const owner = elementOwning(pdf, treeRoot, edit);
     if (typeof owner === "string") {
       failures.push({ edit, reason: owner });
@@ -192,6 +223,15 @@ export async function applyStructureEdits(
     if (edit.untagTable) {
       const reason = replaceTableWithParagraphs(pdf, nodes, bodies, owner);
       if (reason) failures.push({ edit, reason });
+      continue;
+    }
+    if (edit.untagList) {
+      const spans = replaceListWithParagraphs(pdf, nodes, bodies, owner);
+      if (typeof spans === "string") {
+        failures.push({ edit, reason: spans });
+      } else {
+        unwraps.push(...spans.map((span) => ({ edit, owner: span })));
+      }
       continue;
     }
     if (edit.tableCells) {
@@ -298,6 +338,32 @@ export async function applyStructureEdits(
   );
   for (const [index, reason] of ungrouped) {
     failures.push({ edit: groups[index], reason });
+  }
+  const lists = edits.filter((edit) => edit.list);
+  const unlisted = listElements(
+    pdf,
+    nodes,
+    bodies,
+    parentTree,
+    lists.flatMap((edit) => (edit.list ? [edit.list] : [])),
+  );
+  for (const [index, reason] of unlisted) {
+    failures.push({ edit: lists[index], reason });
+  }
+  // After everything that adds elements or wraps them, so each unit is
+  // ordered as it will be saved; before the decorative marks, which drop the
+  // elements they mark.
+  const orders = edits.filter((edit) => edit.order);
+  const unordered = orderElements(
+    pdf,
+    treeRoot,
+    nodes,
+    bodies,
+    parentTree,
+    orders.map(({ pageIndex, order }) => ({ pageIndex, units: order! })),
+  );
+  for (const [index, reason] of unordered) {
+    failures.push({ edit: orders[index], reason });
   }
   const { streams, failed } = await markDecorative(
     pdf,

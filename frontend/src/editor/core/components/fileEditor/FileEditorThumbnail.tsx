@@ -1,4 +1,10 @@
-import React, { useState, useCallback, useRef, useMemo } from "react";
+import React, {
+  useState,
+  useCallback,
+  useRef,
+  useMemo,
+  useEffect,
+} from "react";
 import { Text, Modal, Group, Loader, Stack, Tooltip } from "@mantine/core";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Button } from "@editor/ui/Button";
@@ -70,6 +76,9 @@ interface FileEditorThumbnailProps {
   toolMode?: boolean;
   isSupported?: boolean;
   policies?: FileItemPolicyRef[];
+  /** Kept mounted off-flow while an open dialog or in-place rename needs its state. */
+  hidden?: boolean;
+  onInteractionChange?: (fileId: FileId, active: boolean) => void;
 }
 
 const FileEditorThumbnail = ({
@@ -84,6 +93,8 @@ const FileEditorThumbnail = ({
   onUnzipFile,
   isSupported = true,
   policies = [],
+  hidden = false,
+  onInteractionChange,
 }: FileEditorThumbnailProps) => {
   const { t } = useTranslation();
   const pdfAccess = usePdfAccess(file.id);
@@ -192,7 +203,41 @@ const FileEditorThumbnail = ({
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showSharedEditNotice, setShowSharedEditNotice] = useState(false);
+  const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [enforcingDismissed, setEnforcingDismissed] = useState(false);
   const sharedEditNoticeShownRef = useRef(false);
+  const policyEnforcing = policies.some((p) => p.enforcing);
+  if (!policyEnforcing && enforcingDismissed) setEnforcingDismissed(false);
+  const isInteractionActive =
+    renaming ||
+    showCloseModal ||
+    showUploadModal ||
+    showShareModal ||
+    showSharedEditNotice ||
+    showVersionHistory ||
+    (policyEnforcing && enforcingDismissed);
+
+  useEffect(() => {
+    onInteractionChange?.(file.id, isInteractionActive);
+    return () => onInteractionChange?.(file.id, false);
+  }, [file.id, isInteractionActive, onInteractionChange]);
+
+  useEffect(() => {
+    const root = dragElementRef.current;
+    if (!root) return;
+    if (hidden) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && root.contains(active)) {
+        const scrollRoot = root.closest<HTMLElement>(".file-editor-content");
+        if (scrollRoot) {
+          scrollRoot.focus({ preventScroll: true });
+        } else {
+          active.blur();
+        }
+      }
+    }
+    root.toggleAttribute("inert", hidden);
+  }, [hidden]);
 
   const fileElementRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -296,13 +341,8 @@ const FileEditorThumbnail = ({
     setShowCloseModal(false);
   }, [file.id, file.name, onCloseFile, onSaveFile, t]);
 
-  const [showVersionHistory, setShowVersionHistory] = useState(false);
-
-  const policyEnforcing = policies.some((p) => p.enforcing);
   // The overlay swallows clicks, so a run that never settles would leave the card
   // unusable with no way out. Dismissible, like the viewer's; resets per run.
-  const [enforcingDismissed, setEnforcingDismissed] = useState(false);
-  if (!policyEnforcing && enforcingDismissed) setEnforcingDismissed(false);
   // The policy currently enforcing, so the overlay's icon/spinner match that
   // policy's badge instead of a fixed blue.
   const enforcingPolicy = policies.find((p) => p.enforcing);
@@ -561,8 +601,19 @@ const FileEditorThumbnail = ({
       title={toolSkipReason}
       aria-description={toolSkipReason}
       className={`${styles.card} select-none`}
-      style={{ opacity: isDragging ? 0.9 : 1 }}
-      tabIndex={0}
+      aria-hidden={hidden || undefined}
+      style={{
+        opacity: isDragging ? 0.9 : 1,
+        ...(hidden
+          ? {
+              position: "absolute",
+              left: -10000,
+              top: 0,
+              pointerEvents: "none",
+            }
+          : {}),
+      }}
+      tabIndex={hidden ? -1 : 0}
       role="listitem"
       onClick={handleCardClick}
       onDoubleClick={handleCardDoubleClick}
@@ -763,6 +814,7 @@ const FileEditorThumbnail = ({
             editing={renaming}
             onEditingChange={setRenaming}
             onRename={renameFile}
+            commitOnBlur={!hidden}
           />
           {pdfAccess?.encrypted && (
             <StirlingTooltip
