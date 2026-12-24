@@ -4,6 +4,7 @@ import { Stack, Text, Alert, Loader, Center } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { DesktopAuthLayout } from "@editor/components/SetupWizard/DesktopAuthLayout";
 import { SaaSLoginScreen } from "@editor/components/SetupWizard/SaaSLoginScreen";
+import { CompanySsoLoginScreen } from "@editor/components/SetupWizard/CompanySsoLoginScreen";
 import { SaaSSignupScreen } from "@editor/components/SetupWizard/SaaSSignupScreen";
 import { ServerSelectionScreen } from "@editor/components/SetupWizard/ServerSelectionScreen";
 import { SelfHostedLoginScreen } from "@editor/components/SetupWizard/SelfHostedLoginScreen";
@@ -29,6 +30,7 @@ enum SetupStep {
   SaaSSignup,
   ServerSelection,
   SelfHostedLogin,
+  CompanySso,
 }
 
 interface SetupWizardProps {
@@ -56,6 +58,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   const [lockConnectionMode, setLockConnectionMode] = useState(false);
   const [requireSignIn, setRequireSignIn] = useState(false);
   const [cloudOnly, setCloudOnly] = useState(false);
+  const [companySso, setCompanySso] = useState<string | null>(null);
   const [policyLoaded, setPolicyLoaded] = useState(false);
   const [policyError, setPolicyError] = useState(false);
   const [lockedServerUnreachable, setLockedServerUnreachable] = useState(false);
@@ -369,7 +372,10 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     } else if (activeStep === SetupStep.ServerSelection) {
       setActiveStep(SetupStep.SaaSLogin);
       setServerConfig({ url: STIRLING_SAAS_URL });
-    } else if (activeStep === SetupStep.SaaSSignup) {
+    } else if (
+      activeStep === SetupStep.SaaSSignup ||
+      activeStep === SetupStep.CompanySso
+    ) {
       setActiveStep(SetupStep.SaaSLogin);
     }
   };
@@ -385,6 +391,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     }
     setRequireSignIn(currentConfig.require_sign_in ?? false);
     setCloudOnly(currentConfig.cloud_only ?? false);
+    setCompanySso(currentConfig.company_sso_connection ?? null);
     setPolicyLoaded(true);
     if (!currentConfig.lock_connection_mode) return;
     const serverUrl = currentConfig.server_config?.url;
@@ -475,7 +482,14 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
       </Center>
     );
 
-  const wizardContent = (
+  const wizardContent = companySso ? (
+    <CompanySsoLoginScreen
+      connectionId={companySso}
+      onSuccess={handleSaaSLoginOAuth}
+      loading={loading}
+      error={error}
+    />
+  ) : (
     <>
       {/* Step Content */}
       {!lockConnectionMode && activeStep === SetupStep.SaaSLogin && (
@@ -483,10 +497,22 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           serverUrl={serverConfig?.url || STIRLING_SAAS_URL}
           onLogin={handleSaaSLogin}
           onOAuthSuccess={handleSaaSLoginOAuth}
+          onCompanySsoClick={() => {
+            setError(null);
+            setActiveStep(SetupStep.CompanySso);
+          }}
           onSelfHostedClick={cloudOnly ? undefined : handleSelfHostedClick}
           onSwitchToSignup={handleSwitchToSignup}
           onSkipSignIn={requireSignIn ? undefined : handleLocalMode}
           onClose={requireSignIn ? undefined : onClose}
+          loading={loading}
+          error={error}
+        />
+      )}
+
+      {!lockConnectionMode && activeStep === SetupStep.CompanySso && (
+        <CompanySsoLoginScreen
+          onSuccess={handleSaaSLoginOAuth}
           loading={loading}
           error={error}
         />
