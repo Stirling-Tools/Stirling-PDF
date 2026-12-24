@@ -22,6 +22,7 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFreeText;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -290,6 +291,39 @@ class RepairControllerMoreTest {
 
         assertThrows(PdfUnrepairableException.class, () -> repairController.repairPdf(input()));
         assertTrue(registry.getAllRegisteredFiles().isEmpty());
+    }
+
+    @Test
+    @DisplayName("a page whose only content is an annotation is a real Ghostscript repair")
+    void ghostscriptAnnotationOnlyPageIsKept() throws Exception {
+        officeConvertThrows(new IOException("no"));
+        jpdfiumReturns(RepairResult.Status.FAILED, 0);
+        pdfBoxFails();
+        when(endpointConfiguration.isGroupEnabled("Ghostscript")).thenReturn(true);
+        when(ghostscript.runCommandWithOutputHandling(any()))
+                .thenAnswer(
+                        inv -> {
+                            List<String> cmd = inv.getArgument(0);
+                            try (PDDocument document = new PDDocument()) {
+                                PDPage page = new PDPage(PDRectangle.A4);
+                                PDAnnotationFreeText note = new PDAnnotationFreeText();
+                                note.setRectangle(new PDRectangle(72, 72, 200, 40));
+                                page.setAnnotations(List.of(note));
+                                document.addPage(page);
+                                document.save(cmd.get(2));
+                            }
+                            return rc(0);
+                        });
+
+        assertEquals(1, pagesIn(repairController.repairPdf(input())));
+    }
+
+    @Test
+    @DisplayName("a blank page an earlier step can repair is returned")
+    void blankPageFromAnEarlierStepIsKept() throws Exception {
+        officeConvertWrites(1);
+
+        assertEquals(1, pagesIn(repairController.repairPdf(input())));
     }
 
     @Test

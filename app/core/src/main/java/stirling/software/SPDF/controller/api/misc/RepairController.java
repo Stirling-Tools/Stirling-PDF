@@ -190,6 +190,10 @@ public class RepairController {
             if (document.getNumberOfPages() != 1) {
                 return document.getNumberOfPages() == 0;
             }
+            // A stamp or typed note can be a page's only content, and Ghostscript keeps those.
+            if (!document.getPage(0).getAnnotations().isEmpty()) {
+                return false;
+            }
             return new PDFStreamParser(document.getPage(0))
                     .parse().stream()
                             .filter(Operator.class::isInstance)
