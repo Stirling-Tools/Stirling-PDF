@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { classificationCondition } from "@editor/data/classificationConditions";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

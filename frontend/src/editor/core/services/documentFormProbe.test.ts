@@ -81,4 +81,19 @@ describe("documentHasFormFields", () => {
     expect(readRawFormType).not.toHaveBeenCalled();
     load.mockRestore();
   });
+
+  it("asks PDFium again after a failed read of the same document", async () => {
+    const pdfLib = await import("@cantoo/pdf-lib");
+    const load = vi
+      .spyOn(pdfLib.PDFDocument, "load")
+      .mockRejectedValue(new Error("unparseable"));
+    const bytes = new TextEncoder().encode("%PDF-1.7").buffer;
+    (readRawFormType as Mock)
+      .mockRejectedValueOnce(new Error("wasm not ready"))
+      .mockResolvedValueOnce(1);
+
+    expect(await documentHasFormFields(bytes)).toBe(false);
+    expect(await documentHasFormFields(bytes)).toBe(true);
+    load.mockRestore();
+  });
 });

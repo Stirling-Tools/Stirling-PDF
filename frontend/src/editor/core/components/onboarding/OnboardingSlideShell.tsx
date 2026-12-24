@@ -41,6 +41,8 @@ export interface OnboardingSlideShellProps {
   /** "close" dismisses; "forward" advances, for a flow with no way out. Both call
    *  {@link onClose}; forward is drawn even when `allowDismiss` is false. */
   headerControl?: "close" | "forward";
+  /** Dims and blocks everything behind the card, including a desktop window's own controls. */
+  overlay?: boolean;
   /** Standalone prompts supply their own dialog name instead of "Onboarding". */
   ariaLabel?: string;
   /** Prompts opened over a fullscreen editor must sit above that surface. */
@@ -85,6 +87,7 @@ export default function OnboardingSlideShell({
   onClose,
   allowDismiss = true,
   headerControl = "close",
+  overlay = true,
   ariaLabel,
   zIndex = Z_INDEX_ONBOARDING_CARD,
 }: OnboardingSlideShellProps) {
@@ -118,7 +121,7 @@ export default function OnboardingSlideShell({
         },
       }}
     >
-      <Modal.Overlay />
+      {overlay && <Modal.Overlay />}
       <Modal.Content
         radius={20}
         aria-label={ariaLabel ?? t("onboarding.dialogLabel", "Onboarding")}

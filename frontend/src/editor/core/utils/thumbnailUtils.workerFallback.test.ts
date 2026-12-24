@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Thumbnails render in the worker where it runs; if it cannot start, the same

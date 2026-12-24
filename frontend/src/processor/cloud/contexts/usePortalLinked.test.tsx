@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 // Resolves to the hosted edition (src/processor/cloud/contexts) via the saas @processor cascade.
