@@ -31,6 +31,7 @@ export interface PdfAccess {
   honorOwnerPasswords?: boolean;
   permissions: number;
   encryptionRevision?: number;
+  rightsManaged?: boolean;
   pageCount: number;
 }
 
@@ -139,6 +140,13 @@ export function getPdfAccess(
 /** Retain access without changing the file; returns the identity used by preview cleanup. */
 export function rememberPdfAccess(file: Blob, access: PdfAccess): PdfAccess {
   const previous = accessByFile.get(file);
+  // Opened Purview plaintext parses as unencrypted; its Purview rights still apply.
+  if (previous?.rightsManaged && !access.rightsManaged)
+    access = {
+      ...previous,
+      signed: access.signed,
+      pageCount: access.pageCount || previous.pageCount,
+    };
   if (previous?.password === access.password) {
     access = {
       ...previous,
