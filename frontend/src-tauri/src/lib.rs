@@ -162,7 +162,7 @@ pub fn run() {
             }
           }
           None => add_log(
-            "⚠️ Deep-link handoff unavailable; launch arguments dropped".to_string(),
+            "Deep-link handoff unavailable; launch arguments dropped".to_string(),
           ),
         }
         for url in &dispatch_now {
