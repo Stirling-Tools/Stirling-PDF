@@ -1,4 +1,4 @@
-import { createContext, useContext, useId } from "react";
+import { createContext, useContext, useId, type RefObject } from "react";
 import { Tooltip } from "@mantine/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -18,11 +18,14 @@ import {
   useDocumentTitleFix,
   type DocumentTitleFix,
 } from "@editor/hooks/tools/checkAccessibility/useDocumentTitleFix";
+import { useFontEmbeddingFix } from "@editor/hooks/tools/checkAccessibility/useFontEmbeddingFix";
 import {
   reviewMode,
   useReviewMode,
   useReviewing,
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { isIssueFix } from "@editor/hooks/tools/checkAccessibility/reportFocus";
+import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import {
   PAGE_SCOPED_TARGETS,
   fixTargetFor,
@@ -150,7 +153,11 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
   const documentTitle = useDocumentTitleFix();
   const cautionId = useId();
   const target = fixTargetFor(issue);
+  const revealRef = useRevealedControl<HTMLButtonElement>(
+    target && isIssueFix(target) ? target : null,
+  );
   if (!fix || !target) return null;
+  if (target === "embedFonts") return <EmbedFontsButton ref={revealRef} />;
   const page = PAGE_SCOPED_TARGETS.has(target) ? issue.pages?.[0] : undefined;
   const setting = settingFix(target, markedTagged, tabOrder, documentTitle);
   // A file with no title at all is fixed by typing one into the title field.
@@ -168,6 +175,7 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
       aria-describedby={caution ? cautionId : undefined}
       data-testid="a11y-fix-issue"
       data-fix={target}
+      ref={revealRef}
     >
       {setting?.done ? doneLabel(t, target) : fixLabel(t, target, page)}
     </Button>
@@ -178,6 +186,62 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
       {button}
       <MarkedTaggedCaution id={cautionId} testId="a11y-fix-caution" />
     </div>
+  );
+}
+
+/**
+ * Embeds the fonts through the review. It replaces the file, so it waits until
+ * the review has nothing unsaved; the report's re-check then clears the issue.
+ */
+function EmbedFontsButton({
+  ref,
+}: {
+  ref: RefObject<HTMLButtonElement | null>;
+}) {
+  const { t } = useTranslation();
+  const fonts = useFontEmbeddingFix();
+  const reasonId = useId();
+  if (!fonts) return null;
+  // A disabled button takes no focus, so its reason would reach only a mouse:
+  // waiting on a save, the button stays focusable and ignores the click.
+  const saveFirst = fonts.unsaved && fonts.editable && !fonts.running;
+  const button = (
+    <Button
+      size="sm"
+      variant="secondary"
+      leftSection={<Icon name="locate-fixed" size={14} />}
+      loading={fonts.running}
+      disabled={!fonts.editable || fonts.running}
+      data-disabled={saveFirst || undefined}
+      aria-disabled={saveFirst || undefined}
+      aria-describedby={saveFirst ? reasonId : undefined}
+      onClick={saveFirst ? undefined : fonts.apply}
+      data-testid="a11y-fix-issue"
+      data-fix="embedFonts"
+      ref={ref}
+    >
+      {fonts.running
+        ? t("checkAccessibility.fix.embeddingFonts", "Embedding fonts...")
+        : t("checkAccessibility.fix.embedFonts", "Embed fonts")}
+    </Button>
+  );
+  if (!saveFirst) return button;
+  const reason = t(
+    "checkAccessibility.fix.embedFontsSaveFirst",
+    "Save your changes first",
+  );
+  return (
+    <>
+      <Tooltip
+        label={reason}
+        events={{ hover: true, focus: true, touch: true }}
+      >
+        {button}
+      </Tooltip>
+      <span id={reasonId} className="sr-only">
+        {reason}
+      </span>
+    </>
   );
 }
 
@@ -292,5 +356,7 @@ function fixLabel(
       );
     case "documentTitle":
       return t("checkAccessibility.fix.documentTitle", "Fix the title");
+    case "embedFonts":
+      return t("checkAccessibility.fix.embedFonts", "Embed fonts");
   }
 }

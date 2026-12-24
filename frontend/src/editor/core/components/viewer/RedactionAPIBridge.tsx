@@ -114,12 +114,6 @@ function RedactionAPIBridgeInner({ documentId }: { documentId: string }) {
         redactionProvides?.endRedact();
       },
       // Common methods
-      commitAllPending: async () => {
-        const task = redactionProvides?.commitAllPending();
-        if (task && typeof task.toPromise === "function") {
-          await task.toPromise();
-        }
-      },
       getActiveType: () => state?.activeType ?? null,
       getPendingCount: () => state?.pendingCount ?? 0,
     }),

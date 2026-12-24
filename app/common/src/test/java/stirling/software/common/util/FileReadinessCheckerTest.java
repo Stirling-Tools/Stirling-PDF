@@ -237,9 +237,9 @@ class FileReadinessCheckerTest {
             config.setSizeCheckDelayMillis(1);
             // Inside the copy window (settled, but recently enough that a paused
             // mid-copy is plausible), so the stability check actually runs.
-            config.setSettleTimeMillis(1_000);
+            config.setSettleTimeMillis(60_000);
             Path file = realFile("growing.pdf", "initial");
-            setLastModifiedInPast(file, 1_500);
+            setLastModifiedInPast(file, 90_000);
 
             // Use MockedStatic to control what Files.size() returns on each call
             // while leaving all other Files.* methods intact.

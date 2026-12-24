@@ -96,7 +96,7 @@ function baseFontName(m: WrappedPdfiumModule, handle: number): string | null {
   return name ? stripSubsetTag(name) : null;
 }
 
-/** Whether `fontId` is the document's own font and may need completing; judged by the PDF's /BaseFont, since a named standard font is drawn by a stand-in ("Chrom Sans OTF"). */
+/** Whether `fontId` is the document's own font and may need completing; judged by the PDF's /BaseFont as well as the fontId, since an embedded font's own name table can name another family. */
 export function fontCanBeCompleted(
   m: WrappedPdfiumModule,
   fontId: string,
