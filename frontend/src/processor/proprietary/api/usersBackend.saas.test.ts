@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   afterAll,
   afterEach,
@@ -40,6 +41,7 @@ vi.mock("@processor/api/billing", () => ({
 // exercised by importing it directly by path.
 // oxlint-disable-next-line no-restricted-imports
 import { usersBackend } from "../../../editor/saas/portal/usersBackend";
+import { relativeTime } from "@processor/api/users";
 
 const server = setupServer(...teamSaasHandlers);
 
@@ -111,6 +113,45 @@ describe("saas usersBackend — fetchUsers mapping", () => {
       email: "sam.lee@acme.com",
       invitedBy: "leader@acme.com",
     });
+  });
+
+  it("shows each member's last sign-in as self-hosted rows show activity", async () => {
+    const recent = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+    server.use(
+      http.get("/api/v1/team/:teamId/members", () =>
+        HttpResponse.json([
+          {
+            id: 1,
+            username: "leader@acme.com",
+            email: "leader@acme.com",
+            role: "LEADER",
+            lastSignInAt: recent,
+          },
+          {
+            id: 2,
+            username: "priya@acme.com",
+            email: "priya@acme.com",
+            role: "MEMBER",
+            lastSignInAt: null,
+          },
+          {
+            id: 3,
+            username: "marcus@acme.com",
+            email: "marcus@acme.com",
+            role: "MEMBER",
+          },
+        ]),
+      ),
+    );
+    const res = await usersBackend.fetchUsers("pro");
+    const lastActive = (email: string) =>
+      res.members.find((m) => m.email === email)!.lastActive;
+
+    expect(lastActive("leader@acme.com")).toBe(relativeTime(recent));
+    expect(lastActive("leader@acme.com")).not.toBe("-");
+    // Never signed in, or withheld because the viewer does not lead the team.
+    expect(lastActive("priya@acme.com")).toBe("-");
+    expect(lastActive("marcus@acme.com")).toBe("-");
   });
 
   it("derives summary + seats from the resolved team", async () => {

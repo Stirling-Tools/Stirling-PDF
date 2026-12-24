@@ -38,6 +38,8 @@ export interface AccessibilityFigure {
 export interface AccessibilitySummary {
   pages: number;
   hasTitle: boolean;
+  /** The Info dictionary's /Title; absent from servers that predate it. */
+  title?: string | null;
   displaysDocTitle: boolean;
   hasLanguage: boolean;
   /** The file's language tag; absent from servers that predate it. */
