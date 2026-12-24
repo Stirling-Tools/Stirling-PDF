@@ -58,6 +58,7 @@ function formatPDFDate(dateString: string): string {
 
 export async function extractPDFMetadata(
   file: File,
+  password?: string,
 ): Promise<MetadataExtractionResponse> {
   const isValidPDF = await FileAnalyzer.isValidPDF(file);
   if (!isValidPDF) {
@@ -69,7 +70,7 @@ export async function extractPDFMetadata(
 
   try {
     const arrayBuffer = await getDocumentBytes(file);
-    const meta = await getFullMetadata(arrayBuffer);
+    const meta = await getFullMetadata(arrayBuffer, password);
 
     let trapped = TrappedStatus.UNKNOWN;
     if (meta.trapped === "True") trapped = TrappedStatus.TRUE;

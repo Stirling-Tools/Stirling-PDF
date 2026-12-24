@@ -2,16 +2,26 @@ import { useState, useEffect, useRef } from "react";
 import { extractPDFMetadata } from "@editor/services/pdfMetadataService";
 import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
 import type { FileId } from "@editor/types/fileContext";
-import { ChangeMetadataParameters } from "@editor/hooks/tools/changeMetadata/useChangeMetadataParameters";
+import { purviewEnabled } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
+import {
+  useProtectedMetadataExtraction,
+  type MetadataExtractionParams,
+} from "@editor/hooks/tools/changeMetadata/useProtectedMetadataExtraction";
 
-interface MetadataExtractionParams {
-  updateParameter: <K extends keyof ChangeMetadataParameters>(
-    key: K,
-    value: ChangeMetadataParameters[K],
-  ) => void;
-}
-
+/** Prefills the metadata fields from the first selected file. */
 export const useMetadataExtraction = (params: MetadataExtractionParams) => {
+  usePurviewRevision();
+  const protectedAware = purviewEnabled();
+  const standard = useStoredMetadataExtraction(params, !protectedAware);
+  const withPurview = useProtectedMetadataExtraction(params, protectedAware);
+  return protectedAware ? withPurview : standard;
+};
+
+const useStoredMetadataExtraction = (
+  params: MetadataExtractionParams,
+  active: boolean,
+) => {
   const selectedFiles = useViewScopedFiles();
   const [isExtractingMetadata, setIsExtractingMetadata] = useState(false);
   const [hasExtractedMetadata, setHasExtractedMetadata] = useState(false);
@@ -35,7 +45,7 @@ export const useMetadataExtraction = (params: MetadataExtractionParams) => {
   // Extract metadata from first file when files change
   useEffect(() => {
     const extractMetadata = async () => {
-      if (selectedFiles.length === 0) {
+      if (!active || selectedFiles.length === 0) {
         return;
       }
       const firstFile = selectedFiles[0];
@@ -84,7 +94,7 @@ export const useMetadataExtraction = (params: MetadataExtractionParams) => {
     };
 
     extractMetadata();
-  }, [selectedFiles, hasExtractedMetadata, params]);
+  }, [active, selectedFiles, hasExtractedMetadata, params]);
 
   return {
     isExtractingMetadata,

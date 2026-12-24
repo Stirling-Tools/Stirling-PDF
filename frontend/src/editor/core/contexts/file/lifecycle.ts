@@ -5,12 +5,14 @@
 import { FileId } from "@editor/types/file";
 import { releaseSharedDocumentWhenIdle } from "@editor/services/pdfiumService";
 import { releaseDocumentBytes } from "@editor/services/documentBytesCache";
+import { forgetDocumentFacts } from "@editor/services/documentFacts";
 import { thumbnailGenerationService } from "@editor/services/thumbnailGenerationService";
 import {
   forgetPdfAccess,
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
+import { purview } from "@editor/services/purview";
 import {
   FileContextAction,
   FileContextState,
@@ -79,6 +81,7 @@ export class FileLifecycleManager {
    */
   cleanupAllFiles = (): void => {
     forgetPdfAccess([...this.filesRef.current.keys()]);
+    purview()?.forgetRightsManagedPdfs([...this.filesRef.current.keys()]);
     for (const fileId of this.filesRef.current.keys()) {
       thumbnailGenerationService.forgetFile(fileId);
     }
@@ -169,6 +172,7 @@ export class FileLifecycleManager {
     stateRef?: React.RefObject<FileContextState>,
   ): void => {
     forgetPdfAccess([fileId]);
+    purview()?.forgetRightsManagedPdfs([fileId]);
     const file = this.filesRef.current.get(fileId);
     this.filesRef.current.delete(fileId);
 
@@ -181,10 +185,13 @@ export class FileLifecycleManager {
     this.fileGenerations.delete(fileId);
 
     // A scan queued before this removal can still open the document, so the
-    // release runs behind the queue. The byte cache entry is keyed by the file
-    // and cannot be reused once it leaves the workbench.
+    // release runs behind the queue. The byte cache and facts entries are keyed
+    // by the file and cannot be reused once it leaves the workbench.
     releaseSharedDocumentWhenIdle();
-    if (file) void releaseDocumentBytes(file);
+    if (file) {
+      void releaseDocumentBytes(file);
+      forgetDocumentFacts(file);
+    }
     thumbnailGenerationService.forgetFile(fileId);
 
     // Clean up blob URLs from file record if we have access to state
@@ -242,6 +249,7 @@ export class FileLifecycleManager {
       const renamedFile = createStirlingFile(renamed, fileId);
       this.filesRef.current.set(fileId, renamedFile);
       if (access) rememberPdfAccess(renamedFile, access);
+      purview()?.renameRightsManagedPdf(held, renamedFile);
     }
 
     this.dispatch({

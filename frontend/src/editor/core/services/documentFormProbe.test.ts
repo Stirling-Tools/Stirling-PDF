@@ -79,4 +79,18 @@ describe("documentHasFormFields", () => {
     expect(readRawFormType).not.toHaveBeenCalled();
     open.mockRestore();
   });
+
+  it("asks PDFium again after a failed read of the same document", async () => {
+    const open = vi
+      .spyOn(PdfFileReader, "open")
+      .mockRejectedValue(new Error("unparseable"));
+    const bytes = new TextEncoder().encode("%PDF-1.7").buffer;
+    (readRawFormType as Mock)
+      .mockRejectedValueOnce(new Error("wasm not ready"))
+      .mockResolvedValueOnce(1);
+
+    expect(await documentHasFormFields(bytes)).toBe(false);
+    expect(await documentHasFormFields(bytes)).toBe(true);
+    open.mockRestore();
+  });
 });

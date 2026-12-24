@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import {

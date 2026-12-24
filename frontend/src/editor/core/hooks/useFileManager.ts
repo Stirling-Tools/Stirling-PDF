@@ -118,6 +118,7 @@ export const useFileManager = () => {
       // before the list is built.
       const stirlingFileStubs = await pruneMissingRecentFiles(storedStubs, {
         openFileIds: new Set(openFileIdsRef.current),
+        currentOpenFileIds: () => new Set(openFileIdsRef.current),
         onOpenFilesDetached,
       });
       const remoteIdSet = new Set(

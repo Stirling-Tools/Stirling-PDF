@@ -34,6 +34,8 @@ export interface ElementNode extends StructureRole {
 export class StructureNodes {
   private readonly nodes = new Map<number, ElementNode | null>();
   private readonly roleMap: string | null;
+  /** The catalog's /Lang, which content no element gives one is read in. */
+  private readonly documentLang: string | null;
 
   /**
    * `body` reads an object as the caller has it, so a pass that adds elements
@@ -47,6 +49,8 @@ export class StructureNodes {
       pdf.objectBody(num),
   ) {
     this.roleMap = pdf.resolve(treeRootBody, "RoleMap");
+    const catalog = pdf.objectBody(pdf.rootNum);
+    this.documentLang = catalog ? this.ownLang(catalog) : null;
   }
 
   /** Null for an object that is not a structure element. */
@@ -104,17 +108,37 @@ export class StructureNodes {
   }
 
   /**
+   * The element that moves with element `num` when the reading order
+   * changes: the outermost element above it, itself included, that is not a
+   * block container.
+   */
+  readingUnit(num: number): number | null {
+    let unit: number | null = null;
+    const seen = new Set<number>();
+    for (let at: number | null = num; at !== null && !seen.has(at);) {
+      seen.add(at);
+      const node = this.node(at);
+      if (node?.type && !BLOCK_CONTAINER_TYPES.has(node.type)) unit = at;
+      at = node?.parent ?? null;
+    }
+    return unit;
+  }
+
+  /**
    * `body`, element `num`'s current body, with the /Lang it needs to be read
    * in the language it is read in now once moved under `newParent`: the one
-   * it inherits, when it has none of its own and the new parent's differs.
+   * it inherits, or the catalog's where no ancestor gives one, when it has
+   * none of its own and the new parent's differs.
    * Null when its body cannot be written.
    */
   keepingLanguage(num: number, body: string, newParent: number): string | null {
     const node = this.node(num);
     const own = this.pdf.valueSpan(body, "Lang");
     const parent = this.node(newParent);
-    const after = parent ? (parent.lang ?? parent.inheritedLang) : null;
-    const before = node?.inheritedLang ?? null;
+    const after =
+      (parent ? (parent.lang ?? parent.inheritedLang) : null) ??
+      this.documentLang;
+    const before = node?.inheritedLang ?? this.documentLang;
     if (own || before === null || before === after) return body;
     return setDictEntry(body, "Lang", encodeTextString(before));
   }

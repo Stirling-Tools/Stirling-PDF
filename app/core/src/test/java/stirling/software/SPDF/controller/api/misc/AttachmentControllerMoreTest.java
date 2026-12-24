@@ -43,6 +43,7 @@ import stirling.software.SPDF.model.api.misc.ExtractAttachmentsRequest;
 import stirling.software.SPDF.model.api.misc.ListAttachmentsRequest;
 import stirling.software.SPDF.model.api.misc.RenameAttachmentRequest;
 import stirling.software.SPDF.service.AttachmentServiceInterface;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -79,7 +80,8 @@ class AttachmentControllerMoreTest {
                         pdfAttachmentService,
                         convertPDFToPDFA,
                         tempFileManager,
-                        objectMapper);
+                        objectMapper,
+                        new ApplicationProperties());
         mockDocument = mock(PDDocument.class);
 
         when(tempFileManager.createManagedTempFile(anyString()))
