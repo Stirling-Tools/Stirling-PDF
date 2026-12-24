@@ -14,7 +14,7 @@ const WelcomeSlideTitle = () => (
   />
 );
 
-const WelcomeSlideBody = () => (
+const WelcomeSlideBody = ({ managed }: { managed: boolean }) => (
   <span>
     <span className={styles.lead}>
       <Trans
@@ -23,21 +23,26 @@ const WelcomeSlideBody = () => (
         defaults="There's a whole host of new changes to explore, including <strong>Agent Chat</strong>, automatic document <strong>classification</strong>, and more."
       />
     </span>
-    <span className={styles.line}>
-      <Trans
-        i18nKey="onboarding.desktopWelcome.freeLine"
-        components={{ free: <strong className={styles.highlight} /> }}
-        defaults="The editor is now <free>completely free</free>."
-      />
-    </span>
+    {!managed && (
+      <span className={styles.line}>
+        <Trans
+          i18nKey="onboarding.desktopWelcome.freeLine"
+          components={{ free: <strong className={styles.highlight} /> }}
+          defaults="The editor is now <free>completely free</free>."
+        />
+      </span>
+    )}
   </span>
 );
 
-export default function WelcomeSlide(): SlideConfig {
+/** `managed` leaves out pricing, which means nothing to staff whose company provides the app. */
+export default function WelcomeSlide({
+  managed = false,
+}: { managed?: boolean } = {}): SlideConfig {
   return {
     key: "welcome",
     title: <WelcomeSlideTitle />,
-    body: <WelcomeSlideBody />,
+    body: <WelcomeSlideBody managed={managed} />,
     // Unread by the shared slide shell, which draws its own hero panel; the shared
     // default satisfies SlideConfig without this file naming a colour.
     background: UNIFIED_LIGHT_BACKGROUND,

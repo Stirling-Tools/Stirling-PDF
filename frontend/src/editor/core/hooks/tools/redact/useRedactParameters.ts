@@ -50,7 +50,7 @@ export const useRedactParameters = (): RedactParametersHook => {
     defaultParameters,
     endpointName: (params) => {
       if (params.mode === "automatic") {
-        return "/api/v1/security/auto-redact";
+        return "auto-redact";
       }
       // Manual redaction handled client-side (validation prevents this path)
       return "";

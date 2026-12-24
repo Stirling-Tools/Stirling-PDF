@@ -106,9 +106,7 @@ describe("useRedactParameters", () => {
         result.current.updateParameter("mode", "automatic");
       });
 
-      expect(result.current.getEndpointName()).toBe(
-        "/api/v1/security/auto-redact",
-      );
+      expect(result.current.getEndpointName()).toBe("auto-redact");
     });
 
     test("should return empty endpoint for manual mode (handled client-side)", () => {
