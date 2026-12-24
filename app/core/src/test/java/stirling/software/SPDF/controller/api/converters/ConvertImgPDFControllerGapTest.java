@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 
 import java.io.IOException;
@@ -40,7 +40,6 @@ import stirling.software.SPDF.model.api.converters.ConvertToImageRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CbrUtils;
 import stirling.software.common.util.CbzUtils;
-import stirling.software.common.util.CheckProgramInstall;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfToCbrUtils;
 import stirling.software.common.util.PdfToCbzUtils;
@@ -48,6 +47,8 @@ import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.jpdfium.PdfImageConverter;
+import stirling.software.jpdfium.model.ImageFormat;
 
 /**
  * Gap coverage for {@link ConvertImgPDFController}, exercising the comic-book and image converters
@@ -781,8 +782,8 @@ class ConvertImgPDFControllerGapTest {
         }
 
         @Test
-        @DisplayName("webp requested without Python throws the python-required IOException")
-        void webpWithoutPythonThrows() throws Exception {
+        @DisplayName("webp requested without a WebP encoder throws")
+        void webpWithoutEncoderThrows() throws Exception {
             byte[] pdfBytes = tinyPdfBytes(1);
             MockMultipartFile file = imagePdf(pdfBytes);
 
@@ -798,26 +799,15 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
-            try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
-                    MockedStatic<CheckProgramInstall> cpi =
-                            Mockito.mockStatic(CheckProgramInstall.class)) {
+            try (MockedStatic<PdfImageConverter> pic =
+                    Mockito.mockStatic(PdfImageConverter.class)) {
+                pic.when(() -> PdfImageConverter.canWrite(ImageFormat.WEBP)).thenReturn(false);
 
-                // webp renders to PNG first, then requires Python for the final conversion.
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("png"),
-                                                any(ImageType.class),
-                                                anyBoolean(),
-                                                anyInt(),
-                                                any(String.class),
-                                                anyBoolean()))
-                        .thenReturn("png-image".getBytes());
-                cpi.when(CheckProgramInstall::isPythonAvailable).thenReturn(false);
-
-                assertThrows(IOException.class, () -> controller.convertToImage(request));
+                IllegalStateException ex =
+                        assertThrows(
+                                IllegalStateException.class,
+                                () -> controller.convertToImage(request));
+                assertTrue(ex.getMessage().contains("WebP encoding is not available"));
             }
         }
     }

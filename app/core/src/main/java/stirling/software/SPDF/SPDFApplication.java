@@ -61,6 +61,7 @@ public class SPDFApplication {
 
     public static void main(String[] args) throws IOException, InterruptedException {
         JpdfiumNativePreloader.preloadBundledNatives();
+        JpdfiumNativePreloader.initialiseImageCodecs();
         SpringApplication app = new SpringApplication(SPDFApplication.class);
 
         Properties props = new Properties();

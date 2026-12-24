@@ -8,6 +8,10 @@ import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.jpdfium.PdfImageConverter;
+import stirling.software.jpdfium.model.ImageFormat;
+import stirling.software.jpdfium.panama.NativeLoader;
+
 @Slf4j
 public final class JpdfiumNativePreloader {
 
@@ -17,10 +21,16 @@ public final class JpdfiumNativePreloader {
 
     public static void preloadBundledNatives() {
         String javaHome = System.getProperty("java.home");
-        if (javaHome == null) {
+        List<Path> libraries = javaHome == null ? List.of() : bundledLibraries(Path.of(javaHome));
+        if (libraries.isEmpty()) {
+            try {
+                NativeLoader.ensureLoaded();
+                log.info("Preloaded JPDFium native bridge");
+            } catch (Throwable e) {
+                log.debug("JPDFium native preload skipped: {}", e.toString());
+            }
             return;
         }
-        List<Path> libraries = bundledLibraries(Path.of(javaHome));
         for (Path library : libraries) {
             try {
                 System.load(library.toString());
@@ -28,11 +38,23 @@ public final class JpdfiumNativePreloader {
                 log.warn("Could not preload JPDFium native {}: {}", library, e.getMessage());
             }
         }
-        if (!libraries.isEmpty()) {
-            log.info(
-                    "Preloaded {} JPDFium natives from {}",
-                    libraries.size(),
-                    libraries.get(0).getParent());
+        log.info(
+                "Preloaded {} JPDFium natives from {}",
+                libraries.size(),
+                libraries.get(0).getParent());
+    }
+
+    /** Resolves JPDFium's ServiceLoader image codecs before request threads cache a miss. */
+    public static void initialiseImageCodecs() {
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(JpdfiumNativePreloader.class.getClassLoader());
+        try {
+            boolean webpAvailable = PdfImageConverter.canWrite(ImageFormat.WEBP);
+            log.info("JPDFium libvips WebP encode available at startup: {}", webpAvailable);
+        } catch (Throwable e) {
+            log.debug("JPDFium image codec initialisation skipped: {}", e.getMessage());
+        } finally {
+            Thread.currentThread().setContextClassLoader(previous);
         }
     }
 

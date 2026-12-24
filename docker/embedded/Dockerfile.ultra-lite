@@ -115,6 +115,7 @@ RUN mkdir -p $HOME /configs /logs /customFiles /pipeline/watchedFolders /pipelin
     tini \
     bash \
     curl \
+    libjemalloc2 \
     procps \
     util-linux && \
     rm -rf /var/lib/apt/lists/* && \

@@ -61,8 +61,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     python3 -m venv /opt/venv --system-site-packages && \
     /opt/venv/bin/pip install --no-cache-dir --prefer-binary --only-binary=:all: \
-      pdf2image ocrmypdf \
-      cryptography "pillow>=13.0.0" "Brotli>=1.2.1"
+      "ocrmypdf==17.16.0"
 
 # Use distribution XML libraries so their package updates also cover lxml.
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
@@ -71,13 +70,8 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     /opt/venv/bin/python -c \
       "from lxml import etree; assert etree.LIBXML_VERSION == (2, 9, 14), etree.LIBXML_VERSION"
 
-RUN find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true && \
-    find /opt/venv \( -name '*.pyc' -o -name '*.pyi' \) -delete 2>/dev/null || true && \
-    rm -rf /opt/venv/lib/python*/site-packages/pip \
-           /opt/venv/lib/python*/site-packages/pip-*.dist-info \
-           /opt/venv/lib/python*/site-packages/setuptools \
-           /opt/venv/lib/python*/site-packages/setuptools-*.dist-info && \
-    find /opt/venv -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
+COPY patch_pdfminer.py patch_pdfminer_charset.py patch_rapidocr.py prune_venv.sh /tmp/
+RUN bash /tmp/prune_venv.sh
 
 
 # Final runtime image - the actual base image
@@ -96,17 +90,16 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get upgrade -y --no-install-recommends; \
     apt-get install -y --no-install-recommends \
       # Core tools
-      ca-certificates tzdata tini bash fontconfig curl \
+      ca-certificates tzdata tini bash fontconfig curl libjemalloc2 \
       # ffmpeg disabled due to raised CVEs
       # ffmpeg \
-      poppler-utils \
       unpaper pngquant \
       # Fonts: full coverage for standard + fat variants
       fonts-dejavu \
       fonts-liberation2 \
       fonts-crosextra-caladea fonts-crosextra-carlito \
       fonts-noto-core fonts-noto-mono fonts-noto-extra \
-      fonts-noto-cjk poppler-data \
+      fonts-noto-cjk \
       fonts-freefont-ttf fonts-terminus \
       # Python runtime
       python3 python3-packaging \
@@ -163,6 +156,38 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
            /usr/lib/python3.12/tkinter \
            /usr/lib/python3.12/lib2to3 \
            /usr/lib/python3.12/pydoc_data; \
+    \
+    rm -rf /usr/lib/python3.12/xml/dom /usr/lib/python3.12/xml/sax \
+           /usr/lib/python3.12/xmlrpc /usr/lib/python3.12/wsgiref \
+           /usr/lib/python3.12/venv /usr/lib/python3.12/curses \
+           /usr/lib/python3.12/dbm /usr/share/python3; \
+    rm -f /usr/lib/python3.12/turtle.py /usr/lib/python3.12/pydoc.py \
+          /usr/lib/python3.12/doctest.py /usr/lib/python3.12/pdb.py \
+          /usr/lib/python3.12/bdb.py /usr/lib/python3.12/trace.py \
+          /usr/lib/python3.12/pstats.py /usr/lib/python3.12/profile.py \
+          /usr/lib/python3.12/cProfile.py /usr/lib/python3.12/tabnanny.py \
+          /usr/lib/python3.12/modulefinder.py /usr/lib/python3.12/pyclbr.py \
+          /usr/lib/python3.12/antigravity.py /usr/lib/python3.12/this.py \
+          /usr/lib/python3.12/mailbox.py /usr/lib/python3.12/imaplib.py \
+          /usr/lib/python3.12/smtplib.py /usr/lib/python3.12/nntplib.py \
+          /usr/lib/python3.12/ftplib.py /usr/lib/python3.12/aifc.py \
+          /usr/lib/python3.12/telnetlib.py /usr/lib/python3.12/wave.py \
+          /usr/lib/python3.12/sunau.py /usr/lib/python3.12/poplib.py \
+          /usr/lib/python3.12/sndhdr.py /usr/lib/python3.12/imghdr.py \
+          /usr/lib/python3.12/crypt.py /usr/lib/python3.12/http/server.py \
+          /usr/lib/python3.12/_distutils_system_mod.py \
+          /usr/lib/python3.12/_sysconfigdata__linux_*.py; \
+    rm -f /usr/lib/python3.12/lib-dynload/_test*.so \
+          /usr/lib/python3.12/lib-dynload/_ctypes_test*.so \
+          /usr/lib/python3.12/lib-dynload/_curses*.so \
+          /usr/lib/python3.12/lib-dynload/ossaudiodev*.so \
+          /usr/lib/python3.12/lib-dynload/audioop*.so \
+          /usr/lib/python3.12/lib-dynload/_dbm*.so \
+          /usr/lib/python3.12/lib-dynload/_lsprof*.so \
+          /usr/lib/python3.12/lib-dynload/_crypt*.so \
+          /usr/lib/python3.12/lib-dynload/readline*.so \
+          /usr/lib/python3.12/lib-dynload/xx*.so \
+          /usr/lib/python3.12/lib-dynload/_xx*.so; \
     \
     rm -rf /usr/lib/python3/dist-packages/scipy \
            /usr/lib/python3/dist-packages/sympy \
@@ -256,13 +281,13 @@ COPY --link --from=python-venv-build /opt/venv /opt/venv
 # Removing a package can silently drop a shared library another tool links; fail the build instead.
 RUN ldconfig /usr/local/lib && \
     for bin in /usr/local/bin/gs /usr/bin/qpdf /usr/bin/tesseract /usr/bin/unpaper \
-               /usr/bin/pngquant /usr/bin/pdftoppm; do \
+               /usr/bin/pngquant; do \
       if ldd "$bin" | grep 'not found'; then echo "missing library for $bin" >&2; exit 1; fi; \
     done && \
     PYTHONDONTWRITEBYTECODE=1 \
-      /opt/venv/bin/python -c "import cffi; print('cffi OK:', cffi.__version__)" && \
+      /opt/venv/bin/python -c "import pdfminer.pdfdocument, ocrmypdf, pikepdf; print('pdfminer+ocrmypdf+pikepdf OK')" && \
     PYTHONDONTWRITEBYTECODE=1 \
-      /opt/venv/bin/python -c "import ocrmypdf; print('ocrmypdf OK')" && \
+      /opt/venv/bin/python -c "from PIL import features; assert features.check('jpg') and features.check('jpg_2000') and features.check('libtiff'), 'pillow feature check failed'; print('pillow features OK')" && \
     find /opt/venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 
 # Non-root user

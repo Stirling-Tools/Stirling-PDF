@@ -47,6 +47,27 @@ esac
 export MALLOC_ARENA_MAX=2              # Limit glibc arena fragmentation (saves 20-80 MB RSS)
 export DBUS_SESSION_BUS_ADDRESS=/dev/null  # Avoid D-Bus overhead
 
+JEMALLOC_PRELOAD=()
+if [ "${STIRLING_USE_JEMALLOC:-true}" = "true" ]; then
+  JEMALLOC_LIB=""
+  for libpath in /usr/lib/aarch64-linux-gnu/libjemalloc.so.2 /usr/lib/x86_64-linux-gnu/libjemalloc.so.2 /usr/lib/libjemalloc.so.2; do
+    if [ -f "$libpath" ]; then
+      JEMALLOC_LIB="$libpath"
+      break
+    fi
+  done
+  if [ -n "$JEMALLOC_LIB" ]; then
+    export MALLOC_CONF="${MALLOC_CONF:-narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0}"
+    # Preload after setpriv: jemalloc aborts across the privilege drop.
+    JEMALLOC_PRELOAD=(env "LD_PRELOAD=${JEMALLOC_LIB}${LD_PRELOAD:+:$LD_PRELOAD}")
+    if [ "$(id -u)" -ne 0 ]; then
+      export LD_PRELOAD="${JEMALLOC_LIB}${LD_PRELOAD:+:$LD_PRELOAD}"
+      JEMALLOC_PRELOAD=()
+    fi
+    log "Configured jemalloc ($JEMALLOC_LIB) with MALLOC_CONF=${MALLOC_CONF}"
+  fi
+fi
+
 # Python venv PATH + PYTHONPATH
 for _venv_bin in /opt/venv/bin; do
   PATH="$(_append_env_path "$_venv_bin" "$PATH")"
@@ -155,7 +176,7 @@ run_as_runtime_user() {
     env HOME="$(getent passwd "$RUNTIME_USER" | cut -d: -f6)" \
         USER="$RUNTIME_USER" \
         LOGNAME="$RUNTIME_USER" \
-      setpriv --reuid="$RUNTIME_USER" --regid="$(id -gn "$RUNTIME_USER")" --init-groups -- "$@"
+      setpriv --reuid="$RUNTIME_USER" --regid="$(id -gn "$RUNTIME_USER")" --init-groups -- "${JEMALLOC_PRELOAD[@]}" "$@"
   else
     warn_switch_user_once
     "$@"
@@ -716,7 +737,9 @@ done
 # ---------- Java ----------
 # Start Stirling PDF Java application.
 log "Starting Stirling PDF"
+# Keep system LD_LIBRARY_PATH off the JVM so bundled libvips libraries resolve.
 JAVA_CMD=(
+  env -u LD_LIBRARY_PATH
   java
   -Dfile.encoding=UTF-8
   -Djava.io.tmpdir=/tmp/stirling-pdf
@@ -781,7 +804,7 @@ elif [ -x "$STIRLING_ENGINE_HOME/.venv/bin/python" ]; then
         HOME="$(getent passwd "$RUNTIME_USER" | cut -d: -f6)" \
         USER="$RUNTIME_USER" \
         LOGNAME="$RUNTIME_USER" \
-      setpriv --reuid="$RUNTIME_USER" --regid="$(id -gn "$RUNTIME_USER")" --init-groups -- "${ENGINE_CMD[@]}" &
+      setpriv --reuid="$RUNTIME_USER" --regid="$(id -gn "$RUNTIME_USER")" --init-groups -- "${JEMALLOC_PRELOAD[@]}" "${ENGINE_CMD[@]}" &
   else
     env -u PYTHONPATH "${ENGINE_CMD[@]}" &
   fi
@@ -796,7 +819,7 @@ elif [ "$CURRENT_UID" -eq 0 ] && command_exists setpriv; then
   env HOME="$(getent passwd "$RUNTIME_USER" | cut -d: -f6)" \
       USER="$RUNTIME_USER" \
       LOGNAME="$RUNTIME_USER" \
-    setpriv --reuid="$RUNTIME_USER" --regid="$(id -gn "$RUNTIME_USER")" --init-groups -- "${JAVA_CMD[@]}" &
+    setpriv --reuid="$RUNTIME_USER" --regid="$(id -gn "$RUNTIME_USER")" --init-groups -- "${JEMALLOC_PRELOAD[@]}" "${JAVA_CMD[@]}" &
 else
   warn_switch_user_once
   "${JAVA_CMD[@]}" &
