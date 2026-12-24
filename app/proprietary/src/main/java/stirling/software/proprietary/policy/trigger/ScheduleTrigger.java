@@ -200,6 +200,11 @@ public class ScheduleTrigger implements PolicyTrigger {
             if (distributedLock.tryAcquire(dueTime, DUE_TIME_CLAIM).isEmpty()) {
                 return false;
             }
+            // Read again: a node that paused for longer than the claim lasts is out of date.
+            Optional<String> last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
+            if (last.isPresent() && !Instant.parse(last.get()).isBefore(dueAt)) {
+                return false;
+            }
             put(key, dueAt, config);
             return true;
         }

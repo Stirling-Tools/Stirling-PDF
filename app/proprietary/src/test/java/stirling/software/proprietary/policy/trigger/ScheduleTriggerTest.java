@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -17,6 +19,7 @@ import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -112,6 +115,25 @@ class ScheduleTriggerTest {
                                         + firstMinute,
                                 HOUR)
                         .isEmpty());
+    }
+
+    @Test
+    void inACluster_aNodePausedPastTheClaimDoesNotFireAgain() {
+        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
+        InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
+        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
+        ScheduleTrigger live = clustered(cache, new InProcessDistributedLock());
+        live.sweep(t0);
+        live.sweep(t0.plusSeconds(61));
+
+        // The paused node read the time before the other fired; a new lock stands for expiry.
+        doReturn(Optional.of(t0.toString()))
+                .doCallRealMethod()
+                .when(cache)
+                .get("policy-schedule", "p1/" + binding.input().sourceId());
+        clustered(cache, new InProcessDistributedLock()).sweep(t0.plusSeconds(61));
+        verify(policyRunner, times(1)).runInput(any(), any(), any());
     }
 
     private static final Duration HOUR = Duration.ofHours(1);

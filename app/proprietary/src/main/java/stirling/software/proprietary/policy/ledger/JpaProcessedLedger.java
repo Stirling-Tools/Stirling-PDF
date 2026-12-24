@@ -89,6 +89,9 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String gate,
             Supplier<String> contentHash,
             ClaimState observed) {
+        if (stillRunningHere(policyId, identity)) {
+            return false;
+        }
         long now = nowMillis.get();
         boolean claimed = tryClaim(policyId, identity, gate, contentHash, observed, now);
         return track(policyId, identity, now, claimed);
@@ -147,6 +150,9 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     @Override
     public boolean reclaimFailed(String policyId, String identity, String gate) {
+        if (stillRunningHere(policyId, identity)) {
+            return false;
+        }
         long now = nowMillis.get();
         String identityHash = IdentityHasher.identityHash(identity);
         boolean claimed = repository.retryErrorAtGate(policyId, identityHash, gate, now) > 0;
@@ -297,6 +303,11 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     private boolean isClustered() {
         return clusterBackplane != null && !clusterBackplane.shouldRunLocalCleanup();
+    }
+
+    /** A run whose claim another node recovered must end here before this node claims again. */
+    private boolean stillRunningHere(String policyId, String identity) {
+        return ownClaims.containsKey(new ClaimKey(policyId, IdentityHasher.identityHash(identity)));
     }
 
     private boolean track(String policyId, String identity, long stamp, boolean claimed) {

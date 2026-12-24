@@ -1,6 +1,7 @@
 package stirling.software.proprietary.policy.ledger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -86,6 +87,26 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
 
         successor.settle("p", "slow.pdf", "g", null, false);
         assertEquals(ProcessedFileStatus.ERROR, statusOf("slow.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aNodeCannotClaimAgainWhileItsLostRunIsStillGoing() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger paused = clustered(clock);
+        assertTrue(paused.claim("p", "slow.pdf", "g", null));
+
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+        clustered(clock).recoverInterrupted();
+        ClaimState interrupted =
+                paused.statesFor("p", java.util.List.of("slow.pdf")).get("slow.pdf");
+        assertFalse(paused.claim("p", "slow.pdf", "g", null, interrupted));
+
+        paused.settle("p", "slow.pdf", "g", null, true);
+        assertEquals(ProcessedFileStatus.INTERRUPTED, statusOf("slow.pdf"));
+        assertTrue(paused.claim("p", "slow.pdf", "g", null, interrupted));
+        paused.settle("p", "slow.pdf", "g", null, true);
+        assertEquals(ProcessedFileStatus.DONE, statusOf("slow.pdf"));
     }
 
     private ProcessedFileStatus statusOf(String identity) {
