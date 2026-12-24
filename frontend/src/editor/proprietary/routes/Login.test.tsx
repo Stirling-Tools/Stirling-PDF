@@ -906,7 +906,9 @@ describe("Login", () => {
       expect(
         await screen.findByText("Signing in with default credentials"),
       ).toBeInTheDocument();
-      expect(springAuth.signInWithPassword).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(springAuth.signInWithPassword).toHaveBeenCalledTimes(1);
+      });
       expect(springAuth.signInWithPassword).toHaveBeenCalledWith({
         email: "admin",
         password: "stirling",
