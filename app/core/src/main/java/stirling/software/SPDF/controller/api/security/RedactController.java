@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
@@ -24,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
-import stirling.software.SPDF.model.PDFText;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest.ImageBox;
 import stirling.software.SPDF.model.api.security.RedactExecuteRequest.RedactStyle;
@@ -90,10 +88,10 @@ public class RedactController {
             summary = "Redact text matching words or regex patterns",
             operationId = "redactPdfAuto",
             description =
-                    "Removes matched page text and covers its location. Verification failures"
-                            + " in native word/regex removal reject the request. Other native failures"
-                            + " fall back to region content removal or rasterization."
-                            + " convertPDFToImage=true rasterizes every output page.")
+                    "Removes matched page text and covers its location. Any failure in native"
+                            + " word/regex removal rejects the request rather than returning a"
+                            + " weaker redaction. convertPDFToImage=true rasterizes every output"
+                            + " page.")
     public ResponseEntity<Resource> redactPdf(@ModelAttribute RedactPdfRequest request)
             throws ToolFailedException {
         if (request.getFileInput() == null || request.getFileInput().isEmpty()) {
@@ -110,8 +108,17 @@ public class RedactController {
         List<String> terms =
                 Arrays.stream(rawListOfText.split("\n"))
                         .map(String::trim)
-                        .filter(s -> !s.isEmpty() && s.length() <= 4096)
+                        .filter(s -> !s.isEmpty())
                         .collect(Collectors.toList());
+        // Skipping an overlong term would return 200 with that text still present.
+        if (terms.stream().anyMatch(t -> t.length() > TextRedactionService.MAX_TERM_LENGTH)) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidArgument",
+                    "Invalid argument: {0}",
+                    "listOfText has a term longer than "
+                            + TextRedactionService.MAX_TERM_LENGTH
+                            + " characters");
+        }
 
         if (terms.isEmpty()) {
             throw ExceptionUtils.createIllegalArgumentException(
@@ -221,27 +228,10 @@ public class RedactController {
                 } catch (Exception e) {
                     tempOutput.close();
                     TextRedactionService.rejectUnverifiable(e);
-                    log.warn(
-                            "JPDFium native redaction fell back to manual redaction service: {}",
-                            e.getMessage());
-                    Map<Integer, List<PDFText>> foundTexts =
-                            textRedactionService.findTextToRedact(
-                                    document,
-                                    terms.toArray(new String[0]),
-                                    useRegex,
-                                    wholeWordSearchBool,
-                                    caseSensitive);
-                    TempFile finalized =
-                            manualRedactionService.finalizeRedaction(
-                                    document,
-                                    foundTexts,
-                                    request.getRedactColor(),
-                                    request.getCustomPadding(),
-                                    request.getConvertPDFToImage(),
-                                    false);
-                    int matches = foundTexts.values().stream().mapToInt(List::size).sum();
-                    return withMatchCount(
-                            WebResponseUtils.pdfFileToWebResponse(finalized, filename), matches);
+                    // No fallback redaction: one that finds text the way PDFBox reads it
+                    // cannot prove it removed what the engine would have, and returning it risks
+                    // leaking the text.
+                    throw e;
                 }
             }
         } catch (IllegalArgumentException | ToolFailedException e) {

@@ -149,4 +149,35 @@ describe("automatic form tab selection", () => {
     expect(result.current.state.error).toBe("offline");
     expect(result.current.mode).toBe("fill");
   });
+
+  it.each([
+    [true, "fill"],
+    [false, "create"],
+  ])(
+    "reads the fields of a file opened after its empty cover (opened: %s)",
+    async (opens, expected) => {
+      fetchBackend.mockResolvedValueOnce([]);
+      const { result, rerender } = renderHook(
+        ({ opened }) => {
+          useFormAutoMode("doc", true, opened);
+          return useFormFill();
+        },
+        { wrapper, initialProps: { opened: false } },
+      );
+      await act(async () => {
+        result.current.setProviderMode("pdfbox");
+      });
+      await act(async () => {
+        await result.current.fetchFields(file, "doc");
+      });
+      expect(result.current.mode).toBe("create");
+
+      fetchBackend.mockResolvedValueOnce([field]);
+      rerender({ opened: opens });
+      await act(async () => {
+        await result.current.fetchFields(file, "doc");
+      });
+      expect(result.current.mode).toBe(expected);
+    },
+  );
 });

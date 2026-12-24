@@ -18,6 +18,7 @@ vi.mock("@editor/services/authService", () => ({
 // literals (not SAAS_URL/LOCAL_URL) to avoid a TDZ ReferenceError.
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {
+    getCachedOfflineLicensed: () => false,
     getCurrentConfig: vi
       .fn()
       .mockResolvedValue({ local_processing_only: false }),
@@ -44,6 +45,10 @@ vi.mock("@editor/services/endpointAvailabilityService", () => ({
 vi.mock("@editor/services/selfHostedServerMonitor", () => ({
   selfHostedServerMonitor: { getSnapshot: vi.fn(() => ({ status: "online" })) },
 }));
+const purviewOn = vi.hoisted(() => ({ value: true }));
+vi.mock("@editor/services/purview", () => ({
+  purviewEnabled: () => purviewOn.value,
+}));
 vi.mock("@editor/i18n", () => ({
   default: { t: (_k: string, fallback: string) => fallback || _k },
 }));
@@ -63,6 +68,7 @@ beforeEach(() => {
   });
   vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("saas");
   vi.mocked(authService.isAuthenticated).mockResolvedValue(true);
+  purviewOn.value = true;
 });
 
 describe("server-owned automation", () => {
@@ -73,6 +79,10 @@ describe("server-owned automation", () => {
     "/api/v1/processing-folders",
     "/api/v1/automation/meter",
     "/api/v1/pipeline/handleData",
+    "/api/v1/rights-management/open",
+    "/api/v1/rights-management/status",
+    "/api/v1/connected-accounts",
+    "/api/v1/connected-accounts/microsoft/connect",
   ];
   test.each(endpoints)("refuses %s in local mode", async (endpoint) => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
@@ -102,6 +112,13 @@ describe("server-owned automation", () => {
       ).resolves.toBe(true);
     },
   );
+  test("with Purview off, connected accounts keep routing like any other endpoint", async () => {
+    purviewOn.value = false;
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
+    await expect(
+      operationRouter.getBaseUrl("/api/v1/connected-accounts"),
+    ).resolves.toBe("http://localhost:62994");
+  });
   test("rejects a configured server without a session", async () => {
     vi.mocked(authService.isAuthenticated).mockResolvedValue(false);
     await expect(
@@ -246,16 +263,34 @@ describe("operationRouter — OCR language catalogue", () => {
     }
   });
 
-  test("is refused in local mode with or without the OCR key", async () => {
+  test("goes to the bundled backend signed out, though running OCR needs an account", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
+    await expect(
+      operationRouter.getBaseUrl("/api/v1/ui-data/ocr-pdf"),
+    ).resolves.toBe("http://localhost:62994");
+    for (const url of urls) {
+      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).resolves.toBe(
+        "http://localhost:62994",
+      );
+    }
+    await expect(
+      operationRouter.getBaseUrl("/api/v1/misc/ocr-pdf"),
+    ).rejects.toThrow(/requires an account/);
+  });
+
+  test("is refused signed out without the OCR key or a bundled OCR engine", async () => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
     for (const url of urls) {
-      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).rejects.toThrow(
-        /requires an account/,
-      );
       await expect(operationRouter.getBaseUrl(url)).rejects.toThrow(
         /requires an account/,
       );
     }
+    vi.mocked(
+      endpointAvailabilityService.isEndpointSupportedLocally,
+    ).mockResolvedValue(false);
+    await expect(
+      operationRouter.getBaseUrl(urls[0], "ocr-pdf"),
+    ).rejects.toThrow(/requires an account/);
   });
 
   test("is sent to the cloud when signed in without the key", async () => {
