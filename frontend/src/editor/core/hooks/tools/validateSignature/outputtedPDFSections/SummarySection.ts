@@ -1,225 +1,123 @@
 import type { TFunction } from "i18next";
-import {
-  PdfiumFont,
-  PdfiumImage,
-  PdfiumPage,
-} from "@editor/services/pdfiumDocBuilder";
+import { PdfiumFont, PdfiumImage } from "@editor/services/pdfiumDocBuilder";
 import { SignatureValidationReportEntry } from "@editor/types/validateSignature";
-import { drawFieldBox } from "@editor/hooks/tools/validateSignature/outputtedPDFSections/FieldBoxSection";
 import {
   drawThumbnailImage,
   drawThumbnailPlaceholder,
 } from "@editor/hooks/tools/validateSignature/outputtedPDFSections/ThumbnailSection";
+import type { ReportPager } from "@editor/hooks/tools/validateSignature/utils/pdfPageHelpers";
 import { colorPalette } from "@editor/services/reportPdf/reportPalette";
 import { formatFileSize } from "@editor/hooks/tools/validateSignature/utils/pdfText";
-import { formatDateTime } from "@editor/services/reportPdf/reportLanguage";
 import { wrapText } from "@editor/services/reportPdf/reportText";
 
 interface DrawSummarySectionOptions {
-  page: PdfiumPage;
-  cursorY: number;
+  pager: ReportPager;
   entry: SignatureValidationReportEntry;
   font: PdfiumFont;
   fontBold: PdfiumFont;
   marginX: number;
   contentWidth: number;
-  columnGap: number;
-  statusText: string;
-  statusColor: (typeof colorPalette)["success"];
   loadThumbnail: (url: string) => Promise<{ image: PdfiumImage } | null>;
   t: TFunction<"translation">;
-  language: string;
 }
 
+const THUMBNAIL_WIDTH = 54;
+const THUMBNAIL_HEIGHT = 70;
+const TITLE_SIZE = 15;
+const META_SIZE = 9.5;
+const META_LINE_HEIGHT = META_SIZE * 1.4;
+
+export const SUMMARY_HEIGHT = THUMBNAIL_HEIGHT + 14;
+
+/** Draws the file's thumbnail, name and facts, and moves the cursor below them. */
 export const drawSummarySection = async ({
-  page,
-  cursorY,
+  pager,
   entry,
   font,
   fontBold,
   marginX,
   contentWidth,
-  columnGap,
   loadThumbnail,
   t,
-  language,
-}: DrawSummarySectionOptions): Promise<number> => {
-  const thumbnailWidth = 140;
-  const thumbnailHeight = 180;
-  const summaryX = marginX + thumbnailWidth + 24;
-  const summaryWidth = contentWidth - (thumbnailWidth + 24);
-  const summaryColumnWidth = (summaryWidth - columnGap) / 2;
-  const rowSpacing = 8;
-  const summaryTop = cursorY;
-  const titleFontSize = 22;
-  const subtitleFontSize = 11;
+}: DrawSummarySectionOptions): Promise<void> => {
+  const { page } = pager;
+  const top = pager.cursorY;
+  const textX = marginX + THUMBNAIL_WIDTH + 16;
+  const textWidth = contentWidth - THUMBNAIL_WIDTH - 16;
 
-  const latestSignatureTimestamp = entry.signatures
-    .map((sig) => (sig.signatureDate ? Date.parse(sig.signatureDate) : NaN))
-    .filter((value) => !Number.isNaN(value));
+  const thumbnail = entry.thumbnailUrl
+    ? await loadThumbnail(entry.thumbnailUrl)
+    : null;
+  const box = [marginX, top, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT] as const;
+  if (thumbnail?.image) {
+    page.drawRectangle({
+      x: marginX,
+      y: top - THUMBNAIL_HEIGHT,
+      width: THUMBNAIL_WIDTH,
+      height: THUMBNAIL_HEIGHT,
+      color: colorPalette.boxBackground,
+      borderColor: colorPalette.boxBorder,
+      borderWidth: 1,
+    });
+    drawThumbnailImage(page, thumbnail.image, ...box);
+  } else {
+    drawThumbnailPlaceholder(page, fontBold, ...box);
+  }
 
-  const latestSignatureLabel = latestSignatureTimestamp.length
-    ? formatDateTime(Math.max(...latestSignatureTimestamp), language)
-    : "--";
-
-  const titleLines = wrapText(
+  let y = top;
+  for (const line of wrapText(
     entry.fileName,
     fontBold,
-    titleFontSize,
-    summaryWidth,
-  ).slice(0, 2);
-  let titleBaseline = summaryTop - 12;
-  for (const line of titleLines) {
-    titleBaseline -= titleFontSize;
+    TITLE_SIZE,
+    textWidth,
+  ).slice(0, 2)) {
     page.drawText(line, {
-      x: summaryX,
-      y: titleBaseline,
-      size: titleFontSize,
+      x: textX,
+      y: y - TITLE_SIZE,
+      size: TITLE_SIZE,
       font: fontBold,
       color: colorPalette.textPrimary,
     });
-    titleBaseline -= titleFontSize * 0.2;
+    y -= TITLE_SIZE * 1.25;
   }
+  y -= 4;
 
-  const subtitle = t(
-    "validateSignature.report.shortTitle",
-    "Signature Summary",
-  );
-  const subtitleBaseline = titleBaseline - subtitleFontSize - 6;
-  page.drawText(subtitle, {
-    x: summaryX,
-    y: subtitleBaseline,
-    size: subtitleFontSize,
-    font,
-    color: colorPalette.textMuted,
-  });
-  let detailBaseline = subtitleBaseline;
-  if (entry.summaryGeneratedAt) {
-    detailBaseline -= subtitleFontSize + 4;
-    page.drawText(
-      `${t("validateSignature.report.generatedAt", "Generated")} ${formatDateTime(entry.summaryGeneratedAt, language)}`,
-      {
-        x: summaryX,
-        y: detailBaseline,
-        size: subtitleFontSize - 1,
-        font,
-        color: colorPalette.textMuted,
-      },
-    );
-  }
-
-  const summaryRows: Array<
-    Array<{
-      label: string;
-      value: string;
-    }>
-  > = [
-    [
-      {
-        label: t("validateSignature.report.fields.fileSize", "File Size"),
-        value: formatFileSize(entry.fileSize),
-      },
-      {
-        label: t("validateSignature.report.fields.created", "Created"),
-        value: entry.createdAtLabel ?? "--",
-      },
-    ],
-    [
-      {
-        label: t(
-          "validateSignature.report.fields.signatureDate",
-          "Signature Date",
-        ),
-        value: latestSignatureLabel,
-      },
-      {
-        label: t(
-          "validateSignature.report.fields.signatureCount",
-          "Total Signatures",
-        ),
-        value: entry.signatures.length.toString(),
-      },
-    ],
-  ];
-
-  let rowTop = detailBaseline - subtitleFontSize - 18;
-
-  summaryRows.forEach((fields, rowIndex) => {
-    let rowHeight = 0;
-
-    const singleColumn = fields.length === 1;
-    fields.forEach((field, index) => {
-      const fieldWidth = singleColumn ? summaryWidth : summaryColumnWidth;
-      const x = singleColumn
-        ? summaryX
-        : summaryX + index * (summaryColumnWidth + columnGap);
-      const fieldHeight = drawFieldBox({
-        page,
-        font,
-        fontBold,
-        x,
-        top: rowTop,
-        width: fieldWidth,
-        label: field.label,
-        value: field.value,
-        language,
-      });
-      rowHeight = Math.max(rowHeight, fieldHeight);
+  const facts = [
+    formatFileSize(entry.fileSize),
+    entry.createdAtLabel &&
+      `${t("validateSignature.report.fields.created", "Created")} ${entry.createdAtLabel}`,
+  ].filter((fact) => fact && fact !== "--");
+  const outcome = entry.error
+    ? { text: entry.error, color: colorPalette.danger }
+    : {
+        text:
+          entry.signatures.length === 0
+            ? t(
+                "validateSignature.noSignatures",
+                "No digital signatures found in this document",
+              )
+            : t(
+                "validateSignature.report.signatureCountLabel",
+                "{{count}} signatures",
+                { count: entry.signatures.length },
+              ),
+        color: colorPalette.textPrimary,
+      };
+  for (const { text, color } of [
+    { text: facts.join(" · "), color: colorPalette.textMuted },
+    outcome,
+  ]) {
+    const [line] = wrapText(text, font, META_SIZE, textWidth);
+    if (!line) continue;
+    page.drawText(line, {
+      x: textX,
+      y: y - META_SIZE,
+      size: META_SIZE,
+      font,
+      color,
     });
-
-    rowTop -= rowHeight;
-    if (rowIndex < summaryRows.length - 1) {
-      rowTop -= rowSpacing;
-    }
-  });
-
-  const rightContentHeight = summaryTop - rowTop;
-
-  const thumbX = marginX;
-  const thumbTop = summaryTop;
-
-  if (entry.thumbnailUrl) {
-    const thumbnail = await loadThumbnail(entry.thumbnailUrl);
-    if (thumbnail?.image) {
-      page.drawRectangle({
-        x: thumbX,
-        y: thumbTop - thumbnailHeight,
-        width: thumbnailWidth,
-        height: thumbnailHeight,
-        color: colorPalette.boxBackground,
-        borderColor: colorPalette.boxBorder,
-        borderWidth: 1,
-      });
-      drawThumbnailImage(
-        page,
-        thumbnail.image,
-        thumbX,
-        thumbTop,
-        thumbnailWidth,
-        thumbnailHeight,
-      );
-    } else {
-      drawThumbnailPlaceholder(
-        page,
-        fontBold,
-        thumbX,
-        thumbTop,
-        thumbnailWidth,
-        thumbnailHeight,
-      );
-    }
-  } else {
-    drawThumbnailPlaceholder(
-      page,
-      fontBold,
-      thumbX,
-      thumbTop,
-      thumbnailWidth,
-      thumbnailHeight,
-    );
+    y -= META_LINE_HEIGHT;
   }
 
-  const summarySectionHeight = Math.max(thumbnailHeight, rightContentHeight);
-
-  return summaryTop - summarySectionHeight - 32;
+  pager.cursorY = top - SUMMARY_HEIGHT;
 };

@@ -24,7 +24,7 @@ export const drawThumbnailPlaceholder = (
   });
 
   const label = "PDF";
-  const labelSize = 22;
+  const labelSize = 13;
   const labelWidth = fontBold.widthOfTextAtSize(label, labelSize);
   const labelX = x + (width - labelWidth) / 2;
   const labelY = top - height / 2 - labelSize / 2;
@@ -46,7 +46,7 @@ export const drawThumbnailImage = (
   width: number,
   height: number,
 ) => {
-  const scaled = image.scaleToFit(width - 16, height - 16);
+  const scaled = image.scaleToFit(width - 4, height - 4);
   const offsetX = x + (width - scaled.width) / 2;
   const offsetY = top - (height - scaled.height) / 2 - scaled.height;
 

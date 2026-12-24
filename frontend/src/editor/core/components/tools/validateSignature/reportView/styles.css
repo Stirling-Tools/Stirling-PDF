@@ -65,6 +65,11 @@
   color: var(--c-text) !important;
 }
 
+/* As tall as its file needs, so a short report is not mostly blank sheet. */
+.simulated-page--fit-content {
+  min-height: 0;
+}
+
 [data-mantine-color-scheme="dark"] .simulated-page {
   box-shadow: 0 12px 32px var(--shadow-color) !important;
 }
