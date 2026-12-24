@@ -26,6 +26,7 @@ jobs:
     outputs:
       licenses-frontend: ${{ steps.changes.outputs.licenses-frontend }}
       licenses-backend: ${{ steps.changes.outputs.licenses-backend }}
+      licenses-rust: ${{ steps.changes.outputs.licenses-rust }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -166,10 +167,12 @@ jobs:
               per_page: 100
             });
 
-            // Filter for license check comments
+            // Filter for bot-authored license check comments
             const licenseComments = comments.filter(comment =>
-              comment.body.includes('## ✅ Frontend License Check Passed') ||
-              comment.body.includes('## ❌ Frontend License Check Failed')
+              comment.user?.type === 'Bot' &&
+              (comment.user?.login === 'stirlingbot[bot]' || comment.user?.login === 'github-actions[bot]') &&
+              (comment.body.includes('## ✅ Frontend License Check Passed') ||
+                comment.body.includes('## ❌ Frontend License Check Failed'))
             );
 
             // Delete old license check comments
@@ -420,8 +423,10 @@ jobs:
             });
 
             const backendLicenseComments = comments.filter(comment =>
-              comment.body.includes('## ✅ Backend License Check Passed') ||
-              comment.body.includes('## ❌ Backend License Check Failed')
+              comment.user?.type === 'Bot' &&
+              (comment.user?.login === 'stirlingbot[bot]' || comment.user?.login === 'github-actions[bot]') &&
+              (comment.body.includes('## ✅ Backend License Check Passed') ||
+                comment.body.includes('## ❌ Backend License Check Failed'))
             );
 
             for (const comment of backendLicenseComments) {
@@ -545,5 +550,445 @@ jobs:
       - name: Add review required label (push only, with warnings)
         if: github.event_name == 'push' && steps.cpr.outputs.pull-request-operation == 'created' && env.LICENSE_WARNINGS_EXIST == 'true'
         run: gh pr edit "${{ steps.cpr.outputs.pull-request-number }}" --add-label "license-review-required"
+        env:
+          GH_TOKEN: ${{ steps.setup-bot.outputs.token }}
+
+  generate-rust-license-report:
+    if: needs.files-changed.outputs.licenses-rust == 'true'
+    needs: files-changed
+    name: Generate Rust License Report
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      warnings: ${{ steps.warnings.outputs.warnings }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout BASE trusted Rust license evaluator and policy (pull request)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: |
+            frontend/scripts/generate-rust-licenses.mts
+            frontend/src-tauri/rust-allowed-licenses.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Checkout BASE trusted Rust license evaluator and policy (merge group)
+        if: github.event_name == 'merge_group'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.merge_group.base_sha }}
+          path: base
+          sparse-checkout: |
+            frontend/scripts/generate-rust-licenses.mts
+            frontend/src-tauri/rust-allowed-licenses.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4be9e76fd7c4901c61fb841f559994984270fce7 # stable
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+          key: cargo-license-${{ runner.os }}-${{ hashFiles('frontend/src-tauri/Cargo.lock', 'frontend/src-tauri/provisioner/Cargo.lock', 'frontend/src-tauri/thumbnail-handler/Cargo.lock') }}
+          restore-keys: cargo-license-${{ runner.os }}-
+
+      - name: Select trusted Rust license evaluator
+        id: evaluator
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          candidate_script="$PWD/frontend/scripts/generate-rust-licenses.mts"
+          candidate_allowlist="$PWD/frontend/src-tauri/rust-allowed-licenses.json"
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
+            base_script="$PWD/base/frontend/scripts/generate-rust-licenses.mts"
+            base_allowlist="$PWD/base/frontend/src-tauri/rust-allowed-licenses.json"
+            if [ -f "$base_script" ]; then
+              if [ ! -f "$base_allowlist" ]; then
+                echo "::error::Base branch has the Rust license evaluator but is missing its allowlist."
+                exit 1
+              fi
+              echo "script=$base_script" >> "$GITHUB_OUTPUT"
+              echo "allowlist=$base_allowlist" >> "$GITHUB_OUTPUT"
+            elif [ -f "$base_allowlist" ]; then
+              echo "::error::Base branch has a Rust license allowlist but no evaluator."
+              exit 1
+            else
+              # Bootstrap only for the initial landing, when neither file exists at base.
+              echo "::warning::Bootstrapping the Rust license evaluator from the candidate checkout because the base branch does not contain it yet."
+              if [ ! -f "$candidate_script" ] || [ ! -f "$candidate_allowlist" ]; then
+                echo "::error::Candidate checkout is missing the Rust license evaluator or allowlist."
+                exit 1
+              fi
+              echo "script=$candidate_script" >> "$GITHUB_OUTPUT"
+              echo "allowlist=$candidate_allowlist" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "script=$candidate_script" >> "$GITHUB_OUTPUT"
+            echo "allowlist=$candidate_allowlist" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate Rust license report
+        id: generate
+        env:
+          EVALUATOR: ${{ steps.evaluator.outputs.script }}
+          BASE_ALLOWLIST: ${{ steps.evaluator.outputs.allowlist }}
+        run: |
+          set -euo pipefail
+          candidate_allowlist="$GITHUB_WORKSPACE/frontend/src-tauri/rust-allowed-licenses.json"
+          if [ ! -f "$candidate_allowlist" ]; then
+            echo "::error::Missing frontend/src-tauri/rust-allowed-licenses.json."
+            exit 1
+          fi
+          node "$EVALUATOR" \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --allowlist "$BASE_ALLOWLIST" \
+            --output frontend/src/assets/3rdPartyRustLicenses.json \
+            --warnings build/reports/rust-license-warnings.json
+
+          if ! cmp -s "$candidate_allowlist" "$BASE_ALLOWLIST"; then
+            candidate_report="$RUNNER_TEMP/rust-license-candidate-report.json"
+            candidate_warnings="$RUNNER_TEMP/rust-license-candidate-warnings.json"
+            rm -f "$candidate_report" "$candidate_warnings"
+            node "$EVALUATOR" \
+              --repo-root "$GITHUB_WORKSPACE" \
+              --allowlist "$candidate_allowlist" \
+              --output "$candidate_report" \
+              --warnings "$candidate_warnings"
+            if [ -f "$candidate_warnings" ]; then
+              if [ -f build/reports/rust-license-warnings.json ]; then
+                jq -s '{warnings: ([.[].warnings[]?] | unique_by([.licenseType, .reason, .message]))}' \
+                  build/reports/rust-license-warnings.json "$candidate_warnings" \
+                  > "$RUNNER_TEMP/rust-license-warnings-merged.json"
+                mv "$RUNNER_TEMP/rust-license-warnings-merged.json" build/reports/rust-license-warnings.json
+              else
+                mkdir -p build/reports
+                cp "$candidate_warnings" build/reports/rust-license-warnings.json
+              fi
+            fi
+          fi
+
+      - name: Check for license warnings
+        id: warnings
+        if: always()
+        run: |
+          if [ -f "build/reports/rust-license-warnings.json" ]; then
+            echo "warnings=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "warnings=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload generated Rust license report
+        if: github.event_name == 'push' && steps.generate.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-license-report
+          path: frontend/src/assets/3rdPartyRustLicenses.json
+          retention-days: 1
+
+      - name: Upload artifact on license issues
+        if: steps.warnings.outputs.warnings == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rust-license-warnings.json
+          path: build/reports/rust-license-warnings.json
+
+      - name: Verify committed Rust license report is current
+        id: verify
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.generate.outcome == 'success'
+        run: |
+          set -euo pipefail
+          report="frontend/src/assets/3rdPartyRustLicenses.json"
+          if ! git ls-files --error-unmatch -- "$report" >/dev/null 2>&1; then
+            echo "::error::$report is not tracked. Run task desktop:licenses:generate and commit $report."
+            exit 1
+          fi
+          if ! git diff --quiet -- "$report"; then
+            echo "::error::Rust license report is out of date. Run task desktop:licenses:generate and commit $report."
+            git diff --stat -- "$report"
+            exit 1
+          fi
+
+      - name: Summarize results (fork PRs)
+        if: always() && github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork == true || github.actor == 'dependabot[bot]')
+        run: |
+          {
+            echo "## Rust License Check"
+            echo ""
+            if [ "${{ steps.generate.outcome }}" != "success" ]; then
+              echo "❌ **Failed** – Rust license report generation failed. Check the job logs."
+            elif [ "${{ steps.verify.outcome }}" = "failure" ]; then
+              echo "❌ **Failed** – committed Rust license report is missing or out of date."
+            elif [ "${{ steps.warnings.outputs.warnings }}" = "true" ]; then
+              echo "❌ **Failed** – incompatible or unknown licenses found."
+              echo ""
+              echo "### Warnings"
+              jq -r '.warnings[] | "- \(.message)"' build/reports/rust-license-warnings.json || true
+            else
+              echo "✅ **Passed** – no license warnings detected."
+            fi
+            echo ""
+            echo "_Note: This is a fork PR or Dependabot PR. PR comments are disabled; use this summary._"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail workflow if license warnings exist
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.warnings.outputs.warnings == 'true'
+        run: |
+          echo "❌ Rust license warnings detected. Failing the workflow."
+          exit 1
+
+      - name: Fail workflow if push warnings do not change the report
+        if: always() && github.event_name == 'push' && steps.generate.outcome == 'success' && steps.warnings.outputs.warnings == 'true'
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- frontend/src/assets/3rdPartyRustLicenses.json; then
+            echo "::error::Rust license policy rejects the current dependency set; update the policy or dependencies."
+            exit 1
+          fi
+
+  comment-rust-license-report:
+    environment:
+      name: ci-bot
+      deployment: false
+    needs: generate-rust-license-report
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false && github.actor != 'dependabot[bot]' && (needs.generate-rust-license-report.result == 'success' || needs.generate-rust-license-report.result == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Generate GitHub App Token
+        id: setup-bot
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
+
+      - name: Download license warnings
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rust-license-warnings.json
+          path: build/reports
+
+      - name: Delete previous Rust license check comments
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          github-token: ${{ steps.setup-bot.outputs.token }}
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.issue.number;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number: prNumber,
+              per_page: 100
+            });
+
+            const rustLicenseComments = comments.filter(comment =>
+              comment.user?.type === 'Bot' &&
+              (comment.user?.login === 'stirlingbot[bot]' || comment.user?.login === 'github-actions[bot]') &&
+              (comment.body.includes('## ✅ Rust License Check Passed') ||
+                comment.body.includes('## ❌ Rust License Check Failed'))
+            );
+
+            for (const comment of rustLicenseComments) {
+              console.log(`Deleting old Rust license comment: ${comment.id}`);
+              await github.rest.issues.deleteComment({
+                owner,
+                repo,
+                comment_id: comment.id
+              });
+            }
+
+      - name: Comment on PR - Rust License Check Results
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          RUST_LICENSE_WARNINGS_EXIST: ${{ needs.generate-rust-license-report.outputs.warnings }}
+          RUST_LICENSE_JOB_RESULT: ${{ needs.generate-rust-license-report.result }}
+        with:
+          github-token: ${{ steps.setup-bot.outputs.token }}
+          script: |
+            const hasWarnings = process.env.RUST_LICENSE_WARNINGS_EXIST === 'true';
+            const jobFailed = process.env.RUST_LICENSE_JOB_RESULT !== 'success';
+            const fs = require('fs');
+            let warningDetails = '';
+
+            if (hasWarnings) {
+              try {
+                const warnings = JSON.parse(fs.readFileSync('build/reports/rust-license-warnings.json', 'utf8'));
+                warningDetails = warnings.warnings.map(w => `- ${w.message}`).join('\n');
+              } catch (e) {
+                warningDetails = 'See uploaded artifact for warning details.';
+              }
+            }
+
+            let commentBody;
+            if (hasWarnings) {
+              commentBody = `## ❌ Rust License Check Failed
+
+              The Rust license check has detected dependencies with incompatible or unallowed licenses:
+
+              ${warningDetails}
+
+              **Action Required:** Please review these licenses and resolve before merging.
+
+              _This check will fail the PR until license issues are resolved._`;
+            } else if (jobFailed) {
+              commentBody = `## ❌ Rust License Check Failed
+
+              The Rust license check did not complete successfully. Run \`task desktop:licenses:generate\`, commit \`frontend/src/assets/3rdPartyRustLicenses.json\`, and check the workflow logs for details.`;
+            } else {
+              commentBody = `## ✅ Rust License Check Passed
+
+              All Rust/Cargo dependencies have valid and allowed licenses.
+
+              The Rust license report has been updated successfully.`;
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: commentBody
+            });
+
+  update-rust-license-report:
+    # ci-bot, not bot-identity: this job runs on PRs too, and bot-identity is main-only.
+    environment:
+      name: ci-bot
+      deployment: false
+    needs: generate-rust-license-report
+    if: github.event_name == 'push' && needs.generate-rust-license-report.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      repository-projects: write # Required for enabling automerge
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup GitHub App Bot
+        id: setup-bot
+        uses: ./.github/actions/setup-bot
+        with:
+          app-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+
+      - name: Download generated Rust license report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rust-license-report
+          path: frontend/src/assets
+
+      - name: Download license warnings
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rust-license-warnings.json
+          path: build/reports
+
+      - name: Commit changes (push only)
+        run: |
+          git add frontend/src/assets/3rdPartyRustLicenses.json
+          git diff --staged --quiet || echo "CHANGES_DETECTED=true" >> "$GITHUB_ENV"
+
+      - name: Prepare PR body (push only)
+        if: env.CHANGES_DETECTED == 'true'
+        env:
+          RUST_LICENSE_WARNINGS_EXIST: ${{ needs.generate-rust-license-report.outputs.warnings }}
+        run: |
+          PR_BODY="Auto-generated by ${{ steps.setup-bot.outputs.app-slug }}[bot]
+
+          This PR updates the desktop Rust license report based on changes to Cargo.toml/Cargo.lock files."
+
+          if [ "$RUST_LICENSE_WARNINGS_EXIST" = "true" ]; then
+            PR_BODY="$PR_BODY
+
+          ## ⚠️ License Compatibility Warnings
+
+          $(cat build/reports/rust-license-warnings.json | jq -r '.warnings[].message')
+
+          Please review these licenses to ensure they are acceptable for your use case."
+          fi
+          {
+            echo "PR_BODY<<EOF"
+            echo "$PR_BODY"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+
+      - name: Create Pull Request (push only)
+        if: env.CHANGES_DETECTED == 'true'
+        id: cpr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.setup-bot.outputs.token }}
+          commit-message: "Update Rust 3rd Party Licenses"
+          committer: ${{ steps.setup-bot.outputs.committer }}
+          author: ${{ steps.setup-bot.outputs.committer }}
+          signoff: true
+          branch: update-rust-3rd-party-licenses
+          base: main
+          title: "Update Rust 3rd Party Licenses"
+          body: ${{ env.PR_BODY }}
+          labels: |
+            Licenses
+            github-actions
+            Rust
+          draft: false
+          delete-branch: true
+          sign-commits: true
+
+      - name: Enable Pull Request Automerge (push only, no warnings)
+        if: steps.cpr.outputs.pull-request-number != '' && needs.generate-rust-license-report.outputs.warnings == 'false'
+        run: |
+          gh pr merge --squash --auto "${{ steps.cpr.outputs.pull-request-number }}" || true
+          gh pr edit "${{ steps.cpr.outputs.pull-request-number }}" --remove-label "license-review-required" || true
+        env:
+          GH_TOKEN: ${{ steps.setup-bot.outputs.token }}
+
+      - name: Disable auto-merge and add review required label (push only, with warnings)
+        if: steps.cpr.outputs.pull-request-number != '' && needs.generate-rust-license-report.outputs.warnings == 'true'
+        run: |
+          gh pr merge --disable-auto "${{ steps.cpr.outputs.pull-request-number }}" || true
+          gh pr edit "${{ steps.cpr.outputs.pull-request-number }}" --add-label "license-review-required"
         env:
           GH_TOKEN: ${{ steps.setup-bot.outputs.token }}

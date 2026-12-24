@@ -6,6 +6,7 @@ import {
   BackendThirdPartyLicensesSection,
   FrontendThirdPartyLicensesSection,
 } from "@editor/components/shared/config/configSections/ThirdPartyLicensesSection";
+import RustThirdPartyLicensesCard from "@editor/components/shared/config/configSections/RustThirdPartyLicensesCard";
 import "@editor/components/shared/config/configSections/AboutSection.css";
 
 export interface AboutSectionProps {
@@ -63,6 +64,8 @@ export default function AboutSection({
         >
           <FrontendThirdPartyLicensesSection />
         </SettingsCard>
+
+        <RustThirdPartyLicensesCard />
 
         <SettingsCard
           id="backendThirdPartyLicenses"
