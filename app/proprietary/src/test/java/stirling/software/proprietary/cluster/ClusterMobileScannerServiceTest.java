@@ -1,0 +1,139 @@
+package stirling.software.proprietary.cluster;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
+import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
+import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
+import stirling.software.common.service.MobileScannerService.FileMetadata;
+import stirling.software.common.service.MobileScannerService.UploadLimitException;
+
+import tools.jackson.databind.ObjectMapper;
+
+/** Two service instances over the same stores stand in for two nodes. */
+class ClusterMobileScannerServiceTest {
+
+    private static final String SESSION = "session-1";
+
+    @TempDir Path storage;
+
+    private final ObjectMapper mapper = new ObjectMapper();
+    private InProcessKeyValueCache cache;
+    private ClusterMobileScannerService desktopNode;
+    private ClusterMobileScannerService phoneNode;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        cache = new InProcessKeyValueCache();
+        InProcessDistributedLock lock = new InProcessDistributedLock();
+        LocalDiskFileStore files = new LocalDiskFileStore(storage.toString());
+        desktopNode = new ClusterMobileScannerService(cache, lock, files, mapper);
+        phoneNode = new ClusterMobileScannerService(cache, lock, files, mapper);
+    }
+
+    @Test
+    void phoneAndDesktopOnDifferentNodes_shareTheSession() throws IOException {
+        desktopNode.createSession(SESSION);
+        assertThat(phoneNode.validateSession(SESSION)).isNotNull();
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one"), scan("a.jpg", "two")));
+
+        assertThat(desktopNode.getSessionFiles(SESSION))
+                .extracting(FileMetadata::getFilename)
+                .containsExactly("a.jpg", "a-1.jpg");
+        Path copy = desktopNode.getFile(SESSION, "a-1.jpg");
+        assertThat(copy).hasContent("two");
+        assertThatThrownBy(() -> phoneNode.getFile(SESSION, "a-1.jpg"))
+                .isInstanceOf(IOException.class);
+
+        desktopNode.deleteFileAfterDownload(SESSION, "a-1.jpg");
+        assertThat(copy).doesNotExist();
+        assertThat(phoneNode.getSessionFiles(SESSION))
+                .extracting(FileMetadata::getFilename)
+                .containsExactly("a.jpg");
+    }
+
+    @Test
+    void interruptedDownload_canBeRetriedOnAnotherNode() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+
+        Path copy = desktopNode.getFile(SESSION, "a.jpg");
+        desktopNode.releaseDownloadClaim(SESSION, "a.jpg");
+
+        assertThat(copy).doesNotExist();
+        assertThat(phoneNode.getFile(SESSION, "a.jpg")).hasContent("one");
+    }
+
+    @Test
+    void unknownSession_isRefused() {
+        assertThat(phoneNode.validateSession(SESSION)).isNull();
+        assertThat(phoneNode.remainingSessionBytes(SESSION)).isEqualTo(-1);
+        assertThatThrownBy(() -> phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one"))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> desktopNode.createSession("../etc"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void sessionSizeLimit_countsUploadsThroughEveryNode() throws IOException {
+        desktopNode.createSession(SESSION);
+        long before = phoneNode.remainingSessionBytes(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "12345")));
+        assertThat(desktopNode.remainingSessionBytes(SESSION)).isEqualTo(before - 5);
+
+        List<MultipartFile> tooMany =
+                Stream.<MultipartFile>generate(() -> scan("b.jpg", "x")).limit(500).toList();
+        assertThatThrownBy(() -> desktopNode.uploadFiles(SESSION, tooMany))
+                .isInstanceOf(UploadLimitException.class);
+        assertThat(desktopNode.getSessionFiles(SESSION)).hasSize(1);
+    }
+
+    @Test
+    void deletingOrExpiring_removesTheStoredFiles() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+        phoneNode.deleteSession(SESSION);
+        assertThat(desktopNode.validateSession(SESSION)).isNull();
+        assertThat(storedFiles()).isZero();
+
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+        backdate();
+        assertThat(phoneNode.getSessionFiles(SESSION)).isEmpty();
+        phoneNode.cleanupExpiredSessions();
+        assertThat(storedFiles()).isZero();
+        assertThat(cache.get("mobile-scanner", "usage")).contains("{}");
+    }
+
+    private void backdate() {
+        for (String key : List.of("usage", "session:" + SESSION)) {
+            String json = cache.get("mobile-scanner", key).orElseThrow();
+            String old = json.replaceAll("\"createdAt\":\\d+", "\"createdAt\":1");
+            cache.put("mobile-scanner", key, old, Duration.ofMinutes(5));
+        }
+    }
+
+    private long storedFiles() throws IOException {
+        try (Stream<Path> paths = Files.walk(storage)) {
+            return paths.filter(Files::isRegularFile).count();
+        }
+    }
+
+    private static MockMultipartFile scan(String name, String content) {
+        return new MockMultipartFile("files", name, "image/jpeg", content.getBytes());
+    }
+}

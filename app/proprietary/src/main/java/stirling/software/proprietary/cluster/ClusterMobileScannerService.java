@@ -1,0 +1,468 @@
+package stirling.software.proprietary.cluster;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
+import stirling.software.common.cluster.FileStore;
+import stirling.software.common.cluster.KeyValueCache;
+import stirling.software.common.service.MobileScannerService;
+import stirling.software.proprietary.cluster.valkey.ConditionalOnValkeyBackplane;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Mobile scanner sessions every node can serve, since the phone and the desktop often reach
+ * different ones. Same limits and one-time downloads as the single-node service it replaces.
+ */
+@Slf4j
+@Service
+@Primary
+@ConditionalOnValkeyBackplane
+public class ClusterMobileScannerService extends MobileScannerService {
+
+    private static final String NAMESPACE = "mobile-scanner";
+    private static final String USAGE_KEY = "usage";
+    private static final String SESSION_KEY = "session:";
+    // Outlives the session, so the cleanup can still find an expired session's files.
+    private static final Duration STATE_TTL = Duration.ofMillis(3 * SESSION_TIMEOUT_MS);
+    private static final Duration LOCK_LEASE = Duration.ofSeconds(10);
+    private static final long LOCK_WAIT_MS = 5_000;
+    private static final TypeReference<Map<String, Usage>> USAGE_TYPE = new TypeReference<>() {};
+
+    /**
+     * What a session counts toward the limits, uploads in progress included. A download gives back
+     * its bytes but not its file slot.
+     */
+    record Usage(long createdAt, int fileCount, long bytes) {
+        Usage plus(int files, long size) {
+            return new Usage(createdAt, fileCount + files, bytes + size);
+        }
+    }
+
+    record StoredScan(
+            String name, long size, String contentType, String fileId, boolean downloading) {
+        StoredScan withDownloading(boolean value) {
+            return new StoredScan(name, size, contentType, fileId, value);
+        }
+    }
+
+    record Session(long createdAt, List<StoredScan> files) {}
+
+    private final KeyValueCache cache;
+    private final DistributedLock lock;
+    private final FileStore fileStore;
+    private final ObjectMapper mapper;
+    // Local copies being streamed to a desktop, by file id.
+    private final Map<String, Path> downloads = new ConcurrentHashMap<>();
+
+    public ClusterMobileScannerService(
+            KeyValueCache cache, DistributedLock lock, FileStore fileStore, ObjectMapper mapper)
+            throws IOException {
+        this.cache = cache;
+        this.lock = lock;
+        this.fileStore = fileStore;
+        this.mapper = mapper;
+    }
+
+    @Override
+    public SessionInfo createSession(String sessionId) {
+        validateSessionId(sessionId);
+        long now = System.currentTimeMillis();
+        try (LockHandle held = acquire()) {
+            Map<String, Usage> usage = readUsage();
+            remove(usage, sessionId);
+            if (usage.size() >= MAX_ACTIVE_SESSIONS) {
+                removeExpired(usage, now);
+            }
+            if (usage.size() >= MAX_ACTIVE_SESSIONS) {
+                throw new UploadLimitException("Too many active mobile upload sessions", true);
+            }
+            writeSession(sessionId, new Session(now, List.of()));
+            usage.put(sessionId, new Usage(now, 0, 0));
+            writeUsage(usage);
+        }
+        log.info("Created mobile scanner session: {}", sessionId);
+        return info(sessionId, now);
+    }
+
+    @Override
+    public SessionInfo validateSession(String sessionId) {
+        return liveSession(sessionId).map(s -> info(sessionId, s.createdAt())).orElse(null);
+    }
+
+    @Override
+    public void uploadFiles(String sessionId, List<MultipartFile> files) throws IOException {
+        validateSessionId(sessionId);
+        List<MultipartFile> nonEmpty = files.stream().filter(file -> !file.isEmpty()).toList();
+        long unstoredBytes = 0;
+        for (MultipartFile file : nonEmpty) {
+            if (file.getSize() > MAX_FILE_BYTES) {
+                throw new UploadLimitException("File exceeds the mobile upload size limit", false);
+            }
+            unstoredBytes += file.getSize();
+        }
+        int unstoredFiles = nonEmpty.size();
+        long createdAt = reserve(sessionId, unstoredFiles, unstoredBytes);
+        try {
+            for (MultipartFile file : nonEmpty) {
+                storeScan(sessionId, createdAt, file);
+                unstoredFiles--;
+                unstoredBytes -= file.getSize();
+            }
+        } finally {
+            if (unstoredFiles > 0) {
+                release(sessionId, createdAt, unstoredFiles, unstoredBytes);
+            }
+        }
+    }
+
+    /** Counts the batch up front, so uploads through different nodes cannot both pass a limit. */
+    private long reserve(String sessionId, int files, long bytes) {
+        long now = System.currentTimeMillis();
+        try (LockHandle held = acquire()) {
+            Map<String, Usage> usage = readUsage();
+            Usage session = usage.get(sessionId);
+            if (session == null || isExpired(session.createdAt(), now)) {
+                throw new IllegalArgumentException("Session not found or expired");
+            }
+            if (session.fileCount() + files > MAX_FILES_PER_SESSION
+                    || session.bytes() + bytes > MAX_SESSION_BYTES) {
+                throw new UploadLimitException("Session upload limit reached", false);
+            }
+            if (totalBytes(usage) + bytes > MAX_TOTAL_BYTES) {
+                removeExpired(usage, now);
+                writeUsage(usage);
+            }
+            if (totalBytes(usage) + bytes > MAX_TOTAL_BYTES) {
+                throw new UploadLimitException("Mobile upload storage is full", true);
+            }
+            usage.put(sessionId, session.plus(files, bytes));
+            writeUsage(usage);
+            return session.createdAt();
+        }
+    }
+
+    private void release(String sessionId, long createdAt, int files, long bytes) {
+        try (LockHandle held = acquire()) {
+            Map<String, Usage> usage = readUsage();
+            Usage session = usage.get(sessionId);
+            if (session != null && session.createdAt() == createdAt) {
+                usage.put(sessionId, session.plus(-files, -bytes));
+                writeUsage(usage);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Upload reservation for session {} not released", sessionId, e);
+        }
+    }
+
+    private void storeScan(String sessionId, long createdAt, MultipartFile file)
+            throws IOException {
+        String original = file.getOriginalFilename();
+        String name =
+                sanitizeFilename(
+                        original == null || original.isBlank()
+                                ? "upload-" + System.currentTimeMillis()
+                                : original);
+        String fileId;
+        try (InputStream in = file.getInputStream()) {
+            fileId = fileStore.store(in, name).fileId();
+        }
+        boolean kept = false;
+        try (LockHandle held = acquire()) {
+            Session session = readSession(sessionId).orElse(null);
+            // Deleted or replaced mid-upload: the file would count toward no limit.
+            if (session == null || session.createdAt() != createdAt) {
+                throw new IOException("Session was removed during upload");
+            }
+            name = uniqueName(name, session.files());
+            List<StoredScan> scans = new ArrayList<>(session.files());
+            scans.add(new StoredScan(name, file.getSize(), file.getContentType(), fileId, false));
+            writeSession(sessionId, new Session(createdAt, scans));
+            kept = true;
+        } finally {
+            if (!kept) {
+                fileStore.delete(fileId);
+            }
+        }
+        log.info("Uploaded file for session {}: {} ({} bytes)", sessionId, name, file.getSize());
+    }
+
+    private static String uniqueName(String name, List<StoredScan> scans) {
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
+        String candidate = name;
+        for (int i = 1; find(scans, candidate).isPresent(); i++) {
+            candidate = base + "-" + i + extension;
+        }
+        return candidate;
+    }
+
+    @Override
+    public List<FileMetadata> getSessionFiles(String sessionId) {
+        return liveSession(sessionId)
+                .map(
+                        session ->
+                                session.files().stream()
+                                        .map(
+                                                f ->
+                                                        new FileMetadata(
+                                                                f.name(),
+                                                                f.size(),
+                                                                f.contentType()))
+                                        .toList())
+                .orElse(List.of());
+    }
+
+    @Override
+    public Path getFile(String sessionId, String filename) throws IOException {
+        StoredScan scan = claim(sessionId, filename);
+        Path copy = null;
+        try {
+            copy = Files.createTempFile("mobile-scan-", ".part");
+            try (InputStream in = fileStore.retrieve(scan.fileId())) {
+                Files.copy(in, copy, StandardCopyOption.REPLACE_EXISTING);
+            }
+            downloads.put(scan.fileId(), copy);
+            return copy;
+        } catch (IOException | RuntimeException e) {
+            if (copy != null) {
+                Files.deleteIfExists(copy);
+            }
+            releaseDownloadClaim(sessionId, filename);
+            throw e;
+        }
+    }
+
+    /** Served once: the first request takes the file, a second is refused. */
+    private StoredScan claim(String sessionId, String filename) throws IOException {
+        try (LockHandle held = acquire()) {
+            Session session = liveSession(sessionId).orElse(null);
+            if (session == null) {
+                throw new IOException("Session not found: " + sessionId);
+            }
+            StoredScan scan = find(session.files(), filename).orElse(null);
+            if (scan == null) {
+                throw new IOException("File not found: " + filename);
+            }
+            if (scan.downloading()) {
+                throw new IOException("File already downloaded: " + filename);
+            }
+            replace(sessionId, session, scan, scan.withDownloading(true));
+            return scan;
+        } catch (UploadLimitException busy) {
+            throw new IOException(busy.getMessage(), busy);
+        }
+    }
+
+    @Override
+    public void deleteFileAfterDownload(String sessionId, String filename) {
+        finishDownload(
+                sessionId,
+                filename,
+                (session, scan) -> {
+                    replace(sessionId, session, scan, null);
+                    Map<String, Usage> usage = readUsage();
+                    usage.computeIfPresent(sessionId, (id, u) -> u.plus(0, -scan.size()));
+                    writeUsage(usage);
+                    fileStore.delete(scan.fileId());
+                });
+    }
+
+    @Override
+    public void releaseDownloadClaim(String sessionId, String filename) {
+        finishDownload(
+                sessionId,
+                filename,
+                (session, scan) -> replace(sessionId, session, scan, scan.withDownloading(false)));
+    }
+
+    private interface DownloadEnd {
+        void apply(Session session, StoredScan scan);
+    }
+
+    // Runs as the response closes, so a failure is logged; an unreleased file goes at expiry.
+    private void finishDownload(String sessionId, String filename, DownloadEnd end) {
+        try (LockHandle held = acquire()) {
+            Session session = readSession(sessionId).orElse(null);
+            StoredScan scan =
+                    session == null
+                            ? null
+                            : find(session.files(), filename)
+                                    .filter(StoredScan::downloading)
+                                    .orElse(null);
+            if (scan != null) {
+                deleteLocalCopy(scan.fileId());
+                end.apply(session, scan);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not finish download {}/{}", sessionId, filename, e);
+        }
+    }
+
+    private void deleteLocalCopy(String fileId) {
+        Path copy = downloads.remove(fileId);
+        if (copy == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(copy);
+        } catch (IOException e) {
+            log.warn("Could not delete temporary scan {}", copy, e);
+        }
+    }
+
+    @Override
+    public void deleteSession(String sessionId) {
+        try (LockHandle held = acquire()) {
+            Map<String, Usage> usage = readUsage();
+            remove(usage, sessionId);
+            writeUsage(usage);
+        }
+    }
+
+    /** Runs on every node; the lock makes the extra runs find nothing to do. */
+    @Override
+    public void cleanupExpiredSessions() {
+        try (LockHandle held = acquire()) {
+            Map<String, Usage> usage = readUsage();
+            if (removeExpired(usage, System.currentTimeMillis())) {
+                writeUsage(usage);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Mobile scanner cleanup skipped: {}", e.getMessage());
+        }
+    }
+
+    @Override
+    public long remainingSessionBytes(String sessionId) {
+        if (sessionId == null) {
+            return -1;
+        }
+        Usage session = readUsage().get(sessionId);
+        return session == null || isExpired(session.createdAt(), System.currentTimeMillis())
+                ? -1
+                : MAX_SESSION_BYTES - session.bytes();
+    }
+
+    // Callers of the helpers below that change state hold the lock.
+
+    private boolean removeExpired(Map<String, Usage> usage, long now) {
+        Predicate<Usage> expired = u -> isExpired(u.createdAt(), now);
+        List<String> ids =
+                usage.entrySet().stream()
+                        .filter(e -> expired.test(e.getValue()))
+                        .map(Map.Entry::getKey)
+                        .toList();
+        ids.forEach(id -> remove(usage, id));
+        return !ids.isEmpty();
+    }
+
+    private void remove(Map<String, Usage> usage, String sessionId) {
+        usage.remove(sessionId);
+        readSession(sessionId)
+                .ifPresent(
+                        session -> {
+                            cache.evict(NAMESPACE, SESSION_KEY + sessionId);
+                            session.files()
+                                    .forEach(
+                                            scan -> {
+                                                deleteLocalCopy(scan.fileId());
+                                                fileStore.delete(scan.fileId());
+                                            });
+                            log.info("Deleted session: {}", sessionId);
+                        });
+    }
+
+    private void replace(String sessionId, Session session, StoredScan old, StoredScan updated) {
+        List<StoredScan> scans = new ArrayList<>(session.files());
+        int at = scans.indexOf(old);
+        if (updated == null) {
+            scans.remove(at);
+        } else {
+            scans.set(at, updated);
+        }
+        writeSession(sessionId, new Session(session.createdAt(), scans));
+    }
+
+    private static Optional<StoredScan> find(List<StoredScan> scans, String name) {
+        return scans.stream().filter(scan -> scan.name().equals(name)).findFirst();
+    }
+
+    private Optional<Session> liveSession(String sessionId) {
+        long now = System.currentTimeMillis();
+        return readSession(sessionId).filter(session -> !isExpired(session.createdAt(), now));
+    }
+
+    private Optional<Session> readSession(String sessionId) {
+        return cache.get(NAMESPACE, SESSION_KEY + sessionId)
+                .map(json -> mapper.readValue(json, Session.class));
+    }
+
+    private void writeSession(String sessionId, Session session) {
+        cache.put(
+                NAMESPACE, SESSION_KEY + sessionId, mapper.writeValueAsString(session), STATE_TTL);
+    }
+
+    private Map<String, Usage> readUsage() {
+        return cache.get(NAMESPACE, USAGE_KEY)
+                .map(json -> mapper.readValue(json, USAGE_TYPE))
+                .orElseGet(HashMap::new);
+    }
+
+    private void writeUsage(Map<String, Usage> usage) {
+        cache.put(NAMESPACE, USAGE_KEY, mapper.writeValueAsString(usage), STATE_TTL);
+    }
+
+    private static long totalBytes(Map<String, Usage> usage) {
+        return usage.values().stream().mapToLong(Usage::bytes).sum();
+    }
+
+    private static boolean isExpired(long createdAt, long now) {
+        return now - createdAt > SESSION_TIMEOUT_MS;
+    }
+
+    private static SessionInfo info(String sessionId, long createdAt) {
+        return new SessionInfo(
+                sessionId, createdAt, createdAt + SESSION_TIMEOUT_MS, SESSION_TIMEOUT_MS);
+    }
+
+    private LockHandle acquire() {
+        long deadline = System.currentTimeMillis() + LOCK_WAIT_MS;
+        while (true) {
+            Optional<LockHandle> held = lock.tryAcquire(NAMESPACE, LOCK_LEASE);
+            if (held.isPresent()) {
+                return held.get();
+            }
+            if (System.currentTimeMillis() > deadline) {
+                throw new UploadLimitException("Mobile upload is busy, try again", true);
+            }
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new UploadLimitException("Mobile upload was interrupted", true);
+            }
+        }
+    }
+}
