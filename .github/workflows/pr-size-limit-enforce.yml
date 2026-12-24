@@ -21,15 +21,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  mint-token:
+    if: github.event.workflow_run.event == 'pull_request' && vars.CI_PROFILE != 'lite'
+    environment: ci-bot
+    runs-on: ubuntu-latest
+    outputs:
+      token: ${{ steps.generate-token.outputs.token }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Generate GitHub App Token
+        id: generate-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-issues: write
+          permission-metadata: read
+          permission-pull-requests: write
+          permission-statuses: write
+
   check:
     name: Check PR size
+    needs: mint-token
     if: github.event.workflow_run.event == 'pull_request' && vars.CI_PROFILE != 'lite'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read # actions/checkout
-      issues: write # label the PR
-      pull-requests: write # find the PR, list its files, comment on and label it
-      statuses: write # the PR size status
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -47,7 +67,7 @@ jobs:
         env:
           LIVE: ${{ vars.PR_SIZE_BOT_LIVE == 'true' }}
         with:
-          github-token: ${{ github.token }}
+          github-token: ${{ needs.mint-token.outputs.token }}
           script: |
             const { checkPullRequestsAtHead } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/pr-size.ts`);
             await checkPullRequestsAtHead({ github, context, core, live: process.env.LIVE === "true" });

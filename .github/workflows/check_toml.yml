@@ -25,7 +25,9 @@ jobs:
       contents: read # Checkout, and read translation files via the contents API
       issues: write # Allow posting comments on issues/PRs
       pull-requests: write # Allow writing to pull requests
-      statuses: write # the translation check status
+    outputs:
+      has_files: ${{ steps.fetch-files.outputs.has_files }}
+      check_outcome: ${{ steps.run-check.outcome }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -148,15 +150,6 @@ jobs:
             const { owner, repo } = context.repo;
 
             const failed = process.env.CHECK_FAILED === "true";
-            await github.rest.repos.createCommitStatus({
-              owner,
-              repo,
-              sha: context.payload.workflow_run.head_sha,
-              state: failed ? "failure" : "success",
-              context: "Translation check",
-              description: failed ? "Translation files have errors" : "Translation files are valid",
-              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
-            });
 
             // Empty when the script crashed rather than reporting; the failed step's log has the traceback.
             const report = fs.existsSync("report.md") ? fs.readFileSync("report.md", "utf8").trim() : "";
@@ -190,3 +183,45 @@ jobs:
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
               console.log("Created new comment.");
             }
+
+  publish-status:
+    needs: check-files
+    if: |
+      needs.check-files.outputs.has_files == 'true' &&
+      (needs.check-files.outputs.check_outcome == 'success' || needs.check-files.outputs.check_outcome == 'failure')
+    environment: ci-bot
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Generate GitHub App Token
+        id: setup-bot
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-metadata: read
+          permission-statuses: write
+
+      - name: Post translation check status
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CHECK_FAILED: ${{ needs.check-files.outputs.check_outcome == 'failure' }}
+        with:
+          github-token: ${{ steps.setup-bot.outputs.token }}
+          script: |
+            const { owner, repo } = context.repo;
+            const failed = process.env.CHECK_FAILED === "true";
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: context.payload.workflow_run.head_sha,
+              state: failed ? "failure" : "success",
+              context: "Translation check",
+              description: failed ? "Translation files have errors" : "Translation files are valid",
+              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+            });

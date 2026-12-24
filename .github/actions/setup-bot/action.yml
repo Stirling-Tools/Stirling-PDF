@@ -7,6 +7,21 @@ inputs:
   private-key:
     description: 'GitHub App Private Key'
     required: True
+  permission-contents:
+    description: 'Optional contents permission (read or write)'
+    required: false
+  permission-issues:
+    description: 'Optional issues permission (read or write)'
+    required: false
+  permission-metadata:
+    description: 'Optional metadata permission (read or write)'
+    required: false
+  permission-pull-requests:
+    description: 'Optional pull-requests permission (read or write)'
+    required: false
+  permission-statuses:
+    description: 'Optional statuses permission (read or write)'
+    required: false
 outputs:
   token:
     description: 'Generated GitHub App Token'
@@ -26,6 +41,11 @@ runs:
       with:
         client-id: ${{ inputs.app-id }}
         private-key: ${{ inputs.private-key }}
+        permission-contents: ${{ inputs.permission-contents }}
+        permission-issues: ${{ inputs.permission-issues }}
+        permission-metadata: ${{ inputs.permission-metadata }}
+        permission-pull-requests: ${{ inputs.permission-pull-requests }}
+        permission-statuses: ${{ inputs.permission-statuses }}
     - name: Configure Git
       run: |
         git config --global user.name "${{ steps.generate-token.outputs.app-slug }}[bot]"
