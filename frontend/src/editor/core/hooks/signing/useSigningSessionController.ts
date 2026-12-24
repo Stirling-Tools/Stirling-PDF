@@ -379,6 +379,8 @@ export function useSigningSessionController(
   };
 
   const handleRefreshSession = async (sessionId: string) => {
+    // A finished finalize of a session no longer open must not cancel the open one's refresh.
+    if (openDetailSessionIdRef.current !== sessionId) return;
     const refreshVersion = ++detailRefreshVersion.current;
     const response = await apiClient.get<SessionDetail>(
       `/api/v1/security/cert-sign/sessions/${sessionId}`,
@@ -503,7 +505,8 @@ export function useSigningSessionController(
       // Leaving the detail view: stop any in-flight detail refresh from applying.
       openDetailSessionIdRef.current = null;
       openRequestSessionIdRef.current = request.sessionId;
-      shownDocumentStage.current = requestStage(detailResponse.data);
+      // Fetched side by side, so the document may be older than the detail says.
+      shownDocumentStage.current = null;
       // Seed the viewer with the document immediately; the request panel enriches
       // the overlay with interactive placement props once it mounts.
       setOverlay({
@@ -613,6 +616,9 @@ export function useSigningSessionController(
         signRequests.find((request) => request.sessionId === session.sessionId),
       );
       openDetailSessionIdRef.current = session.sessionId;
+      shownDocumentStage.current = pdfFile
+        ? documentStage(detailResponse.data)
+        : null;
       openRequestSessionIdRef.current = null;
       setOverlay({
         file: pdfFile,
