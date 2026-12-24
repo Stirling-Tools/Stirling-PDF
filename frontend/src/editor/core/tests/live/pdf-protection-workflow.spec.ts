@@ -441,13 +441,17 @@ test("automatic redaction asks for the permissions password and keeps the PDF's 
   await page
     .getByTestId("file-input")
     .setInputFiles(path.join(fixtures, "owner-only-restricted.pdf"));
+  // Words added before the viewer has opened the file are lost.
+  await expect(page.locator('[data-page-index="0"]').first()).toBeVisible();
   await page.getByPlaceholder("Enter a word").fill("document");
   await page.getByRole("button", { name: "+ Add", exact: true }).click();
+  const run = page.locator('[data-tour="run-button"]');
+  await expect(run).toBeEnabled();
   const redacted = page.waitForResponse("**/api/v1/security/auto-redact");
   const restored = page.waitForResponse(
     "**/api/v1/security/restore-pdf-protection",
   );
-  await page.getByRole("button", { name: "Redact", exact: true }).click();
+  await run.click();
   if (honorOwnerPasswords !== false) {
     const dialog = page.getByRole("dialog", {
       name: "Enter permissions password",
