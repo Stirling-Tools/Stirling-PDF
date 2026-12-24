@@ -37,6 +37,50 @@ export default function DetectionSummaryPanel({
 }) {
   const { t } = useTranslation();
 
+  if (summary.unchecked === 0) return <SummaryBody summary={summary} />;
+
+  return (
+    <Stack gap="xs">
+      {summary.total + summary.occupied > 0 && (
+        <SummaryBody summary={summary} />
+      )}
+      <Banner
+        tone="warning"
+        icon={<Icon name="triangle-alert" size="1.1rem" />}
+        title={t(
+          "autoFormDetection.summary.uncheckedTitle",
+          "Some pages were skipped",
+        )}
+        description={t(
+          "autoFormDetection.summary.uncheckedBody",
+          "{{count}} areas are on pages whose existing fields could not be read, so no fields were added there. Repair the PDF and run again to include them.",
+          { count: summary.unchecked },
+        )}
+      />
+    </Stack>
+  );
+}
+
+function SummaryBody({ summary }: { summary: DetectionSummary }) {
+  const { t } = useTranslation();
+
+  if (summary.total === 0 && summary.occupied > 0) {
+    return (
+      <Banner
+        tone="info"
+        icon={<Icon name="badge-check" size="1.1rem" />}
+        title={t(
+          "autoFormDetection.summary.allOccupiedTitle",
+          "No new fields added",
+        )}
+        description={t(
+          "autoFormDetection.summary.allOccupiedBody",
+          "Every form area found already has a field or a filled-in value.",
+        )}
+      />
+    );
+  }
+
   if (summary.total === 0) {
     return (
       <Banner

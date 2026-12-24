@@ -78,6 +78,8 @@ export interface SuperSearchGates {
    */
   isAnonymous?: boolean;
   mcpEnabled?: boolean;
+  /** Desktop running offline on a licence key. */
+  offlineLicensed?: boolean;
 }
 
 /**

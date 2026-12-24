@@ -7,6 +7,7 @@ import {
   type OutputOption,
   type FitOption,
   type TableDetection,
+  type SheetLayout,
 } from "@editor/constants/convertConstants";
 import {
   getEndpointName as getEndpointNameUtil,
@@ -63,6 +64,9 @@ export interface ConvertParameters extends BaseParameters {
   };
   pdfToCsvOptions: {
     singleFile: boolean;
+  };
+  pdfToExcelOptions: {
+    sheetLayout: SheetLayout;
   };
   /** Shared by PDF to CSV and PDF to Excel. */
   tableOptions: {
@@ -135,6 +139,9 @@ export const defaultParameters: ConvertParameters = {
   },
   pdfToCsvOptions: {
     singleFile: false,
+  },
+  pdfToExcelOptions: {
+    sheetLayout: "TABLE",
   },
   tableOptions: {
     detection: "BALANCED",

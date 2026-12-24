@@ -50,7 +50,7 @@ vi.mock("@editor/components/settings/portalSettingsNav", () => ({
 
 import { useSettingsNav } from "@editor/components/settings/useSettingsNav";
 
-describe("Connected instances settings navigation", () => {
+describe("Workspace management settings navigation", () => {
   beforeEach(() => {
     state.owner = true;
     state.loading = false;
@@ -112,7 +112,9 @@ describe("Connected instances settings navigation", () => {
       expect(
         result.current.sections
           .flatMap((section) => section.items)
-          .some((item) => item.key === "account-link"),
+          .some(
+            (item) => item.key === "account-link" || item.key === "identity",
+          ),
       ).toBe(false);
     },
   );

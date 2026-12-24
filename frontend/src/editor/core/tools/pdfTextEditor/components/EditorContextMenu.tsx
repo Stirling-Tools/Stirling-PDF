@@ -402,7 +402,7 @@ function ContextMenuBody({
     !state.pages.some((page) =>
       page.runs.some((run) => run.locked && selection.runIds.includes(run.id)),
     );
-  if (objects && hasRunSelection) {
+  if (objects && hasRunSelection && store.contentCopyAllowed) {
     if (cuttable)
       clipboard.push(
         item(
@@ -433,7 +433,7 @@ function ContextMenuBody({
       ),
     );
   }
-  if (objects && imageId && canWriteImages()) {
+  if (objects && imageId && store.contentCopyAllowed && canWriteImages()) {
     clipboard.push(
       item(
         "copy",
@@ -498,7 +498,7 @@ function ContextMenuBody({
         ),
       );
   }
-  if (objects && imageId) {
+  if (objects && imageId && store.contentCopyAllowed) {
     particular.push(
       item(
         "download",

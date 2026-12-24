@@ -7,6 +7,7 @@ import { DesktopOnboardingModal } from "@editor/components/DesktopOnboardingModa
 import { DesktopSaasOnboardingBootstrap } from "@editor/components/DesktopSaasOnboardingBootstrap";
 import { ClassificationBackgroundRunner } from "@editor/components/onboarding/classificationDemo/ClassificationBackgroundRunner";
 import { OPEN_SIGN_IN_EVENT } from "@editor/constants/signInEvents";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { ToolActionsContext } from "@editor/contexts/ToolActionsContext";
 import { SaaSTeamProvider } from "@editor/contexts/SaaSTeamContext";
 import { useDesktopSession } from "@editor/components/DesktopSession";
@@ -24,11 +25,16 @@ const NO_TOOL_ACTIONS = {};
  */
 export function AppProviders({ children }: { children: ReactNode }) {
   const { appKey, connectionMode } = useDesktopSession();
+  const offlineLicensed = useOfflineLicensed();
 
   return (
     <ProprietaryAppProviders>
       <ToolActionsContext.Provider
-        value={connectionMode === "local" ? signInActions : NO_TOOL_ACTIONS}
+        value={
+          connectionMode === "local" && !offlineLicensed
+            ? signInActions
+            : NO_TOOL_ACTIONS
+        }
       >
         <SaaSTeamProvider key={appKey}>
           <DesktopBannerInitializer />
