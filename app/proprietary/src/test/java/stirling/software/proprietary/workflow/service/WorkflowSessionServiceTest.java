@@ -6,8 +6,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -253,6 +255,79 @@ class WorkflowSessionServiceTest {
     }
 
     @Test
+    void licensedPersonalSubmissionStoresStampReasonAndLocation() throws Exception {
+        SigningAppearanceService appearances = mock(SigningAppearanceService.class);
+        WorkflowSessionService svc =
+                new WorkflowSessionService(
+                        workflowSessionRepository,
+                        workflowParticipantRepository,
+                        storedFileRepository,
+                        userRepository,
+                        storageProvider,
+                        objectMapper,
+                        applicationProperties,
+                        metadataEncryptionService,
+                        mock(CertificateSubmissionValidator.class),
+                        licenseService,
+                        pdfDocumentFactory,
+                        eventPublisher,
+                        appearances);
+        User user = user("erin");
+        WorkflowParticipant participant = pendingParticipant(user);
+        WorkflowSession session = sessionWithParticipant("s9", participant);
+        session.setWorkflowMetadata(new HashMap<>(Map.of("showSignature", true)));
+        StoredFile original = new StoredFile();
+        original.setStorageKey("1/stamp-me");
+        session.setOriginalFile(original);
+        byte[] pdf = "%PDF-1.7".getBytes();
+        when(storageProvider.load("1/stamp-me"))
+                .thenReturn(new org.springframework.core.io.ByteArrayResource(pdf));
+        SignDocumentRequest req = new SignDocumentRequest();
+        req.setCertType("USER_CERT");
+        req.setFieldName("Signature1");
+        req.setReason("Approved");
+        req.setLocation("Leeds");
+        when(appearances.capture(session, participant, req, pdf))
+                .thenReturn(Map.of("fieldName", "Signature1"));
+
+        svc.signDocument("s9", user, req);
+
+        Map<String, Object> meta = participant.getParticipantMetadata();
+        assertThat(meta).containsEntry("stampAppearance", Map.of("fieldName", "Signature1"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> cert = (Map<String, Object>) meta.get("certificateSubmission");
+        assertThat(cert)
+                .containsEntry("certType", "USER_CERT")
+                .containsEntry("reason", "Approved")
+                .containsEntry("location", "Leeds");
+        assertThat(participant.getStatus()).isEqualTo(ParticipantStatus.SIGNED);
+    }
+
+    @Test
+    void signDocument_certificateOnly_keepsOwnerSettingsAndDropsEarlierSignerKeys() {
+        User user = user("dana");
+        WorkflowParticipant participant = pendingParticipant(user);
+        Map<String, Object> existing = new HashMap<>();
+        existing.put("showSignature", true);
+        existing.put("wetSignatures", List.of(Map.of("page", 0)));
+        participant.setParticipantMetadata(existing);
+        sessionWithParticipant("s8", participant);
+
+        when(metadataEncryptionService.encrypt(any())).thenReturn("enc:pw");
+        when(workflowParticipantRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        SignDocumentRequest req = new SignDocumentRequest();
+        req.setCertType("SERVER");
+
+        service.signDocument("s8", user, req);
+
+        assertThat(participant.getParticipantMetadata())
+                .containsEntry("showSignature", true)
+                .containsKey("certificateSubmission")
+                .doesNotContainKey("wetSignatures");
+    }
+
+    @Test
     void signDocument_encryptsUploadedKeystoreBytesAtRest() throws Exception {
         // Use a REAL encryption service (not a mock) so we verify the persisted keystore is
         // genuinely AES-256-GCM encrypted, not merely base64-encoded.
@@ -279,7 +354,8 @@ class WorkflowSessionServiceTest {
                         validator,
                         licenseService,
                         pdfDocumentFactory,
-                        eventPublisher);
+                        eventPublisher,
+                        mock(SigningAppearanceService.class));
 
         User user = user("dave");
         WorkflowParticipant participant = pendingParticipant(user);
@@ -506,6 +582,52 @@ class WorkflowSessionServiceTest {
         assertThat(captor.getValue().getOwner()).isEqualTo(owner);
         assertThat(captor.getValue().getStatus()).isEqualTo(WorkflowStatus.IN_PROGRESS);
         assertThat(result).isNotNull();
+    }
+
+    @Test
+    void createSession_recordsDigestOfUploadedDocument() throws Exception {
+        byte[] content = {1, 2};
+        MockMultipartFile file =
+                new MockMultipartFile("file", "doc.pdf", "application/pdf", content);
+        WorkflowCreationRequest request = new WorkflowCreationRequest();
+        request.setWorkflowType(WorkflowType.SIGNING);
+        request.setParticipantEmails(List.of("signer@example.test"));
+        request.setWorkflowMetadata("{}");
+        Map<String, Object> supplied = new HashMap<>();
+        supplied.put("showLogo", true);
+        supplied.put("originalSha256", "0000");
+        when(objectMapper.readValue("{}", Map.class)).thenReturn(supplied);
+        when(pdfDocumentFactory.load(
+                        any(org.springframework.web.multipart.MultipartFile.class), eq(true)))
+                .thenAnswer(
+                        invocation -> {
+                            var document = new org.apache.pdfbox.pdmodel.PDDocument();
+                            document.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+                            return document;
+                        });
+        when(storageProvider.store(any(), any()))
+                .thenReturn(
+                        StoredObject.builder()
+                                .storageKey("key-1")
+                                .originalFilename("doc.pdf")
+                                .contentType("application/pdf")
+                                .sizeBytes(2L)
+                                .build());
+        when(storedFileRepository.save(any())).thenReturn(new StoredFile());
+        WorkflowSession savedSession = new WorkflowSession();
+        savedSession.setParticipants(new ArrayList<>());
+        when(workflowSessionRepository.save(any())).thenReturn(savedSession);
+
+        service.createSession(user("alice"), file, request);
+
+        ArgumentCaptor<WorkflowSession> captor = ArgumentCaptor.forClass(WorkflowSession.class);
+        verify(workflowSessionRepository).save(captor.capture());
+        assertThat(captor.getValue().getWorkflowMetadata())
+                .containsEntry("showLogo", true)
+                .containsEntry(
+                        "originalSha256",
+                        HexFormat.of()
+                                .formatHex(MessageDigest.getInstance("SHA-256").digest(content)));
     }
 
     @Test

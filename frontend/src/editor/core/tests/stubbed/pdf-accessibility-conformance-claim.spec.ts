@@ -97,12 +97,6 @@ test("declares PDF/UA from the report as an unsaved edit in the review", async (
   const checkbox = page.getByTestId("a11y-conformance-claim");
   await expect(checkbox).not.toBeChecked();
 
-  await expandFully(
-    report.getByRole("button", {
-      name: "Doesn't declare PDF/UA",
-      exact: true,
-    }),
-  );
   await page.getByTestId("a11y-declare-conformance").click();
 
   await expect

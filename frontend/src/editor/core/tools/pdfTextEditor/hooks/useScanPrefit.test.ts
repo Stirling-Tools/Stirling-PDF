@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useScanPrefit } from "@editor/tools/pdfTextEditor/hooks/useScanPrefit";

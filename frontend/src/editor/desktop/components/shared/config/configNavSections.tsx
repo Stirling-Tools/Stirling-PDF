@@ -9,6 +9,7 @@ import { ConnectionSettings } from "@editor/components/ConnectionSettings";
 import DesktopGeneralSection from "@editor/components/shared/config/configSections/GeneralSection";
 import { createCloudTeamNavItem } from "@editor/components/shared/config/cloudConfigNavSections";
 import { BillingSettingsSection } from "@editor/components/settings/BillingSettingsSection";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { connectionModeService } from "@editor/services/connectionModeService";
 import { authService } from "@editor/services/authService";
 import { useAuth } from "@editor/auth/context";
@@ -33,6 +34,7 @@ export const useConfigNavSections = (
   const { isAdmin: authenticatedAdmin, user, loading } = useAuth();
   const isOwner = authenticatedAdmin && !loading && user?.orgOwner === true;
 
+  const offlineLicensed = useOfflineLicensed();
   const [connectionMode, setConnectionMode] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
@@ -101,11 +103,12 @@ export const useConfigNavSections = (
   };
 
   // In local mode only show Preferences + Connection Mode + About — everything
-  // else requires a server and will 500 or show irrelevant admin UI.
+  // else requires a server and will 500 or show irrelevant admin UI. An offline
+  // licence leaves no connection to choose either.
   if (isLocalMode) {
     const result: ConfigNavSection[] = [];
     if (sections.length > 0) result.push(sections[0]);
-    result.push(connectionModeSection);
+    if (!offlineLicensed) result.push(connectionModeSection);
     // Matched on the group id: its items were four rows and are now one, and a
     // miss here drops the group silently.
     const aboutSection = sections.find((section) => section.id === "about");

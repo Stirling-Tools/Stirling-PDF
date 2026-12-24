@@ -11,7 +11,6 @@ import java.time.Instant;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.SchedulingConfigurer;
 import org.springframework.scheduling.config.FixedDelayTask;
@@ -28,12 +27,14 @@ import stirling.software.proprietary.security.service.UserService;
 
 /**
  * Reports installed Server licenses independently of Team linking, billing and entitlement refresh.
+ * Always on for Server licenses; any other license, or none, reports nothing.
  */
 @Slf4j
 @Service
 @Profile("!saas")
-@ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class LegacyServerRegistrationService implements SchedulingConfigurer {
+    private static final Duration MIN_INTERVAL = Duration.ofMinutes(1);
+    private static final Duration DEFAULT_INTERVAL = Duration.ofHours(24);
     private static final Duration MIN_FAILURE_BACKOFF = Duration.ofMinutes(15);
     private static final Duration MAX_FAILURE_BACKOFF = Duration.ofHours(24);
     private final LicenseKeyChecker licenses;
@@ -82,13 +83,21 @@ public class LegacyServerRegistrationService implements SchedulingConfigurer {
 
     @Override
     public void configureTasks(ScheduledTaskRegistrar registrar) {
-        Duration interval = properties.getSyncInterval();
-        if (interval.compareTo(Duration.ofMinutes(1)) < 0) {
-            throw new IllegalArgumentException(
-                    "Server registration interval must be at least one minute");
+        Duration configured = properties.getSyncInterval();
+        if (configured == null || configured.compareTo(MIN_INTERVAL) < 0) {
+            log.warn(
+                    "Server registration interval {} is below one minute; using {}",
+                    configured,
+                    interval());
         }
         registrar.addFixedDelayTask(
-                new FixedDelayTask(this::reportNow, interval, Duration.ofSeconds(30)));
+                new FixedDelayTask(this::reportNow, interval(), Duration.ofSeconds(30)));
+    }
+
+    private Duration interval() {
+        Duration configured = properties.getSyncInterval();
+        if (configured == null) return DEFAULT_INTERVAL;
+        return configured.compareTo(MIN_INTERVAL) < 0 ? MIN_INTERVAL : configured;
     }
 
     /**
@@ -170,6 +179,8 @@ public class LegacyServerRegistrationService implements SchedulingConfigurer {
                 String reason =
                         "HTTP " + status + (rejected ? "; check registration configuration" : "");
                 recordFailure(operation, reason, rejected, failure.retryNotBefore());
+            } else if (e instanceof ServerRegistrationClient.UnsafeTransportException) {
+                recordFailure(operation, "cloud address must use HTTPS", true, null);
             } else {
                 String reason =
                         e instanceof HttpTimeoutException
@@ -196,10 +207,7 @@ public class LegacyServerRegistrationService implements SchedulingConfigurer {
         if (failureBackoff.compareTo(MAX_FAILURE_BACKOFF) > 0) {
             failureBackoff = MAX_FAILURE_BACKOFF;
         }
-        Duration delay =
-                properties.getSyncInterval().compareTo(failureBackoff) > 0
-                        ? properties.getSyncInterval()
-                        : failureBackoff;
+        Duration delay = interval().compareTo(failureBackoff) > 0 ? interval() : failureBackoff;
         nextAttemptAt = now.plus(delay);
         if (retryNotBefore != null && retryNotBefore.isAfter(nextAttemptAt)) {
             nextAttemptAt = retryNotBefore;
