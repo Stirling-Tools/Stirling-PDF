@@ -79,6 +79,46 @@ class ClusterMobileScannerServiceTest {
     }
 
     @Test
+    void downloadWhoseNodeStopped_canBeRetriedLater() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+        Path first = desktopNode.getFile(SESSION, "a.jpg");
+        String key = "session:" + SESSION;
+        String json = cache.get("mobile-scanner", key).orElseThrow();
+        long lapsed = System.currentTimeMillis() - ClusterMobileScannerService.DOWNLOAD_CLAIM_MS;
+        cache.put(
+                "mobile-scanner",
+                key,
+                json.replaceAll("\"claimedAt\":\\d+", "\"claimedAt\":" + lapsed),
+                Duration.ofMinutes(5));
+
+        assertThat(phoneNode.getFile(SESSION, "a.jpg")).hasContent("one");
+
+        // The first response ending late must not end the retry's download.
+        desktopNode.deleteFileAfterDownload(SESSION, "a.jpg");
+        assertThat(first).doesNotExist();
+        assertThat(phoneNode.getSessionFiles(SESSION)).hasSize(1);
+        phoneNode.deleteFileAfterDownload(SESSION, "a.jpg");
+        assertThat(phoneNode.getSessionFiles(SESSION)).isEmpty();
+        assertThat(storedFiles()).isZero();
+    }
+
+    @Test
+    void sessionReplacedDuringADownload_keepsTheNewScanAndDropsTheLocalCopy() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+        Path copy = desktopNode.getFile(SESSION, "a.jpg");
+
+        phoneNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "two")));
+        phoneNode.getFile(SESSION, "a.jpg");
+        desktopNode.deleteFileAfterDownload(SESSION, "a.jpg");
+
+        assertThat(copy).doesNotExist();
+        assertThat(desktopNode.getSessionFiles(SESSION)).hasSize(1);
+    }
+
+    @Test
     void unknownSession_isRefused() {
         assertThat(phoneNode.validateSession(SESSION)).isNull();
         assertThat(phoneNode.remainingSessionBytes(SESSION)).isEqualTo(-1);

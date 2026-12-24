@@ -47,6 +47,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
     private static final Duration STATE_TTL = Duration.ofMillis(3 * SESSION_TIMEOUT_MS);
     private static final Duration LOCK_LEASE = Duration.ofSeconds(10);
     private static final long LOCK_WAIT_MS = 5_000;
+    // A download not finished by then, for example because its node stopped, can be retried.
+    static final long DOWNLOAD_CLAIM_MS = 2 * 60_000;
     private static final TypeReference<Map<String, Usage>> USAGE_TYPE = new TypeReference<>() {};
 
     /**
@@ -59,12 +61,15 @@ public class ClusterMobileScannerService extends MobileScannerService {
         }
     }
 
-    record StoredScan(
-            String name, long size, String contentType, String fileId, boolean downloading) {
-        StoredScan withDownloading(boolean value) {
+    /** {@code claimedAt} is when a desktop started downloading it, or 0. */
+    record StoredScan(String name, long size, String contentType, String fileId, long claimedAt) {
+        StoredScan withClaimedAt(long value) {
             return new StoredScan(name, size, contentType, fileId, value);
         }
     }
+
+    /** The exact claim a response holds, so its end cannot touch a later claim or scan. */
+    private record Download(StoredScan claimed, Path copy) {}
 
     record Session(long createdAt, List<StoredScan> files) {}
 
@@ -72,8 +77,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
     private final DistributedLock lock;
     private final FileStore fileStore;
     private final ObjectMapper mapper;
-    // Local copies being streamed to a desktop, by file id.
-    private final Map<String, Path> downloads = new ConcurrentHashMap<>();
+    // Downloads this node is serving, by session and file name.
+    private final Map<String, Download> downloads = new ConcurrentHashMap<>();
 
     public ClusterMobileScannerService(
             KeyValueCache cache, DistributedLock lock, FileStore fileStore, ObjectMapper mapper)
@@ -88,11 +93,12 @@ public class ClusterMobileScannerService extends MobileScannerService {
     public SessionInfo createSession(String sessionId) {
         validateSessionId(sessionId);
         long now = System.currentTimeMillis();
+        List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
-            remove(usage, sessionId);
+            remove(usage, sessionId, removed);
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
-                removeExpired(usage, now);
+                removeExpired(usage, now, removed);
             }
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
                 throw new UploadLimitException("Too many active mobile upload sessions", true);
@@ -100,6 +106,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
             writeSession(sessionId, new Session(now, List.of()));
             usage.put(sessionId, new Usage(now, 0, 0));
             writeUsage(usage);
+        } finally {
+            removed.forEach(fileStore::delete);
         }
         log.info("Created mobile scanner session: {}", sessionId);
         return info(sessionId, now);
@@ -139,6 +147,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
     /** Counts the batch up front, so uploads through different nodes cannot both pass a limit. */
     private long reserve(String sessionId, int files, long bytes) {
         long now = System.currentTimeMillis();
+        List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
             Usage session = usage.get(sessionId);
@@ -150,7 +159,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 throw new UploadLimitException("Session upload limit reached", false);
             }
             if (totalBytes(usage) + bytes > MAX_TOTAL_BYTES) {
-                removeExpired(usage, now);
+                removeExpired(usage, now, removed);
                 writeUsage(usage);
             }
             if (totalBytes(usage) + bytes > MAX_TOTAL_BYTES) {
@@ -159,6 +168,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
             usage.put(sessionId, session.plus(files, bytes));
             writeUsage(usage);
             return session.createdAt();
+        } finally {
+            removed.forEach(fileStore::delete);
         }
     }
 
@@ -196,7 +207,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
             }
             name = uniqueName(name, session.files());
             List<StoredScan> scans = new ArrayList<>(session.files());
-            scans.add(new StoredScan(name, file.getSize(), file.getContentType(), fileId, false));
+            scans.add(new StoredScan(name, file.getSize(), file.getContentType(), fileId, 0));
             writeSession(sessionId, new Session(createdAt, scans));
             kept = true;
         } finally {
@@ -243,13 +254,10 @@ public class ClusterMobileScannerService extends MobileScannerService {
             try (InputStream in = fileStore.retrieve(scan.fileId())) {
                 Files.copy(in, copy, StandardCopyOption.REPLACE_EXISTING);
             }
-            downloads.put(scan.fileId(), copy);
+            downloads.put(downloadKey(sessionId, filename), new Download(scan, copy));
             return copy;
         } catch (IOException | RuntimeException e) {
-            if (copy != null) {
-                Files.deleteIfExists(copy);
-            }
-            releaseDownloadClaim(sessionId, filename);
+            endDownload(sessionId, new Download(scan, copy), DownloadEnd.RELEASE);
             throw e;
         }
     }
@@ -265,11 +273,13 @@ public class ClusterMobileScannerService extends MobileScannerService {
             if (scan == null) {
                 throw new IOException("File not found: " + filename);
             }
-            if (scan.downloading()) {
+            long now = System.currentTimeMillis();
+            if (now - scan.claimedAt() < DOWNLOAD_CLAIM_MS) {
                 throw new IOException("File already downloaded: " + filename);
             }
-            replace(sessionId, session, scan, scan.withDownloading(true));
-            return scan;
+            StoredScan claimed = scan.withClaimedAt(now);
+            replace(sessionId, session, scan, claimed);
+            return claimed;
         } catch (UploadLimitException busy) {
             throw new IOException(busy.getMessage(), busy);
         }
@@ -277,81 +287,108 @@ public class ClusterMobileScannerService extends MobileScannerService {
 
     @Override
     public void deleteFileAfterDownload(String sessionId, String filename) {
-        finishDownload(
+        endDownload(
                 sessionId,
-                filename,
-                (session, scan) -> {
-                    replace(sessionId, session, scan, null);
-                    Map<String, Usage> usage = readUsage();
-                    usage.computeIfPresent(sessionId, (id, u) -> u.plus(0, -scan.size()));
-                    writeUsage(usage);
-                    fileStore.delete(scan.fileId());
-                });
+                downloads.remove(downloadKey(sessionId, filename)),
+                DownloadEnd.COMPLETE);
     }
 
     @Override
     public void releaseDownloadClaim(String sessionId, String filename) {
-        finishDownload(
-                sessionId,
-                filename,
-                (session, scan) -> replace(sessionId, session, scan, scan.withDownloading(false)));
+        endDownload(
+                sessionId, downloads.remove(downloadKey(sessionId, filename)), DownloadEnd.RELEASE);
     }
 
-    private interface DownloadEnd {
-        void apply(Session session, StoredScan scan);
+    private enum DownloadEnd {
+        COMPLETE,
+        RELEASE
     }
 
-    // Runs as the response closes, so a failure is logged; an unreleased file goes at expiry.
-    private void finishDownload(String sessionId, String filename, DownloadEnd end) {
+    // Runs as the response closes, so a failure is logged; the claim then lapses by itself.
+    private void endDownload(String sessionId, Download download, DownloadEnd end) {
+        if (download == null) {
+            return;
+        }
+        deleteLocalCopy(download);
+        StoredScan scan = download.claimed();
+        boolean deleteStored = false;
         try (LockHandle held = acquire()) {
             Session session = readSession(sessionId).orElse(null);
-            StoredScan scan =
-                    session == null
-                            ? null
-                            : find(session.files(), filename)
-                                    .filter(StoredScan::downloading)
-                                    .orElse(null);
-            if (scan != null) {
-                deleteLocalCopy(scan.fileId());
-                end.apply(session, scan);
+            if (session == null || !session.files().contains(scan)) {
+                return;
             }
+            if (end == DownloadEnd.RELEASE) {
+                replace(sessionId, session, scan, scan.withClaimedAt(0));
+                return;
+            }
+            replace(sessionId, session, scan, null);
+            deleteStored = true;
+            Map<String, Usage> usage = readUsage();
+            usage.computeIfPresent(sessionId, (id, u) -> u.plus(0, -scan.size()));
+            writeUsage(usage);
         } catch (RuntimeException e) {
-            log.warn("Could not finish download {}/{}", sessionId, filename, e);
+            log.warn("Could not finish download {}/{}", sessionId, scan.name(), e);
+        } finally {
+            if (deleteStored) {
+                fileStore.delete(scan.fileId());
+            }
         }
     }
 
-    private void deleteLocalCopy(String fileId) {
-        Path copy = downloads.remove(fileId);
-        if (copy == null) {
+    private static void deleteLocalCopy(Download download) {
+        if (download.copy() == null) {
             return;
         }
         try {
-            Files.deleteIfExists(copy);
+            Files.deleteIfExists(download.copy());
         } catch (IOException e) {
-            log.warn("Could not delete temporary scan {}", copy, e);
+            log.warn("Could not delete temporary scan {}", download.copy(), e);
         }
+    }
+
+    private static String downloadKey(String sessionId, String filename) {
+        return sessionId + "/" + filename;
     }
 
     @Override
     public void deleteSession(String sessionId) {
+        List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
-            remove(usage, sessionId);
+            remove(usage, sessionId, removed);
             writeUsage(usage);
+        } finally {
+            removed.forEach(fileStore::delete);
         }
     }
 
     /** Runs on every node; the lock makes the extra runs find nothing to do. */
     @Override
     public void cleanupExpiredSessions() {
+        long now = System.currentTimeMillis();
+        dropAbandonedDownloads(now);
+        List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
-            if (removeExpired(usage, System.currentTimeMillis())) {
+            if (removeExpired(usage, now, removed)) {
                 writeUsage(usage);
             }
         } catch (RuntimeException e) {
             log.warn("Mobile scanner cleanup skipped: {}", e.getMessage());
+        } finally {
+            removed.forEach(fileStore::delete);
         }
+    }
+
+    // A response that never started streaming never reports its end.
+    private void dropAbandonedDownloads(long now) {
+        downloads.forEach(
+                (key, download) -> {
+                    if (isExpired(download.claimed().claimedAt(), now)
+                            && downloads.remove(key, download)) {
+                        deleteLocalCopy(download);
+                    }
+                });
     }
 
     @Override
@@ -365,31 +402,27 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 : MAX_SESSION_BYTES - session.bytes();
     }
 
-    // Callers of the helpers below that change state hold the lock.
+    // Callers of the helpers below that change state hold the lock. They collect the stored files
+    // to delete afterwards, since slow deletes could outlast the lock.
 
-    private boolean removeExpired(Map<String, Usage> usage, long now) {
+    private boolean removeExpired(Map<String, Usage> usage, long now, List<String> removed) {
         Predicate<Usage> expired = u -> isExpired(u.createdAt(), now);
         List<String> ids =
                 usage.entrySet().stream()
                         .filter(e -> expired.test(e.getValue()))
                         .map(Map.Entry::getKey)
                         .toList();
-        ids.forEach(id -> remove(usage, id));
+        ids.forEach(id -> remove(usage, id, removed));
         return !ids.isEmpty();
     }
 
-    private void remove(Map<String, Usage> usage, String sessionId) {
+    private void remove(Map<String, Usage> usage, String sessionId, List<String> removed) {
         usage.remove(sessionId);
         readSession(sessionId)
                 .ifPresent(
                         session -> {
                             cache.evict(NAMESPACE, SESSION_KEY + sessionId);
-                            session.files()
-                                    .forEach(
-                                            scan -> {
-                                                deleteLocalCopy(scan.fileId());
-                                                fileStore.delete(scan.fileId());
-                                            });
+                            session.files().forEach(scan -> removed.add(scan.fileId()));
                             log.info("Deleted session: {}", sessionId);
                         });
     }
