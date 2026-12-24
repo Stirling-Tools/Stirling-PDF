@@ -164,6 +164,10 @@ const AdjustPageScaleSettings = ({
 
       <Select
         label={t("adjustPageScale.pageSize.label", "Target Page Size")}
+        description={t(
+          "adjustPageScale.pageSize.description",
+          "Choose a standard size to fit every page proportionally; mixed sizes and orientations become consistent.",
+        )}
         value={parameters.pageSize}
         onChange={(value) => {
           if (!value) return;
