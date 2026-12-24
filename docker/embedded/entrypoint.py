@@ -29,6 +29,7 @@ PRIVATE_SHARED_DIRS = {
     "/etc",
     "/opt",
 }
+WRITABLE_MOUNTS = ("/configs", "/logs", "/customFiles", "/pipeline", "/storage")
 DEFAULT_JVM_OPTS = (
     "-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError "
     "-XX:HeapDumpPath=/tmp/stirling-pdf/heap_dumps -XX:+UnlockExperimentalVMOptions "
@@ -207,36 +208,119 @@ def resolve_java_tool_options(mem_mb, machine):
             "starting without the AOT cache."
         )
     java_base = " ".join(java_base.split())
-    java_tool_options = " ".join(
-        f"{java_base} {os.environ.get('JAVA_CUSTOM_OPTS', '')}".split()
-    )
+    java_tool_options = f"{java_base} {os.environ.get('JAVA_CUSTOM_OPTS', '')}".strip()
     if "java.awt.headless" not in java_tool_options:
         java_tool_options = f"-Djava.awt.headless=true {java_tool_options}".strip()
     return java_tool_options
 
 
-def merge_no_clobber(src, dst):
+def merge_no_clobber(src, dst, strict=False):
+    try:
+        names = os.listdir(src)
+    except OSError as exc:
+        if strict:
+            raise
+        log(f"[init][warn] Skipping unreadable tessdata directory {src}: {exc}")
+        return
+    for name in names:
+        source = os.path.join(src, name)
+        target = os.path.join(dst, name)
+        try:
+            if os.path.islink(source) and os.path.isdir(source):
+                # Symlinked directories can point at ancestors and recurse in cycles.
+                continue
+            if os.path.isdir(source):
+                os.makedirs(target, exist_ok=True)
+                merge_no_clobber(source, target, strict=strict)
+            elif not os.path.exists(target):
+                tmp = f"{target}.tmp-{os.getpid()}"
+                try:
+                    shutil.copy2(source, tmp)
+                    os.replace(tmp, target)
+                finally:
+                    if os.path.lexists(tmp):
+                        os.unlink(tmp)
+        except OSError as exc:
+            if strict:
+                raise
+            log(f"[init][warn] Skipping unusable tessdata entry {source}: {exc}")
+
+
+def symlink_no_clobber(src, dst):
     for name in os.listdir(src):
         source = os.path.join(src, name)
         target = os.path.join(dst, name)
+        if os.path.islink(source) and os.path.isdir(source):
+            continue
         if os.path.isdir(source):
             os.makedirs(target, exist_ok=True)
-            merge_no_clobber(source, target)
-        elif not os.path.exists(target):
-            shutil.copy2(source, target)
+            symlink_no_clobber(source, target)
+        elif not os.path.lexists(target):
+            os.symlink(os.path.abspath(source), target)
+
+
+def clear_tree(path):
+    if not os.path.lexists(path):
+        return
+    for root, _dirs, _files in os.walk(path):
+        os.chmod(root, 0o700)
+    shutil.rmtree(path)
+
+
+def make_tree_read_only(path):
+    for root, dirs, files in os.walk(path, topdown=False):
+        for name in files:
+            entry = os.path.join(root, name)
+            if not os.path.islink(entry):
+                os.chmod(entry, 0o444)
+        for name in dirs:
+            entry = os.path.join(root, name)
+            if not os.path.islink(entry):
+                os.chmod(entry, 0o555)
+    os.chmod(path, 0o555)
 
 
 def setup_tessdata():
-    if os.path.isdir(TESSDATA_MOUNT) and os.listdir(TESSDATA_MOUNT):
+    prefix = TESSDATA_SYSTEM
+    try:
+        mount_entries = (
+            os.listdir(TESSDATA_MOUNT) if os.path.isdir(TESSDATA_MOUNT) else []
+        )
+    except OSError as exc:
+        log(f"[init][warn] Could not read tessdata mount {TESSDATA_MOUNT}: {exc}")
+        mount_entries = []
+
+    if mount_entries:
         merged = os.path.join(WORK_DIR, "tessdata")
         log(f"Found user-mounted tessdata in {TESSDATA_MOUNT}, copying to {merged}")
-        os.makedirs(merged, exist_ok=True)
-        for source in (TESSDATA_SYSTEM, TESSDATA_MOUNT):
-            if os.path.isdir(source):
-                merge_no_clobber(source, merged)
-        prefix = merged
-    else:
-        prefix = TESSDATA_SYSTEM
+        try:
+            clear_tree(merged)
+            os.makedirs(merged, exist_ok=True)
+            if os.path.isdir(TESSDATA_SYSTEM):
+                # Symlink packaged languages instead of copying them: the
+                # overlay only needs writable space for user-mounted additions.
+                # If linking fails, discard the overlay and fall back to the
+                # intact packaged directory.
+                symlink_no_clobber(TESSDATA_SYSTEM, merged)
+            merge_no_clobber(TESSDATA_MOUNT, merged)
+            # Read-only: this is an ephemeral per-container overlay, not the
+            # persistent language store. A writable tessdata directory tells
+            # the admin language API installs will survive, but writes here
+            # vanish when the container is recreated. Keeping it non-writable
+            # restores the base image's manual-install flow into the mount.
+            make_tree_read_only(merged)
+            prefix = merged
+        except OSError as exc:
+            log(
+                f"[init][warn] Could not prepare merged tessdata in {merged}: {exc}; "
+                f"using {TESSDATA_SYSTEM}"
+            )
+            try:
+                clear_tree(merged)
+            except OSError:
+                pass
+            prefix = TESSDATA_SYSTEM
+
     os.environ["TESSDATA_PREFIX"] = prefix
     log(f"[init][warn] Using TESSDATA_PREFIX={prefix}")
 
@@ -291,8 +375,15 @@ def setup_environment():
     ):
         try:
             os.makedirs(directory, exist_ok=True)
-        except OSError:
-            pass
+        except OSError as exc:
+            log(f"[init][warn] Could not prepare directory {directory}: {exc}")
+            continue
+        if directory in WRITABLE_MOUNTS and not os.access(directory, os.W_OK):
+            log(
+                f"[init][warn] Directory {directory} is not writable by UID "
+                f"{os.getuid()}; create host bind mounts owned by 1000:1000 "
+                "(e.g. sudo mkdir -p ... && sudo chown -R 1000:1000 ...)"
+            )
 
     for private_dir in (
         WORK_DIR,
@@ -305,18 +396,24 @@ def setup_environment():
         try:
             os.makedirs(private_dir, exist_ok=True)
             os.chmod(private_dir, 0o700)
-        except OSError:
-            pass
+        except OSError as exc:
+            log(f"[init][warn] Could not prepare private directory {private_dir}: {exc}")
 
     xdg_runtime = f"/tmp/xdg-{os.getuid()}"
     try:
         os.makedirs(xdg_runtime, mode=0o700, exist_ok=True)
         os.chmod(xdg_runtime, 0o700)
-    except OSError:
-        pass
+    except OSError as exc:
+        log(f"[init][warn] Could not prepare XDG runtime directory {xdg_runtime}: {exc}")
     os.environ["XDG_RUNTIME_DIR"] = xdg_runtime
 
-    setup_tessdata()
+    try:
+        setup_tessdata()
+    except OSError as exc:
+        log(
+            f"[init][warn] Tessdata setup failed: {exc}; using {TESSDATA_SYSTEM}"
+        )
+        os.environ["TESSDATA_PREFIX"] = TESSDATA_SYSTEM
     os.environ["JAVA_TOOL_OPTIONS"] = resolve_java_tool_options(
         detect_container_memory_mb(), machine
     )

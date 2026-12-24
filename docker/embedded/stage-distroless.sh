@@ -39,7 +39,7 @@ if [ -d /usr/local/lib ]; then
   cp -a /usr/local/lib/. "$STAGING/usr/local/lib/"
 fi
 
-for bin in qpdf tesseract unpaper pngquant python3.12 fc-cache fc-list fc-match tini; do
+for bin in env qpdf tesseract unpaper pngquant python3.12 fc-cache fc-list fc-match tini; do
   cp -a "/usr/bin/$bin" "$STAGING/usr/bin/"
 done
 cp -a /usr/bin/pdf* "$STAGING/usr/bin/"
@@ -129,13 +129,59 @@ for jar in glob.glob("/staging/app/lib/*.jar"):
             os.chmod(target, 0o755)
 PY
 
-{
-  find "$STAGING/usr/bin" "$STAGING/usr/local/bin" -maxdepth 1 -type f -print
-  find "$STAGING/usr/lib/python3.12" "$STAGING/usr/lib/python3" -type f -name '*.so*' -print
-  find "$STAGING/opt/venv" -type f -name '*.so*' -print
-  find /tmp/natives -type f -name '*.so*' -print
-} | while IFS= read -r f; do ldd "$f" 2>/dev/null || true; done \
-  | awk '/=> \// {print $3}' | sort -u > /tmp/runtime-deps.txt
+# Some native jars name a library differently from its SONAME (for example
+# onnxruntime ships libonnxruntime.so with SONAME libonnxruntime.so.1). Alias
+# each SONAME in the extraction tree so ldd resolves cross-library deps.
+/usr/bin/python3.12 - <<'PY'
+import os
+import struct
+
+
+def soname(path):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+        return None
+    shoff = struct.unpack_from("<Q", data, 0x28)[0]
+    shentsize = struct.unpack_from("<H", data, 0x3A)[0]
+    shnum = struct.unpack_from("<H", data, 0x3C)[0]
+    sections = []
+    for i in range(shnum):
+        off = shoff + i * shentsize
+        sh_type = struct.unpack_from("<I", data, off + 4)[0]
+        sh_offset = struct.unpack_from("<Q", data, off + 0x18)[0]
+        sh_size = struct.unpack_from("<Q", data, off + 0x20)[0]
+        sh_link = struct.unpack_from("<I", data, off + 0x28)[0]
+        sections.append((sh_type, sh_offset, sh_size, sh_link))
+    for sh_type, sh_offset, sh_size, sh_link in sections:
+        if sh_type != 6 or sh_link >= len(sections):
+            continue
+        _, str_offset, str_size, _ = sections[sh_link]
+        strtab = data[str_offset:str_offset + str_size]
+        for entry in range(0, sh_size, 16):
+            tag, val = struct.unpack_from("<qQ", data, sh_offset + entry)
+            if tag == 0:
+                break
+            if tag == 14:
+                end = strtab.find(b"\0", val)
+                return strtab[val:end].decode("utf-8", "replace")
+    return None
+
+
+for root, _dirs, files in os.walk("/tmp/natives"):
+    for name in files:
+        if ".so" not in name:
+            continue
+        path = os.path.join(root, name)
+        try:
+            target = soname(path)
+        except OSError:
+            continue
+        if target and target != name:
+            link = os.path.join(root, target)
+            if not os.path.lexists(link):
+                os.symlink(name, link)
+PY
 
 DISTROLESS_LIBS="
 libBrokenLocale.so.1 libanl.so.1 libbrotlicommon.so.1 libbrotlidec.so.1 libbrotlienc.so.1
@@ -147,6 +193,41 @@ libpthread.so.0 libresolv.so.2 librt.so.1 libstdc++.so.6 libthread_db.so.1 libut
 libuuid.so.1 libz.so.1
 "
 DISTROLESS_LIBS=$(echo "$DISTROLESS_LIBS" | tr '\n' ' ')
+
+LDD_LOG=/tmp/ldd-closure.txt
+unresolved=0
+: > "$LDD_LOG"
+# Bundled natives stay in their jars for JavaCPP to extract at runtime; the
+# /tmp/natives tree is only scanned to collect their system library closure.
+native_libpath=$(find /tmp/natives -type f -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)
+while IFS= read -r f; do
+  case "$f" in
+    /tmp/natives/*)
+      out=$(LD_LIBRARY_PATH="${native_libpath}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$f" 2>/dev/null || true)
+      ;;
+    *)
+      out=$(ldd "$f" 2>/dev/null || true)
+      ;;
+  esac
+  while IFS= read -r missing; do
+    [ -n "$missing" ] || continue
+    if [[ "$missing" == ld-linux* || " $DISTROLESS_LIBS " == *" $missing "* ]]; then
+      continue
+    fi
+    echo "Unresolved runtime dependency for $f: $missing" >&2
+    unresolved=1
+  done < <(printf '%s\n' "$out" | awk '/=> not found/ {print $1}')
+  printf '%s\n' "$out" >> "$LDD_LOG"
+done < <(
+  find "$STAGING/usr/bin" "$STAGING/usr/local/bin" -maxdepth 1 -type f -print
+  find "$STAGING/usr/lib/python3.12" "$STAGING/usr/lib/python3" -type f -name '*.so*' -print
+  find "$STAGING/opt/venv" -type f -name '*.so*' -print
+  find /tmp/natives -type f -name '*.so*' -print
+)
+if [ "$unresolved" -ne 0 ]; then
+  exit 1
+fi
+awk '/=> \// {print $3}' "$LDD_LOG" | sort -u > /tmp/runtime-deps.txt
 
 while IFS= read -r lib; do
   base=$(basename "$lib")
