@@ -4,6 +4,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 /**
@@ -11,9 +12,10 @@ import lombok.NoArgsConstructor;
  * completes their signing action. Supports multiple wet signatures.
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-public class SignatureSubmissionRequest {
+public class SignatureSubmissionRequest extends StampAppearanceRequest {
 
     // Certificate submission fields
     private String certType; // P12, JKS, SERVER, USER_CERT
@@ -22,11 +24,8 @@ public class SignatureSubmissionRequest {
     private MultipartFile jksFile;
     private MultipartFile privateKeyFile;
     private MultipartFile certFile;
-    private Boolean showSignature;
-    private Integer pageNumber;
     private String location;
     private String reason;
-    private Boolean showLogo;
 
     // Wet signatures (JSON array string with coordinates and image data)
     private String wetSignaturesData;
