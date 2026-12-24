@@ -39,6 +39,34 @@ fn dispatch_deep_link(app: &AppHandle, url: &str) {
     }
 }
 
+struct DeepLinkHandoff {
+    inner: std::sync::Mutex<DeepLinkHandoffInner>,
+}
+
+struct DeepLinkHandoffInner {
+    ready: bool,
+    startup: bool,
+    pending: Vec<String>,
+    dispatched: std::collections::HashSet<String>,
+}
+
+fn parse_launch_deep_links(args: &[String]) -> Vec<String> {
+    args.iter()
+        .skip(1)
+        .filter_map(|arg| tauri::Url::parse(arg).ok())
+        .filter(|url| url.scheme() == "stirlingpdf")
+        .map(|url| url.to_string())
+        .collect()
+}
+
+#[tauri::command]
+fn pop_pending_deep_links(app: AppHandle) -> Vec<String> {
+    match app.try_state::<DeepLinkHandoff>() {
+        Some(handoff) => std::mem::take(&mut handoff.inner.lock().unwrap().pending),
+        None => Vec::new(),
+    }
+}
+
 // Extract existing file paths from CLI args (skips the executable name).
 fn parse_launch_files(args: &[String]) -> Vec<String> {
     args.iter()
@@ -108,6 +136,40 @@ pub fn run() {
       // (e.g. "open with" / double-click while the app is running).
       add_log(format!("📂 Second instance detected with args: {:?}", args));
 
+      // Single-instance is served before the deep-link plugin initializes, so a
+      // second launch in that window finds no DeepLink state and the plugin skips
+      // URL forwarding. The handoff mutex decides atomically: queue until setup
+      // marks ready, dedupe against plugin-handled dispatches during startup,
+      // and do nothing after startup (the plugin wrapper owns live launches).
+      let deep_link_urls = parse_launch_deep_links(&args);
+      if !deep_link_urls.is_empty() {
+        let mut dispatch_now: Vec<String> = Vec::new();
+        match app.try_state::<DeepLinkHandoff>() {
+          Some(handoff) => {
+            let mut inner = handoff.inner.lock().unwrap();
+            if !inner.ready {
+              for url in deep_link_urls {
+                if !inner.pending.contains(&url) {
+                  inner.pending.push(url);
+                }
+              }
+            } else if inner.startup {
+              for url in deep_link_urls {
+                if inner.dispatched.insert(url.clone()) {
+                  dispatch_now.push(url);
+                }
+              }
+            }
+          }
+          None => add_log(
+            "Deep-link handoff unavailable; launch arguments dropped".to_string(),
+          ),
+        }
+        for url in &dispatch_now {
+          dispatch_deep_link(app, url);
+        }
+      }
+
       let files = parse_launch_files(&args);
       // Route to the window the user is in (focused -> main -> any) so opens
       // consolidate into one window instead of spawning a new one.
@@ -157,6 +219,14 @@ pub fn run() {
         .build()
     )
     .manage(AppConnectionState::default())
+    .manage(DeepLinkHandoff {
+      inner: std::sync::Mutex::new(DeepLinkHandoffInner {
+        ready: false,
+        startup: true,
+        pending: Vec::new(),
+        dispatched: std::collections::HashSet::new(),
+      }),
+    })
     .setup(|app| {
       add_log("🚀 Tauri app setup started".to_string());
       // Drag-and-drop behaviour differs between WebView2 releases.
@@ -209,6 +279,14 @@ pub fn run() {
         if let Ok(Some(urls)) = app_handle.deep_link().get_current() {
           let initial_handle = app_handle.clone();
           for url in urls {
+            if let Some(handoff) = app_handle.try_state::<DeepLinkHandoff>() {
+              handoff
+                .inner
+                .lock()
+                .unwrap()
+                .dispatched
+                .insert(url.to_string());
+            }
             dispatch_deep_link(&initial_handle, url.as_str());
           }
         }
@@ -216,9 +294,30 @@ pub fn run() {
         let event_app_handle = app_handle.clone();
         app_handle.deep_link().on_open_url(move |event| {
           for url in event.urls() {
-            dispatch_deep_link(&event_app_handle, url.as_str());
+            let url = url.to_string();
+            let should_dispatch =
+              match event_app_handle.try_state::<DeepLinkHandoff>() {
+                Some(handoff) => {
+                  let mut inner = handoff.inner.lock().unwrap();
+                  !inner.startup || inner.dispatched.insert(url.clone())
+                }
+                None => true,
+              };
+            if should_dispatch {
+              dispatch_deep_link(&event_app_handle, &url);
+            }
           }
         });
+
+        if let Some(handoff) = app_handle.try_state::<DeepLinkHandoff>() {
+          handoff.inner.lock().unwrap().ready = true;
+        }
+      }
+
+      if let Some(handoff) = app.handle().try_state::<DeepLinkHandoff>() {
+        let mut inner = handoff.inner.lock().unwrap();
+        inner.startup = false;
+        inner.dispatched.clear();
       }
 
       // Start backend immediately, non-blocking
@@ -291,6 +390,7 @@ pub fn run() {
       restart_app,
       commands::fonts::list_system_fonts,
       commands::fonts::read_system_font,
+      pop_pending_deep_links,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
@@ -424,6 +524,21 @@ mod tests {
         // The #6872 lockup: webview navigating to a dropped PDF.
         assert!(!allows("file:///C:/Users/me/report.pdf"));
         assert!(!allows("file:///home/me/report.pdf"));
+    }
+
+    #[test]
+    fn parse_launch_deep_links_keeps_only_scheme_urls() {
+        let args = vec![
+            "Stirling PDF".to_string(),
+            "stirlingpdf://auth#access_token=x".to_string(),
+            "/tmp/report.pdf".to_string(),
+            "https://example.com/".to_string(),
+        ];
+        assert_eq!(
+            super::parse_launch_deep_links(&args),
+            vec!["stirlingpdf://auth#access_token=x"]
+        );
+        assert!(super::parse_launch_deep_links(&args[..1]).is_empty());
     }
 
     #[test]
