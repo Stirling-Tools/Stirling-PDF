@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.workflow.dto.DeviceSignatureState;
 import stirling.software.proprietary.workflow.dto.SignDocumentRequest;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
@@ -43,6 +44,7 @@ public class DeviceSigningService {
     public static final String CERT_TYPE = "DEVICE";
     static final String PENDING_KEY = "deviceSigners";
     static final String PREPARED_KEY = "devicePrepared";
+    static final String OMITTED_KEY = "omittedDeviceSigners";
     private static final Set<String> DEVICE_SOURCES =
             Set.of("WINDOWS_STORE", "MACOS_KEYCHAIN", "PKCS11");
 
@@ -102,6 +104,39 @@ public class DeviceSigningService {
 
     public static boolean awaiting(WorkflowSession session) {
         return !pendingIds(session).isEmpty();
+    }
+
+    /** Whether the owner closed the session without this participant's device signature. */
+    public static boolean omitted(WorkflowSession session, WorkflowParticipant participant) {
+        Map<String, Object> metadata = session.getWorkflowMetadata();
+        return participant.getId() != null
+                && metadata != null
+                && metadata.get(OMITTED_KEY) instanceof List<?> list
+                && list.stream().anyMatch(id -> ((Number) id).longValue() == participant.getId());
+    }
+
+    /** How far a participant's device signature is; null when they sign without a device. */
+    public static DeviceSignatureState stateOf(
+            WorkflowSession session, WorkflowParticipant participant) {
+        if (omitted(session, participant)) {
+            return DeviceSignatureState.OMITTED;
+        }
+        if (awaiting(session)) {
+            return pendingIds(session).contains(participant.getId())
+                    ? DeviceSignatureState.PENDING
+                    : null;
+        }
+        return !session.isFinalized() && declaresDevice(participant)
+                ? DeviceSignatureState.DECLARED
+                : null;
+    }
+
+    /** Whether the participant submitted a certificate on their own device. */
+    static boolean declaresDevice(WorkflowParticipant participant) {
+        Map<String, Object> metadata = participant.getParticipantMetadata();
+        return metadata != null
+                && metadata.get("certificateSubmission") instanceof Map<?, ?> submission
+                && isDevice(submission);
     }
 
     /** The device key a waiting participant chose, for their own signing call; else null. */
@@ -203,9 +238,13 @@ public class DeviceSigningService {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "This session is not waiting for device signatures");
         }
-        for (Long participantId : pendingIds(session)) {
+        List<Long> omitted = pendingIds(session);
+        for (Long participantId : omitted) {
             stopAwaiting(session, participantId);
         }
+        Map<String, Object> metadata = new HashMap<>(session.getWorkflowMetadata());
+        metadata.put(OMITTED_KEY, omitted);
+        session.setWorkflowMetadata(metadata);
         close(session);
         return workflowSessionService.readProcessedFile(session);
     }

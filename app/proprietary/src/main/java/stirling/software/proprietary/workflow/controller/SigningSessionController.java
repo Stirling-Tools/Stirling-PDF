@@ -231,7 +231,7 @@ public class SigningSessionController {
             WorkflowSession session = workflowSessionService.getSessionForOwner(sessionId, owner);
             byte[] pdfBytes =
                     DeviceSigningService.awaiting(session)
-                            ? workflowSessionService.readProcessedFile(session)
+                            ? workflowSessionService.getProcessedFile(sessionId, owner)
                             : workflowSessionService.getOriginalFile(sessionId);
             return WebResponseUtils.bytesToWebResponse(pdfBytes, "document.pdf");
         } catch (Exception e) {

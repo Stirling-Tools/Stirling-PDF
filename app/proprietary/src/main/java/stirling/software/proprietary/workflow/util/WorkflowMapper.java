@@ -11,6 +11,7 @@ import stirling.software.proprietary.workflow.dto.WorkflowSessionResponse;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
 import stirling.software.proprietary.workflow.model.WorkflowSession;
+import stirling.software.proprietary.workflow.service.DeviceSigningService;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -39,7 +40,8 @@ public class WorkflowMapper {
                                         !session.isFinalized()
                                                         && p.getStatus() == ParticipantStatus.SIGNED
                                                 ? extractWetSignatures(p, objectMapper)
-                                                : List.of()))
+                                                : List.of(),
+                                        DeviceSigningService.stateOf(session, p)))
                 .toList();
     }
 
@@ -122,6 +124,7 @@ public class WorkflowMapper {
                                                 p.getStatus()
                                                         == stirling.software.proprietary.workflow
                                                                 .model.ParticipantStatus.SIGNED)
+                                .filter(p -> !DeviceSigningService.omitted(session, p))
                                 .count());
 
         return response;
@@ -161,6 +164,10 @@ public class WorkflowMapper {
         response.setExpiresAt(participant.getExpiresAt());
         response.setLastUpdated(participant.getLastUpdated());
         response.setHasCompleted(participant.hasCompleted());
+        if (participant.getWorkflowSession() != null) {
+            response.setDeviceSignature(
+                    DeviceSigningService.stateOf(participant.getWorkflowSession(), participant));
+        }
         response.setExpired(
                 participant.isExpired()); // Lombok generates setExpired() for isExpired field
 

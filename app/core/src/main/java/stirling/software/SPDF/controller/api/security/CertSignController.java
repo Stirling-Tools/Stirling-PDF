@@ -341,7 +341,9 @@ public class CertSignController {
         instance.setStampStyle(
                 StampStyle.from(
                         appearance,
-                        appearance.showWatermark() ? signatureLogoStore.effective() : null));
+                        appearance.showSignature() && appearance.showWatermark()
+                                ? signatureLogoStore.effective()
+                                : null));
         instance.setShowCertificateDetails(appearance.showCertificateDetails());
         SignatureStampPlacement.Box box = SignatureStampPlacement.boxOf(appearance);
         sign(

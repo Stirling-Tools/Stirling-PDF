@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.KeyStore;
 import java.security.MessageDigest;
@@ -50,10 +51,13 @@ import org.bouncycastle.pkcs.PKCS8EncryptedPrivateKeyInfo;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -135,6 +139,7 @@ public class WorkflowSessionService {
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final ApplicationEventPublisher eventPublisher;
     private final SigningAppearanceService signingAppearanceService;
+    private final PlatformTransactionManager transactionManager;
 
     /**
      * Personal account certificates require a paid entitlement; organization certificates do not.
@@ -363,6 +368,7 @@ public class WorkflowSessionService {
         }
         // Device-signing state is server-owned, never taken from the creator
         workflowMetadata.remove(DeviceSigningService.PENDING_KEY);
+        workflowMetadata.remove(DeviceSigningService.OMITTED_KEY);
         workflowMetadata.put(ORIGINAL_DIGEST_KEY, originalDigest);
         session.setWorkflowMetadata(workflowMetadata);
 
@@ -713,16 +719,16 @@ public class WorkflowSessionService {
     }
 
     /** Retrieves the processed file data for a workflow session. */
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] getProcessedFile(String sessionId, User owner) throws IOException {
-        WorkflowSession session = getSessionForOwner(sessionId, owner);
-
-        if (session.getProcessedFile() == null) {
+        // A device signature replaces this file and deletes the old one; the lock keeps it
+        // readable.
+        WorkflowSession session = lockSession(sessionId);
+        if (!session.getOwner().equals(owner)) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "No processed file available for this session");
+                    HttpStatus.FORBIDDEN, "Not authorized to access this workflow session");
         }
-
-        return readBlob(session.getProcessedFile().getStorageKey());
+        return readProcessedFile(session);
     }
 
     /**
@@ -988,11 +994,7 @@ public class WorkflowSessionService {
         dto.setClaimedFields(SigningAppearanceService.claimedFields(session, participant));
         dto.setDeviceSigning(DeviceSigningService.deviceKeyFor(session, participant));
         dto.setAwaitingDevices(DeviceSigningService.awaiting(session));
-        dto.setSignsOnDevice(
-                participant.getParticipantMetadata() != null
-                        && participant.getParticipantMetadata().get("certificateSubmission")
-                                instanceof Map<?, ?> submission
-                        && DeviceSigningService.isDevice(submission));
+        dto.setSignsOnDevice(DeviceSigningService.declaresDevice(participant));
 
         return dto;
     }
@@ -1007,9 +1009,10 @@ public class WorkflowSessionService {
      * @param user The participant user
      * @return PDF document bytes
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public byte[] getSignRequestDocument(String sessionId, User user) {
-        WorkflowSession session = getSession(sessionId);
+        // As in getProcessedFile: a device signature may be replacing the file being read.
+        WorkflowSession session = lockSession(sessionId);
         requireUnexpiredAccess(getParticipantForUser(session, user));
 
         // After finalization, serve the signed document instead of the original
@@ -1262,17 +1265,29 @@ public class WorkflowSessionService {
     }
 
     private void deleteBlobAfterCommit(String storageKey) {
+        // REQUIRES_NEW: the committed transaction is still bound to the thread, and the database
+        // provider's delete would join it and never be flushed.
+        TransactionTemplate separate = new TransactionTemplate(transactionManager);
+        separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
                         try {
-                            storageProvider.delete(storageKey);
+                            separate.executeWithoutResult(status -> deleteBlob(storageKey));
                         } catch (Exception e) {
                             log.warn("Could not delete replaced signing file {}", storageKey, e);
                         }
                     }
                 });
+    }
+
+    private void deleteBlob(String storageKey) {
+        try {
+            storageProvider.delete(storageKey);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Stores the participant's checked stamp, or drops it when the session draws none. */

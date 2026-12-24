@@ -914,6 +914,8 @@ class WorkflowSessionServiceMoreTest {
                 s.getWorkflowMetadata().put("originalSha256", recordedDigest);
             }
             when(workflowSessionRepository.findBySessionId("s1")).thenReturn(Optional.of(s));
+            when(workflowSessionRepository.findBySessionIdForUpdate("s1"))
+                    .thenReturn(Optional.of(s));
             when(storageProvider.load("1/original")).thenReturn(new ByteArrayResource(stored));
             return s;
         }

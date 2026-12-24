@@ -109,7 +109,22 @@ public final class ExternalSignature {
         if (newest == null) {
             throw invalid("the document has no signature waiting for a device");
         }
+        if (!withinFile(newest, pdf.length)) {
+            throw invalid("the document's signature covers bytes the file does not have");
+        }
         return newest;
+    }
+
+    // An uploaded PDF can claim any range, and callers allocate and index by it.
+    private static boolean withinFile(int[] range, int length) {
+        for (int value : range) {
+            if (value < 0) {
+                return false;
+            }
+        }
+        long firstEnd = (long) range[0] + range[1];
+        long secondEnd = (long) range[2] + range[3];
+        return firstEnd < range[2] && secondEnd <= length;
     }
 
     private static IllegalArgumentException invalid(String detail) {

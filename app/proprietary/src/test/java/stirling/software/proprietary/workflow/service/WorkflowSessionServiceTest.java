@@ -284,7 +284,8 @@ class WorkflowSessionServiceTest {
                         licenseService,
                         pdfDocumentFactory,
                         eventPublisher,
-                        appearances);
+                        appearances,
+                        mock(org.springframework.transaction.PlatformTransactionManager.class));
         User user = user("erin");
         WorkflowParticipant participant = pendingParticipant(user);
         WorkflowSession session = sessionWithParticipant("s9", participant);
@@ -368,7 +369,8 @@ class WorkflowSessionServiceTest {
                         licenseService,
                         pdfDocumentFactory,
                         eventPublisher,
-                        mock(SigningAppearanceService.class));
+                        mock(SigningAppearanceService.class),
+                        mock(org.springframework.transaction.PlatformTransactionManager.class));
 
         User user = user("dave");
         WorkflowParticipant participant = pendingParticipant(user);

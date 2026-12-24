@@ -62,7 +62,8 @@ class WorkflowMapperShareTokenTest {
         assertEquals(0, previews.get(1).wetSignatures().size());
         var json = mapper.valueToTree(previews);
         org.assertj.core.api.Assertions.assertThat(json.get(0).propertyNames())
-                .containsExactlyInAnyOrder("id", "name", "status", "wetSignatures");
+                .containsExactlyInAnyOrder(
+                        "id", "name", "status", "wetSignatures", "deviceSignature");
         org.assertj.core.api.Assertions.assertThat(json.toString())
                 .doesNotContain(
                         TOKEN_A, TOKEN_B, "private-password", "private-key", "alice@example.com");

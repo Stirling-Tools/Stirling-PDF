@@ -136,10 +136,7 @@ public class SigningFinalizationService {
                                                     "Participant not found: "
                                                             + participant.getId()));
 
-            if (fresh.getParticipantMetadata() != null
-                    && fresh.getParticipantMetadata().get("certificateSubmission")
-                            instanceof Map<?, ?> raw
-                    && DeviceSigningService.isDevice(raw)) {
+            if (DeviceSigningService.declaresDevice(fresh)) {
                 DeviceSigningService.awaitDevice(session, fresh.getId(), defaultSlot);
                 if (SigningAppearanceService.usesDefaultBox(
                         signingAppearanceService.stampOf(fresh))) {
@@ -204,6 +201,9 @@ public class SigningFinalizationService {
             }
             if (metadata.containsKey("certificateSubmission")) {
                 metadata.remove("certificateSubmission");
+                modified = true;
+            }
+            if (metadata.remove(DeviceSigningService.PREPARED_KEY) != null) {
                 modified = true;
             }
             if (metadata.containsKey(SigningAppearanceService.METADATA_KEY)) {
@@ -466,7 +466,17 @@ public class SigningFinalizationService {
                                 .filter(p -> p.getStatus() == ParticipantStatus.SIGNED)
                                 .count();
                 long totalCount = session.getParticipants().size();
-                String countStr = signedCount + " of " + totalCount + " participant(s) signed";
+                long onDevice =
+                        session.getParticipants().stream()
+                                .filter(p -> p.getStatus() == ParticipantStatus.SIGNED)
+                                .filter(DeviceSigningService::declaresDevice)
+                                .count();
+                String countStr =
+                        (signedCount - onDevice)
+                                + " of "
+                                + totalCount
+                                + " participant(s) signed"
+                                + (onDevice > 0 ? ", " + onDevice + " to sign on a device" : "");
                 float countW = fontReg.getStringWidth(countStr) / 1000f * 9;
                 cs.setNonStrokingColor(textDark);
                 cs.beginText();
@@ -503,7 +513,13 @@ public class SigningFinalizationService {
 
                     boolean isSigned = participant.getStatus() == ParticipantStatus.SIGNED;
                     Color statusColor = isSigned ? signedGreen : declinedRed;
-                    String statusLabel = isSigned ? "SIGNED" : "DECLINED";
+                    // This page is signed over before a device signs, so it cannot say it has.
+                    String statusLabel =
+                            !isSigned
+                                    ? "DECLINED"
+                                    : DeviceSigningService.declaresDevice(participant)
+                                            ? "SIGNS ON DEVICE"
+                                            : "SIGNED";
 
                     // Gather data before measuring card height
                     CertificateSubmission submission =

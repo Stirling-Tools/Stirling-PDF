@@ -160,6 +160,31 @@ class PdfSigningServiceAppearanceTest {
     }
 
     @Test
+    void aByteRangeOutsideTheFileIsRefusedBeforeItIsRead() throws Exception {
+        for (int[] range :
+                List.of(
+                        new int[] {0, Integer.MAX_VALUE, 0, 0},
+                        new int[] {0, Integer.MAX_VALUE, Integer.MAX_VALUE, 1},
+                        new int[] {-1, 1, 5, 1},
+                        new int[] {0, 5, 6, 900_000})) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (PDDocument doc = new PDDocument()) {
+                doc.addPage(new PDPage());
+                PDAcroForm form = new PDAcroForm(doc);
+                doc.getDocumentCatalog().setAcroForm(form);
+                PDSignatureField field = new PDSignatureField(form);
+                PDSignature signature = new PDSignature();
+                signature.setByteRange(range);
+                field.setValue(signature);
+                form.setFields(List.of(field));
+                doc.save(out);
+            }
+            assertThatThrownBy(() -> ExternalSignature.signedContent(out.toByteArray()))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
     void aDeviceSignatureNamingAnotherCertificateForTheSameKeyIsRefused() throws Exception {
         String alias = keystore.aliases().nextElement();
         X509Certificate certificate = (X509Certificate) keystore.getCertificate(alias);

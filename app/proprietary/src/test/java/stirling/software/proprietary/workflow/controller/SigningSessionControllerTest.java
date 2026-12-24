@@ -372,6 +372,23 @@ class SigningSessionControllerTest {
     }
 
     @Test
+    @DisplayName("getSessionPdf reads the marked document in a transaction while devices are due")
+    void getSessionPdf_awaitingDevices() throws Exception {
+        User owner = user("alice");
+        WorkflowSession session = ownedSession("s1", owner);
+        session.setWorkflowMetadata(
+                new java.util.HashMap<>(
+                        java.util.Map.of(
+                                "deviceSigners",
+                                List.of(java.util.Map.of("participantId", 2, "slot", 0)))));
+        when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(owner));
+        when(workflowSessionService.getSessionForOwner("s1", owner)).thenReturn(session);
+        when(workflowSessionService.getProcessedFile("s1", owner)).thenReturn(new byte[] {3});
+
+        assertThat(controller.getSessionPdf("s1", principal("alice")).getBody()).containsExactly(3);
+    }
+
+    @Test
     @DisplayName("getSessionPdf service error returns 403")
     void getSessionPdf_serviceError() throws Exception {
         User owner = user("alice");

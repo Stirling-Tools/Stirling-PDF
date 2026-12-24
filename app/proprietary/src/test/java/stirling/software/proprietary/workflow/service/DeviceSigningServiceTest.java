@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.workflow.dto.DeviceSignatureState;
 import stirling.software.proprietary.workflow.dto.SignDocumentRequest;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
 import stirling.software.proprietary.workflow.model.WorkflowParticipant;
@@ -159,6 +160,20 @@ class DeviceSigningServiceTest {
         verify(finalization).clearSensitiveMetadata(session);
         verify(sessions).finalizeSession("s1", session.getOwner());
         assertThat(DeviceSigningService.awaiting(session)).isFalse();
+    }
+
+    @Test
+    void closingWithoutTheDeviceRecordsWhoseSignatureIsMissing() throws Exception {
+        assertThat(DeviceSigningService.stateOf(session, bob))
+                .isEqualTo(DeviceSignatureState.PENDING);
+        when(sessions.lockActiveSessionForOwner("s1", session.getOwner())).thenReturn(session);
+
+        assertThat(service.finishWithout("s1", session.getOwner())).isEqualTo(BASE);
+
+        assertThat(DeviceSigningService.awaiting(session)).isFalse();
+        assertThat(DeviceSigningService.stateOf(session, bob))
+                .isEqualTo(DeviceSignatureState.OMITTED);
+        verify(sessions).finalizeSession("s1", session.getOwner());
     }
 
     @Test
