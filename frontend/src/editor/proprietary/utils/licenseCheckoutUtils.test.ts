@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { expect, it, vi } from "vitest";
 import { pollTeamCheckout } from "@editor/utils/licenseCheckoutUtils";
 import { verifyTeamCheckout } from "@editor/services/serverPlanCheckout";
