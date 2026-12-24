@@ -81,9 +81,8 @@ describe("documentHasFormFields", () => {
   });
 
   it("asks PDFium again after a failed read of the same document", async () => {
-    const pdfLib = await import("@cantoo/pdf-lib");
-    const load = vi
-      .spyOn(pdfLib.PDFDocument, "load")
+    const open = vi
+      .spyOn(PdfFileReader, "open")
       .mockRejectedValue(new Error("unparseable"));
     const bytes = new TextEncoder().encode("%PDF-1.7").buffer;
     (readRawFormType as Mock)
@@ -92,6 +91,6 @@ describe("documentHasFormFields", () => {
 
     expect(await documentHasFormFields(bytes)).toBe(false);
     expect(await documentHasFormFields(bytes)).toBe(true);
-    load.mockRestore();
+    open.mockRestore();
   });
 });
