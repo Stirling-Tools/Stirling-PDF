@@ -124,7 +124,12 @@ public class LoginAttemptService {
             return null;
         }
         try {
-            return (int) Math.max(0, sharedCounter.get(SHARED_PREFIX + normalizedKey) - 1);
+            long failures = sharedCounter.get(SHARED_PREFIX + normalizedKey);
+            if (failures == 0) {
+                // Unlocked by another node or expired, so a later outage must not bring it back.
+                attemptsCache.remove(normalizedKey);
+            }
+            return (int) Math.max(0, failures - 1);
         } catch (RuntimeException e) {
             logFallback(e);
             return null;

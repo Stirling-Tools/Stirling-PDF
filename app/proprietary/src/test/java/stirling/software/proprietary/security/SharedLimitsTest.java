@@ -72,6 +72,20 @@ class SharedLimitsTest {
     }
 
     @Test
+    void unlockOnAnotherNode_isNotUndoneByALaterOutage() {
+        LoginAttemptService a = login(counter);
+        LoginAttemptService b = login(counter);
+        for (int i = 0; i < 4; i++) {
+            a.loginFailed("alice");
+        }
+        b.resetAttempts("alice");
+        assertThat(a.isBlocked("alice")).isFalse();
+
+        counter.broken = true;
+        assertThat(a.isBlocked("alice")).isFalse();
+    }
+
+    @Test
     void lockFromAnOutage_endsWhenTheClusterCountIsReadableAgain() {
         LoginAttemptService service = login(counter);
         counter.broken = true;
