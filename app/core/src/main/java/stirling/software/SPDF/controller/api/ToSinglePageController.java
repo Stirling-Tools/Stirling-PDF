@@ -57,9 +57,8 @@ public class ToSinglePageController {
             float totalHeight = 0;
             float maxWidth = 0;
             for (PDPage page : sourceDocument.getPages()) {
-                PDRectangle pageSize = page.getMediaBox();
-                totalHeight += pageSize.getHeight();
-                maxWidth = Math.max(maxWidth, pageSize.getWidth());
+                totalHeight += displayedHeight(page);
+                maxWidth = Math.max(maxWidth, displayedWidth(page));
             }
 
             // Create new document and page with calculated dimensions
@@ -79,15 +78,17 @@ public class ToSinglePageController {
 
                 int pageIndex = 0;
                 for (PDPage page : sourceDocument.getPages()) {
+                    float pageHeight = displayedHeight(page);
                     PDFormXObject form = layerUtility.importPageAsForm(sourceDocument, pageIndex);
                     if (form != null) {
-                        AffineTransform af =
-                                AffineTransform.getTranslateInstance(
-                                        0, yOffset - page.getMediaBox().getHeight());
+                        // importPageAsForm's own matrix squashes a rotated page (its non-uniform
+                        // scale), so the page is placed here instead, from its own space.
+                        form.setMatrix(new AffineTransform());
+                        AffineTransform af = placement(page, yOffset - pageHeight);
                         String defaultLayerName = "Layer" + pageIndex;
                         layerUtility.appendFormAsLayer(newPage, form, af, defaultLayerName);
                     }
-                    yOffset -= page.getMediaBox().getHeight();
+                    yOffset -= pageHeight;
                     pageIndex++;
                 }
 
@@ -98,5 +99,42 @@ public class ToSinglePageController {
                         tempFileManager);
             }
         }
+    }
+
+    /**
+     * The size of a page as a viewer shows it: its CropBox, with the sides exchanged where the
+     * page's /Rotate turns it on its side.
+     */
+    private static float displayedWidth(PDPage page) {
+        PDRectangle box = page.getCropBox();
+        return quarterTurns(page) % 2 == 0 ? box.getWidth() : box.getHeight();
+    }
+
+    private static float displayedHeight(PDPage page) {
+        PDRectangle box = page.getCropBox();
+        return quarterTurns(page) % 2 == 0 ? box.getHeight() : box.getWidth();
+    }
+
+    /**
+     * Where a page's visible box goes in its slot, turned as a viewer turns it: the CropBox moved
+     * to the slot's lower left, then rotated by the page's /Rotate about the corner the turned box
+     * leaves there.
+     */
+    private static AffineTransform placement(PDPage page, float slotBottom) {
+        PDRectangle box = page.getCropBox();
+        int turns = quarterTurns(page);
+        float width = box.getWidth(), height = box.getHeight();
+        float left = turns == 2 ? width : turns == 3 ? height : 0;
+        float bottom = turns == 1 ? width : turns == 2 ? height : 0;
+        AffineTransform af = new AffineTransform();
+        af.translate(left, slotBottom + bottom);
+        af.rotate(-Math.toRadians(90 * turns));
+        af.translate(-box.getLowerLeftX(), -box.getLowerLeftY());
+        return af;
+    }
+
+    private static int quarterTurns(PDPage page) {
+        int rotation = page.getRotation() % 360;
+        return (rotation < 0 ? rotation + 360 : rotation) / 90;
     }
 }
