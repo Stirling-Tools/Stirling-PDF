@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import CropPageOverlay from "@editor/components/tools/crop/CropPageOverlay";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -27,11 +28,12 @@ const pageAt = () => ({
   cleanup: vi.fn(),
 });
 
-const renderOverlay = () =>
+const renderOverlay = (password?: string) =>
   render(
     <MantineProvider theme={mantineTheme}>
       <CropPageOverlay
         file={new File(["%PDF"], "doc.pdf")}
+        password={password}
         pageNumbers={[1, 2]}
         pdfBounds={calculatePDFBounds(100, 100, 250, 250)}
       />
@@ -49,6 +51,24 @@ describe("CropPageOverlay", () => {
 
     const canvas = screen.getByTestId("crop-page-overlay");
     expect(canvas.parentElement?.className).toContain(privateContentClassName);
+  });
+
+  test("opens a password-protected PDF with its password", async () => {
+    const context = { clearRect: vi.fn(), drawImage: vi.fn() };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      context as unknown as CanvasRenderingContext2D,
+    );
+    pdfWorker.createDocument.mockResolvedValue({
+      getPage: () => Promise.resolve(pageAt()),
+    });
+    renderOverlay("secret");
+
+    await waitFor(() =>
+      expect(pdfWorker.createDocument).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ password: "secret" }),
+      ),
+    );
   });
 
   test("shows an error instead of a partial blend when a page fails", async () => {

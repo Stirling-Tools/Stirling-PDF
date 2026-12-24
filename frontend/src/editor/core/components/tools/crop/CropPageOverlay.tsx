@@ -7,7 +7,9 @@ import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 
 interface CropPageOverlayProps {
+  /** The PDF as the preview can read it: the decrypted copy of a protected file. */
   file: File;
+  password?: string;
   /** One-based pages to blend, from {@link selectOverlayPages}. */
   pageNumbers: number[];
   /** Bounds of the first page: the preview and crop area are measured against it. */
@@ -22,6 +24,7 @@ interface CropPageOverlayProps {
  */
 const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
   file,
+  password,
   pageNumbers,
   pdfBounds,
   style,
@@ -48,7 +51,7 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
     const render = async () => {
       const pdf = await pdfWorkerManager.createDocument(
         await file.arrayBuffer(),
-        { disableAutoFetch: true, disableStream: true, signal },
+        { disableAutoFetch: true, disableStream: true, password, signal },
       );
       try {
         const pageCanvas = document.createElement("canvas");
@@ -103,7 +106,7 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
     return () => {
       signal.cancelled = true;
     };
-  }, [file, pageNumbers, pdfBounds]);
+  }, [file, password, pageNumbers, pdfBounds]);
 
   return (
     <Box style={style} aria-busy={rendering}>

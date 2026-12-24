@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test, vi, beforeEach } from "vitest";
 import {
   act,
@@ -38,16 +39,39 @@ vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => {
 vi.mock("@editor/components/shared/filePreview/DocumentThumbnail", () => ({
   default: () => <div data-testid="first-page-thumbnail" />,
 }));
+const readableOverride = vi.hoisted(() => ({
+  value: null as { file: File; password?: string } | null,
+}));
+vi.mock("@editor/hooks/useReadablePdf", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@editor/hooks/useReadablePdf")>();
+  return {
+    useReadablePdf: (file: File | null | undefined) => {
+      const readable = actual.useReadablePdf(file);
+      return readableOverride.value ?? readable;
+    },
+  };
+});
 const overlayBounds = vi.hoisted(() => new Set<unknown>());
+const overlaySource = vi.hoisted(() => ({
+  file: null as File | null,
+  password: undefined as string | undefined,
+}));
 vi.mock("@editor/components/tools/crop/CropPageOverlay", () => ({
   default: ({
+    file,
+    password,
     pageNumbers,
     pdfBounds,
   }: {
+    file: File;
+    password?: string;
     pageNumbers: number[];
     pdfBounds: unknown;
   }) => {
     overlayBounds.add(pdfBounds);
+    overlaySource.file = file;
+    overlaySource.password = password;
     return <div data-testid="page-overlay">{pageNumbers.join(",")}</div>;
   },
 }));
@@ -72,6 +96,7 @@ describe("CropSettings page overlay", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     overlayBounds.clear();
+    readableOverride.value = null;
     pdfWorker.createDocument.mockImplementation(async () =>
       loadedDocument(pdfWorker.numPages),
     );
@@ -96,6 +121,18 @@ describe("CropSettings page overlay", () => {
 
     expect(screen.getByTestId("page-overlay").textContent).toBe("1,2,3");
     expect(screen.queryByTestId("first-page-thumbnail")).toBeNull();
+  });
+
+  test("blends the readable copy of a protected file, with its password", async () => {
+    pdfWorker.numPages = 3;
+    const decrypted = new File(["%PDF"], "decrypted.pdf");
+    readableOverride.value = { file: decrypted, password: "secret" };
+    render(<Harness />);
+
+    fireEvent.click(await screen.findByLabelText("Overlay all pages"));
+
+    expect(overlaySource.file).toBe(decrypted);
+    expect(overlaySource.password).toBe("secret");
   });
 
   test("shows a single selected page instead of the first one", async () => {

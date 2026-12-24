@@ -279,9 +279,10 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
                 onCropAreaChange={handleCropAreaChange}
                 disabled={disabled}
               >
-                {showOverlay && selectedFile ? (
+                {showOverlay && readable ? (
                   <CropPageOverlay
-                    file={selectedFile}
+                    file={readable.file}
+                    password={readable.password}
                     pageNumbers={overlayPages}
                     pdfBounds={pdfBounds}
                     style={thumbnailStyle}
