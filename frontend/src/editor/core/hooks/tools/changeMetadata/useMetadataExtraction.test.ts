@@ -11,6 +11,7 @@ const { extractPDFMetadata, files } = vi.hoisted(() => ({
 vi.mock("@editor/services/pdfMetadataService", () => ({ extractPDFMetadata }));
 vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => ({
   useViewScopedFiles: () => files,
+  useViewScopedFileStubs: () => [],
 }));
 
 import { useMetadataExtraction } from "@editor/hooks/tools/changeMetadata/useMetadataExtraction";

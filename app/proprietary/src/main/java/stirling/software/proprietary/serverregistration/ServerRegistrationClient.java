@@ -14,7 +14,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
@@ -24,10 +23,12 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Bounded, nonredirecting transport. Neither license proofs nor upstream bodies enter exceptions.
+ *
+ * <p>An unsafe cloud address fails each send rather than construction: reporting is always on, and
+ * a bad address must not stop the server from starting.
  */
 @Service
 @Profile("!saas")
-@ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerRegistrationClient {
     private final URI base;
     private final Duration timeout;
@@ -53,23 +54,32 @@ public class ServerRegistrationClient {
 
     ServerRegistrationClient(
             AccountLinkProperties properties, ObjectMapper mapper, HttpClient http, Clock clock) {
-        this.base = URI.create(properties.getSaasBaseUrl().replaceAll("/+$", ""));
+        this.base = safeBase(properties.getSaasBaseUrl());
         this.timeout = Duration.ofSeconds(properties.getRequestTimeoutSeconds());
         this.mapper = mapper;
         this.http = http;
         this.clock = clock;
-        boolean loopback =
-                base.getHost() != null
-                        && Set.of("localhost", "127.0.0.1", "[::1]").contains(base.getHost());
-        if (base.getHost() == null
-                || (!"https".equals(base.getScheme())
-                        && !("http".equals(base.getScheme()) && loopback))
-                || base.getRawUserInfo() != null
-                || base.getRawQuery() != null
-                || base.getRawFragment() != null) {
-            throw new IllegalArgumentException(
-                    "Registration requires HTTPS, except loopback development");
+    }
+
+    private static URI safeBase(String configured) {
+        URI uri;
+        try {
+            uri = URI.create(configured.replaceAll("/+$", ""));
+        } catch (RuntimeException e) {
+            return null;
         }
+        boolean loopback =
+                uri.getHost() != null
+                        && Set.of("localhost", "127.0.0.1", "[::1]").contains(uri.getHost());
+        if (uri.getHost() == null
+                || (!"https".equals(uri.getScheme())
+                        && !("http".equals(uri.getScheme()) && loopback))
+                || uri.getRawUserInfo() != null
+                || uri.getRawQuery() != null
+                || uri.getRawFragment() != null) {
+            return null;
+        }
+        return uri;
     }
 
     /** Bootstraps with a license proof; retry with the same persisted secret after a lost reply. */
@@ -118,6 +128,13 @@ public class ServerRegistrationClient {
         }
     }
 
+    /** The configured cloud address could expose the license proof, so nothing was sent. */
+    public static final class UnsafeTransportException extends IOException {
+        public UnsafeTransportException() {
+            super("Registration requires HTTPS, except loopback development");
+        }
+    }
+
     /** Identifies an unusable receipt without retaining credential-bearing parse errors. */
     public static final class InvalidResponseException extends IOException {
         public InvalidResponseException() {
@@ -127,6 +144,7 @@ public class ServerRegistrationClient {
 
     private ServerRegistrationProtocol.Receipt send(String path, Object payload)
             throws IOException {
+        if (base == null) throw new UnsafeTransportException();
         HttpRequest request =
                 HttpRequest.newBuilder(URI.create(base.toString() + path))
                         .timeout(timeout)

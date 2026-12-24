@@ -325,6 +325,27 @@ class EndpointConfigurationGapTest {
         }
 
         @Test
+        @DisplayName("auto-rotate and recolouring stay on without Tesseract and Ghostscript")
+        void onlyCmykConversionNeedsGhostscript() {
+            EndpointConfiguration config = buildDefault();
+            config.disableGroup("tesseract");
+            config.disableGroup("TesseractNative");
+            config.disableGroup("Ghostscript");
+            assertTrue(config.isEndpointEnabled("auto-rotate-pdf"));
+            assertTrue(config.isEndpointEnabled("replace-invert-pdf"));
+            assertFalse(config.isEndpointEnabled("replace-invert-cmyk"));
+        }
+
+        @Test
+        @DisplayName("removing a functional group leaves protected PDFs usable in other tools")
+        void protectedPdfCallsSurviveGroupRemoval() {
+            EndpointConfiguration config = buildDefault();
+            config.disableGroup("Security");
+            assertTrue(config.isEndpointEnabled("prepare-pdf-session"));
+            assertTrue(config.isEndpointEnabled("restore-pdf-protection"));
+        }
+
+        @Test
         @DisplayName("endpoint with a still-enabled alternative stays enabled")
         void oneAlternativeRemains() {
             EndpointConfiguration config = buildDefault();

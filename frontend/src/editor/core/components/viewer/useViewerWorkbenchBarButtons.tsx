@@ -3,6 +3,11 @@ import { Slider, Popover, Select } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { supportedLanguages } from "@editor/i18n";
 import { useViewer } from "@editor/contexts/ViewerContext";
+import { usePdfAccess } from "@editor/hooks/usePdfAccess";
+import { pdfAllows } from "@editor/services/pdfPermissions";
+import { PdfPermissionFlag } from "@editor/contexts/viewer/viewerBridges";
+import { purview } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
 import {
   useWorkbenchBarButtons,
@@ -41,7 +46,7 @@ import {
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
 import {
   useEditOrReview,
-  useReviewAvailable,
+  useCanOpenReview,
 } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 
 function panelPopoverPosition(isPhone: boolean, railOwned: boolean) {
@@ -140,13 +145,43 @@ export function useViewerWorkbenchBarButtons(
   const reviewLabel = t("workbenchBar.reviewAccessibility", "Accessibility");
   const { reviewing } = useReviewMode();
   const { startReview, startEditing } = useEditOrReview();
-  const reviewAvailable = useReviewAvailable();
+  const canOpenReview = useCanOpenReview();
   const rulerLabel = t("workbenchBar.ruler", "Ruler / Measure");
   const rulerSettingsLabel = t("workbenchBar.rulerSettings", "Scale Settings");
   const readAloudLabel = t("workbenchBar.readAloud", "Read Aloud");
   const readAloudSpeedLabel = t("workbenchBar.readAloudSpeed", "Speed");
 
   const isFormFillActive = (selectedTool as string) === "formFill";
+  // A preview shows a file other than the active one, and its own protection applies.
+  const shownFile = displayedFile ?? viewer.activeFileId;
+  const access = usePdfAccess(shownFile);
+  usePurviewRevision();
+  const purviewModule = purview();
+  const shownFileId =
+    shownFile && typeof shownFile !== "string"
+      ? (shownFile as Partial<StirlingFile>).fileId
+      : shownFile;
+  const documentLocked =
+    !!purviewModule &&
+    !!shownFileId &&
+    purviewModule.isKnownRightsManagedPdf(shownFileId) &&
+    !purviewModule.getOpenedRightsManagedPdf(shownFile);
+  const restricted = access?.rightsManaged === true;
+  const annotationsRestricted =
+    restricted && !pdfAllows(access, PdfPermissionFlag.ModifyAnnotations);
+  const textEditRestricted =
+    restricted && !pdfAllows(access, PdfPermissionFlag.ModifyContents);
+  const formFillRestricted =
+    restricted &&
+    !pdfAllows(access, PdfPermissionFlag.FillForms) &&
+    !pdfAllows(access, PdfPermissionFlag.ModifyAnnotations);
+  const restrictedLabel = t(
+    "encryptedPdfUnlock.changesRestricted",
+    "This PDF's protection does not allow this change.",
+  );
+  let annotationsHint: string | undefined;
+  if (annotationsRestricted) annotationsHint = restrictedLabel;
+  else if (isAnnotationsActive) annotationsHint = exitAnnotationsLabel;
   const isTextEditActive = selectedTool === "pdfTextEditor";
   const pageTool = useViewerPageTool();
   // While a page tool with its own find is open, the search button opens that.
@@ -583,9 +618,10 @@ export function useViewerWorkbenchBarButtons(
           <BarButton
             icon="square-pen"
             label={editTextLabel}
+            hint={textEditRestricted ? restrictedLabel : undefined}
             tooltipPosition={tooltipPosition}
             active={isTextEditActive}
-            disabled={disabled}
+            disabled={disabled || (textEditRestricted && !isTextEditActive)}
             onClick={toggleTextEdit}
             onPointerEnter={preloadTextEditor}
             onFocus={preloadTextEditor}
@@ -593,7 +629,7 @@ export function useViewerWorkbenchBarButtons(
           />
         ),
       },
-      ...(reviewAvailable
+      ...(canOpenReview
         ? [
             {
               id: "viewer-review-accessibility",
@@ -605,9 +641,10 @@ export function useViewerWorkbenchBarButtons(
                 <BarButton
                   icon="universal-access"
                   label={reviewLabel}
+                  hint={textEditRestricted ? restrictedLabel : undefined}
                   tooltipPosition={tooltipPosition}
                   active={reviewing}
-                  disabled={disabled}
+                  disabled={disabled || (textEditRestricted && !reviewing)}
                   onClick={() =>
                     reviewing ? reviewMode.requestClose() : startReview()
                   }
@@ -632,10 +669,12 @@ export function useViewerWorkbenchBarButtons(
           <BarButton
             icon="pencil"
             label={annotationsLabel}
-            hint={isAnnotationsActive ? exitAnnotationsLabel : undefined}
+            hint={annotationsHint}
             tooltipPosition={tooltipPosition}
             active={isAnnotationsActive}
-            disabled={disabled}
+            disabled={
+              disabled || (annotationsRestricted && !isAnnotationsActive)
+            }
             onClick={() => {
               if (isAnnotationsActive) {
                 // The tool's own exit path, so pending annotations get the
@@ -662,7 +701,7 @@ export function useViewerWorkbenchBarButtons(
         render: ({ disabled }) => (
           <ViewerAnnotationControls
             currentView="viewer"
-            disabled={disabled}
+            disabled={disabled || annotationsRestricted}
             tooltipPosition={tooltipPosition}
           />
         ),
@@ -677,9 +716,10 @@ export function useViewerWorkbenchBarButtons(
           <BarButton
             icon="clipboard-pen-line"
             label={formFillLabel}
+            hint={formFillRestricted ? restrictedLabel : undefined}
             tooltipPosition={tooltipPosition}
             active={isFormFillActive}
-            disabled={disabled}
+            disabled={disabled || (formFillRestricted && !isFormFillActive)}
             onClick={() =>
               isFormFillActive
                 ? handleBackToTools()
@@ -696,8 +736,11 @@ export function useViewerWorkbenchBarButtons(
       },
     ];
 
-    return buttons;
+    return documentLocked
+      ? buttons.map((button) => ({ ...button, disabled: true }))
+      : buttons;
   }, [
+    documentLocked,
     t,
     i18n.language,
     viewer,
@@ -736,12 +779,17 @@ export function useViewerWorkbenchBarButtons(
     redactionActiveType,
     formFillLabel,
     isFormFillActive,
+    annotationsRestricted,
+    textEditRestricted,
+    annotationsHint,
+    formFillRestricted,
+    restrictedLabel,
     editTextLabel,
     reviewLabel,
     reviewing,
     startReview,
     startEditing,
-    reviewAvailable,
+    canOpenReview,
     isTextEditActive,
     pageTool,
     leaveTextEditThen,

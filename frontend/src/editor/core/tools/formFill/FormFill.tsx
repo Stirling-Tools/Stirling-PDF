@@ -60,6 +60,8 @@ import {
   PolicyBlockedError,
 } from "@editor/services/policyFileGuard";
 import { dispatchFormApply } from "@editor/tools/formFill/formFillEvents";
+import { purview } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { useFormAutoMode } from "@editor/tools/formFill/useFormAutoMode";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import styles from "@editor/tools/formFill/FormFill.module.css";
@@ -131,6 +133,16 @@ async function saveErrorMessage(err: unknown, t: TFunction): Promise<string> {
   // nothing to the person saving.
   return t("formFill.applyFailed", "Couldn't save the changes");
 }
+
+class RightsManagedExtractError extends Error {}
+
+function assertCanExtract(file: File): void {
+  const blocked = purview()?.rightsManagedCopyBlockReason(file);
+  if (blocked) throw new RightsManagedExtractError(blocked);
+}
+
+const workingCopyOf = (file: File): File =>
+  purview()?.workingCopyOf(file) ?? file;
 
 async function applyFormChanges(blob: Blob): Promise<void> {
   assertFilesNotBlocked();
@@ -266,7 +278,11 @@ const FormFill = (_props: BaseToolProps) => {
     if (!currentFile) return;
     setExtracting(true);
     try {
-      const blob = await extractFormFieldsCsv(currentFile, allValues);
+      assertCanExtract(currentFile);
+      const blob = await extractFormFieldsCsv(
+        workingCopyOf(currentFile),
+        allValues,
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -275,17 +291,25 @@ const FormFill = (_props: BaseToolProps) => {
       setTimeout(() => URL.revokeObjectURL(url), 250);
     } catch (err) {
       console.error("[FormFill] CSV extraction failed:", err);
-      setSaveError(t("formFill.extractCsvError", "Couldn't export CSV"));
+      setSaveError(
+        err instanceof RightsManagedExtractError
+          ? err.message
+          : t("formFill.extractCsvError", "Couldn't export CSV"),
+      );
     } finally {
       setExtracting(false);
     }
-  }, [currentFile, allValues]);
+  }, [currentFile, allValues, t]);
 
   const handleExtractXlsx = useCallback(async () => {
     if (!currentFile) return;
     setExtracting(true);
     try {
-      const blob = await extractFormFieldsXlsx(currentFile, allValues);
+      assertCanExtract(currentFile);
+      const blob = await extractFormFieldsXlsx(
+        workingCopyOf(currentFile),
+        allValues,
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -294,14 +318,23 @@ const FormFill = (_props: BaseToolProps) => {
       setTimeout(() => URL.revokeObjectURL(url), 250);
     } catch (err) {
       console.error("[FormFill] XLSX extraction failed:", err);
-      setSaveError(t("formFill.extractXlsxError", "Couldn't export XLSX"));
+      setSaveError(
+        err instanceof RightsManagedExtractError
+          ? err.message
+          : t("formFill.extractXlsxError", "Couldn't export XLSX"),
+      );
     } finally {
       setExtracting(false);
     }
-  }, [currentFile, allValues]);
+  }, [currentFile, allValues, t]);
 
   const isActive = selectedTool === "formFill";
-  useFormAutoMode(getFormFillFileId(currentFile), isActive);
+  usePurviewRevision();
+  useFormAutoMode(
+    getFormFillFileId(currentFile),
+    isActive,
+    Boolean(purview()?.getOpenedRightsManagedPdf(currentFile)),
+  );
 
   // Arming lives in an app-level provider, so leaving the tool would otherwise keep the page
   // in crosshair mode and stage fields for whatever the user opened next.
@@ -341,10 +374,12 @@ const FormFill = (_props: BaseToolProps) => {
     try {
       assertFilesNotBlocked();
       if (mode === "fill") {
-        await applyFormChanges(await submitForm(currentFile, flatten));
+        await applyFormChanges(
+          await submitForm(workingCopyOf(currentFile), flatten),
+        );
         setFlatten(false);
       } else {
-        await commitDesign(currentFile, applyFormChanges);
+        await commitDesign(workingCopyOf(currentFile), applyFormChanges);
       }
       return true;
     } catch (err) {

@@ -14,6 +14,7 @@ import { endpointAvailabilityService } from "@editor/services/endpointAvailabili
 import { selfHostedServerMonitor } from "@editor/services/selfHostedServerMonitor";
 import { requiresSignIn } from "@editor/services/signInRequiredEndpoints";
 import { STIRLING_SAAS_BACKEND_API_URL } from "@editor/constants/connection";
+import { purviewEnabled } from "@editor/services/purview";
 import {
   CONVERSION_ENDPOINTS,
   ENDPOINT_NAMES,
@@ -40,8 +41,15 @@ export class OperationRouter {
     const path = endpoint.startsWith("http")
       ? new URL(endpoint).pathname
       : endpoint;
-    return /^\/api\/v1\/(policies|processing-folders|automation|pipeline)(?:[/?]|$)/.test(
-      path,
+    if (
+      /^\/api\/v1\/(policies|processing-folders|automation|pipeline)(?:[/?]|$)/.test(
+        path,
+      )
+    )
+      return true;
+    return (
+      purviewEnabled() &&
+      /^\/api\/v1\/(rights-management|connected-accounts)(?:[/?]|$)/.test(path)
     );
   }
 
@@ -159,6 +167,14 @@ export class OperationRouter {
   }
 
   /**
+   * A tool's own UI data, such as OCR's languages. Sign-in gates running the
+   * tool, not setting it up, so these reach the bundled backend signed out.
+   */
+  private isUiDataEndpoint(endpoint: string): boolean {
+    return /^\/api\/v1\/ui-data\//.test(endpoint);
+  }
+
+  /**
    * Extract endpoint name from endpoint path
    * @param endpoint - The endpoint path
    * @returns Endpoint name for backend capability checks
@@ -223,6 +239,7 @@ export class OperationRouter {
     if (
       operation &&
       this.isToolEndpoint(operation) &&
+      !this.isUiDataEndpoint(operation) &&
       (await requiresSignIn(this.capabilityKey(operation, endpointName))) &&
       (await connectionModeService.getCurrentMode()) === "local"
     ) {
@@ -466,6 +483,7 @@ export class OperationRouter {
    */
   async willRouteToSaaS(endpoint: string): Promise<boolean> {
     if (await isLocalProcessingOnly()) return false;
+    if (connectionModeService.getCachedOfflineLicensed()) return false;
     const mode = await connectionModeService.getCurrentMode();
     // In local mode, show cloud badge for tools not supported locally
     // (clicking them will prompt sign-in via onUnavailableClick)

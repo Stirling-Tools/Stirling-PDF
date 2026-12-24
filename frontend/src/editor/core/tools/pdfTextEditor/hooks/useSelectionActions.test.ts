@@ -158,7 +158,7 @@ function fakeStore(
   };
   let doc = openDocument();
   const selection = { value: { runIds: selected } };
-  const dispatch = vi.fn();
+  const dispatch = vi.fn<(step: unknown) => boolean>(() => true);
   const setError = vi.fn();
   const store = {
     selection,
@@ -674,7 +674,7 @@ describe("useSelectionActions font changes", () => {
     expect(dispatchedChanges(dispatch)).toEqual(["a:Helvetica"]);
     expect(setError).toHaveBeenCalledTimes(1);
 
-    actions.changeFill("#ff0000");
+    void actions.changeFill("#ff0000");
     await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(2));
     expect((dispatch.mock.calls[1][0] as Recorded).commands).toHaveLength(2);
     expect(setError).toHaveBeenCalledTimes(1);
@@ -797,6 +797,29 @@ describe("useSelectionActions font changes", () => {
     await pending;
 
     expect(dispatchedChanges(dispatch)).toEqual(["a:pdf:7:Garamond"]);
+  });
+
+  it("reports only the step a font change itself recorded, not a later pick's", async () => {
+    const finishDownload = holdDownloads();
+    await loadServerFonts();
+    const { store, dispatch } = fakeStore(
+      [run("a", "device:Acme Sans")],
+      ["a"],
+    );
+    const actions = actionsFor(store);
+    const firstRecorded = vi.fn();
+    const laterRecorded = vi.fn();
+
+    const pending = actions.changeFontFamily("Acme Sans Italic", firstRecorded);
+    await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await actions.changeFontFamily("pdf:7:Garamond", laterRecorded);
+    finishDownload(fontBytes());
+    await pending;
+
+    expect(firstRecorded).not.toHaveBeenCalled();
+    expect(laterRecorded).toHaveBeenCalledExactlyOnceWith(
+      dispatch.mock.calls[0][0],
+    );
   });
 
   it("drops a font still loading once the runs were rebuilt under the same ids", async () => {
@@ -923,7 +946,9 @@ describe("useSelectionActions on unfitted scanned text", () => {
     );
     const { result } = renderHook(() => useSelectionActions(store));
 
-    act(() => result.current.changeFill("#ff0000"));
+    act(() => {
+      void result.current.changeFill("#ff0000");
+    });
 
     expect(dispatch).not.toHaveBeenCalled();
     expect(result.current.fittingScan).toBe(true);
@@ -955,7 +980,9 @@ describe("useSelectionActions on unfitted scanned text", () => {
     const { store, dispatch } = fakeStore(runs, ["scan", "gone"]);
     const { result } = renderHook(() => useSelectionActions(store));
 
-    act(() => result.current.changeFill("#ff0000"));
+    act(() => {
+      void result.current.changeFill("#ff0000");
+    });
 
     await waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1));
     const dispatched = dispatch.mock.calls[0][0] as {

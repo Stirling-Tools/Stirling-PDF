@@ -6,7 +6,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +50,8 @@ public class RepairController {
 
     // JPDFium's NORMALIZE_XREF | FIX_STARTXREF; the library keeps these constants private.
     private static final int JPDFIUM_REPAIR_FLAGS = 0x0002 | 0x0004;
+
+    private static final Set<String> PLACEHOLDER_OPERATORS = Set.of("q", "Q", "cm");
 
     private static final Duration OFFICE_CONVERT_TIMEOUT = Duration.ofMinutes(10);
 
@@ -145,10 +152,13 @@ public class RepairController {
         }
     }
 
-    private boolean repairWithPdfBox(Path input, Path output) {
+    private boolean repairWithPdfBox(Path input, Path output) throws IOException {
         try (var document = pdfDocumentFactory.load(input.toFile())) {
             document.save(output.toFile());
             return true;
+        } catch (ExceptionUtils.PdfPasswordException e) {
+            // A locked file is not a damaged one, and no later step can open it either.
+            throw e;
         } catch (IOException | RuntimeException e) {
             log.warn("PDFBox repair failed: {}", e.getMessage());
             return false;
@@ -166,11 +176,25 @@ public class RepairController {
             ProcessExecutorResult result =
                     ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT)
                             .runCommandWithOutputHandling(command);
-            return result.getRc() == 0;
+            return result.getRc() == 0 && !isBlankPlaceholder(output);
         } catch (IOException | RuntimeException e) {
             // Its stderr names temp paths, so it is logged rather than returned.
             log.warn("Ghostscript repair failed: {}", e.getMessage());
             return false;
+        }
+    }
+
+    /** Ghostscript exits 0 with one empty page when it could not read any page. */
+    private static boolean isBlankPlaceholder(Path output) throws IOException {
+        try (PDDocument document = Loader.loadPDF(output.toFile())) {
+            if (document.getNumberOfPages() != 1) {
+                return document.getNumberOfPages() == 0;
+            }
+            return new PDFStreamParser(document.getPage(0))
+                    .parse().stream()
+                            .filter(Operator.class::isInstance)
+                            .map(token -> ((Operator) token).getName())
+                            .allMatch(PLACEHOLDER_OPERATORS::contains);
         }
     }
 }
