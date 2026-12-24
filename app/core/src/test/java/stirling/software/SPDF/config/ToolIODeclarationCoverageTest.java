@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOSpec;
@@ -97,6 +99,33 @@ class ToolIODeclarationCoverageTest {
                         "These tool endpoints are missing a @ToolIO declaration. Add one so a"
                                 + " pipeline containing them can be checked before it runs, or"
                                 + " exempt them in EXEMPT with a reason:\n  "
+                                + String.join("\n  ", missing));
+    }
+
+    /** The desktop app hides or refuses any tool the availability map does not name. */
+    @Test
+    void everyToolEndpointIsInTheAvailabilityMap() {
+        Set<String> reported =
+                new EndpointConfiguration(new ApplicationProperties(), false, null, null)
+                        .getAllEndpoints();
+        List<String> missing =
+                Stream.concat(
+                                SCAN.required().stream(),
+                                Stream.of(
+                                        "/api/v1/security/prepare-pdf-session",
+                                        "/api/v1/security/restore-pdf-protection"))
+                        .filter(path -> !path.startsWith("/api/v1/integration/"))
+                        .filter(path -> !path.startsWith("/api/v1/form/"))
+                        .map(EndpointConfiguration::endpointKeyForUri)
+                        .filter(key -> !reported.contains(key))
+                        .distinct()
+                        .sorted()
+                        .toList();
+        assertTrue(
+                missing.isEmpty(),
+                () ->
+                        "Add these endpoints to EndpointConfiguration.init(), or the desktop app"
+                                + " treats them as unsupported:\n  "
                                 + String.join("\n  ", missing));
     }
 

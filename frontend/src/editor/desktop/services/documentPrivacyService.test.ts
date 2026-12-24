@@ -57,6 +57,7 @@ describe("managed document request boundary", () => {
     "http://127.0.0.1:62994/api/v1/security/timestamp-pdf",
     "http://127.0.0.1:62994/api/v1/security/cert-sign/sessions",
     "https://selfhosted.test/api/v1/security/cert-sign/hardware/pkcs11-certificates",
+    "https://selfhosted.test/api/v1/security/cert-sign/certificate-info",
     "http://127.0.0.1:62994/api/v1/storage/files",
     "http://127.0.0.1:62994/api/v1/mobile-scanner/create-session",
     "http://127.0.0.1:7777/api/v1/misc/compress-pdf",
@@ -106,6 +107,14 @@ describe("managed document request boundary", () => {
       { pin: "123456" },
     );
     expect(state.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("permits reading an uploaded certificate on the bundled backend", async () => {
+    await create().post(
+      "http://127.0.0.1:62994/api/v1/security/cert-sign/certificate-info",
+      new FormData(),
+    );
+    expect(state.fetch).toHaveBeenCalledOnce();
   });
 
   test("permits account and billing requests, but no file payloads to account APIs", async () => {

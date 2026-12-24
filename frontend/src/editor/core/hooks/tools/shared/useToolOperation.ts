@@ -407,6 +407,7 @@ export const useToolOperation = <TParams>(
             // Individual file processing - separate API call per file
             const apiCallsConfig: ApiCallsConfig<TParams> = {
               endpoint: config.endpoint,
+              endpointName: config.endpointName,
               buildFormData: config.buildFormData,
               paramsPerFile: config.paramsPerFile,
               allOrNothing: config.allOrNothing,
