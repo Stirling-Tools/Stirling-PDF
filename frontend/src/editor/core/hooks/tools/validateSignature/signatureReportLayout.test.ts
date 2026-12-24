@@ -42,39 +42,38 @@ interface Text {
 const signature = (
   id: string,
   overrides: Partial<SignatureValidationSignature> = {},
-) =>
-  ({
-    id,
-    valid: true,
-    chainValid: true,
-    trustValid: true,
-    notExpired: true,
-    signerName: `Signer ${id}`,
-    signatureDate: "2026-01-01T00:00:00Z",
-    reason: "",
-    location: "",
-    issuerDN: "CN=Issuer",
-    subjectDN: "CN=Subject",
-    serialNumber: "01",
-    validFrom: "2025-01-01T00:00:00Z",
-    validUntil: "2027-01-01T00:00:00Z",
-    signatureAlgorithm: "SHA256withRSA",
-    keySize: 2048,
-    version: "3",
-    keyUsages: ["digitalSignature"],
-    selfSigned: false,
-    errorMessage: null,
-    padesLevel: "B-B",
-    certifying: false,
-    certificationLevel: null,
-    certificationViolations: [],
-    dssPresent: false,
-    offlineEvidenceComplete: false,
-    offlineEvidence: [],
-    timestampAuthority: null,
-    timestampTime: null,
-    ...overrides,
-  });
+): SignatureValidationSignature => ({
+  id,
+  valid: true,
+  chainValid: true,
+  trustValid: true,
+  notExpired: true,
+  signerName: `Signer ${id}`,
+  signatureDate: "2026-01-01T00:00:00Z",
+  reason: "",
+  location: "",
+  issuerDN: "CN=Issuer",
+  subjectDN: "CN=Subject",
+  serialNumber: "01",
+  validFrom: "2025-01-01T00:00:00Z",
+  validUntil: "2027-01-01T00:00:00Z",
+  signatureAlgorithm: "SHA256withRSA",
+  keySize: 2048,
+  version: "3",
+  keyUsages: ["digitalSignature"],
+  selfSigned: false,
+  errorMessage: null,
+  padesLevel: "B-B",
+  certifying: false,
+  certificationLevel: null,
+  certificationViolations: [],
+  dssPresent: false,
+  offlineEvidenceComplete: false,
+  offlineEvidence: [],
+  timestampAuthority: null,
+  timestampTime: null,
+  ...overrides,
+});
 
 const detailed = (id: string) =>
   signature(id, {
@@ -177,7 +176,7 @@ describe("signature report pages", () => {
         const headings = text.filter((s) => /^Signature \d+$/.test(s)).length;
         const ends = text.filter((s) => s === "Self-Signed").length;
         expect(ends, `${label} page ${page} whole signatures`).toBe(headings);
-        const last = text.findLast((s) => /^file\d\.pdf$/.test(s));
+        const last = text.filter((s) => /^file\d\.pdf$/.test(s)).at(-1);
         const signed = last && mix[Number(last[4])].length > 0;
         if (signed) {
           expect(
