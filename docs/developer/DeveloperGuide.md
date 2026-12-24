@@ -59,8 +59,8 @@ These are not required to run the app but enable specific features. The app dete
 
 | Dependency | Feature | Install |
 |---|---|---|
-| Tesseract | OCR | `brew install tesseract` / `apt install tesseract-ocr` |
-| qpdf | PDF optimisation | `brew install qpdf` / `apt install qpdf` |
+| Tesseract | OCR | `brew install tesseract` / `apt install tesseract-ocr` / `zypper install tesseract-ocr` |
+| qpdf | PDF optimisation | `brew install qpdf` / `apt install qpdf` / `zypper install qpdf` |
 
 ### Setup Steps
 
