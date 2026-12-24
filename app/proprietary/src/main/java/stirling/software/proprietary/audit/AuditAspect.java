@@ -11,6 +11,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -114,18 +115,19 @@ public class AuditAspect {
         // Record start time for latency calculation
         long startTime = System.currentTimeMillis();
         Object result;
-        Integer handlerStatus = null;
         try {
             // Execute the method
             result = joinPoint.proceed();
 
-            handlerStatus = auditService.responseStatus(result);
+            boolean failed = false;
+            if (result instanceof ResponseEntity<?> entity) {
+                auditData.put("statusCode", entity.getStatusCode().value());
+                failed = entity.getStatusCode().isError();
+            }
             if (AuditContext.secondFactorRequired(req)) {
                 auditData.put("status", AuditContext.STATUS_CHALLENGED);
-            } else if (handlerStatus != null && handlerStatus >= 400) {
-                auditData.put("status", "failure");
             } else {
-                auditData.put("status", "success");
+                auditData.put("status", failed ? "failure" : "success");
             }
 
             // Add result only if requested in annotation AND operation result capture is enabled
@@ -157,18 +159,14 @@ public class AuditAspect {
             auditService.addTimingData(
                     auditData, startTime, resp, auditedAnnotation.level(), isHttpRequest);
 
-            // The aspect wraps the handler, so Spring has not written the ResponseEntity to the
-            // servlet response yet and addTimingData's resp.getStatus() is still 200. The status
-            // the handler returned is the real one, so it lands last.
-            if (handlerStatus != null) {
-                auditData.put("statusCode", handlerStatus);
-            }
-
             // Merge controller-set policy context + the internal-automation marker onto the event.
             auditService.addAutomationContext(auditData, req);
 
             String subject = AuditContext.subject(req);
-            String actor = subject != null ? subject : capturedPrincipal;
+            String actor =
+                    subject != null
+                            ? subject
+                            : auditService.resolveEventPrincipal(capturedPrincipal, req);
             auditData.put("principal", actor);
             String attempted = AuditContext.attemptedSubject(req);
             if (attempted != null) {
@@ -205,7 +203,6 @@ public class AuditAspect {
                 auditData.put("principal", actor);
             }
 
-            // Check if we should use string type instead
             String typeString = auditedAnnotation.typeString();
             if (eventType == AuditEventType.HTTP_REQUEST && StringUtils.isNotEmpty(typeString)) {
                 // Use the string type with early-captured values
@@ -235,7 +232,13 @@ public class AuditAspect {
             return false;
         }
         try {
-            String path = URI.create(location).getPath();
+            URI target = URI.create(location);
+            // A token means it succeeded, even when the caller asked to land on /login.
+            if (target.getRawFragment() != null
+                    && target.getRawFragment().startsWith("access_token=")) {
+                return false;
+            }
+            String path = target.getPath();
             return path != null && (path.endsWith("/login") || path.endsWith("/logout"));
         } catch (IllegalArgumentException e) {
             return false;

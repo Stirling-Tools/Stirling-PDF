@@ -47,6 +47,7 @@ import stirling.software.proprietary.security.service.RefreshRateLimitService;
 import stirling.software.proprietary.security.service.TotpService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
+import stirling.software.proprietary.security.util.UsernameRules;
 import stirling.software.proprietary.service.AiUserDataService;
 
 /** REST API Controller for authentication operations. */
@@ -116,6 +117,10 @@ public class AuthController {
                         .body(Map.of("error", "Password is required"));
             }
 
+            // Unauthenticated input: only a well-formed name may become the audit principal.
+            if (UsernameRules.isValid(username)) {
+                httpRequest.setAttribute(AuditContext.REQ_ATTR_PRINCIPAL, username);
+            }
             String ip = httpRequest.getRemoteAddr();
 
             // Check if account is blocked due to too many failed attempts

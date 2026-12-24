@@ -71,13 +71,12 @@ class AuditAspectTest {
         ProceedingJoinPoint jp = joinPointFor("login");
         ResponseEntity<String> rejected = ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("no");
         when(jp.proceed()).thenReturn(rejected);
-        when(auditService.responseStatus(rejected)).thenReturn(401);
         // Stand-in for the real addTimingData, which reads the not-yet-written servlet response.
         doAnswer(
                         invocation -> {
                             invocation
                                     .<Map<String, Object>>getArgument(0)
-                                    .put("statusCode", HttpStatus.OK.value());
+                                    .putIfAbsent("statusCode", HttpStatus.OK.value());
                             return null;
                         })
                 .when(auditService)
@@ -91,13 +90,52 @@ class AuditAspectTest {
     }
 
     @Test
-    @DisplayName("records an unverified identity as data, never as the principal")
+    void anonymousRejectionTakesTheAccountTheControllerNamed() throws Throwable {
+        ProceedingJoinPoint jp = joinPointFor("login");
+        when(jp.proceed()).thenReturn(ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("no"));
+        when(auditService.resolveEventPrincipal(eq("anonymousUser"), any())).thenReturn("alice");
+
+        aspect.auditMethod(jp);
+
+        ArgumentCaptor<Map<String, Object>> dataCaptor = mapCaptor();
+        verify(auditService)
+                .audit(
+                        eq("alice"),
+                        any(),
+                        any(),
+                        eq(AuditEventType.USER_FAILED_LOGIN),
+                        dataCaptor.capture(),
+                        any(AuditLevel.class));
+        assertThat(dataCaptor.getValue()).containsEntry("principal", "alice");
+    }
+
+    @Test
+    void successfulResponseKeepsItsStatusCode() throws Throwable {
+        ProceedingJoinPoint jp = joinPointFor("login");
+        when(jp.proceed()).thenReturn(ResponseEntity.ok("in"));
+
+        aspect.auditMethod(jp);
+
+        assertThat(recordedData()).containsEntry("status", "success").containsEntry("statusCode", 200);
+    }
+
+    @Test
+    void nonResponseResultIsRecordedAsSuccess() throws Throwable {
+        ProceedingJoinPoint jp = joinPointFor("login");
+        when(jp.proceed()).thenReturn("done");
+
+        aspect.auditMethod(jp);
+
+        assertThat(recordedData()).containsEntry("status", "success").doesNotContainKey("statusCode");
+    }
+
+    @Test
+    @DisplayName("records an unverified identity as data, not as the principal")
     void keepsAttemptedSubjectOutOfThePrincipal() throws Throwable {
         ProceedingJoinPoint jp = joinPointFor("login");
         AuditContext.setAttemptedSubject(request, "victim@example.com");
         ResponseEntity<String> rejected = ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("no");
         when(jp.proceed()).thenReturn(rejected);
-        when(auditService.responseStatus(rejected)).thenReturn(401);
 
         aspect.auditMethod(jp);
 
@@ -169,7 +207,6 @@ class AuditAspectTest {
         ResponseEntity<String> challenge =
                 ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("mfa_required");
         when(jp.proceed()).thenReturn(challenge);
-        when(auditService.responseStatus(challenge)).thenReturn(401);
 
         aspect.auditMethod(jp);
 
@@ -191,7 +228,9 @@ class AuditAspectTest {
     @CsvSource({
         "/pdf/logout?userIsDisabled=true, USER_FAILED_LOGIN, failure",
         "https://app.example/login?errorOAuth=invalidUsername, USER_FAILED_LOGIN, failure",
-        "/auth/callback#access_token=token, USER_LOGIN, success"
+        "/auth/callback#access_token=token, USER_LOGIN, success",
+        "/login#access_token=token, USER_LOGIN, success",
+        "/login#other=value, USER_FAILED_LOGIN, failure"
     })
     void ssoSuccessHandlerRefusalIsAFailedLogin(
             String location, AuditEventType expectedType, String expectedStatus) throws Throwable {
@@ -262,6 +301,9 @@ class AuditAspectTest {
         lenient().when(jp.getArgs()).thenReturn(new Object[0]);
         lenient().when(auditService.shouldAudit(method, auditConfig)).thenReturn(true);
         lenient().when(auditService.captureCurrentPrincipal()).thenReturn("anonymousUser");
+        lenient()
+                .when(auditService.resolveEventPrincipal(any(), any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
         lenient().when(auditService.captureCurrentOrigin()).thenReturn("WEB");
         lenient()
                 .when(auditService.createBaseAuditData(eq(jp), any(AuditLevel.class)))

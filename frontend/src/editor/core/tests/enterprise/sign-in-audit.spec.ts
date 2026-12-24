@@ -112,7 +112,7 @@ test.describe("Enterprise OAuth (Keycloak) — sign-in audit", () => {
         };
       })
       .toEqual({
-        failedPrincipal: "anonymousUser",
+        failedPrincipal: ADMIN,
         failedStatus: "failure",
         loginStatus: "success",
       });

@@ -16,21 +16,23 @@ public final class AuditContext {
     /** Request attribute: the ordered tool endpoint paths a run executes. */
     public static final String REQ_ATTR_POLICY_STEPS = "stirling.audit.policySteps";
 
+    /**
+     * Request attribute: the account an anonymous request acts for, such as the username a login
+     * attempt names. Ignored when the request is already authenticated.
+     */
+    public static final String REQ_ATTR_PRINCIPAL = "stirling.audit.principal";
+
     /** Request attribute: the verified actor an aspect records as the event principal. */
     public static final String REQ_ATTR_SUBJECT = "stirling.audit.subject";
 
-    /** Request attribute: an unverified identity a request claimed, recorded as event data only. */
+    /** Request attribute: an unverified identity a request claimed, recorded in the event data. */
     public static final String REQ_ATTR_ATTEMPTED_SUBJECT = "stirling.audit.attemptedSubject";
 
     private static final int MAX_ATTEMPTED_SUBJECT_LENGTH = 200;
 
     /**
-     * Names the verified actor behind this request; the aspects promote it to the audit event's
-     * principal, which is the column team-scoped audit and document feeds filter on.
-     *
-     * <p>Only call it once the request has proved who it is. An identity taken from the request
-     * body before any credential check belongs in {@link #setAttemptedSubject} instead, otherwise a
-     * stranger can write rows into a named user's feed.
+     * Names the verified actor behind this request, which wins over every other principal. Only
+     * call it once the request has proved who it is; until then use {@link #setAttemptedSubject}.
      */
     public static void setSubject(HttpServletRequest request, String subject) {
         if (request != null && subject != null) {
@@ -39,8 +41,8 @@ public final class AuditContext {
     }
 
     /**
-     * Names the identity a request claimed but has not proved. The aspects record it as {@code
-     * attemptedUsername} in the event data and never as the principal.
+     * Names the identity a request claimed but has not proved, recorded as {@code
+     * attemptedUsername}. It does not set the principal; {@link #REQ_ATTR_PRINCIPAL} does.
      */
     public static void setAttemptedSubject(HttpServletRequest request, String subject) {
         if (request != null && subject != null) {

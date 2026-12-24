@@ -10,6 +10,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -194,15 +195,14 @@ public class ControllerAuditAspect {
             }
 
             Object result = null;
-            Integer handlerStatus = null;
             try {
                 result = joinPoint.proceed();
-                handlerStatus = auditService.responseStatus(result);
-                if (handlerStatus != null && handlerStatus >= 400) {
-                    data.put("outcome", "failure");
-                } else {
-                    data.put("outcome", "success");
+                boolean failed = false;
+                if (result instanceof ResponseEntity<?> entity) {
+                    data.put("statusCode", entity.getStatusCode().value());
+                    failed = entity.getStatusCode().isError();
                 }
+                data.put("outcome", failed ? "failure" : "success");
             } catch (Throwable ex) {
                 data.put("outcome", "failure");
                 data.put("errorType", ex.getClass().getSimpleName());
@@ -212,18 +212,10 @@ public class ControllerAuditAspect {
                 // Handle timing directly for HTTP requests
                 if (level.includes(AuditLevel.STANDARD)) {
                     data.put("latencyMs", System.currentTimeMillis() - start);
-                    if (resp != null) data.put("statusCode", resp.getStatus());
                 }
 
-                // Call auditService but with isHttpRequest=true to skip additional timing
+                // Adds the status code; isHttpRequest=true skips its own timing
                 auditService.addTimingData(data, start, resp, level, true);
-
-                // The aspect wraps the handler, so Spring has not written the ResponseEntity to the
-                // servlet response yet and resp.getStatus() above is still 200. The status the
-                // handler returned is the real one, so it lands last.
-                if (handlerStatus != null) {
-                    data.put("statusCode", handlerStatus);
-                }
 
                 // Merge controller-set policy context + the internal-automation marker (set after
                 // the body ran, so it must happen here rather than with the pre-proceed HTTP data).
