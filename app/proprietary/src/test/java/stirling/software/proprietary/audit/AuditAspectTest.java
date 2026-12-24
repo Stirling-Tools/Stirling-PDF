@@ -116,7 +116,9 @@ class AuditAspectTest {
 
         aspect.auditMethod(jp);
 
-        assertThat(recordedData()).containsEntry("status", "success").containsEntry("statusCode", 200);
+        assertThat(recordedData())
+                .containsEntry("status", "success")
+                .containsEntry("statusCode", 200);
     }
 
     @Test
@@ -126,7 +128,9 @@ class AuditAspectTest {
 
         aspect.auditMethod(jp);
 
-        assertThat(recordedData()).containsEntry("status", "success").doesNotContainKey("statusCode");
+        assertThat(recordedData())
+                .containsEntry("status", "success")
+                .doesNotContainKey("statusCode");
     }
 
     @Test
