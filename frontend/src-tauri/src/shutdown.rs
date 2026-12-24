@@ -98,7 +98,7 @@ pub(crate) fn request_exit(code: Option<i32>, app: &AppHandle) -> bool {
     let action = EXIT_COORDINATOR.request_exit(ShutdownIntent::Exit(code));
     match action {
         ExitAction::StartShutdown => {
-            add_log("🔄 Exit requested, stopping the backend before quitting".to_string());
+            add_log("Exit requested, stopping the backend before quitting".to_string());
             spawn_worker(app.clone());
             true
         }
@@ -132,14 +132,14 @@ fn spawn_worker(app: AppHandle) {
                     release_exit(&app, Some(&report));
                 }));
                 if outcome.is_err() {
-                    add_log("❌ Backend shutdown worker panicked; finishing the exit".to_string());
+                    add_log("Backend shutdown worker panicked; finishing the exit".to_string());
                     release_exit(&app, None);
                 }
             }
         });
     if let Err(error) = worker {
         add_log(format!(
-            "❌ Could not start the backend shutdown worker: {}; finishing the exit",
+            "Could not start the backend shutdown worker: {}; finishing the exit",
             error
         ));
         release_exit(&app, None);
@@ -155,7 +155,7 @@ fn release_exit(app: &AppHandle, report: Option<&crate::commands::StopReport>) {
     match intent {
         ShutdownIntent::Exit(code) => {
             if report.is_some_and(|report| !report.confirmed_stopped) {
-                add_log("⚠️ Backend stop was not confirmed; quitting anyway".to_string());
+                add_log("Backend stop was not confirmed; quitting anyway".to_string());
             }
             app.exit(code.unwrap_or(0));
         }
@@ -163,7 +163,7 @@ fn release_exit(app: &AppHandle, report: Option<&crate::commands::StopReport>) {
             if let Some(report) = report {
                 if !report.confirmed_stopped {
                     add_log(format!(
-                        "⚠️ Restarting with the backend stop unconfirmed ({:?}); the new instance may find its port busy",
+                        "Restarting with the backend stop unconfirmed ({:?}); the new instance may find its port busy",
                         report.stop
                     ));
                 }

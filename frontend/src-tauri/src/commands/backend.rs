@@ -118,15 +118,15 @@ impl<P: BackendProcess> BackendLifecycle<P> {
     fn reserve_start(&self) -> Result<StartReservation<'_, P>, String> {
         let mut state = self.state.lock().unwrap();
         if state.shutting_down {
-            add_log("⚠️ Backend shutdown already started, refusing to start".to_string());
+            add_log("Backend shutdown already started, refusing to start".to_string());
             return Err("Backend is shutting down".to_string());
         }
         if matches!(state.slot, BackendSlot::Starting) {
-            add_log("⚠️ Backend already starting, skipping duplicate start".to_string());
+            add_log("Backend already starting, skipping duplicate start".to_string());
             return Err("Backend startup already in progress".to_string());
         }
         if matches!(state.slot, BackendSlot::Running(_)) {
-            add_log("⚠️ Backend process already running, skipping start".to_string());
+            add_log("Backend process already running, skipping start".to_string());
             return Err("Backend already running".to_string());
         }
         state.slot = BackendSlot::Starting;
@@ -136,8 +136,6 @@ impl<P: BackendProcess> BackendLifecycle<P> {
         })
     }
 
-    /// Publishes a spawned child and wakes a waiting shutdown. A shutdown that
-    /// committed first takes it straight back out.
     /// Hands a spawned child to the slot. A shutdown that already gave up its
     /// wait refuses it, so the start has to clean the child up itself.
     fn publish(&self, instance: BackendInstance<P>) -> Registration<P> {
@@ -717,7 +715,7 @@ fn run_stirling_pdf_jar(
 
     // A spawn that starts after shutdown committed would only be killed again.
     if BACKEND_LIFECYCLE.shutdown_committed() {
-        add_log("⚠️ Backend shutdown already started, skipping the spawn".to_string());
+        add_log("Backend shutdown already started, skipping the spawn".to_string());
         return Err("Backend is shutting down".to_string());
     }
 
@@ -749,14 +747,14 @@ fn run_stirling_pdf_jar(
         // Shutdown already gave up waiting; the child still has to go.
         let pid = instance.process.pid();
         add_log(format!(
-            "⚠️ Backend (PID: {}) spawned after the shutdown gave up; cleaning it up",
+            "Backend (PID: {}) spawned after the shutdown gave up; cleaning it up",
             pid
         ));
         // The app exits as soon as this returns, so a cleanup worker would be
         // cut short before its grace period elapsed. The child still has to go.
         if let Err(error) = instance.process.kill() {
             add_log(format!(
-                "❌ Kill of late backend PID {} failed: {}",
+                "Kill of late backend PID {} failed: {}",
                 pid, error
             ));
         }
@@ -938,7 +936,7 @@ pub async fn start_backend(
         reservation,
     )?;
 
-    add_log("✅ Backend startup sequence completed".to_string());
+    add_log("Backend startup sequence completed".to_string());
 
     Ok("Backend startup initiated successfully with bundled JRE".to_string())
 }
@@ -1068,7 +1066,7 @@ fn shutdown_backend<P: BackendProcess>(
 
 fn log_shutdown(pid: u32, outcome: &ShutdownOutcome) {
     if let Some(error) = outcome.marker_error.as_deref() {
-        add_log(format!("⚠️ {}", error));
+        add_log(error.to_string());
     }
     match &outcome.stop {
         BackendStop::AlreadyExited => add_log(format!("Backend (PID: {}) had already exited", pid)),
@@ -1080,18 +1078,18 @@ fn log_shutdown(pid: u32, outcome: &ShutdownOutcome) {
         BackendStop::ExitedDuringKill => {
             if let Some(error) = outcome.kill_error.as_deref() {
                 add_log(format!(
-                    "⚠️ Backend (PID: {}) exited while the kill reported an error: {}",
+                    "Backend (PID: {}) exited while the kill reported an error: {}",
                     pid, error
                 ));
             }
         }
         BackendStop::KillFailed => {
             if let Some(error) = outcome.kill_error.as_deref() {
-                add_log(format!("❌ {}", error));
+                add_log(error.to_string());
             }
         }
         BackendStop::TerminationUnconfirmed => add_log(format!(
-            "⚠️ Backend (PID: {}) was killed but its exit was not confirmed",
+            "Backend (PID: {}) was killed but its exit was not confirmed",
             pid
         )),
     }
@@ -1115,7 +1113,7 @@ pub fn stop_backend() -> StopReport {
             stop: None,
         },
         TakeOutcome::StartUnresolved => {
-            add_log("⚠️ Backend startup did not finish before the exit".to_string());
+            add_log("Backend startup did not finish before the exit".to_string());
             StopReport {
                 confirmed_stopped: false,
                 stop: None,
