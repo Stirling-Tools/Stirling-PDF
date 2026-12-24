@@ -12,6 +12,7 @@ const workers = vi.hoisted(
   () => [] as { onerror: ((e: { message: string }) => void) | null }[],
 );
 const wasm = vi.hoisted(() => ({ promise: Promise.resolve(null) }));
+const posted = vi.hoisted(() => [] as Record<string, unknown>[]);
 
 vi.mock("@editor/workers/pdfRenderWorker?worker", () => ({
   default: class {
@@ -25,6 +26,7 @@ vi.mock("@editor/workers/pdfRenderWorker?worker", () => ({
       workers.push(this);
     }
     postMessage(message: { id: number; type: string }) {
+      posted.push(message);
       queueMicrotask(() => {
         if (
           (this.behaviour === "fail-init" && message.type === "init") ||
@@ -89,6 +91,7 @@ beforeEach(() => {
   behaviours.length = 0;
   created.count = 0;
   workers.length = 0;
+  posted.length = 0;
   wasm.promise = Promise.resolve(null);
   vi.stubGlobal("Worker", class {});
   vi.stubGlobal("OffscreenCanvas", class {});
@@ -100,6 +103,16 @@ describe("pdf render worker client", () => {
     const client = await loadClient();
     await expect(render(client)).resolves.toMatchObject({ pageCount: 1 });
     expect(client.canRenderInWorker()).toBe(true);
+  });
+
+  it("hands the worker the fallback fonts, or non-embedded text renders blank", async () => {
+    const client = await loadClient();
+    await render(client);
+    const init = posted.find((message) => message.type === "init");
+    expect(init?.fontFallback).toMatchObject({
+      defaultFont: expect.any(String),
+      baseUrl: expect.stringMatching(/\/fonts$/),
+    });
   });
 
   it("gives up on the worker when it cannot be constructed", async () => {
