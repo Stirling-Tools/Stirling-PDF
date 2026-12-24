@@ -92,8 +92,9 @@ class BlankPageControllerMoreTest {
                             return Loader.loadPDF(mf.getBytes());
                         });
 
-        // createNewDocument() returns a real, empty document the controller fills + saves.
-        lenient().when(pdfDocumentFactory.createNewDocument()).thenAnswer(inv -> new PDDocument());
+        lenient()
+                .when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(any(PDDocument.class)))
+                .thenAnswer(inv -> new PDDocument());
     }
 
     private static byte[] textPage(String text) throws IOException {
@@ -311,7 +312,7 @@ class BlankPageControllerMoreTest {
 
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos)) {
-                controller.createZipEntry(zos, pages, "entry.pdf");
+                controller.createZipEntry(zos, src, pages, "entry.pdf");
             }
 
             try (ZipInputStream zis =

@@ -8,6 +8,7 @@ import { DesktopOAuthButtons } from "@editor/components/SetupWizard/DesktopOAuth
 import { SelfHostedLink } from "@editor/components/SetupWizard/SelfHostedLink";
 import { UserInfo } from "@editor/services/authService";
 import { Button } from "@editor/ui/Button";
+import { Icon } from "@editor/ui/Icon";
 import { openExternal } from "@editor/platform/openExternal";
 import { webPageUrl } from "@editor/utils/webPageUrl";
 import "@editor/auth/ui/auth.css";
@@ -16,6 +17,7 @@ interface SaaSLoginScreenProps {
   serverUrl: string;
   onLogin: (username: string, password: string) => Promise<void>;
   onOAuthSuccess: (userInfo: UserInfo) => Promise<void>;
+  onCompanySsoClick: () => void;
   onSelfHostedClick?: () => void;
   onSwitchToSignup: () => void;
   onSkipSignIn?: () => void;
@@ -28,6 +30,7 @@ export const SaaSLoginScreen: React.FC<SaaSLoginScreenProps> = ({
   serverUrl,
   onLogin,
   onOAuthSuccess,
+  onCompanySsoClick,
   onSelfHostedClick,
   onSwitchToSignup,
   onSkipSignIn,
@@ -106,6 +109,22 @@ export const SaaSLoginScreen: React.FC<SaaSLoginScreenProps> = ({
         mode="saas"
         providers={[{ id: "google" }, { id: "github" }]}
       />
+      <Button
+        variant="secondary"
+        onClick={onCompanySsoClick}
+        disabled={loading}
+        className="oauth-button-vertical-desktop"
+        style={{ marginTop: "0.875rem" }}
+      >
+        <span className="oauth-button-left-desktop">
+          <span className="oauth-icon-wrapper-desktop">
+            <Icon name="building-2" size={20} />
+          </span>
+          <span className="oauth-button-text-desktop">
+            {t("companySso.signIn", "Continue with company SSO")}
+          </span>
+        </span>
+      </Button>
 
       <DividerWithText
         text={t("setup.login.orContinueWith", "Or continue with email")}

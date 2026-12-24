@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, test } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import {
@@ -105,9 +106,7 @@ describe("useRedactParameters", () => {
         result.current.updateParameter("mode", "automatic");
       });
 
-      expect(result.current.getEndpointName()).toBe(
-        "/api/v1/security/auto-redact",
-      );
+      expect(result.current.getEndpointName()).toBe("auto-redact");
     });
 
     test("should return empty endpoint for manual mode (handled client-side)", () => {

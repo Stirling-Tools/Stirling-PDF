@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FileInput, Text, Stack, Checkbox } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { removeWhiteBackground } from "@editor/utils/imageTransparency";
 import { alert } from "@editor/components/toast";
+import { pastedImageFile } from "@editor/utils/clipboardImage";
 
 interface ImageUploaderProps {
   onImageChange: (file: File | null) => void;
@@ -13,6 +14,30 @@ interface ImageUploaderProps {
   hint?: string;
   allowBackgroundRemoval?: boolean;
   onProcessedImageData?: (dataUrl: string | null) => void;
+  /**
+   * Turns on taking an image pasted anywhere on the page, outside text fields.
+   * Called just before the pasted image goes through the usual change path,
+   * whose onProcessedImageData call is the next one.
+   */
+  onImagePasted?: () => void;
+}
+
+const NON_TEXT_INPUTS = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
+function isTextField(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement)
+    return !NON_TEXT_INPUTS.has(target.type);
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || target.tagName === "TEXTAREA";
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({
@@ -23,6 +48,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   hint,
   allowBackgroundRemoval = false,
   onProcessedImageData,
+  onImagePasted,
 }) => {
   const { t } = useTranslation();
   const [removeBackground, setRemoveBackground] = useState(false);
@@ -118,6 +144,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         await processImage(dataUrlToProcess, removeBackground);
       } catch (error) {
         console.error("Error processing image file:", error);
+        onProcessedImageData?.(null);
       }
     } else if (!file) {
       // Clear image data when no file is selected
@@ -127,6 +154,32 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       onProcessedImageData?.(null);
     }
   };
+
+  const handleImageChangeRef = useRef(handleImageChange);
+  handleImageChangeRef.current = handleImageChange;
+  const onImagePastedRef = useRef(onImagePasted);
+  onImagePastedRef.current = onImagePasted;
+  const acceptPaste = onImagePasted !== undefined;
+  const pasteBlocked = disabled || isProcessing;
+  // One paste at a time, so the owner can tie each processed image to the
+  // paste that started it.
+  const pasteInFlightRef = useRef(false);
+  useEffect(() => {
+    if (!acceptPaste || pasteBlocked) return;
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTextField(e.target)) return;
+      const image = pastedImageFile(e.clipboardData);
+      if (!image || pasteInFlightRef.current) return;
+      e.preventDefault();
+      pasteInFlightRef.current = true;
+      onImagePastedRef.current?.();
+      void handleImageChangeRef.current(image).finally(() => {
+        pasteInFlightRef.current = false;
+      });
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [acceptPaste, pasteBlocked]);
 
   // Helper function to convert SVG to PNG
   const convertSvgToPng = async (file: File): Promise<string> => {
@@ -269,6 +322,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             placeholder || t("sign.image.placeholder", "Select image file")
           }
           accept="image/*,.svg"
+          value={currentFile}
           onChange={handleImageChange}
           disabled={disabled || isProcessing}
         />

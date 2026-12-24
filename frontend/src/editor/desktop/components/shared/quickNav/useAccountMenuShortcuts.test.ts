@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 
 const getCurrentMode = vi.fn();
+const licence = vi.hoisted(() => ({ offline: false }));
 const serverShortcuts = vi.hoisted(() => ({ ids: [] as string[] }));
 const auth = vi.hoisted(() => ({
   user: { id: "u1", orgOwner: false } as {
@@ -19,6 +21,9 @@ vi.mock("@editor/services/connectionModeService", () => ({
     getCurrentMode: () => getCurrentMode(),
     subscribeToModeChanges: () => () => {},
   },
+}));
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => licence.offline,
 }));
 vi.mock("@editor/auth/UseSession", () => ({ useAuth: () => auth }));
 vi.mock("@editor/services/authService", () => ({
@@ -55,6 +60,7 @@ async function idsIn(mode: string) {
 describe("desktop account menu shortcuts", () => {
   beforeEach(() => {
     getCurrentMode.mockReset();
+    licence.offline = false;
     serverShortcuts.ids = ["users", "server", "api-keys"];
     auth.user = { id: "u1", orgOwner: false };
     auth.isAnonymous = false;
@@ -100,6 +106,17 @@ describe("desktop account menu shortcuts", () => {
         "appearance",
         "hotkeys",
         "connection",
+      ]),
+    );
+  });
+
+  it("drops the connection page on an offline licence", async () => {
+    licence.offline = true;
+    const result = await idsIn("local");
+    await waitFor(() =>
+      expect(result.current.map((s) => s.id)).toEqual([
+        "appearance",
+        "hotkeys",
       ]),
     );
   });

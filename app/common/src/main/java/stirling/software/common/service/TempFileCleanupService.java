@@ -1,14 +1,19 @@
 package stirling.software.common.service;
 
 import java.io.IOException;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -315,105 +320,102 @@ public class TempFileCleanupService {
             return;
         }
 
-        java.util.List<Path> subdirectories = new java.util.ArrayList<>();
-
-        try (Stream<Path> pathStream = Files.list(directory)) {
-            pathStream.forEach(
-                    path -> {
-                        try {
-                            String fileName = path.getFileName().toString();
-
-                            if (SHOULD_SKIP.test(fileName)) {
-                                return;
-                            }
-
-                            if (Files.isDirectory(path)) {
-                                if (fileName.startsWith(JPDFIUM_DIR_PREFIX)) {
-                                    // JPDFium's lock-aware sweep owns these; unlinking a
-                                    // live .lock would hide it from that sweep.
-                                    return;
-                                }
-                                subdirectories.add(path);
-                                return;
-                            }
-
-                            if (registry.contains(path.toFile())) {
-                                return;
-                            }
-
-                            if (shouldDeleteFile(path, fileName, containerMode, maxAgeMillis)) {
-                                try {
-                                    Files.deleteIfExists(path);
-                                    onDeleteCallback.accept(path);
-                                } catch (IOException e) {
-                                    if (e.getMessage() != null
-                                            && e.getMessage()
-                                                    .contains("being used by another process")) {
-                                        log.debug("File locked, skipping delete: {}", path);
-                                    } else {
-                                        log.warn("Failed to delete temp file: {}", path, e);
-                                    }
-                                }
-                            }
-                        } catch (Exception e) {
-                            log.warn("Error processing path: {}", path, e);
+        long now = System.currentTimeMillis();
+        // walkFileTree hands over attributes from the listing, so each entry costs at most one stat
+        Files.walkFileTree(
+                directory,
+                EnumSet.noneOf(FileVisitOption.class),
+                MAX_RECURSION_DEPTH - depth + 1,
+                new SimpleFileVisitor<>() {
+                    @Override
+                    public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                        if (dir.equals(directory)) {
+                            return FileVisitResult.CONTINUE;
                         }
-                    });
-        }
+                        String name = dir.getFileName().toString();
+                        // JPDFium's lock-aware sweep owns its dirs; unlinking a live .lock hides it
+                        return SHOULD_SKIP.test(name) || name.startsWith(JPDFIUM_DIR_PREFIX)
+                                ? FileVisitResult.SKIP_SUBTREE
+                                : FileVisitResult.CONTINUE;
+                    }
 
-        for (Path subdirectory : subdirectories) {
-            try {
-                cleanupDirectoryStreaming(
-                        subdirectory,
-                        containerMode,
-                        depth + 1,
-                        maxAgeMillis,
-                        isScheduled,
-                        onDeleteCallback);
-            } catch (IOException e) {
-                log.warn("Error processing subdirectory: {}", subdirectory, e);
-            }
-        }
+                    @Override
+                    public FileVisitResult visitFile(Path path, BasicFileAttributes attrs) {
+                        if (!attrs.isRegularFile() && !attrs.isOther()) {
+                            return FileVisitResult.CONTINUE;
+                        }
+                        String fileName = path.getFileName().toString();
+                        if (SHOULD_SKIP.test(fileName)
+                                || !shouldDeleteFile(
+                                        fileName, attrs, containerMode, maxAgeMillis, now)
+                                || registry.contains(path.toFile())) {
+                            return FileVisitResult.CONTINUE;
+                        }
+                        try {
+                            // Listing data can lag a file still being written; confirm live values
+                            BasicFileAttributes live =
+                                    Files.readAttributes(path, BasicFileAttributes.class);
+                            if (!shouldDeleteFile(
+                                    fileName,
+                                    live,
+                                    containerMode,
+                                    maxAgeMillis,
+                                    System.currentTimeMillis())) {
+                                return FileVisitResult.CONTINUE;
+                            }
+                            Files.deleteIfExists(path);
+                            onDeleteCallback.accept(path);
+                        } catch (NoSuchFileException e) {
+                            log.debug("Temp file already gone: {}", path);
+                        } catch (IOException e) {
+                            if (e.getMessage() != null
+                                    && e.getMessage().contains("being used by another process")) {
+                                log.debug("File locked, skipping delete: {}", path);
+                            } else {
+                                log.warn("Failed to delete temp file: {}", path, e);
+                            }
+                        }
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFileFailed(Path path, IOException e) {
+                        log.debug("Could not read temp path, skipping: {}", path, e);
+                        return FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult postVisitDirectory(Path dir, IOException e) {
+                        if (e != null) {
+                            log.warn("Error processing subdirectory: {}", dir, e);
+                        }
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
     }
 
-    /** Determine if a file should be deleted based on its name, age, and other criteria. */
+    /** Decides from the name first, so files that are not ours never need their size or age. */
     private boolean shouldDeleteFile(
-            Path path, String fileName, boolean containerMode, long maxAgeMillis) {
-        // First check if it matches our known temp file patterns
+            String fileName,
+            BasicFileAttributes attrs,
+            boolean containerMode,
+            long maxAgeMillis,
+            long now) {
         boolean isOurTempFile = IS_OUR_TEMP_FILE.test(fileName);
-        boolean isSystemTempFile = IS_SYSTEM_TEMP_FILE.test(fileName);
-
-        // Normal operation - check against temp file patterns
-        boolean shouldDelete = isOurTempFile || (containerMode && isSystemTempFile);
-
-        // Get file info for age checks
-        long lastModified = 0;
-        long currentTime = System.currentTimeMillis();
-        boolean isEmptyFile = false;
-
-        try {
-            lastModified = Files.getLastModifiedTime(path).toMillis();
-            // Special case for zero-byte files - these are often corrupted temp files
-            if (Files.size(path) == 0) {
-                isEmptyFile = true;
-                // For empty files, use a shorter timeout (5 minutes)
-                // Delete empty files older than 5 minutes
-                if ((currentTime - lastModified) > 5 * 60 * 1000) {
-                    shouldDelete = true;
-                }
-            }
-        } catch (IOException e) {
-            log.debug("Could not check file info, skipping: {}", path);
+        boolean isSystemTempFile = !isOurTempFile && IS_SYSTEM_TEMP_FILE.test(fileName);
+        if (!isOurTempFile && !isSystemTempFile) {
+            return false;
         }
 
-        // Check file age against maxAgeMillis only if it's not an empty file that we've already
-        // decided to delete
-        if (!isEmptyFile && shouldDelete && maxAgeMillis > 0) {
-            // In normal mode, check age against maxAgeMillis
-            shouldDelete = (currentTime - lastModified) > maxAgeMillis;
+        long age = now - attrs.lastModifiedTime().toMillis();
+        // Zero-byte temp files are usually abandoned writes; drop them after five minutes
+        if (attrs.size() == 0 && age > 5 * 60 * 1000) {
+            return true;
         }
-
-        return shouldDelete;
+        if (!isOurTempFile && !containerMode) {
+            return false;
+        }
+        return maxAgeMillis <= 0 || age > maxAgeMillis;
     }
 
     /**

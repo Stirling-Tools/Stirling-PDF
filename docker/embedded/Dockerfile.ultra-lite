@@ -9,10 +9,13 @@ FROM gradle:9.9.2-jdk25@sha256:a16370cdf4fab2bdec80810ba7f7d577fc2ce86eb1332b067
 # Install Node.js and npm for frontend build
 ARG TASK_VERSION=3.54.0
 ARG NODE_MAJOR_VERSION=24
+# Ubuntu 26.04's uutils `env` rejects `#!/usr/bin/env …` shebangs when QEMU
+# emulates this stage (arm64), killing npm/npx. Point `env` at GNU env.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR_VERSION}.x" | bash - \
     && apt-get install -y --no-install-recommends nodejs \
+    && if [ -e /usr/bin/gnuenv ]; then ln -sf /usr/bin/gnuenv /usr/bin/env; fi \
     && npm --version \
     && node --version \
     && ARCH=$(dpkg --print-architecture) \
