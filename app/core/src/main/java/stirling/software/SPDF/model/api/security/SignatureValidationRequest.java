@@ -19,4 +19,12 @@ public class SignatureValidationRequest extends PDFFile {
                             + " chaining to it are trusted.",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private MultipartFile certFile;
+
+    @Schema(
+            description =
+                    "(Optional) user password of an encrypted PDF. Signatures are verified against"
+                            + " the uploaded bytes, so the file must not be unlocked beforehand.",
+            format = "password",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String password;
 }

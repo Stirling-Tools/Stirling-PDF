@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import apiClient from "@editor/services/apiClient";
+import { getPdfAccess } from "@editor/services/pdfAccessService";
 import { useFileContext } from "@editor/contexts/file/fileHooks";
 import { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -96,6 +97,10 @@ export const useValidateSignatureOperation =
             formData.append("fileInput", file);
             if (params.certFile) {
               formData.append("certFile", params.certFile);
+            }
+            const password = getPdfAccess(file)?.password || params.password;
+            if (password) {
+              formData.append("password", password);
             }
 
             try {
