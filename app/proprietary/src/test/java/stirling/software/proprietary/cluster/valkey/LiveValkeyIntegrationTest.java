@@ -109,6 +109,24 @@ class LiveValkeyIntegrationTest {
     }
 
     @Test
+    void sharedCounter_addsUpAcrossConnectionsAndExpires() throws InterruptedException {
+        ValkeySharedCounter a = new ValkeySharedCounter(templateA);
+        ValkeySharedCounter b = new ValkeySharedCounter(templateB);
+        Duration window = Duration.ofMillis(1500);
+
+        assertEquals(1, a.add("live:x", 1, window));
+        assertEquals(3, b.add("live:x", 2, window));
+        assertEquals(2, a.add("live:x", -1, window));
+        assertEquals(1, b.addAndExtend("live:y", Duration.ofMinutes(1)));
+        assertEquals(Map.of("x", 2L, "y", 1L), a.withPrefix("live:"));
+
+        b.reset("live:y");
+        assertEquals(0, a.get("live:y"));
+        Thread.sleep(1700);
+        assertEquals(0, a.get("live:x"), "a later add must not push the window out");
+    }
+
+    @Test
     @DisplayName("JobStore entry expires after the configured duration")
     void jobStoreTtlExpires() throws InterruptedException {
         ValkeyJobStore store = new ValkeyJobStore(templateA);

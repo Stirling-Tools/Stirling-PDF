@@ -1,5 +1,6 @@
 package stirling.software.proprietary.security.service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.SharedCounter;
 import stirling.software.common.constants.JwtConstants;
 import stirling.software.common.model.ApplicationProperties;
 
@@ -23,6 +25,8 @@ import stirling.software.common.model.ApplicationProperties;
 @Service
 @Slf4j
 public class RefreshRateLimitService {
+
+    private static final String SHARED_PREFIX = "refresh:";
 
     private final ApplicationProperties.Security.Jwt jwtProperties;
 
@@ -41,6 +45,10 @@ public class RefreshRateLimitService {
         }
     }
 
+    // Present only in a cluster; without it, and while Valkey is unreachable, counts are local.
+    @Autowired(required = false)
+    private SharedCounter sharedCounter;
+
     private final Map<String, RefreshAttempt> attempts = new ConcurrentHashMap<>();
 
     /**
@@ -51,15 +59,21 @@ public class RefreshRateLimitService {
      * @return true if refresh is allowed, false if rate limit exceeded
      */
     public boolean isRefreshAllowed(String tokenHash, long graceWindowMillis) {
+        if (sharedCounter != null) {
+            try {
+                long count =
+                        sharedCounter.add(
+                                SHARED_PREFIX + tokenHash, 1, Duration.ofMillis(graceWindowMillis));
+                return isWithinLimit(count, tokenHash);
+            } catch (RuntimeException e) {
+                log.warn("Shared refresh limit unavailable, using local: {}", e.getMessage());
+            }
+        }
         RefreshAttempt attempt = attempts.computeIfAbsent(tokenHash, k -> new RefreshAttempt());
 
         int attemptCount = attempt.incrementAndGet();
 
-        if (attemptCount > JwtConstants.MAX_REFRESH_ATTEMPTS_IN_GRACE) {
-            log.warn(
-                    "Refresh rate limit exceeded for token (attempt {}). Token hash: {}",
-                    attemptCount,
-                    tokenHash.substring(0, Math.min(8, tokenHash.length())));
+        if (!isWithinLimit(attemptCount, tokenHash)) {
             return false;
         }
 
@@ -72,6 +86,17 @@ public class RefreshRateLimitService {
         return true;
     }
 
+    private static boolean isWithinLimit(long attemptCount, String tokenHash) {
+        if (attemptCount > JwtConstants.MAX_REFRESH_ATTEMPTS_IN_GRACE) {
+            log.warn(
+                    "Refresh rate limit exceeded for token (attempt {}). Token hash: {}",
+                    attemptCount,
+                    tokenHash.substring(0, Math.min(8, tokenHash.length())));
+            return false;
+        }
+        return true;
+    }
+
     /**
      * Remove tracking for a token after successful refresh.
      *
@@ -79,6 +104,13 @@ public class RefreshRateLimitService {
      */
     public void clearRefreshAttempts(String tokenHash) {
         attempts.remove(tokenHash);
+        if (sharedCounter != null) {
+            try {
+                sharedCounter.reset(SHARED_PREFIX + tokenHash);
+            } catch (RuntimeException e) {
+                log.warn("Shared refresh limit not cleared: {}", e.getMessage());
+            }
+        }
     }
 
     /** Clean up expired tracking entries every 5 minutes. */

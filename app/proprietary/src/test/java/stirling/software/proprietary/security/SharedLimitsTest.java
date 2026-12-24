@@ -1,0 +1,138 @@
+package stirling.software.proprietary.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import stirling.software.common.cluster.SharedCounter;
+import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.security.filter.ParticipantRateLimitInterceptor;
+import stirling.software.proprietary.security.service.LoginAttemptService;
+import stirling.software.proprietary.security.service.RefreshRateLimitService;
+
+/** Two service instances over one counter stand in for two nodes. */
+class SharedLimitsTest {
+
+    private final FakeCounter counter = new FakeCounter();
+    private final ApplicationProperties properties = new ApplicationProperties();
+
+    @BeforeEach
+    void setUp() {
+        properties.getSecurity().setLoginAttemptCount(3);
+        properties.getSecurity().setLoginResetTimeMinutes(60);
+    }
+
+    @Test
+    void failedLogins_addUpAcrossNodes_andMatchASingleNode() {
+        LoginAttemptService a = login(counter);
+        LoginAttemptService b = login(counter);
+        LoginAttemptService single = login(null);
+
+        for (int failure = 1; failure <= 5; failure++) {
+            (failure % 2 == 0 ? a : b).loginFailed("Alice");
+            single.loginFailed("Alice");
+            assertThat(a.isBlocked("alice")).isEqualTo(single.isBlocked("alice"));
+            assertThat(b.getRemainingAttempts("alice"))
+                    .isEqualTo(single.getRemainingAttempts("alice"));
+        }
+        assertThat(a.getAllBlockedUsers()).containsExactly("alice");
+
+        b.resetAttempts("alice");
+        assertThat(a.isBlocked("alice")).isFalse();
+    }
+
+    @Test
+    void valkeyOutage_fallsBackToThisNodesOwnCount() {
+        LoginAttemptService service = login(counter);
+        counter.broken = true;
+        for (int i = 0; i < 4; i++) {
+            service.loginFailed("alice");
+        }
+        assertThat(service.isBlocked("alice")).isTrue();
+        assertThat(service.getAllBlockedUsers()).containsExactly("alice");
+    }
+
+    @Test
+    void tokenRefreshes_addUpAcrossNodes() {
+        RefreshRateLimitService a = with(new RefreshRateLimitService(properties), counter);
+        RefreshRateLimitService b = with(new RefreshRateLimitService(properties), counter);
+
+        assertThat(a.isRefreshAllowed("hash", 60_000)).isTrue();
+        assertThat(b.isRefreshAllowed("hash", 60_000)).isTrue();
+        assertThat(a.isRefreshAllowed("hash", 60_000)).isTrue();
+        assertThat(b.isRefreshAllowed("hash", 60_000)).isFalse();
+    }
+
+    @Test
+    void participantRequests_addUpAcrossNodes() throws Exception {
+        ParticipantRateLimitInterceptor a = with(new ParticipantRateLimitInterceptor(), counter);
+        ParticipantRateLimitInterceptor b = with(new ParticipantRateLimitInterceptor(), counter);
+        for (int i = 0; i < 10; i++) {
+            assertThat(allowed(a)).isTrue();
+            assertThat(allowed(b)).isTrue();
+        }
+        assertThat(allowed(a)).isFalse();
+    }
+
+    private static boolean allowed(ParticipantRateLimitInterceptor node) throws Exception {
+        return node.preHandle(new MockHttpServletRequest(), new MockHttpServletResponse(), null);
+    }
+
+    private LoginAttemptService login(SharedCounter shared) {
+        LoginAttemptService service = with(new LoginAttemptService(properties), shared);
+        service.init();
+        return service;
+    }
+
+    private static <T> T with(T service, SharedCounter shared) {
+        ReflectionTestUtils.setField(service, "sharedCounter", shared);
+        return service;
+    }
+
+    private static final class FakeCounter implements SharedCounter {
+        private final Map<String, Long> counts = new HashMap<>();
+        private boolean broken;
+
+        private Map<String, Long> counts() {
+            if (broken) {
+                throw new IllegalStateException("unreachable");
+            }
+            return counts;
+        }
+
+        @Override
+        public long add(String name, long delta, Duration window) {
+            return counts().merge(name, delta, Long::sum);
+        }
+
+        @Override
+        public long addAndExtend(String name, Duration window) {
+            return add(name, 1, window);
+        }
+
+        @Override
+        public long get(String name) {
+            return counts().getOrDefault(name, 0L);
+        }
+
+        @Override
+        public void reset(String name) {
+            counts().remove(name);
+        }
+
+        @Override
+        public Map<String, Long> withPrefix(String prefix) {
+            Map<String, Long> found = new HashMap<>();
+            counts().forEach((k, v) -> found.put(k.substring(prefix.length()), v));
+            return found;
+        }
+    }
+}

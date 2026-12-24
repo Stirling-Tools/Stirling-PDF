@@ -4,11 +4,14 @@ import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
+
+import stirling.software.common.cluster.SharedCounter;
 
 /**
  * Simple in-memory rate limiting service. Tracks attempts per key (e.g., user ID or team ID) and
@@ -20,8 +23,14 @@ import lombok.extern.slf4j.Slf4j;
 public class RateLimitService {
 
     // Rate limit configurations
+    private static final String HOURLY = "invite-hour:";
+    private static final String DAILY = "invite-day:";
     private static final int INVITATION_LIMIT_PER_HOUR = 50;
     private static final int INVITATION_LIMIT_PER_DAY = 150;
+
+    // Present only in a cluster; without it, and while Valkey is unreachable, counts are local.
+    @Autowired(required = false)
+    private SharedCounter sharedCounter;
 
     // In-memory storage: key -> (count, resetTime)
     private final ConcurrentHashMap<String, RateLimitBucket> hourlyLimits =
@@ -37,6 +46,14 @@ public class RateLimitService {
      */
     public boolean allowInvitation(Long teamId) {
         String key = "team:" + teamId;
+
+        if (sharedCounter != null) {
+            try {
+                return allowShared(key);
+            } catch (RuntimeException e) {
+                log.warn("Shared invitation limit unavailable, using local: {}", e.getMessage());
+            }
+        }
 
         // Check hourly limit
         if (!checkAndIncrement(hourlyLimits, key, INVITATION_LIMIT_PER_HOUR, Duration.ofHours(1))) {
@@ -56,6 +73,21 @@ public class RateLimitService {
         return true;
     }
 
+    /** The same two windows as below, counted for every node together. */
+    private boolean allowShared(String key) {
+        Duration hour = Duration.ofHours(1);
+        if (sharedCounter.add(HOURLY + key, 1, hour) > INVITATION_LIMIT_PER_HOUR) {
+            log.warn("{} exceeded hourly invitation limit", key);
+            return false;
+        }
+        if (sharedCounter.add(DAILY + key, 1, Duration.ofDays(1)) > INVITATION_LIMIT_PER_DAY) {
+            log.warn("{} exceeded daily invitation limit", key);
+            sharedCounter.add(HOURLY + key, -1, hour);
+            return false;
+        }
+        return true;
+    }
+
     /**
      * Get remaining invitation quota for a team.
      *
@@ -64,6 +96,14 @@ public class RateLimitService {
      */
     public int getRemainingInvitations(Long teamId) {
         String key = "team:" + teamId;
+        if (sharedCounter != null) {
+            try {
+                long used = sharedCounter.get(HOURLY + key);
+                return (int) Math.max(0, INVITATION_LIMIT_PER_HOUR - used);
+            } catch (RuntimeException e) {
+                log.warn("Shared invitation limit unavailable, using local: {}", e.getMessage());
+            }
+        }
         RateLimitBucket bucket = hourlyLimits.get(key);
 
         if (bucket == null || bucket.isExpired()) {

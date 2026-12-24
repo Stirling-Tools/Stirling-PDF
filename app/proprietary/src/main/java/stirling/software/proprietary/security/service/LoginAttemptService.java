@@ -1,11 +1,15 @@
 package stirling.software.proprietary.security.service;
 
+import java.time.Duration;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
@@ -13,6 +17,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.SharedCounter;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.model.AttemptCounter;
 
@@ -21,7 +26,13 @@ import stirling.software.proprietary.security.model.AttemptCounter;
 @RequiredArgsConstructor
 public class LoginAttemptService {
 
+    private static final String SHARED_PREFIX = "login:";
+
     private final ApplicationProperties applicationProperties;
+
+    // Present only in a cluster; without it, and while Valkey is unreachable, counts are local.
+    @Autowired(required = false)
+    private SharedCounter sharedCounter;
 
     private int MAX_ATTEMPT;
 
@@ -50,6 +61,7 @@ public class LoginAttemptService {
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
         attemptsCache.remove(normalizedKey);
+        clearShared(normalizedKey);
     }
 
     public void loginFailed(String key) {
@@ -57,6 +69,15 @@ public class LoginAttemptService {
             return;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
+        if (sharedCounter != null) {
+            try {
+                sharedCounter.addAndExtend(
+                        SHARED_PREFIX + normalizedKey, Duration.ofMillis(ATTEMPT_INCREMENT_TIME));
+                return;
+            } catch (RuntimeException e) {
+                logFallback(e);
+            }
+        }
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             attemptCounter = new AttemptCounter();
@@ -74,6 +95,10 @@ public class LoginAttemptService {
             return false;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
+        Integer shared = sharedAttempts(normalizedKey);
+        if (shared != null && shared >= MAX_ATTEMPT) {
+            return true;
+        }
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             return false;
@@ -87,6 +112,34 @@ public class LoginAttemptService {
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
         attemptsCache.remove(normalizedKey);
+        clearShared(normalizedKey);
+    }
+
+    /** Null without a cluster. The first failure counts as 0, as in {@link AttemptCounter}. */
+    private Integer sharedAttempts(String normalizedKey) {
+        if (sharedCounter == null) {
+            return null;
+        }
+        try {
+            return (int) Math.max(0, sharedCounter.get(SHARED_PREFIX + normalizedKey) - 1);
+        } catch (RuntimeException e) {
+            logFallback(e);
+            return null;
+        }
+    }
+
+    private void clearShared(String normalizedKey) {
+        if (sharedCounter != null) {
+            try {
+                sharedCounter.reset(SHARED_PREFIX + normalizedKey);
+            } catch (RuntimeException e) {
+                logFallback(e);
+            }
+        }
+    }
+
+    private static void logFallback(RuntimeException e) {
+        log.warn("Shared login attempts unavailable, using this node's own: {}", e.getMessage());
     }
 
     public boolean isBlockingEnabled() {
@@ -97,10 +150,28 @@ public class LoginAttemptService {
         if (!isBlockedEnabled) {
             return List.of();
         }
-        return attemptsCache.entrySet().stream()
-                .filter(entry -> entry.getValue().getAttemptCount() >= MAX_ATTEMPT)
-                .map(Map.Entry::getKey)
-                .toList();
+        List<String> blockedHere =
+                attemptsCache.entrySet().stream()
+                        .filter(entry -> entry.getValue().getAttemptCount() >= MAX_ATTEMPT)
+                        .map(Map.Entry::getKey)
+                        .toList();
+        if (sharedCounter == null) {
+            return blockedHere;
+        }
+        Set<String> blocked = new LinkedHashSet<>(blockedHere);
+        try {
+            sharedCounter
+                    .withPrefix(SHARED_PREFIX)
+                    .forEach(
+                            (user, count) -> {
+                                if (count - 1 >= MAX_ATTEMPT) {
+                                    blocked.add(user);
+                                }
+                            });
+        } catch (RuntimeException e) {
+            logFallback(e);
+        }
+        return List.copyOf(blocked);
     }
 
     public int getRemainingAttempts(String key) {
@@ -109,6 +180,10 @@ public class LoginAttemptService {
             return Integer.MAX_VALUE;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
+        Integer shared = sharedAttempts(normalizedKey);
+        if (shared != null) {
+            return MAX_ATTEMPT - shared;
+        }
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             return MAX_ATTEMPT;
