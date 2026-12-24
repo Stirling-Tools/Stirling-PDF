@@ -2153,6 +2153,7 @@ duplicateName = "มีไฟล์แนบชื่อ '{{name}}' อยู่
 extractAll = "แยกทั้งหมด"
 filterPlaceholder = "กรองไฟล์แนบ..."
 noAttachments = "ยังไม่มีไฟล์แนบภายใน PDF นี้ วางไฟล์ด้านล่างหรือคลิกเพื่อเรียกดู"
+pdfaNeedsPasswordRemoved = "PDF/A-3b files can't be password-protected. Remove the password first, then convert."
 remove = "ลบไฟล์แนบ"
 rename = "เปลี่ยนชื่อไฟล์แนบ"
 restore = "ยกเลิกการลบ"
@@ -5098,6 +5099,7 @@ allowed = "อนุญาต"
 annotations = "คำอธิบายประกอบ"
 authoriseAction = "PDF นี้ต้องได้รับสิทธิ์เพื่อใช้ {{action}}"
 changeOwnerPassword = "เปลี่ยนรหัสผ่านสิทธิ์"
+changesRestricted = "This PDF's protection does not allow this change."
 checkingPermissions = "กำลังตรวจสอบสิทธิ์ของ PDF..."
 chooseOwnerPassword = "เลือกรหัสผ่านอื่น"
 continue = "ดำเนินการต่อ"
@@ -6126,6 +6128,7 @@ untitled = "เอกสารที่ไม่มีชื่อ"
 
 [getPdfInfo.summary.security]
 encrypted = "PDF เข้ารหัส - มีการป้องกันด้วยรหัสผ่าน"
+rightsManaged = "Protected by Microsoft Purview"
 unencrypted = "PDF ไม่เข้ารหัส - ไม่มีการป้องกันรหัสผ่าน"
 
 [getPdfInfo.summary.tech]
@@ -7153,6 +7156,7 @@ saveCopyToOneDrive = "บันทึกสำเนาใน OneDrive"
 saved = "บันทึกไปยัง OneDrive แล้ว"
 saving = "กำลังบันทึกไปยัง OneDrive..."
 signInToSave = "ลงชื่อเข้าใช้เซิร์ฟเวอร์ของคุณเพื่อบันทึกไปยัง OneDrive."
+unprotected = "This version is no longer protected with Microsoft Purview, so it was not saved to OneDrive."
 updateOriginal = "อัปเดตใน OneDrive"
 uploadToOneDrive = "อัปโหลดไปยัง OneDrive..."
 
@@ -10275,6 +10279,10 @@ title = "รูปภาพใหญ่เกินไปที่จะปร�
 description = "ไฟล์ของคุณมีการป้องกันด้วยรหัสผ่าน จึงไม่สามารถอ่านได้ระหว่างการรัน"
 title = "เอกสารที่ป้องกันด้วยรหัสผ่าน"
 
+[portal.failures.kind.inputRightsManaged]
+description = "Your file is protected with Microsoft Purview, and the run could not process it under its protection. The reason is shown below."
+title = "Protected with Microsoft Purview"
+
 [portal.failures.kind.inputUnavailable]
 description = "ไม่สามารถเข้าถึงไฟล์เบื้องหลังการทำงานนี้ได้ จึงไม่เคยถูกประมวลผล"
 title = "ไฟล์ไม่พร้อมใช้งาน"
@@ -12179,6 +12187,22 @@ failed = "ล้มเหลว"
 title = "กำลังประมวลผลโฟลเดอร์นี้"
 waiting = "อยู่ในคิว ..."
 
+[protection]
+emailOwner = "Email the owner"
+expiresLabel = "Access expires"
+fullAccess = "Full access"
+limitedAccess = "Limited access"
+never = "Never"
+owner = "Owner: {{owner}}"
+protectedWith = "Protected with"
+sourcePassword = "PDF password"
+sourcePurview = "Microsoft Purview"
+viewOnly = "View only"
+
+[protection.right]
+export = "Save a copy"
+view = "View"
+
 [provider.googledrive]
 name = "Google Drive"
 scope = "ไฟล์และ pipeline"
@@ -12849,6 +12873,44 @@ failed = "ไม่สามารถแสดงรายการนี้ใ�
 fileExplorer = "แสดงใน File Explorer"
 finder = "แสดงใน Finder"
 folder = "แสดงในโฟลเดอร์"
+
+[rightsManagedPdf]
+accessDenied = "Microsoft refused access. Sign in again, or ask your administrator to check Stirling's Microsoft Purview permissions."
+account = "Microsoft account"
+askOwner = "Ask {{owner}} for access."
+connect = "Sign in with Microsoft"
+connectCancelled = "Microsoft sign-in did not complete."
+copyNotAllowed = "Your permissions on this protected PDF do not allow copying its content, which this tool needs."
+customPermissions = "Custom permissions"
+description = "This PDF is encrypted by a sensitivity label. Open it with the Microsoft account it was shared with."
+editNotAllowed = "Your permissions on this protected PDF do not allow changes."
+exportNotAllowed = "Your Microsoft Purview permissions do not allow saving copies of this PDF's attachments."
+forbidsEncryption = "PDF/A and PDF/X don't allow encryption, so the result couldn't keep Microsoft Purview protection."
+managedByLabel = "This tool isn't allowed on files protected by Microsoft Purview, because it would conflict with the protection set by the file's sensitivity label."
+mixedProtection = "Process Microsoft Purview protected PDFs one at a time. Protected files: {{files}}."
+mixedWithPassword = "A Microsoft Purview protected PDF can't be combined with a password-protected PDF, because the result can only keep one kind of protection."
+needsServer = "Sign in to your organisation's Stirling server to open Microsoft Purview protected PDFs."
+noPermissions = "Your Microsoft account does not have permission to open this PDF."
+open = "Open with Microsoft"
+openFailed = "Unable to open this protected PDF. Please try again."
+openFirst = "Open this Microsoft Purview protected PDF in the viewer first, then run the tool again."
+opening = "Opening with your Microsoft account…"
+outputNotPdf = "This tool doesn't make PDFs, so its results couldn't keep Microsoft Purview protection."
+printNotAllowed = "Your Microsoft Purview permissions do not allow printing this PDF."
+protectFailed = "Unable to re-apply Microsoft Purview protection. No unprotected result was saved."
+readsStoredFile = "This tool can't read the content of Microsoft Purview protected PDFs yet."
+saveNotAllowed = "Your Microsoft Purview permissions do not allow saving a copy of this PDF."
+sendsToAi = "This tool would send the protected content to the AI engine, so it isn't available for Microsoft Purview protected PDFs."
+signedReadOnly = "This protected PDF has digital signatures that any change would break, so it can only be viewed."
+signInAgain = "Sign in again"
+signInFirst = "Sign in with Microsoft in the viewer to open this Microsoft Purview protected PDF, then run the tool again."
+signingUnsupported = "Microsoft Purview can't protect a digitally signed PDF, so signing tools can't be used on protected files."
+signInRequired = "Sign in to your Microsoft account again to open this PDF."
+title = "Protected by Microsoft Purview"
+toolUnsupported = "This tool cannot keep Microsoft Purview protection yet."
+tryAgain = "Try again"
+unavailable = "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app."
+unprotectedVersionBlocked = "This change was not saved because it would keep an unprotected copy of a Microsoft Purview protected PDF."
 
 [rotate]
 rotateLeft = "หมุนทวนเข็มนาฬิกา"
@@ -13663,6 +13725,17 @@ requiresEnterprise = "ต้องมีสิทธิ์การใช้ง�
 people = "สมาชิก"
 teams = "ทีม"
 title = "พื้นที่ทำงาน"
+
+[setup.companySso]
+company = "Work email or company sign-in link"
+intro = "Use your work account. Your browser will open to finish signing in."
+link = "Connect account in browser"
+linkRequired = "Your work email already has a Stirling account. Connect it in your browser, then sign in here again."
+managed = "Your organization manages sign-in for this app. If you need help, contact your IT team."
+openFailed = "Could not open your browser to connect your account."
+reopen = "Open browser again"
+replaced = "Your organization now uses single sign-on. You were signed in as {{account}}. Sign in again with your work account to continue."
+waiting = "Finish signing in with your browser. You'll come back here automatically."
 
 [setup.error]
 loginIncomplete = "เข้าสู่ระบบให้เสร็จสมบูรณ์ไม่สำเร็จ"
@@ -15254,6 +15327,7 @@ loading = "กำลังโหลดไฟล์แนบ..."
 noDocument = "เปิด PDF เพื่อดูไฟล์แนบ"
 noMatch = "ไม่มีไฟล์แนบที่ตรงกับการค้นหา"
 noSupport = "ตัวแสดงผลนี้ไม่รองรับไฟล์แนบ"
+protectedContent = "Attachments of a Microsoft Purview protected PDF can't be saved or changed."
 retry = "ลองอีกครั้ง"
 searchPlaceholder = "ค้นหาไฟล์แนบ"
 title = "ไฟล์แนบ"

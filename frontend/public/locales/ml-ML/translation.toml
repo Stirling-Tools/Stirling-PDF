@@ -2153,6 +2153,7 @@ duplicateName = " '{{name}}' എന്ന പേരിലുള്ള attachment
 extractAll = "എല്ലാം extract ചെയ്യുക"
 filterPlaceholder = "Attachments filter ചെയ്യുക..."
 noAttachments = "ഈ PDF-ൽ ഇതുവരെ attachments ഇല്ല. താഴെ ഫയലുകൾ drop ചെയ്യുക അല്ലെങ്കിൽ browse ചെയ്യാൻ click ചെയ്യുക."
+pdfaNeedsPasswordRemoved = "PDF/A-3b files can't be password-protected. Remove the password first, then convert."
 remove = "Attachment നീക്കംചെയ്യുക"
 rename = "Attachment rename ചെയ്യുക"
 restore = "Delete undo ചെയ്യുക"
@@ -5098,6 +5099,7 @@ allowed = "അനുവദിച്ചു"
 annotations = "അനോട്ടേഷനുകൾ"
 authoriseAction = "{{action}} ഉപയോഗിക്കാൻ ഈ PDF-ന് അനുമതി ആവശ്യമാണ്."
 changeOwnerPassword = "അനുമതികളുടെ പാസ്‌വേഡ് മാറ്റുക"
+changesRestricted = "This PDF's protection does not allow this change."
 checkingPermissions = "PDF അനുമതികൾ പരിശോധിക്കുന്നു..."
 chooseOwnerPassword = "മറ്റൊരു പാസ്‌വേഡ് തിരഞ്ഞെടുക്കുക"
 continue = "തുടരുക"
@@ -6126,6 +6128,7 @@ untitled = "ഒരു ശീർഷകമില്ലാത്ത പ്രമാ
 
 [getPdfInfo.summary.security]
 encrypted = "എൻക്രിപ്റ്റ് ചെയ്ത PDF - പാസ്‌വേഡ് സംരക്ഷണം ഉണ്ട്"
+rightsManaged = "Protected by Microsoft Purview"
 unencrypted = "എൻക്രിപ്റ്റ് ചെയ്യാത്ത PDF - പാസ്‌വേഡ് സംരക്ഷണമില്ല"
 
 [getPdfInfo.summary.tech]
@@ -7153,6 +7156,7 @@ saveCopyToOneDrive = "OneDrive-ിൽ ഒരു പകർപ്പായി സ�
 saved = "OneDrive-ിലേക്ക് സംരക്ഷിച്ചു"
 saving = "OneDrive-ിലേക്ക് സംരക്ഷിക്കുന്നു..."
 signInToSave = "OneDrive-ിലേക്ക് സംരക്ഷിക്കാൻ നിങ്ങളുടെ സർവറിൽ സൈൻ ഇൻ ചെയ്യുക."
+unprotected = "This version is no longer protected with Microsoft Purview, so it was not saved to OneDrive."
 updateOriginal = "OneDrive-ിൽ അപ്‌ഡേറ്റ് ചെയ്യുക"
 uploadToOneDrive = "OneDrive-ിലേക്ക് അപ്‌ലോഡ് ചെയ്യുക..."
 
@@ -10275,6 +10279,10 @@ title = "പ്രോസസ് ചെയ്യാൻ കഴിയാത്തത
 description = "നിങ്ങളുടെ ഫയൽ password protected ആണ്, അതിനാൽ run-ന് അത് വായിക്കാനായില്ല."
 title = "Password-protected ഡോക്യുമെന്റ്"
 
+[portal.failures.kind.inputRightsManaged]
+description = "Your file is protected with Microsoft Purview, and the run could not process it under its protection. The reason is shown below."
+title = "Protected with Microsoft Purview"
+
 [portal.failures.kind.inputUnavailable]
 description = "ഈ run-ന് പിന്നിലുള്ള ഫയലിൽ എത്താനായില്ല, അതിനാൽ അത് ഒരിക്കലും process ചെയ്തില്ല."
 title = "ഫയൽ ലഭ്യമല്ല"
@@ -12179,6 +12187,22 @@ failed = "പരാജയപ്പെട്ടു"
 title = "ഈ ഫോൾഡർ പ്രോസസ്സ് ചെയ്യുന്നു"
 waiting = "ക്യൂവിൽ ..."
 
+[protection]
+emailOwner = "Email the owner"
+expiresLabel = "Access expires"
+fullAccess = "Full access"
+limitedAccess = "Limited access"
+never = "Never"
+owner = "Owner: {{owner}}"
+protectedWith = "Protected with"
+sourcePassword = "PDF password"
+sourcePurview = "Microsoft Purview"
+viewOnly = "View only"
+
+[protection.right]
+export = "Save a copy"
+view = "View"
+
 [provider.googledrive]
 name = "Google Drive"
 scope = "ഫയലുകളും പൈപ്പ്‌ലൈൻസും"
@@ -12849,6 +12873,44 @@ failed = "ഫയൽ മാനേജറിൽ ഇത് കാണിക്കാ�
 fileExplorer = "File Explorer-ൽ കാണിക്കുക"
 finder = "Finder-ൽ കാണിക്കുക"
 folder = "ഫോൾഡറിൽ കാണിക്കുക"
+
+[rightsManagedPdf]
+accessDenied = "Microsoft refused access. Sign in again, or ask your administrator to check Stirling's Microsoft Purview permissions."
+account = "Microsoft account"
+askOwner = "Ask {{owner}} for access."
+connect = "Sign in with Microsoft"
+connectCancelled = "Microsoft sign-in did not complete."
+copyNotAllowed = "Your permissions on this protected PDF do not allow copying its content, which this tool needs."
+customPermissions = "Custom permissions"
+description = "This PDF is encrypted by a sensitivity label. Open it with the Microsoft account it was shared with."
+editNotAllowed = "Your permissions on this protected PDF do not allow changes."
+exportNotAllowed = "Your Microsoft Purview permissions do not allow saving copies of this PDF's attachments."
+forbidsEncryption = "PDF/A and PDF/X don't allow encryption, so the result couldn't keep Microsoft Purview protection."
+managedByLabel = "This tool isn't allowed on files protected by Microsoft Purview, because it would conflict with the protection set by the file's sensitivity label."
+mixedProtection = "Process Microsoft Purview protected PDFs one at a time. Protected files: {{files}}."
+mixedWithPassword = "A Microsoft Purview protected PDF can't be combined with a password-protected PDF, because the result can only keep one kind of protection."
+needsServer = "Sign in to your organisation's Stirling server to open Microsoft Purview protected PDFs."
+noPermissions = "Your Microsoft account does not have permission to open this PDF."
+open = "Open with Microsoft"
+openFailed = "Unable to open this protected PDF. Please try again."
+openFirst = "Open this Microsoft Purview protected PDF in the viewer first, then run the tool again."
+opening = "Opening with your Microsoft account…"
+outputNotPdf = "This tool doesn't make PDFs, so its results couldn't keep Microsoft Purview protection."
+printNotAllowed = "Your Microsoft Purview permissions do not allow printing this PDF."
+protectFailed = "Unable to re-apply Microsoft Purview protection. No unprotected result was saved."
+readsStoredFile = "This tool can't read the content of Microsoft Purview protected PDFs yet."
+saveNotAllowed = "Your Microsoft Purview permissions do not allow saving a copy of this PDF."
+sendsToAi = "This tool would send the protected content to the AI engine, so it isn't available for Microsoft Purview protected PDFs."
+signedReadOnly = "This protected PDF has digital signatures that any change would break, so it can only be viewed."
+signInAgain = "Sign in again"
+signInFirst = "Sign in with Microsoft in the viewer to open this Microsoft Purview protected PDF, then run the tool again."
+signingUnsupported = "Microsoft Purview can't protect a digitally signed PDF, so signing tools can't be used on protected files."
+signInRequired = "Sign in to your Microsoft account again to open this PDF."
+title = "Protected by Microsoft Purview"
+toolUnsupported = "This tool cannot keep Microsoft Purview protection yet."
+tryAgain = "Try again"
+unavailable = "This server cannot open Microsoft Purview protected PDFs. Ask your administrator to turn it on, or open the file in a Microsoft 365 app."
+unprotectedVersionBlocked = "This change was not saved because it would keep an unprotected copy of a Microsoft Purview protected PDF."
 
 [rotate]
 rotateLeft = "ആന്റി-ക്ലോക്ക്വൈസ് തിരിക്കുക"
@@ -13663,6 +13725,17 @@ requiresEnterprise = "എന്റർപ്രൈസ് ലൈസൻസ് ആ�
 people = "അംഗങ്ങൾ"
 teams = "ടീമുകൾ"
 title = "വർക്ക്‌സ്പേസ്"
+
+[setup.companySso]
+company = "Work email or company sign-in link"
+intro = "Use your work account. Your browser will open to finish signing in."
+link = "Connect account in browser"
+linkRequired = "Your work email already has a Stirling account. Connect it in your browser, then sign in here again."
+managed = "Your organization manages sign-in for this app. If you need help, contact your IT team."
+openFailed = "Could not open your browser to connect your account."
+reopen = "Open browser again"
+replaced = "Your organization now uses single sign-on. You were signed in as {{account}}. Sign in again with your work account to continue."
+waiting = "Finish signing in with your browser. You'll come back here automatically."
 
 [setup.error]
 loginIncomplete = "ലോഗിൻ പൂർത്തിയാക്കാൻ പരാജയപ്പെട്ടു"
@@ -15254,6 +15327,7 @@ loading = "അറ്റാച്ച്മെന്റുകൾ ലോഡ് ച�
 noDocument = "അറ്റാച്ച്മെന്റുകൾ കാണാൻ ഒരു PDF തുറക്കുക."
 noMatch = "നിങ്ങളുടെ തിരച്ചിലിനൊത്ത അറ്റാച്ച്മെന്റുകളില്ല"
 noSupport = "ഈ വ്യൂവറിൽ അറ്റാച്ച്മെന്റ് പിന്തുണ ലഭ്യമല്ല."
+protectedContent = "Attachments of a Microsoft Purview protected PDF can't be saved or changed."
 retry = "വീണ്ടും ശ്രമിക്കുക"
 searchPlaceholder = "അറ്റാച്ച്മെന്റുകൾ തിരയുക"
 title = "അറ്റാച്ച്മെന്റുകൾ"
