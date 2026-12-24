@@ -37,6 +37,7 @@ import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
 import stirling.software.proprietary.security.util.RedirectBaseUrl;
+import stirling.software.proprietary.security.util.UsernameRules;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -66,7 +67,11 @@ public class CustomOAuth2AuthenticationSuccessHandler
             username = detailsUser.getUsername();
         }
 
-        boolean userExists = userService.usernameExistsIgnoreCase(username);
+        // Accounts are stored in NFC, so the lookups and the token subject use that form; the
+        // raw name is still what validation sees.
+        String storedName = UsernameRules.normalize(username);
+
+        boolean userExists = userService.usernameExistsIgnoreCase(storedName);
 
         if (!userExists && licenseSettingsService.wouldExceedLimit(1)) {
             response.sendRedirect(request.getContextPath() + "/logout?maxUsersReached=true");
@@ -86,27 +91,27 @@ public class CustomOAuth2AuthenticationSuccessHandler
             // Redirect to the original destination
             super.onAuthenticationSuccess(request, response, authentication);
         } else {
-            if (loginAttemptService.isBlocked(username)) {
+            if (loginAttemptService.isBlocked(storedName)) {
                 if (session != null) {
                     session.removeAttribute("SPRING_SECURITY_SAVED_REQUEST");
                 }
                 throw new LockedException(
                         "Your account has been locked due to too many failed login attempts.");
             }
-            if (userService.isUserDisabled(username)) {
+            if (userService.isUserDisabled(storedName)) {
                 getRedirectStrategy()
                         .sendRedirect(request, response, "/logout?userIsDisabled=true");
                 return;
             }
-            boolean isSsoUser = userService.isSsoAuthenticationTypeByUsername(username);
-            if (userExists && userService.hasPassword(username) && !isSsoUser) {
+            boolean isSsoUser = userService.isSsoAuthenticationTypeByUsername(storedName);
+            if (userExists && userService.hasPassword(storedName) && !isSsoUser) {
                 response.sendRedirect(contextPath + "/logout?oAuth2AuthenticationErrorWeb=true");
                 return;
             }
 
             try {
                 if (oauth2Properties.getBlockRegistration()
-                        && !userService.usernameExistsIgnoreCase(username)) {
+                        && !userService.usernameExistsIgnoreCase(storedName)) {
                     response.sendRedirect(contextPath + "/logout?oAuth2AdminBlockedUser=true");
                     return;
                 }
@@ -148,7 +153,7 @@ public class CustomOAuth2AuthenticationSuccessHandler
                         int desktopExpiryMinutes =
                                 DesktopClientUtils.getDesktopTokenExpiryMinutes(
                                         applicationProperties);
-                        jwt = jwtService.generateToken(username, claims, desktopExpiryMinutes);
+                        jwt = jwtService.generateToken(storedName, claims, desktopExpiryMinutes);
                         log.info(
                                 "Issued DESKTOP OAuth2 token for user '{}': expiry={}min ({}d)",
                                 username,
