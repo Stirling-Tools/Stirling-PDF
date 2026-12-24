@@ -715,10 +715,11 @@ public class AuditService {
                 data.put("latencyMs", System.currentTimeMillis() - startTime);
             }
 
-            // Add HTTP status code if available
-            if (response != null) {
+            // A thrown failure gets its real status from the exception handler later, so the
+            // response would still read 200 here.
+            if (response != null && !data.containsKey("errorType")) {
                 try {
-                    data.put("statusCode", response.getStatus());
+                    data.putIfAbsent("statusCode", response.getStatus());
                 } catch (Exception e) {
                     // Ignore - response might be in an inconsistent state
                 }
@@ -973,6 +974,19 @@ public class AuditService {
     public String captureCurrentPrincipal() {
         String principal = getCurrentUsername();
         return principal;
+    }
+
+    /**
+     * The account the controller named ({@link AuditContext#REQ_ATTR_PRINCIPAL}) when the request
+     * is anonymous, otherwise {@code captured}.
+     */
+    public String resolveEventPrincipal(String captured, HttpServletRequest req) {
+        boolean anonymous = captured == null || "anonymousUser".equals(captured);
+        if (!anonymous || req == null) {
+            return captured;
+        }
+        Object named = req.getAttribute(AuditContext.REQ_ATTR_PRINCIPAL);
+        return named instanceof String name && !name.isBlank() ? name : captured;
     }
 
     /**

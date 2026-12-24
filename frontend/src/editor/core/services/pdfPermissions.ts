@@ -8,12 +8,18 @@ type PermissionAccess = Pick<
   PdfAccess,
   "encrypted" | "ownerAuthenticated" | "permissions"
 > &
-  Partial<Pick<PdfAccess, "honorOwnerPasswords" | "encryptionRevision">>;
+  Partial<
+    Pick<
+      PdfAccess,
+      "honorOwnerPasswords" | "encryptionRevision" | "rightsManaged"
+    >
+  >;
 
 /** Grants actions without changing the document's actual authentication role. */
 export function hasPdfPermissionOverride(
   access: Partial<PdfAccess> | undefined,
 ): boolean {
+  if (access?.rightsManaged) return false;
   return (
     access?.ownerAuthenticated === true || access?.honorOwnerPasswords === false
   );
@@ -51,5 +57,8 @@ export function canPrintPdf(access: PermissionAccess | undefined): boolean {
 }
 
 export function pdfEditingLocked(access: PdfAccess | undefined): boolean {
-  return !access || access.encrypted || signedPdfEditsBlocked(access);
+  if (!access || signedPdfEditsBlocked(access)) return true;
+  if (access.rightsManaged)
+    return !pdfAllows(access, PdfPermissionFlag.ModifyContents);
+  return access.encrypted;
 }
