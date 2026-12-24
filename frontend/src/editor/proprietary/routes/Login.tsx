@@ -60,6 +60,42 @@ function recordDefaultSignInFailure(): void {
   }
 }
 
+/** OAuth, OpenID Connect and Spring SAML codes that are safe to show without a message. */
+const STANDARD_SSO_ERROR_CODES = new Set([
+  "invalid_request",
+  "unsupported_response_type",
+  "invalid_scope",
+  "insufficient_scope",
+  "server_error",
+  "temporarily_unavailable",
+  "invalid_grant",
+  "unsupported_grant_type",
+  "invalid_redirect_uri",
+  "invalid_token",
+  "invalid_nonce",
+  "interaction_required",
+  "login_required",
+  "account_selection_required",
+  "consent_required",
+  "client_registration_not_found",
+  "oauth2AuthenticationError",
+  "unknown_response_class",
+  "malformed_request_data",
+  "malformed_response_data",
+  "invalid_response",
+  "invalid_destination",
+  "invalid_assertion",
+  "invalid_signature",
+  "invalid_issuer",
+  "invalid_in_response_to",
+  "subject_not_found",
+  "username_not_found",
+  "decryption_error",
+  "internal_validation_error",
+  "relying_party_registration_not_found",
+  "not_authentication_provider_found",
+]);
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -233,14 +269,15 @@ export default function Login() {
       if (Object.hasOwn(ssoErrorMessages, code)) {
         return ssoErrorMessages[code];
       }
-      const message = Object.hasOwn(providerErrorMessages, code)
+      const isProviderError = Object.hasOwn(providerErrorMessages, code);
+      const message = isProviderError
         ? providerErrorMessages[code]
         : t(
             "login.ssoError.generic",
             "Single sign-on failed. Check the server log for details.",
           );
-      // The URL is caller-supplied, so never echo free text from it.
-      if (!/^\w{1,64}$/.test(code)) {
+      // The URL is caller-supplied, so an unknown code is never echoed.
+      if (!isProviderError && !STANDARD_SSO_ERROR_CODES.has(code)) {
         return message;
       }
       return t("login.ssoError.withCode", "{{message}} Error code: {{code}}", {

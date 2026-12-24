@@ -678,13 +678,15 @@ describe("Login", () => {
       "authorization_request_not_found",
       /expired or was started in another tab.*Error code: authorization_request_not_found/,
     ],
-    ["__proto__", /Check the server log for details\. Error code: __proto__$/],
-    ["constructor", /Error code: constructor$/],
-    ["toString", /Error code: toString$/],
-    ["hasOwnProperty", /Error code: hasOwnProperty$/],
     [
-      "unexpected_provider_error",
-      "Single sign-on failed. Check the server log for details. Error code: unexpected_provider_error",
+      "invalid_signature",
+      "Single sign-on failed. Check the server log for details. Error code: invalid_signature",
+    ],
+    ["__proto__", /Check the server log for details\.$/],
+    ["constructor", /Check the server log for details\.$/],
+    [
+      "Contact_support_at_evil_site",
+      "Single sign-on failed. Check the server log for details.",
     ],
   ])("should display the SSO error %s", async (code, message) => {
     await act(async () => {
@@ -704,7 +706,7 @@ describe("Login", () => {
     ["locked", /locked after too many failed sign-in attempts/i],
     ["badCredentials", /sign-in details were not accepted/i],
     ["access_denied", /denied the sign-in\. Error code: access_denied$/],
-    ["__proto__", /Error code: __proto__$/],
+    ["__proto__", /Check the server log for details\.$/],
   ])("should display the login error %s", async (code, message) => {
     await act(async () => {
       render(

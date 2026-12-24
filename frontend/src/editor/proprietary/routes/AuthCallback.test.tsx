@@ -46,7 +46,7 @@ describe("AuthCallback", () => {
     window.history.replaceState(
       null,
       "",
-      "/auth/callback?errorOAuth=userAlreadyExistsWeb",
+      "/auth/callback?errorOAuth=stale&errorOAuth=userAlreadyExistsWeb",
     );
 
     render(

@@ -54,10 +54,10 @@ export default function AuthCallback() {
 
       const hash = window.location.hash.substring(1);
       const token = new URLSearchParams(hash).get("access_token");
-      const oauthError = new URLSearchParams(window.location.search).get(
-        "errorOAuth",
-      );
-      // A redirectTo query can carry errorOAuth into a successful sign-in.
+      // The backend appends its code after any errorOAuth a redirectTo query already had.
+      const oauthError = new URLSearchParams(window.location.search)
+        .getAll("errorOAuth")
+        .at(-1);
       if (oauthError && !token) {
         navigate(`/login?${new URLSearchParams({ errorOAuth: oauthError })}`, {
           replace: true,
