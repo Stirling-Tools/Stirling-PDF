@@ -30,7 +30,7 @@ public class ValkeyWebhookSpool implements SharedWebhookSpool {
 
     private static final String PREFIX = "stirling:webhook:";
     // Every key needs an expiry. Each delivery restarts it, so only an abandoned webhook expires.
-    private static final Duration RETENTION = Duration.ofDays(30);
+    private static final Duration RETENTION = Duration.ofDays(2);
 
     private static final RedisScript<Long> ADD =
             new DefaultRedisScript<>(
