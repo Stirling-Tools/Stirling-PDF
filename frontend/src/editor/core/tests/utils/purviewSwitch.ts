@@ -1,3 +1,5 @@
+// Loaded with the test file: inside a hook, a cold first import can outlast its timeout.
+import "@editor/services/purviewModule";
 import {
   enablePurview,
   loadPurview,
