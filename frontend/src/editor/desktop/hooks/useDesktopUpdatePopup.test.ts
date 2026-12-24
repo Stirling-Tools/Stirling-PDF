@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectConsole } from "@editor/tests/failOnConsole";
@@ -10,6 +11,7 @@ const getUpdateModeMock = vi.fn();
 const canInstallUpdatesMock = vi.fn();
 const getUpdateSummaryMock = vi.fn();
 const getCurrentModeMock = vi.fn();
+const getLicenseUpdateBlockMock = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: unknown) => invokeMock(cmd, args),
@@ -34,6 +36,8 @@ vi.mock("@editor/services/desktopUpdateService", () => ({
   desktopUpdateService: {
     getUpdateMode: () => getUpdateModeMock(),
     canInstallUpdates: () => canInstallUpdatesMock(),
+    getLicenseUpdateBlock: (version: string) =>
+      getLicenseUpdateBlockMock(version),
   },
 }));
 
@@ -82,6 +86,7 @@ describe("useDesktopUpdatePopup — auto mode", () => {
     canInstallUpdatesMock.mockReset();
     getUpdateSummaryMock.mockReset();
     getCurrentModeMock.mockReset();
+    getLicenseUpdateBlockMock.mockReset();
 
     // Defaults: local (non-SaaS) connection, auto mode, update available,
     // install permitted.
@@ -95,6 +100,7 @@ describe("useDesktopUpdatePopup — auto mode", () => {
       installDir: "C:/Program Files/Stirling-PDF",
     });
     listenMock.mockResolvedValue(() => undefined);
+    getLicenseUpdateBlockMock.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -221,6 +227,18 @@ describe("useDesktopUpdatePopup — auto mode", () => {
     const invocations = invokeMock.mock.calls.map((c) => c[0]);
     expect(invocations).toContain("download_and_install_update");
     expect(invocations).toContain("restart_app");
+  });
+
+  it("does not install a version the provisioned licence refuses", async () => {
+    expectConsole.warn(/2\.0\.0 not offered: outside the licence/);
+    getLicenseUpdateBlockMock.mockResolvedValue("outside the licence");
+
+    await runStartup();
+
+    expect(getLicenseUpdateBlockMock).toHaveBeenCalledWith("2.0.0");
+    const invocations = invokeMock.mock.calls.map((c) => c[0]);
+    expect(invocations).not.toContain("check_for_update");
+    expect(invocations).not.toContain("download_and_install_update");
   });
 
   it("does nothing when the update mode is disabled", async () => {

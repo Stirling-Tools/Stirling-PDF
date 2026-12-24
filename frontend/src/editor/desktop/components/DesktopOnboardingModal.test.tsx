@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -7,6 +8,7 @@ import { DesktopOnboardingModal } from "@editor/components/DesktopOnboardingModa
 const { isAuthenticated } = vi.hoisted(() => ({
   isAuthenticated: vi.fn<() => Promise<boolean>>(),
 }));
+const licence = vi.hoisted(() => ({ offline: false }));
 const { automationEnabled, switchToLocal } = vi.hoisted(() => ({
   automationEnabled: vi.fn(() => false),
   switchToLocal: vi.fn().mockResolvedValue(undefined),
@@ -15,6 +17,9 @@ vi.mock("@editor/components/policies/usePoliciesEnabled", () => ({
   usePoliciesEnabled: automationEnabled,
 }));
 
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => licence.offline,
+}));
 vi.mock("@editor/services/authService", () => ({
   authService: { isAuthenticated },
 }));
@@ -75,6 +80,7 @@ describe("DesktopOnboardingModal", () => {
     sessionStorage.clear();
     isAuthenticated.mockReset().mockResolvedValue(true);
     automationEnabled.mockReturnValue(false);
+    licence.offline = false;
   });
 
   it("shows onboarding to a new desktop user", async () => {
@@ -103,6 +109,15 @@ describe("DesktopOnboardingModal", () => {
     expect(
       localStorage.getItem("stirling-desktop-classification-demo-seen"),
     ).toBeNull();
+  });
+
+  it("skips the sign-in step on an offline licence", async () => {
+    isAuthenticated.mockResolvedValue(false);
+    licence.offline = true;
+    renderModal();
+    fireEvent.click(await screen.findByText("Continue"));
+    expect(screen.queryByText("Sign in to a server")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("offers the deferred demo after a skipped user later signs in", async () => {

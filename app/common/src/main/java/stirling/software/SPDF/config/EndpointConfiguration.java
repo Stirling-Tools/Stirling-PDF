@@ -269,13 +269,17 @@ public class EndpointConfiguration {
         }
     }
 
+    /**
+     * Undoes {@link #disableGroup}. A tool group's endpoints were never disabled with it, so they
+     * are left as they are; forcing them on would override an endpoint the admin removed.
+     */
     public void enableGroup(String group) {
         if (disabledGroups.remove(group)) {
             log.debug("Enabling group: {}", group);
         }
         groupDisableReasons.remove(group);
         Set<String> endpoints = endpointGroups.get(group);
-        if (endpoints != null) {
+        if (endpoints != null && !isToolGroup(group)) {
             endpoints.forEach(this::enableEndpoint);
         }
     }
@@ -368,14 +372,18 @@ public class EndpointConfiguration {
         addEndpointToGroup("PageOps", "auto-split-pdf");
         addEndpointToGroup("PageOps", "split-by-size-or-count");
         addEndpointToGroup("PageOps", "overlay-pdf");
+        addEndpointToGroup("PageOps", "overlay-pdfs"); // The URL's own name for overlay-pdf
         addEndpointToGroup("PageOps", "split-pdf-by-sections");
         addEndpointToGroup("PageOps", "split-pdf-by-chapters");
         addEndpointToGroup("PageOps", "add-page-numbers");
         addEndpointToGroup("PageOps", "extract-pages");
+        addEndpointToGroup("PageOps", "remove-image-pdf");
+        addEndpointToGroup("PageOps", "split-for-poster-print");
 
         // Adding endpoints to "Convert" group (Frontend has 15 convert endpoints)
         addEndpointToGroup("Convert", "pdf-to-img");
         addEndpointToGroup("Convert", "img-to-pdf");
+        addEndpointToGroup("Convert", "svg-to-pdf");
         addEndpointToGroup("Convert", "pdf-to-pdfa");
         addEndpointToGroup("Convert", "pdf-to-ua");
         addEndpointToGroup("Convert", "file-to-pdf");
@@ -388,12 +396,14 @@ public class EndpointConfiguration {
         addEndpointToGroup("Convert", "url-to-pdf");
         addEndpointToGroup("Convert", "markdown-to-pdf");
         addEndpointToGroup("Convert", "pdf-to-csv");
+        addEndpointToGroup("Convert", "pdf-to-xlsx");
         addEndpointToGroup("Convert", "pdf-to-markdown");
         addEndpointToGroup("Convert", "eml-to-pdf");
         addEndpointToGroup("Convert", "pdf-to-epub");
         addEndpointToGroup("Convert", "ebook-to-pdf");
         // Backend-only endpoints (not in frontend tool registry)
         addEndpointToGroup("Convert", "pdf-to-video");
+        addEndpointToGroup("Convert", "cbr-to-pdf");
         addEndpointToGroup("Convert", "cbz-to-pdf");
         addEndpointToGroup("Convert", "pdf-to-cbz");
         addEndpointToGroup("Convert", "pdf-to-json");
@@ -414,7 +424,6 @@ public class EndpointConfiguration {
         addEndpointToGroup("Security", "add-stamp");
         addEndpointToGroup("Security", "unlock-pdf-forms");
         // Backend-only endpoints (not in frontend tool registry endpoints)
-        addEndpointToGroup("Security", "redact");
         addEndpointToGroup("Security", "verify-pdf");
         addEndpointToGroup("Security", "accessibility-report");
         addEndpointToGroup("Security", "validate-compliance");
@@ -433,10 +442,16 @@ public class EndpointConfiguration {
         addEndpointToGroup("Other", "list-attachments");
         addEndpointToGroup("Other", "extract-single-attachment");
         addEndpointToGroup("Other", "replace-invert-pdf");
+        addEndpointToGroup("Other", "replace-invert-cmyk"); // replace-invert-pdf converting to CMYK
         addEndpointToGroup("Other", "edit-table-of-contents");
+        addEndpointToGroup("Other", "create-portfolio");
+        // Run in the browser, so these names only switch the tools on and off
+        addEndpointToGroup("Other", "text-editor-pdf");
+        addEndpointToGroup("Other", "form-fill");
         // Backend-only endpoints (not in frontend tool registry endpoints)
         addEndpointToGroup("Other", "add-image");
         addEndpointToGroup("Other", "compare");
+        addEndpointToGroup("Other", "embed-fonts");
         addEndpointToGroup("Other", "view-pdf");
         addEndpointToGroup("Other", "multi-tool");
         addEndpointToGroup("Other", "fields");
@@ -451,6 +466,7 @@ public class EndpointConfiguration {
         addEndpointToGroup("Advance", "auto-rename");
         addEndpointToGroup("Advance", "scanner-effect");
         addEndpointToGroup("Advance", "overlay-pdf");
+        addEndpointToGroup("Advance", "overlay-pdfs");
         // Backend-only endpoints
         addEndpointToGroup("Advance", "adjust-contrast");
 
@@ -473,7 +489,6 @@ public class EndpointConfiguration {
 
         // CLI
         addEndpointToGroup("CLI", "compress-pdf");
-        addEndpointToGroup("CLI", "repair");
         addEndpointToGroup("CLI", "ocr-pdf");
 
         // python
@@ -486,6 +501,7 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "rotate-pdf");
         addEndpointToGroup("Java", "pdf-to-img");
         addEndpointToGroup("Java", "img-to-pdf");
+        addEndpointToGroup("Java", "svg-to-pdf");
         addEndpointToGroup("Java", "add-password");
         addEndpointToGroup("Java", "remove-password");
         addEndpointToGroup("Java", "change-permissions");
@@ -510,10 +526,16 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "markdown-to-pdf");
         addEndpointToGroup("Java", "show-javascript");
         addEndpointToGroup("Java", "auto-redact");
-        addEndpointToGroup("Java", "redact");
         addEndpointToGroup("Java", "pdf-to-csv");
+        addEndpointToGroup("Java", "pdf-to-xlsx");
         addEndpointToGroup("Java", "split-by-size-or-count");
         addEndpointToGroup("Java", "overlay-pdf");
+        addEndpointToGroup("Java", "overlay-pdfs");
+        addEndpointToGroup("Java", "remove-image-pdf");
+        addEndpointToGroup("Java", "split-for-poster-print");
+        addEndpointToGroup("Java", "create-portfolio");
+        addEndpointToGroup("Java", "auto-rotate-pdf");
+        addEndpointToGroup("Java", "replace-invert-pdf");
         addEndpointToGroup("Java", "split-pdf-by-sections");
         addEndpointToGroup("Java", "split-pdf-by-chapters");
         addEndpointToGroup("Java", REMOVE_BLANKS);
@@ -525,6 +547,7 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "list-attachments");
         addEndpointToGroup("Java", "extract-single-attachment");
         addEndpointToGroup("Java", "compress-pdf");
+        addEndpointToGroup("Java", "cbr-to-pdf");
         addEndpointToGroup("Java", "cbz-to-pdf");
         addEndpointToGroup("Java", "pdf-to-cbz");
         addEndpointToGroup("Java", "pdf-to-json");
@@ -536,6 +559,7 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "validate-compliance");
         addEndpointToGroup("Java", "flatten");
         addEndpointToGroup("Java", "unlock-pdf-forms");
+        addEndpointToGroup("Java", "embed-fonts");
         addEndpointToGroup("Java", "validate-signature");
         addEndpointToGroup("Java", "edit-table-of-contents");
         addEndpointToGroup("Java", "pdf-to-epub");
@@ -551,7 +575,33 @@ public class EndpointConfiguration {
         addEndpointToGroup("Java", "html-to-pdf");
         addEndpointToGroup("Java", "handleData");
         addEndpointToGroup("Java", "form-detection");
+        // Renders with PDFBox only; it never called Ghostscript.
+        addEndpointToGroup("Java", "scanner-effect");
+        // Office Convert and JPDFium repair in-process; Ghostscript is only a last resort.
+        addEndpointToGroup("Java", "repair");
         addEndpointToGroup("rar", "pdf-to-cbr");
+
+        // Calls other tools make rather than tools of their own. Clients read a name missing from
+        // the availability map as unsupported, so these are listed here, and only here: removing a
+        // functional group must not stop the tools outside it from opening protected PDFs.
+        addEndpointToGroup("Java", "prepare-pdf-session");
+        addEndpointToGroup("Java", "restore-pdf-protection");
+        addEndpointToGroup("Java", "extract-attachments");
+        addEndpointToGroup("Java", "rename-attachment");
+        addEndpointToGroup("Java", "delete-attachment");
+        addEndpointToGroup("Java", "extract-bookmarks");
+
+        // API only: no tool in the editor calls these
+        addEndpointToGroup("Java", "add-comments");
+        addEndpointToGroup("Java", "decompress-pdf");
+        addEndpointToGroup("Java", "flatten-portfolio");
+        addEndpointToGroup("Java", "redact-execute");
+        addEndpointToGroup("Java", "filter-contains-image");
+        addEndpointToGroup("Java", "filter-contains-text");
+        addEndpointToGroup("Java", "filter-file-size");
+        addEndpointToGroup("Java", "filter-page-count");
+        addEndpointToGroup("Java", "filter-page-rotation");
+        addEndpointToGroup("Java", "filter-page-size");
 
         // Javascript
         addEndpointToGroup("Javascript", "rearrange-pages");
@@ -560,30 +610,27 @@ public class EndpointConfiguration {
         addEndpointToGroup("Javascript", "adjust-contrast");
 
         /* qpdf */
-        addEndpointToGroup("qpdf", "repair");
         addEndpointToGroup("qpdf", "compress-pdf");
 
         /* Ghostscript */
-        addEndpointToGroup("Ghostscript", "repair");
-        addEndpointToGroup("Ghostscript", "compress-pdf");
-        addEndpointToGroup("Ghostscript", "replace-invert-pdf");
-        addEndpointToGroup("Ghostscript", "scanner-effect");
+        addEndpointToGroup("Ghostscript", "replace-invert-cmyk");
 
         /* tesseract */
         addEndpointToGroup("tesseract", "ocr-pdf");
-        addEndpointToGroup("tesseract", "auto-rotate-pdf");
 
         /* OCRmyPDF */
         addEndpointToGroup("OCRmyPDF", "ocr-pdf");
 
+        /* In-process Tesseract (JavaCPP) */
+        addEndpointToGroup("TesseractNative", "ocr-pdf");
+
         // Multi-tool endpoints - endpoints that can be handled by multiple tools
-        addEndpointAlternative("repair", "qpdf");
-        addEndpointAlternative("repair", "Ghostscript");
         addEndpointAlternative("compress-pdf", "qpdf");
         addEndpointAlternative("compress-pdf", "Java");
         addEndpointAlternative("crop", "Java");
         addEndpointAlternative("ocr-pdf", "tesseract");
         addEndpointAlternative("ocr-pdf", "OCRmyPDF");
+        addEndpointAlternative("ocr-pdf", "TesseractNative");
 
         // veraPDF dependent endpoints
         addEndpointToGroup("veraPDF", "verify-pdf");
@@ -647,6 +694,7 @@ public class EndpointConfiguration {
                 || "OCRmyPDF".equals(group)
                 || "Ghostscript".equals(group)
                 || "tesseract".equals(group)
+                || "TesseractNative".equals(group)
                 || "CLI".equals(group)
                 || "Python".equals(group)
                 || "Java".equals(group)

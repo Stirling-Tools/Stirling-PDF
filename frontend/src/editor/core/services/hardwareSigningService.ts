@@ -3,7 +3,15 @@ import apiClient from "@editor/services/apiClient";
 /** A signing certificate: one held on a hardware source, or the server's own. */
 export interface HardwareCertificateInfo {
   alias: string;
-  source: "WINDOWS_STORE" | "MACOS_KEYCHAIN" | "PKCS11" | "SERVER";
+  source:
+    | "WINDOWS_STORE"
+    | "MACOS_KEYCHAIN"
+    | "PKCS11"
+    | "SERVER"
+    | "PEM"
+    | "PKCS12"
+    | "PFX"
+    | "JKS";
   subject: string;
   displaySubject: string;
   issuer: string;
@@ -92,6 +100,40 @@ export async function getServerSigningCertificate(): Promise<HardwareCertificate
   try {
     const response = await apiClient.get<HardwareCertificateInfo>(
       "/api/v1/security/cert-sign/server-certificate",
+      ROUTING,
+    );
+    return response.data;
+  } catch {
+    return null;
+  }
+}
+
+/** A certificate file uploaded for signing, in the format the user chose. */
+export interface CertificateUpload {
+  certType: "PEM" | "PKCS12" | "PFX" | "JKS";
+  file: File;
+  password: string;
+}
+
+const UPLOAD_FIELD: Record<CertificateUpload["certType"], string> = {
+  PEM: "certFile",
+  PKCS12: "p12File",
+  PFX: "p12File",
+  JKS: "jksFile",
+};
+
+/** An uploaded certificate file's details, or null while it cannot be read (say, no password yet). */
+export async function describeUploadedCertificate(
+  upload: CertificateUpload,
+): Promise<HardwareCertificateInfo | null> {
+  const form = new FormData();
+  form.append("certType", upload.certType);
+  form.append(UPLOAD_FIELD[upload.certType], upload.file);
+  if (upload.password) form.append("password", upload.password);
+  try {
+    const response = await apiClient.post<HardwareCertificateInfo>(
+      "/api/v1/security/cert-sign/certificate-info",
+      form,
       ROUTING,
     );
     return response.data;

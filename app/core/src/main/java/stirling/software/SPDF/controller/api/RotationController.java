@@ -59,7 +59,7 @@ public class RotationController {
                     "error.angleNotMultipleOf90", "Angle must be a multiple of 90");
         }
 
-        TempFile tempOutputFile = tempFileManager.createManagedTempFile(".pdf");
+        TempFile tempOutputFile = null;
         try (TempFile tempInputFile = tempFileManager.createManagedTempFile(".pdf")) {
             // The factory strips owner-only encryption and stamps default metadata
             // before JPDFium rotates the document.
@@ -72,21 +72,26 @@ public class RotationController {
                             Math.floorMod(PdfPageGeometry.getRotation(document, i) + angle, 360);
                     PdfPageGeometry.setRotation(document, i, rotation);
                 }
-                document.saveTo(tempOutputFile.getFile().toPath(), SaveOptions.validated());
+                TempFile output = tempFileManager.createManagedTempFile(".pdf");
+                tempOutputFile = output;
+                document.saveTo(output.getFile().toPath(), SaveOptions.validated());
             }
 
-            return WebResponseUtils.pdfFileToWebResponse(
-                    tempOutputFile,
-                    GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), "_rotated.pdf"));
-        } catch (IOException e) {
-            tempOutputFile.close();
-            throw e;
+            ResponseEntity<Resource> response =
+                    WebResponseUtils.pdfFileToWebResponse(
+                            tempOutputFile,
+                            GeneralUtils.generateFilename(
+                                    pdfFile.getOriginalFilename(), "_rotated.pdf"));
+            tempOutputFile = null;
+            return response;
         } catch (IllegalArgumentException e) {
-            tempOutputFile.close();
             throw e;
         } catch (RuntimeException | LinkageError e) {
-            tempOutputFile.close();
             throw new IOException("JPDFium rotate failed", e);
+        } finally {
+            if (tempOutputFile != null) {
+                tempOutputFile.close();
+            }
         }
     }
 }

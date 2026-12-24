@@ -115,8 +115,9 @@ public class SignPDFWithCertRequest extends PDFFile {
 
     @Schema(
             description =
-                    "Signer name stored in the signature properties; the visible box shows the"
-                            + " certificate's name instead. Omitted when not set.",
+                    "Signer name stored in the signature properties and shown as the signer on"
+                            + " the visible box. When not set, the certificate's common name is"
+                            + " shown and the property is omitted.",
             example = "SPDF")
     private String name;
 
@@ -198,7 +199,7 @@ public class SignPDFWithCertRequest extends PDFFile {
     @Schema(
             description =
                     "The visible signature's first detail line, with {name} exactly once where"
-                            + " the certificate's name goes. Defaults to \"Digitally signed by"
+                            + " the signer's name goes: name when set, else the certificate's. Defaults to \"Digitally signed by"
                             + " {name}\".",
             example = "Digital signiert von {name}")
     private String signedByLabel;

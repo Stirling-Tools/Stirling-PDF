@@ -188,10 +188,11 @@ public class CropController {
 
     private ResponseEntity<Resource> cropWithAutomaticDetection(CropPdfForm request)
             throws IOException {
-        File tempInput = spoolInput(request);
         TempFile tempOutputFile = tempFileManager.createManagedTempFile(PDF_EXTENSION);
+        File tempInput = null;
 
         try {
+            tempInput = spoolInput(request);
             try (PdfDocument document = PdfDocument.open(tempInput.toPath())) {
                 BitSet pagesToCrop = pageSelection(request, document.pageCount());
                 for (int i = pagesToCrop.nextSetBit(0); i >= 0; i = pagesToCrop.nextSetBit(i + 1)) {
@@ -233,10 +234,11 @@ public class CropController {
     private ResponseEntity<Resource> cropWithJpdfium(CropPdfForm request) throws IOException {
         Rect crop =
                 new Rect(request.getX(), request.getY(), request.getWidth(), request.getHeight());
-        File tempInput = spoolInput(request);
         TempFile tempOutputFile = tempFileManager.createManagedTempFile(PDF_EXTENSION);
+        File tempInput = null;
 
         try {
+            tempInput = spoolInput(request);
             try (PdfDocument document = PdfDocument.open(tempInput.toPath())) {
                 BitSet pagesToCrop = pageSelection(request, document.pageCount());
                 for (int i = pagesToCrop.nextSetBit(0); i >= 0; i = pagesToCrop.nextSetBit(i + 1)) {
@@ -265,11 +267,6 @@ public class CropController {
     /**
      * Spools the upload like {@code CustomPDFDocumentFactory.load(MultipartFile)} does for PDFBox:
      * JPDFium pins whatever backs the document for its lifetime, so a byte array would hold the
-     * whole upload on the heap for the entire request.
-     */
-    /**
-     * Spools the upload like {@code CustomPDFDocumentFactory.load(MultipartFile)} does for PDFBox:
-     * JPDFium pins whatever backs the document for its lifetime, so a byte array would hold the
      * whole upload on the heap for the entire request. Callers must hand the returned file back to
      * {@link TempFileManager#deleteTempFile(File)} once the document is closed, or every crop
      * request leaks a temp file.
@@ -280,9 +277,8 @@ public class CropController {
 
     /**
      * Crops one page. Removal runs non-strict, so content crossing the crop edge survives whole
-     * inside the crop; when the post-removal audit still finds content it could not remove (a
-     * shared image straddling the edge on JPDFium ≤ 1.3.1), the page keeps the plain box crop
-     * instead of failing the request — the pre-JPDFium path served these pages the same way.
+     * inside the crop; when the post-removal audit still finds content it could not remove, the
+     * page keeps the plain box crop instead of failing the request.
      */
     private static void applyCrop(PdfDocument document, int pageIndex, Rect crop, boolean remove) {
         if (remove) {

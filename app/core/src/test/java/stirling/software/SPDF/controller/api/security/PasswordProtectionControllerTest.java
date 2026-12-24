@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
@@ -519,6 +520,99 @@ class PasswordProtectionControllerTest {
                 var working = Loader.loadPDF(stream.readAllBytes())) {
             assertFalse(working.isEncrypted());
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "/api/v1/security/add-watermark, modify",
+        "/api/v1/misc/ocr-pdf, modify",
+        "/api/v1/misc/update-metadata, modify",
+        "/api/v1/misc/flatten, annotations",
+        "/api/v1/security/sanitize-pdf, annotations",
+        "/api/v1/general/booklet-imposition, assemble",
+        "/api/v1/general/booklet-imposition, annotations",
+        "/api/v1/general/pdf-to-single-page, annotations",
+        "/api/v1/general/scale-pages, annotations",
+        "/api/v1/general/crop, annotations",
+        "/api/v1/general/split-pdf-by-chapters, extract",
+        "/api/v1/general/multi-page-layout, annotations",
+        "/api/v1/misc/remove-blanks, extract",
+        "/api/v1/misc/auto-rename, extract",
+        "/api/v1/misc/add-attachments, modify",
+        "/api/v1/misc/batch-process-attachments, modify",
+        "/api/v1/misc/extract-attachments, extract",
+        "/api/v1/misc/extract-single-attachment, extract"
+    })
+    void withPurviewOnPreparationRequiresEveryPermissionTheToolNeeds(
+            String endpoint, String forbidden) throws Exception {
+        enableRightsManagement();
+        var restricted = new AccessPermission();
+        switch (forbidden) {
+            case "modify" -> restricted.setCanModify(false);
+            case "annotations" -> restricted.setCanModifyAnnotations(false);
+            case "assemble" -> restricted.setCanAssembleDocument(false);
+            case "extract" -> restricted.setCanExtractContent(false);
+            default -> throw new IllegalArgumentException(forbidden);
+        }
+        byte[] original = protectedPdf(USER, OWNER, 256, restricted);
+        assertThrows(
+                ResponseStatusException.class,
+                () -> controller.prepare(request(original, USER), endpoint));
+        try (var stream =
+                        controller
+                                .prepare(request(original, OWNER), endpoint)
+                                .getBody()
+                                .getInputStream();
+                var working = Loader.loadPDF(stream.readAllBytes())) {
+            assertFalse(working.isEncrypted());
+        }
+        byte[] unrestricted = protectedPdf(USER, OWNER, 256, new AccessPermission());
+        try (var stream =
+                        controller
+                                .prepare(request(unrestricted, USER), endpoint)
+                                .getBody()
+                                .getInputStream();
+                var working = Loader.loadPDF(stream.readAllBytes())) {
+            assertFalse(working.isEncrypted());
+        }
+    }
+
+    private void enableRightsManagement() {
+        var microsoft = properties.getPremium().getProFeatures().getMicrosoft();
+        microsoft.setEnabled(true);
+        microsoft.getRightsManagement().setEnabled(true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/api/v1/security/add-watermark",
+                "/api/v1/misc/flatten",
+                "/api/v1/general/booklet-imposition",
+                "/api/v1/misc/remove-blanks",
+                "/api/v1/misc/auto-rename",
+                "/api/v1/misc/list-attachments",
+                "/api/v1/misc/extract-attachments",
+                "/api/v1/misc/batch-process-attachments"
+            })
+    void withPurviewOffPreparationStillRefusesTheAddedTools(String endpoint) throws Exception {
+        byte[] original = protectedPdf(USER, OWNER, 256, new AccessPermission());
+
+        ResponseStatusException refused =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.prepare(request(original, OWNER), endpoint));
+
+        assertEquals("This operation cannot preserve PDF protection", refused.getReason());
+    }
+
+    @Test
+    void withPurviewOnPreparationStillRefusesToolsThatCannotKeepProtection() throws Exception {
+        enableRightsManagement();
+        byte[] original = protectedPdf(USER, OWNER, 256, new AccessPermission());
+        assertThrows(
+                ResponseStatusException.class,
+                () -> controller.prepare(request(original, OWNER), "/api/v1/security/cert-sign"));
     }
 
     @Test

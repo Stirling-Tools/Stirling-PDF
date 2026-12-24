@@ -22,6 +22,13 @@ class ImageProcessingUtilsTest {
     }
 
     @Test
+    void convertColorType_grayscaleSpelling_returnsGrayscaleImage() {
+        BufferedImage source = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
+        BufferedImage result = ImageProcessingUtils.convertColorType(source, "grayscale");
+        assertEquals(BufferedImage.TYPE_BYTE_GRAY, result.getType());
+    }
+
+    @Test
     void convertColorType_blackwhite_returnsBinaryImage() {
         BufferedImage source = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
         BufferedImage result = ImageProcessingUtils.convertColorType(source, "blackwhite");

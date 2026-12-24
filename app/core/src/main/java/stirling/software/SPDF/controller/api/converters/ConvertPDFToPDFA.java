@@ -17,6 +17,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
+import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
@@ -38,7 +39,6 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationHighlight;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary;
-import org.apache.pdfbox.preflight.Format;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -63,6 +63,7 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
+import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFile;
@@ -268,6 +269,7 @@ public class ConvertPDFToPDFA {
                 }
 
                 PdfXConverter.applyMetadata(inputTemp.getPath(), outputTemp.getPath(), options);
+                restoreCustomInfo(inputTemp.getPath(), outputTemp.getPath(), options);
                 PdfXConverter.checkMetadata(outputTemp.getPath(), options);
 
                 String outputFilename = baseFileName + ".pdf";
@@ -299,6 +301,58 @@ public class ConvertPDFToPDFA {
             log.error("PDF/X conversion failed", e);
             throw ExceptionUtils.createPdfaConversionFailedException(e);
         }
+    }
+
+    private static void restoreCustomInfo(Path source, Path target, PdfXOptions options) {
+        try {
+            Map<String, String> customInfo;
+            boolean sourceHasPdfXMarker;
+            try (PDDocument original = Loader.loadPDF(source.toFile())) {
+                customInfo = PdfMetadataService.readCustomInfo(original);
+                PDDocumentInformation info = original.getDocumentInformation();
+                sourceHasPdfXMarker =
+                        info.getCustomMetadataValue("GTS_PDFXVersion") != null
+                                || info.getCustomMetadataValue("GTS_PDFXConformance") != null;
+            }
+            if (customInfo.isEmpty() && !sourceHasPdfXMarker) {
+                return;
+            }
+            byte[] converted = Files.readAllBytes(target);
+            try (PDDocument document = Loader.loadPDF(converted)) {
+                PDDocumentInformation info = document.getDocumentInformation();
+                // PDF/X-4 and PDF/X-6 declare their standard in XMP; JPDFium leaves a
+                // PDF/X-1a/3 Info marker copied from the source in place.
+                boolean versionDropped =
+                        dropMismatchedPdfXMarker(
+                                info, "GTS_PDFXVersion", options.standard().gtsVersion());
+                boolean conformanceDropped =
+                        dropMismatchedPdfXMarker(
+                                info, "GTS_PDFXConformance", options.standard().gtsConformance());
+                boolean changed = versionDropped || conformanceDropped;
+                if (!customInfo.isEmpty()) {
+                    PdfMetadataService.writeCustomInfo(document, customInfo);
+                    changed = true;
+                }
+                if (!changed) {
+                    return;
+                }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                document.save(out, CompressParameters.NO_COMPRESSION);
+                Files.write(target, out.toByteArray());
+            }
+        } catch (IOException | RuntimeException e) {
+            log.warn("Could not carry custom metadata into the PDF/X output", e);
+        }
+    }
+
+    private static boolean dropMismatchedPdfXMarker(
+            PDDocumentInformation info, String key, String expectedValue) {
+        String actual = info.getCustomMetadataValue(key);
+        if (actual == null || actual.equals(expectedValue)) {
+            return false;
+        }
+        info.getCOSObject().removeItem(COSName.getPDFName(key));
+        return true;
     }
 
     public static void fixType1FontCharSet(PDDocument document) throws IOException {
@@ -1523,19 +1577,18 @@ public class ConvertPDFToPDFA {
 
     @Getter
     private enum PdfaProfile {
-        PDF_A_1B(1, "B", "PDF/A-1b", "1.4", Format.PDF_A1B, "pdfa-1"),
-        PDF_A_2B(2, "B", "PDF/A-2b", "1.7", null, "pdfa", "pdfa-2", "pdfa-2b"),
-        PDF_A_3B(3, "B", "PDF/A-3b", "1.7", null, "pdfa-3", "pdfa-3b"),
+        PDF_A_1B(1, "B", "PDF/A-1b", "1.4", "pdfa-1"),
+        PDF_A_2B(2, "B", "PDF/A-2b", "1.7", "pdfa", "pdfa-2", "pdfa-2b"),
+        PDF_A_3B(3, "B", "PDF/A-3b", "1.7", "pdfa-3", "pdfa-3b"),
         // Level A = level B plus tagging, declared language and Unicode text; tagged post-convert.
-        PDF_A_1A(1, "A", "PDF/A-1a", "1.4", Format.PDF_A1B, "pdfa-1a"),
-        PDF_A_2A(2, "A", "PDF/A-2a", "1.7", null, "pdfa-2a"),
-        PDF_A_3A(3, "A", "PDF/A-3a", "1.7", null, "pdfa-3a");
+        PDF_A_1A(1, "A", "PDF/A-1a", "1.4", "pdfa-1a"),
+        PDF_A_2A(2, "A", "PDF/A-2a", "1.7", "pdfa-2a"),
+        PDF_A_3A(3, "A", "PDF/A-3a", "1.7", "pdfa-3a");
 
         private final int part;
         private final String conformanceLevel;
         private final String displayName;
         private final String compatibilityLevel;
-        private final Format preflightFormat;
         private final List<String> requestTokens;
 
         PdfaProfile(
@@ -1543,13 +1596,11 @@ public class ConvertPDFToPDFA {
                 String conformanceLevel,
                 String displayName,
                 String compatibilityLevel,
-                Format preflightFormat,
                 String... requestTokens) {
             this.part = part;
             this.conformanceLevel = conformanceLevel;
             this.displayName = displayName;
             this.compatibilityLevel = compatibilityLevel;
-            this.preflightFormat = preflightFormat;
             this.requestTokens =
                     Arrays.stream(requestTokens)
                             .map(token -> token.toLowerCase(Locale.ROOT))

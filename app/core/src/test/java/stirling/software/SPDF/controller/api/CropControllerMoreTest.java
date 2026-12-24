@@ -55,9 +55,9 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
 /**
- * Additional branch coverage for {@link CropController}: the JPDFium routing decision (removeData
- * runs the content-removing crop regardless of Ghostscript availability), the per-page selection
- * behavior of the JPDFium path, and the large-image sampling-step branch of detectContentBounds.
+ * Additional branch coverage for {@link CropController}: the JPDFium routing decision ({@code
+ * removeDataOutsideCrop} runs the content-removing crop), the per-page selection behavior of the
+ * JPDFium path, and the large-image sampling-step branch of detectContentBounds.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

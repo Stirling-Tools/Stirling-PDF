@@ -437,6 +437,53 @@ class ConvertPDFToPDFAMoreTest {
         }
 
         @Test
+        @DisplayName("PDF/X keeps custom metadata entries without copying PDF/X markers")
+        void pdfXKeepsCustomMetadata() throws Exception {
+            TempFile input = managedTempFile();
+            TempFile output = managedTempFile();
+            when(tempFileManager.createManagedTempFile(anyString())).thenReturn(input, output);
+
+            byte[] sourceBytes;
+            try (PDDocument source = simplePdf();
+                    ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                source.getDocumentInformation()
+                        .setCustomMetadataValue("MSIP_Label_Test_Enabled", "true");
+                source.getDocumentInformation()
+                        .setCustomMetadataValue("GTS_PDFXVersion", "PDF/X-1:2001");
+                source.save(out);
+                sourceBytes = out.toByteArray();
+            }
+
+            PdfToPdfARequest request = new PdfToPdfARequest();
+            request.setFileInput(
+                    new MockMultipartFile(
+                            "fileInput", "labeled.pdf", "application/pdf", sourceBytes));
+            request.setOutputFormat("pdfx-4");
+
+            try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
+                wr.when(
+                                () ->
+                                        WebResponseUtils.pdfFileToWebResponse(
+                                                any(TempFile.class), anyString()))
+                        .thenReturn(streamingOk("ok".getBytes()));
+                newController().pdfToPdfA(request);
+            }
+
+            try (PDDocument converted = Loader.loadPDF(output.getFile())) {
+                assertThat(
+                                converted
+                                        .getDocumentInformation()
+                                        .getCustomMetadataValue("MSIP_Label_Test_Enabled"))
+                        .isEqualTo("true");
+                assertThat(
+                                converted
+                                        .getDocumentInformation()
+                                        .getCustomMetadataValue("GTS_PDFXVersion"))
+                        .isNotEqualTo("PDF/X-1:2001");
+            }
+        }
+
+        @Test
         @DisplayName("PDF/X keeps page content when substituting a non-embedded font")
         void pdfxKeepsContentWhenSubstitutingFont() throws Exception {
             TempFile input = managedTempFile();

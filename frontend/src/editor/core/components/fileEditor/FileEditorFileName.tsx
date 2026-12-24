@@ -12,6 +12,7 @@ interface FileEditorFileNameProps {
   /** Gets the new full name. Rejecting keeps the field open with the message. */
   onRename: (name: string) => Promise<void>;
   maxLength?: number;
+  commitOnBlur?: boolean;
 }
 
 /** A file card's name; clicking it renames the file in place. */
@@ -21,6 +22,7 @@ const FileEditorFileName = ({
   onEditingChange,
   onRename,
   maxLength = 40,
+  commitOnBlur = true,
 }: FileEditorFileNameProps) => {
   const { t } = useTranslation();
 
@@ -31,6 +33,7 @@ const FileEditorFileName = ({
         name={file.name}
         onRename={onRename}
         onClose={() => onEditingChange(false)}
+        commitOnBlur={commitOnBlur}
       />
     );
   }

@@ -85,6 +85,27 @@ class SplitPDFControllerTest {
         }
     }
 
+    private byte[] createPdfWithPageWidths(float... widths) throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            for (float width : widths) {
+                doc.addPage(new PDPage(new PDRectangle(width, 800)));
+            }
+            Path pdfPath = tempDir.resolve("input.pdf");
+            doc.save(pdfPath.toFile());
+            return Files.readAllBytes(pdfPath);
+        }
+    }
+
+    private List<Float> pageWidthsOf(byte[] pdfBytes) throws IOException {
+        List<Float> widths = new ArrayList<>();
+        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+            for (PDPage page : doc.getPages()) {
+                widths.add(page.getMediaBox().getWidth());
+            }
+        }
+        return widths;
+    }
+
     private byte[] createPdfWithForm(int numPages) throws IOException {
         try (PDDocument doc = new PDDocument()) {
             PDAcroForm acroForm = new PDAcroForm(doc);
@@ -251,6 +272,50 @@ class SplitPDFControllerTest {
         List<byte[]> outputs = unzip(response.getBody());
         assertThat(outputs).hasSize(1);
         assertThat(pageCountsOf(outputs)).containsExactly(1);
+    }
+
+    @Test
+    @DisplayName("Should split at page numbers given out of order")
+    void shouldSplitWithUnsortedPageNumbers() throws Exception {
+        byte[] pdfBytes = createPdfWithPageWidths(100, 200, 300, 400, 500, 600);
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPagesRequest request = new SplitPagesRequest();
+        request.setFileInput(file);
+        request.setPageNumbers("4,2");
+
+        ResponseEntity<Resource> response = controller.splitPdf(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<byte[]> outputs = unzip(response.getBody());
+        assertThat(outputs).hasSize(3);
+        assertThat(pageWidthsOf(outputs.get(0))).containsExactly(100f, 200f);
+        assertThat(pageWidthsOf(outputs.get(1))).containsExactly(300f, 400f);
+        assertThat(pageWidthsOf(outputs.get(2))).containsExactly(500f, 600f);
+    }
+
+    @Test
+    @DisplayName("Should split a form at page numbers given out of order")
+    void shouldSplitFormWithUnsortedPageNumbers() throws Exception {
+        byte[] pdfBytes = createPdfWithForm(6);
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPagesRequest request = new SplitPagesRequest();
+        request.setFileInput(file);
+        request.setPageNumbers("4,2");
+
+        ResponseEntity<Resource> response = controller.splitPdf(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<byte[]> outputs = unzip(response.getBody());
+        assertThat(pageCountsOf(outputs)).containsExactly(2, 2, 2);
+        assertThat(fieldNamesOf(outputs.get(0))).containsExactly("text_p1", "text_p2");
+        assertThat(fieldNamesOf(outputs.get(1))).containsExactly("text_p3", "text_p4");
+        assertThat(fieldNamesOf(outputs.get(2))).containsExactly("text_p5", "text_p6");
     }
 
     @Test
