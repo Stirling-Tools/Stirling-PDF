@@ -13,7 +13,7 @@
  */
 import { useStaleBakedFieldNames } from "@editor/tools/formFill/FormFillContext";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
-import { documentHasFormFields } from "@editor/services/documentFormProbe";
+import { sourceHasFormFields } from "@editor/services/documentFormProbe";
 import { runPdfiumScan } from "@editor/services/pdfiumScanQueue";
 import React, { useEffect, useMemo, useRef, useState, memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,8 +67,8 @@ async function resolveFields(
   _cachedSource = source;
 
   _cachePromise = (async () => {
+    if (!(await sourceHasFormFields(source))) return [];
     const buf = await getDocumentBytes(source);
-    if (!(await documentHasFormFields(buf, source.size))) return [];
     // One main-thread scan at a time, so a second full document copy cannot
     // be opened while this one runs.
     const appearances = await runPdfiumScan(() =>

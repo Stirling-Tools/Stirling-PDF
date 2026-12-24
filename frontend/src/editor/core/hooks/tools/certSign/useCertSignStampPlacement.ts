@@ -12,7 +12,9 @@ import { stampLabels } from "@editor/hooks/tools/certSign/useCertSignOperation";
 import { useSignatureLogo } from "@editor/hooks/tools/certSign/useSignatureLogo";
 import { useImageFile } from "@editor/hooks/tools/certSign/useImageFile";
 import {
+  describeUploadedCertificate,
   getServerSigningCertificate,
+  type CertificateUpload,
   type HardwareCertificateInfo,
 } from "@editor/services/hardwareSigningService";
 import {
@@ -164,6 +166,51 @@ function useServerSigner(serverSigning: boolean): Signer | null {
   return signer;
 }
 
+// Waits for typing to pause so each password keystroke is not a request.
+const UPLOAD_LOOKUP_DELAY_MS = 400;
+
+// Only the chosen format's file, so a stale upload of another kind is not read.
+function uploadOf(parameters: CertSignParameters): CertificateUpload | null {
+  const { certType, certFile, p12File, jksFile, password } = parameters;
+  switch (certType) {
+    case "PEM":
+      return certFile ? { certType, file: certFile, password: "" } : null;
+    case "PKCS12":
+    case "PFX":
+      return p12File ? { certType, file: p12File, password } : null;
+    case "JKS":
+      return jksFile ? { certType, file: jksFile, password } : null;
+    default:
+      return null;
+  }
+}
+
+function useUploadedSigner(parameters: CertSignParameters): Signer | null {
+  const upload =
+    parameters.signMode === "MANUAL" && parameters.showSignature
+      ? uploadOf(parameters)
+      : null;
+  const certType = upload?.certType;
+  const file = upload?.file;
+  const password = upload?.password ?? "";
+  const [signer, setSigner] = useState<Signer | null>(null);
+  useEffect(() => {
+    setSigner(null);
+    if (!certType || !file) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      describeUploadedCertificate({ certType, file, password }).then((cert) => {
+        if (!cancelled && cert) setSigner(signerOf(cert));
+      });
+    }, UPLOAD_LOOKUP_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [certType, file, password]);
+  return signer;
+}
+
 type StampRenderer = (width: number, height: number) => string | null;
 
 /**
@@ -184,10 +231,12 @@ function useStampRenderer(
     deviceCertificate.alias === parameters.alias
       ? signerOf(deviceCertificate)
       : null;
+  const lookedUp = useUploadedSigner(parameters);
+  // Shared signing already knows the holder; the tool looks it up from the uploaded file.
   const uploaded =
     parameters.signMode === "MANUAL" && uploadedHolder
       ? { name: uploadedHolder, subject: null }
-      : null;
+      : lookedUp;
   const certificate = server ?? device ?? uploaded;
   const knownHolder = certificate?.name || null;
   const typedName = parameters.name.trim();
@@ -197,7 +246,8 @@ function useStampRenderer(
     knownHolder ||
     t("certSign.appearance.placement.yourName", "Name from your certificate");
   const holder =
-    knownHolder ??
+    typedName ||
+    knownHolder ||
     t(
       "certSign.appearance.placement.holderPlaceholder",
       "(name from your certificate)",

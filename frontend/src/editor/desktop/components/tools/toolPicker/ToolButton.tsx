@@ -7,6 +7,7 @@ import {
 } from "@editor/contexts/ToolWorkflowContext";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import {
   connectionModeService,
   type ConnectionMode,
@@ -26,6 +27,7 @@ const ToolButton: React.FC<CoreToolButtonProps> = (props) => {
   const { handleToolSelectForced } = useToolWorkflowActions();
   const { config } = useAppConfig();
   const localOnly = useLocalProcessingOnly();
+  const offlineLicensed = useOfflineLicensed();
   const premiumEnabled = config?.premiumEnabled;
   const [connectionMode, setConnectionMode] = useState<ConnectionMode | null>(
     null,
@@ -51,13 +53,15 @@ const ToolButton: React.FC<CoreToolButtonProps> = (props) => {
   // comingSoon and selfHostedOffline tools remain dimmed — they have no usable UI to show.
   const handleUnavailableClick =
     !localOnly &&
+    !offlineLicensed &&
     connectionMode === "local" &&
     disabledReason !== "comingSoon" &&
     disabledReason !== "selfHostedOffline"
       ? () => handleToolSelectForced(props.id)
       : undefined;
 
-  if (localOnly && props.tool.hiddenFromToolList) return null;
+  if ((localOnly || offlineLicensed) && props.tool.hiddenFromToolList)
+    return null;
   return (
     <CoreToolButton {...props} onUnavailableClick={handleUnavailableClick} />
   );

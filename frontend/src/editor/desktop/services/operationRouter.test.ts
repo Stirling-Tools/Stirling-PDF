@@ -18,6 +18,7 @@ vi.mock("@editor/services/authService", () => ({
 // literals (not SAAS_URL/LOCAL_URL) to avoid a TDZ ReferenceError.
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {
+    getCachedOfflineLicensed: () => false,
     getCurrentConfig: vi
       .fn()
       .mockResolvedValue({ local_processing_only: false }),
@@ -246,16 +247,34 @@ describe("operationRouter — OCR language catalogue", () => {
     }
   });
 
-  test("is refused in local mode with or without the OCR key", async () => {
+  test("goes to the bundled backend signed out, though running OCR needs an account", async () => {
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
+    await expect(
+      operationRouter.getBaseUrl("/api/v1/ui-data/ocr-pdf"),
+    ).resolves.toBe("http://localhost:62994");
+    for (const url of urls) {
+      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).resolves.toBe(
+        "http://localhost:62994",
+      );
+    }
+    await expect(
+      operationRouter.getBaseUrl("/api/v1/misc/ocr-pdf"),
+    ).rejects.toThrow(/requires an account/);
+  });
+
+  test("is refused signed out without the OCR key or a bundled OCR engine", async () => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
     for (const url of urls) {
-      await expect(operationRouter.getBaseUrl(url, "ocr-pdf")).rejects.toThrow(
-        /requires an account/,
-      );
       await expect(operationRouter.getBaseUrl(url)).rejects.toThrow(
         /requires an account/,
       );
     }
+    vi.mocked(
+      endpointAvailabilityService.isEndpointSupportedLocally,
+    ).mockResolvedValue(false);
+    await expect(
+      operationRouter.getBaseUrl(urls[0], "ocr-pdf"),
+    ).rejects.toThrow(/requires an account/);
   });
 
   test("is sent to the cloud when signed in without the key", async () => {
