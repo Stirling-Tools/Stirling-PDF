@@ -461,9 +461,9 @@ test("automatic redaction asks for the permissions password and keeps the PDF's 
   }
   const redaction = await redacted;
   expect(redaction.ok()).toBe(true);
-  expect(Number(redaction.headers()["x-stirling-redaction-matches"])).toBeGreaterThan(
-    0,
-  );
+  expect(
+    Number(redaction.headers()["x-stirling-redaction-matches"]),
+  ).toBeGreaterThan(0);
   const result = await restored;
   expect(result.ok()).toBe(true);
   const output = await result.body();
