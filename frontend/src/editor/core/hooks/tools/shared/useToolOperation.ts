@@ -375,13 +375,14 @@ export const useToolOperation = <TParams>(
           (file) =>
             fileActions.requestPdfOwnerAccess(
               file.fileId,
-              t(`${config.operationType}.title`, config.operationType),
+              t(`home.${config.operationType}.title`, config.operationType),
             ),
           cancellation.signal,
           (file) =>
             selectors.getStirlingFileStub(file.fileId)?.processedFile
               ?.isEncrypted === true,
           editsInBrowser(runtimeEndpoint),
+          config.protectedInputError?.(params),
         );
         if (!permitted) return;
         let processedFiles: File[];
