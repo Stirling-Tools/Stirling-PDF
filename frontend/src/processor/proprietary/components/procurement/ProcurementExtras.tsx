@@ -115,7 +115,19 @@ export function LegalDocumentModal({
       )}
       {data && (
         <div className="portal-agreement__md">
-          <Markdown remarkPlugins={[remarkGfm]}>{data.markdown}</Markdown>
+          <Markdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              // This opens over half-filled forms, which following a link in place would discard.
+              a: ({ href, children }) => (
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  {children}
+                </a>
+              ),
+            }}
+          >
+            {data.markdown}
+          </Markdown>
         </div>
       )}
     </SideModal>
