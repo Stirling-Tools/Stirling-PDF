@@ -114,7 +114,12 @@ const ValidateSignatureResults = ({
           >
             {t("validateSignature.downloadPdf", "Download PDF Report")}
           </Button>
-          <Menu position="bottom-end" shadow="md" withinPortal>
+          <Menu
+            position="bottom-end"
+            shadow="md"
+            withinPortal
+            withInitialFocusPlaceholder={false}
+          >
             <Menu.Target>
               <Button
                 disabled={!csvFile && !jsonFile}
