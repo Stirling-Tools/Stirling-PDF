@@ -111,6 +111,7 @@ describe("annual credit purchases", () => {
           priceMinor: 1_000_000,
           currency: "usd",
           consentedAt: null,
+          eulaVersion: null,
           stripeQuoteId: "qt_saved",
           stripeQuoteNumber: "Q-7",
           stripeRef: null,
@@ -165,6 +166,7 @@ describe("annual credit purchases", () => {
       priceMinor: 1_000_000,
       currency: "usd",
       consentedAt: null,
+      eulaVersion: null,
       stripeQuoteId: "qt_saved",
       stripeQuoteNumber: "Q-7",
       stripeRef: null,
@@ -404,6 +406,7 @@ describe("annual credit purchases", () => {
       priceMinor: 480_000,
       currency: "gbp",
       consentedAt: null,
+      eulaVersion: null,
       stripeQuoteId: "qt_existing",
       stripeQuoteNumber: "Q-7",
       stripeRef: null,
@@ -442,6 +445,39 @@ describe("annual credit purchases", () => {
       ),
     );
   });
+
+  it.each([
+    { eulaVersion: "1.1.0", restored: true },
+    { eulaVersion: "2026-07-draft", restored: false },
+  ])(
+    "restores consent given to EULA $eulaVersion: $restored",
+    async ({ eulaVersion, restored }) => {
+      api.getLatestBundleQuote.mockResolvedValue({
+        quoteId: 7,
+        users: null,
+        posturePolicies: 1,
+        sizeMult: 1,
+        pipelineMult: 1,
+        poolCredits: 1_200_000,
+        priceMinor: 1_000_000,
+        currency: "usd",
+        consentedAt: "2026-12-01T00:00:00Z",
+        eulaVersion,
+        stripeQuoteId: "qt_saved",
+        stripeQuoteNumber: "Q-7",
+        stripeRef: null,
+        validUntil: "2027-01-01",
+      } satisfies LatestBundleQuote);
+      showCheckout();
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Continue to payment" }),
+      );
+      await screen.findByText("Pay for your year");
+      const consent = screen.getByRole("checkbox");
+      if (restored) expect(consent).toBeChecked();
+      else expect(consent).not.toBeChecked();
+    },
+  );
 
   it("keeps a custom credit pool after reopening and blocks an empty quantity", async () => {
     const view = showCheckout();

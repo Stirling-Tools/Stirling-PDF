@@ -51,11 +51,10 @@ const DEFAULT_POOL_CREDITS = 1_200_000;
 const DEFAULT_USERS = 25;
 
 /**
- * EULA version the prepay consent is recorded against (ARL/EULA §7.2). Legal owns
- * the final value + copy; placeholder until the terms are finalised. Sent to the
- * checkout edge fn as proof of what was agreed, and recorded in the session metadata.
+ * EULA version the prepay consent (EULA §7.3) is recorded against, as proof of what was agreed.
+ * Must match the {@code eula} version in the backend's legal/manifest.json.
  */
-const CONSENT_EULA_VERSION = "2026-07-draft";
+const CONSENT_EULA_VERSION = "1.1.0";
 
 function policiesFor(id: string): number {
   return (
@@ -369,7 +368,11 @@ export function BundleCheckoutModal({
         setPostureId(postureIdFor(latest.posturePolicies));
         setSizeId(sizeIdFor(latest.sizeMult));
         setPipelineId(pipelineIdFor(latest.pipelineMult));
-        setConsented(latest.consentedAt != null);
+        // Saving re-stamps the current version, so consent to another version must be given again.
+        setConsented(
+          latest.consentedAt != null &&
+            latest.eulaVersion === CONSENT_EULA_VERSION,
+        );
         setQuoteId(latest.quoteId);
         const sameCurrency = latest.currency === resolvedPricing?.currency;
         setPersistedPriceMinor(

@@ -263,6 +263,7 @@ export interface LatestBundleQuote {
   priceMinor: number | null;
   currency: string | null;
   consentedAt: string | null;
+  eulaVersion: string | null;
   stripeQuoteId: string | null;
   stripeQuoteNumber: string | null;
   /** The generated invoice id, set once the quote is accepted — lets the modal resume to the pay step. */
@@ -280,6 +281,7 @@ interface LatestBundleQuoteRow {
   price_minor: number | null;
   currency: string | null;
   consented_at: string | null;
+  eula_version: string | null;
   stripe_quote_id: string | null;
   stripe_quote_number: string | null;
   stripe_ref: string | null;
@@ -311,6 +313,7 @@ export async function getLatestBundleQuote(
     priceMinor: row.price_minor,
     currency: row.currency,
     consentedAt: row.consented_at,
+    eulaVersion: row.eula_version,
     stripeQuoteId: row.stripe_quote_id,
     stripeQuoteNumber: row.stripe_quote_number,
     stripeRef: row.stripe_ref,
