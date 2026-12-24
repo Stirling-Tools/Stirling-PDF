@@ -83,15 +83,10 @@ public class CustomOAuth2AuthenticationFailureHandler
         clearRedirectCookie(response);
         boolean tauriState = TauriOAuthUtils.isTauriState(request);
         String redirectUrl =
-                tauriState
-                        ? TauriOAuthUtils.defaultTauriCallbackPath(request.getContextPath())
-                        : OAuth2CallbackUrl.resolve(
-                                request,
-                                applicationProperties
-                                        .getSecurity()
-                                        .getOauth2()
-                                        .getRedirectBaseUrl(),
-                                applicationProperties.getSystem().getFrontendUrl());
+                OAuth2CallbackUrl.resolve(
+                        request,
+                        applicationProperties.getSecurity().getOauth2().getRedirectBaseUrl(),
+                        applicationProperties.getSystem().getFrontendUrl());
         if (tauriState) {
             String stateParam = request.getParameter("state");
             if (stateParam != null && !stateParam.isBlank()) {
