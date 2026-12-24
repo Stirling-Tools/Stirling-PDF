@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React from "react";
 import { describe, expect, test, vi, beforeEach } from "vitest";
 import type { useAuth } from "@editor/auth/UseSession";

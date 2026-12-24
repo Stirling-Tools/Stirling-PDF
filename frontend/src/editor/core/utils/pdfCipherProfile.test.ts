@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { readCipherProfile } from "@editor/utils/pdfCipherProfile";
@@ -13,19 +13,6 @@ const fixture = (name: string) =>
   ]);
 
 describe("readCipherProfile", () => {
-  // jsdom's Blob.arrayBuffer does not return the stored bytes.
-  beforeEach(() => {
-    vi.spyOn(Blob.prototype, "arrayBuffer").mockImplementation(
-      function (this: Blob) {
-        return new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as ArrayBuffer);
-          reader.readAsArrayBuffer(this);
-        });
-      },
-    );
-  });
-
   it("matches PDFs that share a cipher despite different owner passwords", async () => {
     const first = await readCipherProfile(
       fixture("owner-only-unrestricted-a.pdf"),
