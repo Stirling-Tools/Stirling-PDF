@@ -9,7 +9,7 @@ import apiClient from "@editor/services/apiClient";
 import { allowConsole, expectConsole } from "@editor/tests/failOnConsole";
 import { TestQueryProvider } from "@editor/tests/utils/TestQueryProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import {
   getPdfAccess,
   rememberPdfAccess,
@@ -288,6 +288,48 @@ describe("AppConfigContext", () => {
     });
 
     expect(apiClient.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("fetches when a sign-in in the same commit dispatches jwt-available before the provider listens", async () => {
+    // AuthCallback stores the token and dispatches from its mount effect. A
+    // child's effect runs before its parent's, so when the callback and the
+    // provider commit together the event fires before the provider's listener
+    // exists. Missing it left an SSO admin on the default config, without the
+    // admin menu entries, until a hard refresh.
+    Object.defineProperty(window, "location", {
+      value: { pathname: "/auth/callback" },
+      writable: true,
+    });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      status: 200,
+      data: { enableLogin: true, isAdmin: true },
+    });
+
+    let current: ReturnType<typeof useAppConfig> | undefined;
+    function SignInOnMount() {
+      current = useAppConfig();
+      useEffect(() => {
+        localStorage.setItem("stirling_jwt", "token");
+        window.dispatchEvent(new CustomEvent("jwt-available"));
+      }, []);
+      return null;
+    }
+
+    const { unmount } = render(
+      <TestQueryProvider>
+        <AppConfigProvider>
+          <SignInOnMount />
+        </AppConfigProvider>
+      </TestQueryProvider>,
+    );
+    try {
+      await waitFor(() => expect(current?.config?.isAdmin).toBe(true));
+      expect(current?.configFromServer).toBe(true);
+      expect(apiClient.get).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      localStorage.removeItem("stirling_jwt");
+    }
   });
 
   it("should provide refetch function", async () => {
