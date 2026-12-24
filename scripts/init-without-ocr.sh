@@ -66,18 +66,15 @@ if [ ${#_py_entries[@]} -gt 0 ]; then
 fi
 unset _venv _site _py_entries
 
-if [ -x /scripts/stirling-diagnostics.sh ]; then
-  mkdir -p /usr/local/bin
-  ln -sf /scripts/stirling-diagnostics.sh /usr/local/bin/diagnostics
-  ln -sf /scripts/stirling-diagnostics.sh /usr/local/bin/stirling-diagnostics
-  ln -sf /scripts/stirling-diagnostics.sh /usr/local/bin/diag
-  ln -sf /scripts/stirling-diagnostics.sh /usr/local/bin/debug
-  ln -sf /scripts/stirling-diagnostics.sh /usr/local/bin/diagnostic
-fi
-if [ -x /scripts/aot-diagnostics.sh ] && [ "${STIRLING_AOT_ENABLE:-false}" = "true" ]; then
-  mkdir -p /usr/local/bin
-  ln -sf /scripts/aot-diagnostics.sh /usr/local/bin/aot-diag
-  ln -sf /scripts/aot-diagnostics.sh /usr/local/bin/aot-diagnostics
+# Convenience aliases only; non-root UIDs (e.g. OpenShift) cannot write /usr/local/bin, so skip quietly.
+link_diagnostics() {
+  local target="$1"; shift
+  [ -x "$target" ] && [ -w /usr/local/bin ] || return 0
+  for name in "$@"; do ln -sf "$target" "/usr/local/bin/$name" 2>/dev/null || true; done
+}
+link_diagnostics /scripts/stirling-diagnostics.sh diagnostics stirling-diagnostics diag debug diagnostic
+if [ "${STIRLING_AOT_ENABLE:-false}" = "true" ]; then
+  link_diagnostics /scripts/aot-diagnostics.sh aot-diag aot-diagnostics
 fi
 
 print_versions() {
@@ -136,7 +133,7 @@ trap cleanup EXIT
 
 print_versions
 
-CURRENT_USER="$(id -un)"
+CURRENT_USER="$(id -un 2>/dev/null || id -u)"
 CURRENT_UID="$(id -u)"
 SWITCH_USER_WARNING_EMITTED=false
 
@@ -628,10 +625,10 @@ if id -u "$RUNTIME_USER" >/dev/null 2>&1; then
   RGRP="$(id -gn "$RUNTIME_USER")"
 else
   RUID="$(id -u)"
-  RGRP="$(id -gn)"
-  RUNTIME_USER="$(id -un)"
+  RGRP="$(id -gn 2>/dev/null || id -g)"
+  RUNTIME_USER="$(id -un 2>/dev/null || id -u)"
 fi
-CURRENT_USER="$(id -un)"
+CURRENT_USER="$(id -un 2>/dev/null || id -u)"
 CURRENT_UID="$(id -u)"
 
 export XDG_RUNTIME_DIR="/tmp/xdg-${RUID}"
