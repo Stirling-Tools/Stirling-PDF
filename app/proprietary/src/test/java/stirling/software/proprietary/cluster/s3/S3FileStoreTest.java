@@ -4,13 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -102,6 +108,29 @@ class S3FileStoreTest {
         try (InputStream in = store.retrieve(stored.fileId())) {
             assertThat(in.readAllBytes()).isEqualTo(payload);
         }
+    }
+
+    // Async jobs unpack a ZIP result by storing each entry from the same stream.
+    @Test
+    void store_leavesCallerStreamOpen_soEveryZipEntryIsStored() throws IOException {
+        ByteArrayOutputStream zipped = new ByteArrayOutputStream();
+        try (ZipOutputStream out = new ZipOutputStream(zipped)) {
+            for (String name : List.of("1.txt", "2.txt")) {
+                out.putNextEntry(new ZipEntry(name));
+                out.write(name.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+
+        List<String> contents = new ArrayList<>();
+        try (ZipInputStream in =
+                new ZipInputStream(new ByteArrayInputStream(zipped.toByteArray()))) {
+            for (ZipEntry e = in.getNextEntry(); e != null; e = in.getNextEntry()) {
+                String fileId = store.store(in, e.getName()).fileId();
+                contents.add(new String(store.retrieveBytes(fileId), StandardCharsets.UTF_8));
+            }
+        }
+
+        assertThat(contents).containsExactly("1.txt", "2.txt");
     }
 
     @Test
