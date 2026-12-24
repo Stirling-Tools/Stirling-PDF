@@ -1,4 +1,9 @@
 import type { PageCrop, PageSize } from "@editor/components/pageTracks/types";
+import {
+  viewRectToPdfBox,
+  type PageGeometry,
+  type ViewRect,
+} from "@editor/utils/pageCrops";
 
 export type CropCorner = "nw" | "ne" | "se" | "sw";
 
@@ -160,4 +165,26 @@ export function unrotateDelta(
     default:
       return { dx, dy };
   }
+}
+
+/**
+ * An auto crop result, in view space (rotation applied), as a PageCrop of the
+ * unrotated page that `geometry.view` describes.
+ */
+export function viewRectToPageCrop(
+  rect: ViewRect,
+  geometry: PageGeometry,
+): PageCrop {
+  const [x0, y0, x1, y1] = geometry.view;
+  const width = x1 - x0;
+  const height = y1 - y0;
+  const box = viewRectToPdfBox(rect, geometry);
+  const x = clamp((box.x - x0) / width, 0, 1);
+  const y = clamp((y1 - (box.y + box.height)) / height, 0, 1);
+  return {
+    x,
+    y,
+    width: clamp(box.width / width, 0, 1 - x),
+    height: clamp(box.height / height, 0, 1 - y),
+  };
 }

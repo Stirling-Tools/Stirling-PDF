@@ -8,8 +8,9 @@ import {
 } from "@editor/tests/helpers/ui-helpers";
 
 /**
- * Cropping in the Page Editor: dragging a tile's crop corner, cropping a
- * selection, removing a crop, and that a save writes the crop into the file.
+ * Cropping in the Page Editor: dragging a tile's crop corner, removing a crop,
+ * Auto crop from the bar, and that a save writes the crop into the file. Also
+ * the Crop tool's Auto crop all pages, which shares the bar's settings panel.
  */
 
 const SAMPLE_PDF = path.join(
@@ -176,5 +177,112 @@ test.describe("Page editor crop", () => {
 
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(tile(page, 0).locator("[data-cropped]")).toHaveCount(1);
+  });
+
+  test("Auto crop runs from its hover menu and crops every page in one undoable step", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const tiles = track(page).locator("[data-page-id]");
+    const count = await tiles.count();
+
+    // Hovering opens the settings menu; nothing runs until Run.
+    await page.getByRole("button", { name: "Auto crop" }).hover();
+    const run = page.getByRole("button", { name: "Run", exact: true });
+    await expect(run).toBeVisible();
+    await page.getByText("Large", { exact: true }).click();
+    await expect(track(page).locator("[data-cropped]")).toHaveCount(0);
+    await run.click();
+    await expect(track(page).locator("[data-cropped]")).toHaveCount(count, {
+      timeout: 60_000,
+    });
+    await expect(track(page)).toContainText("edited");
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(track(page).locator("[data-cropped]")).toHaveCount(0);
+  });
+
+  test("the Crop tool's Auto crop all pages runs from its popover as a new version", async ({
+    page,
+  }) => {
+    await page.goto("/crop", {
+      waitUntil: "domcontentloaded",
+      timeout: 120_000,
+    });
+    await uploadFiles(page, [SAMPLE_PDF]);
+    await dismissTourTooltip(page);
+    await switchView(page, "Page Editor");
+    await expect(tile(page, 0).locator("img")).toBeVisible({ timeout: 60_000 });
+    const before = await thumbnailAspect(page, 0);
+
+    await page.getByRole("button", { name: "Auto crop all pages" }).click();
+    const run = page.getByRole("button", { name: "Run", exact: true });
+    await expect(run).toBeVisible();
+    await page.getByText("Large", { exact: true }).click();
+    await run.click();
+
+    await expect(run).toBeHidden();
+    await expect(track(page)).toContainText("v2", { timeout: 90_000 });
+    await expect(
+      page.getByRole("button", { name: "Undo" }).last(),
+    ).toBeVisible();
+    await expect
+      .poll(() => thumbnailAspect(page, 0), { timeout: 30_000 })
+      .not.toBeCloseTo(before, 2);
+  });
+
+  test("the Crop tool's Auto crop leaves cropped pages alone unless told to overwrite them", async ({
+    page,
+  }) => {
+    await page.goto("/crop", {
+      waitUntil: "domcontentloaded",
+      timeout: 120_000,
+    });
+    await uploadFiles(page, [SAMPLE_PDF]);
+    await dismissTourTooltip(page);
+    await switchView(page, "Page Editor");
+    await expect(tile(page, 0).locator("img")).toBeVisible({ timeout: 60_000 });
+
+    const autoCrop = page.getByRole("button", { name: "Auto crop all pages" });
+    const run = page.getByRole("button", { name: "Run", exact: true });
+    // The review's Download appears with the run's last result, so it marks
+    // the run as finished; the review itself shows before that, and leaving
+    // it early lets the late download bring it back over the settings.
+    const review = page.getByRole("button", { name: "Download", exact: true });
+    const runAutoCrop = async (margin: string, overwrite: boolean) => {
+      await expect(autoCrop).toBeEnabled();
+      await autoCrop.click();
+      await expect(run).toBeVisible();
+      await page.getByText(margin, { exact: true }).click();
+      const box = page.getByRole("checkbox", {
+        name: "Overwrite existing crops",
+      });
+      if ((await box.isChecked()) !== overwrite) {
+        await page.getByText("Overwrite existing crops").click();
+      }
+      await expect(box).toBeChecked({ checked: overwrite });
+      await run.click();
+      await expect(run).toBeHidden();
+      await expect(review).toBeVisible({ timeout: 90_000 });
+    };
+    const backToSettings = async () => {
+      await page.getByText("Select Crop Area").click();
+      await expect(review).toBeHidden();
+      await expect(autoCrop).toBeVisible();
+    };
+
+    await runAutoCrop("Large", false);
+    await expect(track(page)).toContainText("v2", { timeout: 90_000 });
+    const large = await thumbnailAspect(page, 0);
+
+    await backToSettings();
+    await runAutoCrop("Small", false);
+    expect(await thumbnailAspect(page, 0)).toBeCloseTo(large, 2);
+
+    await backToSettings();
+    await runAutoCrop("Small", true);
+    await expect
+      .poll(() => thumbnailAspect(page, 0), { timeout: 90_000 })
+      .not.toBeCloseTo(large, 2);
   });
 });

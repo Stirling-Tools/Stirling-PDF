@@ -1581,8 +1581,8 @@ export async function setPageRotation(
 /**
  * The part of the page a viewer shows, in PDF user space: the CropBox
  * clipped to the MediaBox, with boxes inherited from the page tree resolved.
- * pdf.js measures a page's view the same way. Falls back to the page's own
- * boxes when PDFium cannot work it out.
+ * Auto crop measures pages by the same box (utils/pdfiumPageContent). Falls
+ * back to the page's own boxes when PDFium cannot work it out.
  */
 function readVisiblePageBox(m: WrappedPdfiumModule, pagePtr: number): PageBox {
   const rect = m.pdfium.wasmExports.malloc(4 * 4); // FS_RECTF: left, top, right, bottom
@@ -1631,6 +1631,104 @@ export async function setPageCrop(
       top - crop.height * height,
       left + crop.width * width,
       top,
+    );
+  } finally {
+    m.FPDF_ClosePage(pagePtr);
+  }
+}
+
+/** A crop box past any MediaBox, so the visible area becomes the MediaBox. */
+const UNBOUNDED_BOX = 1e7;
+
+/**
+ * The page's MediaBox, inherited from the page tree if need be.
+ * FPDFPage_GetMediaBox reads only the page's own entry, so an inherited
+ * MediaBox is found by widening the crop box past it, reading the visible
+ * area, and putting the visible area back as the crop box.
+ */
+function readMediaBox(m: WrappedPdfiumModule, pagePtr: number): PageBox {
+  const buf = m.pdfium.wasmExports.malloc(4 * 4); // left, bottom, right, top
+  try {
+    if (m.FPDFPage_GetMediaBox(pagePtr, buf, buf + 4, buf + 8, buf + 12)) {
+      const l = m.pdfium.getValue(buf, "float");
+      const b = m.pdfium.getValue(buf + 4, "float");
+      const r = m.pdfium.getValue(buf + 8, "float");
+      const t = m.pdfium.getValue(buf + 12, "float");
+      return {
+        left: Math.min(l, r),
+        bottom: Math.min(b, t),
+        right: Math.max(l, r),
+        top: Math.max(b, t),
+      };
+    }
+  } finally {
+    m.pdfium.wasmExports.free(buf);
+  }
+  const shown = readVisiblePageBox(m, pagePtr);
+  m.FPDFPage_SetCropBox(
+    pagePtr,
+    -UNBOUNDED_BOX,
+    -UNBOUNDED_BOX,
+    UNBOUNDED_BOX,
+    UNBOUNDED_BOX,
+  );
+  try {
+    return readVisiblePageBox(m, pagePtr);
+  } finally {
+    m.FPDFPage_SetCropBox(
+      pagePtr,
+      shown.left,
+      shown.bottom,
+      shown.right,
+      shown.top,
+    );
+  }
+}
+
+/** Closer than this, in points, a crop box is the whole page: rounding, not a crop. */
+const UNCROPPED_TOLERANCE = 0.5;
+
+/** Zero-based indices of the pages whose visible area is smaller than their MediaBox. */
+export async function croppedPageIndices(docPtr: number): Promise<number[]> {
+  const m = await getPdfiumModule();
+  const cropped: number[] = [];
+  const count = m.FPDF_GetPageCount(docPtr);
+  for (let index = 0; index < count; index++) {
+    const pagePtr = m.FPDF_LoadPage(docPtr, index);
+    if (!pagePtr) continue;
+    try {
+      const media = readMediaBox(m, pagePtr);
+      const shown = readVisiblePageBox(m, pagePtr);
+      const inset = Math.max(
+        shown.left - media.left,
+        shown.bottom - media.bottom,
+        media.right - shown.right,
+        media.top - shown.top,
+      );
+      if (inset > UNCROPPED_TOLERANCE) cropped.push(index);
+    } finally {
+      m.FPDF_ClosePage(pagePtr);
+    }
+  }
+  return cropped;
+}
+
+/** Sets a page's CropBox back to its whole MediaBox. */
+export async function clearPageCrop(
+  docPtr: number,
+  pageIndex: number,
+): Promise<void> {
+  const m = await getPdfiumModule();
+  const pagePtr = m.FPDF_LoadPage(docPtr, pageIndex);
+  if (!pagePtr) throw new Error(`PDFium: failed to load page ${pageIndex}`);
+  try {
+    const media = readMediaBox(m, pagePtr);
+    m.FPDFPage_SetCropBox(
+      pagePtr,
+      media.left,
+      media.bottom,
+      media.right,
+      media.top,
     );
   } finally {
     m.FPDF_ClosePage(pagePtr);

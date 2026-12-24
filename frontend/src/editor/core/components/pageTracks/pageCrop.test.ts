@@ -9,6 +9,7 @@ import {
   isFullPage,
   moveCropCorner,
   unrotateDelta,
+  viewRectToPageCrop,
 } from "@editor/components/pageTracks/pageCrop";
 
 describe("moveCropCorner", () => {
@@ -139,5 +140,38 @@ describe("isFullPage", () => {
     expect(isFullPage(FULL_PAGE)).toBe(true);
     expect(isFullPage({ x: 0.001, y: 0, width: 0.999, height: 1 })).toBe(true);
     expect(isFullPage({ x: 0.1, y: 0, width: 0.9, height: 1 })).toBe(false);
+  });
+});
+
+describe("viewRectToPageCrop", () => {
+  it("measures from the top-left of an unrotated page", () => {
+    const crop = viewRectToPageCrop(
+      { x: 100, y: 200, width: 300, height: 400 },
+      { view: [0, 0, 500, 1000], rotate: 0 },
+    );
+    expect(crop.x).toBeCloseTo(0.2);
+    expect(crop.y).toBeCloseTo(0.2);
+    expect(crop.width).toBeCloseTo(0.6);
+    expect(crop.height).toBeCloseTo(0.4);
+  });
+
+  it("undoes the page's own rotation", () => {
+    // Shown turned 90°: the view's top-left strip is the unrotated left edge.
+    const crop = viewRectToPageCrop(
+      { x: 0, y: 0, width: 1000, height: 100 },
+      { view: [0, 0, 500, 1000], rotate: 90 },
+    );
+    expect(crop.x).toBeCloseTo(0);
+    expect(crop.y).toBeCloseTo(0);
+    expect(crop.width).toBeCloseTo(0.2);
+    expect(crop.height).toBeCloseTo(1);
+  });
+
+  it("is relative to an offset crop box", () => {
+    const crop = viewRectToPageCrop(
+      { x: 0, y: 0, width: 50, height: 50 },
+      { view: [100, 100, 200, 200], rotate: 0 },
+    );
+    expect(crop).toEqual({ x: 0, y: 0, width: 0.5, height: 0.5 });
   });
 });
