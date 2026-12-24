@@ -2,13 +2,15 @@ package stirling.software.SPDF.controller.api.security;
 
 import java.awt.Color;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -155,84 +157,75 @@ public class RedactController {
         Color redactColor = ManualRedactionService.decodeOrDefault(request.getRedactColor());
         int boxColorInt = redactColor.getRGB();
 
-        try (PDDocument document = pdfDocumentFactory.load(request.getFileInput())) {
-            if (document == null) {
-                log.error("Failed to load PDF document");
-                throw ExceptionUtils.createPdfCorruptedException(
-                        "during redaction", new IOException("Failed to load PDF document"));
+        try (TempFile tempInput = tempFileManager.createManagedTempFile(".pdf")) {
+            // Written in place: replacing the file would drop its owner-only permissions.
+            try (InputStream in = request.getFileInput().getInputStream();
+                    OutputStream out = Files.newOutputStream(tempInput.getPath())) {
+                in.transferTo(out);
             }
 
-            try (TempFile tempInput = tempFileManager.createManagedTempFile(".pdf")) {
-                try {
-                    request.getFileInput().transferTo(tempInput.getFile());
-                } catch (Exception e) {
-                    document.save(tempInput.getFile());
+            RedactOptions options =
+                    RedactOptions.builder()
+                            .addWords(terms)
+                            .useRegex(useRegex)
+                            .wholeWord(wholeWordSearchBool)
+                            .caseSensitive(caseSensitive)
+                            .boxColor(boxColorInt)
+                            .padding(request.getCustomPadding())
+                            .removeContent(true)
+                            .convertToImage(Boolean.TRUE.equals(request.getConvertPDFToImage()))
+                            .normalizeFonts(false)
+                            .fixToUnicode(false)
+                            .glyphAware(true)
+                            .ligatureAware(true)
+                            .bidiAware(true)
+                            .graphemeSafe(true)
+                            .sanitizeStructure(false) // WIP/Experimental API
+                            .redactMetadata(true)
+                            .build();
+
+            TempFile tempOutput = tempFileManager.createManagedTempFile(".pdf");
+            try {
+                try (PdfDocument checkDoc = PdfDocument.open(tempInput.getFile().toPath())) {
+                    if (checkDoc.pageCount() <= 0) {
+                        throw new IOException("Invalid or empty PDF document");
+                    }
                 }
 
-                RedactOptions options =
-                        RedactOptions.builder()
-                                .addWords(terms)
-                                .useRegex(useRegex)
-                                .wholeWord(wholeWordSearchBool)
-                                .caseSensitive(caseSensitive)
-                                .boxColor(boxColorInt)
-                                .padding(request.getCustomPadding())
-                                .removeContent(true)
-                                .convertToImage(Boolean.TRUE.equals(request.getConvertPDFToImage()))
-                                .normalizeFonts(false)
-                                .fixToUnicode(false)
-                                .glyphAware(true)
-                                .ligatureAware(true)
-                                .bidiAware(true)
-                                .graphemeSafe(true)
-                                .sanitizeStructure(false) // WIP/Experimental API
-                                .redactMetadata(true)
-                                .build();
-
-                TempFile tempOutput = tempFileManager.createManagedTempFile(".pdf");
-                try {
-                    try (PdfDocument checkDoc = PdfDocument.open(tempInput.getFile().toPath())) {
-                        if (checkDoc.pageCount() <= 0) {
-                            throw new IOException("Invalid or empty PDF document");
-                        }
-                    }
-
-                    log.debug(
-                            "Calling JPDFium PdfRedactor.redact in RedactController (terms={})",
-                            terms);
-                    RedactResult result = PdfRedactor.redact(tempInput.getFile().toPath(), options);
-                    log.debug(
-                            "JPDFium auto-redact complete (matches={})",
-                            result != null ? result.totalMatches() : -1);
-                    if (result == null) {
-                        throw new IOException("JPDFium auto-redact returned null result");
-                    }
-                    try {
-                        TextRedactionService.requireVerified(result.pageResults());
-                        result.save(tempOutput.getFile().toPath());
-                        log.info(
-                                "JPDFium auto-redact: {} matches processed into {}",
-                                result.totalMatches(),
-                                filename);
-                        return withMatchCount(
-                                WebResponseUtils.pdfFileToWebResponse(tempOutput, filename),
-                                result.totalMatches());
-                    } finally {
-                        if (result.document() != null) {
-                            result.document().close();
-                        }
-                    }
-                } catch (ToolFailedException e) {
-                    tempOutput.close();
-                    throw e;
-                } catch (Exception e) {
-                    tempOutput.close();
-                    TextRedactionService.rejectUnverifiable(e);
-                    // No fallback redaction: one that finds text the way PDFBox reads it
-                    // cannot prove it removed what the engine would have, and returning it risks
-                    // leaking the text.
-                    throw e;
+                log.debug(
+                        "Calling JPDFium PdfRedactor.redact in RedactController (terms={})", terms);
+                RedactResult result = PdfRedactor.redact(tempInput.getFile().toPath(), options);
+                log.debug(
+                        "JPDFium auto-redact complete (matches={})",
+                        result != null ? result.totalMatches() : -1);
+                if (result == null) {
+                    throw new IOException("JPDFium auto-redact returned null result");
                 }
+                try {
+                    TextRedactionService.requireVerified(result.pageResults());
+                    result.save(tempOutput.getFile().toPath());
+                    log.info(
+                            "JPDFium auto-redact: {} matches processed into {}",
+                            result.totalMatches(),
+                            filename);
+                    return withMatchCount(
+                            WebResponseUtils.pdfFileToWebResponse(tempOutput, filename),
+                            result.totalMatches());
+                } finally {
+                    if (result.document() != null) {
+                        result.document().close();
+                    }
+                }
+            } catch (ToolFailedException e) {
+                tempOutput.close();
+                throw e;
+            } catch (Exception e) {
+                tempOutput.close();
+                TextRedactionService.rejectUnverifiable(e);
+                // No fallback redaction: one that finds text the way PDFBox reads it cannot prove
+                // it removed what the engine would have, and returning it risks leaking the text.
+                requireReadablePdf(tempInput);
+                throw e;
             }
         } catch (IllegalArgumentException | ToolFailedException e) {
             throw e;
@@ -240,6 +233,11 @@ public class RedactController {
             log.error("Redaction operation failed: {}", e.getMessage(), e);
             throw new RuntimeException("Failed to perform PDF redaction: " + e.getMessage(), e);
         }
+    }
+
+    /** Reports a locked or damaged upload as such, not as the engine's own failure to open it. */
+    private void requireReadablePdf(TempFile input) throws IOException {
+        pdfDocumentFactory.load(input.getFile(), true).close();
     }
 
     @AutoJobPostMapping(
