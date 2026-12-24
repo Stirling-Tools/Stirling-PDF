@@ -456,6 +456,14 @@ public class MobileScannerService {
         }
     }
 
+    public boolean hasLiveSessions() {
+        long now = System.currentTimeMillis();
+        // Unlocked, a scan could land in the gap while createSession replaces an id.
+        synchronized (storageLock) {
+            return activeSessions.values().stream().anyMatch(session -> !session.isExpired(now));
+        }
+    }
+
     private SessionData liveSession(String sessionId) {
         SessionData session = activeSessions.get(sessionId);
         return session == null || session.isExpired(System.currentTimeMillis()) ? null : session;
