@@ -12,8 +12,10 @@ import { toolIOFor } from "@editor/types/toolIO";
 import apiClient from "@editor/services/apiClient";
 import axios, { type CancelToken } from "axios";
 import i18n from "i18next";
+import { loadPurview, purview, purviewEnabled } from "@editor/services/purview";
 
 import type { StirlingFile } from "@editor/types/fileContext";
+import type { OpenedRightsManagedPdf } from "@editor/services/rightsManagedPdf";
 import { PdfErrorCode, PdfPermissionFlag } from "@embedpdf/models";
 import { zipFileService } from "@editor/services/zipFileService";
 
@@ -180,7 +182,23 @@ export async function assertSignedPdfsEditable(
 
 /** These interactive operations restore protection before exposing or persisting any result. */
 export function supportsSessionUnlock(endpoint: string | undefined): boolean {
-  return endpoint !== undefined && SUPPORTED_ENDPOINTS.has(endpoint);
+  return (
+    endpoint !== undefined &&
+    (SUPPORTED_ENDPOINTS.has(endpoint) ||
+      purview()?.EXTENDED_SESSION_OPERATIONS.has(endpoint) === true)
+  );
+}
+
+function allowsOperation(
+  access: PdfAccess | undefined,
+  endpoint: string | undefined,
+): boolean {
+  const required = endpoint
+    ? purview()?.EXTENDED_SESSION_OPERATIONS.get(endpoint)
+    : undefined;
+  return required
+    ? required.every((flag) => pdfAllows(access, flag))
+    : pdfAllows(access, operationPermission(endpoint));
 }
 
 /**
@@ -249,12 +267,17 @@ export async function preflightPdfOperation(
   isKnownEncrypted: (file: StirlingFile) => boolean = () => false,
   editsInBrowser = false,
 ): Promise<boolean> {
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    await module?.preflightRightsManaged(files, endpoint, combinesFiles);
+  }
   const protectedFiles: StirlingFile[] = [];
   const changesProtection =
     endpoint !== undefined && PASSWORD_ENDPOINTS.has(endpoint);
   for (const file of files) {
     if (signal?.aborted) throw new axios.CanceledError("Operation cancelled");
     if (!isPdf(file)) continue;
+    if (purview()?.getOpenedRightsManagedPdf(file)) continue;
     // Password endpoints validate the requested change themselves; unknown roles need no preflight upload.
     const access = changesProtection
       ? getPdfAccess(file)
@@ -285,6 +308,11 @@ export async function preflightPdfOperation(
       );
     protectedFiles.push(file);
   }
+  if (combinesFiles && protectedFiles.length > 0) {
+    const module = purview();
+    if (module && files.some((file) => module.getOpenedRightsManagedPdf(file)))
+      throw module.rightsManagedWithPasswordError();
+  }
   if (combinesFiles && (await hasMixedProtection(protectedFiles)))
     throw new Error(
       i18n.t(
@@ -298,7 +326,7 @@ export async function preflightPdfOperation(
     const access = getPdfAccess(file);
     const needsOwner = endpoint?.includes("password")
       ? !hasPdfPermissionOverride(access)
-      : !pdfAllows(access, operationPermission(endpoint));
+      : !allowsOperation(access, endpoint);
     if (needsOwner && !(await requestOwner(file))) return false;
   }
   if (signal?.aborted) throw new axios.CanceledError("Operation cancelled");
@@ -316,6 +344,11 @@ function operationPermission(endpoint: string | undefined): PdfPermissionFlag {
 /** Signed protected PDFs remain view-only until their edits can preserve signatures. */
 export function assertPdfSessionEditable(access: PdfAccess | undefined): void {
   if (signedPdfEditsBlocked(access)) throw new SignedPdfEditsBlockedError();
+  if (
+    access?.rightsManaged &&
+    !pdfAllows(access, PdfPermissionFlag.ModifyContents)
+  )
+    throw new Error(purview()?.rightsManagedEditNotAllowed());
   if (access?.encrypted && access.signed)
     throw new Error(
       i18n.t(
@@ -337,11 +370,16 @@ export function assertPdfSessionEditable(access: PdfAccess | undefined): void {
  * Navigation cancels fresh permission reads; preparation stops on explicit cancellation or source closure.
  */
 export async function prepareUnlockedFile(
-  file: StirlingFile,
+  file: File,
   endpoint: string | undefined,
   inspectionSignal?: AbortSignal,
   cancelToken?: CancelToken,
 ): Promise<File> {
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    const opened = await module?.prepareRightsManagedFile(file, endpoint);
+    if (opened) return opened;
+  }
   if ((endpoint && PASSWORD_ENDPOINTS.has(endpoint)) || !isPdf(file))
     return file;
   const access =
@@ -363,8 +401,7 @@ export async function prepareUnlockedFile(
         "This PDF has digital signatures. Session unlocking supports viewing it, but processing signed PDFs is not supported yet.",
       ),
     );
-  const permission = operationPermission(endpoint);
-  if (!pdfAllows(access, permission))
+  if (!allowsOperation(access, endpoint))
     throw new Error(
       i18n.t(
         "encryptedPdfUnlock.restrictedOperation",
@@ -397,6 +434,39 @@ function protectionRestoreError(): Error {
   );
 }
 
+/** Applies protect to every PDF a tool returned, opening result ZIPs to reach theirs. */
+export async function protectEachPdf(
+  outputs: File[],
+  protect: (output: File) => Promise<File>,
+  failure: () => Error,
+): Promise<File[]> {
+  const protectedFiles: File[] = [];
+  for (const output of outputs) {
+    if (await zipFileService.isZipResponse(output)) {
+      const extracted = await zipFileService.extractAllFiles(output);
+      if (
+        !extracted.success ||
+        extracted.errors.length > 0 ||
+        extracted.extractedCount !== extracted.totalFiles ||
+        extracted.extractedFiles.length === 0
+      )
+        throw failure();
+      const protectedEntries: File[] = [];
+      for (const entry of extracted.extractedFiles) {
+        protectedEntries.push(await protect(entry));
+      }
+      const { zipFile } = await zipFileService.createZipFromFiles(
+        protectedEntries,
+        output.name,
+      );
+      protectedFiles.push(zipFile);
+    } else {
+      protectedFiles.push(await protect(output));
+    }
+  }
+  return protectedFiles;
+}
+
 async function protectPdfOutput(
   output: File,
   source: File,
@@ -427,6 +497,11 @@ export async function protectUnlockedResults(
   inputs: readonly File[],
   endpoint: string | undefined,
 ): Promise<File[]> {
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    const kept = await module?.protectRightsManagedResults(outputs, inputs);
+    if (kept) return kept;
+  }
   if (
     endpoint === "/api/v1/security/remove-password" ||
     endpoint === "/api/v1/security/add-password"
@@ -446,31 +521,29 @@ export async function protectUnlockedResults(
   const source = inputs.find((file) => getPdfAccess(file)?.encrypted);
   if (!source) return outputs;
   const access = getPdfAccess(source)!;
-  const protectedFiles: File[] = [];
-  for (const output of outputs) {
-    if (await zipFileService.isZipResponse(output)) {
-      const extracted = await zipFileService.extractAllFiles(output);
-      if (
-        !extracted.success ||
-        extracted.errors.length > 0 ||
-        extracted.extractedCount !== extracted.totalFiles ||
-        extracted.extractedFiles.length === 0
-      )
-        throw protectionRestoreError();
-      const protectedEntries: File[] = [];
-      for (const entry of extracted.extractedFiles) {
-        protectedEntries.push(await protectPdfOutput(entry, source, access));
-      }
-      const { zipFile } = await zipFileService.createZipFromFiles(
-        protectedEntries,
-        output.name,
-      );
-      protectedFiles.push(zipFile);
-    } else {
-      protectedFiles.push(await protectPdfOutput(output, source, access));
-    }
-  }
-  return protectedFiles;
+  return protectEachPdf(
+    outputs,
+    (output) => protectPdfOutput(output, source, access),
+    protectionRestoreError,
+  );
+}
+
+export interface ReadOnlyInput {
+  file: File;
+  rightsManaged: OpenedRightsManagedPdf | null;
+}
+
+/** What a report tool should read: the opened copy of a Purview PDF, else the file itself. */
+export async function prepareReadOnlyInput(
+  file: File,
+  endpoint: string,
+): Promise<ReadOnlyInput> {
+  if (!purviewEnabled()) return { file, rightsManaged: null };
+  const module = await loadPurview();
+  const rightsManaged = (await module?.openedRightsManagedInput(file)) ?? null;
+  if (!module || !rightsManaged) return { file, rightsManaged: null };
+  await module.assertRightsManagedRun(rightsManaged, endpoint);
+  return { file: rightsManaged.plaintext, rightsManaged };
 }
 
 /** Session credentials authenticate the source without selecting which passwords to remove. */
