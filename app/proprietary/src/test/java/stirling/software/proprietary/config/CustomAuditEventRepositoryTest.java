@@ -23,6 +23,7 @@ import org.springframework.boot.actuate.audit.AuditEvent;
 import stirling.software.proprietary.audit.AuditLogStream;
 import stirling.software.proprietary.model.security.PersistentAuditEvent;
 import stirling.software.proprietary.repository.PersistentAuditEventRepository;
+import stirling.software.proprietary.service.AuditCleanupService;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -38,7 +39,10 @@ class CustomAuditEventRepositoryTest {
         PersistentAuditEventRepository repo = mock(PersistentAuditEventRepository.class);
         CustomAuditEventRepository writer =
                 new CustomAuditEventRepository(
-                        repo, JsonMapper.builder().build(), mock(AuditLogStream.class));
+                        repo,
+                        JsonMapper.builder().build(),
+                        mock(AuditLogStream.class),
+                        mock(AuditCleanupService.class));
 
         MDC.put("auditSource", "WEB");
         writer.add(new AuditEvent(Instant.now(), "admin", "PDF_PROCESS", Map.of("k", "v")));
@@ -54,7 +58,10 @@ class CustomAuditEventRepositoryTest {
         PersistentAuditEventRepository repo = mock(PersistentAuditEventRepository.class);
         CustomAuditEventRepository writer =
                 new CustomAuditEventRepository(
-                        repo, JsonMapper.builder().build(), mock(AuditLogStream.class));
+                        repo,
+                        JsonMapper.builder().build(),
+                        mock(AuditLogStream.class),
+                        mock(AuditCleanupService.class));
 
         writer.add(new AuditEvent(Instant.now(), "admin", "PDF_PROCESS", Map.of("k", "v")));
 
@@ -70,7 +77,11 @@ class CustomAuditEventRepositoryTest {
         PersistentAuditEventRepository repo = mock(PersistentAuditEventRepository.class);
         AuditLogStream stream = mock(AuditLogStream.class);
         CustomAuditEventRepository writer =
-                new CustomAuditEventRepository(repo, JsonMapper.builder().build(), stream);
+                new CustomAuditEventRepository(
+                        repo,
+                        JsonMapper.builder().build(),
+                        stream,
+                        mock(AuditCleanupService.class));
         String jwt = "eyJ" + "d".repeat(400);
         Instant at = Instant.parse("2026-12-07T10:00:00Z");
 
@@ -96,7 +107,11 @@ class CustomAuditEventRepositoryTest {
         AuditLogStream stream = mock(AuditLogStream.class);
         doThrow(new IllegalStateException("db down")).when(repo).save(any());
         CustomAuditEventRepository writer =
-                new CustomAuditEventRepository(repo, JsonMapper.builder().build(), stream);
+                new CustomAuditEventRepository(
+                        repo,
+                        JsonMapper.builder().build(),
+                        stream,
+                        mock(AuditCleanupService.class));
 
         writer.add(new AuditEvent(Instant.now(), "admin", "PDF_PROCESS", Map.of("k", "v")));
 
