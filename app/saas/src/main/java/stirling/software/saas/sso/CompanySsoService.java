@@ -12,10 +12,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import lombok.RequiredArgsConstructor;
 
@@ -33,6 +36,7 @@ import stirling.software.saas.config.SupabaseConfigurationProperties;
 import stirling.software.saas.procurement.service.EnterpriseEntitlementService;
 import stirling.software.saas.repository.SaasTeamExtensionsRepository;
 import stirling.software.saas.repository.SupabaseUserRepository;
+import stirling.software.saas.security.SignInCache;
 import stirling.software.saas.service.SaasTeamExtensionService;
 
 /** Owns the explicit two-login conversion and atomic SSO admission; never merges by email alone. */
@@ -52,6 +56,10 @@ public class CompanySsoService {
     private final SaasTeamExtensionsRepository seats;
     private final SaasTeamExtensionService teamExtensions;
     private final EnterpriseEntitlementService enterprise;
+
+    // Present only with Valkey
+    @Autowired(required = false)
+    private SignInCache signInCache;
 
     public record Settings(
             boolean available,
@@ -351,6 +359,21 @@ public class CompanySsoService {
         if (!connection.active() || connection.required() == required)
             throw error("CONNECTION_CHANGED", "Reload your SSO settings.");
         store.setRequired(connection, required);
+        forgetSignIns(connection.teamId());
+    }
+
+    /** Members signed in without SSO are refused from now on, not when their copy expires. */
+    private void forgetSignIns(long teamId) {
+        if (signInCache == null) return;
+        List<Long> members =
+                memberships.findByTeamId(teamId).stream().map(m -> m.getUser().getId()).toList();
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        members.forEach(signInCache::userChanged);
+                    }
+                });
     }
 
     private CompanySsoStore.Connection leaderConnection(

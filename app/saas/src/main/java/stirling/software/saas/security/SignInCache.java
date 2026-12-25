@@ -51,6 +51,7 @@ public class SignInCache {
     private final KeyValueCache store;
     private final Executor executor = Executors.newVirtualThreadPerTaskExecutor();
     Duration maxWait = MAX_WAIT;
+    Duration retryEvery = Duration.ofSeconds(1);
     private volatile long pausedUntil = System.nanoTime();
 
     record Role(Long id, String name) {}
@@ -93,12 +94,34 @@ public class SignInCache {
 
     /** Voids every copy read before now. Waits, so the next page load already sees the change. */
     private void changed(String what) {
-        bounded(
-                () -> {
-                    String now = Long.toString(System.currentTimeMillis());
-                    store.put(CHANGES, what, now, TTL.multipliedBy(2));
-                    return true;
-                });
+        if (bounded(() -> recordChange(what)).isEmpty()) {
+            executor.execute(() -> keepRecording(what));
+        }
+    }
+
+    private boolean recordChange(String what) {
+        String now = Long.toString(System.currentTimeMillis());
+        store.put(CHANGES, what, now, TTL.multipliedBy(2));
+        return true;
+    }
+
+    /** Other servers may still reach Valkey, so keep trying until no older copy can be left. */
+    private void keepRecording(String what) {
+        long giveUp = System.nanoTime() + TTL.toNanos();
+        while (System.nanoTime() - giveUp < 0) {
+            try {
+                recordChange(what);
+                return;
+            } catch (RuntimeException e) {
+                log.debug("Sign-in change not recorded yet: {}", e.getMessage());
+            }
+            try {
+                Thread.sleep(retryEvery);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     }
 
     private void inBackground(Runnable action) {

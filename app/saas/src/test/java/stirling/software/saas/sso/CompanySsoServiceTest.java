@@ -24,6 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.enumeration.TeamRole;
@@ -42,6 +45,7 @@ import stirling.software.saas.procurement.repository.ProcurementQuoteRepository;
 import stirling.software.saas.procurement.service.EnterpriseEntitlementService;
 import stirling.software.saas.repository.SaasTeamExtensionsRepository;
 import stirling.software.saas.repository.SupabaseUserRepository;
+import stirling.software.saas.security.SignInCache;
 import stirling.software.saas.service.SaasTeamExtensionService;
 
 class CompanySsoServiceTest {
@@ -463,6 +467,26 @@ class CompanySsoServiceTest {
         testedBy(4L);
         service.activate(original(), connectionId, 1);
         verify(store).activate(any());
+    }
+
+    @Test
+    void requiringSsoForgetsEveryMembersSignInOnceItCommits() {
+        var cache = mock(SignInCache.class);
+        ReflectionTestUtils.setField(service, "signInCache", cache);
+        when(memberships.findByTeamId(7L)).thenReturn(List.of(membership));
+        connection(true, 1);
+        var jwt = saml(provider);
+        when(policy.resolve(jwt)).thenReturn(Optional.of(user));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.setRequired(jwt, connectionId, 1, true);
+            verify(cache, never()).userChanged(anyLong());
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+            verify(cache).userChanged(user.getId());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     @Test

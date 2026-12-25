@@ -96,6 +96,21 @@ class SignInCacheTest {
         assertThat(store.calls).hasValue(1);
     }
 
+    @Test
+    void aChangeMadeWhileTheStoreIsDownIsRecordedOnceItIsBack() throws Exception {
+        remember(Instant.now());
+        cache.retryEvery = Duration.ofMillis(10);
+        store.down = true;
+        cache.userChanged(user.getId());
+        assertThat(store.values).hasSize(1);
+
+        store.down = false;
+        long giveUp = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        while (store.values.size() == 1 && System.nanoTime() < giveUp) Thread.sleep(5);
+        assertThat(new SignInCache(store).get(user.getSupabaseId())).isEmpty();
+        assertThat(store.values).hasSize(2);
+    }
+
     private void remember(Instant readAt) {
         int before = store.puts.get();
         cache.put(user, readAt);
@@ -125,9 +140,11 @@ class SignInCacheTest {
         final AtomicInteger calls = new AtomicInteger();
         final AtomicInteger puts = new AtomicInteger();
         volatile long delayMs;
+        volatile boolean down;
 
         @Override
         public void put(String namespace, String key, String value, Duration ttl) {
+            if (down) throw new IllegalStateException("down");
             values.put(namespace + ":" + key, value);
             puts.incrementAndGet();
         }
