@@ -49,9 +49,11 @@ public class JpaProcessedLedger implements ProcessedLedger {
     // written. Kept only in a cluster.
     private final Map<ClaimKey, List<Long>> ownClaims = new ConcurrentHashMap<>();
 
-    // Files being claimed, and cancelled runs being settled, on this node right now
+    // Files being claimed on this node right now
     private final Set<ClaimKey> claiming = ConcurrentHashMap.newKeySet();
-    private final Set<ClaimKey> cancelling = ConcurrentHashMap.newKeySet();
+
+    // Cancelled runs being settled, by the stamps their claim had
+    private final Map<ClaimKey, List<Long>> cancelling = new ConcurrentHashMap<>();
 
     @Autowired
     public JpaProcessedLedger(ProcessedFileRepository repository) {
@@ -174,15 +176,16 @@ public class JpaProcessedLedger implements ProcessedLedger {
     @Override
     public void settleCancelled(String policyId, String identity, Runnable settle) {
         ClaimKey claim = new ClaimKey(policyId, IdentityHasher.identityHash(identity));
-        if (!ownClaims.containsKey(claim)) {
+        List<Long> stamps = ownClaims.get(claim);
+        if (stamps == null) {
             ProcessedLedger.super.settleCancelled(policyId, identity, settle);
             return;
         }
-        cancelling.add(claim);
+        cancelling.put(claim, stamps);
         try {
             settle.run();
         } finally {
-            cancelling.remove(claim);
+            cancelling.remove(claim, stamps);
         }
     }
 
@@ -216,7 +219,8 @@ public class JpaProcessedLedger implements ProcessedLedger {
             upsertSettled(policyId, identity, finalGate, finalContentHash, status);
             return;
         }
-        if (cancelling.contains(claim)) {
+        // Cleared before the delete, which lets a next run claim the file
+        if (cancelling.remove(claim) != null) {
             repository.deleteCancelled(policyId, identityHash, stamps);
             return;
         }

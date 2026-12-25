@@ -186,6 +186,22 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
         assertEquals(ProcessedFileStatus.ERROR, statusOf("retried.pdf"));
     }
 
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aRunStartedWhileACancelEndsKeepsItsResult() {
+        JpaProcessedLedger node = clustered(new AtomicLong(1_000_000));
+        assertTrue(node.claim("p", "a.pdf", "g", null));
+        node.settleCancelled(
+                "p",
+                "a.pdf",
+                () -> {
+                    node.settle("p", "a.pdf", "g", null, false);
+                    assertTrue(node.claim("p", "a.pdf", "g", null));
+                    node.settle("p", "a.pdf", "g", null, true);
+                });
+        assertEquals(ProcessedFileStatus.DONE, statusOf("a.pdf"));
+    }
+
     private static void cancel(JpaProcessedLedger node, String file) {
         node.settleCancelled("p", file, () -> node.settle("p", file, "g", null, false));
     }
