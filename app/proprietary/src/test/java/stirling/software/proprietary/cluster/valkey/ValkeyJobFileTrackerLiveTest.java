@@ -2,7 +2,11 @@ package stirling.software.proprietary.cluster.valkey;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 import java.io.ByteArrayInputStream;
 import java.nio.file.Path;
@@ -28,6 +32,7 @@ import org.testcontainers.utility.DockerImageName;
 
 import stirling.software.common.cluster.ClusterNode;
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.FileStorage;
 
 /** Real Valkey; a shared folder stands in for the bucket. */
@@ -120,6 +125,23 @@ class ValkeyJobFileTrackerLiveTest {
     }
 
     @Test
+    void aFileThatCouldNotBeDeletedIsTriedAgain() throws Exception {
+        String file = store(node("gone", 1));
+        registry.deregister("gone");
+        files = spy(files);
+        doReturn(false).when(files).delete(file);
+        survivor = node("survivor", 1);
+
+        sweepAt(LATER);
+        assertEquals(0, sweepAt(LATER));
+        assertEquals(1L, template.opsForZSet().zCard(ValkeyJobFileTracker.KEY));
+
+        doCallRealMethod().when(files).delete(file);
+        assertEquals(1, sweepAt(LATER));
+        assertFalse(files.exists(file));
+    }
+
+    @Test
     void aRunningNodeKeepsItsFilesHoweverOld() throws Exception {
         String file = store(node("busy", 1));
 
@@ -137,6 +159,29 @@ class ValkeyJobFileTrackerLiveTest {
         registry.deregister("blip");
         assertEquals(0, sweepAt(LATER), "the count starts again");
         assertTrue(files.exists(file));
+    }
+
+    @Test
+    void aFailedSweepInBetweenStartsTheCountAgain() throws Exception {
+        String file = store(node("blip", 1));
+        registry.deregister("blip");
+        assertEquals(0, sweepAt(LATER));
+        template.rename(ValkeyJobFileTracker.KEY, "aside");
+        template.opsForValue().set(ValkeyJobFileTracker.KEY, "wrong type");
+        assertThrows(RuntimeException.class, () -> sweepAt(LATER));
+        template.rename("aside", ValkeyJobFileTracker.KEY);
+
+        assertEquals(0, sweepAt(LATER));
+        assertTrue(files.exists(file));
+        assertEquals(1, sweepAt(LATER));
+    }
+
+    @Test
+    void filesAreKeptForAsLongAsMcpOffersThem() {
+        ApplicationProperties.Mcp mcp = new ApplicationProperties.Mcp();
+        mcp.setResultTtlMinutes(60);
+        assertEquals(Duration.ofMinutes(70), ValkeyJobFileTracker.keepFor(30, mcp));
+        assertEquals(Duration.ofMinutes(100), ValkeyJobFileTracker.keepFor(90, mcp));
     }
 
     @Test

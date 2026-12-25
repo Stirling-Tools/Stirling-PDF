@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,7 @@ import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.FileStore;
 import stirling.software.common.cluster.InstanceRegistry;
 import stirling.software.common.cluster.JobFileTracker;
+import stirling.software.common.model.ApplicationProperties;
 
 /**
  * Each node deletes its own jobs' files, from memory. This keeps the same list in Valkey, so the
@@ -42,8 +44,10 @@ public class ValkeyJobFileTracker implements JobFileTracker {
     static final String KEY = "stirling:job-files";
 
     // By then a node has long deleted its own files; anything older was never tied to a job
-    private static final Duration FORGET_AFTER = Duration.ofDays(2);
+    private static final Duration FORGET_AFTER = Duration.ofDays(7);
     private static final Duration GRACE = Duration.ofMinutes(10);
+    // While Valkey is slow or down, updates past this are dropped rather than fill the memory
+    private static final int MAX_WAITING = 10_000;
 
     private final StringRedisTemplate template;
     private final FileStore fileStore;
@@ -53,11 +57,18 @@ public class ValkeyJobFileTracker implements JobFileTracker {
     // A restart can keep the node id but forgets its jobs, so each start counts as its own owner
     private final long startedAt;
     private final ExecutorService executor =
-            Executors.newSingleThreadExecutor(Thread.ofVirtual().name("job-files-", 0).factory());
+            new ThreadPoolExecutor(
+                    1,
+                    1,
+                    0,
+                    TimeUnit.SECONDS,
+                    new LinkedBlockingQueue<>(MAX_WAITING),
+                    Thread.ofVirtual().name("job-files-", 0).factory(),
+                    new ThreadPoolExecutor.DiscardPolicy());
 
     private Set<String> missingLastSweep = Set.of();
 
-    private record Entry(String member, String node, long startedAt, String fileId, double score) {
+    private record Entry(String member, String node, long startedAt, String fileId) {
         static Entry of(TypedTuple<String> tuple) {
             String member = tuple.getValue();
             int slash = member.lastIndexOf('/');
@@ -66,8 +77,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
                     member,
                     member.substring(0, at),
                     Long.parseLong(member.substring(at + 1, slash)),
-                    member.substring(slash + 1),
-                    tuple.getScore());
+                    member.substring(slash + 1));
         }
     }
 
@@ -77,14 +87,21 @@ public class ValkeyJobFileTracker implements JobFileTracker {
             FileStore fileStore,
             InstanceRegistry registry,
             ClusterBackplane backplane,
-            @Value("${stirling.jobResultExpiryMinutes:30}") int jobResultExpiryMinutes) {
+            @Value("${stirling.jobResultExpiryMinutes:30}") int jobResultExpiryMinutes,
+            ApplicationProperties applicationProperties) {
         this(
                 template,
                 fileStore,
                 registry,
                 backplane.localNodeId(),
-                Duration.ofMinutes(jobResultExpiryMinutes).plus(GRACE),
+                keepFor(jobResultExpiryMinutes, applicationProperties.getMcp()),
                 System.currentTimeMillis());
+    }
+
+    /** MCP files are stored the same way but can be offered for longer than job results. */
+    static Duration keepFor(int jobResultExpiryMinutes, ApplicationProperties.Mcp mcp) {
+        return Duration.ofMinutes(Math.max(jobResultExpiryMinutes, mcp.getResultTtlMinutes()))
+                .plus(GRACE);
     }
 
     ValkeyJobFileTracker(
@@ -142,6 +159,9 @@ public class ValkeyJobFileTracker implements JobFileTracker {
     }
 
     synchronized int deleteLeftovers(Instant now) {
+        // Cleared first: a sweep that fails must not count towards two in a row
+        Set<String> missingBefore = missingLastSweep;
+        missingLastSweep = Set.of();
         var list = template.opsForZSet();
         list.removeRangeByScore(KEY, 0, now.minus(FORGET_AFTER).toEpochMilli());
         Set<TypedTuple<String>> old =
@@ -161,7 +181,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
             } else if (registry.lookup(node.getKey()).isEmpty()) {
                 // Missing twice in a row, so a node that only lost Valkey for a moment is spared
                 missing.add(node.getKey());
-                if (missingLastSweep.contains(node.getKey())) leftovers = node.getValue();
+                if (missingBefore.contains(node.getKey())) leftovers = node.getValue();
             }
             for (Entry entry : leftovers) {
                 if (delete(entry)) deleted++;
@@ -171,13 +191,11 @@ public class ValkeyJobFileTracker implements JobFileTracker {
         return deleted;
     }
 
-    /** Whoever removes the entry deletes the file, so nodes sweeping together do not overlap. */
+    /** The file goes first: stopping halfway leaves the entry for the next sweep to finish. */
     private boolean delete(Entry entry) {
-        Long claimed = template.opsForZSet().remove(KEY, entry.member());
-        if (claimed == null || claimed == 0) return false;
-        if (fileStore.delete(entry.fileId())) return true;
-        template.opsForZSet().add(KEY, entry.member(), entry.score());
-        return false;
+        if (!fileStore.delete(entry.fileId())) return false;
+        Long removed = template.opsForZSet().remove(KEY, entry.member());
+        return removed != null && removed > 0;
     }
 
     /** Writes what is waiting, but an unreachable Valkey must not hold up a shutdown. */
