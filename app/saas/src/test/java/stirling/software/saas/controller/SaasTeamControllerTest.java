@@ -4,15 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,9 +48,11 @@ import stirling.software.proprietary.security.repository.TeamMembershipRepositor
 import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.service.UserLicenseSettingsService;
 import stirling.software.saas.controller.SaasTeamController.InviteUserRequest;
 import stirling.software.saas.controller.SaasTeamController.RenameTeamRequest;
 import stirling.software.saas.controller.SaasTeamController.UpdateSeatsRequest;
+import stirling.software.saas.model.SaasTeamExtensions;
 import stirling.software.saas.model.TeamInvitation;
 import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.repository.TeamInvitationRepository;
@@ -587,6 +593,21 @@ class SaasTeamControllerTest {
     @DisplayName("getMyTeams")
     class GetMyTeams {
 
+        private void stubRow(Team team, String type, int maxSeats, int seatsUsed) {
+            SaasTeamExtensions row = new SaasTeamExtensions(team);
+            row.setTeamType(type);
+            row.setIsPersonal("PERSONAL".equals(type));
+            row.setMaxSeats(maxSeats);
+            row.setSeatsUsed(seatsUsed);
+            when(saasTeamExtensionService.findAll(
+                            argThat(teams -> teams != null && holds(teams, team))))
+                    .thenReturn(new HashMap<>(Map.of(team.getId(), row)));
+        }
+
+        private static boolean holds(Collection<Team> teams, Team team) {
+            return teams.stream().anyMatch(t -> t.getId().equals(team.getId()));
+        }
+
         @Test
         void enterpriseRosterHasNoAdmissionCapAndKeepsActualUsage() {
             stubCurrentUser();
@@ -594,8 +615,7 @@ class SaasTeamControllerTest {
             currentUser.setTeam(team);
             when(membershipRepository.findByUserId(currentUser.getId()))
                     .thenReturn(List.of(membership(team, currentUser, TeamRole.LEADER)));
-            when(saasTeamExtensionService.getMaxSeats(team)).thenReturn(20);
-            when(saasTeamExtensionService.getSeatsUsed(team)).thenReturn(27);
+            stubRow(team, "STANDARD", 20, 27);
             when(enterprise.isActive(1L)).thenReturn(true);
             var response = controller.getMyTeams();
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -614,11 +634,8 @@ class SaasTeamControllerTest {
             when(membershipRepository.findByUserId(currentUser.getId()))
                     .thenReturn(List.of()) // first call: empty
                     .thenReturn(List.of(membership(personal, currentUser, TeamRole.LEADER)));
-            when(saasTeamExtensionService.isPersonal(personal)).thenReturn(true);
-            when(saasTeamExtensionService.getTeamType(personal)).thenReturn("PERSONAL");
+            stubRow(personal, "PERSONAL", 1, 1);
             when(membershipRepository.countByTeamId(1L)).thenReturn(1L);
-            when(saasTeamExtensionService.getMaxSeats(personal)).thenReturn(1);
-            when(saasTeamExtensionService.getSeatsUsed(personal)).thenReturn(1);
 
             ResponseEntity<?> response = controller.getMyTeams();
 
@@ -643,11 +660,8 @@ class SaasTeamControllerTest {
             currentUser.setTeam(personal);
             when(membershipRepository.findByUserId(currentUser.getId()))
                     .thenReturn(List.of(membership(personal, currentUser, TeamRole.LEADER)));
-            when(saasTeamExtensionService.isPersonal(personal)).thenReturn(true);
-            when(saasTeamExtensionService.getTeamType(personal)).thenReturn("PERSONAL");
+            stubRow(personal, "PERSONAL", 1, 1);
             when(membershipRepository.countByTeamId(1L)).thenReturn(1L);
-            when(saasTeamExtensionService.getMaxSeats(personal)).thenReturn(1);
-            when(saasTeamExtensionService.getSeatsUsed(personal)).thenReturn(1);
 
             ResponseEntity<?> response = controller.getMyTeams();
 
@@ -668,19 +682,41 @@ class SaasTeamControllerTest {
             when(membershipRepository.findByUserId(currentUser.getId()))
                     .thenReturn(List.of(membership(legacy, currentUser, TeamRole.MEMBER)))
                     .thenReturn(List.of(membership(personal, currentUser, TeamRole.LEADER)));
-            // Team equals() (Lombok onlyExplicitlyIncluded with no fields) treats all Team
-            // instances as equal, so isPersonal cannot be stubbed per-instance. The legacy team
-            // being non-personal plus the "Default" name is what triggers migration here.
-            when(saasTeamExtensionService.isPersonal(any(Team.class))).thenReturn(false);
-            when(saasTeamExtensionService.getTeamType(any(Team.class))).thenReturn("STANDARD");
+            stubRow(personal, "PERSONAL", 1, 1);
             when(membershipRepository.countByTeamId(anyLong())).thenReturn(1L);
-            when(saasTeamExtensionService.getMaxSeats(any(Team.class))).thenReturn(1);
-            when(saasTeamExtensionService.getSeatsUsed(any(Team.class))).thenReturn(1);
 
             ResponseEntity<?> response = controller.getMyTeams();
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             verify(saasTeamService).createPersonalTeam(currentUser);
+            @SuppressWarnings("unchecked")
+            var dtos = (List<SaasTeamController.TeamDetailsDTO>) response.getBody();
+            assertThat(dtos.getFirst().getIsPersonal()).isTrue();
+        }
+
+        @Test
+        void teamsAreReadTogetherAndOneWithoutARowReadsAsFree() {
+            stubCurrentUser();
+            Team bought = team(3L, "Engineering");
+            Team plain = team(4L, "Sales");
+            when(membershipRepository.findByUserId(currentUser.getId()))
+                    .thenReturn(
+                            List.of(
+                                    membership(bought, currentUser, TeamRole.MEMBER),
+                                    membership(plain, currentUser, TeamRole.MEMBER)));
+            stubRow(bought, "STANDARD", 200, 4);
+
+            @SuppressWarnings("unchecked")
+            var dtos = (List<SaasTeamController.TeamDetailsDTO>) controller.getMyTeams().getBody();
+
+            assertThat(dtos.get(0).getMaxSeats()).isEqualTo(200);
+            assertThat(dtos.get(1).getTeamType()).isEqualTo("STANDARD");
+            assertThat(dtos.get(1).getIsPersonal()).isFalse();
+            assertThat(dtos.get(1).getSeatsUsed()).isZero();
+            assertThat(dtos.get(1).getMaxSeats())
+                    .isEqualTo(UserLicenseSettingsService.DEFAULT_USER_LIMIT);
+            verify(saasTeamExtensionService).findAll(any());
+            verifyNoMoreInteractions(saasTeamExtensionService);
         }
 
         @Test
@@ -690,11 +726,8 @@ class SaasTeamControllerTest {
             Team realTeam = team(3L, "Engineering");
             when(membershipRepository.findByUserId(currentUser.getId()))
                     .thenReturn(List.of(membership(realTeam, currentUser, TeamRole.MEMBER)));
-            when(saasTeamExtensionService.isPersonal(realTeam)).thenReturn(false);
-            when(saasTeamExtensionService.getTeamType(realTeam)).thenReturn("STANDARD");
+            stubRow(realTeam, "STANDARD", 10, 4);
             when(membershipRepository.countByTeamId(3L)).thenReturn(4L);
-            when(saasTeamExtensionService.getMaxSeats(realTeam)).thenReturn(10);
-            when(saasTeamExtensionService.getSeatsUsed(realTeam)).thenReturn(4);
 
             ResponseEntity<?> response = controller.getMyTeams();
 

@@ -30,6 +30,8 @@ import stirling.software.proprietary.security.repository.TeamMembershipRepositor
 import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.proprietary.security.service.TeamService;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.service.UserLicenseSettingsService;
+import stirling.software.saas.model.SaasTeamExtensions;
 import stirling.software.saas.model.TeamInvitation;
 import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.repository.TeamInvitationRepository;
@@ -238,6 +240,8 @@ public class SaasTeamController {
             List<TeamMembership> memberships =
                     membershipRepository.findByUserId(currentUser.getId());
 
+            Map<Long, SaasTeamExtensions> extensions = extensionsOf(memberships);
+
             // Migrate users from old Default team system to personal teams
             boolean needsPersonalTeam = false;
 
@@ -248,7 +252,8 @@ public class SaasTeamController {
                 // Case 2: Check if user is only on Default/Internal team (legacy users)
                 boolean hasPersonalTeam =
                         memberships.stream()
-                                .anyMatch(m -> saasTeamExtensionService.isPersonal(m.getTeam()));
+                                .map(m -> extensions.get(m.getTeam().getId()))
+                                .anyMatch(ext -> ext != null && ext.isPersonal());
 
                 boolean onlyOnSystemTeams =
                         memberships.stream()
@@ -269,6 +274,7 @@ public class SaasTeamController {
                     saasTeamService.createPersonalTeam(currentUser);
                     // Fetch memberships again after creating personal team
                     memberships = membershipRepository.findByUserId(currentUser.getId());
+                    extensions.putAll(extensionsOf(memberships));
                     log.info("Created personal team for user {}", currentUser.getId());
                 } catch (Exception e) {
                     log.error(
@@ -289,6 +295,7 @@ public class SaasTeamController {
                                         TeamDetailsDTO dto =
                                                 toTeamDetailsDTO(
                                                         m.getTeam(),
+                                                        extensions.get(m.getTeam().getId()),
                                                         m.getRole()
                                                                 == stirling.software.common.model
                                                                         .enumeration.TeamRole
@@ -553,19 +560,26 @@ public class SaasTeamController {
                 supabaseId == null ? null : lastSignIns.get(supabaseId));
     }
 
-    private TeamDetailsDTO toTeamDetailsDTO(Team team, boolean isLeader) {
+    private Map<Long, SaasTeamExtensions> extensionsOf(List<TeamMembership> memberships) {
+        return saasTeamExtensionService.findAll(
+                memberships.stream().map(TeamMembership::getTeam).toList());
+    }
+
+    /** {@code ext} is null for a team without a row, which reads as a standard, free team. */
+    private TeamDetailsDTO toTeamDetailsDTO(Team team, SaasTeamExtensions ext, boolean isLeader) {
         long memberCount = membershipRepository.countByTeamId(team.getId());
-        int maxSeats = saasTeamExtensionService.getMaxSeats(team);
+        int maxSeats =
+                ext == null ? UserLicenseSettingsService.DEFAULT_USER_LIMIT : ext.getMaxSeats();
         TeamDetailsDTO result =
                 new TeamDetailsDTO(
                         team.getId(),
                         team.getName(),
-                        saasTeamExtensionService.getTeamType(team),
-                        saasTeamExtensionService.isPersonal(team),
+                        ext == null ? SaasTeamExtensions.TEAM_TYPE_STANDARD : ext.getTeamType(),
+                        ext != null && ext.isPersonal(),
                         (int) memberCount,
                         // seatCount and maxSeats now share the same backing field on the extension.
                         maxSeats,
-                        saasTeamExtensionService.getSeatsUsed(team),
+                        ext == null ? 0 : ext.getSeatsUsed(),
                         enterprise.isActive(team.getId()) ? null : maxSeats,
                         isLeader);
         if (companySsoPolicy != null)
