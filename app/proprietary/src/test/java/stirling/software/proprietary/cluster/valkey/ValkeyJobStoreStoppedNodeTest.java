@@ -2,6 +2,7 @@ package stirling.software.proprietary.cluster.valkey;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -96,8 +97,7 @@ class ValkeyJobStoreStoppedNodeTest {
     }
 
     private void missingSince(Duration ago) {
-        template.opsForValue()
-                .set(MISSING, Long.toString(System.currentTimeMillis() - ago.toMillis()));
+        template.opsForValue().set(MISSING, "", ValkeyJobStore.MISSING_TTL.minus(ago));
     }
 
     @Test
@@ -129,8 +129,41 @@ class ValkeyJobStoreStoppedNodeTest {
         assertEquals(JobState.RUNNING, read().state());
         worker.deregister("worker");
         assertEquals(JobState.RUNNING, read().state());
-        long since = Long.parseLong(template.opsForValue().get(MISSING));
-        assertTrue(System.currentTimeMillis() - since < 10_000);
+        long left = template.getExpire(MISSING);
+        assertTrue(left > ValkeyJobStore.MISSING_TTL.toSeconds() - 10);
+    }
+
+    @Test
+    void aSecondAbsenceIsCountedFromItsOwnStartEvenIfNobodyLookedInBetween() {
+        job(JobState.RUNNING, Instant.now());
+        worker.deregister("worker");
+        missingSince(Duration.ofSeconds(120));
+        heartbeat(worker);
+        worker.deregister("worker");
+
+        assertEquals(JobState.RUNNING, read().state());
+    }
+
+    @Test
+    void aJobThatFinishesAfterAllLosesTheError() {
+        job(JobState.RUNNING, Instant.now());
+        worker.deregister("worker");
+        missingSince(Duration.ofSeconds(61));
+        assertEquals(JobState.FAILED, read().state());
+
+        job(JobState.COMPLETE, Instant.now());
+        assertEquals(JobState.COMPLETE, read().state());
+        assertNull(read().error());
+        assertNull(read().completedAt());
+    }
+
+    @Test
+    void aFailedCheckStillReturnsTheJob() {
+        job(JobState.RUNNING, Instant.now());
+        template.opsForHash().put("stirling:nodes:worker", "startedAt", "not a time");
+
+        assertEquals(JobState.RUNNING, read().state());
+        assertEquals(1, store.all().size());
     }
 
     @Test

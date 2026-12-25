@@ -59,6 +59,8 @@ public class ValkeyInstanceRegistry implements InstanceRegistry {
             args.add(f.getValue());
         }
         template.execute(HSET_WITH_TTL, List.of(key), args.toArray());
+        // Back again, so a later absence is counted from its own start
+        template.delete(ValkeyJobStore.MISSING_PREFIX + node.nodeId());
     }
 
     @Override

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -48,10 +49,12 @@ public class ValkeyJobStore implements JobStore {
     private static final TypeReference<Map<String, String>> MAP_STRING =
             new TypeReference<Map<String, String>>() {};
 
-    // Atomic HSET+PEXPIRE: the hash must never exist without a TTL.
+    // Atomic HSET+PEXPIRE: the hash must never exist without a TTL. Drops an earlier error, since
+    // a job reported as failed may still finish.
     private static final RedisScript<Long> HSET_WITH_TTL =
             new DefaultRedisScript<>(
-                    "redis.call('HSET', KEYS[1], unpack(ARGV, 2));"
+                    "redis.call('HDEL', KEYS[1], 'error', 'completedAt');"
+                            + " redis.call('HSET', KEYS[1], unpack(ARGV, 2));"
                             + " redis.call('PEXPIRE', KEYS[1], ARGV[1]); return 1",
                     Long.class);
 
@@ -66,7 +69,8 @@ public class ValkeyJobStore implements JobStore {
     // KEYS[1]=hash, KEYS[2..]=index rows; ARGV[1]=ttlMs, ARGV[2]=jobId, ARGV[3..]=fields.
     private static final RedisScript<Long> PUT_ATOMIC =
             new DefaultRedisScript<>(
-                    "redis.call('HSET', KEYS[1], unpack(ARGV, 3));"
+                    "redis.call('HDEL', KEYS[1], 'error', 'completedAt');"
+                            + " redis.call('HSET', KEYS[1], unpack(ARGV, 3));"
                             + " redis.call('PEXPIRE', KEYS[1], ARGV[1]);"
                             + " for i = 2, #KEYS do"
                             + " redis.call('SET', KEYS[i], ARGV[2], 'PX', ARGV[1]) end;"
@@ -101,9 +105,10 @@ public class ValkeyJobStore implements JobStore {
                     Long.class);
 
     static final String NODE_STOPPED = "The server running this job stopped. Please run it again.";
-    private static final String MISSING_PREFIX = "stirling:node-missing:";
+    static final String MISSING_PREFIX = "stirling:node-missing:";
     // Well past a Valkey failover, after which live nodes need a moment to register again
     private static final Duration GONE_AFTER = Duration.ofSeconds(60);
+    static final Duration MISSING_TTL = GONE_AFTER.multipliedBy(10);
 
     private final StringRedisTemplate template;
 
@@ -199,13 +204,19 @@ public class ValkeyJobStore implements JobStore {
         if (!running || entry.createdAt() == null || node == null || node.isBlank()) {
             return entry;
         }
-        if (!entry.createdAt().isBefore(lostBefore.computeIfAbsent(node, this::lostBefore))) {
+        try {
+            if (!entry.createdAt().isBefore(lostBefore.computeIfAbsent(node, this::lostBefore))) {
+                return entry;
+            }
+            log.warn("Node {} stopped while running job {}", node, entry.jobId());
+            String key = JOB_PREFIX + entry.jobId();
+            template.execute(FAIL_IF_RUNNING, List.of(key), NODE_STOPPED, Instant.now().toString());
+            return readEntry(key).orElse(entry);
+        } catch (RuntimeException e) {
+            // A read must still answer while Valkey cannot be written to, as during a failover
+            log.warn("Could not check node {} of job {}: {}", node, entry.jobId(), e.getMessage());
             return entry;
         }
-        log.warn("Node {} stopped while running job {}", node, entry.jobId());
-        String key = JOB_PREFIX + entry.jobId();
-        template.execute(FAIL_IF_RUNNING, List.of(key), NODE_STOPPED, Instant.now().toString());
-        return readEntry(key).orElse(entry);
     }
 
     private Instant lostBefore(String node) {
@@ -222,11 +233,11 @@ public class ValkeyJobStore implements JobStore {
                     ? Instant.MIN
                     : Instant.ofEpochMilli(Long.parseLong(startedAt.toString()));
         }
-        long now = System.currentTimeMillis();
-        template.opsForValue()
-                .setIfAbsent(missingKey, Long.toString(now), GONE_AFTER.multipliedBy(10));
-        String since = template.opsForValue().get(missingKey);
-        boolean gone = since != null && now - Long.parseLong(since) >= GONE_AFTER.toMillis();
+        template.opsForValue().setIfAbsent(missingKey, "", MISSING_TTL);
+        // Read from what is left of its life, so only Valkey's own clock counts
+        Long left = template.getExpire(missingKey, TimeUnit.MILLISECONDS);
+        boolean gone =
+                left != null && left > 0 && MISSING_TTL.toMillis() - left >= GONE_AFTER.toMillis();
         return gone ? Instant.MAX : Instant.MIN;
     }
 
