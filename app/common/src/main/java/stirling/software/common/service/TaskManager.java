@@ -13,6 +13,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -36,15 +38,29 @@ import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.JobStoreEntry.JobState;
+import stirling.software.common.cluster.JobStoreEntry.SharedResult;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.model.job.JobStats;
 import stirling.software.common.model.job.ResultFile;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /** Manages async tasks and their results */
 @Service
 @Slf4j
 public class TaskManager {
+    private static final ObjectMapper RESULT_MAPPER = new ObjectMapper();
+
+    // Keeps an unusually large result out of the shared store; only its own node serves it.
+    private static final int MAX_SHARED_RESULT_CHARS = 1024 * 1024;
+
+    private static final Duration MIN_SHARED_TIME = Duration.ofSeconds(1);
+
     private final Map<String, JobResult> jobResults = new ConcurrentHashMap<>();
+
+    // Jobs whose latest state other nodes have not seen, because the shared store was unreachable
+    private final Set<String> unpublishedJobs = ConcurrentHashMap.newKeySet();
 
     @Value("${stirling.jobResultExpiryMinutes:30}")
     private int jobResultExpiryMinutes = 30;
@@ -68,6 +84,7 @@ public class TaskManager {
         this.clusterBackplane = clusterBackplane;
 
         cleanupExecutor.scheduleAtFixedRate(this::cleanupOldJobs, 10, 10, TimeUnit.MINUTES);
+        cleanupExecutor.scheduleWithFixedDelay(this::publishMissedUpdates, 5, 5, TimeUnit.SECONDS);
 
         log.debug(
                 "Task manager initialized with job result expiry of {} minutes",
@@ -410,21 +427,24 @@ public class TaskManager {
                 // branch, a client that starts a task and never completes it keeps its result in
                 // memory forever.
                 if (expiredCompletedJob || abandonedPendingJob) {
+                    // Locked, so a late write cannot bring the shared row back
+                    synchronized (result) {
+                        // A distributed backplane TTLs the shared row, but a forced sweep is early.
+                        // Row first: if that fails, no node offers files that are already gone.
+                        if (jobStore != null
+                                && (force
+                                        || clusterBackplane == null
+                                        || clusterBackplane.shouldRunLocalCleanup())) {
+                            jobStore.delete(entry.getKey());
+                        }
 
-                    // Clean up file results
-                    if (expiredCompletedJob) {
-                        filesDeleted += cleanupJobFiles(result, entry.getKey());
-                    }
+                        // Clean up file results
+                        if (expiredCompletedJob) {
+                            filesDeleted += cleanupJobFiles(result, entry.getKey());
+                        }
 
-                    // Remove the job result
-                    jobResults.remove(entry.getKey());
-                    // A distributed backplane TTLs the shared row on the same expiry. A forced
-                    // sweep drops files early, so there the row must go with them.
-                    if (jobStore != null
-                            && (force
-                                    || clusterBackplane == null
-                                    || clusterBackplane.shouldRunLocalCleanup())) {
-                        jobStore.delete(entry.getKey());
+                        // Remove the job result
+                        jobResults.remove(entry.getKey());
                     }
                     removedCount++;
                 } else {
@@ -450,10 +470,45 @@ public class TaskManager {
         if (jobStore == null) {
             return;
         }
-        try {
-            jobStore.put(toEntry(jobId, result), Duration.ofMinutes(jobResultExpiryMinutes));
-        } catch (RuntimeException ex) {
-            log.warn("JobStore write-through failed for job {}: {}", jobId, ex.getMessage());
+        // Locked, so a retry cannot overwrite a newer state with the one it read before
+        synchronized (result) {
+            if (jobResults.get(jobId) != result) {
+                return; // Cleaned up meanwhile
+            }
+            try {
+                jobStore.put(toEntry(jobId, result), timeLeft(result));
+                unpublishedJobs.remove(jobId);
+            } catch (RuntimeException ex) {
+                unpublishedJobs.add(jobId);
+                log.warn("JobStore write-through failed for job {}: {}", jobId, ex.getMessage());
+            }
+        }
+    }
+
+    /** The shared row must not outlive the files, which go by completion time. */
+    private Duration timeLeft(JobResult result) {
+        Duration full = Duration.ofMinutes(jobResultExpiryMinutes);
+        // An expiry of zero means not kept at all, which the store does itself
+        if (result.getCompletedAt() == null || !full.isPositive()) {
+            return full;
+        }
+        Duration left = full.minus(Duration.between(result.getCompletedAt(), LocalDateTime.now()));
+        return left.compareTo(MIN_SHARED_TIME) > 0 ? left : MIN_SHARED_TIME;
+    }
+
+    /** Without this, other nodes would report a finished job as running until its entry expires. */
+    void publishMissedUpdates() {
+        if (unpublishedJobs.isEmpty()
+                || (clusterBackplane != null && !clusterBackplane.isHealthy())) {
+            return;
+        }
+        for (String jobId : unpublishedJobs) {
+            JobResult result = jobResults.get(jobId);
+            if (result == null) {
+                unpublishedJobs.remove(jobId);
+            } else {
+                writeThrough(jobId, result);
+            }
         }
     }
 
@@ -485,7 +540,69 @@ public class TaskManager {
                 completedAt,
                 result.getError(),
                 fileIds,
-                meta);
+                meta,
+                sharedResult(result));
+    }
+
+    /** Lets other nodes answer for this job. Null, at no cost, unless nodes share their files. */
+    private SharedResult sharedResult(JobResult result) {
+        if (clusterBackplane == null
+                || clusterBackplane.shouldRunLocalCleanup()
+                || !fileStorage.isShared()) {
+            return null;
+        }
+        String resultJson = null;
+        if (result.getResult() != null) {
+            try {
+                String json = RESULT_MAPPER.writeValueAsString(result.getResult());
+                resultJson = json.length() <= MAX_SHARED_RESULT_CHARS ? json : null;
+            } catch (JacksonException e) {
+                log.debug("Result of job {} cannot be shared", result.getJobId(), e);
+            }
+        }
+        return new SharedResult(result.getAllResultFiles(), resultJson, result.getNotes());
+    }
+
+    /** Rebuilds a job another node ran; empty if its entry does not carry what that needs. */
+    public static Optional<JobResult> fromPeer(JobStoreEntry entry) {
+        SharedResult shared = entry.shared();
+        if (shared == null) {
+            return Optional.empty();
+        }
+        boolean hasFiles = shared.files() != null && !shared.files().isEmpty();
+        if (entry.state() == JobState.COMPLETE && !hasFiles && shared.resultJson() == null) {
+            return Optional.empty();
+        }
+        JobResult result = new JobResult();
+        result.setJobId(entry.jobId());
+        result.setComplete(entry.state() == JobState.COMPLETE || entry.state() == JobState.FAILED);
+        result.setError(entry.error());
+        result.setCreatedAt(toLocal(entry.createdAt()));
+        result.setCompletedAt(toLocal(entry.completedAt()));
+        if (hasFiles) {
+            result.setResultFiles(shared.files());
+        }
+        if (shared.resultJson() != null) {
+            result.setResult(RESULT_MAPPER.readValue(shared.resultJson(), Object.class));
+        }
+        if (shared.notes() != null) {
+            shared.notes().forEach(result::addNote);
+        }
+        if (entry.resultMeta() != null) {
+            entry.resultMeta()
+                    .forEach(
+                            (key, value) -> {
+                                // Derived for the shared entry; the job itself does not have it
+                                if (!"notesCount".equals(key)) {
+                                    result.putMetadata(key, value);
+                                }
+                            });
+        }
+        return Optional.of(result);
+    }
+
+    private static LocalDateTime toLocal(Instant instant) {
+        return instant == null ? null : LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
     }
 
     private Instant toInstant(LocalDateTime ldt) {
