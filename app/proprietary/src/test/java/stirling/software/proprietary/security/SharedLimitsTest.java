@@ -50,6 +50,12 @@ class SharedLimitsTest {
     }
 
     @Test
+    void failedLogins_withAnOverlongNameAreNotShared() {
+        login(counter).loginFailed("a".repeat(256));
+        assertThat(counter.withPrefix("")).isEmpty();
+    }
+
+    @Test
     void valkeyOutage_fallsBackToThisNodesOwnCount() {
         LoginAttemptService service = login(counter);
         counter.broken = true;

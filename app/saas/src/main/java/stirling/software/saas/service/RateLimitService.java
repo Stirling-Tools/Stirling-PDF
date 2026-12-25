@@ -51,7 +51,7 @@ public class RateLimitService {
             try {
                 return allowShared(key);
             } catch (RuntimeException e) {
-                log.warn("Shared invitation limit unavailable, using local: {}", e.getMessage());
+                log.debug("Shared invitation limit unavailable, using local: {}", e.getMessage());
             }
         }
 
@@ -106,7 +106,7 @@ public class RateLimitService {
                 long used = sharedCounter.get(HOURLY + key);
                 return (int) Math.max(0, INVITATION_LIMIT_PER_HOUR - used);
             } catch (RuntimeException e) {
-                log.warn("Shared invitation limit unavailable, using local: {}", e.getMessage());
+                log.debug("Shared invitation limit unavailable, using local: {}", e.getMessage());
             }
         }
         RateLimitBucket bucket = hourlyLimits.get(key);

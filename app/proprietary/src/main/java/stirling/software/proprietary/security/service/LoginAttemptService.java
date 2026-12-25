@@ -25,6 +25,7 @@ import stirling.software.proprietary.security.model.AttemptCounter;
 public class LoginAttemptService {
 
     private static final String SHARED_PREFIX = "login:";
+    private static final int MAX_SHARED_NAME = 255;
 
     private final ApplicationProperties applicationProperties;
 
@@ -67,7 +68,8 @@ public class LoginAttemptService {
             return;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
-        if (sharedCounter != null) {
+        // No account has a name this long, and anyone can send one
+        if (sharedCounter != null && normalizedKey.length() <= MAX_SHARED_NAME) {
             try {
                 sharedCounter.addAndExtend(
                         SHARED_PREFIX + normalizedKey, Duration.ofMillis(ATTEMPT_INCREMENT_TIME));
@@ -149,7 +151,7 @@ public class LoginAttemptService {
     }
 
     private static void logFallback(RuntimeException e) {
-        log.warn("Shared login attempts unavailable, using this node's own: {}", e.getMessage());
+        log.debug("Shared login attempts unavailable, using this node's own: {}", e.getMessage());
     }
 
     public boolean isBlockingEnabled() {

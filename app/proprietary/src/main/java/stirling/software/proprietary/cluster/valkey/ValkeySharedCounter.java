@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.ScanOptions;
@@ -13,11 +14,13 @@ import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.SharedCounter;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 @ConditionalOnValkeyBackplane
 public class ValkeySharedCounter implements SharedCounter {
 
@@ -32,7 +35,24 @@ public class ValkeySharedCounter implements SharedCounter {
                             + " return n",
                     Long.class);
 
+    static final Duration PAUSE_AFTER_FAILURE = Duration.ofSeconds(5);
+
     private final StringRedisTemplate template;
+    private volatile long pausedUntil = System.nanoTime();
+
+    /** Every signed-in request asks here, so while Valkey is down most must fail without a wait. */
+    private <T> T guarded(Supplier<T> action) {
+        if (System.nanoTime() - pausedUntil < 0) {
+            throw new IllegalStateException("Valkey did not answer a moment ago");
+        }
+        try {
+            return action.get();
+        } catch (RuntimeException e) {
+            pausedUntil = System.nanoTime() + PAUSE_AFTER_FAILURE.toNanos();
+            log.warn("Shared counts unavailable, using this node's own: {}", e.getMessage());
+            throw e;
+        }
+    }
 
     @Override
     public long add(String name, long delta, Duration window) {
@@ -45,23 +65,25 @@ public class ValkeySharedCounter implements SharedCounter {
     }
 
     private long add(String name, long delta, Duration window, boolean extend) {
-        return template.execute(
-                ADD,
-                List.of(PREFIX + name),
-                Long.toString(delta),
-                Long.toString(Math.max(1, window.toMillis())),
-                extend ? "1" : "0");
+        return guarded(
+                () ->
+                        template.execute(
+                                ADD,
+                                List.of(PREFIX + name),
+                                Long.toString(delta),
+                                Long.toString(Math.max(1, window.toMillis())),
+                                extend ? "1" : "0"));
     }
 
     @Override
     public long get(String name) {
-        String value = template.opsForValue().get(PREFIX + name);
+        String value = guarded(() -> template.opsForValue().get(PREFIX + name));
         return value == null ? 0 : Long.parseLong(value);
     }
 
     @Override
     public void reset(String name) {
-        template.delete(PREFIX + name);
+        guarded(() -> template.delete(PREFIX + name));
     }
 
     @Override

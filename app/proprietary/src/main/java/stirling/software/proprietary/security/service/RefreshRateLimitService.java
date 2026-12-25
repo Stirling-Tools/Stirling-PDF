@@ -66,7 +66,7 @@ public class RefreshRateLimitService {
                                 SHARED_PREFIX + tokenHash, 1, Duration.ofMillis(graceWindowMillis));
                 return isWithinLimit(count, tokenHash);
             } catch (RuntimeException e) {
-                log.warn("Shared refresh limit unavailable, using local: {}", e.getMessage());
+                log.debug("Shared refresh limit unavailable, using local: {}", e.getMessage());
             }
         }
         RefreshAttempt attempt = attempts.computeIfAbsent(tokenHash, k -> new RefreshAttempt());
@@ -108,7 +108,7 @@ public class RefreshRateLimitService {
             try {
                 sharedCounter.reset(SHARED_PREFIX + tokenHash);
             } catch (RuntimeException e) {
-                log.warn("Shared refresh limit not cleared: {}", e.getMessage());
+                log.debug("Shared refresh limit not cleared: {}", e.getMessage());
             }
         }
     }

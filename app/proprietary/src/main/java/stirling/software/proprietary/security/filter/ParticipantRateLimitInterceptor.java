@@ -57,7 +57,7 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
             try {
                 return sharedCounter.add("participant:" + ip, 1, Duration.ofMillis(WINDOW_MS));
             } catch (RuntimeException e) {
-                log.warn("Shared participant limit unavailable, using local: {}", e.getMessage());
+                log.debug("Shared participant limit unavailable, using local: {}", e.getMessage());
             }
         }
         long now = System.currentTimeMillis();
