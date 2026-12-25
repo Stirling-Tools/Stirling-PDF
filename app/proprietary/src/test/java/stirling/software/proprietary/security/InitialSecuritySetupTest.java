@@ -2,6 +2,7 @@ package stirling.software.proprietary.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,9 +29,12 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.env.Environment;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
@@ -84,10 +89,7 @@ class InitialSecuritySetupTest {
 
     @Test
     void inACluster_nodesTakeTurns() throws InterruptedException {
-        ClusterBackplane cluster = mock(ClusterBackplane.class);
-        ReflectionTestUtils.setField(initialSecuritySetup, "clusterBackplane", cluster);
-        ReflectionTestUtils.setField(
-                initialSecuritySetup, "distributedLock", new InProcessDistributedLock());
+        joinCluster(new InProcessDistributedLock());
         when(userService.usernameExistsIgnoreCase(Role.INTERNAL_API_USER.getRoleId()))
                 .thenReturn(true);
         AtomicInteger busy = new AtomicInteger();
@@ -107,6 +109,49 @@ class InitialSecuritySetupTest {
 
         assertThat(most).hasValue(1);
         verify(teamService, times(2)).getOrCreateDefaultTeam();
+    }
+
+    @Test
+    void inACluster_aFailedLockRequestIsTriedAgain() {
+        DistributedLock lock = mock(DistributedLock.class);
+        LockHandle turn = mock(LockHandle.class);
+        joinCluster(lock);
+        when(userService.hasUsers()).thenReturn(true);
+        when(userService.usernameExistsIgnoreCase(Role.INTERNAL_API_USER.getRoleId()))
+                .thenReturn(true);
+        when(lock.tryAcquire(any(), any()))
+                .thenThrow(new QueryTimeoutException("Valkey is away"))
+                .thenReturn(Optional.of(turn));
+
+        initialSecuritySetup.init();
+
+        verify(lock, times(2)).tryAcquire(any(), any());
+        verify(teamService).getOrCreateDefaultTeam();
+        verify(turn).close();
+    }
+
+    @Test
+    void inACluster_withoutATurnOnlyASetUpDatabaseGoesOn() {
+        DistributedLock lock = mock(DistributedLock.class);
+        joinCluster(lock);
+        ReflectionTestUtils.setField(initialSecuritySetup, "longestWait", Duration.ofMillis(1));
+        when(lock.tryAcquire(any(), any())).thenReturn(Optional.empty());
+        when(userService.hasUsers()).thenReturn(true);
+        when(userService.usernameExistsIgnoreCase(Role.INTERNAL_API_USER.getRoleId()))
+                .thenReturn(false)
+                .thenReturn(true);
+
+        assertThrows(IllegalStateException.class, initialSecuritySetup::init);
+        verify(teamService, never()).getOrCreateDefaultTeam();
+
+        initialSecuritySetup.init();
+        verify(teamService).getOrCreateDefaultTeam();
+    }
+
+    private void joinCluster(DistributedLock lock) {
+        ReflectionTestUtils.setField(
+                initialSecuritySetup, "clusterBackplane", mock(ClusterBackplane.class));
+        ReflectionTestUtils.setField(initialSecuritySetup, "distributedLock", lock);
     }
 
     @Test

@@ -71,6 +71,8 @@ public class InitialSecuritySetup {
 
     private static final Duration TURN_LEASE = Duration.ofMinutes(1);
 
+    private Duration longestWait = TURN_LEASE;
+
     @PostConstruct
     public void init() {
         try (LockHandle turn = waitForTurn()) {
@@ -108,21 +110,29 @@ public class InitialSecuritySetup {
                 || clusterBackplane.shouldRunLocalCleanup()) {
             return null;
         }
-        long giveUpAt = System.nanoTime() + TURN_LEASE.toNanos();
+        long giveUpAt = System.nanoTime() + longestWait.toNanos();
         while (System.nanoTime() < giveUpAt) {
-            Optional<LockHandle> turn =
-                    distributedLock.tryAcquire("security-bootstrap", TURN_LEASE);
-            if (turn.isPresent()) {
-                return turn.get();
+            try {
+                Optional<LockHandle> turn =
+                        distributedLock.tryAcquire("security-bootstrap", TURN_LEASE);
+                if (turn.isPresent()) {
+                    return turn.get();
+                }
+            } catch (DataAccessException e) {
+                log.warn("Could not ask for the security setup lock: {}", e.getMessage());
             }
             try {
                 Thread.sleep(200);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return null;
+                break;
             }
         }
-        log.warn("Another node is still setting up security; going ahead without waiting");
+        // Without a turn, only a database that already has its internal user is safe to go on with
+        if (!userService.usernameExistsIgnoreCase(Role.INTERNAL_API_USER.getRoleId())) {
+            throw new IllegalStateException("Another node is still setting up security");
+        }
+        log.warn("No turn to set up security; going ahead, as the database is already set up");
         return null;
     }
 
