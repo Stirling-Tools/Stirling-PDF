@@ -9,6 +9,7 @@ import lombok.Getter;
 
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.PdfPage;
+import stirling.software.jpdfium.doc.AnnotationType;
 import stirling.software.jpdfium.doc.PdfFormRenderer;
 import stirling.software.jpdfium.model.PageSize;
 import stirling.software.jpdfium.model.Rect;
@@ -125,25 +126,35 @@ public class PageRasterizer {
         try {
             PageSize size;
             Rect cropBox;
+            int dpi;
+            boolean hasWidget = false;
+            RenderResult r = null;
             try (PdfPage page = doc.page(index)) {
                 size = page.size();
                 cropBox = page.getCropBox().orElseGet(page::getMediaBox);
                 cropBox = effectiveCropBox(page.getMediaBox(), cropBox);
+                float maxSide = Math.max(size.width(), size.height());
+                dpi = maxSide <= 0 ? 150 : Math.round(72f * inputSize / maxSide);
+                dpi = Math.max(36, Math.min(dpi, 300));
+                double renderPixels = (size.width() * dpi / 72d) * (size.height() * dpi / 72d);
+                if (renderPixels > MAX_RENDER_PIXELS) {
+                    throw new IllegalArgumentException(
+                            "Page render size exceeds " + (long) MAX_RENDER_PIXELS + " pixels");
+                }
+                hasWidget =
+                        page.annotations().stream()
+                                .anyMatch(annotation -> annotation.type() == AnnotationType.WIDGET);
+                if (!hasWidget) {
+                    r = page.renderAt(dpi);
+                }
+            }
+            if (hasWidget) {
+                // Form rendering builds widget appearances, so fields that have no /AP stream
+                // still reach the detector instead of rendering blank.
+                r = PdfFormRenderer.renderPage(doc, index, dpi);
+                flattenOverWhite(r.rgba());
             }
             int rotation = normalizeRotation(PdfPageGeometry.getRotation(doc, index));
-
-            float maxSide = Math.max(size.width(), size.height());
-            int dpi = maxSide <= 0 ? 150 : Math.round(72f * inputSize / maxSide);
-            dpi = Math.max(36, Math.min(dpi, 300));
-            double renderPixels = (size.width() * dpi / 72d) * (size.height() * dpi / 72d);
-            if (renderPixels > MAX_RENDER_PIXELS) {
-                throw new IllegalArgumentException(
-                        "Page render size exceeds " + (long) MAX_RENDER_PIXELS + " pixels");
-            }
-            // Form rendering builds widget appearances, so fields that have no /AP stream still
-            // reach the detector instead of rendering blank.
-            RenderResult r = PdfFormRenderer.renderPage(doc, index, dpi);
-            flattenOverWhite(r.rgba());
             float scaleX = size.width() > 0 ? r.width() / size.width() : dpi / 72f;
             float scaleY = size.height() > 0 ? r.height() / size.height() : dpi / 72f;
 
