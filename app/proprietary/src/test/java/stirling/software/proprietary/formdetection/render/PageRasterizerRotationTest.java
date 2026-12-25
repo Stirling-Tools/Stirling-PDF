@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -306,6 +308,23 @@ class PageRasterizerRotationTest {
                     (byte) 255
                 },
                 rgba);
+    }
+
+    @Test
+    void readsPagesFromFileBackedPath() throws Exception {
+        assumeTrue(pdfiumAvailable(), "JPDFium native not available on this platform");
+
+        Path file = Files.createTempFile("rasterizer-", ".pdf");
+        try {
+            Files.write(file, pdfWithPages(2));
+            List<Integer> seen = new ArrayList<>();
+
+            rasterizer().rasterize(file, 1216, 10, page -> seen.add(page.pageIndex()));
+
+            assertEquals(List.of(0, 1), seen);
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
     @Test

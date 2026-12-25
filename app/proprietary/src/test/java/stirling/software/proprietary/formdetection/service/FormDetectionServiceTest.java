@@ -68,7 +68,11 @@ class FormDetectionServiceTest {
                             return null;
                         })
                 .when(rasterizer)
-                .rasterize(Mockito.any(), Mockito.anyInt(), Mockito.anyInt(), Mockito.any());
+                .rasterize(
+                        Mockito.any(byte[].class),
+                        Mockito.anyInt(),
+                        Mockito.anyInt(),
+                        Mockito.any());
         return rasterizer;
     }
 

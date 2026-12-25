@@ -1,5 +1,6 @@
 package stirling.software.proprietary.formdetection.controller;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -105,59 +106,65 @@ public class FormDetectionController {
                                     "This build does not include the detection engine"));
         }
 
-        List<DetectedField> detections;
+        File spooled = tempFileManager.convertMultipartFileToFile(file);
         try {
-            detections = detection.detect(file.getBytes(), confThreshold);
-        } catch (FormDetectionService.ModelUnavailableException e) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("reason", "DEPENDENCY", "message", e.getMessage()));
-        } catch (PageRasterizer.PageLimitExceededException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("reason", "LIMIT", "message", e.getMessage()));
-        } catch (PageRasterizer.UnreadablePdfException e) {
-            // The user's file is the problem, not the engine - do not report this as a dependency
-            // failure, which would send an admin looking for a missing model.
-            log.debug("Auto Form Detection rejected an unreadable PDF: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(Map.of("reason", "INVALID_PDF", "message", e.getMessage()));
-        } catch (IllegalStateException e) {
-            // ONNX Runtime native missing for this OS/arch (a slimmed or mis-targeted build):
-            // report unavailable rather than 500.
-            log.warn("Auto Form Detection inference unavailable: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("reason", "DEPENDENCY", "message", e.getMessage()));
-        }
-
-        if (!applyToPdf) {
-            return ResponseEntity.ok(new DetectResponse(detections));
-        }
-        // PDFium is more forgiving than PDFBox, so a file can rasterize and still fail to load
-        // here; that is still the file's fault rather than the server's.
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
-            FormUtils.repairMissingWidgetPageReferences(document);
-            OccupiedAreaFilter.Result filtered = OccupiedAreaFilter.filter(document, detections);
-            List<NewFormFieldDefinition> defs = new ArrayList<>();
-            for (DetectedField f : filtered.kept()) {
-                defs.add(toDefinition(f));
+            List<DetectedField> detections;
+            try {
+                detections = detection.detect(spooled.toPath(), confThreshold);
+            } catch (FormDetectionService.ModelUnavailableException e) {
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(Map.of("reason", "DEPENDENCY", "message", e.getMessage()));
+            } catch (PageRasterizer.PageLimitExceededException e) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("reason", "LIMIT", "message", e.getMessage()));
+            } catch (PageRasterizer.UnreadablePdfException e) {
+                // The user's file is the problem, not the engine - do not report this as a
+                // dependency failure, which would send an admin looking for a missing model.
+                log.debug("Auto Form Detection rejected an unreadable PDF: {}", e.getMessage());
+                return ResponseEntity.badRequest()
+                        .body(Map.of("reason", "INVALID_PDF", "message", e.getMessage()));
+            } catch (IllegalStateException e) {
+                // ONNX Runtime native missing for this OS/arch (a slimmed or mis-targeted build):
+                // report unavailable rather than 500.
+                log.warn("Auto Form Detection inference unavailable: {}", e.getMessage());
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(Map.of("reason", "DEPENDENCY", "message", e.getMessage()));
             }
-            List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
-            ResponseEntity<Resource> pdf =
-                    WebResponseUtils.pdfDocToWebResponse(
-                            document, baseName(file) + ".pdf", tempFileManager);
-            return ResponseEntity.status(pdf.getStatusCode())
-                    .headers(pdf.getHeaders())
-                    .header(SUMMARY_HEADER, summaryHeader(written, filtered))
-                    .body(pdf.getBody());
-        } catch (IOException e) {
-            log.debug("Auto Form Detection could not apply fields: {}", e.getMessage());
-            return ResponseEntity.badRequest()
-                    .body(
-                            Map.of(
-                                    "reason",
-                                    "INVALID_PDF",
-                                    "message",
-                                    "The PDF could not be opened for editing; it may be"
-                                            + " corrupt or password-protected"));
+
+            if (!applyToPdf) {
+                return ResponseEntity.ok(new DetectResponse(detections));
+            }
+            // PDFium is more forgiving than PDFBox, so a file can rasterize and still fail to load
+            // here; that is still the file's fault rather than the server's.
+            try (PDDocument document = pdfDocumentFactory.load(spooled)) {
+                FormUtils.repairMissingWidgetPageReferences(document);
+                OccupiedAreaFilter.Result filtered =
+                        OccupiedAreaFilter.filter(document, detections);
+                List<NewFormFieldDefinition> defs = new ArrayList<>();
+                for (DetectedField f : filtered.kept()) {
+                    defs.add(toDefinition(f));
+                }
+                List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
+                ResponseEntity<Resource> pdf =
+                        WebResponseUtils.pdfDocToWebResponse(
+                                document, baseName(file) + ".pdf", tempFileManager);
+                return ResponseEntity.status(pdf.getStatusCode())
+                        .headers(pdf.getHeaders())
+                        .header(SUMMARY_HEADER, summaryHeader(written, filtered))
+                        .body(pdf.getBody());
+            } catch (IOException e) {
+                log.debug("Auto Form Detection could not apply fields: {}", e.getMessage());
+                return ResponseEntity.badRequest()
+                        .body(
+                                Map.of(
+                                        "reason",
+                                        "INVALID_PDF",
+                                        "message",
+                                        "The PDF could not be opened for editing; it may be"
+                                                + " corrupt or password-protected"));
+            }
+        } finally {
+            tempFileManager.deleteTempFile(spooled);
         }
     }
 

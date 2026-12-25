@@ -4,9 +4,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mock.web.MockMultipartFile;
@@ -25,17 +28,33 @@ import tools.jackson.databind.ObjectMapper;
 
 class FormDetectionControllerTest {
 
+    @TempDir Path tempDir;
+
     private MockMvc mvc(
-            FormDetectionModelManager manager,
-            OnnxFormDetector detector,
-            PageRasterizer rasterizer) {
+            FormDetectionModelManager manager, OnnxFormDetector detector, PageRasterizer rasterizer)
+            throws java.io.IOException {
         // A real service over mocked collaborators, so the HTTP translation is exercised against
         // the pipeline's actual exceptions rather than a stubbed stand-in.
+        TempFileManager tempFileManager = Mockito.mock(TempFileManager.class);
+        Mockito.when(tempFileManager.convertMultipartFileToFile(Mockito.any()))
+                .thenAnswer(
+                        inv -> {
+                            org.springframework.web.multipart.MultipartFile file =
+                                    inv.getArgument(0);
+                            Path path = Files.createTempFile(tempDir, "detect-", ".pdf");
+                            try (java.io.InputStream in = file.getInputStream()) {
+                                Files.copy(
+                                        in,
+                                        path,
+                                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            }
+                            return path.toFile();
+                        });
         FormDetectionController controller =
                 new FormDetectionController(
                         provider(new FormDetectionService(manager, detector, rasterizer)),
                         Mockito.mock(CustomPDFDocumentFactory.class),
-                        Mockito.mock(TempFileManager.class),
+                        tempFileManager,
                         new ObjectMapper());
         return MockMvcBuilders.standaloneSetup(controller).build();
     }
@@ -93,7 +112,8 @@ class FormDetectionControllerTest {
                         new PageRasterizer.PageLimitExceededException(
                                 FormDetectionService.MAX_PAGES + 1, FormDetectionService.MAX_PAGES))
                 .when(rasterizer)
-                .rasterize(Mockito.any(), Mockito.anyInt(), Mockito.anyInt(), Mockito.any());
+                .rasterize(
+                        Mockito.any(Path.class), Mockito.anyInt(), Mockito.anyInt(), Mockito.any());
 
         mvc(readyManager(), Mockito.mock(OnnxFormDetector.class), rasterizer)
                 .perform(multipart("/api/v1/form/form-detection/detect").file(pdf()))
@@ -114,7 +134,7 @@ class FormDetectionControllerTest {
 
         Mockito.verify(rasterizer)
                 .rasterize(
-                        Mockito.any(),
+                        Mockito.any(Path.class),
                         Mockito.anyInt(),
                         Mockito.eq(FormDetectionService.MAX_PAGES),
                         Mockito.any());
@@ -125,7 +145,8 @@ class FormDetectionControllerTest {
         PageRasterizer rasterizer = Mockito.mock(PageRasterizer.class);
         Mockito.doThrow(new PageRasterizer.UnreadablePdfException("corrupt", null))
                 .when(rasterizer)
-                .rasterize(Mockito.any(), Mockito.anyInt(), Mockito.anyInt(), Mockito.any());
+                .rasterize(
+                        Mockito.any(Path.class), Mockito.anyInt(), Mockito.anyInt(), Mockito.any());
 
         mvc(readyManager(), Mockito.mock(OnnxFormDetector.class), rasterizer)
                 .perform(multipart("/api/v1/form/form-detection/detect").file(pdf()))
@@ -152,7 +173,8 @@ class FormDetectionControllerTest {
         PageRasterizer rasterizer = Mockito.mock(PageRasterizer.class);
         Mockito.doThrow(new IllegalStateException("ONNX Runtime is unavailable"))
                 .when(rasterizer)
-                .rasterize(Mockito.any(), Mockito.anyInt(), Mockito.anyInt(), Mockito.any());
+                .rasterize(
+                        Mockito.any(Path.class), Mockito.anyInt(), Mockito.anyInt(), Mockito.any());
 
         mvc(readyManager(), Mockito.mock(OnnxFormDetector.class), rasterizer)
                 .perform(multipart("/api/v1/form/form-detection/detect").file(pdf()))

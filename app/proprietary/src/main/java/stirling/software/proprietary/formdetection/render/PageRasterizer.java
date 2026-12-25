@@ -1,5 +1,6 @@
 package stirling.software.proprietary.formdetection.render;
 
+import java.nio.file.Path;
 import java.util.function.Consumer;
 
 import org.springframework.stereotype.Service;
@@ -88,17 +89,35 @@ public class PageRasterizer {
             throw new UnreadablePdfException("The uploaded file is empty", null);
         }
         try (PdfDocument doc = openForRender(pdfBytes)) {
-            int count = pageCount(doc);
-            // Checked before the loop: rendering first and counting after would let a huge upload
-            // exhaust the heap on its way to being rejected.
-            if (count > maxPages) {
-                throw new PageLimitExceededException(count, maxPages);
-            }
-            for (int i = 0; i < count; i++) {
-                // Rendered in a helper so a PDFium failure is classified as bad input, while
-                // anything the handler throws propagates untouched.
-                handler.accept(renderPage(doc, i, inputSize));
-            }
+            rasterizeDocument(doc, inputSize, maxPages, handler);
+        }
+    }
+
+    /**
+     * File-backed variant for uploads already spooled to disk. The whole PDF stays out of the Java
+     * heap; only the page currently being rendered crosses into an RGBA array.
+     */
+    public void rasterize(Path pdfFile, int inputSize, int maxPages, Consumer<RasterPage> handler) {
+        if (pdfFile == null) {
+            throw new UnreadablePdfException("The uploaded file is empty", null);
+        }
+        try (PdfDocument doc = openForRender(pdfFile)) {
+            rasterizeDocument(doc, inputSize, maxPages, handler);
+        }
+    }
+
+    private void rasterizeDocument(
+            PdfDocument doc, int inputSize, int maxPages, Consumer<RasterPage> handler) {
+        int count = pageCount(doc);
+        // Checked before the loop: rendering first and counting after would let a huge upload
+        // exhaust the heap on its way to being rejected.
+        if (count > maxPages) {
+            throw new PageLimitExceededException(count, maxPages);
+        }
+        for (int i = 0; i < count; i++) {
+            // Rendered in a helper so a PDFium failure is classified as bad input, while
+            // anything the handler throws propagates untouched.
+            handler.accept(renderPage(doc, i, inputSize));
         }
     }
 
@@ -165,6 +184,15 @@ public class PageRasterizer {
     private PdfDocument openForRender(byte[] pdfBytes) {
         try {
             return PdfDocument.open(pdfBytes);
+        } catch (Exception e) {
+            throw new UnreadablePdfException(
+                    "The PDF could not be opened; it may be corrupt or password-protected", e);
+        }
+    }
+
+    private PdfDocument openForRender(Path pdfFile) {
+        try {
+            return PdfDocument.open(pdfFile);
         } catch (Exception e) {
             throw new UnreadablePdfException(
                     "The PDF could not be opened; it may be corrupt or password-protected", e);
