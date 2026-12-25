@@ -125,11 +125,16 @@ public class LoginAttemptService {
         if (sharedCounter == null) {
             return null;
         }
+        AttemptCounter own = attemptsCache.get(normalizedKey);
+        int ownBefore = own == null ? 0 : own.getAttemptCount();
         try {
             long failures = sharedCounter.get(SHARED_PREFIX + normalizedKey);
             if (failures == 0) {
                 // Unlocked by another node or expired, so a later outage must not bring it back.
-                attemptsCache.remove(normalizedKey);
+                // Failures recorded since the read stay.
+                attemptsCache.computeIfPresent(
+                        normalizedKey,
+                        (k, now) -> now == own && now.getAttemptCount() == ownBefore ? null : now);
             }
             return (int) Math.max(0, failures - 1);
         } catch (RuntimeException e) {

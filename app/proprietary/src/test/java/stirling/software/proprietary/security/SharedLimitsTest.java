@@ -92,6 +92,24 @@ class SharedLimitsTest {
     }
 
     @Test
+    void failuresDuringARead_areKeptForALaterOutage() {
+        FakeCounter racing = new FakeCounter();
+        LoginAttemptService service = login(racing);
+        service.loginFailed("alice");
+        racing.counts.clear();
+        racing.afterRead =
+                () -> {
+                    for (int i = 0; i < 4; i++) {
+                        service.loginFailed("alice");
+                    }
+                };
+        assertThat(service.isBlocked("alice")).isFalse();
+
+        racing.broken = true;
+        assertThat(service.isBlocked("alice")).isTrue();
+    }
+
+    @Test
     void lockFromAnOutage_endsWhenTheClusterCountIsReadableAgain() {
         LoginAttemptService service = login(counter);
         counter.broken = true;
@@ -143,6 +161,7 @@ class SharedLimitsTest {
     private static final class FakeCounter implements SharedCounter {
         private final Map<String, Long> counts = new HashMap<>();
         private boolean broken;
+        private Runnable afterRead = () -> {};
 
         private Map<String, Long> counts() {
             if (broken) {
@@ -163,7 +182,9 @@ class SharedLimitsTest {
 
         @Override
         public long get(String name) {
-            return counts().getOrDefault(name, 0L);
+            long count = counts().getOrDefault(name, 0L);
+            afterRead.run();
+            return count;
         }
 
         @Override
