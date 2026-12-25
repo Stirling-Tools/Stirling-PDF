@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.LongStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -111,6 +112,20 @@ class SignInCacheTest {
         assertThat(store.values).hasSize(2);
     }
 
+    @Test
+    void aWholeTeamIsForgottenWithinOneDeadline() throws Exception {
+        cache.maxWait = SignInCache.MAX_WAIT;
+        store.putDelayMs = 200;
+        long start = System.nanoTime();
+        cache.usersChanged(LongStream.range(0, 50).boxed().toList());
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(5));
+
+        store.putDelayMs = 0;
+        long giveUp = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        while (store.values.size() < 50 && System.nanoTime() < giveUp) Thread.sleep(5);
+        assertThat(store.values).hasSize(50);
+    }
+
     private void remember(Instant readAt) {
         int before = store.puts.get();
         cache.put(user, readAt);
@@ -140,11 +155,21 @@ class SignInCacheTest {
         final AtomicInteger calls = new AtomicInteger();
         final AtomicInteger puts = new AtomicInteger();
         volatile long delayMs;
+        volatile long putDelayMs;
         volatile boolean down;
+
+        private static void pause(long millis) {
+            try {
+                Thread.sleep(millis);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
 
         @Override
         public void put(String namespace, String key, String value, Duration ttl) {
             if (down) throw new IllegalStateException("down");
+            pause(putDelayMs);
             values.put(namespace + ":" + key, value);
             puts.incrementAndGet();
         }
@@ -152,11 +177,7 @@ class SignInCacheTest {
         @Override
         public Optional<String> get(String namespace, String key) {
             calls.incrementAndGet();
-            try {
-                Thread.sleep(delayMs);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            pause(delayMs);
             return Optional.ofNullable(values.get(namespace + ":" + key));
         }
 

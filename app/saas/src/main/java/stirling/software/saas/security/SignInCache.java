@@ -85,28 +85,32 @@ public class SignInCache {
     }
 
     public void userChanged(long userId) {
-        changed("user:" + userId);
+        usersChanged(List.of(userId));
+    }
+
+    public void usersChanged(List<Long> userIds) {
+        changed(userIds.stream().map(id -> "user:" + id).toList());
     }
 
     public void teamChanged(long teamId) {
-        changed("team:" + teamId);
+        changed(List.of("team:" + teamId));
     }
 
     /** Voids every copy read before now. Waits, so the next page load already sees the change. */
-    private void changed(String what) {
+    private void changed(List<String> what) {
         if (bounded(() -> recordChange(what)).isEmpty()) {
             executor.execute(() -> keepRecording(what));
         }
     }
 
-    private boolean recordChange(String what) {
+    private boolean recordChange(List<String> what) {
         String now = Long.toString(System.currentTimeMillis());
-        store.put(CHANGES, what, now, TTL.multipliedBy(2));
+        what.forEach(key -> store.put(CHANGES, key, now, TTL.multipliedBy(2)));
         return true;
     }
 
     /** Other servers may still reach Valkey, so keep trying until no older copy can be left. */
-    private void keepRecording(String what) {
+    private void keepRecording(List<String> what) {
         long giveUp = System.nanoTime() + TTL.toNanos();
         while (System.nanoTime() - giveUp < 0) {
             try {

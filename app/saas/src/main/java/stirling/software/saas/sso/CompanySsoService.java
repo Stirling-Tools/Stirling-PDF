@@ -371,7 +371,7 @@ public class CompanySsoService {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        members.forEach(signInCache::userChanged);
+                        signInCache.usersChanged(members);
                     }
                 });
     }

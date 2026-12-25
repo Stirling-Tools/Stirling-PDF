@@ -480,10 +480,10 @@ class CompanySsoServiceTest {
         TransactionSynchronizationManager.initSynchronization();
         try {
             service.setRequired(jwt, connectionId, 1, true);
-            verify(cache, never()).userChanged(anyLong());
+            verify(cache, never()).usersChanged(any());
             TransactionSynchronizationManager.getSynchronizations()
                     .forEach(TransactionSynchronization::afterCommit);
-            verify(cache).userChanged(user.getId());
+            verify(cache).usersChanged(List.of(user.getId()));
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
