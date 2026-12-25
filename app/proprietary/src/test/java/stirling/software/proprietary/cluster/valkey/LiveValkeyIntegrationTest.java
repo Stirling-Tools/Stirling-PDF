@@ -489,6 +489,38 @@ class LiveValkeyIntegrationTest {
     }
 
     @Test
+    @DisplayName(
+            "findByIdPrefix returns one owner's jobs, even when the name holds glob characters")
+    void jobStoreFindsOneOwnersJobs() {
+        ValkeyJobStore store = new ValkeyJobStore(templateA);
+        List<String> owners = List.of("al*", "alice", "a[l]b", "a\\b", "al?", "al");
+        for (String owner : owners) {
+            for (int i = 0; i < 3; i++) {
+                store.put(
+                        new JobStoreEntry(
+                                owner + ":prefix-" + i,
+                                JobStoreEntry.JobState.COMPLETE,
+                                "node-A",
+                                Instant.now(),
+                                Instant.now(),
+                                null,
+                                List.of(),
+                                Map.of()),
+                        Duration.ofSeconds(30));
+            }
+        }
+        for (String owner : owners) {
+            List<String> ids =
+                    store.findByIdPrefix(owner + ":").stream()
+                            .map(JobStoreEntry::jobId)
+                            .sorted()
+                            .toList();
+            assertEquals(
+                    List.of(owner + ":prefix-0", owner + ":prefix-1", owner + ":prefix-2"), ids);
+        }
+    }
+
+    @Test
     @DisplayName("JobStore.all() walks the keyspace via SCAN, not KEYS")
     void jobStoreAllUsesScanNonBlocking() {
         ValkeyJobStore store = new ValkeyJobStore(templateA);

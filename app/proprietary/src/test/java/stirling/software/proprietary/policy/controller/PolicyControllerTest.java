@@ -630,11 +630,47 @@ class PolicyControllerTest {
             when(jobOwnershipService.extractJobId(any())).thenAnswer(i -> i.getArgument(0));
             when(jobOwnershipService.createScopedJobKey("owned")).thenReturn("owned");
             when(jobOwnershipService.createScopedJobKey("other")).thenReturn("scoped-other");
+            when(jobOwnershipService.createScopedJobKey("")).thenReturn("");
 
             List<PolicyRunView> views = controller.listRuns(null);
 
             assertThat(views).hasSize(1);
             assertThat(views.get(0).runId()).isEqualTo("owned");
+        }
+
+        @Test
+        @DisplayName("lists the caller's runs from other nodes and nobody else's")
+        void listsOwnSharedRuns() {
+            when(runRegistry.all()).thenReturn(List.of());
+            when(jobOwnershipService.extractJobId(any()))
+                    .thenAnswer(i -> i.<String>getArgument(0).split(":")[1]);
+            when(jobOwnershipService.createScopedJobKey(any()))
+                    .thenAnswer(i -> "alice:" + i.getArgument(0));
+            sharedRun("alice:1", Map.of("policyId", "policy-A"));
+            sharedRun("alice:2", Map.of("policyId", "policy-B"));
+            sharedRun("alice:adhoc", Map.of());
+            sharedRun("bob:3", Map.of("policyId", "policy-A"));
+
+            assertThat(controller.listRuns(null))
+                    .extracting(PolicyRunView::runId)
+                    .containsExactlyInAnyOrder("alice:1", "alice:2");
+            assertThat(controller.listRuns("policy-A"))
+                    .extracting(PolicyRunView::runId)
+                    .containsExactly("alice:1");
+        }
+
+        private void sharedRun(String id, Map<String, String> meta) {
+            jobStore.put(
+                    new JobStoreEntry(
+                            id,
+                            JobStoreEntry.JobState.COMPLETE,
+                            "peer",
+                            Instant.now(),
+                            Instant.now(),
+                            null,
+                            List.of(),
+                            meta),
+                    Duration.ofMinutes(5));
         }
     }
 

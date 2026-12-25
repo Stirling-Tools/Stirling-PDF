@@ -21,4 +21,9 @@ public interface JobStore {
 
     /** Snapshot of every active entry. Used by admin/stats endpoints; may be O(n). */
     Collection<JobStoreEntry> all();
+
+    /** Active entries whose job id starts with {@code prefix}, such as one owner's jobs. */
+    default Collection<JobStoreEntry> findByIdPrefix(String prefix) {
+        return all().stream().filter(entry -> entry.jobId().startsWith(prefix)).toList();
+    }
 }

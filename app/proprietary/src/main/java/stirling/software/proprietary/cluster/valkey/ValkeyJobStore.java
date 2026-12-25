@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -40,6 +41,7 @@ import tools.jackson.databind.ObjectMapper;
 public class ValkeyJobStore implements JobStore {
 
     private static final String JOB_PREFIX = "stirling:job:";
+    private static final Pattern GLOB_CHARS = Pattern.compile("[*?\\[\\]\\\\^]");
     private static final String FILE_INDEX_PREFIX = "stirling:file2job:";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -206,9 +208,16 @@ public class ValkeyJobStore implements JobStore {
 
     @Override
     public Collection<JobStoreEntry> all() {
+        return findByIdPrefix("");
+    }
+
+    /** Valkey filters the keys, so other owners' jobs are never read. */
+    @Override
+    public Collection<JobStoreEntry> findByIdPrefix(String prefix) {
         // SCAN, not KEYS - KEYS blocks the Valkey server for the duration of the walk. On Cluster
         // Lettuce walks every master, so this is a best-effort snapshot, not a point-in-time one.
-        ScanOptions options = ScanOptions.scanOptions().match(JOB_PREFIX + "*").count(256).build();
+        String pattern = JOB_PREFIX + GLOB_CHARS.matcher(prefix).replaceAll("\\\\$0") + "*";
+        ScanOptions options = ScanOptions.scanOptions().match(pattern).count(1000).build();
         List<JobStoreEntry> result = new ArrayList<>();
         try (Cursor<String> cursor = template.scan(options)) {
             while (cursor.hasNext()) {
