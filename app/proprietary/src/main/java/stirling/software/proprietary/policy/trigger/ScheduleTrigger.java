@@ -57,6 +57,7 @@ public class ScheduleTrigger implements PolicyTrigger {
     private static final String CACHE_NAMESPACE = "policy-schedule";
     // Never released: a claimed due time must stay claimed while a slower node catches up.
     private static final Duration DUE_TIME_CLAIM = Duration.ofHours(1);
+    private static final Duration SETUP_LEASE = Duration.ofMinutes(1);
     // Past the next due time, so a pause in sweeping does not lose the schedule's place.
     private static final Duration CACHE_MARGIN = Duration.ofDays(7);
 
@@ -201,8 +202,19 @@ public class ScheduleTrigger implements PolicyTrigger {
             if (last.isPresent()) {
                 return Instant.parse(last.get());
             }
-            put(key, now, config);
-            return now;
+            // One node sets the start; overwriting it with a later one could skip a due time
+            String setup = CACHE_NAMESPACE + ":" + cacheKey(key) + "@start";
+            try (LockHandle held = distributedLock.tryAcquire(setup, SETUP_LEASE).orElse(null)) {
+                if (held == null) {
+                    return now;
+                }
+                last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
+                if (last.isPresent()) {
+                    return Instant.parse(last.get());
+                }
+                put(key, now, config);
+                return now;
+            }
         }
 
         @Override

@@ -1,5 +1,6 @@
 package stirling.software.proprietary.policy.trigger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -117,6 +118,22 @@ class ScheduleTriggerTest {
                                         + firstMinute,
                                 HOUR)
                         .isEmpty());
+    }
+
+    @Test
+    void inACluster_aNodeSettingUpLaterDoesNotSkipTheFirstDueTime() {
+        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
+        InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
+        InProcessDistributedLock lock = new InProcessDistributedLock();
+        String key = "p1/" + binding.input().sourceId();
+        Instant t0 = Instant.parse("2026-06-05T10:00:59Z");
+        clustered(cache, lock).sweep(t0);
+
+        // The second node looked before the first one had written its start
+        doReturn(Optional.empty()).doCallRealMethod().when(cache).get("policy-schedule", key);
+        clustered(cache, lock).sweep(t0.plusSeconds(2));
+        assertEquals(Optional.of(t0.toString()), cache.get("policy-schedule", key));
     }
 
     @Test

@@ -938,7 +938,7 @@ class PolicyRunnerTest {
         completion.complete(run);
 
         assertFalse(outcome.get());
-        verify(processedLedger).forget("p1", "/in/doc.pdf");
+        verify(processedLedger).forgetFailure("p1", "/in/doc.pdf");
         verifyNoInteractions(eventPublisher);
     }
 }

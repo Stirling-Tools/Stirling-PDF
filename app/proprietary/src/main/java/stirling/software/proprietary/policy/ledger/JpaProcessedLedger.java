@@ -92,16 +92,26 @@ public class JpaProcessedLedger implements ProcessedLedger {
         if (stillRunningHere(policyId, identity)) {
             return false;
         }
+        // Read the file first: a slow read must not use up the time the claim is good for
+        String hash = needsContentHash(gate, contentHash, observed) ? contentHash.get() : null;
         long now = nowMillis.get();
-        boolean claimed = tryClaim(policyId, identity, gate, contentHash, observed, now);
+        boolean claimed = tryClaim(policyId, identity, gate, hash, observed, now);
         return track(policyId, identity, now, claimed);
+    }
+
+    private static boolean needsContentHash(
+            String gate, Supplier<String> contentHash, ClaimState observed) {
+        return contentHash != null
+                && (observed == null
+                        || (observed.status() != ProcessedFileStatus.PROCESSING
+                                && !gate.equals(observed.gate())));
     }
 
     private boolean tryClaim(
             String policyId,
             String identity,
             String gate,
-            Supplier<String> contentHash,
+            String hash,
             ClaimState observed,
             long now) {
         String identityHash = IdentityHasher.identityHash(identity);
@@ -113,7 +123,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
                                 identityHash,
                                 identity,
                                 gate,
-                                contentHash == null ? null : contentHash.get(),
+                                hash,
                                 ProcessedFileStatus.PROCESSING,
                                 now));
                 return true;
@@ -132,10 +142,9 @@ public class JpaProcessedLedger implements ProcessedLedger {
             }
             return false;
         }
-        if (contentHash == null) {
+        if (hash == null) {
             return repository.reclaimAtNewGate(policyId, identityHash, gate, now) > 0;
         }
-        String hash = contentHash.get();
         if (hash.equals(observed.contentHash())) {
             if (observed.status() == ProcessedFileStatus.INTERRUPTED) {
                 return repository.retryInterruptedSameContent(
@@ -190,8 +199,15 @@ public class JpaProcessedLedger implements ProcessedLedger {
         }
         long now = nowMillis.get();
         if (repository.settleClaim(
-                        policyId, identityHash, finalGate, finalContentHash, status, stamp, now)
-                == 0) {
+                                policyId,
+                                identityHash,
+                                finalGate,
+                                finalContentHash,
+                                status,
+                                stamp,
+                                now)
+                        == 0
+                && !insertSettled(policyId, identity, finalGate, finalContentHash, status, now)) {
             log.warn("Claim on {} was taken over by another node; its result stands", identity);
         }
     }
@@ -221,13 +237,32 @@ public class JpaProcessedLedger implements ProcessedLedger {
         if (repository.settle(policyId, identityHash, gate, contentHash, status, now) > 0) {
             return;
         }
-        try {
-            ProcessedFileEntity row =
-                    new ProcessedFileEntity(
-                            policyId, identityHash, identity, gate, contentHash, status, now);
-            repository.saveAndFlush(row);
-        } catch (DataIntegrityViolationException concurrentInsert) {
+        if (!insertSettled(policyId, identity, gate, contentHash, status, now)) {
             repository.settle(policyId, identityHash, gate, contentHash, status, now);
+        }
+    }
+
+    /** False, changing nothing, when there is a row already. */
+    private boolean insertSettled(
+            String policyId,
+            String identity,
+            String gate,
+            String contentHash,
+            ProcessedFileStatus status,
+            long now) {
+        try {
+            repository.saveAndFlush(
+                    new ProcessedFileEntity(
+                            policyId,
+                            IdentityHasher.identityHash(identity),
+                            identity,
+                            gate,
+                            contentHash,
+                            status,
+                            now));
+            return true;
+        } catch (DataIntegrityViolationException exists) {
+            return false;
         }
     }
 

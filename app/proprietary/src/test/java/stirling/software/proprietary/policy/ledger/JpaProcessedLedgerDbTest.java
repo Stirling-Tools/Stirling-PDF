@@ -91,6 +91,30 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aResultIsKeptWhenTheHistoryWasClearedMidRun() {
+        JpaProcessedLedger node = clustered(new AtomicLong(1_000_000));
+        assertTrue(node.claim("p", "cleared.pdf", "g", null));
+        node.clearPolicy("p");
+        node.settle("p", "cleared.pdf", "g", null, true);
+        assertEquals(ProcessedFileStatus.DONE, statusOf("cleared.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aSlowReadDoesNotUseUpTheClaim() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        Supplier<String> slowRead =
+                () -> {
+                    clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+                    return "hash";
+                };
+        assertTrue(clustered(clock).claim("p", "large.pdf", "g", slowRead));
+        clustered(clock).recoverInterrupted();
+        assertEquals(ProcessedFileStatus.PROCESSING, statusOf("large.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void inACluster_aNodeCannotClaimAgainWhileItsLostRunIsStillGoing() {
         AtomicLong clock = new AtomicLong(1_000_000);
         JpaProcessedLedger paused = clustered(clock);
