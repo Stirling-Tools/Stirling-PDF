@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -134,6 +136,28 @@ class ScheduleTriggerTest {
                 .get("policy-schedule", "p1/" + binding.input().sourceId());
         clustered(cache, new InProcessDistributedLock()).sweep(t0.plusSeconds(61));
         verify(policyRunner, times(1)).runInput(any(), any(), any());
+    }
+
+    @Test
+    void inACluster_aFailedWriteIsRetriedAndDoesNotHoldUpOtherInputs() {
+        PolicyBinding failing = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        PolicyBinding other = scheduled("p2", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(failing, other));
+        InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
+        ScheduleTrigger node = clustered(cache, new InProcessDistributedLock());
+        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
+        node.sweep(t0);
+
+        doThrow(new IllegalStateException("down"))
+                .doCallRealMethod()
+                .when(cache)
+                .put(any(), startsWith("p1/"), any(), any());
+        node.sweep(t0.plusSeconds(61));
+        verify(policyRunner, never()).runInput(eq(failing.policy()), any(), any());
+        verify(policyRunner, times(1)).runInput(eq(other.policy()), any(), any());
+
+        node.sweep(t0.plusSeconds(91));
+        verify(policyRunner, times(1)).runInput(eq(failing.policy()), any(), any());
     }
 
     private static final Duration HOUR = Duration.ofHours(1);

@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.cluster.KeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
@@ -118,42 +119,52 @@ public class ScheduleTrigger implements PolicyTrigger {
     void sweep(Instant now) {
         FireTimes fireTimes = isClustered() ? new SharedFireTimes() : new LocalFireTimes();
         for (PolicyBinding binding : policyStore.findBindingsByTriggerType(TYPE)) {
-            Policy policy = binding.policy();
-            PipelineInput input = binding.input();
-            ScheduleConfig config;
             try {
-                config = ScheduleConfig.from(objectMapper, input.trigger().options());
-            } catch (IllegalArgumentException e) {
-                log.warn(
-                        "Scheduled input {}/{} is misconfigured: {}",
-                        policy.id(),
-                        input.sourceId(),
-                        e.getMessage());
-                continue;
+                fireIfDue(binding, fireTimes, now);
+            } catch (RuntimeException e) {
+                // One input's trouble must not hold up the others
+                log.error(
+                        "Scheduled input {}/{} could not be checked: {}",
+                        binding.policy().id(),
+                        binding.input().sourceId(),
+                        e.getMessage(),
+                        e);
             }
+        }
+    }
 
-            // Baseline a newly-seen binding to now so it does not fire immediately.
-            BindingKey key = new BindingKey(policy.id(), input.sourceId());
-            Instant last = fireTimes.lastOrBaseline(key, now, config);
-            ZonedDateTime next = config.schedule().nextAfter(last.atZone(config.zone()));
-            if (next.toInstant().isAfter(now)) {
-                continue;
-            }
-            ZonedDateTime later = config.schedule().nextAfter(next);
-            while (!later.toInstant().isAfter(now)) {
-                next = later;
-                later = config.schedule().nextAfter(later);
-            }
-            if (!fireTimes.claim(key, next.toInstant(), config)) {
-                continue; // Another node is firing it.
-            }
-            log.info(
-                    "Scheduled input {}/{} ({}) is due",
+    private void fireIfDue(PolicyBinding binding, FireTimes fireTimes, Instant now) {
+        Policy policy = binding.policy();
+        PipelineInput input = binding.input();
+        ScheduleConfig config;
+        try {
+            config = ScheduleConfig.from(objectMapper, input.trigger().options());
+        } catch (IllegalArgumentException e) {
+            log.warn(
+                    "Scheduled input {}/{} is misconfigured: {}",
                     policy.id(),
                     input.sourceId(),
-                    policy.name());
-            policyRunner.runInput(policy, input, SweepKind.FULL);
+                    e.getMessage());
+            return;
         }
+
+        // Baseline a newly-seen binding to now so it does not fire immediately.
+        BindingKey key = new BindingKey(policy.id(), input.sourceId());
+        Instant last = fireTimes.lastOrBaseline(key, now, config);
+        ZonedDateTime next = config.schedule().nextAfter(last.atZone(config.zone()));
+        if (next.toInstant().isAfter(now)) {
+            return;
+        }
+        ZonedDateTime later = config.schedule().nextAfter(next);
+        while (!later.toInstant().isAfter(now)) {
+            next = later;
+            later = config.schedule().nextAfter(later);
+        }
+        if (!fireTimes.claim(key, next.toInstant(), config)) {
+            return; // Another node is firing it.
+        }
+        log.info("Scheduled input {}/{} ({}) is due", policy.id(), input.sourceId(), policy.name());
+        policyRunner.runInput(policy, input, SweepKind.FULL);
     }
 
     private boolean isClustered() {
@@ -197,16 +208,22 @@ public class ScheduleTrigger implements PolicyTrigger {
         @Override
         public boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config) {
             String dueTime = CACHE_NAMESPACE + ":" + cacheKey(key) + "@" + dueAt;
-            if (distributedLock.tryAcquire(dueTime, DUE_TIME_CLAIM).isEmpty()) {
+            Optional<LockHandle> claim = distributedLock.tryAcquire(dueTime, DUE_TIME_CLAIM);
+            if (claim.isEmpty()) {
                 return false;
             }
-            // Read again: a node that paused for longer than the claim lasts is out of date.
-            Optional<String> last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
-            if (last.isPresent() && !Instant.parse(last.get()).isBefore(dueAt)) {
-                return false;
+            try {
+                // Read again: a node that paused for longer than the claim lasts is out of date.
+                Optional<String> last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
+                if (last.isPresent() && !Instant.parse(last.get()).isBefore(dueAt)) {
+                    return false;
+                }
+                put(key, dueAt, config);
+                return true;
+            } catch (RuntimeException e) {
+                claim.get().release(); // Nothing fired, so let the next sweep try again.
+                throw e;
             }
-            put(key, dueAt, config);
-            return true;
         }
 
         private void put(BindingKey key, Instant firedAt, ScheduleConfig config) {
