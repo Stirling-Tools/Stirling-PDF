@@ -104,7 +104,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
                 throw new UploadLimitException("Too many active mobile upload sessions", true);
             }
-            writeSession(sessionId, new Session(now, List.of()));
+            writeSession(held, sessionId, new Session(now, List.of()));
             usage.put(sessionId, new Usage(now, 0, 0));
             writeUsage(usage);
         } finally {
@@ -209,7 +209,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
             name = uniqueName(name, session.files());
             List<StoredScan> scans = new ArrayList<>(session.files());
             scans.add(new StoredScan(name, file.getSize(), file.getContentType(), fileId, 0));
-            writeSession(sessionId, new Session(createdAt, scans));
+            writeSession(held, sessionId, new Session(createdAt, scans));
             kept = true;
         } finally {
             if (!kept) {
@@ -251,7 +251,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
         StoredScan scan = claim(sessionId, filename);
         Path copy = null;
         try {
-            copy = Files.createTempFile("mobile-scan-", ".part");
+            copy = Files.createTempFile("stirling-pdf-scan-", ".part");
             try (InputStream in = fileStore.retrieve(scan.fileId())) {
                 Files.copy(in, copy, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -283,7 +283,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 throw new IOException("File already downloaded: " + filename);
             }
             StoredScan claimed = scan.withClaimedAt(now);
-            replace(sessionId, session, scan, claimed);
+            replace(held, sessionId, session, scan, claimed);
             return claimed;
         } catch (UploadLimitException busy) {
             throw new IOException(busy.getMessage(), busy);
@@ -323,10 +323,10 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 return;
             }
             if (end == DownloadEnd.RELEASE) {
-                replace(sessionId, session, scan, scan.withClaimedAt(0));
+                replace(held, sessionId, session, scan, scan.withClaimedAt(0));
                 return;
             }
-            replace(sessionId, session, scan, null);
+            replace(held, sessionId, session, scan, null);
             deleteStored = true;
             Map<String, Usage> usage = readUsage();
             usage.computeIfPresent(sessionId, (id, u) -> u.plus(0, -scan.size()));
@@ -434,7 +434,12 @@ public class ClusterMobileScannerService extends MobileScannerService {
                         });
     }
 
-    private void replace(String sessionId, Session session, StoredScan old, StoredScan updated) {
+    private void replace(
+            LockHandle held,
+            String sessionId,
+            Session session,
+            StoredScan old,
+            StoredScan updated) {
         List<StoredScan> scans = new ArrayList<>(session.files());
         int at = scans.indexOf(old);
         if (updated == null) {
@@ -442,7 +447,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
         } else {
             scans.set(at, updated);
         }
-        writeSession(sessionId, new Session(session.createdAt(), scans));
+        writeSession(held, sessionId, new Session(session.createdAt(), scans));
     }
 
     private static Optional<StoredScan> find(List<StoredScan> scans, String name) {
@@ -459,7 +464,11 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 .map(json -> mapper.readValue(json, Session.class));
     }
 
-    private void writeSession(String sessionId, Session session) {
+    /** Refused if the lock ran out meanwhile, as another node may have added a scan since. */
+    private void writeSession(LockHandle held, String sessionId, Session session) {
+        if (!held.renew(LOCK_LEASE)) {
+            throw new UploadLimitException("Mobile upload is busy, try again", true);
+        }
         cache.put(
                 NAMESPACE, SESSION_KEY + sessionId, mapper.writeValueAsString(session), STATE_TTL);
     }

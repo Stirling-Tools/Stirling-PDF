@@ -2,12 +2,17 @@ package stirling.software.proprietary.cluster;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +22,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.web.multipart.MultipartFile;
 
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
+import stirling.software.common.cluster.KeyValueCache;
 import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
 import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
@@ -139,6 +147,45 @@ class ClusterMobileScannerServiceTest {
     }
 
     @Test
+    void uploadThatOutlastsItsLock_cannotOverwriteAnotherNodesScan() throws IOException {
+        desktopNode.createSession(SESSION);
+        AtomicBoolean stall = new AtomicBoolean();
+        LocalDiskFileStore files = new LocalDiskFileStore(storage.toString());
+        DistributedLock expiring =
+                (key, lease) ->
+                        Optional.of(
+                                new LockHandle() {
+                                    @Override
+                                    public void release() {}
+
+                                    @Override
+                                    public boolean renew(Duration time) {
+                                        return !stall.get();
+                                    }
+                                });
+        KeyValueCache slow = mock(KeyValueCache.class, delegatesTo(cache));
+        doAnswer(
+                        read -> {
+                            Object before = cache.get("mobile-scanner", "session:" + SESSION);
+                            phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one")));
+                            stall.set(true);
+                            return before;
+                        })
+                .when(slow)
+                .get("mobile-scanner", "session:" + SESSION);
+        ClusterMobileScannerService stalled =
+                new ClusterMobileScannerService(slow, expiring, files, mapper);
+
+        assertThatThrownBy(() -> stalled.uploadFiles(SESSION, List.of(scan("b.jpg", "two"))))
+                .isInstanceOf(UploadLimitException.class);
+
+        assertThat(desktopNode.getSessionFiles(SESSION))
+                .extracting(FileMetadata::getFilename)
+                .containsExactly("a.jpg");
+        assertThat(storedFiles()).isEqualTo(1);
+    }
+
+    @Test
     void unknownSession_isRefused() {
         assertThat(phoneNode.validateSession(SESSION)).isNull();
         assertThat(phoneNode.remainingSessionBytes(SESSION)).isEqualTo(-1);
@@ -188,6 +235,11 @@ class ClusterMobileScannerServiceTest {
     }
 
     private void ageClaim(long ageMs) {
+        // Claims are told apart by their time, so a retry must not start in the same millisecond
+        long claimed = System.currentTimeMillis();
+        while (System.currentTimeMillis() == claimed) {
+            Thread.onSpinWait();
+        }
         String key = "session:" + SESSION;
         String json = cache.get("mobile-scanner", key).orElseThrow();
         String claimedAt = "\"claimedAt\":" + (System.currentTimeMillis() - ageMs);
