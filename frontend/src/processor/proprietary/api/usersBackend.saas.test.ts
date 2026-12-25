@@ -104,26 +104,29 @@ describe("saas usersBackend — fetchUsers mapping", () => {
   });
   it("asks for members, invitations and the wallet at the same time", async () => {
     let release = () => {};
-    const membersHeld = new Promise<void>((resolve) => (release = resolve));
+    const held = new Promise<void>((resolve) => (release = resolve));
     const asked: string[] = [];
     server.use(
       http.get("*/api/v1/team/:teamId/members", async () => {
-        await membersHeld;
+        asked.push("members");
+        await held;
         return HttpResponse.json([]);
       }),
-      http.get("*/api/v1/team/:teamId/invitations", () => {
+      http.get("*/api/v1/team/:teamId/invitations", async () => {
         asked.push("invitations");
+        await held;
         return HttpResponse.json([]);
       }),
     );
-    wallet.fetch.mockImplementation(() => {
+    wallet.fetch.mockImplementation(async () => {
       asked.push("wallet");
-      return Promise.resolve({ teamId: 1, team: { usersInUse: 4 } });
+      await held;
+      return { teamId: 1, team: { usersInUse: 4 } };
     });
 
     const users = usersBackend.fetchUsers("pro");
     await vi.waitFor(() =>
-      expect(asked.sort()).toEqual(["invitations", "wallet"]),
+      expect(asked.sort()).toEqual(["invitations", "members", "wallet"]),
     );
     release();
     expect((await users).summary.seatsUsed).toBe(4);
