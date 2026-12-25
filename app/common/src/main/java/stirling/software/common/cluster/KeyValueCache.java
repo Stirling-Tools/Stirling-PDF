@@ -13,6 +13,12 @@ public interface KeyValueCache {
 
     Optional<String> get(String namespace, String key);
 
+    /**
+     * Atomically swaps the value if it is still {@code expected}. Null stands for no entry, on
+     * either side; false when something else is stored.
+     */
+    boolean replace(String namespace, String key, String expected, String value, Duration ttl);
+
     void evict(String namespace, String key);
 
     void evictNamespace(String namespace);

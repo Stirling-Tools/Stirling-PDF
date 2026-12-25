@@ -186,6 +186,64 @@ class ClusterMobileScannerServiceTest {
     }
 
     @Test
+    void pauseAfterTheLockCheck_cannotOverwriteAnotherNodesScan() throws IOException {
+        desktopNode.createSession(SESSION);
+        ClusterMobileScannerService stalled =
+                stalledAfterReading(
+                        () -> phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "one"))));
+
+        assertThatThrownBy(() -> stalled.uploadFiles(SESSION, List.of(scan("b.jpg", "two"))))
+                .isInstanceOf(UploadLimitException.class);
+
+        assertThat(desktopNode.getSessionFiles(SESSION))
+                .extracting(FileMetadata::getFilename)
+                .containsExactly("a.jpg");
+        assertThat(storedFiles()).isEqualTo(1);
+    }
+
+    @Test
+    void stalledCleanup_leavesASessionStartedSinceAlone() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("old.jpg", "one")));
+        backdate();
+        ClusterMobileScannerService stalled =
+                stalledAfterReading(
+                        () -> {
+                            desktopNode.createSession(SESSION);
+                            phoneNode.uploadFiles(SESSION, List.of(scan("new.jpg", "two")));
+                        });
+
+        stalled.cleanupExpiredSessions();
+
+        assertThat(desktopNode.getSessionFiles(SESSION))
+                .extracting(FileMetadata::getFilename)
+                .containsExactly("new.jpg");
+        assertThat(storedFiles()).isEqualTo(1);
+    }
+
+    private interface Work {
+        void run() throws IOException;
+    }
+
+    /** A node whose lock looks fine, but where others act right after it reads the session. */
+    private ClusterMobileScannerService stalledAfterReading(Work others) throws IOException {
+        KeyValueCache slow = mock(KeyValueCache.class, delegatesTo(cache));
+        doAnswer(
+                        read -> {
+                            Object before = cache.get("mobile-scanner", "session:" + SESSION);
+                            others.run();
+                            return before;
+                        })
+                .when(slow)
+                .get("mobile-scanner", "session:" + SESSION);
+        return new ClusterMobileScannerService(
+                slow,
+                new InProcessDistributedLock(),
+                new LocalDiskFileStore(storage.toString()),
+                mapper);
+    }
+
+    @Test
     void unknownSession_isRefused() {
         assertThat(phoneNode.validateSession(SESSION)).isNull();
         assertThat(phoneNode.remainingSessionBytes(SESSION)).isEqualTo(-1);

@@ -97,14 +97,14 @@ public class ClusterMobileScannerService extends MobileScannerService {
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
-            remove(usage, sessionId, removed);
+            remove(usage, sessionId, session -> true, removed);
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
                 removeExpired(usage, now, removed);
             }
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
                 throw new UploadLimitException("Too many active mobile upload sessions", true);
             }
-            writeSession(held, sessionId, new Session(now, List.of()));
+            writeSession(held, sessionId, null, new Session(now, List.of()));
             usage.put(sessionId, new Usage(now, 0, 0));
             writeUsage(usage);
         } finally {
@@ -209,7 +209,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
             name = uniqueName(name, session.files());
             List<StoredScan> scans = new ArrayList<>(session.files());
             scans.add(new StoredScan(name, file.getSize(), file.getContentType(), fileId, 0));
-            writeSession(held, sessionId, new Session(createdAt, scans));
+            writeSession(held, sessionId, session, new Session(createdAt, scans));
             kept = true;
         } finally {
             if (!kept) {
@@ -360,7 +360,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
-            remove(usage, sessionId, removed);
+            remove(usage, sessionId, session -> true, removed);
             writeUsage(usage);
         } finally {
             removed.forEach(fileStore::delete);
@@ -413,22 +413,27 @@ public class ClusterMobileScannerService extends MobileScannerService {
     // to delete afterwards, since slow deletes could outlast the lock.
 
     private boolean removeExpired(Map<String, Usage> usage, long now, List<String> removed) {
-        Predicate<Usage> expired = u -> isExpired(u.createdAt(), now);
         List<String> ids =
                 usage.entrySet().stream()
-                        .filter(e -> expired.test(e.getValue()))
+                        .filter(e -> isExpired(e.getValue().createdAt(), now))
                         .map(Map.Entry::getKey)
                         .toList();
-        ids.forEach(id -> remove(usage, id, removed));
+        ids.forEach(id -> remove(usage, id, s -> isExpired(s.createdAt(), now), removed));
         return !ids.isEmpty();
     }
 
-    private void remove(Map<String, Usage> usage, String sessionId, List<String> removed) {
+    /** Leaves a session another node has since changed or replaced, and its scans, alone. */
+    private void remove(
+            Map<String, Usage> usage,
+            String sessionId,
+            Predicate<Session> removable,
+            List<String> removed) {
         usage.remove(sessionId);
         readSession(sessionId)
+                .filter(removable)
+                .filter(session -> swapSession(sessionId, session, null))
                 .ifPresent(
                         session -> {
-                            cache.evict(NAMESPACE, SESSION_KEY + sessionId);
                             session.files().forEach(scan -> removed.add(scan.fileId()));
                             log.info("Deleted session: {}", sessionId);
                         });
@@ -447,7 +452,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
         } else {
             scans.set(at, updated);
         }
-        writeSession(held, sessionId, new Session(session.createdAt(), scans));
+        writeSession(held, sessionId, session, new Session(session.createdAt(), scans));
     }
 
     private static Optional<StoredScan> find(List<StoredScan> scans, String name) {
@@ -464,13 +469,20 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 .map(json -> mapper.readValue(json, Session.class));
     }
 
-    /** Refused if the lock ran out meanwhile, as another node may have added a scan since. */
-    private void writeSession(LockHandle held, String sessionId, Session session) {
-        if (!held.renew(LOCK_LEASE)) {
+    /** Refused if the lock ran out or the session is no longer {@code old}. */
+    private void writeSession(LockHandle held, String sessionId, Session old, Session updated) {
+        if (!held.renew(LOCK_LEASE) || !swapSession(sessionId, old, updated)) {
             throw new UploadLimitException("Mobile upload is busy, try again", true);
         }
-        cache.put(
-                NAMESPACE, SESSION_KEY + sessionId, mapper.writeValueAsString(session), STATE_TTL);
+    }
+
+    private boolean swapSession(String sessionId, Session old, Session updated) {
+        return cache.replace(
+                NAMESPACE, SESSION_KEY + sessionId, toJson(old), toJson(updated), STATE_TTL);
+    }
+
+    private String toJson(Session session) {
+        return session == null ? null : mapper.writeValueAsString(session);
     }
 
     private Map<String, Usage> readUsage() {
