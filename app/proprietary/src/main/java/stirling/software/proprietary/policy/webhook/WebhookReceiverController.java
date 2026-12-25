@@ -38,7 +38,6 @@ public class WebhookReceiverController {
 
     static final String SIGNATURE_HEADER = "X-Stirling-Signature";
     static final String FILENAME_HEADER = "X-Stirling-Filename";
-    private static final String WEBHOOK_TYPE = "webhook";
 
     private final SourceStore sourceStore;
     private final WebhookSpool spool;
@@ -60,10 +59,13 @@ public class WebhookReceiverController {
         if (!WebhookIds.isValidId(webhookId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such webhook");
         }
-        Source source = findWebhookSource(webhookId);
-        if (source == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such webhook");
-        }
+        Source source =
+                sourceStore
+                        .findByWebhookId(webhookId)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND, "No such webhook"));
 
         WebhookConfig config = WebhookConfig.from(source.options());
         byte[] body = readBoundedBody(request);
@@ -89,19 +91,6 @@ public class WebhookReceiverController {
         return ResponseEntity.accepted()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new WebhookDeliveryResponse(true, storedName, body.length));
-    }
-
-    private Source findWebhookSource(String webhookId) {
-        for (Source source : sourceStore.all()) {
-            if (!WEBHOOK_TYPE.equals(source.type())) {
-                continue;
-            }
-            Object configured = source.options().get(WebhookConfig.WEBHOOK_ID_OPTION);
-            if (configured != null && configured.toString().equals(webhookId)) {
-                return source;
-            }
-        }
-        return null;
     }
 
     private String stageToSpool(String webhookId, String filename, byte[] body) {

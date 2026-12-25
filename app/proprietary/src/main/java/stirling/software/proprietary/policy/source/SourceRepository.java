@@ -17,4 +17,13 @@ public interface SourceRepository extends JpaRepository<SourceEntity, String> {
             "select s from SourceEntity s where (:teamId is null and s.teamId is null) or"
                     + " s.teamId = :teamId")
     List<SourceEntity> findByTeam(@Param("teamId") Long teamId);
+
+    /**
+     * Webhook sources that mention this id, so the database does the searching. Rows still holding
+     * legacy ciphertext can't be searched there and are returned for the caller to check.
+     */
+    @Query(
+            "select s from SourceEntity s where s.type = 'webhook' and"
+                    + " (locate(:webhookId, s.sourceJson) > 0 or s.sourceJson not like '{%')")
+    List<SourceEntity> findPossibleWebhooks(@Param("webhookId") String webhookId);
 }
