@@ -2,8 +2,12 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.io.File;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -31,6 +35,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.util.ApplicationContextProvider;
 import stirling.software.common.util.ImageMemoryLimit;
 import stirling.software.common.util.TempFile;
@@ -103,14 +108,22 @@ public class FlattenController {
             temps.add(decryptedInput);
             TempFile renderedOutput = tempFileManager.createManagedTempFile(".pdf");
             temps.add(renderedOutput);
-            String title;
-            String author;
+            Map<String, String> standardInfo;
+            Map<String, String> customInfo;
             // PDFBox strips owner-only encryption; user-password and corrupt files keep
             // their existing 4xx mapping before JPDFium sees them.
-            try (PDDocument source = pdfDocumentFactory.load(file)) {
+            try (PDDocument source = pdfDocumentFactory.load(tempInput)) {
                 PDDocumentInformation info = source.getDocumentInformation();
-                title = info.getTitle();
-                author = info.getAuthor();
+                standardInfo = new java.util.LinkedHashMap<>();
+                putIfPresent(standardInfo, "Title", info.getTitle());
+                putIfPresent(standardInfo, "Author", info.getAuthor());
+                putIfPresent(standardInfo, "Subject", info.getSubject());
+                putIfPresent(standardInfo, "Keywords", info.getKeywords());
+                putIfPresent(standardInfo, "Creator", info.getCreator());
+                putIfPresent(standardInfo, "Producer", info.getProducer());
+                putIfPresent(standardInfo, "CreationDate", pdfDate(info.getCreationDate()));
+                putIfPresent(standardInfo, "ModDate", pdfDate(info.getModificationDate()));
+                customInfo = PdfMetadataService.readCustomInfo(source);
                 // Bake form values into the page before the raster pass, then drop the
                 // interactive catalog entries a full flatten must not carry into the output.
                 PDAcroForm acroForm = source.getDocumentCatalog().getAcroForm();
@@ -135,28 +148,14 @@ public class FlattenController {
                     }
                 }
                 document.flatten(FlattenMode.FULL, renderDpi);
+                standardInfo.forEach(document::setMetadata);
+                customInfo.forEach(document::setMetadata);
                 document.saveTo(renderedOutput.getFile().toPath(), SaveOptions.validated());
             } catch (RuntimeException e) {
                 throw new IOException("JPDFium flatten failed", e);
             }
 
             TempFile result = renderedOutput;
-            if (title != null || author != null) {
-                TempFile metadataOutput = tempFileManager.createManagedTempFile(".pdf");
-                temps.add(metadataOutput);
-                try (PDDocument output = pdfDocumentFactory.load(renderedOutput.getFile())) {
-                    PDDocumentInformation info = output.getDocumentInformation();
-                    if (title != null) {
-                        info.setTitle(title);
-                    }
-                    if (author != null) {
-                        info.setAuthor(author);
-                    }
-                    output.save(metadataOutput.getFile());
-                }
-                result = metadataOutput;
-            }
-
             ResponseEntity<Resource> response =
                     WebResponseUtils.pdfFileToWebResponse(
                             result, Filenames.toSimpleFileName(file.getOriginalFilename()));
@@ -168,6 +167,30 @@ public class FlattenController {
             }
             tempFileManager.deleteTempFile(tempInput);
         }
+    }
+
+    private static void putIfPresent(Map<String, String> target, String key, String value) {
+        if (value != null) {
+            target.put(key, value);
+        }
+    }
+
+    private static String pdfDate(Calendar calendar) {
+        if (calendar == null) {
+            return null;
+        }
+        SimpleDateFormat format = new SimpleDateFormat("yyyyMMddHHmmss", Locale.ROOT);
+        format.setTimeZone(calendar.getTimeZone());
+        int offsetMinutes = calendar.getTimeZone().getOffset(calendar.getTimeInMillis()) / 60_000;
+        if (offsetMinutes == 0) {
+            return "D:" + format.format(calendar.getTime()) + "Z";
+        }
+        char sign = offsetMinutes > 0 ? '+' : '-';
+        int absolute = Math.abs(offsetMinutes);
+        return "D:"
+                + format.format(calendar.getTime())
+                + sign
+                + String.format(Locale.ROOT, "%02d'%02d'", absolute / 60, absolute % 60);
     }
 
     /**
