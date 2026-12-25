@@ -512,6 +512,28 @@ class JobControllerOwnershipTest {
             new ResultFile(FILE_ID, "out.pdf", "application/pdf", 7);
 
     @Test
+    void sharedStorage_aResultHeldInTheEntryIsNotKeptInMemory() {
+        JobStoreEntry entry = sharedEntry(JobStoreEntry.JobState.COMPLETE, List.of());
+        JobController controller =
+                sharedStorageController(
+                        new JobStoreEntry(
+                                JOB_ID,
+                                entry.state(),
+                                PEER_NODE,
+                                entry.createdAt(),
+                                entry.completedAt(),
+                                null,
+                                List.of(),
+                                Map.of(),
+                                new JobStoreEntry.SharedResult(List.of(), "\"big\"", List.of())));
+
+        for (int i = 0; i < 2; i++) {
+            assertEquals("big", controller.getJobResult(JOB_ID).getBody());
+        }
+        verify(jobStore, times(2)).get(JOB_ID);
+    }
+
+    @Test
     void sharedStorage_peerJob_isServedWithItsNameAndType() throws Exception {
         JobController controller =
                 sharedStorageController(

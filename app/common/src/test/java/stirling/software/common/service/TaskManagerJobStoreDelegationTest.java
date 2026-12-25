@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -12,12 +13,14 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -179,6 +182,39 @@ class TaskManagerJobStoreDelegationTest {
         doCallRealMethod().when(jobStore).put(any(), any());
         node.publishMissedUpdates();
         assertEquals(JobState.COMPLETE, jobStore.get("missed").orElseThrow().state());
+    }
+
+    @Test
+    void aLateWriteDuringCleanup_doesNotBringTheJobBack() throws Exception {
+        TaskManager node = clusteredTaskManager(true);
+        node.setMultipleFileResults(
+                "gone", List.of(new ResultFile("f", "a.pdf", "application/pdf", 9)));
+        Thread late = new Thread(() -> node.addNote("gone", "late"));
+        when(fileStorage.deleteFileAsSystem(any()))
+                .thenAnswer(
+                        call -> {
+                            late.start();
+                            late.join(300);
+                            return true;
+                        });
+
+        node.cleanupFinishedJobsNow(id -> true);
+        late.join();
+
+        assertTrue(jobStore.get("gone").isEmpty());
+    }
+
+    @Test
+    void aWriteAfterCompletion_doesNotExtendTheSharedEntry() {
+        TaskManager node = clusteredTaskManager(true);
+        node.setResult("noted-late", "ok");
+        node.getJobResult("noted-late").setCompletedAt(LocalDateTime.now().minusMinutes(20));
+        node.addNote("noted-late", "late");
+
+        ArgumentCaptor<Duration> kept = ArgumentCaptor.forClass(Duration.class);
+        verify(jobStore, atLeastOnce()).put(any(), kept.capture());
+        assertTrue(kept.getValue().compareTo(Duration.ofMinutes(10)) <= 0);
+        assertTrue(kept.getValue().compareTo(Duration.ofMinutes(9)) > 0);
     }
 
     @Test

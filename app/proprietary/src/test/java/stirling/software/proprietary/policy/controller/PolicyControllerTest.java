@@ -595,13 +595,34 @@ class PolicyControllerTest {
                             Instant.now(),
                             null,
                             List.of("f"),
-                            Map.of(),
+                            Map.of("externalOutput", "false"),
                             new JobStoreEntry.SharedResult(List.of(output), null, List.of())),
                     Duration.ofMinutes(5));
 
             assertThat(controller.status("alice:adhoc").getBody().outputs())
                     .containsExactly(output);
             assertThat(controller.status("alice:adhoc").getBody().errorSubscribed()).isNull();
+        }
+
+        @Test
+        void anotherNodesOrdinaryJobIsNotARun() {
+            when(jobOwnershipService.extractJobId("alice:job")).thenReturn("job");
+            when(jobOwnershipService.createScopedJobKey("job")).thenReturn("alice:job");
+            jobStore.put(
+                    new JobStoreEntry(
+                            "alice:job",
+                            JobStoreEntry.JobState.COMPLETE,
+                            "peer",
+                            Instant.now(),
+                            Instant.now(),
+                            null,
+                            List.of(),
+                            Map.of(),
+                            new JobStoreEntry.SharedResult(List.of(), "1", List.of())),
+                    Duration.ofMinutes(5));
+
+            assertThat(controller.status("alice:job").getStatusCode())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
         }
 
         @Test
@@ -617,7 +638,10 @@ class PolicyControllerTest {
                             Instant.now(),
                             "Usage limit reached",
                             List.of(),
-                            Map.of("errorCode", "PAYG_LIMIT_REACHED", "errorSubscribed", "false"),
+                            Map.of(
+                                    "externalOutput", "false",
+                                    "errorCode", "PAYG_LIMIT_REACHED",
+                                    "errorSubscribed", "false"),
                             new JobStoreEntry.SharedResult(List.of(), null, List.of())),
                     Duration.ofMinutes(5));
 

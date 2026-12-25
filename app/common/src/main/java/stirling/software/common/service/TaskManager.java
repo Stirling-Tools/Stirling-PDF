@@ -55,6 +55,8 @@ public class TaskManager {
     // Keeps an unusually large result out of the shared store; only its own node serves it.
     private static final int MAX_SHARED_RESULT_CHARS = 1024 * 1024;
 
+    private static final Duration MIN_SHARED_TIME = Duration.ofSeconds(1);
+
     private final Map<String, JobResult> jobResults = new ConcurrentHashMap<>();
 
     // Jobs whose latest state other nodes have not seen, because the shared store was unreachable
@@ -425,23 +427,25 @@ public class TaskManager {
                 // branch, a client that starts a task and never completes it keeps its result in
                 // memory forever.
                 if (expiredCompletedJob || abandonedPendingJob) {
+                    // Locked, so a late write cannot bring the shared row back
+                    synchronized (result) {
+                        // A distributed backplane TTLs the shared row, but a forced sweep is early.
+                        // Row first: if that fails, no node offers files that are already gone.
+                        if (jobStore != null
+                                && (force
+                                        || clusterBackplane == null
+                                        || clusterBackplane.shouldRunLocalCleanup())) {
+                            jobStore.delete(entry.getKey());
+                        }
 
-                    // A distributed backplane TTLs the shared row, but a forced sweep is early.
-                    // Row first: if that fails, no node offers files that are already gone.
-                    if (jobStore != null
-                            && (force
-                                    || clusterBackplane == null
-                                    || clusterBackplane.shouldRunLocalCleanup())) {
-                        jobStore.delete(entry.getKey());
+                        // Clean up file results
+                        if (expiredCompletedJob) {
+                            filesDeleted += cleanupJobFiles(result, entry.getKey());
+                        }
+
+                        // Remove the job result
+                        jobResults.remove(entry.getKey());
                     }
-
-                    // Clean up file results
-                    if (expiredCompletedJob) {
-                        filesDeleted += cleanupJobFiles(result, entry.getKey());
-                    }
-
-                    // Remove the job result
-                    jobResults.remove(entry.getKey());
                     removedCount++;
                 } else {
                     retainedCount++;
@@ -468,14 +472,27 @@ public class TaskManager {
         }
         // Locked, so a retry cannot overwrite a newer state with the one it read before
         synchronized (result) {
+            if (jobResults.get(jobId) != result) {
+                return; // Cleaned up meanwhile
+            }
             try {
-                jobStore.put(toEntry(jobId, result), Duration.ofMinutes(jobResultExpiryMinutes));
+                jobStore.put(toEntry(jobId, result), timeLeft(result));
                 unpublishedJobs.remove(jobId);
             } catch (RuntimeException ex) {
                 unpublishedJobs.add(jobId);
                 log.warn("JobStore write-through failed for job {}: {}", jobId, ex.getMessage());
             }
         }
+    }
+
+    /** The shared row must not outlive the files, which go by completion time. */
+    private Duration timeLeft(JobResult result) {
+        Duration full = Duration.ofMinutes(jobResultExpiryMinutes);
+        if (result.getCompletedAt() == null) {
+            return full;
+        }
+        Duration left = full.minus(Duration.between(result.getCompletedAt(), LocalDateTime.now()));
+        return left.compareTo(MIN_SHARED_TIME) > 0 ? left : MIN_SHARED_TIME;
     }
 
     /** Without this, other nodes would report a finished job as running until its entry expires. */

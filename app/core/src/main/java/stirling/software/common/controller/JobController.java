@@ -420,7 +420,8 @@ public class JobController {
                 return NOT_A_PEER;
             }
             // A peer's running job is read fresh, so its completion shows at once.
-            if (!isRunningOnPeer(entry)) {
+            // One holding its result is too big to keep a copy of for every job asked about.
+            if (!isRunningOnPeer(entry) && !holdsResult(entry)) {
                 ownershipCache.put(jobId, entry);
             }
         }
@@ -482,6 +483,12 @@ public class JobController {
                 && !clusterBackplane.localNodeId().equals(entry.get().owningNodeId())
                 && entry.get().state() != JobStoreEntry.JobState.COMPLETE
                 && entry.get().state() != JobStoreEntry.JobState.FAILED;
+    }
+
+    private static boolean holdsResult(Optional<JobStoreEntry> entry) {
+        return entry.map(JobStoreEntry::shared)
+                .map(JobStoreEntry.SharedResult::resultJson)
+                .isPresent();
     }
 
     private JobResult resultOf(Peer peer, String jobId) {
