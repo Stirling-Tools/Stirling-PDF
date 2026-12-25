@@ -32,6 +32,22 @@ public interface SupabaseUserRepository extends JpaRepository<SupabaseUser, UUID
                     + " AND EXISTS (SELECT 1 FROM SupabaseUser s WHERE s.id = u.supabaseId)")
     Optional<User> findLinkedUser(@Param("supabaseId") UUID supabaseId);
 
+    /**
+     * {@link #findLinkedUser} for the common account that no company sign-in rule applies to, so
+     * one statement settles the whole sign-in. Empty means "check properly", not "refuse".
+     */
+    @Query(
+            "SELECT u FROM User u LEFT JOIN FETCH u.team LEFT JOIN FETCH u.authorities"
+                    + " WHERE u.supabaseId = :supabaseId"
+                    + " AND EXISTS (SELECT 1 FROM SupabaseUser s WHERE s.id = u.supabaseId)"
+                    + " AND cast(sql('not exists (select 1 from stirling_pdf.company_sso_bindings b"
+                    + " where b.auth_id = ? or b.user_id = ?)', u.supabaseId, u.id) as Boolean)"
+                    + " AND cast(sql('not exists (select 1 from stirling_pdf.team_memberships m"
+                    + " join stirling_pdf.company_sso_connections c on c.team_id = m.team_id"
+                    + " where m.user_id = ? and c.required and c.provider_id is not null)', u.id)"
+                    + " as Boolean)")
+    Optional<User> findLinkedUserOutsideCompanySso(@Param("supabaseId") UUID supabaseId);
+
     /** Row-locking read that serialises first-request provisioning of one account. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM SupabaseUser s WHERE s.id = :id")
