@@ -1,6 +1,9 @@
 package stirling.software.SPDF.controller.api;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.core.io.Resource;
@@ -27,8 +30,10 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
+import stirling.software.jpdfium.PdfPage;
+import stirling.software.jpdfium.doc.PdfPageEditor;
+import stirling.software.jpdfium.exception.PdfPasswordException;
 import stirling.software.jpdfium.model.SaveOptions;
-import stirling.software.jpdfium.transform.PdfPageGeometry;
 
 @GeneralApi
 @RequiredArgsConstructor
@@ -61,20 +66,30 @@ public class RotationController {
 
         TempFile tempOutputFile = null;
         try (TempFile tempInputFile = tempFileManager.createManagedTempFile(".pdf")) {
-            // The factory strips owner-only encryption and stamps default metadata
-            // before JPDFium rotates the document.
-            try (PDDocument source = pdfDocumentFactory.load(pdfFile)) {
-                source.save(tempInputFile.getFile());
+            try (InputStream input = pdfFile.getInputStream()) {
+                Files.copy(input, tempInputFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+            boolean needsPdfBoxDecrypt = false;
             try (PdfDocument document = PdfDocument.open(tempInputFile.getPath())) {
-                for (int i = 0; i < document.pageCount(); i++) {
-                    int rotation =
-                            Math.floorMod(PdfPageGeometry.getRotation(document, i) + angle, 360);
-                    PdfPageGeometry.setRotation(document, i, rotation);
+                if (document.securityHandlerRevision() >= 0) {
+                    needsPdfBoxDecrypt = true;
+                } else {
+                    rotateInPlace(document, angle);
+                    tempOutputFile = saveRotated(document);
                 }
-                TempFile output = tempFileManager.createManagedTempFile(".pdf");
-                tempOutputFile = output;
-                document.saveTo(output.getFile().toPath(), SaveOptions.validated());
+            } catch (PdfPasswordException e) {
+                needsPdfBoxDecrypt = true;
+            }
+            if (needsPdfBoxDecrypt) {
+                // Encrypted or owner-restricted uploads need the PDFBox factory to strip
+                // restrictions and stamp default metadata before JPDFium can rewrite them.
+                try (PDDocument source = pdfDocumentFactory.load(pdfFile)) {
+                    source.save(tempInputFile.getFile());
+                }
+                try (PdfDocument document = PdfDocument.open(tempInputFile.getPath())) {
+                    rotateInPlace(document, angle);
+                    tempOutputFile = saveRotated(document);
+                }
             }
 
             ResponseEntity<Resource> response =
@@ -92,6 +107,31 @@ public class RotationController {
             if (tempOutputFile != null) {
                 tempOutputFile.close();
             }
+        }
+    }
+
+    private static void rotateInPlace(PdfDocument document, int angle) {
+        int quarterTurns = Math.floorMod(angle / 90, 4);
+        if (quarterTurns == 0) {
+            return;
+        }
+        for (int i = 0; i < document.pageCount(); i++) {
+            try (PdfPage page = document.page(i)) {
+                int rotation = Math.floorMod(page.rotation() + quarterTurns, 4);
+                PdfPageEditor.setRotation(page.rawHandle(), rotation);
+            }
+        }
+        document.markContentModified();
+    }
+
+    private TempFile saveRotated(PdfDocument document) throws IOException {
+        TempFile output = tempFileManager.createManagedTempFile(".pdf");
+        try {
+            document.saveTo(output.getFile().toPath(), SaveOptions.validated());
+            return output;
+        } catch (RuntimeException e) {
+            output.close();
+            throw e;
         }
     }
 }

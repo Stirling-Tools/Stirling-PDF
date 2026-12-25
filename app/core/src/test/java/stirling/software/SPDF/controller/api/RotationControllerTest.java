@@ -126,6 +126,7 @@ class RotationControllerTest {
                 Loader.loadPDF(response.getBody().getInputStream().readAllBytes())) {
             assertThat(rotated.getPage(0).getRotation()).isEqualTo(90);
         }
+        org.mockito.Mockito.verifyNoInteractions(pdfDocumentFactory);
     }
 
     @Test
@@ -139,15 +140,35 @@ class RotationControllerTest {
     }
 
     @Test
-    @DisplayName("propagates IllegalArgumentException from loading instead of wrapping it")
+    @DisplayName("propagates IllegalArgumentException from owner-only decrypt fallback")
     void testRotatePDFPropagatesIllegalArgumentFromLoad() throws IOException {
         when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenThrow(new IllegalArgumentException("bad pdf"));
-        RotatePDFRequest request = request(pdfWithPageRotations(0), 90);
+        RotatePDFRequest request = request(ownerOnlyEncryptedPdf(), 90);
 
         assertThatThrownBy(() -> rotationController.rotatePDF(request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("bad pdf");
+    }
+
+    private static MockMultipartFile ownerOnlyEncryptedPdf() throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            document.addPage(new PDPage(PDRectangle.LETTER));
+            org.apache.pdfbox.pdmodel.encryption.AccessPermission permission =
+                    new org.apache.pdfbox.pdmodel.encryption.AccessPermission();
+            org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy policy =
+                    new org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy(
+                            "owner", "", permission);
+            policy.setEncryptionKeyLength(128);
+            document.protect(policy);
+            document.save(output);
+            return new MockMultipartFile(
+                    "fileInput",
+                    "protected.pdf",
+                    MediaType.APPLICATION_PDF_VALUE,
+                    output.toByteArray());
+        }
     }
 
     private static RotatePDFRequest request(MockMultipartFile file, int angle) {
