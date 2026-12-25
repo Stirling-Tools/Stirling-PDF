@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -107,6 +108,15 @@ class SharedLimitsTest {
 
         racing.broken = true;
         assertThat(service.isBlocked("alice")).isTrue();
+    }
+
+    @Test
+    void failuresAtTheSameMoment_areAllCounted() {
+        LoginAttemptService service = login(null);
+        int before = service.getRemainingAttempts("alice");
+        IntStream.range(0, 10_000).parallel().forEach(i -> service.loginFailed("alice"));
+        // The first failure counts as 0
+        assertThat(service.getRemainingAttempts("alice")).isEqualTo(before - 9_999);
     }
 
     @Test

@@ -77,16 +77,19 @@ public class LoginAttemptService {
                 logFallback(e);
             }
         }
-        AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
-        if (attemptCounter == null) {
-            attemptCounter = new AttemptCounter();
-            attemptsCache.put(normalizedKey, attemptCounter);
-        } else {
-            if (attemptCounter.shouldReset(ATTEMPT_INCREMENT_TIME)) {
-                attemptCounter.reset();
-            }
-            attemptCounter.increment();
-        }
+        // One step per name, so clearing an old count cannot lose a failure being added
+        attemptsCache.compute(
+                normalizedKey,
+                (k, counter) -> {
+                    if (counter == null) {
+                        return new AttemptCounter();
+                    }
+                    if (counter.shouldReset(ATTEMPT_INCREMENT_TIME)) {
+                        counter.reset();
+                    }
+                    counter.increment();
+                    return counter;
+                });
     }
 
     public boolean isBlocked(String key) {
