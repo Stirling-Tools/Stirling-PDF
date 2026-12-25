@@ -85,7 +85,8 @@ public class LoginAttemptService {
                         return new AttemptCounter();
                     }
                     if (counter.shouldReset(ATTEMPT_INCREMENT_TIME)) {
-                        counter.reset();
+                        // A new object, so a shared read in progress can tell it from the old one
+                        counter = new AttemptCounter();
                     }
                     counter.increment();
                     return counter;

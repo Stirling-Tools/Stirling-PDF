@@ -111,6 +111,28 @@ class SharedLimitsTest {
     }
 
     @Test
+    void failuresDuringARead_areKeptWhenTheyReachTheOldExpiredCount() {
+        FakeCounter racing = new FakeCounter();
+        LoginAttemptService service = login(racing);
+        for (int i = 0; i < 4; i++) {
+            service.loginFailed("alice");
+        }
+        Map<?, ?> attempts = (Map<?, ?>) ReflectionTestUtils.getField(service, "attemptsCache");
+        ReflectionTestUtils.setField(attempts.get("alice"), "lastAttemptTime", 0L);
+        racing.counts.clear();
+        racing.afterRead =
+                () -> {
+                    for (int i = 0; i < 3; i++) {
+                        service.loginFailed("alice");
+                    }
+                };
+        assertThat(service.isBlocked("alice")).isFalse();
+
+        racing.broken = true;
+        assertThat(service.isBlocked("alice")).isTrue();
+    }
+
+    @Test
     void failuresAtTheSameMoment_areAllCounted() {
         LoginAttemptService service = login(null);
         int before = service.getRemainingAttempts("alice");
