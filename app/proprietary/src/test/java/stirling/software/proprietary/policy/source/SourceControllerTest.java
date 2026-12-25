@@ -163,6 +163,42 @@ class SourceControllerTest {
     }
 
     @Test
+    void aWebhookKeepsItsOwnIdAndCannotTakeAnother() {
+        Source mine = webhookController.save(webhook(null, Map.of())).getBody();
+        Source other = webhookController.save(webhook(null, Map.of())).getBody();
+        Object otherId = other.options().get("webhookId");
+
+        assertEquals(
+                mine.options().get("webhookId"),
+                webhookController
+                        .save(webhook(mine.id(), mine.options()))
+                        .getBody()
+                        .options()
+                        .get("webhookId"));
+
+        Map<String, Object> taken = Map.of("webhookId", otherId, "signingSecret", "mine");
+        Source folder = sourceStore.save(folderSource());
+        for (String id : List.of(mine.id(), folder.id())) {
+            ResponseStatusException ex =
+                    assertThrows(
+                            ResponseStatusException.class,
+                            () -> webhookController.save(webhook(id, taken)));
+            assertEquals(400, ex.getStatusCode().value());
+        }
+        assertNotEquals(
+                otherId,
+                webhookController
+                        .save(webhook("not-stored-yet", taken))
+                        .getBody()
+                        .options()
+                        .get("webhookId"));
+    }
+
+    private static Source webhook(String id, Map<String, Object> options) {
+        return new Source(id, "Uploads", "webhook", options, true, null, null);
+    }
+
+    @Test
     void deletingAReferencedSourceConflicts() {
         Source source = sourceStore.save(folderSource());
         policyStore.save(policyReferencing("Redact incoming", source.id()));

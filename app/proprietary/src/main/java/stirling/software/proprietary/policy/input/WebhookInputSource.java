@@ -142,8 +142,9 @@ public class WebhookInputSource implements InputSource {
             String identity = sharedIdentity(webhookId, delivery);
             // A delivery never changes once stored, so its file id is its version.
             if (!ctx.claim(identity, delivery.fileId(), null)) {
-                // Already processed everywhere, but its removal failed or never ran.
-                if (ctx.allSettledDone(identity)) {
+                // Already processed, but its removal failed or never ran. A refused claim alone
+                // proves nothing: this sweep may have been asked for another file only.
+                if (ctx.settledDoneHere(identity) && ctx.allSettledDone(identity)) {
                     removeShared(webhookId, delivery);
                 }
                 continue;

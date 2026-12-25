@@ -98,6 +98,12 @@ final class PolicySweep implements ResolveContext {
     }
 
     @Override
+    public boolean settledDoneHere(String identity) {
+        ClaimState state = ledger.statesFor(policyId, List.of(identity)).get(identity);
+        return state != null && state.status() == ProcessedFileStatus.DONE;
+    }
+
+    @Override
     public synchronized void reportPresent(Collection<String> identities) {
         if (kind != SweepKind.LIGHT) {
             present.addAll(identities);

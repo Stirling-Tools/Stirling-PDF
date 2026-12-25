@@ -32,7 +32,9 @@ import org.springframework.core.io.Resource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.util.FileReadinessChecker;
+import stirling.software.proprietary.policy.ledger.ClaimState;
 import stirling.software.proprietary.policy.ledger.InProcessProcessedLedger;
+import stirling.software.proprietary.policy.ledger.ProcessedFileStatus;
 import stirling.software.proprietary.policy.model.InputSpec;
 import stirling.software.proprietary.policy.webhook.SharedWebhookSpool;
 import stirling.software.proprietary.policy.webhook.SharedWebhookSpool.Delivery;
@@ -207,6 +209,20 @@ class WebhookInputSourceTest {
         assertTrue(shared.contents.isEmpty());
     }
 
+    @Test
+    void inACluster_aDeliveryWaitingForItsTurnIsNotRemoved() throws IOException {
+        FakeSharedSpool shared = new FakeSharedSpool();
+        ReflectionTestUtils.setField(source, "sharedSpool", shared);
+        shared.store(WEBHOOK_ID, "doc.pdf", "data".getBytes());
+
+        ctx.refuseClaims = true; // As when only another file is being retried
+        assertTrue(source.resolve(spec("consume"), ctx).isEmpty());
+        assertEquals(1, shared.contents.size());
+
+        ctx.refuseClaims = false;
+        assertEquals(1, source.resolve(spec("consume"), ctx).size());
+    }
+
     private static final class FakeSharedSpool implements SharedWebhookSpool {
         private final Map<Delivery, byte[]> contents = new LinkedHashMap<>();
         private boolean removable = true;
@@ -243,10 +259,11 @@ class WebhookInputSourceTest {
     private class RecordingContext implements ResolveContext {
 
         private final List<String> present = new ArrayList<>();
+        private boolean refuseClaims;
 
         @Override
         public boolean claim(String identity, String gate, Supplier<String> contentHash) {
-            return ledger.claim(POLICY, identity, gate, contentHash);
+            return !refuseClaims && ledger.claim(POLICY, identity, gate, contentHash);
         }
 
         @Override
@@ -258,6 +275,12 @@ class WebhookInputSourceTest {
         @Override
         public boolean allSettledDone(String identity) {
             return ledger.allSettledDone(identity);
+        }
+
+        @Override
+        public boolean settledDoneHere(String identity) {
+            ClaimState state = ledger.statesFor(POLICY, List.of(identity)).get(identity);
+            return state != null && state.status() == ProcessedFileStatus.DONE;
         }
 
         @Override
