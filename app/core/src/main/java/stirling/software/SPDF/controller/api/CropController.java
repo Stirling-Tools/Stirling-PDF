@@ -288,9 +288,10 @@ public class CropController {
             } catch (RedactIncompleteException e) {
                 log.warn(
                         "page {}: content outside the crop could not be removed, keeping the crop"
-                                + " box only",
+                                + " box only ({})",
                         pageIndex + 1,
-                        e);
+                        e.getMessage());
+                log.debug("Crop removal failure on page {}", pageIndex + 1, e);
             }
         }
         try (PdfPage page = document.page(pageIndex)) {
