@@ -63,7 +63,7 @@ export function fetchAccessedShareLinks(): Promise<
   return readList("/api/v1/storage/share-links/accessed");
 }
 
-/** Call after changing server files, so the next read can't join one that predates the change. */
+/** Call after changing server files, even if it failed: the next read must not join an older one. */
 export function serverFilesChanged(): void {
   reads.clear();
 }

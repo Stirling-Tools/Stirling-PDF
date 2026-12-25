@@ -59,17 +59,16 @@ export async function uploadHistoryChain(
   assertFilesNotBlocked(chain.flatMap(policySourceIds));
 
   if (existingRemoteId) {
-    const response = await apiClient.put(
-      `/api/v1/storage/files/${existingRemoteId}`,
-      formData,
-    );
-    serverFilesChanged();
+    const response = await apiClient
+      .put(`/api/v1/storage/files/${existingRemoteId}`, formData)
+      .finally(serverFilesChanged);
     const updatedAt = resolveUpdatedAt(response.data?.updatedAt);
     return { remoteId: existingRemoteId, updatedAt, chain };
   }
 
-  const response = await apiClient.post("/api/v1/storage/files", formData);
-  serverFilesChanged();
+  const response = await apiClient
+    .post("/api/v1/storage/files", formData)
+    .finally(serverFilesChanged);
   const remoteId = response.data?.id as number | undefined;
   if (!remoteId) {
     throw new Error("Missing stored file ID in response.");
@@ -140,17 +139,16 @@ export async function uploadHistoryChains(
   assertFilesNotBlocked(combinedChain.flatMap(policySourceIds));
 
   if (existingRemoteId) {
-    const response = await apiClient.put(
-      `/api/v1/storage/files/${existingRemoteId}`,
-      formData,
-    );
-    serverFilesChanged();
+    const response = await apiClient
+      .put(`/api/v1/storage/files/${existingRemoteId}`, formData)
+      .finally(serverFilesChanged);
     const updatedAt = resolveUpdatedAt(response.data?.updatedAt);
     return { remoteId: existingRemoteId, updatedAt, chain: combinedChain };
   }
 
-  const response = await apiClient.post("/api/v1/storage/files", formData);
-  serverFilesChanged();
+  const response = await apiClient
+    .post("/api/v1/storage/files", formData)
+    .finally(serverFilesChanged);
   const remoteId = response.data?.id as number | undefined;
   if (!remoteId) {
     throw new Error("Missing stored file ID in response.");

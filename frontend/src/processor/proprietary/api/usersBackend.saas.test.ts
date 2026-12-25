@@ -42,6 +42,11 @@ vi.mock("@processor/api/billing", () => ({
 // oxlint-disable-next-line no-restricted-imports
 import { usersBackend } from "../../../editor/saas/portal/usersBackend";
 import { relativeTime } from "@processor/api/users";
+import { walletQuery } from "@processor/queries/wallet";
+import {
+  getPortalQueryClient,
+  resetPortalQueryClient,
+} from "@processor/queryClient";
 
 const server = setupServer(...teamSaasHandlers);
 
@@ -52,6 +57,7 @@ beforeEach(() => {
   resetTeamSaasStore();
   wallet.fetch.mockResolvedValue({ teamId: 1, team: { usersInUse: 4 } });
   wallet.refresh.mockReset().mockResolvedValue(undefined);
+  resetPortalQueryClient();
 });
 
 describe("saas usersBackend — fetchUsers mapping", () => {
@@ -60,6 +66,16 @@ describe("saas usersBackend — fetchUsers mapping", () => {
     const res = await usersBackend.fetchUsers("pro");
     expect(res.summary.seatsUsed).toBe(9);
     expect(res.access).toEqual({ tier: "pro", seatsUsed: 9, seatLimit: 10 });
+  });
+
+  it("never pairs the members with an older wallet", async () => {
+    const client = getPortalQueryClient();
+    client.setQueryData(walletQuery(true).queryKey, {
+      teamId: 1,
+      team: { usersInUse: 2 },
+    });
+    const res = await usersBackend.fetchUsers("pro");
+    expect(res.summary.seatsUsed).toBe(4);
   });
 
   it("refuses capacity belonging to a different team", async () => {

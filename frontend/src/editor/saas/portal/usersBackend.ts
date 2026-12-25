@@ -118,10 +118,12 @@ async function resolveTeam(): Promise<TeamDetailsDTO | null> {
   );
 }
 
-/** The wallet the billing row and plan tier already loaded, or a fresh read when it is stale. */
+/** Joins the wallet request the page already has running. Never an older copy: seats must match. */
 function resolveWallet(): Promise<Wallet> {
   const client = tryGetPortalQueryClient();
-  return client ? client.fetchQuery(walletQuery(true)) : fetchWallet();
+  return client
+    ? client.fetchQuery({ ...walletQuery(true), staleTime: 0 })
+    : fetchWallet();
 }
 
 /** Map a SaasTeamController member onto the portal Member. */

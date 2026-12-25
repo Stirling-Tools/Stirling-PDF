@@ -124,10 +124,9 @@ export const folderSyncService = {
   },
 
   async delete(id: FolderId): Promise<FolderId[]> {
-    const response = await apiClient.delete<{ removedFolderIds: string[] }>(
-      `/api/v1/storage/folders/${id}`,
-    );
-    serverFilesChanged();
+    const response = await apiClient
+      .delete<{ removedFolderIds: string[] }>(`/api/v1/storage/folders/${id}`)
+      .finally(serverFilesChanged);
     // Validate at the trust boundary - same posture as toFolderRecord.
     return (response.data?.removedFolderIds ?? []).map(parseFolderId);
   },
@@ -136,24 +135,26 @@ export const folderSyncService = {
     fileRemoteId: number,
     folderId: FolderId | null,
   ): Promise<void> {
-    await apiClient.patch(`/api/v1/storage/files/${fileRemoteId}/folder`, {
-      folderId,
-    });
-    serverFilesChanged();
+    await apiClient
+      .patch(`/api/v1/storage/files/${fileRemoteId}/folder`, {
+        folderId,
+      })
+      .finally(serverFilesChanged);
   },
 
   async bulkMoveFiles(
     fileRemoteIds: number[],
     folderId: FolderId | null,
   ): Promise<{ movedFileIds: number[]; skippedFileIds: number[] }> {
-    const response = await apiClient.patch<{
-      movedFileIds: number[];
-      skippedFileIds: number[];
-    }>("/api/v1/storage/files/folder", {
-      folderId,
-      fileIds: fileRemoteIds,
-    });
-    serverFilesChanged();
+    const response = await apiClient
+      .patch<{
+        movedFileIds: number[];
+        skippedFileIds: number[];
+      }>("/api/v1/storage/files/folder", {
+        folderId,
+        fileIds: fileRemoteIds,
+      })
+      .finally(serverFilesChanged);
     return response.data;
   },
 };
