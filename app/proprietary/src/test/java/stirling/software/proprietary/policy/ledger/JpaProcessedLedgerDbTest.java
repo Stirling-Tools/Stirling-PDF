@@ -12,7 +12,11 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -23,11 +27,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
+import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.configuration.SchedulingConfig;
 
 /**
  * {@link JpaProcessedLedger} against the shared contract on a real (H2) database. The inherited
@@ -200,6 +207,64 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
                     node.settle("p", "a.pdf", "g", null, true);
                 });
         assertEquals(ProcessedFileStatus.DONE, statusOf("a.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aFileCannotBeClaimedWhileItsCancelIsPending() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger node = clustered(clock);
+        assertTrue(node.claim("p", "a.pdf", "g", null));
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+        clustered(clock).recoverInterrupted();
+        ClaimState interrupted = states("a.pdf");
+        node.settleCancelled(
+                "p",
+                "a.pdf",
+                () -> {
+                    // The moment in settle after the claim is dropped and before the cancel is read
+                    ((Map<?, ?>) ReflectionTestUtils.getField(node, "ownClaims")).clear();
+                    assertFalse(node.claim("p", "a.pdf", "g", null, interrupted));
+                });
+        assertTrue(node.claim("p", "a.pdf", "g", null, interrupted));
+    }
+
+    @Test
+    void claimsAreRenewedWhileAnotherJobHoldsTheSharedThread() throws Exception {
+        CountDownLatch held = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch renewed = new CountDownLatch(1);
+        ClusterBackplane backplane = mock(ClusterBackplane.class);
+        when(backplane.shouldRunLocalCleanup())
+                .thenAnswer(
+                        call -> {
+                            renewed.countDown();
+                            return true;
+                        });
+        JpaProcessedLedger node = clustered(new AtomicLong(1_000_000));
+        ReflectionTestUtils.setField(node, "clusterBackplane", backplane);
+        ScheduledAnnotationBeanPostProcessor jobs = new ScheduledAnnotationBeanPostProcessor();
+        try (SimpleAsyncTaskScheduler scheduler =
+                (SimpleAsyncTaskScheduler) new SchedulingConfig().taskScheduler()) {
+            scheduler.scheduleWithFixedDelay(
+                    () -> {
+                        held.countDown();
+                        try {
+                            release.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    },
+                    Duration.ofMinutes(1));
+            assertTrue(held.await(10, TimeUnit.SECONDS));
+            jobs.setScheduler(scheduler);
+            jobs.postProcessAfterInitialization(node, "ledger");
+            jobs.afterSingletonsInstantiated();
+            assertTrue(renewed.await(10, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+            jobs.destroy();
+        }
     }
 
     private static void cancel(JpaProcessedLedger node, String file) {

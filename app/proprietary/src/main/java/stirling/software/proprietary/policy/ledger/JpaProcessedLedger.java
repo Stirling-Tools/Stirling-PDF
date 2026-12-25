@@ -337,8 +337,8 @@ public class JpaProcessedLedger implements ProcessedLedger {
         }
     }
 
-    /** Also recovers claims of a node that died, without waiting for any node to restart. */
-    @Scheduled(fixedDelay = RENEW_MS)
+    /** Also recovers a dead node's claims. Fixed rate: fixed-delay jobs all share one thread. */
+    @Scheduled(fixedRate = RENEW_MS)
     void renewClaims() {
         if (!isClustered()) {
             return;
@@ -389,7 +389,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
             return false;
         }
         try {
-            if (ownClaims.containsKey(key)) {
+            if (ownClaims.containsKey(key) || cancelling.containsKey(key)) {
                 return false;
             }
             // Read the file first: a slow read must not use up the time the claim is good for
