@@ -40,13 +40,27 @@ public class ProcessExecutor {
     private final boolean liveUpdates;
     private long timeoutDuration;
     private final Processes processType;
+    private final int limit;
 
     private ProcessExecutor(
             Processes processType, int semaphoreLimit, boolean liveUpdates, long timeout) {
         this.processType = processType;
         this.semaphore = new Semaphore(semaphoreLimit);
+        this.limit = semaphoreLimit;
         this.liveUpdates = liveUpdates;
         this.timeoutDuration = timeout;
+    }
+
+    /** Runs of this tool in progress; 0 if it was never used. */
+    public static int running(Processes processType) {
+        ProcessExecutor executor = instances.get(processType);
+        return executor == null ? 0 : executor.limit - executor.semaphore.availablePermits();
+    }
+
+    /** Runs of this tool waiting for a slot; 0 if it was never used. */
+    public static int waiting(Processes processType) {
+        ProcessExecutor executor = instances.get(processType);
+        return executor == null ? 0 : executor.semaphore.getQueueLength();
     }
 
     public static ProcessExecutor getInstance(Processes processType) {

@@ -1,5 +1,6 @@
 package stirling.software.common.model.job;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,6 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import io.micrometer.core.instrument.Metrics;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -79,9 +82,8 @@ public class JobResult {
      * @param result The result object
      */
     public void completeWithResult(Object result) {
-        this.complete = true;
         this.result = result;
-        this.completedAt = LocalDateTime.now();
+        markFinished("success");
     }
 
     /**
@@ -90,9 +92,8 @@ public class JobResult {
      * @param error The error message
      */
     public void failWithError(String error) {
-        this.complete = true;
         this.error = error;
-        this.completedAt = LocalDateTime.now();
+        markFinished("error");
     }
 
     /**
@@ -101,9 +102,22 @@ public class JobResult {
      * @param resultFiles The list of result files
      */
     public void completeWithFiles(List<ResultFile> resultFiles) {
-        this.complete = true;
         this.resultFiles = new ArrayList<>(resultFiles);
-        this.completedAt = LocalDateTime.now();
+        markFinished("success");
+    }
+
+    // A worker can finish while the user cancels; synchronized so the job is still counted once
+    private synchronized void markFinished(String outcome) {
+        boolean first = !complete;
+        completedAt = LocalDateTime.now();
+        complete = true;
+        // A background job answers 200 before it runs, so its failures show up only here
+        if (first && createdAt != null) {
+            Duration took = Duration.between(createdAt, completedAt);
+            // Negative if the clock was set back meanwhile, and a timer drops those
+            Metrics.timer("stirling.jobs.finished", "outcome", outcome)
+                    .record(took.isNegative() ? Duration.ZERO : took);
+        }
     }
 
     /**
