@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -48,10 +49,12 @@ public class ValkeyJobStore implements JobStore {
     private static final TypeReference<Map<String, String>> MAP_STRING =
             new TypeReference<Map<String, String>>() {};
 
-    // Atomic HSET+PEXPIRE: the hash must never exist without a TTL.
+    // Atomic HSET+PEXPIRE: the hash must never exist without a TTL. Drops an earlier error, since
+    // a job reported as failed may still finish.
     private static final RedisScript<Long> HSET_WITH_TTL =
             new DefaultRedisScript<>(
-                    "redis.call('HSET', KEYS[1], unpack(ARGV, 2));"
+                    "redis.call('HDEL', KEYS[1], 'error', 'completedAt');"
+                            + " redis.call('HSET', KEYS[1], unpack(ARGV, 2));"
                             + " redis.call('PEXPIRE', KEYS[1], ARGV[1]); return 1",
                     Long.class);
 
@@ -66,7 +69,8 @@ public class ValkeyJobStore implements JobStore {
     // KEYS[1]=hash, KEYS[2..]=index rows; ARGV[1]=ttlMs, ARGV[2]=jobId, ARGV[3..]=fields.
     private static final RedisScript<Long> PUT_ATOMIC =
             new DefaultRedisScript<>(
-                    "redis.call('HSET', KEYS[1], unpack(ARGV, 3));"
+                    "redis.call('HDEL', KEYS[1], 'error', 'completedAt');"
+                            + " redis.call('HSET', KEYS[1], unpack(ARGV, 3));"
                             + " redis.call('PEXPIRE', KEYS[1], ARGV[1]);"
                             + " for i = 2, #KEYS do"
                             + " redis.call('SET', KEYS[i], ARGV[2], 'PX', ARGV[1]) end;"
@@ -90,6 +94,21 @@ public class ValkeyJobStore implements JobStore {
                             + " n = n + redis.call('DEL', k) end end end;"
                             + " return n",
                     Long.class);
+
+    // Ends a job only if it is still running, keeping every other field and the TTL.
+    private static final RedisScript<Long> FAIL_IF_RUNNING =
+            new DefaultRedisScript<>(
+                    "local s = redis.call('HGET', KEYS[1], 'state');"
+                            + " if s ~= 'PENDING' and s ~= 'RUNNING' then return 0 end;"
+                            + " redis.call('HSET', KEYS[1], 'state', 'FAILED', 'error', ARGV[1],"
+                            + " 'completedAt', ARGV[2]); return 1",
+                    Long.class);
+
+    static final String NODE_STOPPED = "The server running this job stopped. Please run it again.";
+    static final String MISSING_PREFIX = "stirling:node-missing:";
+    // Well past a Valkey failover, after which live nodes need a moment to register again
+    private static final Duration GONE_AFTER = Duration.ofSeconds(60);
+    static final Duration MISSING_TTL = GONE_AFTER.multipliedBy(10);
 
     private final StringRedisTemplate template;
 
@@ -169,7 +188,57 @@ public class ValkeyJobStore implements JobStore {
 
     @Override
     public Optional<JobStoreEntry> get(String jobId) {
-        return readEntry(JOB_PREFIX + jobId);
+        return readEntry(JOB_PREFIX + jobId).map(entry -> endIfNodeStopped(entry, new HashMap<>()));
+    }
+
+    /**
+     * Fails a job whose node is gone, or has restarted since and so forgot it.
+     *
+     * @param lostBefore per node, the time before which its jobs are lost; filled as needed
+     */
+    private JobStoreEntry endIfNodeStopped(JobStoreEntry entry, Map<String, Instant> lostBefore) {
+        String node = entry.owningNodeId();
+        boolean running =
+                entry.state() == JobStoreEntry.JobState.PENDING
+                        || entry.state() == JobStoreEntry.JobState.RUNNING;
+        if (!running || entry.createdAt() == null || node == null || node.isBlank()) {
+            return entry;
+        }
+        try {
+            if (!entry.createdAt().isBefore(lostBefore.computeIfAbsent(node, this::lostBefore))) {
+                return entry;
+            }
+            log.warn("Node {} stopped while running job {}", node, entry.jobId());
+            String key = JOB_PREFIX + entry.jobId();
+            template.execute(FAIL_IF_RUNNING, List.of(key), NODE_STOPPED, Instant.now().toString());
+            return readEntry(key).orElse(entry);
+        } catch (RuntimeException e) {
+            // A read must still answer while Valkey cannot be written to, as during a failover
+            log.warn("Could not check node {} of job {}: {}", node, entry.jobId(), e.getMessage());
+            return entry;
+        }
+    }
+
+    private Instant lostBefore(String node) {
+        String missingKey = MISSING_PREFIX + node;
+        List<Object> registered =
+                template.opsForHash()
+                        .multiGet(
+                                ValkeyInstanceRegistry.PREFIX + node,
+                                List.of("nodeId", ValkeyInstanceRegistry.STARTED_AT));
+        if (registered.get(0) != null) {
+            template.delete(missingKey);
+            Object startedAt = registered.get(1);
+            return startedAt == null
+                    ? Instant.MIN
+                    : Instant.ofEpochMilli(Long.parseLong(startedAt.toString()));
+        }
+        template.opsForValue().setIfAbsent(missingKey, "", MISSING_TTL);
+        // Read from what is left of its life, so only Valkey's own clock counts
+        Long left = template.getExpire(missingKey, TimeUnit.MILLISECONDS);
+        boolean gone =
+                left != null && left > 0 && MISSING_TTL.toMillis() - left >= GONE_AFTER.toMillis();
+        return gone ? Instant.MAX : Instant.MIN;
     }
 
     /**
@@ -215,6 +284,8 @@ public class ValkeyJobStore implements JobStore {
                 readEntry(cursor.next()).ifPresent(result::add);
             }
         }
+        Map<String, Instant> lostBefore = new HashMap<>();
+        result.replaceAll(entry -> endIfNodeStopped(entry, lostBefore));
         return result;
     }
 

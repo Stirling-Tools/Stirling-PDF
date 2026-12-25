@@ -27,7 +27,8 @@ import stirling.software.common.cluster.InstanceRegistry;
 @ConditionalOnValkeyBackplane
 public class ValkeyInstanceRegistry implements InstanceRegistry {
 
-    private static final String PREFIX = "stirling:nodes:";
+    static final String PREFIX = "stirling:nodes:";
+    static final String STARTED_AT = "startedAt";
 
     // Single-key HSET+PEXPIRE. Atomic server-side, so a crash can never leave the node hash
     // without a TTL, which would mask a dead node as alive forever.
@@ -38,6 +39,7 @@ public class ValkeyInstanceRegistry implements InstanceRegistry {
                     Long.class);
 
     private final StringRedisTemplate template;
+    private final long startedAt = System.currentTimeMillis();
 
     @Override
     public void register(ClusterNode node, Duration heartbeatTtl) {
@@ -48,6 +50,7 @@ public class ValkeyInstanceRegistry implements InstanceRegistry {
         fields.put("internalAddress", node.internalAddress());
         fields.put("role", node.role());
         fields.put("lastHeartbeat", node.lastHeartbeat().toString());
+        fields.put(STARTED_AT, Long.toString(startedAt));
 
         List<String> args = new ArrayList<>(1 + fields.size() * 2);
         args.add(Long.toString(ttlMs));
@@ -56,6 +59,8 @@ public class ValkeyInstanceRegistry implements InstanceRegistry {
             args.add(f.getValue());
         }
         template.execute(HSET_WITH_TTL, List.of(key), args.toArray());
+        // Back again, so a later absence is counted from its own start
+        template.delete(ValkeyJobStore.MISSING_PREFIX + node.nodeId());
     }
 
     @Override
