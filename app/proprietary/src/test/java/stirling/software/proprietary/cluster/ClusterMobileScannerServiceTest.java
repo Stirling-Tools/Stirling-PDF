@@ -221,6 +221,49 @@ class ClusterMobileScannerServiceTest {
         assertThat(storedFiles()).isEqualTo(1);
     }
 
+    @Test
+    void storedScans_belongToNoUserSoAJobCannotReadThem() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("one.jpg", "one")));
+        try (Stream<Path> paths = Files.walk(storage)) {
+            assertThat(paths.filter(path -> path.toString().endsWith(".owner")))
+                    .singleElement()
+                    .satisfies(
+                            owner ->
+                                    assertThat(owner)
+                                            .hasContent(ClusterMobileScannerService.FILE_OWNER));
+        }
+    }
+
+    @Test
+    void stalledDelete_isRefusedAndTheSessionStaysUsable() throws IOException {
+        desktopNode.createSession(SESSION);
+        ClusterMobileScannerService stalled =
+                stalledAfterReading(
+                        () -> phoneNode.uploadFiles(SESSION, List.of(scan("one.jpg", "one"))));
+
+        assertThatThrownBy(() -> stalled.deleteSession(SESSION))
+                .isInstanceOf(UploadLimitException.class);
+
+        phoneNode.uploadFiles(SESSION, List.of(scan("two.jpg", "two")));
+        assertThat(desktopNode.getSessionFiles(SESSION)).hasSize(2);
+    }
+
+    @Test
+    void refusedReplacement_keepsTheEarlierScans() throws IOException {
+        desktopNode.createSession(SESSION);
+        phoneNode.uploadFiles(SESSION, List.of(scan("one.jpg", "one")));
+        ClusterMobileScannerService stalled =
+                stalledAfterReading(
+                        () -> phoneNode.uploadFiles(SESSION, List.of(scan("two.jpg", "two"))));
+
+        assertThatThrownBy(() -> stalled.createSession(SESSION))
+                .isInstanceOf(UploadLimitException.class);
+
+        assertThat(desktopNode.getSessionFiles(SESSION)).hasSize(2);
+        assertThat(storedFiles()).isEqualTo(2);
+    }
+
     private interface Work {
         void run() throws IOException;
     }
@@ -315,7 +358,9 @@ class ClusterMobileScannerServiceTest {
 
     private long storedFiles() throws IOException {
         try (Stream<Path> paths = Files.walk(storage)) {
-            return paths.filter(Files::isRegularFile).count();
+            return paths.filter(Files::isRegularFile)
+                    .filter(path -> !path.toString().endsWith(".owner"))
+                    .count();
         }
     }
 

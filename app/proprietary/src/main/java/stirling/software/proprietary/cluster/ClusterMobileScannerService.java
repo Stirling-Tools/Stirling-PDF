@@ -74,6 +74,9 @@ public class ClusterMobileScannerService extends MobileScannerService {
 
     record Session(long createdAt, List<StoredScan> files) {}
 
+    // Not a user, so a job cannot take a scan as its input by file id
+    static final String FILE_OWNER = "mobile-scanner:";
+
     private final KeyValueCache cache;
     private final DistributedLock lock;
     private final FileStore fileStore;
@@ -97,14 +100,18 @@ public class ClusterMobileScannerService extends MobileScannerService {
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
-            remove(usage, sessionId, session -> true, removed);
+            usage.remove(sessionId);
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
                 removeExpired(usage, now, removed);
             }
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
                 throw new UploadLimitException("Too many active mobile upload sessions", true);
             }
-            writeSession(held, sessionId, null, new Session(now, List.of()));
+            Session old = readSession(sessionId).orElse(null);
+            writeSession(held, sessionId, old, new Session(now, List.of()));
+            if (old != null) {
+                old.files().forEach(scan -> removed.add(scan.fileId()));
+            }
             usage.put(sessionId, new Usage(now, 0, 0));
             writeUsage(usage);
         } finally {
@@ -197,7 +204,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
                                 : original);
         String fileId;
         try (InputStream in = file.getInputStream()) {
-            fileId = fileStore.store(in, name).fileId();
+            fileId = fileStore.store(in, name, FILE_OWNER).fileId();
         }
         boolean kept = false;
         try (LockHandle held = acquire()) {
@@ -360,7 +367,9 @@ public class ClusterMobileScannerService extends MobileScannerService {
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
             Map<String, Usage> usage = readUsage();
-            remove(usage, sessionId, session -> true, removed);
+            if (!remove(usage, sessionId, session -> true, removed)) {
+                throw busy();
+            }
             writeUsage(usage);
         } finally {
             removed.forEach(fileStore::delete);
@@ -422,21 +431,22 @@ public class ClusterMobileScannerService extends MobileScannerService {
         return !ids.isEmpty();
     }
 
-    /** Leaves a session another node has since changed or replaced, and its scans, alone. */
-    private void remove(
+    /** False, changing nothing, when another node has since changed or replaced the session. */
+    private boolean remove(
             Map<String, Usage> usage,
             String sessionId,
             Predicate<Session> removable,
             List<String> removed) {
+        Session session = readSession(sessionId).orElse(null);
+        if (session != null) {
+            if (!removable.test(session) || !swapSession(sessionId, session, null)) {
+                return false;
+            }
+            session.files().forEach(scan -> removed.add(scan.fileId()));
+            log.info("Deleted session: {}", sessionId);
+        }
         usage.remove(sessionId);
-        readSession(sessionId)
-                .filter(removable)
-                .filter(session -> swapSession(sessionId, session, null))
-                .ifPresent(
-                        session -> {
-                            session.files().forEach(scan -> removed.add(scan.fileId()));
-                            log.info("Deleted session: {}", sessionId);
-                        });
+        return true;
     }
 
     private void replace(
@@ -472,8 +482,12 @@ public class ClusterMobileScannerService extends MobileScannerService {
     /** Refused if the lock ran out or the session is no longer {@code old}. */
     private void writeSession(LockHandle held, String sessionId, Session old, Session updated) {
         if (!held.renew(LOCK_LEASE) || !swapSession(sessionId, old, updated)) {
-            throw new UploadLimitException("Mobile upload is busy, try again", true);
+            throw busy();
         }
+    }
+
+    private static UploadLimitException busy() {
+        return new UploadLimitException("Mobile upload is busy, try again", true);
     }
 
     private boolean swapSession(String sessionId, Session old, Session updated) {
@@ -516,7 +530,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 return held.get();
             }
             if (System.currentTimeMillis() > deadline) {
-                throw new UploadLimitException("Mobile upload is busy, try again", true);
+                throw busy();
             }
             try {
                 Thread.sleep(20);
