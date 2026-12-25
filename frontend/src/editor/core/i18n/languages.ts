@@ -44,6 +44,7 @@ export const supportedLanguages: Record<string, string> = {
   "sr-Latn-RS": "Srpski",
   "sv-SE": "Svenska",
   "th-TH": "ไทย",
+  "te-IN": "తెలుగు",
   "tr-TR": "Türkçe",
   "uk-UA": "Українська",
   "vi-VN": "Tiếng Việt",
