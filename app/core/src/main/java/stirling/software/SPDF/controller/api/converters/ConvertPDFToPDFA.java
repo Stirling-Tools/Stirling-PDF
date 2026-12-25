@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -317,28 +318,43 @@ public class ConvertPDFToPDFA {
             if (customInfo.isEmpty() && !sourceHasPdfXMarker) {
                 return;
             }
-            byte[] converted = Files.readAllBytes(target);
-            try (PDDocument document = Loader.loadPDF(converted)) {
-                PDDocumentInformation info = document.getDocumentInformation();
-                // PDF/X-4 and PDF/X-6 declare their standard in XMP; JPDFium leaves a
-                // PDF/X-1a/3 Info marker copied from the source in place.
-                boolean versionDropped =
-                        dropMismatchedPdfXMarker(
-                                info, "GTS_PDFXVersion", options.standard().gtsVersion());
-                boolean conformanceDropped =
-                        dropMismatchedPdfXMarker(
-                                info, "GTS_PDFXConformance", options.standard().gtsConformance());
-                boolean changed = versionDropped || conformanceDropped;
-                if (!customInfo.isEmpty()) {
-                    PdfMetadataService.writeCustomInfo(document, customInfo);
-                    changed = true;
+            Path rewritten = null;
+            try {
+                try (PDDocument document = Loader.loadPDF(target.toFile())) {
+                    PDDocumentInformation info = document.getDocumentInformation();
+                    // PDF/X-4 and PDF/X-6 declare their standard in XMP; JPDFium leaves a
+                    // PDF/X-1a/3 Info marker copied from the source in place.
+                    boolean versionDropped =
+                            dropMismatchedPdfXMarker(
+                                    info, "GTS_PDFXVersion", options.standard().gtsVersion());
+                    boolean conformanceDropped =
+                            dropMismatchedPdfXMarker(
+                                    info,
+                                    "GTS_PDFXConformance",
+                                    options.standard().gtsConformance());
+                    boolean changed = versionDropped || conformanceDropped;
+                    if (!customInfo.isEmpty()) {
+                        PdfMetadataService.writeCustomInfo(document, customInfo);
+                        changed = true;
+                    }
+                    if (!changed) {
+                        return;
+                    }
+                    rewritten =
+                            Files.createTempFile(
+                                    target.toAbsolutePath().getParent(), "pdfx-meta-", ".pdf");
+                    document.save(rewritten.toFile(), CompressParameters.NO_COMPRESSION);
                 }
-                if (!changed) {
-                    return;
+                Files.move(rewritten, target, StandardCopyOption.REPLACE_EXISTING);
+                rewritten = null;
+            } finally {
+                if (rewritten != null) {
+                    try {
+                        Files.deleteIfExists(rewritten);
+                    } catch (IOException ignored) {
+                        // Best effort cleanup of the rejected metadata rewrite.
+                    }
                 }
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                document.save(out, CompressParameters.NO_COMPRESSION);
-                Files.write(target, out.toByteArray());
             }
         } catch (IOException | RuntimeException e) {
             log.warn("Could not carry custom metadata into the PDF/X output", e);

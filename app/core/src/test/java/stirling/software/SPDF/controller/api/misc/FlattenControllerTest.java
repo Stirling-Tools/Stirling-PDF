@@ -70,6 +70,9 @@ class FlattenControllerTest {
                 .when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(inv.<MultipartFile>getArgument(0).getBytes()));
         lenient()
+                .when(pdfDocumentFactory.load(any(File.class)))
+                .thenAnswer(inv -> Loader.loadPDF(inv.<File>getArgument(0)));
+        lenient()
                 .when(tempFileManager.createManagedTempFile(anyString()))
                 .thenAnswer(
                         inv -> {
@@ -214,6 +217,43 @@ class FlattenControllerTest {
             // Rasterized pages carry no extractable text
             String text = new org.apache.pdfbox.text.PDFTextStripper().getText(flattened);
             assertThat(text.trim()).isEmpty();
+        }
+    }
+
+    @Test
+    void flatten_fullFlatten_preservesMetadataAndCustomInfo() throws Exception {
+        Path path = tempDir.resolve("metadata.pdf");
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.LETTER);
+            doc.addPage(page);
+            doc.getDocumentInformation().setTitle("Flatten Title");
+            doc.getDocumentInformation().setAuthor("Flatten Author");
+            doc.getDocumentInformation().setCustomMetadataValue("MSIP_Label_Test_Enabled", "true");
+            doc.save(path.toFile());
+        }
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput",
+                        "metadata.pdf",
+                        MediaType.APPLICATION_PDF_VALUE,
+                        Files.readAllBytes(path));
+        FlattenRequest request = new FlattenRequest();
+        request.setFileInput(file);
+        request.setFlattenOnlyForms(false);
+
+        ResponseEntity<Resource> response = controller.flatten(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        try (PDDocument flattened = Loader.loadPDF(drainBody(response))) {
+            assertThat(flattened.getDocumentInformation().getTitle()).isEqualTo("Flatten Title");
+            assertThat(flattened.getDocumentInformation().getAuthor()).isEqualTo("Flatten Author");
+            assertThat(
+                            flattened
+                                    .getDocumentInformation()
+                                    .getCustomMetadataValue("MSIP_Label_Test_Enabled"))
+                    .isEqualTo("true");
+            assertThat(new org.apache.pdfbox.text.PDFTextStripper().getText(flattened).trim())
+                    .isEmpty();
         }
     }
 
