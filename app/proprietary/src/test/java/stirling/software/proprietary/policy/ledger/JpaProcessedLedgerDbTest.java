@@ -2,10 +2,18 @@ package stirling.software.proprietary.policy.ledger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
@@ -115,6 +123,79 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aRenewalSavedDespiteAnErrorKeepsTheClaim() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        ProcessedFileRepository flaky =
+                mock(ProcessedFileRepository.class, delegatesTo(repository));
+        doAnswer(
+                        call -> {
+                            call.getMethod().invoke(repository, call.getArguments());
+                            throw new IllegalStateException("connection lost after the commit");
+                        })
+                .doAnswer(call -> call.getMethod().invoke(repository, call.getArguments()))
+                .when(flaky)
+                .renewClaim(anyString(), anyString(), anyCollection(), anyLong());
+        JpaProcessedLedger node = clustered(flaky, clock);
+        assertTrue(node.claim("p", "a.pdf", "g", null));
+
+        clock.addAndGet(60_000);
+        node.renewClaims();
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS);
+        node.renewClaims();
+        clock.addAndGet(1_000);
+        clustered(clock).recoverInterrupted();
+        assertEquals(ProcessedFileStatus.PROCESSING, statusOf("a.pdf"));
+        node.settle("p", "a.pdf", "g", null, true);
+        assertEquals(ProcessedFileStatus.DONE, statusOf("a.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aSecondSweepCannotClaimAFileTheFirstIsClaiming() {
+        JpaProcessedLedger node = clustered(new AtomicLong(1_000_000));
+        AtomicBoolean second = new AtomicBoolean(true);
+        Supplier<String> slowRead =
+                () -> {
+                    second.set(node.claim("p", "a.pdf", "g", null));
+                    return "hash";
+                };
+        assertTrue(node.claim("p", "a.pdf", "g", slowRead));
+        assertFalse(second.get());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_cancellingFreesTheFileButNotAnotherNodesFailure() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger node = clustered(clock);
+        JpaProcessedLedger other = clustered(clock);
+        for (String file : List.of("own.pdf", "recovered.pdf", "retried.pdf")) {
+            assertTrue(node.claim("p", file, "g", null));
+        }
+        cancel(node, "own.pdf");
+        assertNull(states("own.pdf"));
+
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+        other.recoverInterrupted();
+        cancel(node, "recovered.pdf");
+        assertNull(states("recovered.pdf"));
+
+        assertTrue(other.claim("p", "retried.pdf", "g", null, states("retried.pdf")));
+        other.settle("p", "retried.pdf", "g", null, false);
+        cancel(node, "retried.pdf");
+        assertEquals(ProcessedFileStatus.ERROR, statusOf("retried.pdf"));
+    }
+
+    private static void cancel(JpaProcessedLedger node, String file) {
+        node.settleCancelled("p", file, () -> node.settle("p", file, "g", null, false));
+    }
+
+    private ClaimState states(String file) {
+        return clustered(new AtomicLong()).statesFor("p", List.of(file)).get(file);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void inACluster_aNodeCannotClaimAgainWhileItsLostRunIsStillGoing() {
         AtomicLong clock = new AtomicLong(1_000_000);
         JpaProcessedLedger paused = clustered(clock);
@@ -141,6 +222,11 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
     }
 
     private JpaProcessedLedger clustered(AtomicLong clock) {
+        return clustered(repository, clock);
+    }
+
+    private static JpaProcessedLedger clustered(
+            ProcessedFileRepository repository, AtomicLong clock) {
         ClusterBackplane backplane = mock(ClusterBackplane.class);
         when(backplane.shouldRunLocalCleanup()).thenReturn(false);
         JpaProcessedLedger ledger = new JpaProcessedLedger(repository, clock::get);

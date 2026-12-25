@@ -4,8 +4,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -43,8 +45,13 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     private record ClaimKey(String policyId, String identityHash) {}
 
-    // This node's running claims and the stamp each last wrote. Kept only in a cluster.
-    private final Map<ClaimKey, Long> ownClaims = new ConcurrentHashMap<>();
+    // This node's running claims and the stamp each last wrote, plus any a failed renewal may have
+    // written. Kept only in a cluster.
+    private final Map<ClaimKey, List<Long>> ownClaims = new ConcurrentHashMap<>();
+
+    // Files being claimed, and cancelled runs being settled, on this node right now
+    private final Set<ClaimKey> claiming = ConcurrentHashMap.newKeySet();
+    private final Set<ClaimKey> cancelling = ConcurrentHashMap.newKeySet();
 
     @Autowired
     public JpaProcessedLedger(ProcessedFileRepository repository) {
@@ -89,14 +96,11 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String gate,
             Supplier<String> contentHash,
             ClaimState observed) {
-        if (stillRunningHere(policyId, identity)) {
-            return false;
-        }
-        // Read the file first: a slow read must not use up the time the claim is good for
-        String hash = needsContentHash(gate, contentHash, observed) ? contentHash.get() : null;
-        long now = nowMillis.get();
-        boolean claimed = tryClaim(policyId, identity, gate, hash, observed, now);
-        return track(policyId, identity, now, claimed);
+        return claimHere(
+                policyId,
+                identity,
+                () -> needsContentHash(gate, contentHash, observed) ? contentHash.get() : null,
+                (hash, now) -> tryClaim(policyId, identity, gate, hash, observed, now));
     }
 
     private static boolean needsContentHash(
@@ -159,13 +163,27 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     @Override
     public boolean reclaimFailed(String policyId, String identity, String gate) {
-        if (stillRunningHere(policyId, identity)) {
-            return false;
-        }
-        long now = nowMillis.get();
         String identityHash = IdentityHasher.identityHash(identity);
-        boolean claimed = repository.retryErrorAtGate(policyId, identityHash, gate, now) > 0;
-        return track(policyId, identity, now, claimed);
+        return claimHere(
+                policyId,
+                identity,
+                () -> null,
+                (hash, now) -> repository.retryErrorAtGate(policyId, identityHash, gate, now) > 0);
+    }
+
+    @Override
+    public void settleCancelled(String policyId, String identity, Runnable settle) {
+        ClaimKey claim = new ClaimKey(policyId, IdentityHasher.identityHash(identity));
+        if (!ownClaims.containsKey(claim)) {
+            ProcessedLedger.super.settleCancelled(policyId, identity, settle);
+            return;
+        }
+        cancelling.add(claim);
+        try {
+            settle.run();
+        } finally {
+            cancelling.remove(claim);
+        }
     }
 
     @Override
@@ -192,9 +210,14 @@ public class JpaProcessedLedger implements ProcessedLedger {
             boolean success) {
         ProcessedFileStatus status = success ? ProcessedFileStatus.DONE : ProcessedFileStatus.ERROR;
         String identityHash = IdentityHasher.identityHash(identity);
-        Long stamp = ownClaims.remove(new ClaimKey(policyId, identityHash));
-        if (stamp == null) {
+        ClaimKey claim = new ClaimKey(policyId, identityHash);
+        List<Long> stamps = ownClaims.remove(claim);
+        if (stamps == null) {
             upsertSettled(policyId, identity, finalGate, finalContentHash, status);
+            return;
+        }
+        if (cancelling.contains(claim)) {
+            repository.deleteCancelled(policyId, identityHash, stamps);
             return;
         }
         long now = nowMillis.get();
@@ -204,7 +227,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
                                 finalGate,
                                 finalContentHash,
                                 status,
-                                stamp,
+                                stamps,
                                 now)
                         == 0
                 && !insertSettled(policyId, identity, finalGate, finalContentHash, status, now)) {
@@ -320,35 +343,61 @@ public class JpaProcessedLedger implements ProcessedLedger {
         recoverInterrupted();
     }
 
-    /** Atomic with settle, which removes the entry and so must see the latest stamp. */
+    /** Atomic with settle, which removes the entry and so must see the latest stamps. */
     private void renewClaim(ClaimKey claim) {
-        long now = nowMillis.get();
-        try {
-            ownClaims.computeIfPresent(
-                    claim,
-                    (key, stamp) ->
-                            repository.renewClaim(key.policyId(), key.identityHash(), stamp, now)
-                                            > 0
-                                    ? now
-                                    : stamp);
-        } catch (RuntimeException e) {
-            log.warn("Could not renew a claim of policy {}: {}", claim.policyId(), e.getMessage());
-        }
+        ownClaims.computeIfPresent(
+                claim,
+                (key, stamps) -> {
+                    long now = nowMillis.get();
+                    try {
+                        return repository.renewClaim(
+                                                key.policyId(), key.identityHash(), stamps, now)
+                                        > 0
+                                ? List.of(now)
+                                : stamps;
+                    } catch (RuntimeException e) {
+                        log.warn(
+                                "Could not renew a claim of policy {}: {}",
+                                key.policyId(),
+                                e.getMessage());
+                        // It may have been saved before the error, so either stamp can be ours
+                        return Stream.concat(stamps.stream(), Stream.of(now)).toList();
+                    }
+                });
     }
 
     private boolean isClustered() {
         return clusterBackplane != null && !clusterBackplane.shouldRunLocalCleanup();
     }
 
-    /** A run whose claim another node recovered must end here before this node claims again. */
-    private boolean stillRunningHere(String policyId, String identity) {
-        return ownClaims.containsKey(new ClaimKey(policyId, IdentityHasher.identityHash(identity)));
+    private interface Claim {
+        boolean attempt(String hash, long now);
     }
 
-    private boolean track(String policyId, String identity, long stamp, boolean claimed) {
-        if (claimed && isClustered()) {
-            ownClaims.put(new ClaimKey(policyId, IdentityHasher.identityHash(identity)), stamp);
+    /** One claim of a file at a time, and none while a run of it that lost its claim goes on. */
+    private boolean claimHere(
+            String policyId, String identity, Supplier<String> readHash, Claim claim) {
+        if (!isClustered()) {
+            return claim.attempt(readHash.get(), nowMillis.get());
         }
-        return claimed;
+        ClaimKey key = new ClaimKey(policyId, IdentityHasher.identityHash(identity));
+        if (!claiming.add(key)) {
+            return false;
+        }
+        try {
+            if (ownClaims.containsKey(key)) {
+                return false;
+            }
+            // Read the file first: a slow read must not use up the time the claim is good for
+            String hash = readHash.get();
+            long now = nowMillis.get();
+            if (!claim.attempt(hash, now)) {
+                return false;
+            }
+            ownClaims.put(key, List.of(now));
+            return true;
+        } finally {
+            claiming.remove(key);
+        }
     }
 }
