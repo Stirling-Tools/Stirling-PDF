@@ -65,6 +65,12 @@ class SignInCacheTest {
     }
 
     @Test
+    void aCopyFromAReadOverAMinuteAgoIsIgnored() {
+        remember(Instant.now().minus(SignInCache.TTL));
+        assertThat(cache.get(user.getSupabaseId())).isEmpty();
+    }
+
+    @Test
     void changingSomeoneElseKeepsTheCopy() {
         remember(Instant.now());
         cache.userChanged(user.getId() + 1);

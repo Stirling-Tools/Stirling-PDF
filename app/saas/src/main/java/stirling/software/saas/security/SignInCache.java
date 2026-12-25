@@ -187,8 +187,10 @@ public class SignInCache {
             log.warn("Ignoring an unreadable sign-in cache entry: {}", e.getMessage());
             return Optional.empty();
         }
+        // By its own age, as a slow read may be stored after the record of a change has expired
         boolean current =
-                !changedSince(entry, "user:" + entry.userId())
+                entry.readAt() > Instant.now().minus(TTL).toEpochMilli()
+                        && !changedSince(entry, "user:" + entry.userId())
                         && !changedSince(entry, "team:" + entry.teamId());
         return current ? Optional.of(toUser(entry)) : Optional.empty();
     }
