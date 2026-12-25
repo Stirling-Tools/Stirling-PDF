@@ -361,7 +361,7 @@ class PaygWalletControllerTest {
         assertThat(body.sizeMultiplierPdfsThisPeriod()).isEqualTo(30);
         assertThat(body.stripeSubscriptionId()).isEqualTo("sub_test_99");
         // Member role → ledger never queried per-user.
-        verify(ledgerRepo, never()).sumPeriodAmountForMember(any(), any(), any(), any(), any());
+        verify(ledgerRepo, never()).sumPeriodAmountByMember(any(), any(), any(), any());
     }
 
     @Test
@@ -408,8 +408,8 @@ class PaygWalletControllerTest {
         stubEmptyLedgerReads(77L);
         when(memberRepo.findByTeamId(77L)).thenReturn(List.of(leaderRow, memberRow));
         // Ledger returns signed (negative) debits.
-        when(ledgerRepo.sumPeriodAmountForMember(eq(77L), any(), any(), any(), any()))
-                .thenReturn(-42L);
+        when(ledgerRepo.sumPeriodAmountByMember(eq(77L), any(), any(), any()))
+                .thenReturn(List.<Object[]>of(new Object[] {11L, -42L}));
 
         ResponseEntity<WalletSnapshotResponse> resp =
                 controller.getWallet(jwtAuth(leader.getSupabaseId()));
@@ -424,6 +424,12 @@ class PaygWalletControllerTest {
                         .orElseThrow();
         assertThat(secondMember.email()).isEqualTo("alice@example.com");
         assertThat(secondMember.spendUnits()).isEqualTo(42);
+        // The leader has no ledger rows, so they are absent from the grouped result.
+        assertThat(body.members())
+                .filteredOn(m -> !"alice".equals(m.name()))
+                .extracting(MemberRow::spendUnits)
+                .containsExactly(0);
+        verify(ledgerRepo, times(1)).sumPeriodAmountByMember(any(), any(), any(), any());
     }
 
     @Test
