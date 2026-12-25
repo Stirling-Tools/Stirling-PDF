@@ -37,6 +37,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.annotation.PostConstruct;
 
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -733,12 +734,22 @@ public class ApplicationProperties {
 
         /**
          * {@code local} | {@code s3}. Distinct from {@code storage.provider} (persistent uploads);
-         * shares the {@code storage.s3.*} credentials when set to {@code s3}.
+         * {@code s3} uses {@code cluster.s3.*}, or {@code storage.s3.*} when that has no bucket.
          */
         private String artifactStore = "local";
 
+        private ArtifactS3 s3 = new ArtifactS3();
+
         private Valkey valkey = new Valkey();
         private Node node = new Node();
+
+        // Same null guard as getValkey() below.
+        public ArtifactS3 getS3() {
+            if (s3 == null) {
+                s3 = new ArtifactS3();
+            }
+            return s3;
+        }
 
         // A bare 'valkey:' key in settings.yml binds null; re-seed rather than hand one back.
         public Valkey getValkey() {
@@ -746,6 +757,13 @@ public class ApplicationProperties {
                 valkey = new Valkey();
             }
             return valkey;
+        }
+
+        /** Where temporary job files go; a separate bucket from long-term {@code storage.s3}. */
+        @Data
+        @EqualsAndHashCode(callSuper = true)
+        public static class ArtifactS3 extends Storage.S3 {
+            private String keyPrefix = "transient/";
         }
 
         private transient String cachedNodeId;
