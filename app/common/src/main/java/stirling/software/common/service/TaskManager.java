@@ -488,7 +488,8 @@ public class TaskManager {
     /** The shared row must not outlive the files, which go by completion time. */
     private Duration timeLeft(JobResult result) {
         Duration full = Duration.ofMinutes(jobResultExpiryMinutes);
-        if (result.getCompletedAt() == null) {
+        // An expiry of zero means not kept at all, which the store does itself
+        if (result.getCompletedAt() == null || !full.isPositive()) {
             return full;
         }
         Duration left = full.minus(Duration.between(result.getCompletedAt(), LocalDateTime.now()));

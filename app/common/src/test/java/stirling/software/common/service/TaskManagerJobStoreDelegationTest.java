@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
@@ -194,7 +196,12 @@ class TaskManagerJobStoreDelegationTest {
                 .thenAnswer(
                         call -> {
                             late.start();
-                            late.join(300);
+                            long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+                            while (late.getState() != Thread.State.BLOCKED
+                                    && System.nanoTime() < deadline) {
+                                Thread.onSpinWait();
+                            }
+                            assertEquals(Thread.State.BLOCKED, late.getState());
                             return true;
                         });
 
@@ -215,6 +222,15 @@ class TaskManagerJobStoreDelegationTest {
         verify(jobStore, atLeastOnce()).put(any(), kept.capture());
         assertTrue(kept.getValue().compareTo(Duration.ofMinutes(10)) <= 0);
         assertTrue(kept.getValue().compareTo(Duration.ofMinutes(9)) > 0);
+    }
+
+    @Test
+    void anExpiryOfZero_reachesTheStoreAsZero() {
+        TaskManager node = clusteredTaskManager(true);
+        ReflectionTestUtils.setField(node, "jobResultExpiryMinutes", 0);
+        node.setResult("not-kept", "ok");
+        verify(jobStore, atLeastOnce()).put(any(), eq(Duration.ZERO));
+        verify(jobStore, never()).put(any(), argThat(Duration::isPositive));
     }
 
     @Test
