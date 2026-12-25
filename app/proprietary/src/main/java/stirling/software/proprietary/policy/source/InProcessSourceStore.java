@@ -52,6 +52,13 @@ public class InProcessSourceStore implements SourceStore {
     }
 
     @Override
+    public Optional<Source> findByWebhookId(String webhookId) {
+        return sources.values().stream()
+                .filter(source -> SourceStore.isWebhook(source, webhookId))
+                .findFirst();
+    }
+
+    @Override
     public boolean delete(String id) {
         return sources.remove(id) != null;
     }

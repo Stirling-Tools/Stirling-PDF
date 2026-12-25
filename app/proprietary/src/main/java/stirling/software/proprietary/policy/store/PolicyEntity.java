@@ -10,6 +10,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import lombok.Getter;
@@ -27,7 +28,7 @@ import stirling.software.proprietary.integration.crypto.LegacyDecryptStringConve
  * entities.
  */
 @Entity
-@Table(name = "policies")
+@Table(name = "policies", indexes = @Index(name = "idx_policies_team_id", columnList = "team_id"))
 @Cacheable
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "policies")
 @NoArgsConstructor
