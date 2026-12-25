@@ -42,6 +42,11 @@ vi.mock("@processor/api/billing", () => ({
 // oxlint-disable-next-line no-restricted-imports
 import { usersBackend } from "../../../editor/saas/portal/usersBackend";
 import { relativeTime } from "@processor/api/users";
+import { walletQuery } from "@processor/queries/wallet";
+import {
+  getPortalQueryClient,
+  resetPortalQueryClient,
+} from "@processor/queryClient";
 
 const server = setupServer(...teamSaasHandlers);
 
@@ -52,6 +57,7 @@ beforeEach(() => {
   resetTeamSaasStore();
   wallet.fetch.mockResolvedValue({ teamId: 1, team: { usersInUse: 4 } });
   wallet.refresh.mockReset().mockResolvedValue(undefined);
+  resetPortalQueryClient();
 });
 
 describe("saas usersBackend — fetchUsers mapping", () => {
@@ -60,6 +66,16 @@ describe("saas usersBackend — fetchUsers mapping", () => {
     const res = await usersBackend.fetchUsers("pro");
     expect(res.summary.seatsUsed).toBe(9);
     expect(res.access).toEqual({ tier: "pro", seatsUsed: 9, seatLimit: 10 });
+  });
+
+  it("never pairs the members with an older wallet", async () => {
+    const client = getPortalQueryClient();
+    client.setQueryData(walletQuery(true).queryKey, {
+      teamId: 1,
+      team: { usersInUse: 2 },
+    });
+    const res = await usersBackend.fetchUsers("pro");
+    expect(res.summary.seatsUsed).toBe(4);
   });
 
   it("refuses capacity belonging to a different team", async () => {
@@ -86,6 +102,36 @@ describe("saas usersBackend — fetchUsers mapping", () => {
     const res = await usersBackend.fetchUsers("free");
     expect(res.access.seatLimit).toBe(5);
   });
+  it("asks for members, invitations and the wallet at the same time", async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/team/:teamId/members", async () => {
+        asked.push("members");
+        await held;
+        return HttpResponse.json([]);
+      }),
+      http.get("*/api/v1/team/:teamId/invitations", async () => {
+        asked.push("invitations");
+        await held;
+        return HttpResponse.json([]);
+      }),
+    );
+    wallet.fetch.mockImplementation(async () => {
+      asked.push("wallet");
+      await held;
+      return { teamId: 1, team: { usersInUse: 4 } };
+    });
+
+    const users = usersBackend.fetchUsers("pro");
+    await vi.waitFor(() =>
+      expect(asked.sort()).toEqual(["invitations", "members", "wallet"]),
+    );
+    release();
+    expect((await users).summary.seatsUsed).toBe(4);
+  });
+
   it("maps SaasTeamController members + invitations onto UsersResponse", async () => {
     const res = await usersBackend.fetchUsers("pro");
 

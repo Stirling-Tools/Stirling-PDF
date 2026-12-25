@@ -1,4 +1,5 @@
 import apiClient from "@editor/services/apiClient";
+import { serverFilesChanged } from "@editor/services/serverFileList";
 
 /** Where a delete should remove the file from. */
 export type DeleteScope = "device" | "cloud" | "everywhere";
@@ -15,5 +16,7 @@ export async function deleteServerFile(remoteId: number): Promise<void> {
       ?.status;
     if (status === 404) return; // already gone on the server
     throw err;
+  } finally {
+    serverFilesChanged();
   }
 }

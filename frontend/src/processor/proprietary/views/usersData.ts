@@ -46,12 +46,13 @@ export function useUsersData(): UsersData {
 
   // Auth config is deliberately not invalidated (it never changes via these
   // mutations); teamMy is the shared SaaS entry roster + teams both derive from.
+  // Those two go first, because the roster refetch reads them from the cache.
   const refresh = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: qk.teamMy() });
+    queryClient.invalidateQueries({ queryKey: qk.wallet(true) });
     queryClient.invalidateQueries({ queryKey: qk.usersRoster(tier) });
     queryClient.invalidateQueries({ queryKey: qk.usersGrants(tier) });
     queryClient.invalidateQueries({ queryKey: qk.usersTeams(tier) });
-    queryClient.invalidateQueries({ queryKey: qk.teamMy() });
-    queryClient.invalidateQueries({ queryKey: qk.wallet(true) });
   }, [queryClient, tier]);
 
   return {
