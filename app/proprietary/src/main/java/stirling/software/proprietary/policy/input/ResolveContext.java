@@ -28,6 +28,11 @@ public interface ResolveContext {
      */
     boolean allSettledDone(String identity);
 
+    /** Whether this policy itself has finished with the identity; false when it has no row. */
+    default boolean settledDoneHere(String identity) {
+        return false;
+    }
+
     /**
      * Report every identity present right now, readable or not; feeds presence cleanup of rows
      * whose file is gone.

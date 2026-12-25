@@ -63,7 +63,7 @@ public class FileReadinessChecker {
             return false;
         }
 
-        if (!isExtensionAllowed(path, config.getAllowedExtensions())) {
+        if (!isExtensionAllowed(path.getFileName().toString(), config.getAllowedExtensions())) {
             return false;
         }
 
@@ -88,6 +88,12 @@ public class FileReadinessChecker {
         return true;
     }
 
+    /** The extension rule alone, for files that are complete by the time they are listed. */
+    public boolean isNameAllowed(String filename) {
+        FileReadiness config = applicationProperties.getAutoPipeline().getFileReadiness();
+        return !config.isEnabled() || isExtensionAllowed(filename, config.getAllowedExtensions());
+    }
+
     // -------------------------------------------------------------------------
     // Individual checks
     // -------------------------------------------------------------------------
@@ -108,11 +114,10 @@ public class FileReadinessChecker {
      * Returns {@code true} when {@code allowedExtensions} is empty (no filter) or when the file's
      * extension (case-insensitive) appears in the list.
      */
-    private boolean isExtensionAllowed(Path path, List<String> allowedExtensions) {
+    private boolean isExtensionAllowed(String filename, List<String> allowedExtensions) {
         if (allowedExtensions == null || allowedExtensions.isEmpty()) {
             return true;
         }
-        String filename = path.getFileName().toString();
         String extension =
                 filename.contains(".")
                         ? filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT)

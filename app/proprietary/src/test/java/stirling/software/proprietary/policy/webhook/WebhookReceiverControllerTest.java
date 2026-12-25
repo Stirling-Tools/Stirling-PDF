@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import stirling.software.common.model.ApplicationProperties;
@@ -82,6 +84,27 @@ class WebhookReceiverControllerTest {
         assertTrue(response.getBody().accepted());
         assertEquals("invoice.pdf", response.getBody().filename());
         assertEquals(1, spooledFiles().size());
+        verify(trigger).fireForWebhook(WEBHOOK_ID);
+    }
+
+    @Test
+    void inACluster_aDeliveryGoesToTheSharedSpoolOnly() throws IOException {
+        SharedWebhookSpool shared = mock(SharedWebhookSpool.class);
+        when(shared.store(WEBHOOK_ID, "invoice.pdf", BODY))
+                .thenReturn(
+                        new SharedWebhookSpool.Delivery(
+                                WebhookSpool.spoolName("invoice.pdf"), "f", BODY.length));
+        ReflectionTestUtils.setField(controller, "sharedSpool", shared);
+
+        ResponseEntity<WebhookDeliveryResponse> response =
+                controller.receive(
+                        WEBHOOK_ID,
+                        WebhookSignatures.sign(SECRET, BODY),
+                        "invoice.pdf",
+                        request(BODY));
+
+        assertEquals("invoice.pdf", response.getBody().filename());
+        assertTrue(spooledFiles().isEmpty());
         verify(trigger).fireForWebhook(WEBHOOK_ID);
     }
 

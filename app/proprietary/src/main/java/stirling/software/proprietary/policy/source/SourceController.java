@@ -34,6 +34,7 @@ import stirling.software.proprietary.policy.model.Policy;
 import stirling.software.proprietary.policy.output.PolicyOutputSink;
 import stirling.software.proprietary.policy.store.PolicyStore;
 import stirling.software.proprietary.policy.trigger.PolicyTriggerManager;
+import stirling.software.proprietary.policy.webhook.WebhookConfig;
 import stirling.software.proprietary.util.SecretMasker;
 
 /**
@@ -122,8 +123,16 @@ public class SourceController {
     public ResponseEntity<Source> save(@RequestBody Source source) {
         requireSourceEditingAllowed();
         requireNotEditor(source.id(), source.type());
-        boolean isCreate = source.id() == null || source.id().isBlank();
-        Source owned = withPreparedOptions(withStoredSecrets(resolveOwnership(source)), isCreate);
+        Source stored =
+                source.id() == null || source.id().isBlank()
+                        ? null
+                        : sourceStore.get(source.id()).orElse(null);
+        boolean isCreate = stored == null;
+        Source claimed = resolveOwnership(source);
+        if (!isCreate) {
+            requireOwnWebhookId(source, stored);
+        }
+        Source owned = withPreparedOptions(withStoredSecrets(claimed), isCreate);
         try {
             validateConfig(owned);
         } catch (FolderAccessDeniedException e) {
@@ -266,6 +275,22 @@ public class SourceController {
                 .orElseThrow(
                         () -> new IllegalArgumentException("unknown source type: " + source.type()))
                 .validate(source.toOutputSpec());
+    }
+
+    /** Deliveries are found by webhook id alone, so a source may only ever hold its own. */
+    private static void requireOwnWebhookId(Source incoming, Source stored) {
+        if (!WEBHOOK_TYPE.equals(incoming.type())) {
+            return;
+        }
+        Object id = incoming.options().get(WebhookConfig.WEBHOOK_ID_OPTION);
+        if (id == null || id.toString().isBlank()) {
+            return; // A new one is assigned
+        }
+        if (!WEBHOOK_TYPE.equals(stored.type())
+                || !id.equals(stored.options().get(WebhookConfig.WEBHOOK_ID_OPTION))) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A webhook's id is assigned by the server");
+        }
     }
 
     private Source withPreparedOptions(Source source, boolean isCreate) {
