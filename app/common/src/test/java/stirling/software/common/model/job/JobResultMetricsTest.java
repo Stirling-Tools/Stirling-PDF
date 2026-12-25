@@ -2,6 +2,8 @@ package stirling.software.common.model.job;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.time.LocalDateTime;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,15 @@ class JobResultMetricsTest {
 
         assertEquals(1, finished("success"));
         assertEquals(1, finished("error"));
+    }
+
+    @Test
+    void countsAJobWhoseClockWasSetBack() {
+        JobResult job = JobResult.createNew("job");
+        job.setCreatedAt(LocalDateTime.now().plusHours(1));
+        job.completeWithResult("done");
+
+        assertEquals(1, finished("success"));
     }
 
     private long finished(String outcome) {

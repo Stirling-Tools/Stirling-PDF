@@ -113,8 +113,10 @@ public class JobResult {
         complete = true;
         // A background job answers 200 before it runs, so its failures show up only here
         if (first && createdAt != null) {
+            Duration took = Duration.between(createdAt, completedAt);
+            // Negative if the clock was set back meanwhile, and a timer drops those
             Metrics.timer("stirling.jobs.finished", "outcome", outcome)
-                    .record(Duration.between(createdAt, completedAt));
+                    .record(took.isNegative() ? Duration.ZERO : took);
         }
     }
 
