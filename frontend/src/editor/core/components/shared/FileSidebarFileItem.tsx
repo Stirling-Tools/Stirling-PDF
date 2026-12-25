@@ -82,7 +82,19 @@ export function getDateGroup(lastModified: number | undefined): DateGroup {
   return "older";
 }
 
-export function formatFileDate(lastModifiedTs: number): string {
+// The Tibetan translation ships under the interface code "zh-BO", which Intl
+// reads as Chinese, so the date would come out in Chinese for Tibetan users.
+const INTL_LOCALE_OVERRIDES: Record<string, string> = { "zh-BO": "bo" };
+
+function intlLocale(locale: string): string {
+  return INTL_LOCALE_OVERRIDES[locale] || locale;
+}
+
+export function formatFileDate(
+  lastModifiedTs: number,
+  locale: string = "en-US",
+): string {
+  const dateLocale = intlLocale(locale);
   const lastModified = lastModifiedTs ? new Date(lastModifiedTs) : new Date();
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -95,23 +107,27 @@ export function formatFileDate(lastModifiedTs: number): string {
   );
 
   if (fileDay.getTime() === today.getTime()) {
+    // No fixed hour12: the locale decides between 12- and 24-hour clocks.
     return lastModified
-      .toLocaleTimeString("en-US", {
+      .toLocaleTimeString(dateLocale, {
         hour: "numeric",
         minute: "2-digit",
-        hour12: true,
       })
       .toLowerCase();
   }
   if (fileDay.getTime() === yesterday.getTime()) {
-    return "Yesterday";
+    // RelativeTimeFormat translates the word, so it needs no translation key.
+    const relative = new Intl.RelativeTimeFormat(dateLocale, {
+      numeric: "auto",
+    }).format(-1, "day");
+    return relative.charAt(0).toLocaleUpperCase(dateLocale) + relative.slice(1);
   }
   const weekAgo = new Date(today);
   weekAgo.setDate(weekAgo.getDate() - 7);
   if (fileDay >= weekAgo) {
-    return lastModified.toLocaleDateString("en-US", { weekday: "long" });
+    return lastModified.toLocaleDateString(dateLocale, { weekday: "long" });
   }
-  return lastModified.toLocaleDateString("en-US", {
+  return lastModified.toLocaleDateString(dateLocale, {
     month: "short",
     day: "numeric",
   });
@@ -282,7 +298,7 @@ export const FileItem = React.memo(function FileItem({
   onVersionHistory,
   hasVersionHistory = false,
 }: FileItemProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rightsManagedLabel = t(
     "rightsManagedPdf.title",
     "Protected by Microsoft Purview",
@@ -296,7 +312,9 @@ export const FileItem = React.memo(function FileItem({
   const terminology = useFileActionTerminology();
   const downloadIcon = useFileActionIcons().download;
   const ext = getFileExtension(name);
-  const dateLabel = lastModified ? formatFileDate(lastModified) : "";
+  const dateLabel = lastModified
+    ? formatFileDate(lastModified, i18n.language)
+    : "";
   const typeLabel = ext ? ext.toUpperCase() : "File";
   const metaLine = [typeLabel, size ? formatFileSize(size) : null, dateLabel]
     .filter(Boolean)

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FileItem,
+  formatFileDate,
   splitFileName,
 } from "@editor/components/shared/FileSidebarFileItem";
 import type { FileId } from "@editor/types/file";
@@ -130,4 +131,51 @@ it("keeps the extension and the end of the name in the tail", () => {
     "Minutes 2024.03.14 board m",
     "eeting",
   ]);
+});
+
+// The sidebar date follows the interface language, not a fixed US locale.
+describe("formatFileDate", () => {
+  const at = (year: number, month: number, day: number, hour = 9) =>
+    new Date(year, month, day, hour).getTime();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 21, 15, 30));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("names yesterday in the interface language", () => {
+    expect(formatFileDate(at(2026, 11, 20), "de-DE")).toBe("Gestern");
+    expect(formatFileDate(at(2026, 11, 20), "en-GB")).toBe("Yesterday");
+  });
+
+  it("formats today's time with the locale's own clock", () => {
+    expect(formatFileDate(at(2026, 11, 21, 10), "en-US")).toBe("10:00 am");
+    expect(formatFileDate(at(2026, 11, 21, 10), "de-DE")).toBe("10:00");
+  });
+
+  it("keeps US English when no locale is given", () => {
+    expect(formatFileDate(at(2026, 11, 20))).toBe("Yesterday");
+    expect(formatFileDate(at(2026, 11, 16))).toBe("Wednesday");
+    expect(formatFileDate(at(2026, 10, 3))).toBe("Nov 3");
+  });
+
+  it("formats the Tibetan interface code as Tibetan, not Chinese", () => {
+    expect(formatFileDate(at(2026, 11, 16), "zh-BO")).toBe(
+      formatFileDate(at(2026, 11, 16), "bo"),
+    );
+    expect(formatFileDate(at(2026, 11, 16), "zh-BO")).not.toBe(
+      formatFileDate(at(2026, 11, 16), "zh-CN"),
+    );
+  });
+
+  it("formats the weekday and older dates in the interface language", () => {
+    expect(formatFileDate(at(2026, 11, 16), "de-DE")).toBe("Mittwoch");
+    expect(formatFileDate(at(2026, 11, 16), "en-US")).toBe("Wednesday");
+    expect(formatFileDate(at(2026, 10, 3), "de-DE")).toBe("3. Nov.");
+    expect(formatFileDate(at(2026, 10, 3), "en-US")).toBe("Nov 3");
+  });
 });
