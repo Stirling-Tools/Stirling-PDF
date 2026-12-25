@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
@@ -176,6 +177,14 @@ class ClusterMobileScannerServiceTest {
         phoneNode.cleanupExpiredSessions();
         assertThat(storedFiles()).isZero();
         assertThat(cache.get("mobile-scanner", "usage")).contains("{}");
+    }
+
+    @Test
+    void expiredSessionsAreCleanedUpOnASchedule() {
+        ScheduledAnnotationBeanPostProcessor scheduling =
+                new ScheduledAnnotationBeanPostProcessor();
+        scheduling.postProcessAfterInitialization(phoneNode, "scanner");
+        assertThat(scheduling.getScheduledTasks()).hasSize(1);
     }
 
     private void ageClaim(long ageMs) {

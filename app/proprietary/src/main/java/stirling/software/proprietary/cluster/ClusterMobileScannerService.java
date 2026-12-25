@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 import org.springframework.context.annotation.Primary;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -368,6 +369,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
 
     /** Runs on every node; the lock makes the extra runs find nothing to do. */
     @Override
+    // Spring does not look for this on the method being overridden
+    @Scheduled(fixedRate = 5 * 60 * 1000)
     public void cleanupExpiredSessions() {
         long now = System.currentTimeMillis();
         dropAbandonedDownloads(now);
