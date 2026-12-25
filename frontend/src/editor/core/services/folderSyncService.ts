@@ -7,6 +7,7 @@
  */
 
 import apiClient from "@editor/services/apiClient";
+import { serverFilesChanged } from "@editor/services/serverFileList";
 import { FolderId, FolderRecord, parseFolderId } from "@editor/types/folder";
 
 interface ServerFolder {
@@ -126,6 +127,7 @@ export const folderSyncService = {
     const response = await apiClient.delete<{ removedFolderIds: string[] }>(
       `/api/v1/storage/folders/${id}`,
     );
+    serverFilesChanged();
     // Validate at the trust boundary - same posture as toFolderRecord.
     return (response.data?.removedFolderIds ?? []).map(parseFolderId);
   },
@@ -137,6 +139,7 @@ export const folderSyncService = {
     await apiClient.patch(`/api/v1/storage/files/${fileRemoteId}/folder`, {
       folderId,
     });
+    serverFilesChanged();
   },
 
   async bulkMoveFiles(
@@ -150,6 +153,7 @@ export const folderSyncService = {
       folderId,
       fileIds: fileRemoteIds,
     });
+    serverFilesChanged();
     return response.data;
   },
 };

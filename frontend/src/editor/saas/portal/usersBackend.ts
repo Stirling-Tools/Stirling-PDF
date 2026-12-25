@@ -1,6 +1,11 @@
 import type { UsersBackend } from "@processor/api/usersBackend";
 import { apiClient } from "@processor/api/http";
-import { fetchWallet, refreshWalletCache } from "@processor/api/billing";
+import {
+  fetchWallet,
+  refreshWalletCache,
+  type Wallet,
+} from "@processor/api/billing";
+import { walletQuery } from "@processor/queries/wallet";
 import { tryGetPortalQueryClient } from "@processor/queryClient";
 import { qk } from "@processor/queries/keys";
 import {
@@ -113,6 +118,12 @@ async function resolveTeam(): Promise<TeamDetailsDTO | null> {
   );
 }
 
+/** The wallet the billing row and plan tier already loaded, or a fresh read when it is stale. */
+function resolveWallet(): Promise<Wallet> {
+  const client = tryGetPortalQueryClient();
+  return client ? client.fetchQuery(walletQuery(true)) : fetchWallet();
+}
+
 /** Map a SaasTeamController member onto the portal Member. */
 function toMember(dto: TeamMemberDTO, team: TeamDetailsDTO): Member {
   const isLeader = dto.role === "LEADER";
@@ -171,16 +182,19 @@ export const usersBackend: UsersBackend = {
       };
     }
 
-    const memberDtos = await apiClient.local.json<TeamMemberDTO[]>(
-      `/api/v1/team/${team.teamId}/members`,
-    );
-    // Invitations are leader-only; skip the call (would 403) if we resolved a
-    // team the user only belongs to.
-    const invitationDtos = team.isLeader
-      ? await apiClient.local.json<InvitationDTO[]>(
-          `/api/v1/team/${team.teamId}/invitations`,
-        )
-      : [];
+    const [memberDtos, invitationDtos, wallet] = await Promise.all([
+      apiClient.local.json<TeamMemberDTO[]>(
+        `/api/v1/team/${team.teamId}/members`,
+      ),
+      // Invitations are leader-only; skip the call (would 403) if we resolved a
+      // team the user only belongs to.
+      team.isLeader
+        ? apiClient.local.json<InvitationDTO[]>(
+            `/api/v1/team/${team.teamId}/invitations`,
+          )
+        : [],
+      resolveWallet(),
+    ]);
 
     const members = (memberDtos ?? []).map((m) => toMember(m, team));
     // Only genuinely-live invites: PENDING, and not past expiry. The backend
@@ -189,7 +203,6 @@ export const usersBackend: UsersBackend = {
     const invitations = (invitationDtos ?? [])
       .filter((i) => i.status === "PENDING" && !isExpired(i.expiresAt))
       .map(toInvitation);
-    const wallet = await fetchWallet();
     if (
       wallet.teamId !== team.teamId ||
       !Number.isSafeInteger(wallet.team.usersInUse) ||

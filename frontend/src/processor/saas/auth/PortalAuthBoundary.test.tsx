@@ -2,6 +2,8 @@
 import { type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { qk } from "@editor/query/keys";
 import { allowConsole } from "@editor/tests/failOnConsole";
 
 // Controllable auth state for the mocked provider. `portalAccess` is the collapsed
@@ -12,7 +14,7 @@ const authState: {
   loading: boolean;
   isAnonymous: boolean;
   portalAccess: boolean;
-  user: { portalAccess?: boolean } | null;
+  user: { id?: string; portalAccess?: boolean } | null;
 } = {
   session: null,
   loading: false,
@@ -34,11 +36,15 @@ vi.mock("@processor/auth/saasSupabase", () => ({
 import { PortalAuthBoundary } from "@processor/auth/PortalAuthBoundary";
 
 function renderBoundary() {
+  const client = new QueryClient();
   render(
-    <PortalAuthBoundary>
-      <div data-testid="portal">PORTAL</div>
-    </PortalAuthBoundary>,
+    <QueryClientProvider client={client}>
+      <PortalAuthBoundary>
+        <div data-testid="portal">PORTAL</div>
+      </PortalAuthBoundary>
+    </QueryClientProvider>,
   );
+  return client;
 }
 
 describe("PortalAuthBoundary — SaaS", () => {
@@ -48,6 +54,15 @@ describe("PortalAuthBoundary — SaaS", () => {
     authState.isAnonymous = false;
     authState.portalAccess = false;
     authState.user = null;
+  });
+
+  it("hands its answer to the hooks inside, so they don't ask again", () => {
+    authState.session = { user: { id: "u1" }, access_token: "tok" };
+    authState.portalAccess = true;
+    authState.user = { id: "u1", portalAccess: true };
+    const client = renderBoundary();
+    expect(client.getQueryData(qk.portalAccess("u1"))).toBe(true);
+    expect(client.getQueryData(qk.portalAccess("u2"))).toBeUndefined();
   });
 
   it("renders the portal for a real session WITH portal access", () => {

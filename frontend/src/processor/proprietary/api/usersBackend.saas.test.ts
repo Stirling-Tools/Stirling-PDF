@@ -86,6 +86,33 @@ describe("saas usersBackend — fetchUsers mapping", () => {
     const res = await usersBackend.fetchUsers("free");
     expect(res.access.seatLimit).toBe(5);
   });
+  it("asks for members, invitations and the wallet at the same time", async () => {
+    let release = () => {};
+    const membersHeld = new Promise<void>((resolve) => (release = resolve));
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/team/:teamId/members", async () => {
+        await membersHeld;
+        return HttpResponse.json([]);
+      }),
+      http.get("*/api/v1/team/:teamId/invitations", () => {
+        asked.push("invitations");
+        return HttpResponse.json([]);
+      }),
+    );
+    wallet.fetch.mockImplementation(() => {
+      asked.push("wallet");
+      return Promise.resolve({ teamId: 1, team: { usersInUse: 4 } });
+    });
+
+    const users = usersBackend.fetchUsers("pro");
+    await vi.waitFor(() =>
+      expect(asked.sort()).toEqual(["invitations", "wallet"]),
+    );
+    release();
+    expect((await users).summary.seatsUsed).toBe(4);
+  });
+
   it("maps SaasTeamController members + invitations onto UsersResponse", async () => {
     const res = await usersBackend.fetchUsers("pro");
 

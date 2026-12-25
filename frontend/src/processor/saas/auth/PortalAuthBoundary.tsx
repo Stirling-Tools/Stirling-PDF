@@ -1,8 +1,10 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AuthProvider } from "@editor/auth";
 import { useAuth } from "@editor/auth/context";
 import { Spinner } from "@editor/ui";
 import { stripBasePath, withBasePath } from "@editor/constants/app";
+import { qk } from "@editor/query/keys";
 import { rememberPendingDestination } from "@editor/services/pendingDestination";
 import { ensureSaasSupabase } from "@processor/auth/saasSupabase";
 import { EDITOR_URL } from "@processor/auth/editorUrl";
@@ -73,6 +75,20 @@ function SaasPortalGate({ children }: { children: ReactNode }) {
       </FullScreen>
     );
   }
+  return <AccessKnown userId={user?.id ?? null}>{children}</AccessKnown>;
+}
+
+/** Hands the gate's answer to the hooks below it, so the portal doesn't ask the server again. */
+function AccessKnown({
+  userId,
+  children,
+}: {
+  userId: string | null;
+  children: ReactNode;
+}) {
+  const queryClient = useQueryClient();
+  // During the first render, because the children start their own check in an effect.
+  useState(() => queryClient.setQueryData(qk.portalAccess(userId), true));
   return <>{children}</>;
 }
 

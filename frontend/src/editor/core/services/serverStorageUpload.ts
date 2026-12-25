@@ -1,4 +1,5 @@
 import apiClient from "@editor/services/apiClient";
+import { serverFilesChanged } from "@editor/services/serverFileList";
 import {
   assertFilesNotBlocked,
   policySourceIds,
@@ -62,11 +63,13 @@ export async function uploadHistoryChain(
       `/api/v1/storage/files/${existingRemoteId}`,
       formData,
     );
+    serverFilesChanged();
     const updatedAt = resolveUpdatedAt(response.data?.updatedAt);
     return { remoteId: existingRemoteId, updatedAt, chain };
   }
 
   const response = await apiClient.post("/api/v1/storage/files", formData);
+  serverFilesChanged();
   const remoteId = response.data?.id as number | undefined;
   if (!remoteId) {
     throw new Error("Missing stored file ID in response.");
@@ -141,11 +144,13 @@ export async function uploadHistoryChains(
       `/api/v1/storage/files/${existingRemoteId}`,
       formData,
     );
+    serverFilesChanged();
     const updatedAt = resolveUpdatedAt(response.data?.updatedAt);
     return { remoteId: existingRemoteId, updatedAt, chain: combinedChain };
   }
 
   const response = await apiClient.post("/api/v1/storage/files", formData);
+  serverFilesChanged();
   const remoteId = response.data?.id as number | undefined;
   if (!remoteId) {
     throw new Error("Missing stored file ID in response.");
