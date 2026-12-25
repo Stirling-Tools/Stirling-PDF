@@ -91,6 +91,20 @@ public class ValkeyJobStore implements JobStore {
                             + " return n",
                     Long.class);
 
+    // Ends a job only if it is still running, keeping every other field and the TTL.
+    private static final RedisScript<Long> FAIL_IF_RUNNING =
+            new DefaultRedisScript<>(
+                    "local s = redis.call('HGET', KEYS[1], 'state');"
+                            + " if s ~= 'PENDING' and s ~= 'RUNNING' then return 0 end;"
+                            + " redis.call('HSET', KEYS[1], 'state', 'FAILED', 'error', ARGV[1],"
+                            + " 'completedAt', ARGV[2]); return 1",
+                    Long.class);
+
+    static final String NODE_STOPPED = "The server running this job stopped. Please run it again.";
+    private static final String MISSING_PREFIX = "stirling:node-missing:";
+    // Well past a Valkey failover, after which live nodes need a moment to register again
+    private static final Duration GONE_AFTER = Duration.ofSeconds(60);
+
     private final StringRedisTemplate template;
 
     // Cluster rejects a script spanning the job key and its index keys: they hash to other slots.
@@ -169,7 +183,51 @@ public class ValkeyJobStore implements JobStore {
 
     @Override
     public Optional<JobStoreEntry> get(String jobId) {
-        return readEntry(JOB_PREFIX + jobId);
+        return readEntry(JOB_PREFIX + jobId).map(entry -> endIfNodeStopped(entry, new HashMap<>()));
+    }
+
+    /**
+     * Fails a job whose node is gone, or has restarted since and so forgot it.
+     *
+     * @param lostBefore per node, the time before which its jobs are lost; filled as needed
+     */
+    private JobStoreEntry endIfNodeStopped(JobStoreEntry entry, Map<String, Instant> lostBefore) {
+        String node = entry.owningNodeId();
+        boolean running =
+                entry.state() == JobStoreEntry.JobState.PENDING
+                        || entry.state() == JobStoreEntry.JobState.RUNNING;
+        if (!running || entry.createdAt() == null || node == null || node.isBlank()) {
+            return entry;
+        }
+        if (!entry.createdAt().isBefore(lostBefore.computeIfAbsent(node, this::lostBefore))) {
+            return entry;
+        }
+        log.warn("Node {} stopped while running job {}", node, entry.jobId());
+        String key = JOB_PREFIX + entry.jobId();
+        template.execute(FAIL_IF_RUNNING, List.of(key), NODE_STOPPED, Instant.now().toString());
+        return readEntry(key).orElse(entry);
+    }
+
+    private Instant lostBefore(String node) {
+        String missingKey = MISSING_PREFIX + node;
+        List<Object> registered =
+                template.opsForHash()
+                        .multiGet(
+                                ValkeyInstanceRegistry.PREFIX + node,
+                                List.of("nodeId", ValkeyInstanceRegistry.STARTED_AT));
+        if (registered.get(0) != null) {
+            template.delete(missingKey);
+            Object startedAt = registered.get(1);
+            return startedAt == null
+                    ? Instant.MIN
+                    : Instant.ofEpochMilli(Long.parseLong(startedAt.toString()));
+        }
+        long now = System.currentTimeMillis();
+        template.opsForValue()
+                .setIfAbsent(missingKey, Long.toString(now), GONE_AFTER.multipliedBy(10));
+        String since = template.opsForValue().get(missingKey);
+        boolean gone = since != null && now - Long.parseLong(since) >= GONE_AFTER.toMillis();
+        return gone ? Instant.MAX : Instant.MIN;
     }
 
     /**
@@ -215,6 +273,8 @@ public class ValkeyJobStore implements JobStore {
                 readEntry(cursor.next()).ifPresent(result::add);
             }
         }
+        Map<String, Instant> lostBefore = new HashMap<>();
+        result.replaceAll(entry -> endIfNodeStopped(entry, lostBefore));
         return result;
     }
 
