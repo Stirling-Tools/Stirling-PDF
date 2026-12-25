@@ -44,9 +44,9 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, Long> {
                     + "WHERE f.id = :id")
     Optional<StoredFile> findByIdWithShares(@Param("id") Long id);
 
+    /** Leaves the owner lazy: joining it would send the same user row back with every file. */
     @Query(
             "SELECT DISTINCT f FROM StoredFile f "
-                    + "LEFT JOIN FETCH f.owner "
                     + "LEFT JOIN FETCH f.shares s "
                     + "LEFT JOIN FETCH s.sharedWithUser "
                     + "WHERE f.owner = :user "
