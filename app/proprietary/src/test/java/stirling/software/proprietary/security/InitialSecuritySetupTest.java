@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -15,6 +16,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.exception.UnsupportedProviderException;
@@ -76,6 +80,33 @@ class InitialSecuritySetupTest {
                         licenseSettingsService,
                         environment,
                         teamMembershipService);
+    }
+
+    @Test
+    void inACluster_nodesTakeTurns() throws InterruptedException {
+        ClusterBackplane cluster = mock(ClusterBackplane.class);
+        ReflectionTestUtils.setField(initialSecuritySetup, "clusterBackplane", cluster);
+        ReflectionTestUtils.setField(
+                initialSecuritySetup, "distributedLock", new InProcessDistributedLock());
+        when(userService.usernameExistsIgnoreCase(Role.INTERNAL_API_USER.getRoleId()))
+                .thenReturn(true);
+        AtomicInteger busy = new AtomicInteger();
+        AtomicInteger most = new AtomicInteger();
+        when(userService.hasUsers())
+                .thenAnswer(
+                        call -> {
+                            most.accumulateAndGet(busy.incrementAndGet(), Math::max);
+                            Thread.sleep(50);
+                            busy.decrementAndGet();
+                            return true;
+                        });
+
+        Thread peer = Thread.ofVirtual().start(initialSecuritySetup::init);
+        initialSecuritySetup.init();
+        peer.join();
+
+        assertThat(most).hasValue(1);
+        verify(teamService, times(2)).getOrCreateDefaultTeam();
     }
 
     @Test
