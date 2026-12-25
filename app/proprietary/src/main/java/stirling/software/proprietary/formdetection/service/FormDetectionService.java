@@ -1,9 +1,11 @@
 package stirling.software.proprietary.formdetection.service;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.stereotype.Service;
@@ -64,6 +66,25 @@ public class FormDetectionService {
      * @throws IllegalStateException the ONNX native is missing for this OS/arch
      */
     public List<DetectedField> detect(byte[] pdfBytes, Float confThreshold) throws IOException {
+        return detect(
+                confThreshold,
+                (size, pages, handler) -> rasterizer.rasterize(pdfBytes, size, pages, handler));
+    }
+
+    /** File-backed detection for HTTP uploads already spooled to disk. */
+    public List<DetectedField> detect(Path pdfFile, Float confThreshold) throws IOException {
+        return detect(
+                confThreshold,
+                (size, pages, handler) -> rasterizer.rasterize(pdfFile, size, pages, handler));
+    }
+
+    @FunctionalInterface
+    private interface RasterCall {
+        void rasterize(int inputSize, int maxPages, Consumer<PageRasterizer.RasterPage> handler);
+    }
+
+    private List<DetectedField> detect(Float confThreshold, RasterCall rasterCall)
+            throws IOException {
         if (!manager.isReady()) {
             throw new ModelUnavailableException("AI form-detection model is not installed");
         }
@@ -82,8 +103,7 @@ public class FormDetectionService {
 
         // Pages are consumed as they are rendered, so only one page of RGBA is ever live.
         List<DetectedField> collected = new ArrayList<>();
-        rasterizer.rasterize(
-                pdfBytes,
+        rasterCall.rasterize(
                 spec.getInputSize(),
                 MAX_PAGES,
                 page -> {
