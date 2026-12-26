@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -44,6 +45,10 @@ public class WebhookReceiverController {
     private final WebhookSpool spool;
     private final WebhookTrigger webhookTrigger;
     private final ApplicationProperties applicationProperties;
+
+    // Present only in a cluster; without it a delivery waits on this node's disk.
+    @Autowired(required = false)
+    private SharedWebhookSpool sharedSpool;
 
     @PostMapping("/{webhookId}")
     @Operation(
@@ -106,6 +111,10 @@ public class WebhookReceiverController {
 
     private String stageToSpool(String webhookId, String filename, byte[] body) {
         try {
+            if (sharedSpool != null) {
+                return WebhookSpool.displayName(
+                        sharedSpool.store(webhookId, filename, body).name());
+            }
             return WebhookSpool.displayName(
                     spool.store(webhookId, filename, body).getFileName().toString());
         } catch (IOException e) {
