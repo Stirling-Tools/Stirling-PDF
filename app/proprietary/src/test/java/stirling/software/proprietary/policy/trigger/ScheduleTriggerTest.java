@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -28,11 +29,14 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
 import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
@@ -177,9 +181,52 @@ class ScheduleTriggerTest {
         verify(policyRunner, times(1)).runInput(eq(failing.policy()), any(), any());
     }
 
+    @Test
+    void inACluster_aClaimIsShortUntilTheFireTimeIsRecorded() {
+        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
+        InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
+        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
+        clustered(cache, new InProcessDistributedLock()).sweep(t0);
+        DistributedLock lock = mock(DistributedLock.class);
+        LockHandle claim = mock(LockHandle.class);
+        when(lock.tryAcquire(any(), any())).thenReturn(Optional.of(claim));
+        when(claim.renew(any())).thenReturn(true);
+
+        clustered(cache, lock).sweep(t0.plusSeconds(61));
+
+        InOrder order = inOrder(lock, claim, cache, policyRunner);
+        order.verify(lock).tryAcquire(any(), eq(Duration.ofMinutes(1)));
+        order.verify(claim).renew(Duration.ofMinutes(1));
+        order.verify(cache).put(any(), any(), eq(t0.plusSeconds(60).toString()), any());
+        order.verify(claim).renew(HOUR);
+        order.verify(policyRunner).runInput(any(), any(), any());
+        verify(claim, never()).release();
+    }
+
+    @Test
+    void inACluster_aNodeThatLostItsClaimNeitherRecordsNorFires() {
+        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
+        InProcessKeyValueCache cache = new InProcessKeyValueCache();
+        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
+        clustered(cache, new InProcessDistributedLock()).sweep(t0);
+        DistributedLock lock = mock(DistributedLock.class);
+        LockHandle lost = mock(LockHandle.class);
+        when(lock.tryAcquire(any(), any())).thenReturn(Optional.of(lost));
+        when(lost.renew(any())).thenReturn(false);
+
+        clustered(cache, lock).sweep(t0.plusSeconds(61));
+
+        verify(policyRunner, never()).runInput(any(), any(), any());
+        assertEquals(
+                Optional.of(t0.toString()),
+                cache.get("policy-schedule", "p1/" + binding.input().sourceId()));
+    }
+
     private static final Duration HOUR = Duration.ofHours(1);
 
-    private ScheduleTrigger clustered(InProcessKeyValueCache cache, InProcessDistributedLock lock) {
+    private ScheduleTrigger clustered(InProcessKeyValueCache cache, DistributedLock lock) {
         ClusterBackplane backplane = mock(ClusterBackplane.class);
         when(backplane.shouldRunLocalCleanup()).thenReturn(false);
         ScheduleTrigger node =

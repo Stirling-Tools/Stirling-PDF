@@ -57,6 +57,8 @@ public class ScheduleTrigger implements PolicyTrigger {
     private static final String CACHE_NAMESPACE = "policy-schedule";
     // Never released: a claimed due time must stay claimed while a slower node catches up.
     private static final Duration DUE_TIME_CLAIM = Duration.ofHours(1);
+    // Short until the fire time is recorded, so a claim whose node stopped is soon free again.
+    private static final Duration UNRECORDED_CLAIM = Duration.ofMinutes(1);
     private static final Duration SETUP_LEASE = Duration.ofMinutes(1);
     // Past the next due time, so a pause in sweeping does not lose the schedule's place.
     private static final Duration CACHE_MARGIN = Duration.ofDays(7);
@@ -220,7 +222,7 @@ public class ScheduleTrigger implements PolicyTrigger {
         @Override
         public boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config) {
             String dueTime = CACHE_NAMESPACE + ":" + cacheKey(key) + "@" + dueAt;
-            Optional<LockHandle> claim = distributedLock.tryAcquire(dueTime, DUE_TIME_CLAIM);
+            Optional<LockHandle> claim = distributedLock.tryAcquire(dueTime, UNRECORDED_CLAIM);
             if (claim.isEmpty()) {
                 return false;
             }
@@ -230,7 +232,11 @@ public class ScheduleTrigger implements PolicyTrigger {
                 if (last.isPresent() && !Instant.parse(last.get()).isBefore(dueAt)) {
                     return false;
                 }
+                if (!claim.get().renew(UNRECORDED_CLAIM)) {
+                    return false; // Paused past the claim, so another node may have it.
+                }
                 put(key, dueAt, config);
+                claim.get().renew(DUE_TIME_CLAIM);
                 return true;
             } catch (RuntimeException e) {
                 claim.get().release(); // Nothing fired, so let the next sweep try again.
