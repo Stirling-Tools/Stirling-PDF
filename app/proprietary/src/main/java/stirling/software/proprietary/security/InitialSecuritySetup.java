@@ -2,11 +2,13 @@ package stirling.software.proprietary.security;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.dao.DataAccessException;
@@ -17,6 +19,9 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.enumeration.Role;
 import stirling.software.common.model.exception.UnsupportedProviderException;
@@ -46,6 +51,12 @@ public class InitialSecuritySetup {
     private final Environment environment;
     private final TeamMembershipService teamMembershipService;
 
+    @Autowired(required = false)
+    private ClusterBackplane clusterBackplane;
+
+    @Autowired(required = false)
+    private DistributedLock distributedLock;
+
     /**
      * SaaS skips the self-host bootstrap: full-table backfills stall startup at SaaS scale, and
      * team assignment happens per-user in SupabaseAuthenticationFilter instead.
@@ -58,9 +69,13 @@ public class InitialSecuritySetup {
     // a peer committed that row - so a bounded loop converges; one retry is not enough.
     private static final int BOOTSTRAP_RACE_ATTEMPTS = 6;
 
+    private static final Duration TURN_LEASE = Duration.ofMinutes(1);
+
+    private Duration longestWait = TURN_LEASE;
+
     @PostConstruct
     public void init() {
-        try {
+        try (LockHandle turn = waitForTurn()) {
             boolean restoredFromBackup = importBackupIfNeeded();
             for (int attempt = 1; ; attempt++) {
                 try {
@@ -86,6 +101,39 @@ public class InitialSecuritySetup {
             log.error("Failed to initialize security setup.", e);
             System.exit(1);
         }
+    }
+
+    /** The SaaS schema allows duplicate usernames: a race there stops every node from starting. */
+    private LockHandle waitForTurn() {
+        if (distributedLock == null
+                || clusterBackplane == null
+                || clusterBackplane.shouldRunLocalCleanup()) {
+            return null;
+        }
+        long giveUpAt = System.nanoTime() + longestWait.toNanos();
+        while (System.nanoTime() < giveUpAt) {
+            try {
+                Optional<LockHandle> turn =
+                        distributedLock.tryAcquire("security-bootstrap", TURN_LEASE);
+                if (turn.isPresent()) {
+                    return turn.get();
+                }
+            } catch (DataAccessException e) {
+                log.warn("Could not ask for the security setup lock: {}", e.getMessage());
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        // Without a turn, only a database that already has its internal user is safe to go on with
+        if (!userService.usernameExistsIgnoreCase(Role.INTERNAL_API_USER.getRoleId())) {
+            throw new IllegalStateException("Another node is still setting up security");
+        }
+        log.warn("No turn to set up security; going ahead, as the database is already set up");
+        return null;
     }
 
     // Restoring a backup replays the whole schema, so it must run outside the retry loop.
