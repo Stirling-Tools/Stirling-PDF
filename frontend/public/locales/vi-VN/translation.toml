@@ -2144,6 +2144,7 @@ text = "Dùng phiên bản mà kho lưu trữ của bạn yêu cầu. Nếu khô
 title = "Phiên bản PDF/A"
 
 [attachments]
+pdfaNeedsPasswordRemoved = "Tệp PDF/A-3b không thể đặt mật khẩu. Hãy xóa mật khẩu trước rồi mới chuyển đổi."
 addAttachments = "Thêm tệp đính kèm..."
 convertToPdfA3b = "Chuyển sang PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b là định dạng lưu trữ đảm bảo bảo quản lâu dài. Nó cho phép nhúng các định dạng tệp bất kỳ dưới dạng tệp đính kèm. Chuyển đổi yêu cầu Ghostscript và có thể mất nhiều thời gian hơn với tệp lớn."
@@ -5092,6 +5093,7 @@ description = "Chọn công cụ Chỉnh sửa Mục lục để tải không gi
 title = "Mở công cụ để bắt đầu chỉnh sửa"
 
 [encryptedPdfUnlock]
+changesRestricted = "Bảo vệ của tệp PDF này không cho phép thay đổi này."
 actionIgnored = "Đã bỏ qua hạn chế {{action}}"
 actionUnlocked = "Đã mở khóa {{action}} cho phiên này"
 allowed = "Được phép"
@@ -6125,6 +6127,7 @@ unknown = "Tác giả không xác định"
 untitled = "một tài liệu không tiêu đề"
 
 [getPdfInfo.summary.security]
+rightsManaged = "Được bảo vệ bởi Microsoft Purview"
 encrypted = "PDF đã mã hóa - Có bảo vệ bằng mật khẩu"
 unencrypted = "PDF không mã hóa - Không có bảo vệ bằng mật khẩu"
 
@@ -7139,6 +7142,7 @@ topBar = "Thanh trên cho phép bạn chuyển giữa <strong>Trình xem</strong
 wrapUp = "Đó là những điểm mới trong V2. Mở menu <strong>Hướng dẫn</strong> bất cứ lúc nào để xem lại nội dung này, tour Công cụ hoặc tour Quản trị."
 
 [oneDriveSave]
+unprotected = "Phiên bản này không còn được bảo vệ bằng Microsoft Purview nên không được lưu vào OneDrive."
 chooseFolder = "Chọn một thư mục OneDrive để tải lên"
 conflict = "Tệp này đã thay đổi trên OneDrive kể từ khi phiên bản này được mở hoặc lưu. Hãy lưu phiên bản của bạn thành một bản sao thay thế."
 failedTitle = "Không thể lưu vào OneDrive"
@@ -10275,6 +10279,10 @@ title = "Hình ảnh quá lớn để xử lý"
 description = "Tệp của bạn được bảo vệ bằng mật khẩu nên lần chạy không thể đọc tệp."
 title = "Tài liệu được bảo vệ bằng mật khẩu"
 
+[portal.failures.kind.inputRightsManaged]
+title = "Được bảo vệ bằng Microsoft Purview"
+description = "Tệp của bạn được bảo vệ bằng Microsoft Purview và lần chạy không thể xử lý tệp dưới lớp bảo vệ đó. Lý do được hiển thị bên dưới."
+
 [portal.failures.kind.inputUnavailable]
 description = "Không thể truy cập file đứng sau lần chạy này, nên nó chưa từng được xử lý."
 title = "File không khả dụng"
@@ -12179,6 +12187,22 @@ failed = "Thất bại"
 title = "Đang xử lý thư mục này"
 waiting = "Đã xếp hàng ..."
 
+[protection]
+emailOwner = "Email người sở hữu"
+expiresLabel = "Quyền truy cập hết hạn"
+fullAccess = "Truy cập đầy đủ"
+limitedAccess = "Truy cập hạn chế"
+never = "Không bao giờ"
+owner = "Người sở hữu: {{owner}}"
+protectedWith = "Được bảo vệ bằng"
+sourcePassword = "Mật khẩu PDF"
+sourcePurview = "Microsoft Purview"
+viewOnly = "Chỉ xem"
+
+[protection.right]
+export = "Lưu một bản sao"
+view = "Xem"
+
 [provider.googledrive]
 name = "Google Drive"
 scope = "Tệp & pipeline"
@@ -12849,6 +12873,44 @@ failed = "Không thể hiển thị mục này trong trình quản lý tệp"
 fileExplorer = "Hiển thị trong File Explorer"
 finder = "Hiển thị trong Finder"
 folder = "Hiển thị trong thư mục"
+
+[rightsManagedPdf]
+accessDenied = "Microsoft từ chối truy cập. Hãy đăng nhập lại hoặc yêu cầu quản trị viên kiểm tra quyền Microsoft Purview của Stirling."
+account = "Tài khoản Microsoft"
+askOwner = "Hãy yêu cầu {{owner}} cấp quyền truy cập."
+connect = "Đăng nhập bằng Microsoft"
+connectCancelled = "Đăng nhập Microsoft chưa hoàn tất."
+copyNotAllowed = "Quyền của bạn trên tệp PDF được bảo vệ này không cho phép sao chép nội dung mà công cụ này cần."
+customPermissions = "Quyền tùy chỉnh"
+description = "Tệp PDF này được mã hóa bởi nhãn độ nhạy. Hãy mở nó bằng tài khoản Microsoft đã được chia sẻ."
+editNotAllowed = "Quyền của bạn trên tệp PDF được bảo vệ này không cho phép thay đổi."
+exportNotAllowed = "Quyền Microsoft Purview của bạn không cho phép lưu bản sao tệp đính kèm của PDF này."
+forbidsEncryption = "PDF/A và PDF/X không cho phép mã hóa nên kết quả không thể giữ lớp bảo vệ Microsoft Purview."
+managedByLabel = "Công cụ này không được phép chạy trên các tệp được bảo vệ bằng Microsoft Purview, vì nó sẽ xung đột với lớp bảo vệ do nhãn độ nhạy của tệp đặt ra."
+mixedProtection = "Hãy xử lý các tệp PDF được bảo vệ bằng Microsoft Purview từng tệp một. Các tệp được bảo vệ: {{files}}."
+mixedWithPassword = "Tệp PDF được bảo vệ bằng Microsoft Purview không thể gộp với tệp PDF có mật khẩu, vì kết quả chỉ có thể giữ một loại bảo vệ."
+needsServer = "Hãy đăng nhập vào máy chủ Stirling của tổ chức bạn để mở các tệp PDF được bảo vệ bằng Microsoft Purview."
+noPermissions = "Tài khoản Microsoft của bạn không có quyền mở tệp PDF này."
+open = "Mở bằng Microsoft"
+openFailed = "Không thể mở tệp PDF được bảo vệ này. Vui lòng thử lại."
+openFirst = "Hãy mở tệp PDF được bảo vệ bằng Microsoft Purview này trong trình xem trước, rồi chạy công cụ lần nữa."
+opening = "Đang mở bằng tài khoản Microsoft của bạn…"
+outputNotPdf = "Công cụ này không tạo PDF nên kết quả không thể giữ lớp bảo vệ Microsoft Purview."
+printNotAllowed = "Quyền Microsoft Purview của bạn không cho phép in tệp PDF này."
+protectFailed = "Không thể áp dụng lại lớp bảo vệ Microsoft Purview. Không có kết quả nào không được bảo vệ đã được lưu."
+readsStoredFile = "Công cụ này chưa đọc được nội dung của các tệp PDF được bảo vệ bằng Microsoft Purview."
+saveNotAllowed = "Quyền Microsoft Purview của bạn không cho phép lưu một bản sao của tệp PDF này."
+sendsToAi = "Công cụ này sẽ gửi nội dung được bảo vệ đến engine AI, nên không khả dụng cho các tệp PDF được bảo vệ bằng Microsoft Purview."
+signInAgain = "Đăng nhập lại"
+signInFirst = "Hãy đăng nhập bằng Microsoft trong trình xem để mở tệp PDF được bảo vệ bằng Microsoft Purview này, rồi chạy công cụ lần nữa."
+signingUnsupported = "Microsoft Purview không thể bảo vệ một PDF đã được ký số, nên các công cụ ký không thể dùng trên các tệp được bảo vệ."
+signInRequired = "Hãy đăng nhập lại vào tài khoản Microsoft của bạn để mở tệp PDF này."
+signedReadOnly = "Tệp PDF được bảo vệ này có chữ ký số sẽ bị hỏng nếu thay đổi, nên chỉ có thể xem."
+title = "Được bảo vệ bởi Microsoft Purview"
+toolUnsupported = "Công cụ này chưa thể giữ lớp bảo vệ Microsoft Purview."
+tryAgain = "Thử lại"
+unavailable = "Máy chủ này không thể mở các tệp PDF được bảo vệ bằng Microsoft Purview. Hãy yêu cầu quản trị viên bật tính năng này, hoặc mở tệp trong ứng dụng Microsoft 365."
+unprotectedVersionBlocked = "Thay đổi này không được lưu vì nó sẽ giữ một bản sao không được bảo vệ của tệp PDF được bảo vệ bằng Microsoft Purview."
 
 [rotate]
 rotateLeft = "Xoay ngược chiều kim đồng hồ"
@@ -13663,6 +13725,17 @@ requiresEnterprise = "Yêu cầu giấy phép Enterprise"
 people = "Thành viên"
 teams = "Nhóm"
 title = "Không gian làm việc"
+
+[setup.companySso]
+company = "Email công ty hoặc liên kết đăng nhập của công ty"
+intro = "Hãy dùng tài khoản công ty của bạn. Trình duyệt sẽ mở để hoàn tất đăng nhập."
+link = "Kết nối tài khoản trong trình duyệt"
+linkRequired = "Email công ty của bạn đã có tài khoản Stirling. Hãy kết nối nó trong trình duyệt, rồi đăng nhập lại ở đây."
+managed = "Tổ chức của bạn quản lý việc đăng nhập cho ứng dụng này. Nếu cần trợ giúp, hãy liên hệ nhóm IT."
+openFailed = "Không thể mở trình duyệt để kết nối tài khoản của bạn."
+reopen = "Mở trình duyệt lần nữa"
+replaced = "Tổ chức của bạn hiện dùng đăng nhập một lần. Bạn đã đăng nhập bằng {{account}}. Hãy đăng nhập lại bằng tài khoản công ty để tiếp tục."
+waiting = "Hãy hoàn tất đăng nhập bằng trình duyệt. Bạn sẽ được đưa lại đây tự động."
 
 [setup.error]
 loginIncomplete = "Không thể hoàn tất đăng nhập"
@@ -15244,6 +15317,7 @@ zoomLevel = "Mức thu phóng"
 zoomOut = "Thu nhỏ"
 
 [viewer.attachments]
+protectedContent = "Tệp đính kèm của PDF được bảo vệ bằng Microsoft Purview không thể lưu hoặc thay đổi."
 addAttachment = "Thêm tệp đính kèm"
 close = "Đóng tệp đính kèm"
 closeSidebar = "Đóng thanh bên tệp đính kèm"
