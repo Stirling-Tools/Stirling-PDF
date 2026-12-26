@@ -9,11 +9,22 @@ vi.mock("@processor/api/billing", () => ({
   fetchWallet: () => fetchWallet(),
 }));
 
+vi.mock("@editor/auth/UseSession", () => ({
+  useAuth: () => ({ loading: false, isAnonymous: false }),
+}));
+
 // Resolves to the hosted edition (src/processor/cloud/contexts) via the saas @processor cascade.
 import { usePlanTier } from "@processor/contexts/usePlanTier";
+import { useFreeCreditsSummary } from "@processor/hooks/useFreeCreditsSummary";
 
 function Probe() {
-  return <span data-testid="tier">{usePlanTier()}</span>;
+  const credits = useFreeCreditsSummary();
+  return (
+    <>
+      <span data-testid="tier">{usePlanTier()}</span>
+      <span data-testid="credits">{credits?.remaining}</span>
+    </>
+  );
 }
 
 function renderTier() {
@@ -33,6 +44,17 @@ function renderTier() {
 describe("usePlanTier (SaaS) — tier from wallet", () => {
   beforeEach(() => {
     fetchWallet.mockReset();
+  });
+
+  it("reads the wallet once for the tier and the sidebar's credits", async () => {
+    fetchWallet.mockResolvedValue({
+      status: "free",
+      freeRemaining: 40,
+      freeAllowance: 500,
+    });
+    const { getByTestId } = renderTier();
+    await waitFor(() => expect(getByTestId("credits").textContent).toBe("40"));
+    expect(fetchWallet).toHaveBeenCalledTimes(1);
   });
 
   it("subscribed wallet → pro", async () => {

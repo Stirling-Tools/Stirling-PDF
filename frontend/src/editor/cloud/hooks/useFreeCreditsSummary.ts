@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useWallet } from "@editor/hooks/useWallet";
+import { useWallet, type Wallet } from "@editor/hooks/useWallet";
 import { useAuth } from "@editor/auth/UseSession";
 import {
   readCachedCredits,
@@ -31,6 +31,14 @@ function toCredits(
 export function useFreeCreditsSummary(): NavFooterCredits | null {
   const { isAnonymous, loading } = useAuth();
   const { wallet } = useWallet(!loading && !isAnonymous);
+  return useCreditsFromWallet(wallet);
+}
+
+/** The footer's figures for a wallet the caller has already read. */
+export function useCreditsFromWallet(
+  wallet: Wallet | null,
+): NavFooterCredits | null {
+  const { isAnonymous, loading } = useAuth();
   const [seed, setSeed] = useState(() =>
     isAnonymous ? null : readCachedCredits(),
   );

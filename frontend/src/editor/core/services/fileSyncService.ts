@@ -7,6 +7,11 @@
 
 import apiClient from "@editor/services/apiClient";
 import { fileStorage } from "@editor/services/fileStorage";
+import {
+  fetchAccessedShareLinks,
+  fetchServerFiles,
+  type StoredFileResponse,
+} from "@editor/services/serverFileList";
 import { alert } from "@editor/components/toast";
 import i18n from "i18next";
 import { StirlingFileStub, StirlingFile } from "@editor/types/fileContext";
@@ -34,33 +39,6 @@ function safeParseFolderId(value: unknown): FolderId | null {
     console.warn("[fileSyncService] dropping invalid server folderId", value);
     return null;
   }
-}
-
-interface StoredFileResponse {
-  id: number;
-  fileName: string;
-  contentType?: string | null;
-  sizeBytes: number;
-  createdAt?: string | null;
-  updatedAt?: string | null;
-  owner?: string | null;
-  ownedByCurrentUser?: boolean;
-  accessRole?: string | null;
-  shareLinks?: Array<{ token?: string | null }>;
-  sharedUsers?: Array<{ username?: string | null }>;
-  sharedWithUsers?: string[];
-  filePurpose?: string | null;
-  folderId?: string | null;
-}
-
-interface AccessedShareLinkResponse {
-  shareToken?: string | null;
-  fileId?: number | null;
-  fileName?: string | null;
-  owner?: string | null;
-  ownedByCurrentUser?: boolean;
-  createdAt?: string | null;
-  lastAccessedAt?: string | null;
 }
 
 export interface ReconcileOptions {
@@ -138,14 +116,7 @@ export async function reconcileServerFiles(
   );
 
   try {
-    const response = await apiClient.get<StoredFileResponse[]>(
-      "/api/v1/storage/files",
-      {
-        suppressErrorToast: true,
-        skipAuthRedirect: true,
-      },
-    );
-    const serverFiles = Array.isArray(response.data) ? response.data : [];
+    const serverFiles = await fetchServerFiles();
     const serverMap = new Map<number, StoredFileResponse>();
     for (const file of serverFiles) {
       if (file && typeof file.id === "number") {
@@ -305,11 +276,7 @@ export async function reconcileServerFiles(
   }
 
   try {
-    const response = await apiClient.get<AccessedShareLinkResponse[]>(
-      "/api/v1/storage/share-links/accessed",
-      { suppressErrorToast: true, skipAuthRedirect: true },
-    );
-    const sharedLinks = Array.isArray(response.data) ? response.data : [];
+    const sharedLinks = await fetchAccessedShareLinks();
     const allowed = new Set(
       sharedLinks
         .map((l) => l.shareToken)
