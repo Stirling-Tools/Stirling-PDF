@@ -141,33 +141,7 @@ public class JobChargeService {
         job.setDocUnits(units);
 
         boolean covered = enterprise.isActive(ctx.ownerTeamId());
-        FreeGrantDraw freeDraw =
-                covered ? new FreeGrantDraw(0, null) : consumeFreeGrant(ctx, units);
-        int freeUsed = freeDraw.units();
-        // Prepaid bundle is the tier between the free grant and the meter (free → prepaid →
-        // metered); draw only what the free grant didn't cover.
-        int bundleUsed = covered ? 0 : drawBundle(ctx, units - freeUsed);
-        recordShadowRow(
-                ctx,
-                job.getId(),
-                policy.getId(),
-                units,
-                freeUsed,
-                bundleUsed,
-                freeDraw.periodStart(),
-                covered);
-        // doc_count + fingerprint were set on the fresh job by JobService.openFresh; carry them
-        // onto the ledger DEBIT so usage analytics query one table. Bundle-drawn units are netted
-        // out of the ledger amount so they never count against the spend cap (they're prepaid, not
-        // metered CYCLE spend).
-        recordLedgerDebit(
-                ctx,
-                job.getId(),
-                policy.getId(),
-                covered ? 0 : units,
-                bundleUsed,
-                job.getDocCount(),
-                job.getDocumentFingerprint());
+        recordCharge(ctx, job, policy.getId(), units, covered);
 
         return new ChargeOutcome(job.getId(), units, ChargeOutcome.Disposition.OPENED);
     }
@@ -209,27 +183,7 @@ public class JobChargeService {
         ProcessingJob job = jobService.open(jobCtx, chargeUnits);
 
         boolean covered = enterprise.isActive(ctx.ownerTeamId());
-        FreeGrantDraw freeDraw =
-                covered ? new FreeGrantDraw(0, null) : consumeFreeGrant(ctx, chargeUnits);
-        int freeUsed = freeDraw.units();
-        int bundleUsed = covered ? 0 : drawBundle(ctx, chargeUnits - freeUsed);
-        recordShadowRow(
-                ctx,
-                job.getId(),
-                policy.getId(),
-                chargeUnits,
-                freeUsed,
-                bundleUsed,
-                freeDraw.periodStart(),
-                covered);
-        recordLedgerDebit(
-                ctx,
-                job.getId(),
-                policy.getId(),
-                covered ? 0 : chargeUnits,
-                bundleUsed,
-                job.getDocCount(),
-                job.getDocumentFingerprint());
+        recordCharge(ctx, job, policy.getId(), chargeUnits, covered);
 
         // Close immediately — nothing will lineage-join a standalone job — so the paid portion
         // meters via the same afterCommit hook + idempotency key as a normal process completion.
@@ -238,6 +192,86 @@ public class JobChargeService {
     }
 
     private record FreeGrantDraw(int units, LocalDateTime periodStart) {}
+
+    /**
+     * Writes the charge rows and draws credits: free, then prepaid, then metered. A fully free
+     * charge draws last, so the team's row is locked only for the commit.
+     */
+    private void recordCharge(
+            ChargeContext ctx, ProcessingJob job, Long policyId, int units, boolean covered) {
+        IncludedAllowance current = covered ? null : storedAllowance(ctx);
+        boolean fullyFree = current != null && current.remaining() >= units;
+
+        FreeGrantDraw freeDraw;
+        if (covered) {
+            freeDraw = new FreeGrantDraw(0, null);
+        } else if (fullyFree) {
+            freeDraw = new FreeGrantDraw(units, current.start());
+        } else if (current != null && current.remaining() == 0) {
+            // Nothing left this term, so there is nothing to lock for.
+            freeDraw = new FreeGrantDraw(0, current.start());
+        } else {
+            freeDraw = consumeFreeGrant(ctx, units);
+        }
+        int bundleUsed = covered ? 0 : drawBundle(ctx, units - freeDraw.units());
+
+        PaygShadowCharge shadow =
+                recordShadowRow(
+                        ctx,
+                        job.getId(),
+                        policyId,
+                        units,
+                        freeDraw.units(),
+                        bundleUsed,
+                        freeDraw.periodStart(),
+                        covered);
+        // Bundle-drawn units are netted out of the ledger amount so they never count against the
+        // spend cap: they are prepaid, not metered CYCLE spend.
+        WalletLedgerEntry debit =
+                recordLedgerDebit(
+                        ctx,
+                        job.getId(),
+                        policyId,
+                        covered ? 0 : units,
+                        bundleUsed,
+                        job.getDocCount(),
+                        job.getDocumentFingerprint());
+
+        if (fullyFree
+                && teamExtensionsRepository.drawFreeUnits(
+                                ctx.ownerTeamId(),
+                                units,
+                                current.granted(),
+                                current.start(),
+                                current.end())
+                        == 0) {
+            // Another charge or a plan change got there first: split again under the lock.
+            FreeGrantDraw actual = consumeFreeGrant(ctx, units);
+            int prepaid = drawBundle(ctx, units - actual.units());
+            shadow.setFreeUnitsConsumed(actual.units());
+            shadow.setIncludedPeriodStart(actual.periodStart());
+            shadow.setBundleUnitsConsumed(prepaid);
+            debit.setAmountUnits(-(units - prepaid));
+        }
+    }
+
+    /** The team's allowance if usable as it stands; null when it needs a reset under the lock. */
+    private IncludedAllowance storedAllowance(ChargeContext ctx) {
+        BillingCategory category = ctx.billingCategory();
+        if (category == null || category == BillingCategory.BYPASSED || ctx.ownerTeamId() == null) {
+            return null;
+        }
+        PaygTeamExtensions ext = teamExtensionsRepository.findById(ctx.ownerTeamId()).orElse(null);
+        if (ext == null) {
+            return null;
+        }
+        IncludedAllowance allowance =
+                IncludedAllowance.resolve(
+                        ext,
+                        teamBillingService.resolveGrant(ctx.ownerTeamId(), ext),
+                        LocalDateTime.now(ZoneOffset.UTC));
+        return allowance.isStoredIn(ext) ? allowance : null;
+    }
 
     private FreeGrantDraw consumeFreeGrant(ChargeContext ctx, int units) {
         BillingCategory category = ctx.billingCategory();
@@ -315,7 +349,7 @@ public class JobChargeService {
      * <p>Sign convention: debits are stored NEGATIVE (the entitlement snapshot negates the sum).
      * Skipped for {@code BYPASSED} / uncategorised calls — manual UI work is never billed.
      */
-    private void recordLedgerDebit(
+    private WalletLedgerEntry recordLedgerDebit(
             ChargeContext ctx,
             java.util.UUID jobId,
             Long policyId,
@@ -325,7 +359,7 @@ public class JobChargeService {
             String documentFingerprint) {
         BillingCategory category = ctx.billingCategory();
         if (category == null || category == BillingCategory.BYPASSED) {
-            return;
+            return null;
         }
         // Prepaid (bundle) units are netted out of the metered CYCLE spend, so the cap + the Stripe
         // meter don't charge again for capacity already bought up front. (Free-grant units are NOT
@@ -350,6 +384,7 @@ public class JobChargeService {
         entry.setDocCount(docCount);
         entry.setDocumentFingerprint(documentFingerprint);
         ledgerRepository.save(entry);
+        return entry;
     }
 
     private static List<Path> lineagePaths(ChargeContext ctx, List<JobInput> inputs) {
@@ -383,7 +418,7 @@ public class JobChargeService {
         return Math.max(policy.getMinChargeUnits(), metrics.docUnits());
     }
 
-    private void recordShadowRow(
+    private PaygShadowCharge recordShadowRow(
             ChargeContext ctx,
             java.util.UUID jobId,
             Long policyId,
@@ -412,6 +447,7 @@ public class JobChargeService {
         row.setBillingCategory(ctx.billingCategory());
         row.setJobSource(ctx.source());
         shadowRepository.save(row);
+        return row;
     }
 
     /**
