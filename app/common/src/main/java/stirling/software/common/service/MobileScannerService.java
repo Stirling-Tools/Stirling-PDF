@@ -28,12 +28,12 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class MobileScannerService {
 
-    private static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
-    static final long MAX_FILE_BYTES = 50L * 1024 * 1024; // 50 MB
-    static final long MAX_SESSION_BYTES = 500L * 1024 * 1024; // 500 MB
-    static final int MAX_FILES_PER_SESSION = 500;
-    static final long MAX_TOTAL_BYTES = 2L * 1024 * 1024 * 1024; // 2 GB
-    static final int MAX_ACTIVE_SESSIONS = 1000;
+    protected static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+    protected static final long MAX_FILE_BYTES = 50L * 1024 * 1024; // 50 MB
+    protected static final long MAX_SESSION_BYTES = 500L * 1024 * 1024; // 500 MB
+    protected static final int MAX_FILES_PER_SESSION = 500;
+    protected static final long MAX_TOTAL_BYTES = 2L * 1024 * 1024 * 1024; // 2 GB
+    protected static final int MAX_ACTIVE_SESSIONS = 1000;
     private static final Pattern FILENAME_SANITIZE_PATTERN = Pattern.compile("[^a-zA-Z0-9._-]");
     private static final Pattern SESSION_ID_VALIDATION_PATTERN = Pattern.compile("[a-zA-Z0-9-]+");
     private static final Pattern FILE_EXTENSION_PATTERN = Pattern.compile("[.][^.]+$");
@@ -470,7 +470,7 @@ public class MobileScannerService {
         return total;
     }
 
-    private void validateSessionId(String sessionId) {
+    protected void validateSessionId(String sessionId) {
         if (sessionId == null || sessionId.isBlank()) {
             throw new IllegalArgumentException("Session ID cannot be empty");
         }
@@ -480,7 +480,7 @@ public class MobileScannerService {
         }
     }
 
-    private String sanitizeFilename(String filename) {
+    protected String sanitizeFilename(String filename) {
         // Remove path traversal attempts and dangerous characters
         String sanitized = FILENAME_SANITIZE_PATTERN.matcher(filename).replaceAll("_");
         // Ensure we have a non-empty, safe filename
