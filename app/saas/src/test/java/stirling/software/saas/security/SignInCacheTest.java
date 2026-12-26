@@ -188,6 +188,12 @@ class SignInCacheTest {
         }
 
         @Override
+        public boolean replace(
+                String namespace, String key, String expected, String value, Duration ttl) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void evict(String namespace, String key) {
             values.remove(namespace + ":" + key);
         }
