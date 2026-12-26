@@ -202,12 +202,13 @@ public class JpaProcessedLedger implements ProcessedLedger {
                         // A rollback brings the old stamp back, so either can be ours
                         return Stream.concat(stamps.stream(), Stream.of(now)).toList();
                     }
-                    // No row at all means the history was cleared mid-run, not a takeover
+                    // With no row, a claim nobody could have taken over had its history cleared
                     held.set(
-                            repository
-                                    .findByPolicyIdAndIdentityHashIn(
-                                            policyId, List.of(key.identityHash()))
-                                    .isEmpty());
+                            !lapsed(stamps, now)
+                                    && repository
+                                            .findByPolicyIdAndIdentityHashIn(
+                                                    policyId, List.of(key.identityHash()))
+                                            .isEmpty());
                     return stamps;
                 });
         return held.get();
@@ -258,7 +259,14 @@ public class JpaProcessedLedger implements ProcessedLedger {
                                 stamps,
                                 now)
                         == 0
-                && !insertSettled(policyId, identity, finalGate, finalContentHash, status, now)) {
+                && !insertSettled(
+                        policyId,
+                        identity,
+                        finalGate,
+                        finalContentHash,
+                        // A later run may have been cancelled, so keep the file to process again
+                        lapsed(stamps, now) ? ProcessedFileStatus.INTERRUPTED : status,
+                        now)) {
             log.warn("Claim on {} was taken over by another node; its result stands", identity);
         }
     }
@@ -392,6 +400,11 @@ public class JpaProcessedLedger implements ProcessedLedger {
                         return Stream.concat(stamps.stream(), Stream.of(now)).toList();
                     }
                 });
+    }
+
+    /** Whether another node could have taken the claim over, allowing for clocks a minute apart. */
+    private static boolean lapsed(List<Long> stamps, long now) {
+        return now - stamps.getFirst() > ABANDONED_AFTER_MS - RENEW_MS;
     }
 
     private boolean isClustered() {

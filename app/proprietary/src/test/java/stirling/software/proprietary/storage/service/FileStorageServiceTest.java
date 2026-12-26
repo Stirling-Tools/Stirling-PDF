@@ -3,6 +3,8 @@ package stirling.software.proprietary.storage.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -550,6 +552,8 @@ class FileStorageServiceTest {
                                 .sizeBytes(16L)
                                 .build());
 
+        doThrow(new IOException("down")).when(storageProvider).delete("new-key");
+
         assertThatThrownBy(
                         () ->
                                 service.replaceFile(
@@ -562,7 +566,8 @@ class FileStorageServiceTest {
                 .isInstanceOf(IllegalStateException.class);
 
         verify(storedFileRepository, never()).save(any());
-        verify(storageProvider).delete("new-key");
+        verify(storageCleanupEntryRepository)
+                .saveSeparately(argThat(entry -> "new-key".equals(entry.getStorageKey())));
         verify(storageProvider, never()).delete("old-key");
     }
 

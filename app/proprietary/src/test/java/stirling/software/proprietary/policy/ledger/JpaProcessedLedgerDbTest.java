@@ -128,6 +128,25 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aCancelledTakeoverDoesNotHandTheFileBackToTheLostRun() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger paused = clustered(clock);
+        JpaProcessedLedger successor = clustered(clock);
+        assertTrue(paused.claim("p", "slow.pdf", "g", null));
+
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+        successor.recoverInterrupted();
+        assertTrue(successor.claim("p", "slow.pdf", "g", null, states("slow.pdf")));
+        cancel(successor, "slow.pdf");
+        assertFalse(paused.confirmClaim("p", "slow.pdf"));
+
+        paused.settle("p", "slow.pdf", "g", null, true);
+        assertFalse(paused.allSettledDone("slow.pdf"));
+        assertTrue(successor.claim("p", "slow.pdf", "g", null, states("slow.pdf")));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void inACluster_aRunStillSettlesWhenItsWriteRolledBack() {
         AtomicLong clock = new AtomicLong(1_000_000);
         JpaProcessedLedger node = clustered(clock);

@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -1147,14 +1148,20 @@ public class FileStorageService {
                 .toList();
     }
 
+    /** For a new object whose save failed: the failure rolls the caller's transaction back. */
     private void cleanupStoredObject(StoredObject storedObject) {
         if (storedObject == null) {
             return;
         }
-        cleanupStoredKey(storedObject.getStorageKey());
+        cleanupStoredKey(
+                storedObject.getStorageKey(), storageCleanupEntryRepository::saveSeparately);
     }
 
     private void cleanupStoredKey(String storageKey) {
+        cleanupStoredKey(storageKey, storageCleanupEntryRepository::save);
+    }
+
+    private void cleanupStoredKey(String storageKey, Consumer<StorageCleanupEntry> schedule) {
         if (storageKey == null || storageKey.isBlank()) {
             return;
         }
@@ -1164,7 +1171,7 @@ public class FileStorageService {
             log.warn("Failed to delete storage key {}. Scheduling cleanup.", storageKey, e);
             StorageCleanupEntry entry = new StorageCleanupEntry();
             entry.setStorageKey(storageKey);
-            storageCleanupEntryRepository.save(entry);
+            schedule.accept(entry);
         }
     }
 
