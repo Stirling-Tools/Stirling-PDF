@@ -1,5 +1,10 @@
 package stirling.software.saas.service;
 
+import java.util.Collection;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +44,12 @@ public class SaasTeamExtensionService {
                 .findByTeamId(team.getId())
                 .map(SaasTeamExtensions::isPersonal)
                 .orElse(false);
+    }
+
+    /** By team id, in one query. A team without a row is left out. */
+    public Map<Long, SaasTeamExtensions> findAll(Collection<Team> teams) {
+        return repository.findAllById(teams.stream().map(Team::getId).toList()).stream()
+                .collect(Collectors.toMap(SaasTeamExtensions::getTeamId, Function.identity()));
     }
 
     /** Team type string ("PERSONAL" or "STANDARD"). Defaults to STANDARD. */
