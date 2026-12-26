@@ -418,9 +418,13 @@ public class PolicyRunner {
                                     if (cancelled || neverAdmitted) {
                                         // Neither cancellation nor queue rejection is a verdict
                                         // on the file; a later sweep may claim it again.
-                                        onComplete.accept(false);
-                                        if (fileIdentity != null) {
-                                            processedLedger.forget(policy.id(), fileIdentity);
+                                        if (fileIdentity == null) {
+                                            onComplete.accept(false);
+                                        } else {
+                                            processedLedger.settleCancelled(
+                                                    policy.id(),
+                                                    fileIdentity,
+                                                    () -> onComplete.accept(false));
                                         }
                                         return;
                                     }

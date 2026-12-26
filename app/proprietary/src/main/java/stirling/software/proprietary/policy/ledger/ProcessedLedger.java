@@ -65,6 +65,17 @@ public interface ProcessedLedger {
      */
     boolean forgetFailure(String policyId, String identity);
 
+    /** Runs a cancelled run's {@code settle}, leaving its file claimable as never processed. */
+    default void settleCancelled(String policyId, String identity, Runnable settle) {
+        settle.run();
+        forgetFailure(policyId, identity);
+    }
+
+    /** Whether this node's run may still overwrite the file: false once its claim was lost. */
+    default boolean confirmClaim(String policyId, String identity) {
+        return true;
+    }
+
     /**
      * Forget a settled row so the file reads as never processed — backs revert. An in-flight row
      * stays; its run's settle would recreate it anyway. False when nothing was forgotten.

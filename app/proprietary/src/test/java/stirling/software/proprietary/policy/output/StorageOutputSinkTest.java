@@ -1,6 +1,7 @@
 package stirling.software.proprietary.policy.output;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -41,6 +42,7 @@ class StorageOutputSinkTest {
     @Mock private FolderRepository folders;
     @Mock private FileStorageService storage;
     @Mock private UserService users;
+    @Mock private ProcessedLedger ledger;
     private StorageOutputSink sink;
     private final UUID folderId = UUID.randomUUID();
     private final User owner = user(1L, "source-owner");
@@ -53,7 +55,7 @@ class StorageOutputSinkTest {
                         files,
                         folders,
                         storage,
-                        mock(ProcessedLedger.class),
+                        ledger,
                         mock(StorageProvider.class),
                         new ApplicationProperties(),
                         users);
@@ -114,15 +116,39 @@ class StorageOutputSinkTest {
         when(users.findByUsername("source-owner")).thenReturn(Optional.of(owner));
         StoredFile origin = stored(owner);
         when(files.findById(10L)).thenReturn(Optional.of(origin));
-        when(storage.replaceFile(eq(owner), eq(origin), any())).thenReturn(origin);
+        when(storage.replaceFile(eq(owner), eq(origin), any(), any())).thenReturn(origin);
 
         sink.deliver(
                 delivery("source-owner", true),
                 List.of(output),
                 new OutputSpec("storage", Map.of()));
 
-        verify(storage).replaceFile(eq(owner), eq(origin), any());
+        verify(storage).replaceFile(eq(owner), eq(origin), any(), any());
         assertThat(origin.getOwner()).isSameAs(owner);
+    }
+
+    @Test
+    void refusesToReplaceAnInputAnotherNodeTookOver() {
+        when(users.findByUsername("source-owner")).thenReturn(Optional.of(owner));
+        StoredFile origin = stored(owner);
+        when(files.findById(10L)).thenReturn(Optional.of(origin));
+        when(storage.replaceFile(eq(owner), eq(origin), any(), any()))
+                .thenAnswer(
+                        call -> {
+                            call.<Runnable>getArgument(3).run();
+                            return origin;
+                        });
+        var delivery =
+                new OutputDelivery(
+                        "run", "p", PolicyInputs.of(List.of(new StoredInput())), "source-owner");
+        var inPlace = new OutputSpec("storage", Map.of());
+
+        when(ledger.confirmClaim("p", "storage:10")).thenReturn(true, false);
+        assertThatCode(() -> sink.deliver(delivery, List.of(output), inPlace))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> sink.deliver(delivery, List.of(output), inPlace))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no longer holds");
     }
 
     @Test

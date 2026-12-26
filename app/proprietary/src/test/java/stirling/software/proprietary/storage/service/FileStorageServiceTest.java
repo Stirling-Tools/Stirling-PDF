@@ -3,6 +3,8 @@ package stirling.software.proprietary.storage.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -532,6 +534,41 @@ class FileStorageServiceTest {
 
         verify(storedFileRepository, never()).sumStorageBytesByOwner(any());
         verify(storedFileRepository, never()).sumStorageBytesTotal();
+    }
+
+    @Test
+    void replaceFile_refusedBeforeSaving_keepsTheOldContent() throws IOException {
+        User owner = user(1L);
+        StoredFile existing = ownedFile(owner);
+        existing.setStorageKey("old-key");
+        MockMultipartFile newFile =
+                new MockMultipartFile("file", "b.pdf", "application/pdf", new byte[16]);
+        when(storageProvider.store(any(), any()))
+                .thenReturn(
+                        StoredObject.builder()
+                                .storageKey("new-key")
+                                .originalFilename("b.pdf")
+                                .contentType("application/pdf")
+                                .sizeBytes(16L)
+                                .build());
+
+        doThrow(new IOException("down")).when(storageProvider).delete("new-key");
+
+        assertThatThrownBy(
+                        () ->
+                                service.replaceFile(
+                                        owner,
+                                        existing,
+                                        newFile,
+                                        () -> {
+                                            throw new IllegalStateException("claim lost");
+                                        }))
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(storedFileRepository, never()).save(any());
+        verify(storageCleanupEntryRepository)
+                .saveSeparately(argThat(entry -> "new-key".equals(entry.getStorageKey())));
+        verify(storageProvider, never()).delete("old-key");
     }
 
     @Test
