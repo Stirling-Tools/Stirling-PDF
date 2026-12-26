@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -917,6 +918,7 @@ class PolicyRunnerTest {
             names = {"FAILED", "CANCELLED"})
     void unstartedRunsReleaseTheirClaimsWithoutRequestingAnotherBatch(PolicyRunStatus status)
             throws Exception {
+        doCallRealMethod().when(processedLedger).settleCancelled(any(), any(), any());
         InputSpec spec = InputSpec.folder("/in");
         Policy policy = policy(List.of(spec));
         java.util.concurrent.atomic.AtomicBoolean outcome =
@@ -938,7 +940,7 @@ class PolicyRunnerTest {
         completion.complete(run);
 
         assertFalse(outcome.get());
-        verify(processedLedger).forget("p1", "/in/doc.pdf");
+        verify(processedLedger).forgetFailure("p1", "/in/doc.pdf");
         verifyNoInteractions(eventPublisher);
     }
 }

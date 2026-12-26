@@ -104,7 +104,8 @@ public class StorageOutputSink implements PolicyOutputSink {
                         fileStorageService.replaceFile(
                                 origin.getOwner(),
                                 origin,
-                                new ResourceMultipartFile(output, origin.getOriginalFilename()));
+                                new ResourceMultipartFile(output, origin.getOriginalFilename()),
+                                () -> requireClaim(delivery, origin));
             } else {
                 stored = storeIntoFolder(delivery, output, i, owner, origin, folderId);
             }
@@ -121,6 +122,15 @@ public class StorageOutputSink implements PolicyOutputSink {
                     stored.getId());
         }
         return results;
+    }
+
+    /** A run paused so long that another node took the file over must not undo its result. */
+    private void requireClaim(OutputDelivery delivery, StoredFile origin) {
+        if (delivery.policyId() != null
+                && !processedLedger.confirmClaim(
+                        delivery.policyId(), StorageFileIdentities.identity(origin))) {
+            throw new IllegalStateException("This run no longer holds its input file");
+        }
     }
 
     /**

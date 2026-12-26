@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -202,12 +203,28 @@ public class FileStorageService {
         return replaceFile(owner, existing, file, null, null);
     }
 
+    /** {@code beforeSave} runs once the new content is stored; if it throws, the old one stays. */
+    public StoredFile replaceFile(
+            User owner, StoredFile existing, MultipartFile file, Runnable beforeSave) {
+        return replaceFile(owner, existing, file, null, null, beforeSave);
+    }
+
     public StoredFile replaceFile(
             User owner,
             StoredFile existing,
             MultipartFile file,
             MultipartFile historyBundle,
             MultipartFile auditLog) {
+        return replaceFile(owner, existing, file, historyBundle, auditLog, () -> {});
+    }
+
+    private StoredFile replaceFile(
+            User owner,
+            StoredFile existing,
+            MultipartFile file,
+            MultipartFile historyBundle,
+            MultipartFile auditLog,
+            Runnable beforeSave) {
         ensureStorageEnabled();
         if (!isOwner(existing, owner)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner can update");
@@ -261,6 +278,7 @@ public class FileStorageService {
 
             StoredFile updated;
             try {
+                beforeSave.run();
                 updated = storedFileRepository.save(existing);
             } catch (RuntimeException saveError) {
                 cleanupStoredObject(mainObject);
@@ -1130,14 +1148,20 @@ public class FileStorageService {
                 .toList();
     }
 
+    /** For a new object whose save failed: the failure rolls the caller's transaction back. */
     private void cleanupStoredObject(StoredObject storedObject) {
         if (storedObject == null) {
             return;
         }
-        cleanupStoredKey(storedObject.getStorageKey());
+        cleanupStoredKey(
+                storedObject.getStorageKey(), storageCleanupEntryRepository::saveSeparately);
     }
 
     private void cleanupStoredKey(String storageKey) {
+        cleanupStoredKey(storageKey, storageCleanupEntryRepository::save);
+    }
+
+    private void cleanupStoredKey(String storageKey, Consumer<StorageCleanupEntry> schedule) {
         if (storageKey == null || storageKey.isBlank()) {
             return;
         }
@@ -1147,7 +1171,7 @@ public class FileStorageService {
             log.warn("Failed to delete storage key {}. Scheduling cleanup.", storageKey, e);
             StorageCleanupEntry entry = new StorageCleanupEntry();
             entry.setStorageKey(storageKey);
-            storageCleanupEntryRepository.save(entry);
+            schedule.accept(entry);
         }
     }
 

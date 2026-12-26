@@ -2,6 +2,7 @@ package stirling.software.common.cluster.inprocess;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 
@@ -26,6 +27,20 @@ class InProcessKeyValueCacheTest {
         KeyValueCache cache = new InProcessKeyValueCache();
         cache.put("ns", "k", "v", Duration.ofMillis(40));
         Thread.sleep(80);
+        assertFalse(cache.get("ns", "k").isPresent());
+    }
+
+    @Test
+    void replaceOnlyWhenUnchanged() {
+        KeyValueCache cache = new InProcessKeyValueCache();
+        Duration ttl = Duration.ofMinutes(1);
+        assertFalse(cache.replace("ns", "k", "old", "new", ttl));
+        assertTrue(cache.replace("ns", "k", null, "a", ttl));
+        assertFalse(cache.replace("ns", "k", null, "b", ttl));
+        assertFalse(cache.replace("ns", "k", "b", null, ttl));
+        assertTrue(cache.replace("ns", "k", "a", "b", ttl));
+        assertEquals("b", cache.get("ns", "k").orElseThrow());
+        assertTrue(cache.replace("ns", "k", "b", null, ttl));
         assertFalse(cache.get("ns", "k").isPresent());
     }
 
