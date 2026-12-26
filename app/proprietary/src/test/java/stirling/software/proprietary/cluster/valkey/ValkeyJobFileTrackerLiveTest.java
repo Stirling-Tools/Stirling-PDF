@@ -12,6 +12,8 @@ import java.io.ByteArrayInputStream;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.AfterAll;
@@ -31,6 +33,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import stirling.software.common.cluster.ClusterNode;
+import stirling.software.common.cluster.JobStoreEntry;
+import stirling.software.common.cluster.JobStoreEntry.JobState;
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.FileStorage;
@@ -86,7 +90,8 @@ class ValkeyJobFileTrackerLiveTest {
     private ValkeyJobFileTracker node(String id, long startedAt) {
         registry.register(
                 new ClusterNode(id, "http://" + id, Instant.now(), "BOTH"), Duration.ofMinutes(5));
-        return new ValkeyJobFileTracker(template, files, registry, id, KEEP, startedAt);
+        return new ValkeyJobFileTracker(
+                template, files, registry, new ValkeyJobStore(template), id, KEEP, startedAt);
     }
 
     private FileStorage storageOf(ValkeyJobFileTracker tracker) {
@@ -122,6 +127,26 @@ class ValkeyJobFileTrackerLiveTest {
         assertEquals(1, sweepAt(LATER));
         assertFalse(files.exists(file));
         assertEquals(0L, template.opsForZSet().zCard(ValkeyJobFileTracker.KEY));
+    }
+
+    @Test
+    void aFileItsJobStillOffersIsKeptHoweverOld() throws Exception {
+        String file = store(node("gone", 1));
+        registry.deregister("gone");
+        ValkeyJobStore jobs = new ValkeyJobStore(template);
+        Instant now = Instant.now();
+        jobs.put(
+                new JobStoreEntry(
+                        "slow", JobState.COMPLETE, "gone", now, now, null, List.of(file), Map.of()),
+                Duration.ofMinutes(30));
+
+        assertEquals(0, sweepAt(LATER));
+        assertEquals(0, sweepAt(LATER));
+        assertTrue(files.exists(file));
+
+        jobs.delete("slow");
+        assertEquals(1, sweepAt(LATER));
+        assertFalse(files.exists(file));
     }
 
     @Test

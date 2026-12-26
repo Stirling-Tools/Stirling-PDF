@@ -29,6 +29,7 @@ import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.FileStore;
 import stirling.software.common.cluster.InstanceRegistry;
 import stirling.software.common.cluster.JobFileTracker;
+import stirling.software.common.cluster.JobStore;
 import stirling.software.common.model.ApplicationProperties;
 
 /**
@@ -52,6 +53,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
     private final StringRedisTemplate template;
     private final FileStore fileStore;
     private final InstanceRegistry registry;
+    private final JobStore jobStore;
     private final String nodeId;
     private final Duration keep;
     // A restart can keep the node id but forgets its jobs, so each start counts as its own owner
@@ -86,6 +88,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
             StringRedisTemplate template,
             FileStore fileStore,
             InstanceRegistry registry,
+            JobStore jobStore,
             ClusterBackplane backplane,
             @Value("${stirling.jobResultExpiryMinutes:30}") int jobResultExpiryMinutes,
             ApplicationProperties applicationProperties) {
@@ -93,6 +96,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
                 template,
                 fileStore,
                 registry,
+                jobStore,
                 backplane.localNodeId(),
                 keepFor(jobResultExpiryMinutes, applicationProperties.getMcp()),
                 System.currentTimeMillis());
@@ -108,12 +112,14 @@ public class ValkeyJobFileTracker implements JobFileTracker {
             StringRedisTemplate template,
             FileStore fileStore,
             InstanceRegistry registry,
+            JobStore jobStore,
             String nodeId,
             Duration keep,
             long startedAt) {
         this.template = template;
         this.fileStore = fileStore;
         this.registry = registry;
+        this.jobStore = jobStore;
         this.nodeId = nodeId;
         this.keep = keep;
         this.startedAt = startedAt;
@@ -193,6 +199,8 @@ public class ValkeyJobFileTracker implements JobFileTracker {
 
     /** The file goes first: stopping halfway leaves the entry for the next sweep to finish. */
     private boolean delete(Entry entry) {
+        // A long job can finish well after storing a file, and still offer it
+        if (jobStore.findJobIdByFileId(entry.fileId()).isPresent()) return false;
         if (!fileStore.delete(entry.fileId())) return false;
         Long removed = template.opsForZSet().remove(KEY, entry.member());
         return removed != null && removed > 0;
