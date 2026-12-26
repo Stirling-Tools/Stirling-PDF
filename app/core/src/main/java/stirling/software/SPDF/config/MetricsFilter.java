@@ -2,6 +2,7 @@ package stirling.software.SPDF.config;
 
 import java.io.IOException;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerMapping;
@@ -42,7 +43,7 @@ public class MetricsFilter extends OncePerRequestFilter {
 
             if (uri != null) {
                 HttpSession session = request.getSession(false);
-                String sessionId = (session != null) ? session.getId() : "no-session";
+                String sessionId = (session != null) ? pseudonym(session.getId()) : "no-session";
                 Counter counter =
                         Counter.builder("http.requests")
                                 .tag("session", sessionId)
@@ -53,6 +54,11 @@ public class MetricsFilter extends OncePerRequestFilter {
                 counter.increment();
             }
         }
+    }
+
+    // Tells sessions apart without putting a usable login session id in the metrics
+    private static String pseudonym(String sessionId) {
+        return DigestUtils.sha256Hex(sessionId).substring(0, 16);
     }
 
     private static String countedUri(HttpServletRequest request) {

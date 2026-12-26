@@ -63,11 +63,12 @@ class MetricsFilterTest {
             assertEquals(
                     1.0,
                     registry.get("http.requests")
-                            .tag("session", "sess-1")
+                            .tag("session", "abe633f3a47a2758")
                             .tag("method", "POST")
                             .tag("uri", "/api/v1/general/rotate-pdf")
                             .counter()
                             .count());
+            assertNull(registry.find("http.requests").tag("session", "sess-1").counter());
         }
 
         @Test
