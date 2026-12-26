@@ -40,6 +40,9 @@ const ALNUM_CODEPOINTS: readonly number[] = (() => {
   return out;
 })();
 
+/** The same probe as a string, for checks that take text rather than code points. */
+export const ALNUM_LETTERS = String.fromCodePoint(...ALNUM_CODEPOINTS);
+
 /** Pure: which of a-z A-Z 0-9 are absent from a Unicode→glyphId cmap. */
 export function missingAlnumFromCmap(cmap: {
   has(codePoint: number): boolean;

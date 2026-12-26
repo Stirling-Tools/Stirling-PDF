@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { PdfPermissionFlag } from "@embedpdf/models";
-
 import type { PdfAccess } from "@editor/services/pdfAccessService";
 import {
   ALL_PDF_PERMISSIONS,
@@ -8,16 +7,46 @@ import {
   combinePreviewPdfAccess,
   normalisePdfPermissions,
   pdfAllows,
+  pdfEditingLocked,
 } from "@editor/services/pdfPermissions";
 
-const access = (overrides: Partial<PdfAccess> = {}): PdfAccess => ({
+const base: PdfAccess = {
   password: "",
   encrypted: true,
+  requiresOpeningPassword: false,
   signed: false,
   ownerAuthenticated: false,
-  permissions: ALL_PDF_PERMISSIONS,
+  honorOwnerPasswords: true,
+  permissions: 0,
   pageCount: 1,
+};
+
+const access = (overrides: Partial<PdfAccess> = {}): PdfAccess => ({
+  ...base,
+  encrypted: true,
+  permissions: ALL_PDF_PERMISSIONS,
   ...overrides,
+});
+
+describe("pdfEditingLocked", () => {
+  it("locks an unread or password-encrypted file", () => {
+    expect(pdfEditingLocked(undefined)).toBe(true);
+    expect(pdfEditingLocked(base)).toBe(true);
+    expect(pdfEditingLocked({ ...base, encrypted: false })).toBe(false);
+  });
+
+  it("follows the edit right on a Microsoft Purview protected file", () => {
+    const purview = { ...base, rightsManaged: true };
+    expect(
+      pdfEditingLocked({
+        ...purview,
+        permissions: PdfPermissionFlag.ModifyContents,
+      }),
+    ).toBe(false);
+    expect(
+      pdfEditingLocked({ ...purview, permissions: PdfPermissionFlag.Print }),
+    ).toBe(true);
+  });
 });
 
 describe("combinePreviewPdfAccess", () => {

@@ -80,6 +80,7 @@ class SigningSessionFinalizationDbTest {
     @MockitoBean private MetadataEncryptionService encryption;
     @MockitoBean private CertificateSubmissionValidator validator;
     @MockitoBean private LicenseServiceInterface license;
+    @MockitoBean private SigningAppearanceService appearance;
 
     @MockitoBean
     private stirling.software.common.service.CustomPDFDocumentFactory pdfDocumentFactory;

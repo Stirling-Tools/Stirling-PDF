@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
 import apiClient from "@editor/services/apiClient";
+import { prepareReadOnlyInput } from "@editor/services/pdfSessionUnlock";
 import { handleHttpError } from "@editor/services/httpErrorHandler";
 import { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -13,6 +14,7 @@ import type {
 import type { CheckAccessibilityParameters } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityParameters";
 
 const NO_FILES: File[] = [];
+const ENDPOINT = "/api/v1/security/accessibility-report";
 
 export interface CheckAccessibilityOperationHook extends ToolOperationHook<CheckAccessibilityParameters> {
   results: AccessibilityReportEntry[];
@@ -88,12 +90,13 @@ export const useCheckAccessibilityOperation =
               ),
             );
 
-            const formData = new FormData();
-            formData.append("fileInput", file);
-            formData.append("profile", params.profile);
             try {
+              const input = await prepareReadOnlyInput(file, ENDPOINT);
+              const formData = new FormData();
+              formData.append("fileInput", input.file);
+              formData.append("profile", params.profile);
               const { data } = await apiClient.post<AccessibilityReport>(
-                "/api/v1/security/accessibility-report",
+                ENDPOINT,
                 formData,
                 // A failure shows as that file's error in the report, and a
                 // superseded run's abort is no failure at all.

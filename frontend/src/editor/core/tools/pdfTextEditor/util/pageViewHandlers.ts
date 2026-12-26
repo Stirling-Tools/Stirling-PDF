@@ -10,6 +10,16 @@ import { ReflowWrapCommand } from "@editor/tools/pdfTextEditor/commands/ReflowWr
 import { resizeRunCommand } from "@editor/tools/pdfTextEditor/commands/resizeRun";
 import { MoveShapeCommand } from "@editor/tools/pdfTextEditor/commands/MoveShapeCommand";
 import { InsertTextCommand } from "@editor/tools/pdfTextEditor/commands/InsertTextCommand";
+import {
+  newTextFill,
+  newTextStyle,
+} from "@editor/tools/pdfTextEditor/util/newTextStyle";
+import {
+  familyOf,
+  isDocumentFontId,
+  nearestStandardFont,
+} from "@editor/tools/pdfTextEditor/util/fontFamily";
+import { currentEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
 import { InsertTableCommand } from "@editor/tools/pdfTextEditor/commands/InsertTableCommand";
 import { MoveTextRunCommand } from "@editor/tools/pdfTextEditor/commands/MoveTextRunCommand";
 import { SetImageTransformCommand } from "@editor/tools/pdfTextEditor/commands/SetImageTransformCommand";
@@ -163,15 +173,34 @@ function createHandlers(store: EditorStore) {
         return;
       }
       if (mode !== "addText") return;
+      const doc = store.document;
+      if (!doc) return;
+      const style = newTextStyle(doc, doc.page(pageIndex));
+      const standard = nearestStandardFont(
+        isDocumentFontId(style.family) ? familyOf(style.family) : style.family,
+      );
       const cmd = new InsertTextCommand({
         pageIndex,
         x: pageX,
         y: pageY,
         text: "New text",
+        family: standard,
+        fontSize: style.size,
+        fill: newTextFill(doc),
       });
       store.dispatch(cmd);
       if (cmd.insertedRunId) store.selection.selectOne(cmd.insertedRunId);
       store.setMode("select");
+      // PDFium only creates text in a standard font; any other family is
+      // drawn by redrawing the new text, as picking it in the toolbar would.
+      // One undo takes back the new box with the font it was given, unless
+      // another edit landed while the font loaded or the font was refused.
+      if (cmd.insertedRunId && standard !== style.family)
+        void currentEditorSession()?.applyNewTextFont(
+          style.family,
+          style.familyPicked,
+          (fontChange) => store.history.foldTopInto(cmd, fontChange),
+        );
     },
     onTransformImage: (
       pageIndex: number,

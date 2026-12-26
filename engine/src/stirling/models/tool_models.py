@@ -288,7 +288,7 @@ class AddWatermarkParams(ApiModel):
 
 class AutoRedactParams(ApiModel):
     """
-    Removes matched page text and covers its location. Verification failures in native word/regex removal reject the request. Other native failures fall back to region content removal or rasterization. convertPDFToImage=true rasterizes every output page. Input:PDF Output:PDF Type:SISO
+    Removes matched page text and covers its location. Any failure in native word/regex removal rejects the request rather than returning a weaker redaction. convertPDFToImage=true rasterizes every output page. Input:PDF Output:PDF Type:SISO
     """
 
     case_sensitive: bool = Field(
@@ -1208,14 +1208,28 @@ class PdfToWordParams(ApiModel):
     output_format: OutputFormat4 = Field(..., description="The output Word document format")
 
 
+class SheetLayout(StrEnum):
+    """
+    How the workbook is split into sheets. TABLE puts each table on its own sheet; PAGE puts each page on its own sheet; SINGLE puts the whole document on one sheet.
+    """
+
+    table = "TABLE"
+    page = "PAGE"
+    single = "SINGLE"
+
+
 class PdfToXlsxParams(ApiModel):
     """
-    Extracts tabular data from each page of a PDF and writes it into an Excel workbook, one sheet per table. Tables are found with or without ruled borders, and a table that continues across pages stays on one sheet. Scanned pages need OCR first. Input:PDF Output:EXCEL Type:SISO
+    Extracts tabular data from each page of a PDF and writes it into an Excel workbook: one sheet per table by default, or one sheet per page, or everything on one sheet. Tables are found with or without ruled borders, and a table that continues across pages stays on one sheet. Scanned pages need OCR first. Input:PDF Output:EXCEL Type:SISO
     """
 
     page_numbers: str = Field(
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
+    )
+    sheet_layout: SheetLayout = Field(
+        SheetLayout.table,
+        description="How the workbook is split into sheets. TABLE puts each table on its own sheet; PAGE puts each page on its own sheet; SINGLE puts the whole document on one sheet.",
     )
     table_detection: TableDetection = Field(
         TableDetection.balanced,
@@ -1284,19 +1298,6 @@ class Style(ApiModel):
         Strategy.auto,
         description="AUTO removes covered page content and may rasterize affected pages. OVERLAY_ONLY draws text/range/image boxes without removal. IMAGE_FINALIZE rasterizes every output page. Whole-page wipes remove page content in every strategy; convertToImage also controls final rasterization independently.",
     )
-
-
-class RedactionArea(ApiModel):
-    """
-    Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points
-    """
-
-    color: str | None = Field(None, description="The color used to redact the specified area.")
-    height: float | None = Field(None, description="The height of the area to be redacted.")
-    page: int | None = Field(None, description="The page on which the area should be redacted.")
-    width: float | None = Field(None, description="The width of the area to be redacted.")
-    x: float | None = Field(None, description="The left edge point of the area to be redacted.")
-    y: float | None = Field(None, description="The top edge point of the area to be redacted.")
 
 
 class RemoveBlanksParams(ApiModel):
@@ -1877,25 +1878,6 @@ class RedactExecuteParams(ApiModel):
     )
 
 
-class RedactParams(ApiModel):
-    """
-    Removes covered page content from selected areas and wipes selected whole pages. An affected page may be rasterized if native region removal cannot safely clear it. convertPDFToImage=true rasterizes every output page. Input:PDF Output:PDF Type:SISO
-    """
-
-    convert_pdf_to_image: bool = Field(
-        False,
-        description="Rasterize every output page, making page text unselectable. Redaction areas already remove covered page content by default.",
-    )
-    page_numbers: str | None = Field(
-        None, description="Pages to wipe completely, e.g. '1,3-5'. Omit to redact only the listed areas."
-    )
-    page_redaction_color: str = Field("#000000", description="The color used to fully redact certain pages")
-    redactions: list[RedactionArea] = Field(
-        ...,
-        description="Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points",
-    )
-
-
 class Model(
     RootModel[
         CbrToPdfParams
@@ -1967,7 +1949,6 @@ class Model(
         | AddPasswordParams
         | AddWatermarkParams
         | AutoRedactParams
-        | RedactParams
         | RedactExecuteParams
         | RemoveCertSignParams
         | RemovePasswordParams
@@ -2045,7 +2026,6 @@ class Model(
         | AddPasswordParams
         | AddWatermarkParams
         | AutoRedactParams
-        | RedactParams
         | RedactExecuteParams
         | RemoveCertSignParams
         | RemovePasswordParams
@@ -2124,7 +2104,6 @@ type ParamToolModel = (
     | AddPasswordParams
     | AddWatermarkParams
     | AutoRedactParams
-    | RedactParams
     | RedactExecuteParams
     | RemoveCertSignParams
     | RemovePasswordParams
@@ -2204,7 +2183,6 @@ class ToolEndpoint(StrEnum):
     ADD_PASSWORD = "/api/v1/security/add-password"
     ADD_WATERMARK = "/api/v1/security/add-watermark"
     AUTO_REDACT = "/api/v1/security/auto-redact"
-    REDACT = "/api/v1/security/redact"
     REDACT_EXECUTE = "/api/v1/security/redact-execute"
     REMOVE_CERT_SIGN = "/api/v1/security/remove-cert-sign"
     REMOVE_PASSWORD = "/api/v1/security/remove-password"
@@ -2282,7 +2260,6 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.ADD_PASSWORD: AddPasswordParams,
     ToolEndpoint.ADD_WATERMARK: AddWatermarkParams,
     ToolEndpoint.AUTO_REDACT: AutoRedactParams,
-    ToolEndpoint.REDACT: RedactParams,
     ToolEndpoint.REDACT_EXECUTE: RedactExecuteParams,
     ToolEndpoint.REMOVE_CERT_SIGN: RemoveCertSignParams,
     ToolEndpoint.REMOVE_PASSWORD: RemovePasswordParams,
