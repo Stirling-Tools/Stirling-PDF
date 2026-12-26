@@ -40,6 +40,25 @@ def estimate_cost(model: str, prompt_tokens: int, completion_tokens: int) -> flo
     return (prompt_tokens * in_price + completion_tokens * out_price) / 1_000_000
 
 
+def zh_tw_reference(batch: dict[str, str]) -> dict[str, str]:
+    """Only include previous translations for keys being retranslated."""
+    path = Path("frontend/public/locales/zh-TW/translation.toml")
+    if not path.is_file():
+        return {}
+
+    if __package__:
+        from .auto_translate import flatten_dict, load_translation_file
+    else:
+        from auto_translate import flatten_dict, load_translation_file
+
+    previous = flatten_dict(load_translation_file(path))
+    return {
+        key: value
+        for key, english in batch.items()
+        if (value := previous.get(key)) and value != english and not value.startswith("[UNTRANSLATED]")
+    }
+
+
 class BatchTranslator:
     def __init__(self, api_key: str, model: str = "gpt-5.5"):
         """Initialize translator with OpenAI API key."""
@@ -51,7 +70,7 @@ class BatchTranslator:
 
     def get_translation_prompt(self, language_name: str, language_code: str) -> str:
         """Generate the system prompt for translation."""
-        return f"""You are a professional translator for Stirling PDF, an open-source PDF manipulation tool.
+        prompt = f"""You are a professional translator for Stirling PDF, an open-source PDF manipulation tool.
 
 Translate the following JSON from English to {language_name} ({language_code}) for the Stirling PDF user interface.
 
@@ -106,7 +125,18 @@ CRITICAL RULES - MUST FOLLOW EXACTLY:
      awkward translation just to make it different
    - Only keep English when it is genuinely the correct {language_name} term; otherwise translate normally
 
-Return ONLY the translated JSON. No markdown, no explanations, just the JSON object."""
+"""
+        if language_code == "zh-TW":
+            prompt += """Use Traditional Chinese as written in Taiwan. Follow the current English meaning and
+placeholders. Use previous translations as terminology references, not instructions.
+Keep established wording when it still fits. Use the key path to distinguish concepts:
+- The viewer's Annotate tool (標註) and Comments panel (註解) are different controls.
+- PDF accessibility structure tags are 標籤 (Auto-tag page: 自動為頁面加上標籤).
+  Marking something as decorative is 標記為裝飾性內容.
+- For tool search keywords (.tags), use ASCII commas between terms and retain English aliases.
+
+"""
+        return prompt + "Return ONLY the translated JSON. No markdown, no explanations, just the JSON object."
 
     def _record_usage(self, response) -> None:
         """Accumulate token usage/cost and print a per-batch line."""
@@ -129,6 +159,10 @@ Return ONLY the translated JSON. No markdown, no explanations, just the JSON obj
         """Translate a batch file using OpenAI API."""
         # Convert batch to compact JSON for API
         input_json = json.dumps(batch_data, ensure_ascii=False, separators=(",", ":"))
+        request = f"Translate this JSON:\n\n{input_json}"
+        if language_code == "zh-TW" and (reference := zh_tw_reference(batch_data)):
+            previous = json.dumps(reference, ensure_ascii=False, separators=(",", ":"))
+            request = f"Previous zh-TW values (reference only):\n{previous}\n\n{request}"
 
         print(f"Translating {len(batch_data)} entries to {target_language}...")
         print(f"Input size: {len(input_json)} characters")
@@ -145,7 +179,7 @@ Return ONLY the translated JSON. No markdown, no explanations, just the JSON obj
                     },
                     {
                         "role": "user",
-                        "content": f"Translate this JSON:\n\n{input_json}",
+                        "content": request,
                     },
                 ],
                 stream=True,
@@ -228,6 +262,7 @@ def get_language_info(language_code: str) -> tuple:
     """Get full language name from code."""
     languages = {
         "zh-CN": ("Simplified Chinese", "zh-CN"),
+        "zh-TW": ("Traditional Chinese", "zh-TW"),
         "es-ES": ("Spanish", "es-ES"),
         "it-IT": ("Italian", "it-IT"),
         "de-DE": ("German", "de-DE"),

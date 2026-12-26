@@ -8,6 +8,7 @@ TOML format only.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -57,6 +58,17 @@ def load_ignored_keys(language_code):
     return set(data.get(language_code.replace("-", "_"), {}).get("ignore", []))
 
 
+def flatten_dict(d, parent_key="", separator="."):
+    items = []
+    for k, v in d.items():
+        new_key = f"{parent_key}{separator}{k}" if parent_key else k
+        if isinstance(v, dict):
+            items.extend(flatten_dict(v, new_key, separator).items())
+        else:
+            items.append((new_key, str(v)))
+    return dict(items)
+
+
 def extract_untranslated(language_code, batch_size=500, include_existing=False, forced_keys=None, only_forced=False):
     """Extract untranslated entries and split into batches."""
     mode = "all untranslated (including existing)" if include_existing else "new (missing)"
@@ -75,16 +87,6 @@ def extract_untranslated(language_code, batch_size=500, include_existing=False, 
     if not lang_path:
         print(f"Error: Language file not found in frontend/public/locales/{language_code}")
         return None
-
-    def flatten_dict(d, parent_key="", separator="."):
-        items = []
-        for k, v in d.items():
-            new_key = f"{parent_key}{separator}{k}" if parent_key else k
-            if isinstance(v, dict):
-                items.extend(flatten_dict(v, new_key, separator).items())
-            else:
-                items.append((new_key, str(v)))
-        return dict(items)
 
     golden = load_translation_file(golden_path)
     lang_data = load_translation_file(lang_path)
@@ -217,6 +219,38 @@ def translate_batches(batch_files, language_code, api_key, timeout=600, model="g
     return translated_files
 
 
+def preserve_zh_tw_search_aliases(translations):
+    """The tool picker reads home.<tool>.tags or <tool>.tags, split on ASCII commas."""
+    keys = [key for key in translations if re.fullmatch(r"(?:home\.)?[^.]+\.tags", key)]
+    if not keys:
+        return
+
+    english = flatten_dict(load_translation_file(Path("frontend/public/locales/en-US/translation.toml")))
+    for key in keys:
+        source = english.get(key)
+        if not source:
+            continue
+
+        aliases = {}
+        for value in (translations[key], source):
+            for alias in re.split("[,，、]", value):
+                alias = alias.strip()
+                if alias:
+                    aliases.setdefault(alias.casefold(), alias)
+        translations[key] = ",".join(aliases.values())
+
+
+def check_zh_tw_viewer_labels(translations):
+    keys = ("workbenchBar.annotate", "workbenchBar.toggleComments")
+    if not any(key in translations for key in keys):
+        return
+
+    current = flatten_dict(load_translation_file(Path("frontend/public/locales/zh-TW/translation.toml")))
+    annotate, comments = (translations.get(key, current.get(key, "")).strip() for key in keys)
+    if annotate and annotate == comments:
+        print("Warning: zh-TW workbenchBar.annotate and workbenchBar.toggleComments share a label.", file=sys.stderr)
+
+
 def merge_translations(translated_files, language_code, keyed=False):
     """Merge all translated batch files."""
     if not translated_files:
@@ -232,6 +266,11 @@ def merge_translations(translated_files, language_code, keyed=False):
 
         with open(filename, encoding="utf-8") as f:
             merged.update(json.load(f))
+
+    # Resumed runs can reuse batches produced before the current translation guidance.
+    if language_code == "zh-TW":
+        preserve_zh_tw_search_aliases(merged)
+        check_zh_tw_viewer_labels(merged)
 
     merged_file = f"{batch_prefix(language_code, keyed)}_merged.json"
 

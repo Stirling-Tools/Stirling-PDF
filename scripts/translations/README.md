@@ -756,6 +756,14 @@ These scripts integrate with the existing translation system:
 
 ## Language-Specific Notes
 
+### Traditional Chinese (zh-TW)
+
+- Use terminology familiar in Taiwan. Keep the viewer's annotation tools distinct from the comments panel. In accessibility settings, distinguish PDF structure tags from the action of marking content as decorative.
+- When run from the repository root, the batch translator includes previous zh-TW values for the requested keys as references. The current en-US text and placeholders take precedence.
+- During automatic batch merging, tool search keywords retain the English aliases alongside the translated terms. This also applies to resumed batches. If the two viewer controls share a label, review the warning in the terminal or the bulk run's zh-TW log.
+
+Run the offline tests from the repository root with `python -m unittest scripts.translations.test_zh_tw` in an environment with the translation dependencies installed. No API key is needed.
+
 ### German Translation Notes
 - Technical terms: Use German equivalents (PDF → PDF, API → API)
 - UI actions: "hochladen" (upload), "herunterladen" (download), "speichern" (save)
