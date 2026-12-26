@@ -217,7 +217,15 @@ class UserControllerTest {
     }
 
     @Test
+    void unlockUserReportsWhenTheClusterCountCouldNotBeCleared() throws Exception {
+        when(loginAttemptService.resetAttempts("lockeduser")).thenReturn(false);
+        mockMvc.perform(post("/api/v1/user/admin/unlockUser/lockeduser"))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
     void unlockUserCallsResetAttemptsAndReturnsOk() throws Exception {
+        when(loginAttemptService.resetAttempts("lockeduser")).thenReturn(true);
         mockMvc.perform(post("/api/v1/user/admin/unlockUser/lockeduser"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("User account unlocked successfully"));

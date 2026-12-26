@@ -1,7 +1,9 @@
 package stirling.software.proprietary.security.filter;
 
+import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -12,6 +14,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.SharedCounter;
+
 /** Per-IP rate limiter for the unauthenticated participant token endpoints. */
 @Slf4j
 @Component
@@ -19,6 +23,10 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
 
     private static final int MAX_REQUESTS_PER_MINUTE = 20;
     private static final long WINDOW_MS = 60_000L;
+
+    // Present only in a cluster; without it, and while Valkey is unreachable, counts are local.
+    @Autowired(required = false)
+    private SharedCounter sharedCounter;
 
     // value: [requestCount, windowStartMs]
     private final ConcurrentHashMap<String, long[]> requestCounts = new ConcurrentHashMap<>();
@@ -29,20 +37,7 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
             throws Exception {
 
         String ip = getClientIp(request);
-        long now = System.currentTimeMillis();
-
-        long[] entry =
-                requestCounts.compute(
-                        ip,
-                        (key, existing) -> {
-                            if (existing == null || now - existing[1] >= WINDOW_MS) {
-                                return new long[] {1, now};
-                            }
-                            existing[0]++;
-                            return existing;
-                        });
-
-        if (entry[0] > MAX_REQUESTS_PER_MINUTE) {
+        if (countRequest(ip) > MAX_REQUESTS_PER_MINUTE) {
             log.warn(
                     "Rate limit exceeded for IP {} on participant endpoint {}",
                     ip,
@@ -55,6 +50,28 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
             return false;
         }
         return true;
+    }
+
+    private long countRequest(String ip) {
+        if (sharedCounter != null) {
+            try {
+                return sharedCounter.add("participant:" + ip, 1, Duration.ofMillis(WINDOW_MS));
+            } catch (RuntimeException e) {
+                log.debug("Shared participant limit unavailable, using local: {}", e.getMessage());
+            }
+        }
+        long now = System.currentTimeMillis();
+        long[] entry =
+                requestCounts.compute(
+                        ip,
+                        (key, existing) -> {
+                            if (existing == null || now - existing[1] >= WINDOW_MS) {
+                                return new long[] {1, now};
+                            }
+                            existing[0]++;
+                            return existing;
+                        });
+        return entry[0];
     }
 
     private String getClientIp(HttpServletRequest request) {
