@@ -13734,7 +13734,7 @@ linkRequired = "İş e-postanızın zaten bir Stirling hesabı var. Tarayıcın�
 managed = "Oturum açmayı bu uygulama için kurumunuz yönetiyor. Yardıma ihtiyacınız olursa BT ekibinizle görüşün."
 openFailed = "Hesabınızı bağlamak için tarayıcınız açılamadı."
 reopen = "Tarayıcıyı yeniden aç"
-replaced = "Kurumunuz artık çoklu oturum açma (SSO) kullanıyor. {{account}} olarak oturum açmıştınız. Devam etmek için iş hesabınızla yeniden oturum açın."
+replaced = "Kurumunuz artık tek oturum açma (SSO) kullanıyor. {{account}} olarak oturum açmıştınız. Devam etmek için iş hesabınızla yeniden oturum açın."
 waiting = "Oturum açmayı tarayıcınızda tamamlayın. Buraya otomatik olarak döneceksiniz."
 
 [setup.error]
