@@ -5,6 +5,7 @@ import { PDFBounds } from "@editor/utils/cropCoordinates";
 import { overlayPagePlacement } from "@editor/utils/cropPageOverlay";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
+import type { RenderTask } from "pdfjs-dist";
 
 interface CropPageOverlayProps {
   /** The PDF as the preview can read it: the decrypted copy of a protected file. */
@@ -37,9 +38,14 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
-    if (!canvas || !context) return;
+    if (!canvas || !context) {
+      setRendering(false);
+      setFailed(true);
+      return;
+    }
 
     const signal = { cancelled: false };
+    let renderTask: RenderTask | null = null;
     const pixelRatio = window.devicePixelRatio || 1;
     canvas.width = Math.round(pdfBounds.thumbnailWidth * pixelRatio);
     canvas.height = Math.round(pdfBounds.thumbnailHeight * pixelRatio);
@@ -56,23 +62,29 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
       try {
         const pageCanvas = document.createElement("canvas");
         const pageContext = pageCanvas.getContext("2d");
-        if (!pageContext) return;
+        if (!pageContext) throw new Error("No 2D context for the page canvas");
 
         for (const pageNumber of pageNumbers) {
           if (signal.cancelled) return;
           const page = await pdf.getPage(pageNumber);
+          if (signal.cancelled) return;
           const pageSize = page.getViewport({ scale: 1 });
           const viewport = page.getViewport({
             scale: pdfBounds.scale * pixelRatio,
           });
           pageCanvas.width = Math.round(viewport.width);
           pageCanvas.height = Math.round(viewport.height);
-          await page.render({
+          renderTask = page.render({
             canvasContext: pageContext,
             viewport,
             canvas: pageCanvas,
-          }).promise;
-          page.cleanup();
+          });
+          try {
+            await renderTask.promise;
+          } finally {
+            renderTask = null;
+            page.cleanup();
+          }
           if (signal.cancelled) return;
 
           const placement = overlayPagePlacement(
@@ -105,6 +117,8 @@ const CropPageOverlay: React.FC<CropPageOverlayProps> = ({
 
     return () => {
       signal.cancelled = true;
+      // Frees the worker slot now rather than after a page nobody will see.
+      renderTask?.cancel();
     };
   }, [file, password, pageNumbers, pdfBounds]);
 

@@ -91,4 +91,41 @@ describe("CropPageOverlay", () => {
     expect(context.drawImage).toHaveBeenCalledTimes(1);
     expect(context.clearRect).toHaveBeenCalledTimes(2);
   });
+
+  test("reports a canvas it cannot draw on instead of loading forever", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    renderOverlay();
+
+    expect(screen.getByRole("alert").textContent).toContain(
+      "could not be rendered",
+    );
+    expect(pdfWorker.createDocument).not.toHaveBeenCalled();
+  });
+
+  test("cancels the page render and releases the document on unmount", async () => {
+    const context = { clearRect: vi.fn(), drawImage: vi.fn() };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      context as unknown as CanvasRenderingContext2D,
+    );
+    let rejectRender: (error: Error) => void = () => {};
+    const cancel = vi.fn(() => rejectRender(new Error("cancelled")));
+    const startRender = vi.fn(() => ({
+      promise: new Promise((_, reject) => (rejectRender = reject)),
+      cancel,
+    }));
+    const pdf = {
+      getPage: () => Promise.resolve({ ...pageAt(), render: startRender }),
+    };
+    pdfWorker.createDocument.mockResolvedValue(pdf);
+    const { unmount } = renderOverlay();
+    await waitFor(() => expect(startRender).toHaveBeenCalledTimes(1));
+
+    unmount();
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(pdfWorker.destroyDocument).toHaveBeenCalledWith(pdf),
+    );
+    expect(context.drawImage).not.toHaveBeenCalled();
+  });
 });

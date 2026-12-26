@@ -56,7 +56,14 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   const decryptedThumbnail = useRightsManagedThumbnail(selectedStub?.id);
 
   const [pdfBounds, setPdfBounds] = useState<PDFBounds | null>(null);
-  const [totalPages, setTotalPages] = useState(0);
+  // Keyed by the file it was measured from: after a file switch the old count would
+  // send the overlay pages the new file may not have.
+  const [pageCount, setPageCount] = useState<{
+    file: File;
+    count: number;
+  } | null>(null);
+  const totalPages =
+    readable && pageCount?.file === readable.file ? pageCount.count : 0;
   const [overlayAllPages, setOverlayAllPages] = useState(false);
 
   useEffect(() => {
@@ -65,7 +72,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     const loadPDFDimensions = async () => {
       if (!selectedStub || !selectedFile) {
         setPdfBounds(null);
-        setTotalPages(0);
+        setPageCount(null);
         return;
       }
       if (!readable) {
@@ -84,26 +91,29 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           password: readable.password,
         });
 
-        const firstPage = await pdf.getPage(1);
-        const viewport = firstPage.getViewport({ scale: 1 });
-
-        const pdfWidth = viewport.width;
-        const pdfHeight = viewport.height;
+        const numPages = pdf.numPages;
+        let viewport;
+        try {
+          const firstPage = await pdf.getPage(1);
+          viewport = firstPage.getViewport({ scale: 1 });
+        } finally {
+          pdfWorkerManager.destroyDocument(pdf);
+        }
 
         const bounds = calculatePDFBounds(
-          pdfWidth,
-          pdfHeight,
+          viewport.width,
+          viewport.height,
           CONTAINER_SIZE,
           CONTAINER_SIZE,
         );
-        const numPages = pdf.numPages;
-
-        // Cleanup PDF
-        pdfWorkerManager.destroyDocument(pdf);
         if (cancelled) return;
 
         setPdfBounds(keepEqualBounds(bounds));
-        setTotalPages(numPages);
+        setPageCount((current) =>
+          current?.file === readable.file && current.count === numPages
+            ? current
+            : { file: readable.file, count: numPages },
+        );
 
         // Initialize crop area to full PDF if parameters are still default
         if (parameters.parameters.cropArea === DEFAULT_CROP_AREA) {
@@ -120,7 +130,7 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
           CONTAINER_SIZE,
         );
         setPdfBounds(keepEqualBounds(bounds));
-        setTotalPages(0);
+        setPageCount(null);
 
         if (
           parameters.parameters.cropArea.width === PAGE_SIZES.A4.width &&
@@ -153,8 +163,9 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
 
   const pageSelection = parameters.parameters.pageNumbers;
   const overlayPages = useMemo(
-    () => selectOverlayPages(pageSelection, totalPages),
-    [pageSelection, totalPages],
+    () =>
+      overlayAllPages ? selectOverlayPages(pageSelection, totalPages) : [],
+    [overlayAllPages, pageSelection, totalPages],
   );
   // Even a single selected page replaces the first-page thumbnail.
   const showOverlay = overlayAllPages && overlayPages.length > 0;

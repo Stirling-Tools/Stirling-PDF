@@ -1,0 +1,40 @@
+// @vitest-environment node
+import { describe, expect, test } from "vitest";
+import { resolvePageSelection } from "@editor/utils/pageSelection";
+
+describe("resolvePageSelection", () => {
+  test("reads pages, ranges and 'all'", () => {
+    expect(resolvePageSelection("all", 3)).toEqual([1, 2, 3]);
+    expect(resolvePageSelection(" 4, 1 ,2-3", 10)).toEqual([1, 2, 3, 4]);
+    expect(resolvePageSelection("0-2", 5)).toEqual([1, 2]);
+  });
+
+  test("runs an open range to the last page", () => {
+    expect(resolvePageSelection("1,3-", 6)).toEqual([1, 3, 4, 5, 6]);
+  });
+
+  test("starts n at 1, as the crop request does", () => {
+    expect(resolvePageSelection("3n+1", 10)).toEqual([4, 7, 10]);
+    expect(resolvePageSelection("2n-1", 6)).toEqual([1, 3, 5]);
+    expect(resolvePageSelection("n", 3)).toEqual([1, 2, 3]);
+  });
+
+  test("truncates fractional results toward zero", () => {
+    expect(resolvePageSelection("n/2", 4)).toEqual([1, 2]);
+  });
+
+  test("multiplies implicitly before n and around parentheses", () => {
+    expect(resolvePageSelection("n(n+1)/2", 10)).toEqual([1, 3, 6, 10]);
+    expect(resolvePageSelection("nn", 9)).toEqual([1, 4, 9]);
+    expect(resolvePageSelection("(n)(2)", 4)).toEqual([2, 4]);
+  });
+
+  test("drops tokens the backend drops", () => {
+    expect(resolvePageSelection("n+,5-3,abc,-2,7", 10)).toEqual([7]);
+  });
+
+  test("bounds the work by the page count, not by the expression", () => {
+    expect(resolvePageSelection("1,1n-1000000000000", 3)).toEqual([1]);
+    expect(resolvePageSelection("1-2000000000", 3)).toEqual([1, 2, 3]);
+  });
+});

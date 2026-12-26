@@ -1,4 +1,4 @@
-import { parseSelection } from "@editor/utils/bulkselection/parseSelection";
+import { resolvePageSelection } from "@editor/utils/pageSelection";
 import { PDFBounds, Rectangle } from "@editor/utils/cropCoordinates";
 
 /** Rendering every page of a long document would stall the crop panel; past this,
@@ -7,7 +7,8 @@ export const MAX_OVERLAY_PAGES = 50;
 
 /**
  * The one-based pages to blend into the crop preview: the pages the crop applies to,
- * thinned evenly to at most `maxPages`, always keeping the first and last.
+ * read as the backend reads them, thinned evenly to at most `maxPages`, always keeping
+ * the first and last.
  * An empty or unparseable selection means every page.
  */
 export function selectOverlayPages(
@@ -17,7 +18,7 @@ export function selectOverlayPages(
 ): number[] {
   if (totalPages < 1 || maxPages < 1) return [];
 
-  let pages = parseSelection(pageSelection, totalPages);
+  let pages = resolvePageSelection(pageSelection, totalPages);
   if (pages.length === 0) {
     pages = Array.from({ length: totalPages }, (_, i) => i + 1);
   }

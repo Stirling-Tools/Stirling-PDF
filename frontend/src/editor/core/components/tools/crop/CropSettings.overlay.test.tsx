@@ -147,6 +147,38 @@ describe("CropSettings page overlay", () => {
     expect(screen.getByTestId("page-overlay").textContent).toBe("3");
   });
 
+  test("blends the pages the crop request will change", async () => {
+    pdfWorker.numPages = 10;
+    render(<Harness />);
+    fireEvent.click(await screen.findByLabelText("Overlay all pages"));
+    const pageInput = screen.getByPlaceholderText("e.g. 1, 3, 5-8 or all");
+
+    fireEvent.change(pageInput, { target: { value: "3n+1" } });
+    expect(screen.getByTestId("page-overlay").textContent).toBe("4,7,10");
+
+    fireEvent.change(pageInput, { target: { value: "1,8-" } });
+    expect(screen.getByTestId("page-overlay").textContent).toBe("1,8,9,10");
+  });
+
+  test("waits for a newly viewed file's page count before blending it", async () => {
+    pdfWorker.numPages = 3;
+    const { rerender } = render(<Harness />);
+    fireEvent.click(await screen.findByLabelText("Overlay all pages"));
+    expect(screen.getByTestId("page-overlay").textContent).toBe("1,2,3");
+
+    let finishLoad: ((pdf: unknown) => void) | undefined;
+    pdfWorker.createDocument.mockImplementationOnce(
+      () => new Promise((resolve) => (finishLoad = resolve)),
+    );
+    readableOverride.value = { file: new File(["%PDF"], "short.pdf") };
+    rerender(<Harness />);
+    await waitFor(() => expect(finishLoad).toBeDefined());
+
+    expect(screen.queryByTestId("page-overlay")).toBeNull();
+    await act(async () => finishLoad?.(loadedDocument(2)));
+    expect(screen.getByTestId("page-overlay").textContent).toBe("1,2");
+  });
+
   test("ignores the page count of a superseded load", async () => {
     pdfWorker.numPages = 3;
     const { rerender } = render(<Harness />);
