@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - saas-prod
+      - saas-pre-prod
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: saas-dev
     concurrency:
-      group: saas-dev-deploy
+      group: saas-dev-deploy-${{ github.ref_name }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -60,6 +61,16 @@ jobs:
         id: commit-hash
         run: echo "app_short=$(git rev-parse --short=8 HEAD)" >> $GITHUB_OUTPUT
 
+      # Only saas-prod may move the tags the live SaaS follows
+      - name: Choose the moving tag
+        id: channel
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/saas-prod" ]; then
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=pre-prod-latest" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build and push backend image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -70,7 +81,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=stirling-saas-backend
           tags: |
             ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:saas-backend-${{ steps.commit-hash.outputs.app_short }}
-            ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:saas-backend-latest
+            ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:saas-backend-${{ steps.channel.outputs.tag }}
           build-args: |
             VERSION_TAG=v2-alpha
             STIRLING_FLAVOR=saas
@@ -107,7 +118,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=stirling-saas-engine
           tags: |
             ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:saas-engine-${{ steps.commit-hash.outputs.app_short }}
-            ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:saas-engine-latest
+            ghcr.io/${{ steps.repoowner.outputs.lowercase }}/stirling-pdf-test:saas-engine-${{ steps.channel.outputs.tag }}
           platforms: linux/amd64
 
       # - name: Set up SSH
