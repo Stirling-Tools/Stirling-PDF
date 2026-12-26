@@ -810,10 +810,16 @@ const EmbedPdfViewerContent = ({
     [currentFile],
   );
   const renderedPreview = renderedFile ?? null;
+  const renderedKey = renderedPreview
+    ? `rendered-${renderedPreview.name}-${renderedPreview.size}-${renderedPreview.lastModified}`
+    : null;
   const displayFile = renderedPreview ?? previewFile ?? currentFile;
-  const displayFileId = renderedPreview
-    ? `${currentFileId ?? "file"}|rendered-${renderedPreview.name}-${renderedPreview.size}-${renderedPreview.lastModified}`
+  const displayFileId = renderedKey
+    ? `${currentFileId ?? "file"}|${renderedKey}`
     : currentFileId;
+  const previewSource = renderedPreview
+    ? (currentFile ?? undefined)
+    : undefined;
 
   // The workbench record to act on. Bare id, not the content key above: the
   // consume/undo paths below pass it back as a FileId.
@@ -873,17 +879,8 @@ const EmbedPdfViewerContent = ({
     } else {
       root = currentFileId;
     }
-    if (renderedPreview) {
-      return `${root}|rendered-${renderedPreview.name}|${renderedPreview.size}|${renderedPreview.lastModified}`;
-    }
-    return root;
-  }, [
-    previewFile,
-    renderedPreview,
-    currentFile,
-    currentFileId,
-    activeFileStubs,
-  ]);
+    return renderedKey ? `${root}|${renderedKey}` : root;
+  }, [previewFile, renderedKey, currentFile, currentFileId, activeFileStubs]);
 
   // A page tool draws in the page's own orientation, so a view rotation would
   // leave its layers off the page content. The rotation comes back when the
@@ -961,9 +958,7 @@ const EmbedPdfViewerContent = ({
   const canPrint = !isCurrentFileLocked && canPrintPdf(effectivePdfAccess);
 
   const bookmarkCacheKey = React.useMemo(() => {
-    if (renderedPreview) {
-      return `rendered-${displayFileId}`;
-    }
+    if (renderedKey) return `rendered-${displayFileId}`;
 
     if (currentFile && isStirlingFile(currentFile)) {
       return documentCacheKey(currentFile);
@@ -984,7 +979,7 @@ const EmbedPdfViewerContent = ({
     }
 
     return undefined;
-  }, [renderedPreview, displayFileId, currentFile, effectiveFile, previewFile]);
+  }, [renderedKey, displayFileId, currentFile, effectiveFile, previewFile]);
 
   // Generate cache keys for all active files to enable preloading
   const allBookmarkCacheKeys = React.useMemo(() => {
@@ -2319,13 +2314,9 @@ const EmbedPdfViewerContent = ({
               exportOriginal={rightsManagedOpened?.original}
               exportProtect={rightsManagedExport?.protectBytes}
               fileName={viewerFileName(previewFile, currentFile, effectiveFile)}
-              accessSource={
-                renderedPreview ? (currentFile ?? undefined) : undefined
-              }
+              accessSource={previewSource}
               accessOverride={previewPdfAccess}
-              exportSource={
-                renderedPreview ? (currentFile ?? undefined) : undefined
-              }
+              exportSource={previewSource}
               enableAnnotations={
                 shouldEnableAnnotations &&
                 !editingLockedPreview &&
@@ -2464,6 +2455,7 @@ const EmbedPdfViewerContent = ({
         visible={isBookmarkSidebarVisible}
         documentCacheKey={bookmarkCacheKey}
         preloadCacheKeys={allBookmarkCacheKeys}
+        mutationLocked={editingLockedPreview}
       />
       {!portfolioPinned && (
         <AttachmentSidebar

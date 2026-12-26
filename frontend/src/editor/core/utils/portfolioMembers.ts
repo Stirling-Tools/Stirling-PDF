@@ -109,13 +109,20 @@ const load = async (file: File): Promise<LoadedPortfolio | null> => {
       specs,
     );
     const memberNames = [...specs.keys()];
+    const meta = (read: () => string | undefined) => {
+      try {
+        return read() ?? "";
+      } catch {
+        return "";
+      }
+    };
     return {
       doc,
       specs,
       isPortfolio: doc.catalog.get(KEY_COLLECTION) != null,
       isAcrobatSign:
         /acrobat\s*sign/i.test(
-          `${doc.getCreator() ?? ""} ${doc.getProducer() ?? ""}`,
+          `${meta(() => doc.getCreator())} ${meta(() => doc.getProducer())}`,
         ) ||
         (memberNames.some((name) => /^agreement.*\.pdf$/i.test(name)) &&
           memberNames.some((name) => /^audit\.pdf$/i.test(name))),
@@ -246,9 +253,7 @@ export interface AcrobatSignPortfolioPreview {
   encrypted: boolean;
 }
 
-const readMemberAccess = async (
-  bytes: Uint8Array,
-): Promise<{ permissions: number; encrypted: boolean }> => {
+const readMemberAccess = async (bytes: Uint8Array) => {
   try {
     const doc = await PDFDocument.load(bytes, {
       ignoreEncryption: true,
@@ -259,13 +264,12 @@ const readMemberAccess = async (
     if (!(encrypt instanceof PDFDict)) {
       return { permissions: ALL_PDF_PERMISSIONS, encrypted: false };
     }
-    const permissions = encrypt.lookup(PDFName.of("P"), PDFNumber)?.asNumber();
-    const revision = encrypt.lookup(PDFName.of("R"), PDFNumber)?.asNumber();
-    if (permissions === undefined) {
-      return { permissions: 0, encrypted: true };
-    }
+    const num = (key: string) =>
+      encrypt.lookup(PDFName.of(key), PDFNumber)?.asNumber();
+    const permissions = num("P");
+    if (permissions === undefined) return { permissions: 0, encrypted: true };
     return {
-      permissions: normalisePdfPermissions(permissions, revision),
+      permissions: normalisePdfPermissions(permissions, num("R")),
       encrypted: true,
     };
   } catch {
@@ -408,10 +412,7 @@ export function flattenAcrobatSignPortfolio(
   if (cached) return cached;
   const promise = buildPreview(file, signal);
   void promise.then(
-    (result) => {
-      previewCache.set(file, promise);
-      return result;
-    },
+    () => previewCache.set(file, promise),
     () => undefined,
   );
   return promise;

@@ -14,6 +14,7 @@ import { isPdfFile } from "@editor/utils/fileUtils";
 export interface PortfolioSession {
   file: File;
   members: PdfAttachmentObject[];
+  autoOpen: boolean;
 }
 
 export function usePortfolioSession(
@@ -27,7 +28,6 @@ export function usePortfolioSession(
     preview: AcrobatSignPortfolioPreview;
   } | null>(null);
   const [checkedFile, setCheckedFile] = useState<File | null>(null);
-  const [autoOpen, setAutoOpen] = useState(false);
 
   const endSession = useCallback(() => {
     setSession(null);
@@ -39,7 +39,6 @@ export function usePortfolioSession(
       if (session) endSession();
       setRendered((current) => (current ? null : current));
       setCheckedFile(null);
-      setAutoOpen(false);
       return;
     }
 
@@ -68,7 +67,6 @@ export function usePortfolioSession(
       if (session) endSession();
       setRendered((current) => (current ? null : current));
       setCheckedFile(activeFile);
-      setAutoOpen(false);
       return;
     }
 
@@ -84,8 +82,7 @@ export function usePortfolioSession(
         return;
       }
 
-      // Acrobat Sign's cover page asks for Acrobat; show its embedded PDFs as
-      // a read-only preview instead of the portfolio panel.
+      // Acrobat Sign's cover asks for Acrobat; preview its embedded PDFs read-only.
       const flattened = allowPreview
         ? await flattenAcrobatSignPortfolio(
             activeFile,
@@ -96,18 +93,20 @@ export function usePortfolioSession(
       if (flattened) {
         // Keep the member list reachable through Attachments; auto-open it only
         // when the preview had to omit a member.
-        setSession({ file: activeFile, members });
+        setSession({
+          file: activeFile,
+          members,
+          autoOpen: !flattened.complete,
+        });
         setActiveMemberName(null);
-        setAutoOpen(!flattened.complete);
         setRendered({ source: activeFile, preview: flattened });
         setCheckedFile(activeFile);
         return;
       }
 
       setRendered((current) => (current ? null : current));
-      setSession({ file: activeFile, members });
+      setSession({ file: activeFile, members, autoOpen: true });
       setActiveMemberName(null);
-      setAutoOpen(true);
       setCheckedFile(activeFile);
     })();
 
@@ -134,7 +133,7 @@ export function usePortfolioSession(
     session,
     activeMemberName,
     endSession,
-    autoOpen,
+    autoOpen: session?.autoOpen ?? false,
     renderedFile: renderedPreview?.file ?? null,
     renderedPermissions: renderedPreview?.permissions,
     renderedMembersEncrypted: renderedPreview?.encrypted,

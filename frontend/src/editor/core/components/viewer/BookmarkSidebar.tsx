@@ -30,6 +30,7 @@ interface BookmarkSidebarProps {
   visible: boolean;
   documentCacheKey?: string;
   preloadCacheKeys?: string[];
+  mutationLocked?: boolean;
 }
 
 type BookmarkNode = PdfBookmarkObject & { id: string };
@@ -97,6 +98,7 @@ export const BookmarkSidebar = ({
   visible,
   documentCacheKey,
   preloadCacheKeys = [],
+  mutationLocked = false,
 }: BookmarkSidebarProps) => {
   const {
     bookmarkActions,
@@ -318,6 +320,7 @@ export const BookmarkSidebar = ({
   }, [documentCacheKey, bookmarkActions]);
 
   const handleOpenAddBookmark = useCallback(() => {
+    if (mutationLocked) return;
     setAddBookmarkError(null);
     setNewBookmarkTitle("");
     // Default the new bookmark's target page to whatever page the user is
@@ -325,7 +328,7 @@ export const BookmarkSidebar = ({
     const currentPage = getScrollState?.()?.currentPage ?? 1;
     setNewBookmarkPage(currentPage);
     setIsAddingBookmark(true);
-  }, [getScrollState]);
+  }, [getScrollState, mutationLocked]);
 
   const handleCancelAddBookmark = useCallback(() => {
     setIsAddingBookmark(false);
@@ -356,6 +359,7 @@ export const BookmarkSidebar = ({
   }, [handleToolSelectForced, readerMode, t]);
 
   const handleSubmitAddBookmark = useCallback(async () => {
+    if (mutationLocked) return;
     const title = newBookmarkTitle.trim();
     if (!title) {
       setAddBookmarkError(
@@ -471,6 +475,7 @@ export const BookmarkSidebar = ({
     setActiveFileId,
     activeEntry.bookmarks,
     handleFallbackToTool,
+    mutationLocked,
   ]);
 
   const bookmarksWithIds = useMemo(() => {
@@ -788,7 +793,7 @@ export const BookmarkSidebar = ({
           </Text>
         </Stack>
       )}
-      {showEmptyState && !isAddingBookmark && (
+      {showEmptyState && !isAddingBookmark && !mutationLocked && (
         <Stack align="center" gap="sm" py="lg">
           <Icon
             name="bookmark-plus"
@@ -809,7 +814,7 @@ export const BookmarkSidebar = ({
         </Stack>
       )}
 
-      {isAddingBookmark && (
+      {isAddingBookmark && !mutationLocked && (
         <Box
           mb="sm"
           p="sm"
@@ -877,7 +882,7 @@ export const BookmarkSidebar = ({
       )}
       {showBookmarkList && (
         <>
-          {!isAddingBookmark && (
+          {!isAddingBookmark && !mutationLocked && (
             <Button
               variant="tertiary"
               size="sm"

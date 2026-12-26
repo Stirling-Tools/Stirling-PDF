@@ -13,6 +13,8 @@ vi.mock("@editor/utils/portfolioMembers", () => ({
 }));
 
 const member = { index: 0, name: "note.txt" };
+const pdf = (name: string, body = "%PDF-1.7") =>
+  new File([body], name, { type: "application/pdf" });
 
 describe("usePortfolioSession", () => {
   beforeEach(() => {
@@ -23,9 +25,7 @@ describe("usePortfolioSession", () => {
   });
 
   it("reads members from a PDF", async () => {
-    const file = new File(["%PDF-1.7"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
+    const file = pdf("portfolio.pdf");
 
     const { result } = renderHook(() => usePortfolioSession(file));
 
@@ -45,9 +45,7 @@ describe("usePortfolioSession", () => {
   });
 
   it("keeps the portfolio pinned while a non-PDF member is on screen", async () => {
-    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
+    const portfolio = pdf("portfolio.pdf");
     const { result, rerender } = renderHook(
       ({ file }: { file: File }) => usePortfolioSession(file),
       { initialProps: { file: portfolio } },
@@ -63,9 +61,7 @@ describe("usePortfolioSession", () => {
   });
 
   it("locks editing while a PDF portfolio is being checked", async () => {
-    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
+    const portfolio = pdf("portfolio.pdf");
     let finish!: (members: (typeof member)[]) => void;
     readPortfolioMembers.mockReturnValue(
       new Promise((resolve) => {
@@ -82,12 +78,8 @@ describe("usePortfolioSession", () => {
   });
 
   it("renders an Acrobat Sign portfolio as a merged preview and keeps the member list reachable", async () => {
-    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
-    const flattened = new File(["%PDF-1.7 merged"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
+    const portfolio = pdf("portfolio.pdf");
+    const flattened = pdf("portfolio.pdf", "%PDF-1.7 merged");
     flattenAcrobatSignPortfolio.mockResolvedValue({
       file: flattened,
       complete: true,
@@ -103,12 +95,8 @@ describe("usePortfolioSession", () => {
   });
 
   it("auto-opens the portfolio panel when the preview omits a member", async () => {
-    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
-    const flattened = new File(["%PDF-1.7 merged"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
+    const portfolio = pdf("portfolio.pdf");
+    const flattened = pdf("portfolio.pdf", "%PDF-1.7 merged");
     flattenAcrobatSignPortfolio.mockResolvedValue({
       file: flattened,
       complete: false,
@@ -124,9 +112,7 @@ describe("usePortfolioSession", () => {
   });
 
   it("clears preparing when reading members rejects", async () => {
-    const portfolio = new File(["%PDF-1.7"], "portfolio.pdf", {
-      type: "application/pdf",
-    });
+    const portfolio = pdf("portfolio.pdf");
     readPortfolioMembers.mockRejectedValue(new Error("malformed portfolio"));
 
     const { result } = renderHook(() => usePortfolioSession(portfolio));

@@ -38,26 +38,21 @@ fn ensure_staging_dir(path: &std::path::Path) -> Result<(), String> {
     match builder.create(path) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
-        Err(error) => {
-            return Err(format!(
-                "Failed to create print staging directory: {error}"
-            ))
-        }
+        Err(error) => return Err(format!("create print staging dir: {error}")),
     }
-
     let metadata = std::fs::symlink_metadata(path)
-        .map_err(|error| format!("Failed to inspect print staging directory: {error}"))?;
+        .map_err(|error| format!("inspect print staging dir: {error}"))?;
     if metadata.file_type().is_symlink() || !metadata.file_type().is_dir() {
-        return Err("Print staging path is not a real directory".to_string());
+        return Err("print staging path is not a real directory".into());
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         if metadata.uid() != current_uid() {
-            return Err("Print staging directory is owned by another user".to_string());
+            return Err("print staging directory is owned by another user".into());
         }
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
-            .map_err(|error| format!("Failed to restrict print staging directory: {error}"))?;
+            .map_err(|error| format!("restrict print staging dir: {error}"))?;
     }
     Ok(())
 }
@@ -66,21 +61,18 @@ fn print_staging_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let cache_dir = app
         .path()
         .app_cache_dir()
-        .map_err(|error| format!("Failed to resolve app cache directory: {error}"))?;
+        .map_err(|error| format!("resolve app cache dir: {error}"))?;
     std::fs::create_dir_all(&cache_dir)
-        .map_err(|error| format!("Failed to create app cache directory: {error}"))?;
+        .map_err(|error| format!("create app cache dir: {error}"))?;
     let identifier = sanitize_identifier(&app.config().identifier);
     #[cfg(unix)]
-    let name = format!("{identifier}-{}", current_uid());
-    #[cfg(not(unix))]
-    let name = identifier;
-    let dir = cache_dir.join(format!("{PRINT_STAGING_DIR_PREFIX}{name}"));
+    let identifier = format!("{identifier}-{}", current_uid());
+    let dir = cache_dir.join(format!("{PRINT_STAGING_DIR_PREFIX}{identifier}"));
     ensure_staging_dir(&dir)?;
     Ok(dir)
 }
 
-/// Removes print files left behind by an interrupted process. Each app identifier
-/// has its own directory, so another running build cannot own files here.
+/// Removes print files left behind by an interrupted process.
 pub fn cleanup_stale_print_files(app: &AppHandle) {
     let Ok(dir) = print_staging_dir(app) else {
         return;
@@ -89,7 +81,7 @@ pub fn cleanup_stale_print_files(app: &AppHandle) {
         return;
     };
     for entry in entries.flatten() {
-        if entry.file_type().map(|kind| kind.is_file()).unwrap_or(false) {
+        if entry.file_type().is_ok_and(|kind| kind.is_file()) {
             let _ = std::fs::remove_file(entry.path());
         }
     }
