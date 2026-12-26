@@ -407,6 +407,82 @@ class SupabaseAuthenticationFilterTest {
         org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService, supabaseUserService);
     }
 
+    @Test
+    void anOrdinaryAccountNeedsOneLookup() throws Exception {
+        var policy = org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        UUID id = UUID.randomUUID();
+        User user = signedIn(id, "POST");
+        when(supabaseUserService.findLinkedUserOutsideCompanySso(id)).thenReturn(Optional.of(user));
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .isSameAs(user);
+        org.mockito.Mockito.verifyNoInteractions(policy, saasTeamService, userService);
+        org.mockito.Mockito.verifyNoMoreInteractions(supabaseUserService);
+    }
+
+    @Test
+    void anAccountTheShortLookupDoesNotSettleGetsEveryCheck() throws Exception {
+        var policy = org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        UUID id = UUID.randomUUID();
+        User user = signedIn(id, "GET");
+        Jwt jwt = jwtDecoder.decode("token");
+        when(supabaseUserService.findLinkedUserOutsideCompanySso(id)).thenReturn(Optional.empty());
+        when(policy.resolve(jwt)).thenReturn(Optional.of(user));
+        org.mockito.Mockito.doThrow(
+                        new stirling.software.saas.sso.CompanySsoException(
+                                "COMPANY_SSO_REQUIRED", "Sign in"))
+                .when(policy)
+                .assertAccess(user, jwt);
+        SignInCache cache = org.mockito.Mockito.mock(SignInCache.class);
+        when(cache.get(id)).thenReturn(Optional.empty());
+        filter.withSignInCache(cache);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(403);
+        verify(cache, never()).put(any(), any());
+    }
+
+    @Test
+    void aPageLoadUsesTheRememberedAccountAndAnActionDoesNot() throws Exception {
+        filter.withCompanySsoPolicy(
+                org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class));
+        SignInCache cache = org.mockito.Mockito.mock(SignInCache.class);
+        filter.withSignInCache(cache);
+        UUID id = UUID.randomUUID();
+        User remembered = signedIn(id, "GET");
+        when(cache.get(id)).thenReturn(Optional.of(remembered));
+
+        filter.doFilter(request, response, chain);
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .isSameAs(remembered);
+        org.mockito.Mockito.verifyNoInteractions(supabaseUserService);
+
+        SecurityContextHolder.clearContext();
+        User fresh = newUser("alice@example.com");
+        when(supabaseUserService.findLinkedUserOutsideCompanySso(id))
+                .thenReturn(Optional.of(fresh));
+        request.setMethod("POST");
+        filter.doFilter(request, response, new MockFilterChain());
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .isSameAs(fresh);
+        verify(cache, times(1)).get(any());
+        verify(cache, never()).put(any(), any());
+    }
+
+    private User signedIn(UUID id, String method) {
+        Jwt jwt = jwtFor(id, "alice@example.com", false, "email");
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+        request.setRequestURI("/api/v1/team/my");
+        request.setMethod(method);
+        request.addHeader("Authorization", "Bearer token");
+        return newUser("alice@example.com");
+    }
+
     private User newUser(String username) {
         User u = new User();
         u.setUsername(username);

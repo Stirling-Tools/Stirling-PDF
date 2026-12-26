@@ -38,6 +38,11 @@ public class SupabaseUserService {
         return supabaseUserRepository.findLinkedUser(supabaseId);
     }
 
+    /** See {@link SupabaseUserRepository#findLinkedUserOutsideCompanySso(UUID)}. */
+    public Optional<User> findLinkedUserOutsideCompanySso(UUID supabaseId) {
+        return supabaseUserRepository.findLinkedUserOutsideCompanySso(supabaseId);
+    }
+
     public SupabaseUser createSupabaseUser(UUID supabaseId, String email, boolean isAnonymous) {
         SupabaseUser supabaseUser = new SupabaseUser();
         supabaseUser.setId(supabaseId);

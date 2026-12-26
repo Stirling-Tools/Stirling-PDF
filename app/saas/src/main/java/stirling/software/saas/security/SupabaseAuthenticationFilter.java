@@ -55,6 +55,7 @@ import stirling.software.saas.model.exception.AuthenticationFailureException;
 import stirling.software.saas.model.exception.UserNotFoundException;
 import stirling.software.saas.service.SaasTeamService;
 import stirling.software.saas.service.SupabaseUserService;
+import stirling.software.saas.sso.CompanySsoClaims;
 import stirling.software.saas.sso.CompanySsoException;
 import stirling.software.saas.sso.CompanySsoPolicy;
 import stirling.software.saas.util.LogRedactionUtils;
@@ -73,6 +74,7 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
     private final JwtDecoder jwtDecoder;
     private final ApiKeyAuthenticationService apiKeyAuthenticationService;
     private CompanySsoPolicy companySsoPolicy;
+    private SignInCache signInCache;
     private final AuthenticationEntryPoint authenticationEntryPoint =
             new BearerTokenAuthenticationEntryPoint();
 
@@ -89,6 +91,12 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
         this.saasTeamService = saasTeamService;
         this.jwtDecoder = jwtDecoder;
         this.apiKeyAuthenticationService = apiKeyAuthenticationService;
+    }
+
+    /** Only clusters have one; null keeps every request on the database. */
+    public SupabaseAuthenticationFilter withSignInCache(SignInCache cache) {
+        this.signInCache = cache;
+        return this;
     }
 
     /** The SaaS security configuration installs the policy before accepting requests. */
@@ -212,11 +220,7 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
                 throw new InvalidBearerTokenException("Invalid JWT: missing required claims");
             }
 
-            User user =
-                    companySsoPolicy == null
-                            ? getOrCreateUser(jwt)
-                            : companySsoPolicy.resolve(jwt).orElseGet(() -> getOrCreateUser(jwt));
-            if (companySsoPolicy != null) companySsoPolicy.assertAccess(user, jwt);
+            User user = findOrdinaryUser(request, jwt).orElseGet(() -> resolveUser(jwt));
 
             // Full accounts carry the resolved User as principal for shared
             // instanceof-User authorization; anonymous sessions keep the raw Jwt.
@@ -242,6 +246,49 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
         } catch (JwtException e) {
             throw new InvalidBearerTokenException("Invalid JWT", e);
         }
+    }
+
+    /** Every check, one statement each. Settles new, upgrading and company sign-in accounts. */
+    private User resolveUser(Jwt jwt) {
+        if (companySsoPolicy == null) return getOrCreateUser(jwt);
+        User user = companySsoPolicy.resolve(jwt).orElseGet(() -> getOrCreateUser(jwt));
+        companySsoPolicy.assertAccess(user, jwt);
+        return user;
+    }
+
+    /** Existing accounts outside company sign-in; page loads may use a recent copy. */
+    private Optional<User> findOrdinaryUser(HttpServletRequest request, Jwt jwt) {
+        if (companySsoPolicy == null || isAnonymous(jwt) || isCompanySignIn(jwt)) {
+            return Optional.empty();
+        }
+        UUID supabaseId;
+        try {
+            supabaseId = UUID.fromString(jwt.getSubject());
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+        boolean cacheable = signInCache != null && "GET".equals(request.getMethod());
+        if (cacheable) {
+            Optional<User> recent = signInCache.get(supabaseId);
+            if (recent.isPresent()) return recent;
+        }
+        Instant readAt = Instant.now();
+        Optional<User> user =
+                supabaseUserService
+                        .findLinkedUserOutsideCompanySso(supabaseId)
+                        .filter(
+                                u ->
+                                        !ANONYMOUS
+                                                .toString()
+                                                .equalsIgnoreCase(u.getAuthenticationType()));
+        if (cacheable) user.ifPresent(u -> signInCache.put(u, readAt));
+        return user;
+    }
+
+    private static boolean isCompanySignIn(Jwt jwt) {
+        Map<String, Object> app = jwt.getClaimAsMap("app_metadata");
+        return CompanySsoClaims.isSaml(jwt)
+                || (app != null && String.valueOf(app.get("provider")).startsWith("sso:"));
     }
 
     private boolean validateRequiredClaims(Jwt jwt) {

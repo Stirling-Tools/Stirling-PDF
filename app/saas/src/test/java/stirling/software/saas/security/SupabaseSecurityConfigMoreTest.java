@@ -330,7 +330,8 @@ class SupabaseSecurityConfigMoreTest {
 
             SecurityFilterChain result =
                     config(new ApplicationProperties())
-                            .saasSecurityFilterChain(http, jwtDecoder, deviceFilterProvider);
+                            .saasSecurityFilterChain(
+                                    http, jwtDecoder, deviceFilterProvider, mock());
 
             assertThat(result).isSameAs(built);
         }

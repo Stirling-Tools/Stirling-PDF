@@ -100,7 +100,8 @@ public class SupabaseSecurityConfig {
     SecurityFilterChain saasSecurityFilterChain(
             HttpSecurity http,
             JwtDecoder jwtDecoder,
-            ObjectProvider<DeviceCredentialAuthenticationFilter> deviceCredentialFilterProvider)
+            ObjectProvider<DeviceCredentialAuthenticationFilter> deviceCredentialFilterProvider,
+            ObjectProvider<SignInCache> signInCache)
             throws Exception {
         // CSRF protection intentionally disabled: this chain is bearer-token only (Supabase JWT in
         // Authorization header / X-API-KEY) with SessionCreationPolicy.STATELESS, so there is no
@@ -170,7 +171,8 @@ public class SupabaseSecurityConfig {
                                         saasTeamService,
                                         jwtDecoder,
                                         apiKeyAuthenticationService)
-                                .withCompanySsoPolicy(companySsoPolicy),
+                                .withCompanySsoPolicy(companySsoPolicy)
+                                .withSignInCache(signInCache.getIfAvailable()),
                         BearerTokenAuthenticationFilter.class)
                 .exceptionHandling(
                         ex ->
