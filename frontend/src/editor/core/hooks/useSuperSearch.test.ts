@@ -121,6 +121,7 @@ import {
   rankAccessibilityResults,
   rankProcessorResults,
   rankSettingsResults,
+  rankToolResults,
 } from "@editor/hooks/useSuperSearch";
 
 const t = ((key: string, fallback?: string) =>
@@ -261,6 +262,17 @@ describe("useSuperSearch helpers", () => {
     expect(admin.map((result) => result.key)).toEqual([
       "setting-section:admin",
     ]);
+  });
+
+  it("leaves tools kept out of the tool list out of search", () => {
+    const registry = {
+      automate: { name: "Automate", component: vi.fn() },
+    } as unknown as Parameters<typeof rankToolResults>[0];
+    const keys = () =>
+      rankToolResults(registry, "automate", vi.fn()).map((r) => r.key);
+    expect(keys()).toEqual(["tool:automate"]);
+    registry.automate!.hiddenFromToolList = true;
+    expect(keys()).toEqual([]);
   });
 
   it("hides account-bound settings from anonymous sessions", () => {

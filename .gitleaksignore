@@ -42,3 +42,5 @@ frontend/src/processor/proprietary/components/infrastructure/EncryptionPanel.sto
 # Throwaway signing test fixtures from #8979, no real secrets.
 frontend/src/editor/core/tests/test-fixtures/certs/valid-test.key:private-key:1
 frontend/src/editor/core/tests/test-fixtures/certs/valid-test-key.pem.txt:private-key:1
+# Metadata copy test uses a Purview label key, which embeds a label GUID.
+app/common/src/test/java/stirling/software/common/service/CustomPDFDocumentFactoryTest.java:generic-api-key:174

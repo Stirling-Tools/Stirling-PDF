@@ -2033,12 +2033,27 @@ public class ApplicationProperties {
                 @ToString.Exclude private String clientSecret = "";
                 private boolean allowAccountConnections = true;
                 private boolean allowEditorSaves = true;
+                private RightsManagement rightsManagement = new RightsManagement();
 
                 public boolean accountConnectionsReady() {
                     return enabled
                             && allowAccountConnections
                             && !clientId.isBlank()
                             && !clientSecret.isBlank();
+                }
+
+                /**
+                 * Every Purview protection code path is gated on this; off must behave as if
+                 * absent.
+                 */
+                public boolean rightsManagementEnabled() {
+                    return enabled && rightsManagement.isEnabled();
+                }
+
+                @Data
+                public static class RightsManagement {
+                    private boolean enabled = false;
+                    private String helperPath = "/opt/stirling-mip/bin/stirling-mip";
                 }
             }
 

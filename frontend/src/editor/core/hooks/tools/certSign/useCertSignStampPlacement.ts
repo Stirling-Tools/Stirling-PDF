@@ -28,7 +28,8 @@ import {
   viewerRectToPdfBox,
   type SignatureLayout,
 } from "@editor/services/signatureFieldLayout";
-import type { StirlingFile } from "@editor/types/fileContext";
+import { isStirlingFile } from "@editor/types/fileContext";
+import { pdfSourceKey } from "@editor/utils/pdfSourceKey";
 
 type ParameterChange = <K extends keyof CertSignParameters>(
   key: K,
@@ -36,16 +37,23 @@ type ParameterChange = <K extends keyof CertSignParameters>(
 ) => void;
 
 interface StampPlacementOptions {
-  file: StirlingFile | null;
+  /** A workbench file, or a preview file shown outside the workbench. */
+  file: File | null;
   parameters: CertSignParameters;
   onParameterChange: ParameterChange;
   /** False while results are shown: any parameter write would reset them. */
   active: boolean;
   deviceCertificate: HardwareCertificateInfo | null;
+  /** Fields someone else already signs into. */
+  excludeFields?: readonly string[];
+  /** The checked upload's holder, named on the preview instead of a placeholder. */
+  uploadedHolder?: string | null;
 }
 
 export interface CertSignStampPlacement {
   layout: SignatureLayout | null;
+  /** The empty fields this signer may choose. */
+  fields: SignatureLayout["emptyFields"];
   placing: boolean;
   placedPage: number | null;
   place: () => void;
@@ -107,7 +115,7 @@ interface ScrollTarget {
   rect: StampGuideRect;
 }
 
-function useSignatureLayout(file: StirlingFile | null) {
+function useSignatureLayout(file: File | null) {
   const [layout, setLayout] = useState<SignatureLayout | null>(null);
   useEffect(() => {
     setLayout(null);
@@ -211,6 +219,7 @@ type StampRenderer = (width: number, height: number) => string | null;
 function useStampRenderer(
   parameters: CertSignParameters,
   deviceCertificate: HardwareCertificateInfo | null,
+  uploadedHolder?: string | null,
 ): StampRenderer {
   const { t } = useTranslation();
   const logo = useSignatureLogo();
@@ -222,7 +231,12 @@ function useStampRenderer(
     deviceCertificate.alias === parameters.alias
       ? signerOf(deviceCertificate)
       : null;
-  const uploaded = useUploadedSigner(parameters);
+  const lookedUp = useUploadedSigner(parameters);
+  // Shared signing already knows the holder; the tool looks it up from the uploaded file.
+  const uploaded =
+    parameters.signMode === "MANUAL" && uploadedHolder
+      ? { name: uploadedHolder, subject: null }
+      : lookedUp;
   const certificate = server ?? device ?? uploaded;
   const knownHolder = certificate?.name || null;
   const typedName = parameters.name.trim();
@@ -304,13 +318,27 @@ export function useCertSignStampPlacement({
   onParameterChange,
   active,
   deviceCertificate,
+  excludeFields,
+  uploadedHolder,
 }: StampPlacementOptions): CertSignStampPlacement {
   const { workbench, setWorkbench } = useNavigation();
   const { activeFileId, setActiveFileId, scrollActions } = useViewer();
   const { setGuide } = useSignatureFieldPicker();
-  const layout = useSignatureLayout(
+  const fullLayout = useSignatureLayout(
     active && parameters.showSignature ? file : null,
   );
+  const excludeKey = (excludeFields ?? []).join("\n");
+  const layout = useMemo(() => {
+    if (!fullLayout || !excludeKey) return fullLayout;
+    const excluded = new Set(excludeKey.split("\n"));
+    return {
+      ...fullLayout,
+      emptyFields: fullLayout.emptyFields.filter(
+        (field) => !excluded.has(field.name),
+      ),
+    };
+  }, [fullLayout, excludeKey]);
+  const fileKey = pdfSourceKey(file);
 
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
@@ -318,7 +346,11 @@ export function useCertSignStampPlacement({
   const fieldJustOffered = useRef(false);
 
   const placingActive = parameters.showSignature && !parameters.fieldName;
-  const renderStamp = useStampRenderer(parameters, deviceCertificate);
+  const renderStamp = useStampRenderer(
+    parameters,
+    deviceCertificate,
+    uploadedHolder,
+  );
 
   useEffect(() => {
     if (!layout || offeredFieldFor.current === layout) return;
@@ -344,11 +376,18 @@ export function useCertSignStampPlacement({
 
   const stopPlacing = useCallback(() => setPlacing(false), []);
 
-  const place = useCallback(() => {
-    if (file && activeFileId !== file.fileId) setActiveFileId(file.fileId);
+  // Only a workbench file can be opened in the viewer; a preview file is already on show.
+  const workbenchFileId = file && isStirlingFile(file) ? file.fileId : null;
+  const showInViewer = useCallback(() => {
+    if (!workbenchFileId) return;
+    if (activeFileId !== workbenchFileId) setActiveFileId(workbenchFileId);
     setWorkbench("viewer");
+  }, [workbenchFileId, activeFileId, setActiveFileId, setWorkbench]);
+
+  const place = useCallback(() => {
+    showInViewer();
     setPlacing(true);
-  }, [file, activeFileId, setActiveFileId, setWorkbench]);
+  }, [showInViewer]);
 
   const moveTo = useCallback(
     (pageIndex: number, rect: StampGuideRect) => {
@@ -364,7 +403,9 @@ export function useCertSignStampPlacement({
 
   const scrollTarget = useRef<ScrollTarget | null>(null);
   const showingFile =
-    !!file && workbench === "viewer" && activeFileId === file.fileId;
+    !!workbenchFileId &&
+    workbench === "viewer" &&
+    activeFileId === workbenchFileId;
   const scrollToTarget = useCallback(() => {
     const target = scrollTarget.current;
     if (!target) return;
@@ -442,8 +483,7 @@ export function useCertSignStampPlacement({
         scrollToTarget();
         return;
       }
-      if (file && activeFileId !== file.fileId) setActiveFileId(file.fileId);
-      setWorkbench("viewer");
+      showInViewer();
     },
     [
       layout,
@@ -453,10 +493,7 @@ export function useCertSignStampPlacement({
       onParameterChange,
       showingFile,
       scrollToTarget,
-      file,
-      activeFileId,
-      setActiveFileId,
-      setWorkbench,
+      showInViewer,
     ],
   );
 
@@ -477,7 +514,7 @@ export function useCertSignStampPlacement({
     if (
       !active ||
       !placingActive ||
-      !file ||
+      !fileKey ||
       !layout ||
       (!placing && !placed)
     ) {
@@ -485,7 +522,7 @@ export function useCertSignStampPlacement({
       return;
     }
     setGuide({
-      fileId: file.fileId,
+      fileId: fileKey,
       placing,
       pageIndex: placed?.pageIndex ?? null,
       rect: placed?.rect ?? null,
@@ -497,7 +534,7 @@ export function useCertSignStampPlacement({
   }, [
     active,
     placingActive,
-    file,
+    fileKey,
     layout,
     placing,
     placed,
@@ -508,7 +545,6 @@ export function useCertSignStampPlacement({
   ]);
   useEffect(() => () => setGuide(null), [setGuide]);
 
-  const fileKey = file?.fileId ?? null;
   const placedFor = useRef(fileKey);
   useEffect(() => {
     if (placedFor.current === fileKey) return;
@@ -567,6 +603,7 @@ export function useCertSignStampPlacement({
 
   return {
     layout,
+    fields: emptyFields,
     placing,
     placedPage: stampPage === undefined ? null : stampPage + 1,
     place,

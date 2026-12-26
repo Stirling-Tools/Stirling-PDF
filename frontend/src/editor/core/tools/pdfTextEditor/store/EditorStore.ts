@@ -191,6 +191,8 @@ export class EditorStore {
   /** When the debounced position refresh last actually ran. */
   private lastPositionRefreshAt = 0;
   /** Monotonic token so a superseded async load can detect it lost the race. */
+  /** False when the open document's rights forbid taking its content out by copying. */
+  contentCopyAllowed = true;
   private loadToken = 0;
   /** File awaiting a password retry; held off the view state (not serialisable). */
   private _pendingPasswordFile: File | null = null;
@@ -524,9 +526,9 @@ export class EditorStore {
     this.patch({ dirty: this.isDirty() });
   }
 
-  /** Apply a command via the history stack, re-snapshot, and notify. */
-  dispatch(cmd: Command): void {
-    if (!this.doc) return;
+  /** Apply a command via the history stack, re-snapshot, and notify; false when the step failed and was not recorded. */
+  dispatch(cmd: Command): boolean {
+    if (!this.doc) return false;
     const before = cmd.repaintArea?.(this.doc) ?? null;
     const fromRevision = before ? this.doc.page(before.pageIndex).revision : -1;
     takeUndrawnScriptText();
@@ -542,7 +544,7 @@ export class EditorStore {
             .join(""),
         );
       this.recoverFromBrokenStep(err);
-      return;
+      return false;
     }
     if (before) noteRepaintArea(this.doc, cmd, before, fromRevision);
     this.resnapshot();
@@ -550,6 +552,7 @@ export class EditorStore {
     this.schedulePositionRefresh();
     const undrawn = takeUndrawnScriptText();
     if (undrawn) void this.redrawOnceScriptFontsLoad(cmd, undrawn);
+    return true;
   }
 
   /** Redraw `cmd` and every step after it once fonts for `undrawn`'s scripts are in, so typed text its emit dropped appears. */

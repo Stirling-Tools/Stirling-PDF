@@ -13,6 +13,7 @@ import {
   pageNumberText,
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
+import { useReadablePdf } from "@editor/hooks/useReadablePdf";
 import { useThumbnailGeneration } from "@editor/hooks/useThumbnailGeneration";
 import styles from "@editor/components/tools/addPageNumbers/PageNumberPreview.module.css";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
@@ -79,6 +80,7 @@ export default function PageNumberPreview({
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [pageThumbnail, setPageThumbnail] = useState<string | null>(null);
   const { requestThumbnail } = useThumbnailGeneration();
+  const readable = useReadablePdf(file);
   const [hoverTile, setHoverTile] = useState<number | null>(null);
 
   // Observe container size for responsive positioning
@@ -109,11 +111,17 @@ export default function PageNumberPreview({
         setPageCount(null);
         return;
       }
+      if (!readable) {
+        setPageSize(null);
+        setPageCount(null);
+        return;
+      }
       try {
-        const buffer = await file.arrayBuffer();
+        const buffer = await readable.file.arrayBuffer();
         const pdf = await pdfWorkerManager.createDocument(buffer, {
           disableAutoFetch: true,
           disableStream: true,
+          password: readable.password,
         });
         const page = await pdf.getPage(1);
         const viewport = page.getViewport({ scale: 1 });
@@ -133,13 +141,17 @@ export default function PageNumberPreview({
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [file, readable]);
 
   // Load first-page thumbnail for background preview
   useEffect(() => {
     let isActive = true;
     const loadThumb = async () => {
       if (!file || file.type !== "application/pdf") {
+        setPageThumbnail(null);
+        return;
+      }
+      if (!readable) {
         setPageThumbnail(null);
         return;
       }
@@ -153,8 +165,9 @@ export default function PageNumberPreview({
               : parameters.pagesToNumber || "1",
           ),
         );
-        const pageId = `${file.name}:${file.size}:${file.lastModified}:page:${pageNumber}`;
-        const thumb = await requestThumbnail(pageId, file, pageNumber);
+        const source = readable.file;
+        const pageId = `${source.name}:${source.size}:${source.lastModified}:page:${pageNumber}`;
+        const thumb = await requestThumbnail(pageId, source, pageNumber);
         if (isActive) setPageThumbnail(thumb || null);
       } catch {
         if (isActive) setPageThumbnail(null);
@@ -166,6 +179,7 @@ export default function PageNumberPreview({
     };
   }, [
     file,
+    readable,
     parameters.pagesToNumber,
     parameters.numberingStyle,
     requestThumbnail,

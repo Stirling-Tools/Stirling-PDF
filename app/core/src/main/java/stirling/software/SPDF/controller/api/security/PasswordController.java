@@ -377,7 +377,12 @@ public class PasswordController {
             PdfSessionPermissions.requireOperation(
                     document,
                     endpoint,
-                    applicationProperties.getSecurity().isHonorOwnerPasswords());
+                    applicationProperties.getSecurity().isHonorOwnerPasswords(),
+                    applicationProperties
+                            .getPremium()
+                            .getProFeatures()
+                            .getMicrosoft()
+                            .rightsManagementEnabled());
             document.setAllSecurityToBeRemoved(true);
             return WebResponseUtils.pdfDocToWebResponse(
                     document, request.getFileInput().getOriginalFilename(), tempFileManager);
