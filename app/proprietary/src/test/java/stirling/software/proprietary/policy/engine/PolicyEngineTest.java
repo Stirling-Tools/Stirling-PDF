@@ -727,6 +727,8 @@ class PolicyEngineTest {
         assertEquals(PolicyRunStatus.FAILED, run.getStatus());
         assertEquals("PAYG_LIMIT_REACHED", run.getErrorCode());
         assertEquals(Boolean.TRUE, run.getErrorSubscribed());
+        verify(taskManager).putMetadata(run.getRunId(), "errorCode", "PAYG_LIMIT_REACHED");
+        verify(taskManager).putMetadata(run.getRunId(), "errorSubscribed", "true");
     }
 
     @Test

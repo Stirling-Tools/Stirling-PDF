@@ -1,6 +1,7 @@
 package stirling.software.common.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -36,6 +37,7 @@ import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.StickyMissRecorder;
 import stirling.software.common.model.job.JobResult;
+import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.JobQueue;
@@ -483,5 +485,129 @@ class JobControllerOwnershipTest {
         Map<?, ?> body = (Map<?, ?>) response.getBody();
         assertTrue(((String) body.get("message")).toLowerCase().contains("unavailable"));
         verify(fileStorage, never()).retrieveInputStream(FILE_ID);
+    }
+
+    private JobStoreEntry sharedEntry(JobStoreEntry.JobState state, List<ResultFile> files) {
+        return new JobStoreEntry(
+                JOB_ID,
+                state,
+                PEER_NODE,
+                Instant.now(),
+                Instant.now(),
+                state == JobStoreEntry.JobState.FAILED ? "boom" : null,
+                files.stream().map(ResultFile::getFileId).toList(),
+                Map.of(),
+                new JobStoreEntry.SharedResult(files, null, List.of("note")));
+    }
+
+    private JobController sharedStorageController(JobStoreEntry entry) {
+        when(clusterBackplane.localNodeId()).thenReturn(LOCAL_NODE);
+        when(fileStorage.isShared()).thenReturn(true);
+        when(taskManager.findJobKeyByFileId(FILE_ID)).thenReturn(JOB_ID);
+        when(jobStore.get(JOB_ID)).thenReturn(Optional.of(entry));
+        return makeController();
+    }
+
+    private static final ResultFile OUTPUT =
+            new ResultFile(FILE_ID, "out.pdf", "application/pdf", 7);
+
+    @Test
+    void sharedStorage_aResultHeldInTheEntryIsNotKeptInMemory() {
+        JobStoreEntry entry = sharedEntry(JobStoreEntry.JobState.COMPLETE, List.of());
+        JobController controller =
+                sharedStorageController(
+                        new JobStoreEntry(
+                                JOB_ID,
+                                entry.state(),
+                                PEER_NODE,
+                                entry.createdAt(),
+                                entry.completedAt(),
+                                null,
+                                List.of(),
+                                Map.of(),
+                                new JobStoreEntry.SharedResult(List.of(), "\"big\"", List.of())));
+
+        for (int i = 0; i < 2; i++) {
+            assertEquals("big", controller.getJobResult(JOB_ID).getBody());
+        }
+        verify(jobStore, times(2)).get(JOB_ID);
+    }
+
+    @Test
+    void sharedStorage_peerJob_isServedWithItsNameAndType() throws Exception {
+        JobController controller =
+                sharedStorageController(
+                        sharedEntry(JobStoreEntry.JobState.COMPLETE, List.of(OUTPUT)));
+        when(fileStorage.retrieveInputStream(FILE_ID))
+                .thenReturn(new ByteArrayInputStream("payload".getBytes()));
+
+        JobResult status = (JobResult) controller.getJobStatus(JOB_ID).getBody();
+        assertTrue(status.isComplete());
+        assertEquals(List.of("note"), status.getNotes());
+        assertEquals(OUTPUT, controller.getFileMetadata(FILE_ID).getBody());
+        assertEquals(1, ((Map<?, ?>) controller.getJobFiles(JOB_ID).getBody()).get("fileCount"));
+        for (ResponseEntity<?> download :
+                List.of(controller.getJobResult(JOB_ID), controller.downloadFile(FILE_ID))) {
+            assertEquals(HttpStatus.OK, download.getStatusCode());
+            assertEquals("application/pdf", download.getHeaders().getFirst("Content-Type"));
+            assertTrue(download.getHeaders().getFirst("Content-Disposition").contains("out.pdf"));
+        }
+        verify(stickyMissRecorder, never()).recordStickyMiss();
+    }
+
+    @Test
+    void sharedStorage_peerJobOfAnotherUser_isRefused() throws Exception {
+        JobController controller =
+                sharedStorageController(
+                        sharedEntry(JobStoreEntry.JobState.COMPLETE, List.of(OUTPUT)));
+        ReflectionTestUtils.setField(controller, "jobOwnershipService", jobOwnershipService);
+        when(jobOwnershipService.validateJobAccess(JOB_ID)).thenReturn(false);
+
+        for (ResponseEntity<?> response :
+                List.of(
+                        controller.getJobStatus(JOB_ID),
+                        controller.getJobResult(JOB_ID),
+                        controller.getJobFiles(JOB_ID),
+                        controller.getFileMetadata(FILE_ID),
+                        controller.downloadFile(FILE_ID))) {
+            assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        }
+        verify(fileStorage, never()).retrieveInputStream(FILE_ID);
+    }
+
+    @Test
+    void sharedStorage_peerJobFinishing_isSeenOnTheNextPoll() {
+        JobController controller =
+                sharedStorageController(sharedEntry(JobStoreEntry.JobState.PENDING, List.of()));
+        assertFalse(((JobResult) controller.getJobStatus(JOB_ID).getBody()).isComplete());
+
+        JobStoreEntry failed = sharedEntry(JobStoreEntry.JobState.FAILED, List.of());
+        when(jobStore.get(JOB_ID)).thenReturn(Optional.of(failed));
+
+        assertEquals("boom", ((JobResult) controller.getJobStatus(JOB_ID).getBody()).getError());
+    }
+
+    @Test
+    void sharedStorage_cancelAndEntriesWithoutSharedData_stillReturn410() {
+        JobController controller = sharedStorageController(entryOwnedBy(PEER_NODE));
+        assertEquals(HttpStatus.GONE, controller.getJobStatus(JOB_ID).getStatusCode());
+
+        controller =
+                sharedStorageController(sharedEntry(JobStoreEntry.JobState.PENDING, List.of()));
+        assertEquals(HttpStatus.GONE, controller.cancelJob(JOB_ID).getStatusCode());
+    }
+
+    @Test
+    void restartedNodeWithTheSameId_servesOnlyItsFinishedJobs() {
+        JobController controller =
+                sharedStorageController(
+                        sharedEntry(JobStoreEntry.JobState.COMPLETE, List.of(OUTPUT)));
+        when(clusterBackplane.localNodeId()).thenReturn(PEER_NODE);
+        assertTrue(((JobResult) controller.getJobStatus(JOB_ID).getBody()).isComplete());
+
+        controller =
+                sharedStorageController(sharedEntry(JobStoreEntry.JobState.PENDING, List.of()));
+        when(clusterBackplane.localNodeId()).thenReturn(PEER_NODE);
+        assertEquals(HttpStatus.NOT_FOUND, controller.getJobStatus(JOB_ID).getStatusCode());
     }
 }

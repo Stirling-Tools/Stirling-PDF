@@ -43,6 +43,7 @@ import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.inprocess.InProcessJobStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResponse;
+import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.model.tool.ToolDiagnostic;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.util.TempFileManager;
@@ -578,6 +579,75 @@ class PolicyControllerTest {
 
             assertThat(controller.status("alice:run").getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(controller.status("alice:run").getBody().outputs()).hasSize(1);
+        }
+
+        @Test
+        void returnsAnotherNodesAdHocRunWithItsFileNames() {
+            when(jobOwnershipService.extractJobId("alice:adhoc")).thenReturn("adhoc");
+            when(jobOwnershipService.createScopedJobKey("adhoc")).thenReturn("alice:adhoc");
+            ResultFile output = new ResultFile("f", "out.pdf", "application/pdf", 7);
+            jobStore.put(
+                    new JobStoreEntry(
+                            "alice:adhoc",
+                            JobStoreEntry.JobState.COMPLETE,
+                            "peer",
+                            Instant.now(),
+                            Instant.now(),
+                            null,
+                            List.of("f"),
+                            Map.of("externalOutput", "false"),
+                            new JobStoreEntry.SharedResult(List.of(output), null, List.of())),
+                    Duration.ofMinutes(5));
+
+            assertThat(controller.status("alice:adhoc").getBody().outputs())
+                    .containsExactly(output);
+            assertThat(controller.status("alice:adhoc").getBody().errorSubscribed()).isNull();
+        }
+
+        @Test
+        void anotherNodesOrdinaryJobIsNotARun() {
+            when(jobOwnershipService.extractJobId("alice:job")).thenReturn("job");
+            when(jobOwnershipService.createScopedJobKey("job")).thenReturn("alice:job");
+            jobStore.put(
+                    new JobStoreEntry(
+                            "alice:job",
+                            JobStoreEntry.JobState.COMPLETE,
+                            "peer",
+                            Instant.now(),
+                            Instant.now(),
+                            null,
+                            List.of(),
+                            Map.of(),
+                            new JobStoreEntry.SharedResult(List.of(), "1", List.of())),
+                    Duration.ofMinutes(5));
+
+            assertThat(controller.status("alice:job").getStatusCode())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        @Test
+        void returnsWhyAnotherNodesRunWasBlocked() {
+            when(jobOwnershipService.extractJobId("alice:blocked")).thenReturn("blocked");
+            when(jobOwnershipService.createScopedJobKey("blocked")).thenReturn("alice:blocked");
+            jobStore.put(
+                    new JobStoreEntry(
+                            "alice:blocked",
+                            JobStoreEntry.JobState.FAILED,
+                            "peer",
+                            Instant.now(),
+                            Instant.now(),
+                            "Usage limit reached",
+                            List.of(),
+                            Map.of(
+                                    "externalOutput", "false",
+                                    "errorCode", "PAYG_LIMIT_REACHED",
+                                    "errorSubscribed", "false"),
+                            new JobStoreEntry.SharedResult(List.of(), null, List.of())),
+                    Duration.ofMinutes(5));
+
+            var view = controller.status("alice:blocked").getBody();
+            assertThat(view.errorCode()).isEqualTo("PAYG_LIMIT_REACHED");
+            assertThat(view.errorSubscribed()).isFalse();
         }
 
         @Test

@@ -30,6 +30,9 @@ public record PolicyRunView(
         String fileName,
         boolean externalOutput) {
 
+    public static final String ERROR_CODE = "errorCode";
+    public static final String ERROR_SUBSCRIBED = "errorSubscribed";
+
     public static PolicyRunView of(PolicyRun run) {
         return new PolicyRunView(
                 run.getRunId(),
@@ -68,12 +71,16 @@ public record PolicyRunView(
                     case FAILED -> PolicyRunStatus.FAILED;
                     case RUNNING, PENDING -> PolicyRunStatus.RUNNING;
                 };
+        boolean named = entry.shared() != null && entry.shared().files() != null;
         List<ResultFile> outputs =
-                entry.fileIds() == null
-                        ? List.of()
-                        : entry.fileIds().stream()
-                                .map(id -> ResultFile.builder().fileId(id).build())
-                                .toList();
+                named
+                        ? entry.shared().files()
+                        : entry.fileIds() == null
+                                ? List.of()
+                                : entry.fileIds().stream()
+                                        .map(id -> ResultFile.builder().fileId(id).build())
+                                        .toList();
+        String subscribed = meta.get(ERROR_SUBSCRIBED);
         long createdAt = entry.createdAt() == null ? 0L : entry.createdAt().toEpochMilli();
         return new PolicyRunView(
                 entry.jobId(),
@@ -82,8 +89,8 @@ public record PolicyRunView(
                 0,
                 0,
                 entry.error(),
-                null,
-                null,
+                meta.get(ERROR_CODE),
+                subscribed == null ? null : Boolean.valueOf(subscribed),
                 outputs,
                 createdAt,
                 null,
