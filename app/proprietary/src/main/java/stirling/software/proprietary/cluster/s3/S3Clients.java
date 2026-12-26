@@ -50,12 +50,19 @@ public final class S3Clients {
 
     /** Build a client+presigner pair from the shared S3 config block. */
     public static Bundle build(ApplicationProperties.Storage.S3 cfg, String usage) {
+        return build(cfg, usage, "storage.s3");
+    }
+
+    /** As above; {@code settingPrefix} names the config block in error messages. */
+    public static Bundle build(
+            ApplicationProperties.Storage.S3 cfg, String usage, String settingPrefix) {
         if (cfg == null) {
             throw new IllegalStateException(
-                    usage + " requires storage.s3.* configuration to be set");
+                    usage + " requires " + settingPrefix + ".* configuration to be set");
         }
         if (cfg.getBucket() == null || cfg.getBucket().isBlank()) {
-            throw new IllegalStateException(usage + " requires storage.s3.bucket to be set");
+            throw new IllegalStateException(
+                    usage + " requires " + settingPrefix + ".bucket to be set");
         }
         String region =
                 cfg.getRegion() == null || cfg.getRegion().isBlank()
@@ -89,9 +96,9 @@ public final class S3Clients {
                 endpoint = new URI(cfg.getEndpoint());
             } catch (URISyntaxException e) {
                 throw new IllegalStateException(
-                        "Invalid storage.s3.endpoint: " + cfg.getEndpoint(), e);
+                        "Invalid " + settingPrefix + ".endpoint: " + cfg.getEndpoint(), e);
             }
-            validateEndpointHost(endpoint, cfg.isAllowPrivateEndpoints());
+            validateEndpointHost(endpoint, cfg.isAllowPrivateEndpoints(), settingPrefix);
             clientBuilder.endpointOverride(endpoint);
             presignerBuilder.endpointOverride(endpoint);
         }
@@ -132,12 +139,14 @@ public final class S3Clients {
      * or RFC1918 private address unless the operator has explicitly opted in via {@code
      * storage.s3.allow-private-endpoints=true}.
      */
-    static void validateEndpointHost(URI endpoint, boolean allowPrivate) {
+    static void validateEndpointHost(URI endpoint, boolean allowPrivate, String settingPrefix) {
         validateEndpointHost(
                 endpoint,
                 allowPrivate,
-                "storage.s3.endpoint",
-                "set storage.s3.allow-private-endpoints=true to opt in"
+                settingPrefix + ".endpoint",
+                "set "
+                        + settingPrefix
+                        + ".allow-private-endpoints=true to opt in"
                         + " (e.g. for MinIO or in-cluster S3).");
     }
 
