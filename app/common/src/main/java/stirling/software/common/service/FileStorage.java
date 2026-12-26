@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.FileStore;
+import stirling.software.common.cluster.JobFileTracker;
 import stirling.software.common.util.JobContext;
 
 /**
@@ -31,6 +33,10 @@ public class FileStorage {
 
     /** Holds the result of a stream-to-disk store operation: the file ID and the bytes written. */
     public record StoredFile(String fileId, long size) {}
+
+    /** Only clusters with shared files have one. */
+    @Autowired(required = false)
+    private JobFileTracker tracker;
 
     private final FileOrUploadService fileOrUploadService;
     private final FileStore fileStore;
@@ -52,7 +58,9 @@ public class FileStorage {
         if (res != null && res.isFile()) {
             try {
                 FileStore.Stored stored =
-                        fileStore.store(res.getFile().toPath(), file.getOriginalFilename(), owner);
+                        tracked(
+                                fileStore.store(
+                                        res.getFile().toPath(), file.getOriginalFilename(), owner));
                 log.debug("Stored file with ID: {} (fast path)", stored.fileId());
                 return stored.fileId();
             } catch (IOException ex) {
@@ -61,7 +69,8 @@ public class FileStorage {
             }
         }
         try (InputStream in = file.getInputStream()) {
-            FileStore.Stored stored = fileStore.store(in, file.getOriginalFilename(), owner);
+            FileStore.Stored stored =
+                    tracked(fileStore.store(in, file.getOriginalFilename(), owner));
             log.debug("Stored file with ID: {}", stored.fileId());
             return stored.fileId();
         }
@@ -69,7 +78,9 @@ public class FileStorage {
 
     public String storeBytes(byte[] bytes, String originalName) throws IOException {
         FileStore.Stored stored =
-                fileStore.store(new ByteArrayInputStream(bytes), originalName, resolveOwner());
+                tracked(
+                        fileStore.store(
+                                new ByteArrayInputStream(bytes), originalName, resolveOwner()));
         log.debug("Stored byte array with ID: {}", stored.fileId());
         return stored.fileId();
     }
@@ -98,7 +109,7 @@ public class FileStorage {
     /** Stores on behalf of an authenticated owner supplied by a credential outside the session. */
     public StoredFile storeInputStream(InputStream inputStream, String originalName, String owner)
             throws IOException {
-        FileStore.Stored stored = fileStore.store(inputStream, originalName, owner);
+        FileStore.Stored stored = tracked(fileStore.store(inputStream, originalName, owner));
         log.debug("Stored input stream with ID: {}", stored.fileId());
         return new StoredFile(stored.fileId(), stored.size());
     }
@@ -130,14 +141,14 @@ public class FileStorage {
                                         }
                                     }
                                 });
-                FileStore.Stored stored = fileStore.store(in, originalName, owner);
+                FileStore.Stored stored = tracked(fileStore.store(in, originalName, owner));
                 Throwable writerErr = bodyError.get();
                 if (writerErr != null) {
                     // Body failed mid-write: the FileStore persisted a truncated entry.
                     // Best-effort delete so we don't leak partial files; never let cleanup
                     // mask the original writer error.
                     try {
-                        fileStore.delete(stored.fileId());
+                        delete(stored.fileId());
                     } catch (RuntimeException cleanupEx) {
                         log.warn(
                                 "Failed to delete partial file {} after writer error: {}",
@@ -174,7 +185,7 @@ public class FileStorage {
 
     public String storeFromResource(Resource resource, String originalName) throws IOException {
         try (InputStream in = resource.getInputStream()) {
-            FileStore.Stored stored = fileStore.store(in, originalName, resolveOwner());
+            FileStore.Stored stored = tracked(fileStore.store(in, originalName, resolveOwner()));
             log.debug("Stored Resource with ID: {}", stored.fileId());
             return stored.fileId();
         }
@@ -182,7 +193,7 @@ public class FileStorage {
 
     public boolean deleteFile(String fileId) {
         enforceOwnership(fileId);
-        return fileStore.delete(fileId);
+        return delete(fileId);
     }
 
     /**
@@ -197,7 +208,7 @@ public class FileStorage {
      * trusted pre-submission copies; never a caller-supplied id.
      */
     public boolean deleteFileAsSystem(String fileId) {
-        return fileStore.delete(fileId);
+        return delete(fileId);
     }
 
     public boolean fileExists(String fileId) {
@@ -208,6 +219,17 @@ public class FileStorage {
     public long getFileSize(String fileId) throws IOException {
         enforceOwnership(fileId);
         return fileStore.size(fileId);
+    }
+
+    private FileStore.Stored tracked(FileStore.Stored stored) {
+        if (tracker != null) tracker.stored(stored.fileId());
+        return stored;
+    }
+
+    private boolean delete(String fileId) {
+        boolean deleted = fileStore.delete(fileId);
+        if (deleted && tracker != null) tracker.deleted(fileId);
+        return deleted;
     }
 
     private String resolveOwner() {
