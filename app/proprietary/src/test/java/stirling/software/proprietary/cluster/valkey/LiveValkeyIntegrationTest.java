@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterAll;
@@ -147,6 +148,28 @@ class LiveValkeyIntegrationTest {
 
         cacheA.evict("apikey", "hash-bob");
         assertFalse(cacheB.get("apikey", "hash-bob").isPresent());
+    }
+
+    @Test
+    @DisplayName("KeyValueCache replaces or deletes only an unchanged value")
+    void keyValueCacheReplace() {
+        ValkeyKeyValueCache cacheA = new ValkeyKeyValueCache(templateA);
+        ValkeyKeyValueCache cacheB = new ValkeyKeyValueCache(templateB);
+        Duration ttl = Duration.ofSeconds(30);
+
+        assertFalse(cacheA.replace("swap", "k", "old", "new", ttl));
+        assertTrue(cacheA.replace("swap", "k", null, "{\"n\":\"é%1\"}", ttl));
+        assertFalse(cacheB.replace("swap", "k", null, "b", ttl));
+        assertTrue(cacheB.replace("swap", "k", "{\"n\":\"é%1\"}", "", ttl));
+        assertFalse(cacheA.replace("swap", "k", null, "c", ttl));
+        assertFalse(cacheA.replace("swap", "k", "stale", null, ttl));
+        assertEquals("", cacheA.get("swap", "k").orElse(null));
+        assertTrue(cacheA.replace("swap", "k", "", null, ttl));
+        assertFalse(cacheB.get("swap", "k").isPresent());
+
+        assertTrue(cacheA.replace("swap", "k", null, "x", Duration.ofMillis(200)));
+        long left = templateA.getExpire("stirling:kv:swap:k", TimeUnit.MILLISECONDS);
+        assertTrue(left > 0 && left <= 200, "expiry was " + left);
     }
 
     @Test

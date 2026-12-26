@@ -2,13 +2,11 @@ package stirling.software.proprietary.policy.trigger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -17,7 +15,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.LinkedHashMap;
@@ -29,15 +26,11 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.cluster.ClusterBackplane;
-import stirling.software.common.cluster.DistributedLock;
-import stirling.software.common.cluster.DistributedLock.LockHandle;
-import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
 import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
@@ -94,9 +87,8 @@ class ScheduleTriggerTest {
         PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
         when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
         InProcessKeyValueCache cache = new InProcessKeyValueCache();
-        InProcessDistributedLock lock = new InProcessDistributedLock();
-        ScheduleTrigger a = clustered(cache, lock);
-        ScheduleTrigger b = clustered(cache, lock);
+        ScheduleTrigger a = clustered(cache);
+        ScheduleTrigger b = clustered(cache);
 
         Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
         a.sweep(t0);
@@ -106,22 +98,8 @@ class ScheduleTriggerTest {
         verify(policyRunner, times(1)).runInput(any(), any(), any());
 
         // A node that restarts, or takes over from a dead one, carries on from the same place.
-        clustered(cache, lock).sweep(t0.plusSeconds(121));
+        clustered(cache).sweep(t0.plusSeconds(121));
         verify(policyRunner, times(2)).runInput(any(), any(), any());
-
-        // A node acting on an old reading cannot fire a due time that was already claimed.
-        String firstMinute = t0.plusSeconds(60).toString();
-        cache.put("policy-schedule", "p1/" + binding.input().sourceId(), t0.toString(), HOUR);
-        a.sweep(t0.plusSeconds(61));
-        verify(policyRunner, times(2)).runInput(any(), any(), any());
-        assertTrue(
-                lock.tryAcquire(
-                                "policy-schedule:p1/"
-                                        + binding.input().sourceId()
-                                        + "@"
-                                        + firstMinute,
-                                HOUR)
-                        .isEmpty());
     }
 
     @Test
@@ -129,34 +107,36 @@ class ScheduleTriggerTest {
         PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
         when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
         InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
-        InProcessDistributedLock lock = new InProcessDistributedLock();
         String key = "p1/" + binding.input().sourceId();
         Instant t0 = Instant.parse("2026-06-05T10:00:59Z");
-        clustered(cache, lock).sweep(t0);
+        clustered(cache).sweep(t0);
 
         // The second node looked before the first one had written its start
         doReturn(Optional.empty()).doCallRealMethod().when(cache).get("policy-schedule", key);
-        clustered(cache, lock).sweep(t0.plusSeconds(2));
+        clustered(cache).sweep(t0.plusSeconds(2));
         assertEquals(Optional.of(t0.toString()), cache.get("policy-schedule", key));
     }
 
     @Test
-    void inACluster_aNodePausedPastTheClaimDoesNotFireAgain() {
+    void inACluster_aNodeActingOnAnOldReadingDoesNotFireAgain() {
         PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
         when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
         InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
+        String key = "p1/" + binding.input().sourceId();
         Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
-        ScheduleTrigger live = clustered(cache, new InProcessDistributedLock());
+        ScheduleTrigger live = clustered(cache);
         live.sweep(t0);
         live.sweep(t0.plusSeconds(61));
 
-        // The paused node read the time before the other fired; a new lock stands for expiry.
+        // The other node read the time before that run was recorded, then paused
         doReturn(Optional.of(t0.toString()))
                 .doCallRealMethod()
                 .when(cache)
-                .get("policy-schedule", "p1/" + binding.input().sourceId());
-        clustered(cache, new InProcessDistributedLock()).sweep(t0.plusSeconds(61));
+                .get("policy-schedule", key);
+        clustered(cache).sweep(t0.plusSeconds(61));
+
         verify(policyRunner, times(1)).runInput(any(), any(), any());
+        assertEquals(Optional.of(t0.plusSeconds(60).toString()), cache.get("policy-schedule", key));
     }
 
     @Test
@@ -165,14 +145,14 @@ class ScheduleTriggerTest {
         PolicyBinding other = scheduled("p2", new Schedule.Every(1, Schedule.Unit.MINUTES));
         when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(failing, other));
         InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
-        ScheduleTrigger node = clustered(cache, new InProcessDistributedLock());
+        ScheduleTrigger node = clustered(cache);
         Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
         node.sweep(t0);
 
         doThrow(new IllegalStateException("down"))
                 .doCallRealMethod()
                 .when(cache)
-                .put(any(), startsWith("p1/"), any(), any());
+                .replace(any(), startsWith("p1/"), any(), any(), any());
         node.sweep(t0.plusSeconds(61));
         verify(policyRunner, never()).runInput(eq(failing.policy()), any(), any());
         verify(policyRunner, times(1)).runInput(eq(other.policy()), any(), any());
@@ -181,52 +161,7 @@ class ScheduleTriggerTest {
         verify(policyRunner, times(1)).runInput(eq(failing.policy()), any(), any());
     }
 
-    @Test
-    void inACluster_aClaimIsShortUntilTheFireTimeIsRecorded() {
-        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
-        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
-        InProcessKeyValueCache cache = spy(new InProcessKeyValueCache());
-        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
-        clustered(cache, new InProcessDistributedLock()).sweep(t0);
-        DistributedLock lock = mock(DistributedLock.class);
-        LockHandle claim = mock(LockHandle.class);
-        when(lock.tryAcquire(any(), any())).thenReturn(Optional.of(claim));
-        when(claim.renew(any())).thenReturn(true);
-
-        clustered(cache, lock).sweep(t0.plusSeconds(61));
-
-        InOrder order = inOrder(lock, claim, cache, policyRunner);
-        order.verify(lock).tryAcquire(any(), eq(Duration.ofMinutes(1)));
-        order.verify(claim).renew(Duration.ofMinutes(1));
-        order.verify(cache).put(any(), any(), eq(t0.plusSeconds(60).toString()), any());
-        order.verify(claim).renew(HOUR);
-        order.verify(policyRunner).runInput(any(), any(), any());
-        verify(claim, never()).release();
-    }
-
-    @Test
-    void inACluster_aNodeThatLostItsClaimNeitherRecordsNorFires() {
-        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
-        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
-        InProcessKeyValueCache cache = new InProcessKeyValueCache();
-        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
-        clustered(cache, new InProcessDistributedLock()).sweep(t0);
-        DistributedLock lock = mock(DistributedLock.class);
-        LockHandle lost = mock(LockHandle.class);
-        when(lock.tryAcquire(any(), any())).thenReturn(Optional.of(lost));
-        when(lost.renew(any())).thenReturn(false);
-
-        clustered(cache, lock).sweep(t0.plusSeconds(61));
-
-        verify(policyRunner, never()).runInput(any(), any(), any());
-        assertEquals(
-                Optional.of(t0.toString()),
-                cache.get("policy-schedule", "p1/" + binding.input().sourceId()));
-    }
-
-    private static final Duration HOUR = Duration.ofHours(1);
-
-    private ScheduleTrigger clustered(InProcessKeyValueCache cache, DistributedLock lock) {
+    private ScheduleTrigger clustered(InProcessKeyValueCache cache) {
         ClusterBackplane backplane = mock(ClusterBackplane.class);
         when(backplane.shouldRunLocalCleanup()).thenReturn(false);
         ScheduleTrigger node =
@@ -237,7 +172,6 @@ class ScheduleTriggerTest {
                         new ApplicationProperties());
         ReflectionTestUtils.setField(node, "clusterBackplane", backplane);
         ReflectionTestUtils.setField(node, "keyValueCache", cache);
-        ReflectionTestUtils.setField(node, "distributedLock", lock);
         return node;
     }
 

@@ -21,8 +21,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.ClusterBackplane;
-import stirling.software.common.cluster.DistributedLock;
-import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.cluster.KeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
@@ -40,7 +38,7 @@ import tools.jackson.databind.ObjectMapper;
  * input, independently of the policy's other inputs.
  *
  * <p>On a single node last-fire times are in memory and reset on restart. In a cluster they are
- * shared, and the first node to claim a due time fires it.
+ * shared, and the first node to record a due time fires it.
  */
 @Slf4j
 @Service
@@ -55,19 +53,11 @@ public class ScheduleTrigger implements PolicyTrigger {
     private final ApplicationProperties applicationProperties;
 
     private static final String CACHE_NAMESPACE = "policy-schedule";
-    // Never released: a claimed due time must stay claimed while a slower node catches up.
-    private static final Duration DUE_TIME_CLAIM = Duration.ofHours(1);
-    // Short until the fire time is recorded, so a claim whose node stopped is soon free again.
-    private static final Duration UNRECORDED_CLAIM = Duration.ofMinutes(1);
-    private static final Duration SETUP_LEASE = Duration.ofMinutes(1);
     // Past the next due time, so a pause in sweeping does not lose the schedule's place.
     private static final Duration CACHE_MARGIN = Duration.ofDays(7);
 
     @Autowired(required = false)
     private ClusterBackplane clusterBackplane;
-
-    @Autowired(required = false)
-    private DistributedLock distributedLock;
 
     @Autowired(required = false)
     private KeyValueCache keyValueCache;
@@ -163,7 +153,7 @@ public class ScheduleTrigger implements PolicyTrigger {
             next = later;
             later = config.schedule().nextAfter(later);
         }
-        if (!fireTimes.claim(key, next.toInstant(), config)) {
+        if (!fireTimes.claim(key, last, next.toInstant(), config)) {
             return; // Another node is firing it.
         }
         log.info("Scheduled input {}/{} ({}) is due", policy.id(), input.sourceId(), policy.name());
@@ -173,15 +163,14 @@ public class ScheduleTrigger implements PolicyTrigger {
     private boolean isClustered() {
         return clusterBackplane != null
                 && !clusterBackplane.shouldRunLocalCleanup()
-                && distributedLock != null
                 && keyValueCache != null;
     }
 
     private interface FireTimes {
         Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config);
 
-        /** Records the due time as fired; false when another node already has it. */
-        boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config);
+        /** Records the due time as fired; false when another node changed {@code last} first. */
+        boolean claim(BindingKey key, Instant last, Instant dueAt, ScheduleConfig config);
     }
 
     private final class LocalFireTimes implements FireTimes {
@@ -191,66 +180,41 @@ public class ScheduleTrigger implements PolicyTrigger {
         }
 
         @Override
-        public boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config) {
+        public boolean claim(BindingKey key, Instant last, Instant dueAt, ScheduleConfig config) {
             lastFiredByBinding.put(key, dueAt);
             return true;
         }
     }
 
+    /** Every write is a swap, so of nodes acting on the same reading only one succeeds. */
     private final class SharedFireTimes implements FireTimes {
         @Override
         public Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config) {
-            Optional<String> last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
+            Optional<Instant> last = read(key);
             if (last.isPresent()) {
-                return Instant.parse(last.get());
+                return last.get();
             }
-            // One node sets the start; overwriting it with a later one could skip a due time
-            String setup = CACHE_NAMESPACE + ":" + cacheKey(key) + "@start";
-            try (LockHandle held = distributedLock.tryAcquire(setup, SETUP_LEASE).orElse(null)) {
-                if (held == null) {
-                    return now;
-                }
-                last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
-                if (last.isPresent()) {
-                    return Instant.parse(last.get());
-                }
-                put(key, now, config);
-                return now;
-            }
+            // Keep another node's start: replacing it with a later one could skip a due time
+            return swap(key, null, now, config) ? now : read(key).orElse(now);
         }
 
         @Override
-        public boolean claim(BindingKey key, Instant dueAt, ScheduleConfig config) {
-            String dueTime = CACHE_NAMESPACE + ":" + cacheKey(key) + "@" + dueAt;
-            Optional<LockHandle> claim = distributedLock.tryAcquire(dueTime, UNRECORDED_CLAIM);
-            if (claim.isEmpty()) {
-                return false;
-            }
-            try {
-                // Read again: a node that paused for longer than the claim lasts is out of date.
-                Optional<String> last = keyValueCache.get(CACHE_NAMESPACE, cacheKey(key));
-                if (last.isPresent() && !Instant.parse(last.get()).isBefore(dueAt)) {
-                    return false;
-                }
-                if (!claim.get().renew(UNRECORDED_CLAIM)) {
-                    return false; // Paused past the claim, so another node may have it.
-                }
-                put(key, dueAt, config);
-                claim.get().renew(DUE_TIME_CLAIM);
-                return true;
-            } catch (RuntimeException e) {
-                claim.get().release(); // Nothing fired, so let the next sweep try again.
-                throw e;
-            }
+        public boolean claim(BindingKey key, Instant last, Instant dueAt, ScheduleConfig config) {
+            return swap(key, last, dueAt, config);
         }
 
-        private void put(BindingKey key, Instant firedAt, ScheduleConfig config) {
-            Instant next = config.schedule().nextAfter(firedAt.atZone(config.zone())).toInstant();
-            keyValueCache.put(
+        private Optional<Instant> read(BindingKey key) {
+            return keyValueCache.get(CACHE_NAMESPACE, cacheKey(key)).map(Instant::parse);
+        }
+
+        private boolean swap(BindingKey key, Instant last, Instant time, ScheduleConfig config) {
+            Instant next = config.schedule().nextAfter(time.atZone(config.zone())).toInstant();
+            return keyValueCache.replace(
                     CACHE_NAMESPACE,
                     cacheKey(key),
-                    firedAt.toString(),
-                    Duration.between(firedAt, next).plus(CACHE_MARGIN));
+                    last == null ? null : last.toString(),
+                    time.toString(),
+                    Duration.between(time, next).plus(CACHE_MARGIN));
         }
 
         private static String cacheKey(BindingKey key) {
