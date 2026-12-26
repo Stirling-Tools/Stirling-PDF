@@ -202,12 +202,28 @@ public class FileStorageService {
         return replaceFile(owner, existing, file, null, null);
     }
 
+    /** {@code beforeSave} runs once the new content is stored; if it throws, the old one stays. */
+    public StoredFile replaceFile(
+            User owner, StoredFile existing, MultipartFile file, Runnable beforeSave) {
+        return replaceFile(owner, existing, file, null, null, beforeSave);
+    }
+
     public StoredFile replaceFile(
             User owner,
             StoredFile existing,
             MultipartFile file,
             MultipartFile historyBundle,
             MultipartFile auditLog) {
+        return replaceFile(owner, existing, file, historyBundle, auditLog, () -> {});
+    }
+
+    private StoredFile replaceFile(
+            User owner,
+            StoredFile existing,
+            MultipartFile file,
+            MultipartFile historyBundle,
+            MultipartFile auditLog,
+            Runnable beforeSave) {
         ensureStorageEnabled();
         if (!isOwner(existing, owner)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner can update");
@@ -261,6 +277,7 @@ public class FileStorageService {
 
             StoredFile updated;
             try {
+                beforeSave.run();
                 updated = storedFileRepository.save(existing);
             } catch (RuntimeException saveError) {
                 cleanupStoredObject(mainObject);

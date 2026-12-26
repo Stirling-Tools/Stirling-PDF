@@ -71,6 +71,11 @@ public interface ProcessedLedger {
         forgetFailure(policyId, identity);
     }
 
+    /** Whether this node's run may still overwrite the file: false once its claim was lost. */
+    default boolean confirmClaim(String policyId, String identity) {
+        return true;
+    }
+
     /**
      * Forget a settled row so the file reads as never processed — backs revert. An in-flight row
      * stays; its run's settle would recreate it anyway. False when nothing was forgotten.

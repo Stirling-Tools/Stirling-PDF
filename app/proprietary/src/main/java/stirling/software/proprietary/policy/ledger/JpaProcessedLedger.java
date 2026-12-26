@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -187,6 +188,29 @@ public class JpaProcessedLedger implements ProcessedLedger {
         } finally {
             cancelling.remove(claim, stamps);
         }
+    }
+
+    /** In the caller's transaction this also locks the row, so nobody can take over before it. */
+    @Override
+    public boolean confirmClaim(String policyId, String identity) {
+        AtomicBoolean held = new AtomicBoolean(true);
+        ownClaims.computeIfPresent(
+                new ClaimKey(policyId, IdentityHasher.identityHash(identity)),
+                (key, stamps) -> {
+                    long now = nowMillis.get();
+                    if (repository.renewClaim(policyId, key.identityHash(), stamps, now) > 0) {
+                        // A rollback brings the old stamp back, so either can be ours
+                        return Stream.concat(stamps.stream(), Stream.of(now)).toList();
+                    }
+                    // No row at all means the history was cleared mid-run, not a takeover
+                    held.set(
+                            repository
+                                    .findByPolicyIdAndIdentityHashIn(
+                                            policyId, List.of(key.identityHash()))
+                                    .isEmpty());
+                    return stamps;
+                });
+        return held.get();
     }
 
     @Override

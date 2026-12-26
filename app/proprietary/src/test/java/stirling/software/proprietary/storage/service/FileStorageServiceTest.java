@@ -535,6 +535,38 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void replaceFile_refusedBeforeSaving_keepsTheOldContent() throws IOException {
+        User owner = user(1L);
+        StoredFile existing = ownedFile(owner);
+        existing.setStorageKey("old-key");
+        MockMultipartFile newFile =
+                new MockMultipartFile("file", "b.pdf", "application/pdf", new byte[16]);
+        when(storageProvider.store(any(), any()))
+                .thenReturn(
+                        StoredObject.builder()
+                                .storageKey("new-key")
+                                .originalFilename("b.pdf")
+                                .contentType("application/pdf")
+                                .sizeBytes(16L)
+                                .build());
+
+        assertThatThrownBy(
+                        () ->
+                                service.replaceFile(
+                                        owner,
+                                        existing,
+                                        newFile,
+                                        () -> {
+                                            throw new IllegalStateException("claim lost");
+                                        }))
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(storedFileRepository, never()).save(any());
+        verify(storageProvider).delete("new-key");
+        verify(storageProvider, never()).delete("old-key");
+    }
+
+    @Test
     void replaceFile_signingDocument_isRejected() throws IOException {
         User owner = user(1L);
         StoredFile existing = ownedFile(owner);

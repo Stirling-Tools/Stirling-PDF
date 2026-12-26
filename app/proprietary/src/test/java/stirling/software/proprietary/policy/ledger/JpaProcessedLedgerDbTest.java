@@ -30,8 +30,10 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.configuration.SchedulingConfig;
@@ -46,6 +48,7 @@ import stirling.software.common.configuration.SchedulingConfig;
 class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
 
     @Autowired private ProcessedFileRepository repository;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @AfterEach
     void wipeLedger() {
@@ -102,6 +105,55 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
 
         successor.settle("p", "slow.pdf", "g", null, false);
         assertEquals(ProcessedFileStatus.ERROR, statusOf("slow.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aRunThatLostItsClaimMayNotOverwriteTheFile() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger paused = clustered(clock);
+        JpaProcessedLedger successor = clustered(clock);
+        assertTrue(paused.claim("p", "slow.pdf", "g", null));
+        assertTrue(paused.confirmClaim("p", "slow.pdf"));
+
+        clock.addAndGet(JpaProcessedLedger.ABANDONED_AFTER_MS + 1);
+        successor.recoverInterrupted();
+        assertFalse(paused.confirmClaim("p", "slow.pdf"));
+        assertTrue(successor.claim("p", "slow.pdf", "g", null, states("slow.pdf")));
+        assertFalse(paused.confirmClaim("p", "slow.pdf"));
+        assertTrue(successor.confirmClaim("p", "slow.pdf"));
+        successor.settle("p", "slow.pdf", "g", null, true);
+        assertFalse(paused.confirmClaim("p", "slow.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void inACluster_aRunStillSettlesWhenItsWriteRolledBack() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger node = clustered(clock);
+        assertTrue(node.claim("p", "rolled.pdf", "g", null));
+        clock.addAndGet(1_000);
+        new TransactionTemplate(transactionManager)
+                .executeWithoutResult(
+                        tx -> {
+                            assertTrue(node.confirmClaim("p", "rolled.pdf"));
+                            tx.setRollbackOnly();
+                        });
+        node.settle("p", "rolled.pdf", "g", null, false);
+        assertEquals(ProcessedFileStatus.ERROR, statusOf("rolled.pdf"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void aRunMayOverwriteTheFileWhenItsHistoryWasClearedOrOnASingleNode() {
+        JpaProcessedLedger node = clustered(new AtomicLong(1_000_000));
+        assertTrue(node.claim("p", "cleared.pdf", "g", null));
+        node.clearPolicy("p");
+        assertTrue(node.confirmClaim("p", "cleared.pdf"));
+
+        JpaProcessedLedger single = new JpaProcessedLedger(repository);
+        assertTrue(single.claim("p", "single.pdf", "g", null));
+        assertTrue(single.confirmClaim("p", "single.pdf"));
     }
 
     @Test
