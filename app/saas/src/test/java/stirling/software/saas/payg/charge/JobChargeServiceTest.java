@@ -456,6 +456,47 @@ class JobChargeServiceTest {
     }
 
     @Test
+    void openProcess_creditsTakenByAnotherChargeFirst_splitsAgainUnderTheLock(@TempDir Path tmp)
+            throws IOException {
+        PricingPolicy policy = stubPolicy(1, Map.of(JobSource.WEB, 10));
+        when(policyService.getEffectivePolicy(100L)).thenReturn(policy);
+        when(jobService.joinOrOpen(any(JobContext.class), anyList()))
+                .thenReturn(
+                        new JoinOrOpenResult(
+                                openJob(UUID.randomUUID()), JoinOrOpenResult.Disposition.OPENED));
+        when(classifier.classify(any(MultipartFile.class), any(Path.class), eq(policy)))
+                .thenReturn(new DocumentMetrics(50, 1024L, "application/pdf", 4));
+        when(teamExtRepo.findById(100L)).thenReturn(Optional.of(storedCredits(10L)));
+        PaygTeamExtensions locked = storedCredits(1L);
+        when(teamExtRepo.findByIdForUpdate(100L)).thenReturn(Optional.of(locked));
+        when(prepaidBundleService.draw(100L, 3)).thenReturn(2);
+
+        service.openProcess(
+                new ChargeContext(
+                        42L, 100L, JobSource.WEB, ProcessType.SINGLE_TOOL, BillingCategory.API),
+                List.of(jobInput(tmp, "in.pdf", "application/pdf")));
+
+        ArgumentCaptor<PaygShadowCharge> shadow = ArgumentCaptor.forClass(PaygShadowCharge.class);
+        verify(shadowRepo).save(shadow.capture());
+        assertThat(shadow.getValue().getFreeUnitsConsumed()).isEqualTo(1);
+        assertThat(shadow.getValue().getBundleUnitsConsumed()).isEqualTo(2);
+        ArgumentCaptor<WalletLedgerEntry> debit = ArgumentCaptor.forClass(WalletLedgerEntry.class);
+        verify(ledgerRepo).save(debit.capture());
+        assertThat(debit.getValue().getAmountUnits()).isEqualTo(-2);
+        assertThat(locked.getFreeUnitsRemaining()).isZero();
+    }
+
+    private static PaygTeamExtensions storedCredits(long remaining) {
+        PaygTeamExtensions ext = new PaygTeamExtensions();
+        ext.setTeamId(100L);
+        ext.setFreeUnitsRemaining(remaining);
+        ext.setFreeUnitsGranted(GRANT);
+        ext.setFreeUnitsPeriodStart(PERIOD_START);
+        ext.setFreeUnitsPeriodEnd(PERIOD_START.plusMonths(1));
+        return ext;
+    }
+
+    @Test
     void openProcess_firstChargeOfNewPeriod_resetsGrantAndRestamps(@TempDir Path tmp)
             throws IOException {
         // Grant exhausted last period, nothing run since. This charge persists the reset: counter

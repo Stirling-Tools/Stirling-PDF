@@ -108,6 +108,7 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
     private final TempFileManager tempFileManager;
     private final PaygOutputExtractor outputExtractor;
     private final PaygFilterProperties properties;
+    private final TeamChargeLimiter chargeLimiter = new TeamChargeLimiter();
 
     private final Counter errorsCounter;
     private final Counter callsOpened;
@@ -315,7 +316,9 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
 
         ChargeOutcome outcome;
         try {
-            outcome = chargeService.openProcess(ctx, inputs);
+            outcome =
+                    chargeLimiter.run(
+                            ctx.ownerTeamId(), () -> chargeService.openProcess(ctx, inputs));
         } catch (IOException e) {
             throw new RuntimeException("openProcess IO failure", e);
         }

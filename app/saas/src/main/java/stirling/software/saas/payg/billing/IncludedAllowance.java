@@ -33,6 +33,16 @@ public record IncludedAllowance(
                 start, end, granted, Math.min(granted, remaining + granted - issued));
     }
 
+    /** True when the row already holds this allowance, so a charge has no reset to write. */
+    public boolean isStoredIn(PaygTeamExtensions ext) {
+        return start.equals(ext.getFreeUnitsPeriodStart())
+                && end.equals(ext.getFreeUnitsPeriodEnd())
+                && ext.getFreeUnitsGranted() != null
+                && ext.getFreeUnitsGranted() == granted
+                && ext.getFreeUnitsRemaining() != null
+                && ext.getFreeUnitsRemaining() == remaining;
+    }
+
     /** Caller must hold the team's row lock and persist the entity in the same transaction. */
     public void store(PaygTeamExtensions ext, long balance) {
         ext.setFreeUnitsPeriodStart(start);
