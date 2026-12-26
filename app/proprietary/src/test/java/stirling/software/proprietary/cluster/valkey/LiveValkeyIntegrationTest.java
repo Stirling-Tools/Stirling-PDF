@@ -167,9 +167,9 @@ class LiveValkeyIntegrationTest {
         assertTrue(cacheA.replace("swap", "k", "", null, ttl));
         assertFalse(cacheB.get("swap", "k").isPresent());
 
-        assertTrue(cacheA.replace("swap", "k", null, "x", Duration.ofMillis(200)));
+        assertTrue(cacheA.replace("swap", "k", null, "x", ttl));
         long left = templateA.getExpire("stirling:kv:swap:k", TimeUnit.MILLISECONDS);
-        assertTrue(left > 0 && left <= 200, "expiry was " + left);
+        assertTrue(left > 0 && left <= ttl.toMillis(), "expiry was " + left);
     }
 
     @Test
