@@ -837,6 +837,21 @@ class FileStorageServiceMoreTest {
     }
 
     @Test
+    @DisplayName("listAccessibleFileResponses skips the role lookup for the user's own files")
+    void listAccessibleFileResponses_ownFilesNeedNoRoleLookup() {
+        User user = user(1L);
+        StoredFile own = ownedFile(user);
+        own.setId(10L);
+        own.setCreatedAt(LocalDateTime.now());
+        when(storedFileRepository.findAccessibleFiles(user)).thenReturn(List.of(own));
+
+        var responses = service.listAccessibleFileResponses(user);
+
+        assertThat(responses.get(0).getAccessRole()).isEqualTo("editor");
+        verify(fileShareRepository, never()).findBySharedWithUserAndFileIn(any(), any());
+    }
+
+    @Test
     @DisplayName("listAccessibleFiles delegates to repository")
     void listAccessibleFiles_delegates() {
         User user = user(1L);
