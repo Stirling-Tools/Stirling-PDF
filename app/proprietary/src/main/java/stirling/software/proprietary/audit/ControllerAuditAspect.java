@@ -10,6 +10,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.proprietary.config.AuditConfigurationProperties;
 import stirling.software.proprietary.service.AuditService;
+import stirling.software.proprietary.util.SecretMasker;
 
 /**
  * Aspect for automatically auditing controller methods with web mappings (GetMapping, PostMapping,
@@ -195,7 +197,12 @@ public class ControllerAuditAspect {
             Object result = null;
             try {
                 result = joinPoint.proceed();
-                data.put("outcome", "success");
+                boolean failed = false;
+                if (result instanceof ResponseEntity<?> entity) {
+                    data.put("statusCode", entity.getStatusCode().value());
+                    failed = entity.getStatusCode().isError();
+                }
+                data.put("outcome", failed ? "failure" : "success");
             } catch (Throwable ex) {
                 data.put("outcome", "failure");
                 data.put("errorType", ex.getClass().getSimpleName());
@@ -205,10 +212,9 @@ public class ControllerAuditAspect {
                 // Handle timing directly for HTTP requests
                 if (level.includes(AuditLevel.STANDARD)) {
                     data.put("latencyMs", System.currentTimeMillis() - start);
-                    if (resp != null) data.put("statusCode", resp.getStatus());
                 }
 
-                // Call auditService but with isHttpRequest=true to skip additional timing
+                // Adds the status code; isHttpRequest=true skips its own timing
                 auditService.addTimingData(data, start, resp, level, true);
 
                 // Merge controller-set policy context + the internal-automation marker (set after
@@ -221,7 +227,10 @@ public class ControllerAuditAspect {
                         && result != null
                         && eventType != AuditEventType.UI_DATA) {
                     // Use safe string conversion with size limiting
-                    data.put("result", auditService.safeToString(result, 1000));
+                    data.put(
+                            "result",
+                            auditService.safeToString(
+                                    SecretMasker.maskValue("result", result), 1000));
                 }
 
                 // Check if we should use string type instead (for backward compatibility)

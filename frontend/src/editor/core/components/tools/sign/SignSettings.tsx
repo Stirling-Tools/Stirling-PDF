@@ -20,12 +20,9 @@ import { Button } from "@editor/ui/Button";
 import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import { useSignature } from "@editor/contexts/SignatureContext";
+import type { PressedPagePoint } from "@editor/components/viewer/viewerTypes";
 import { useHistoryAvailability } from "@editor/hooks/useHistoryAvailability";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import {
-  PLACEMENT_ACTIVATION_DELAY,
-  FILE_SWITCH_ACTIVATION_DELAY,
-} from "@editor/constants/signConstants";
 
 // Import the new reusable components
 import { DrawingCanvas } from "@editor/components/annotation/shared/DrawingCanvas";
@@ -108,8 +105,16 @@ const SignSettings = ({
   defaultSignatureSource,
 }: SignSettingsProps) => {
   const { t } = useTranslation();
-  const { isPlacementMode, signaturesApplied, historyApiRef } = useSignature();
+  const {
+    isPlacementMode,
+    isSignatureApiReady,
+    signaturesApplied,
+    historyApiRef,
+    signatureApiRef,
+  } = useSignature();
   const { activeFileIndex } = useViewer();
+  // Taken when a paste starts, so a press while the image loads cannot move it.
+  const pasteTargetRef = useRef<PressedPagePoint | null>(null);
   const historyAvailability = useHistoryAvailability(historyApiRef);
   const translate = useCallback(
     (key: string, defaultValue: string, options?: Record<string, unknown>) =>
@@ -130,6 +135,9 @@ const SignSettings = ({
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [isPlacementManuallyPaused, setPlacementManuallyPaused] =
     useState(false);
+  // From a paste until its image is placed, so auto-activate cannot arm the
+  // previous image meanwhile.
+  const [isPastePending, setPastePending] = useState(false);
   const [isMobileSignModalOpen, setIsMobileSignModalOpen] = useState(false);
   const { config } = useAppConfig();
   const isMobileViewport = useIsMobile();
@@ -146,7 +154,6 @@ const SignSettings = ({
   >();
   const [signatureDrafts, setSignatureDrafts] = useState<SignatureDrafts>({});
   const lastSyncedTextDraft = useRef<SignatureDrafts["text"] | null>(null);
-  const lastAppliedPlacementKey = useRef<string | null>(null);
   const previousFileIndexRef = useRef(activeFileIndex);
   const {
     savedSignatures,
@@ -377,13 +384,7 @@ const SignSettings = ({
             )
           : dataUrlToUse;
       setLastSavedKeyForType(signature.type, savedKey);
-
-      const activate = () => onActivateSignaturePlacement?.();
-      if (typeof window !== "undefined") {
-        window.setTimeout(activate, PLACEMENT_ACTIVATION_DELAY);
-      } else {
-        activate();
-      }
+      onActivateSignaturePlacement?.();
     },
     [
       buildTextSignatureKey,
@@ -554,61 +555,71 @@ const SignSettings = ({
     }
   }, [signaturesApplied]);
 
-  // Handle image upload
-  const handleImageChange = async (file: File | null) => {
+  const armPlacement = () => {
+    setPastePending(false);
+    setPlacementManuallyPaused(false);
+    onActivateSignaturePlacement?.();
+  };
+
+  const placePastedImage = async (dataUrl: string, at: PressedPagePoint) => {
+    const placed = await signatureApiRef.current
+      ?.placeImage(dataUrl, at)
+      .catch(() => false);
+    if (!placed) {
+      armPlacement();
+      return;
+    }
+    // Left paused, so the next click moves the image rather than stamping a copy.
+    setPlacementManuallyPaused(true);
+    setPastePending(false);
+  };
+
+  // ImageUploader reports a new file before it has read it, so an upload arms
+  // once the processed image arrives rather than with the previous one.
+  const armOnProcessedImage = useRef(false);
+
+  const handleImageChange = (file: File | null) => {
     if (file && !disabled) {
-      try {
-        // Reset pause state and directly activate placement
-        setPlacementManuallyPaused(false);
-        lastAppliedPlacementKey.current = null;
-
-        // Image data will be set by onProcessedImageData callback in ImageUploader
-        // This avoids the race condition where both handleImageChange and onProcessedImageData
-        // try to set the image data, potentially with the wrong version
-
-        // Directly activate placement on image upload
-        if (typeof window !== "undefined") {
-          window.setTimeout(
-            () => onActivateSignaturePlacement?.(),
-            PLACEMENT_ACTIVATION_DELAY,
-          );
-        } else {
-          onActivateSignaturePlacement?.();
-        }
-      } catch (error) {
-        console.error("Error reading file:", error);
+      // A paste after a press on the document goes where it was pressed;
+      // otherwise it loads like an upload.
+      if (pasteTargetRef.current) {
+        onDeactivateSignature?.();
+        return;
       }
+      armOnProcessedImage.current = true;
     } else if (!file) {
+      armOnProcessedImage.current = false;
       setImageSignatureData(undefined);
       onDeactivateSignature?.();
     }
   };
 
-  // Handle signature data changes
-  const handleCanvasSignatureChange = useCallback(
-    (data: string | null) => {
-      const nextValue = data ?? undefined;
-      setCanvasSignatureData((prevData) => {
-        // Reset pause state and trigger placement for signature changes
-        // (onDrawingComplete handles initial activation)
-        if (prevData && prevData !== nextValue && nextValue) {
-          setPlacementManuallyPaused(false);
-          lastAppliedPlacementKey.current = null;
-          // Directly activate placement on signature change
-          if (typeof window !== "undefined") {
-            window.setTimeout(
-              () => onActivateSignaturePlacement?.(),
-              PLACEMENT_ACTIVATION_DELAY,
-            );
-          } else {
-            onActivateSignaturePlacement?.();
-          }
-        }
-        return nextValue;
-      });
-    },
-    [onActivateSignaturePlacement],
-  );
+  const handleProcessedImageData = (dataUrl: string | null) => {
+    if (dataUrl) setImageSignatureData(dataUrl);
+    const pasteTarget = pasteTargetRef.current;
+    pasteTargetRef.current = null;
+    if (pasteTarget) {
+      if (dataUrl) void placePastedImage(dataUrl, pasteTarget);
+      else setPastePending(false);
+      return;
+    }
+    if (dataUrl && armOnProcessedImage.current) {
+      armOnProcessedImage.current = false;
+      armPlacement();
+    }
+  };
+
+  // Placement for a first drawing comes from onDrawingComplete; a changed
+  // drawing reaches the armed stamp through the viewer.
+  const handleCanvasSignatureChange = useCallback((data: string | null) => {
+    const nextValue = data ?? undefined;
+    setCanvasSignatureData((prevData) => {
+      if (prevData && prevData !== nextValue && nextValue) {
+        setPlacementManuallyPaused(false);
+      }
+      return nextValue;
+    });
+  }, []);
 
   // Route a signature made on a phone to the matching source, mirroring
   // handleUseSavedSignature: ink is a canvas signature, a photo is an image
@@ -618,7 +629,6 @@ const SignSettings = ({
       // Receiving a signature is as clear an intent to place it as drawing
       // one, so placement goes live even if it was paused beforehand.
       setPlacementManuallyPaused(false);
-      lastAppliedPlacementKey.current = null;
       if (payload.kind === "draw") {
         if (parameters.signatureType !== "canvas") {
           onParameterChange("signatureType", "canvas");
@@ -649,22 +659,11 @@ const SignSettings = ({
         lastSyncedTextDraft.current = nextDraft;
         setSignatureDrafts((prev) => ({ ...prev, text: nextDraft }));
       }
-      // Activate directly for every kind: the canvas-change handler only
-      // activates when the data actually changed, and the auto-activate
-      // effect only reacts to state transitions - neither fires for a
-      // repeat of the same signature. Fired twice because the first shot can
-      // land between the receive commit and the ready-state settling, where
-      // the placement effect immediately deactivates it; the second shot is
-      // after everything has settled, and re-activating is idempotent.
-      if (typeof window !== "undefined") {
-        window.setTimeout(
-          () => onActivateSignaturePlacement?.(),
-          PLACEMENT_ACTIVATION_DELAY,
-        );
-        window.setTimeout(() => onActivateSignaturePlacement?.(), 500);
-      } else {
-        onActivateSignaturePlacement?.();
-      }
+      // The auto-activate effect only reacts to state transitions, so a repeat
+      // of the same signature needs this. It must stay in the same batch as
+      // the updates above: activating a commit earlier, before the signature
+      // reads as ready, has the placement effect deactivate it straight away.
+      onActivateSignaturePlacement?.();
     },
     [
       parameters.signatureType,
@@ -709,20 +708,16 @@ const SignSettings = ({
     hasTextSignature,
   ]);
 
-  const placementSignatureKey = useMemo(() => {
-    if (!isCurrentTypeReady) {
-      return null;
-    }
-    return signatureKeysByType[parameters.signatureType] ?? null;
-  }, [isCurrentTypeReady, parameters.signatureType, signatureKeysByType]);
-
   const shouldEnablePlacement = useMemo(() => {
     if (disabled) return false;
     return isCurrentTypeReady;
   }, [disabled, isCurrentTypeReady]);
 
   const shouldAutoActivate =
-    shouldEnablePlacement && !isPlacementManuallyPaused && !signaturesApplied;
+    shouldEnablePlacement &&
+    !isPlacementManuallyPaused &&
+    !signaturesApplied &&
+    !isPastePending;
 
   useEffect(() => {
     setSignatureDrafts((prev) => {
@@ -886,59 +881,20 @@ const SignSettings = ({
       return;
     }
 
-    if (typeof window !== "undefined") {
-      const timer = window.setTimeout(() => {
-        onActivateSignaturePlacement?.();
-      }, PLACEMENT_ACTIVATION_DELAY);
-      return () => window.clearTimeout(timer);
-    }
-
+    // Does nothing until the viewer is mounted, hence the readiness dependency.
     onActivateSignaturePlacement?.();
   }, [
     shouldEnablePlacement,
     shouldAutoActivate,
     isPlacementMode,
     isPlacementManuallyPaused,
+    isSignatureApiReady,
     onActivateSignaturePlacement,
     onDeactivateSignature,
-    placementSignatureKey,
   ]);
 
-  useEffect(() => {
-    if (!shouldAutoActivate || !placementSignatureKey) {
-      if (!shouldEnablePlacement || !shouldAutoActivate) {
-        lastAppliedPlacementKey.current = null;
-      }
-      return;
-    }
-
-    if (!isPlacementMode) {
-      lastAppliedPlacementKey.current = null;
-      return;
-    }
-
-    if (lastAppliedPlacementKey.current === placementSignatureKey) {
-      return;
-    }
-
-    const trigger = () => {
-      onActivateSignaturePlacement?.();
-      lastAppliedPlacementKey.current = placementSignatureKey;
-    };
-
-    if (typeof window !== "undefined") {
-      const timer = window.setTimeout(trigger, PLACEMENT_ACTIVATION_DELAY);
-      return () => window.clearTimeout(timer);
-    }
-
-    trigger();
-  }, [
-    placementSignatureKey,
-    shouldAutoActivate,
-    shouldEnablePlacement,
-    isPlacementMode,
-    onActivateSignaturePlacement,
-  ]);
+  // The viewer remounts on a file switch and re-arms placement itself; a
+  // switch also lifts a manual pause, which the effect above then arms.
   useEffect(() => {
     if (activeFileIndex === previousFileIndexRef.current) {
       return;
@@ -946,27 +902,10 @@ const SignSettings = ({
 
     previousFileIndexRef.current = activeFileIndex;
 
-    if (!shouldEnablePlacement || signaturesApplied) {
-      return;
+    if (shouldEnablePlacement && !signaturesApplied) {
+      setPlacementManuallyPaused(false);
     }
-
-    setPlacementManuallyPaused(false);
-    lastAppliedPlacementKey.current = null;
-
-    if (typeof window !== "undefined") {
-      const timer = window.setTimeout(() => {
-        onActivateSignaturePlacement?.();
-      }, FILE_SWITCH_ACTIVATION_DELAY);
-      return () => window.clearTimeout(timer);
-    }
-
-    onActivateSignaturePlacement?.();
-  }, [
-    activeFileIndex,
-    shouldEnablePlacement,
-    signaturesApplied,
-    onActivateSignaturePlacement,
-  ]);
+  }, [activeFileIndex, shouldEnablePlacement, signaturesApplied]);
 
   const sourceLabels: Record<SignatureSource, string> = {
     canvas: translate("type.canvas", "Draw"),
@@ -1058,11 +997,12 @@ const SignSettings = ({
             onImageChange={handleImageChange}
             disabled={disabled}
             allowBackgroundRemoval={true}
-            onProcessedImageData={(dataUrl) => {
-              if (dataUrl) {
-                setImageSignatureData(dataUrl);
-              }
+            onImagePasted={() => {
+              pasteTargetRef.current =
+                signatureApiRef.current?.getPressedPagePoint() ?? null;
+              if (pasteTargetRef.current) setPastePending(true);
             }}
+            onProcessedImageData={handleProcessedImageData}
           />
           {renderSaveButtonRow(
             "image",
@@ -1098,16 +1038,8 @@ const SignSettings = ({
           colorLabel={translate("text.colorLabel", "Text colour")}
           onAnyChange={() => {
             setPlacementManuallyPaused(false);
-            lastAppliedPlacementKey.current = null;
-            // Directly activate placement on text changes
-            if (typeof window !== "undefined") {
-              window.setTimeout(
-                () => onActivateSignaturePlacement?.(),
-                PLACEMENT_ACTIVATION_DELAY,
-              );
-            } else {
-              onActivateSignaturePlacement?.();
-            }
+            // While placing, the armed stamp picks up the new text itself.
+            if (!isPlacementMode) onActivateSignaturePlacement?.();
           }}
         />
         {renderSaveButtonRow("text", hasTextSignature, handleSaveTextSignature)}

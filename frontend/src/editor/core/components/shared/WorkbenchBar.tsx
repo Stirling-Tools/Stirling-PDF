@@ -1,6 +1,8 @@
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { pdfAllows } from "@editor/services/pdfPermissions";
 
+import { purview } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { PdfPermissionFlag } from "@embedpdf/models";
 import React, {
   useCallback,
@@ -60,6 +62,7 @@ import { NotificationBell } from "@editor/components/notifications/NotificationB
 import { useWorkbenchSave } from "@editor/hooks/useWorkbenchSave";
 import { useSaveButton } from "@editor/components/shared/workbenchBar/useSaveButton";
 import { useCloseViewerDocument } from "@editor/components/viewer/useCloseViewerDocument";
+import { useIsFullscreenExpanded } from "@editor/components/tools/FullscreenToolPanel";
 
 const SECTION_ORDER: WorkbenchBarSection[] = ["top", "middle", "bottom"];
 
@@ -97,8 +100,7 @@ export default function WorkbenchBar({
   }, [returnRoute, navigate]);
   const { buttons, actions, allButtonsDisabled, viewFileActions } =
     useWorkbenchBar();
-  const { toolPanelMode, leftPanelView, customWorkbenchViews } =
-    useToolWorkflow();
+  const { customWorkbenchViews } = useToolWorkflow();
   const isCustomView = !isBaseWorkbench(currentView);
 
   // Which view's label is expanded, held back until the new view has mounted
@@ -146,8 +148,7 @@ export default function WorkbenchBar({
     },
     [labelSizeObserver],
   );
-  const disableForFullscreen =
-    toolPanelMode === "fullscreen" && leftPanelView === "toolPicker";
+  const disableForFullscreen = useIsFullscreenExpanded();
   const terminology = useFileActionTerminology();
   const icons = useFileActionIcons();
   const { sharingEnabled } = useSharingEnabled();
@@ -235,21 +236,35 @@ export default function WorkbenchBar({
     fileFor: workbenchSave.viewerFileFor,
   });
 
+  usePurviewRevision();
   const printAccess = usePdfAccess(activeFileId);
   const canPrint =
     pdfAllows(printAccess, PdfPermissionFlag.Print) &&
     pdfAllows(printAccess, PdfPermissionFlag.PrintHighQuality);
   const printDisabledReason =
     printAccess?.encrypted && !canPrint
-      ? pdfAllows(printAccess, PdfPermissionFlag.Print)
+      ? purview()?.getOpenedRightsManagedPdf(activeFileId)
         ? t(
-            "encryptedPdfUnlock.lowQualityPrintUnsupported",
-            "This PDF allows low-quality printing only, which this viewer does not support.",
+            "rightsManagedPdf.printNotAllowed",
+            "Your Microsoft Purview permissions do not allow printing this PDF.",
           )
-        : t(
-            "encryptedPdfUnlock.printRestricted",
-            "Printing is restricted. Verify permissions in Manage protection.",
-          )
+        : pdfAllows(printAccess, PdfPermissionFlag.Print)
+          ? t(
+              "encryptedPdfUnlock.lowQualityPrintUnsupported",
+              "This PDF allows low-quality printing only, which this viewer does not support.",
+            )
+          : t(
+              "encryptedPdfUnlock.printRestricted",
+              "Printing is restricted. Verify permissions in Manage protection.",
+            )
+      : undefined;
+  const downloadDisabledReason =
+    currentView === "viewer" &&
+    purview()?.rightsManagedSaveBlocked(activeFileId)
+      ? t(
+          "rightsManagedPdf.saveNotAllowed",
+          "Your Microsoft Purview permissions do not allow saving a copy of this PDF.",
+        )
       : undefined;
   const handlePrint = useCallback(() => {
     viewerContext?.printActions?.print?.();
@@ -290,6 +305,7 @@ export default function WorkbenchBar({
     saveMenu: saveButton.menu,
     onPrint: canPrint ? handlePrint : undefined,
     printDisabledReason,
+    downloadDisabledReason,
     onExport: () => void workbenchSave.save(),
     onClose: handleClose,
   };

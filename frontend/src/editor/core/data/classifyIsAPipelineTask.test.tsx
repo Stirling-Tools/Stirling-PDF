@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Classification is a thing a pipeline can do, not a thing only the Classification policy may do.
  *

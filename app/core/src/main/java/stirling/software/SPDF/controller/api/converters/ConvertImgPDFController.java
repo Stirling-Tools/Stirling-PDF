@@ -125,7 +125,7 @@ public class ConvertImgPDFController {
             byte[] newPdfBytes = rearrangePdfPages(file, pageOrderArr);
 
             ImageType colorTypeResult = ImageType.RGB;
-            if ("greyscale".equals(colorType)) {
+            if ("greyscale".equals(colorType) || "grayscale".equals(colorType)) {
                 colorTypeResult = ImageType.GRAY;
             } else if ("blackwhite".equals(colorType)) {
                 colorTypeResult = ImageType.BINARY;

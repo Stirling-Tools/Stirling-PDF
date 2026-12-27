@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ImageObject } from "@editor/tools/pdfTextEditor/model/ImageObject";
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
+import type { ShapeObject } from "@editor/tools/pdfTextEditor/model/ShapeObject";
 import type { PageRect } from "@editor/tools/pdfTextEditor/types";
 import {
   precedingTaggedMcid,
@@ -27,7 +28,10 @@ const page = (
   runs: ReturnType<typeof run>[],
   images: ImageObject[],
   display = UPRIGHT,
-) => ({ runs, images, display }) as unknown as Page;
+  shapes: ShapeObject[] = [],
+) => ({ runs, images, shapes, display }) as unknown as Page;
+const shape = (mcid: number | null, bounds: PageRect) =>
+  ({ bounds, mcid, containerPtr: 0 }) as ShapeObject;
 
 describe("precedingTaggedMcid", () => {
   it("follows the tagged content closest above the image", () => {
@@ -49,6 +53,15 @@ describe("precedingTaggedMcid", () => {
     const target = image(9, box(100, 90, 20, 20));
     const p = page([run(0, box(0, 100, 50))], [target]);
     expect(precedingTaggedMcid(p, placed(target))).toBe(0);
+  });
+
+  it("follows a figure drawn with shapes", () => {
+    const target = image(9, box(10, 60, 20, 20));
+    const p = page([run(0, box(10, 180))], [target], UPRIGHT, [
+      shape(3, box(10, 100, 60, 40)),
+      shape(null, box(10, 90, 60, 2)),
+    ]);
+    expect(precedingTaggedMcid(p, placed(target))).toBe(3);
   });
 
   it("skips untagged content and the image itself", () => {

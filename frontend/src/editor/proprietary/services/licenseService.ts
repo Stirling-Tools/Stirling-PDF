@@ -23,6 +23,8 @@ export interface PlanTier {
   seatPrice?: number; // Per-seat price for enterprise plans
   requiresSeats?: boolean; // Flag indicating seat selection is needed
   lookupKey: string; // Stripe lookup key for this plan
+  /** Users bought by one Stripe quantity; absent on historical 100-user plans. */
+  userBlockSize?: number;
 }
 
 export interface PlanTierGroup {
@@ -83,6 +85,8 @@ const getCurrencySymbol = (currency: string): string => {
 
 // Self-hosted plan lookup keys
 const SELF_HOSTED_LOOKUP_KEYS = [
+  "selfhosted:team:monthly:v2",
+  "selfhosted:team:yearly:v2",
   "selfhosted:team:monthly",
   "selfhosted:team:yearly",
   "selfhosted:enterpriseseat:monthly",
@@ -121,6 +125,7 @@ const licenseService = {
             unit_amount: number;
             currency: string;
             lookup_key: string;
+            metadata?: Record<string, string>;
           }
         >;
         missing: string[];
@@ -128,8 +133,9 @@ const licenseService = {
         body: {
           lookup_keys:
             tier === "server"
-              ? SELF_HOSTED_LOOKUP_KEYS.filter((key) =>
-                  key.startsWith("selfhosted:team:"),
+              ? SELF_HOSTED_LOOKUP_KEYS.filter(
+                  (key) =>
+                    key.startsWith("selfhosted:team:") && key.endsWith(":v2"),
                 )
               : SELF_HOSTED_LOOKUP_KEYS,
           currency,
@@ -157,7 +163,11 @@ const licenseService = {
       // Build price map for easy access
       const priceMap = new Map<
         string,
-        { unit_amount: number; currency: string }
+        {
+          unit_amount: number;
+          currency: string;
+          metadata?: Record<string, string>;
+        }
       >();
       for (const [lookupKey, priceData] of Object.entries(data.prices)) {
         if (currencyLocked && priceData.currency !== currency) {
@@ -168,6 +178,7 @@ const licenseService = {
         priceMap.set(lookupKey, {
           unit_amount: priceData.unit_amount,
           currency: priceData.currency,
+          metadata: priceData.metadata,
         });
       }
 
@@ -183,25 +194,40 @@ const licenseService = {
           : fallback;
       };
 
+      const blockSize = (key: string) => {
+        const price = priceMap.get(key);
+        if (!price) return undefined;
+        const size = Number(price.metadata?.user_block_size);
+        if (
+          size !== 1 ||
+          !/^\d+$/.test(price.metadata?.user_block_size ?? "")
+        ) {
+          throw new Error("Team checkout requires per-user price metadata");
+        }
+        return size;
+      };
+
       // Build plan tiers
       const plans: PlanTier[] = [
         {
-          id: "selfhosted:team:monthly",
-          lookupKey: "selfhosted:team:monthly",
+          id: "selfhosted:team:monthly:v2",
+          lookupKey: "selfhosted:team:monthly:v2",
+          userBlockSize: blockSize("selfhosted:team:monthly:v2"),
           name: "Team - Monthly",
-          price: getPriceInfo("selfhosted:team:monthly"),
-          currency: priceCurrency("selfhosted:team:monthly"),
+          price: getPriceInfo("selfhosted:team:monthly:v2"),
+          currency: priceCurrency("selfhosted:team:monthly:v2"),
           period: "/month",
           popular: false,
           features: planFeatures.SERVER,
           highlights: planHighlights.SERVER_MONTHLY,
         },
         {
-          id: "selfhosted:team:yearly",
-          lookupKey: "selfhosted:team:yearly",
+          id: "selfhosted:team:yearly:v2",
+          lookupKey: "selfhosted:team:yearly:v2",
+          userBlockSize: blockSize("selfhosted:team:yearly:v2"),
           name: "Team - Yearly",
-          price: getPriceInfo("selfhosted:team:yearly"),
-          currency: priceCurrency("selfhosted:team:yearly"),
+          price: getPriceInfo("selfhosted:team:yearly:v2"),
+          currency: priceCurrency("selfhosted:team:yearly:v2"),
           period: "/year",
           popular: true,
           features: planFeatures.SERVER,
@@ -294,10 +320,10 @@ const licenseService = {
 
     // Server tier
     const serverMonthly = plans.find(
-      (p) => p.lookupKey === "selfhosted:team:monthly",
+      (p) => p.id === "selfhosted:team:monthly:v2",
     );
     const serverYearly = plans.find(
-      (p) => p.lookupKey === "selfhosted:team:yearly",
+      (p) => p.id === "selfhosted:team:yearly:v2",
     );
     if (serverMonthly || serverYearly) {
       groups.push({

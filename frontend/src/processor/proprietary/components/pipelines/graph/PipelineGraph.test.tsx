@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {

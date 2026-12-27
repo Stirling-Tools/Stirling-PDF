@@ -2,13 +2,11 @@ import type { WidgetAnnotation } from "@editor/tools/pdfTextEditor/model/WidgetA
 import {
   annotationsByPage,
   holderKey,
-  numbers,
+  shownArea,
 } from "@editor/tools/pdfTextEditor/pdfdoc/readLinks";
 import type { RawPdf } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import { decodeTextString } from "@editor/tools/pdfTextEditor/pdfdoc/textString";
 
-/** /F bits for an annotation no reader shows (ISO 32000-1 12.5.3): Hidden, NoView. */
-const UNSHOWN = 2 | 32;
 const MAX_FIELD_DEPTH = 32;
 
 /**
@@ -58,17 +56,8 @@ function readWidget(
 ): Omit<WidgetAnnotation, "fieldShared"> | null {
   const body = pdf.objectBody(num);
   if (!body || pdf.dictName(body, "Subtype") !== "Widget") return null;
-  if (((pdf.dictInt(body, "F") ?? 0) & UNSHOWN) !== 0) return null;
-  const rect = numbers(pdf.resolve(body, "Rect"));
-  if (rect?.length !== 4) return null;
-  const [x1, y1, x2, y2] = rect;
-  const area = {
-    x: Math.min(x1, x2),
-    y: Math.min(y1, y2),
-    width: Math.abs(x2 - x1),
-    height: Math.abs(y2 - y1),
-  };
-  if (area.width <= 0 || area.height <= 0) return null;
+  const area = shownArea(pdf, body);
+  if (!area) return null;
   const field = separateField(pdf, body) ?? num;
   const fieldBody = field === num ? body : pdf.objectBody(field);
   const tooltip = fieldBody ? pdf.resolve(fieldBody, "TU") : null;

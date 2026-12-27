@@ -4,15 +4,18 @@
 # Single JAR contains both frontend and backend with minimal dependencies
 
 # Stage 1: Build application with embedded frontend
-FROM gradle:9.8.2-jdk25@sha256:e46e15353757ef9c9be0197a243653e88d25ebcd4c3c841057cf839c11fcf898 AS build
+FROM gradle:9.9.2-jdk25@sha256:a16370cdf4fab2bdec80810ba7f7d577fc2ce86eb1332b067031fcc19d947ed5 AS build
 
 # Install Node.js and npm for frontend build
 ARG TASK_VERSION=3.54.0
 ARG NODE_MAJOR_VERSION=24
+# Ubuntu 26.04's uutils `env` rejects `#!/usr/bin/env …` shebangs when QEMU
+# emulates this stage (arm64), killing npm/npx. Point `env` at GNU env.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR_VERSION}.x" | bash - \
     && apt-get install -y --no-install-recommends nodejs \
+    && if [ -e /usr/bin/gnuenv ]; then ln -sf /usr/bin/gnuenv /usr/bin/env; fi \
     && npm --version \
     && node --version \
     && ARCH=$(dpkg --print-architecture) \
@@ -60,6 +63,13 @@ RUN --mount=type=cache,id=stirling-pdf-npm-cache,target=/root/.npm,sharing=locke
       -PjpdfiumPlatforms="$JPDFIUM_PLATFORM" \
       -x spotlessApply -x spotlessCheck -x test -x sonarqube \
       --no-daemon
+
+# Stage 1b: Extract Spring Boot layers so the runtime image shares layer
+# digests with the full image (dependencies layer dedups in the registry).
+FROM eclipse-temurin:25-jre-noble@sha256:a98128a57de944a72bd31fbc79b898edd5a5864d3652071d5bbd2160ab7d7dce AS jar-extract
+WORKDIR /tmp
+COPY --from=build /app/app/core/build/libs/*.jar app.jar
+RUN java -Djarmode=tools -jar app.jar extract --layers --destination /layers
 
 # Stage 2: jlink the same trimmed Corretto JRE as docker/base (module list shared via jre-modules.txt)
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS jre-build
@@ -162,9 +172,12 @@ COPY --chown=1000:1000 scripts/init-without-ocr.sh /scripts/init-without-ocr.sh
 COPY --chown=1000:1000 scripts/installFonts.sh /scripts/installFonts.sh
 COPY --chown=1000:1000 scripts/stirling-diagnostics.sh /scripts/stirling-diagnostics.sh
 
-# Copy built JARs from build stage
-COPY --from=build --chown=1000:1000 \
-     /app/app/core/build/libs/*.jar /app.jar
+# Application layers (same layout and ownership as the full image so the
+# dependencies layer digest matches and dedups in the registry)
+COPY --link --from=jar-extract --chown=1000:1000 /layers/dependencies/           /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/spring-boot-loader/     /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/snapshot-dependencies/  /app/
+COPY --link --from=jar-extract --chown=1000:1000 /layers/application/            /app/
 COPY --from=build --chown=1000:1000 \
      /app/build/libs/restart-helper.jar /restart-helper.jar
 

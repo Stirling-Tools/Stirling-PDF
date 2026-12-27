@@ -1,20 +1,21 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
 import { StatusBadge } from "@editor/ui/StatusBadge";
 import { SigningSessionHeader } from "@editor/components/shared/signing/SigningSessionHeader";
 import { alert } from "@editor/components/toast";
-import type {
-  SignatureOverlayAPI,
-  SignaturePreview,
-} from "@editor/components/viewer/viewerTypes";
+import type { SignatureOverlayAPI } from "@editor/components/viewer/viewerTypes";
 import { useSigningOverlay } from "@editor/contexts/SigningOverlayContext";
 import { useFileActions } from "@editor/contexts/file/fileHooks";
 import { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import SignControlsPanel from "@editor/components/tools/certSign/panels/SignControlsPanel";
-import { CertificateConfigModal } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
-import type { CertificateSubmitData } from "@editor/components/tools/certSign/modals/CertificateConfigModal";
+import { SignRequestCertificateStep } from "@editor/components/tools/certSign/panels/SignRequestCertificateStep";
+import {
+  buildSignRequestFormData,
+  initialSignRequestParameters,
+} from "@editor/hooks/signing/signRequestFormData";
+import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
 import type { SigningRequestData } from "@editor/hooks/signing/useSigningSessionController";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
 import { ParticipantListPanel } from "@editor/components/tools/certSign/panels/ParticipantListPanel";
@@ -52,12 +53,14 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
         }
       : null,
   );
-  const [previewCount, setPreviewCount] = useState(0);
   const [placementMode, setPlacementMode] = useState(false);
   const [hasSelectedAnnotation, setHasSelectedAnnotation] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
-  const [certificateModalOpen, setCertificateModalOpen] = useState(false);
+  const [choosingCertificate, setChoosingCertificate] = useState(false);
+  const [certParameters, setCertParameters] = useState(() =>
+    initialSignRequestParameters(signRequest),
+  );
   const [signing, setSigning] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -83,15 +86,12 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     }
   };
 
-  const signControlsVisible = canSign && signatureConfig !== null;
+  const signControlsVisible =
+    canSign && signatureConfig !== null && !choosingCertificate;
 
   useEffect(() => {
     if (!canSign) overlayApiRef.current?.clearPreviews();
   }, [canSign]);
-
-  const handlePreviewsChange = useCallback((previews: SignaturePreview[]) => {
-    setPreviewCount(previews.length);
-  }, []);
 
   // Drive the shared viewer: show the document and (when the user can sign)
   // enable interactive placement of the selected signature.
@@ -105,7 +105,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
       signaturePlacementMode: signControlsVisible ? placementMode : false,
       signaturePlacementData: signControlsVisible ? placementData : undefined,
       signaturePlacementType: signControlsVisible ? placementType : undefined,
-      onSignaturePreviewsChange: handlePreviewsChange,
       signatureOverlayApiRef: overlayApiRef,
     });
   }, [
@@ -116,7 +115,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     placementMode,
     placementData,
     placementType,
-    handlePreviewsChange,
     setOverlay,
   ]);
 
@@ -146,132 +144,13 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
     return () => clearInterval(id);
   }, [signControlsVisible]);
 
-  const handleOpenCertificateModal = () => {
-    setCertificateModalOpen(true);
-  };
-
-  const handleSign = async (
-    certData: CertificateSubmitData,
-    reason?: string,
-    location?: string,
-  ) => {
+  const handleSign = async (parameters: CertSignParameters) => {
     const previews = overlayApiRef.current?.getSignaturePreviews() || [];
-
     setSigning(true);
     try {
-      const formData = new FormData();
-
-      if (certData.certType === "UPLOAD") {
-        const {
-          uploadFormat,
-          p12File,
-          privateKeyFile,
-          certFile,
-          jksFile,
-          password,
-        } = certData;
-        formData.append("certType", uploadFormat);
-        switch (uploadFormat) {
-          case "PKCS12":
-          case "PFX":
-            if (!p12File) {
-              alert({
-                alertType: "error",
-                title: t("common.error"),
-                body: t(
-                  "certSign.collab.signRequest.noCertificate",
-                  "Please select a certificate file",
-                ),
-              });
-              setSigning(false);
-              return;
-            }
-            formData.append("p12File", p12File);
-            break;
-          case "PEM":
-            if (!privateKeyFile || !certFile) {
-              alert({
-                alertType: "error",
-                title: t("common.error"),
-                body: t(
-                  "certSign.collab.signRequest.noCertificate",
-                  "Please select a certificate file",
-                ),
-              });
-              setSigning(false);
-              return;
-            }
-            formData.append("privateKeyFile", privateKeyFile);
-            formData.append("certFile", certFile);
-            break;
-          case "JKS":
-            if (!jksFile) {
-              alert({
-                alertType: "error",
-                title: t("common.error"),
-                body: t(
-                  "certSign.collab.signRequest.noCertificate",
-                  "Please select a certificate file",
-                ),
-              });
-              setSigning(false);
-              return;
-            }
-            formData.append("jksFile", jksFile);
-            break;
-        }
-        if (password) {
-          formData.append("password", password);
-        }
-      } else {
-        formData.append("certType", certData.certType);
-      }
-
-      // Signature appearance settings from the sign request
-      if (signRequest.showSignature !== undefined) {
-        formData.append("showSignature", signRequest.showSignature.toString());
-      }
-      if (
-        signRequest.pageNumber !== undefined &&
-        signRequest.pageNumber !== null
-      ) {
-        formData.append("pageNumber", signRequest.pageNumber.toString());
-      }
-
-      // Participant-provided reason/location override session defaults
-      if (reason && reason.trim()) {
-        formData.append("reason", reason);
-      } else if (signRequest.reason) {
-        formData.append("reason", signRequest.reason);
-      }
-
-      if (location && location.trim()) {
-        formData.append("location", location);
-      } else if (signRequest.location) {
-        formData.append("location", signRequest.location);
-      }
-
-      if (signRequest.showLogo !== undefined) {
-        formData.append("showLogo", signRequest.showLogo.toString());
-      }
-
-      // All placed wet signatures (coordinates are page fractions)
-      if (previews.length > 0) {
-        const wetSignaturesJson = previews.map((preview) => ({
-          type: preview.signatureType,
-          data: preview.signatureData,
-          page: preview.pageIndex,
-          x: preview.x,
-          y: preview.y,
-          width: preview.width,
-          height: preview.height,
-        }));
-        formData.append("wetSignaturesData", JSON.stringify(wetSignaturesJson));
-      }
-
-      await onSign(formData);
+      await onSign(buildSignRequestFormData(parameters, previews));
       overlayApiRef.current?.clearPreviews();
-      setCertificateModalOpen(false);
+      setChoosingCertificate(false);
     } finally {
       setSigning(false);
     }
@@ -393,6 +272,16 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             finalized={Boolean(signRequest.finalized)}
           />
         )}
+        {canSign && choosingCertificate && (
+          <SignRequestCertificateStep
+            signRequest={signRequest}
+            pdfFile={pdfFile}
+            parameters={certParameters}
+            onParametersChange={setCertParameters}
+            onBack={() => setChoosingCertificate(false)}
+            onSign={handleSign}
+          />
+        )}
         {signControlsVisible && (
           <SignControlsPanel
             placementMode={placementMode}
@@ -428,7 +317,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             {t("signingDetail.refreshPreview", "Refresh preview")}
           </Button>
         )}
-        {canSign && (
+        {canSign && !choosingCertificate && (
           <>
             <h3>{t("signingDetail.readyToSign", "Ready to sign?")}</h3>
             <p className="signing-detail__hint">
@@ -439,7 +328,7 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
             </p>
             <Button
               leftSection={<Icon name="check" size={18} />}
-              onClick={handleOpenCertificateModal}
+              onClick={() => setChoosingCertificate(true)}
               disabled={declining || signing}
               fullWidth
             >
@@ -475,17 +364,6 @@ const SignRequestPanel = ({ data }: SignRequestPanelProps) => {
           )}
         </div>
       </footer>
-      {canSign && (
-        <CertificateConfigModal
-          opened={certificateModalOpen}
-          onClose={() => setCertificateModalOpen(false)}
-          onSign={handleSign}
-          signatureCount={previewCount}
-          disabled={signing}
-          defaultReason={signRequest.reason || ""}
-          defaultLocation={signRequest.location || ""}
-        />
-      )}
     </div>
   );
 };

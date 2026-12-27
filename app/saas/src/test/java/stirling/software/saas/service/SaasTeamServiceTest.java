@@ -162,13 +162,7 @@ class SaasTeamServiceTest {
                                 return account;
                             });
             when(userRepository.findById(7L)).thenReturn(Optional.of(account));
-            when(teamRepository.save(any(Team.class)))
-                    .thenAnswer(
-                            i -> {
-                                Team t = i.getArgument(0);
-                                t.setId(70L);
-                                return t;
-                            });
+            stubTeamSave(70L);
 
             User result = service.provisionUser(account, true);
 
@@ -244,6 +238,23 @@ class SaasTeamServiceTest {
     @DisplayName("createPersonalTeam")
     class CreatePersonalTeam {
 
+        @org.junit.jupiter.api.BeforeEach
+        void ownerSeat() {
+            org.mockito.Mockito.lenient()
+                    .when(saasTeamExtensionsRepository.incrementSeatsUsed(50L))
+                    .thenReturn(1);
+        }
+
+        @Test
+        void failedOwnerClaimCannotCreateAnUncountedMember() {
+            User u = user(1L, "a@x.com", "alice");
+            when(userRepository.findById(1L)).thenReturn(Optional.of(u));
+            when(teamRepository.save(any(Team.class))).thenReturn(team(51L, "My Team"));
+            assertThatThrownBy(() -> service.createPersonalTeam(u))
+                    .isInstanceOf(IllegalStateException.class);
+            verify(membershipRepository, never()).save(any());
+        }
+
         @Test
         @DisplayName("builds a 'My Team', wires extensions, membership and user team-ref")
         void happyPath() {
@@ -263,7 +274,9 @@ class SaasTeamServiceTest {
                             UserLicenseSettingsService.DEFAULT_USER_LIMIT,
                             UserLicenseSettingsService.DEFAULT_USER_LIMIT);
             verify(saasTeamExtensionService).setCreatedByUserId(saved, 1L);
-            verify(saasTeamExtensionsRepository).incrementSeatsUsed(50L);
+            var order = org.mockito.Mockito.inOrder(saasTeamExtensionsRepository);
+            order.verify(saasTeamExtensionsRepository).flush();
+            order.verify(saasTeamExtensionsRepository).incrementSeatsUsed(50L);
 
             ArgumentCaptor<TeamMembership> mcap = ArgumentCaptor.forClass(TeamMembership.class);
             verify(membershipRepository).save(mcap.capture());
@@ -1506,8 +1519,8 @@ class SaasTeamServiceTest {
         stubTeamSave(newTeamId);
     }
 
-    // Stubs only teamRepository.save (assigns an id), for callers that stub findById themselves.
     private void stubTeamSave(long newTeamId) {
+        when(saasTeamExtensionsRepository.incrementSeatsUsed(newTeamId)).thenReturn(1);
         when(teamRepository.save(any(Team.class)))
                 .thenAnswer(
                         inv -> {
