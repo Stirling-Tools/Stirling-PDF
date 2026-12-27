@@ -87,7 +87,12 @@ class JobFailureMetricsTest {
     void successIsNotCounted() {
         service.runJobGeneric(true, () -> "fine");
         verify(taskManager, timeout(5000)).setComplete(anyString());
-        assertEquals(0, registry.find("stirling.jobs.failed").counters().size());
+        // Counters other tests created show up in a new registry too, at zero
+        assertEquals(
+                0,
+                registry.find("stirling.jobs.failed").tag("uri", URI).counters().stream()
+                        .mapToDouble(Counter::count)
+                        .sum());
     }
 
     @Test
