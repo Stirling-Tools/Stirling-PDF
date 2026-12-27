@@ -187,6 +187,7 @@ jobs:
   publish-status:
     needs: check-files
     if: |
+      !cancelled() &&
       needs.check-files.outputs.has_files == 'true' &&
       (needs.check-files.outputs.check_outcome == 'success' || needs.check-files.outputs.check_outcome == 'failure')
     environment: ci-bot
