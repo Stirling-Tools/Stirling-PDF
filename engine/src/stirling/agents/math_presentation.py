@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from pydantic import Field
 from pydantic_ai import Agent
+from pydantic_ai.output import NativeOutput
 
-from stirling.agents.output_mode import output_retries
+from stirling.agents.output_mode import output_retries, uses_tool_output
 from stirling.contracts import (
     MathAuditorToolReportArtifact,
     OrchestratorRequest,
@@ -68,7 +69,13 @@ class MathIntentClassifier:
     def __init__(self, runtime: AppRuntime) -> None:
         self._agent: Agent[object, _MathIntentDecision] = Agent(
             model=runtime.fast_model,
-            output_type=_MathIntentDecision,
+            # No tools here, so a json schema is safe on Ollama; a lone output tool gets ignored
+            # in favour of a plain-text reply.
+            output_type=(
+                NativeOutput(_MathIntentDecision)
+                if uses_tool_output(runtime.settings.chat_provider)
+                else _MathIntentDecision
+            ),
             # Local models emit valid structured output only intermittently; extra
             # retries make this hot-path classifier reliable. No-op for real providers.
             retries=output_retries(runtime.settings.chat_provider),

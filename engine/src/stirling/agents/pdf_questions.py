@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import logging
 
-from pydantic_ai import Agent
+from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai.messages import ToolReturnPart
+from pydantic_ai.output import TextOutput
 from pydantic_ai.settings import ModelSettings
 
 from stirling.agents.contradiction import ContradictionCapability, ContradictionDetector
 from stirling.agents.math_presentation import MathIntentClassifier, extract_math_verdict
-from stirling.agents.output_mode import output_retries, structured_output
+from stirling.agents.output_mode import output_retries, structured_output, uses_tool_output
 from stirling.agents.shared import ChunkedReasoner, WholeDocReaderCapability
 from stirling.contracts import (
     AiFile,
@@ -92,6 +94,17 @@ def answer_model_settings(runtime: AppRuntime) -> ModelSettings:
     Without thinking, Claude Haiku 5.5 describes the tool calls it would make instead of making them.
     """
     return {**runtime.smart_model_settings, "thinking": True}
+
+
+def _answer_from_text(ctx: RunContext[object], text: str) -> PdfQuestionAnswerResponse:
+    """Accept a plain-text answer, but only once a retrieval tool has returned something to ground it.
+
+    Every function tool on the answer agent is a retrieval tool, and a rejected output-tool call comes
+    back as a retry rather than a return, so any tool return means the document was consulted.
+    """
+    if not any(isinstance(part, ToolReturnPart) for message in ctx.messages for part in message.parts):
+        raise ModelRetry("Call one of the retrieval tools first, then answer from what it returns.")
+    return PdfQuestionAnswerResponse(answer=text)
 
 
 class PdfQuestionAgent:
@@ -208,11 +221,15 @@ class PdfQuestionAgent:
         # Ollama/custom block tool-calling under native json-schema output, so deliver the
         # structured result via a tool call or the model answers ungrounded. See agents.output_mode.
         provider = self.runtime.settings.chat_provider
+        output_type = structured_output(
+            [PdfQuestionAnswerResponse, PdfQuestionNotFoundResponse], chat_provider=provider
+        )
+        if uses_tool_output(provider):
+            # Ollama ignores tool_choice="required", so local models often answer in plain text.
+            output_type = [*output_type, TextOutput(_answer_from_text)]
         agent = Agent(
             model=self.runtime.smart_model,
-            output_type=structured_output(
-                [PdfQuestionAnswerResponse, PdfQuestionNotFoundResponse], chat_provider=provider
-            ),
+            output_type=output_type,
             retries=output_retries(provider),
             system_prompt=PDF_QUESTION_SYSTEM_PROMPT,
             # pydantic-ai accepts a list of (string-or-callable) instruction sources;
