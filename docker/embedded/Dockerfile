@@ -155,6 +155,7 @@ RUN rm -rf /usr/share/fonts/opentype/noto \
 # ownership is correct (world-readable).
 COPY --link --from=app-fonts /app-fonts/fonts/ /usr/share/fonts/truetype/stirling/static/fonts/
 COPY --link --from=app-fonts /app-fonts/licenses/ /usr/share/doc/stirling-pdf/fonts/
+COPY --link docker/base/fontconfig/99-stirling-cjk.conf /etc/fonts/conf.d/99-stirling-cjk.conf
 
 # Permissions and configuration
 RUN set -eux; \
