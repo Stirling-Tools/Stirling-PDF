@@ -48,12 +48,17 @@ export function useFontCompletionsGeneration(): number {
   );
 }
 
+/** The pages' document fonts as one comparable string, empty for none. JSON, since a font name from the PDF can hold any separator. */
 function documentFontsKey(pages: EditorViewState["pages"]): string {
   const ids = new Set<string>();
   for (const page of pages)
     for (const run of page.runs)
       if (!isScanRun(run) && isDocumentFontId(run.fontId)) ids.add(run.fontId);
-  return [...ids].sort().join("\n");
+  return ids.size === 0 ? "" : JSON.stringify([...ids].sort());
+}
+
+function fontIdsOf(fontsKey: string): string[] {
+  return JSON.parse(fontsKey) as string[];
 }
 
 function selectedFontOf(
@@ -91,7 +96,7 @@ export function useDocumentFontCompletion(
     if (!doc || !externalFonts || !fontsKey) return;
     void resolveOriginalFonts(
       doc.module,
-      fontsKey.split("\n"),
+      fontIdsOf(fontsKey),
       () => store.document === doc,
     );
   }, [store, externalFonts, fontsKey]);
@@ -103,7 +108,7 @@ export function useDocumentFontCompletion(
     closestTried.set(doc, tried);
     const unsampled = unsampledAt.get(doc) ?? new Map<string, number>();
     unsampledAt.set(doc, unsampled);
-    const fontIds = fontsKey.split("\n");
+    const fontIds = fontIdsOf(fontsKey);
     let stopped = false;
     let running = false;
     let wokenWhileRunning = false;

@@ -118,9 +118,6 @@ test("flags the document as tagged from the report's fix, saved with Save, and u
   await expandFully(
     report.getByRole("button", { name: "Tags & structure", exact: true }),
   );
-  await expandFully(
-    report.getByRole("button", { name: "Not flagged as tagged", exact: true }),
-  );
   // Nothing else fails, so there is no untagged content to warn about.
   await expect(report.getByTestId("a11y-fix-caution")).toHaveCount(0);
   const markFix = page.locator(

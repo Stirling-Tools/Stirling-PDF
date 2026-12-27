@@ -6,7 +6,10 @@ import type { Controller } from "@editor/tools/pdfTextEditor/components/toolbar/
 import type { ReviewProgress } from "@editor/tools/pdfTextEditor/hooks/useAccessibilityProgress";
 import { useBulkTagging } from "@editor/tools/pdfTextEditor/hooks/useBulkTagging";
 import { useHeadingOutline } from "@editor/tools/pdfTextEditor/hooks/useHeadingOutline";
-import { useReadingOrder } from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
+import {
+  canEditReadingOrder,
+  useReadingOrder,
+} from "@editor/tools/pdfTextEditor/hooks/useReadingOrder";
 import type {
   EditorStore,
   EditorViewState,
@@ -48,7 +51,7 @@ export function ReviewDocumentPanel({
     review.current,
     shown && treatedAsTagged && editingReadingOrder,
   );
-  const canOrder = treatedAsTagged && !!editorDocument?.canSetReadingOrder();
+  const canOrder = !!editorDocument && canEditReadingOrder(editorDocument);
   if (!slot) return null;
   if (editingReadingOrder) {
     return createPortal(

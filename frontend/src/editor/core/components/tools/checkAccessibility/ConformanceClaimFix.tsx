@@ -5,6 +5,7 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Button } from "@editor/ui/Button";
 import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
+import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import {
   useConformanceClaim,
   type CheckedFileClaim,
@@ -55,6 +56,7 @@ export function DeclareConformanceButton({
 export function ConformanceClaimField({ part }: { part: PdfUaPart }) {
   const { t } = useTranslation();
   const claim = useConformanceClaim(useContext(ConformanceClaimContext), part);
+  const revealRef = useRevealedControl<HTMLDivElement>("conformanceClaim");
   if (!claim) return null;
   const hint = t("checkAccessibility.claim.hint", {
     defaultValue:
@@ -62,26 +64,30 @@ export function ConformanceClaimField({ part }: { part: PdfUaPart }) {
     part,
   });
   return (
-    <Checkbox
-      checked={claim.declared}
-      onChange={(event) => claim.set(event.currentTarget.checked ? part : null)}
-      disabled={!claim.editable || claim.writing}
-      label={
-        <Tooltip
-          content={hint}
-          position="top"
-          sidebarTooltip={false}
-          offset={6}
-          arrow
-          portalTarget={document.body}
-        >
-          <span>{declareLabel(t, part)}</span>
-        </Tooltip>
-      }
-      // The tooltip opens on hover only; the input carries the hint for keyboard and screen readers.
-      aria-description={hint}
-      data-testid="a11y-conformance-claim"
-    />
+    <div ref={revealRef}>
+      <Checkbox
+        checked={claim.declared}
+        onChange={(event) =>
+          claim.set(event.currentTarget.checked ? part : null)
+        }
+        disabled={!claim.editable || claim.writing}
+        label={
+          <Tooltip
+            content={hint}
+            position="top"
+            sidebarTooltip={false}
+            offset={6}
+            arrow
+            portalTarget={document.body}
+          >
+            <span>{declareLabel(t, part)}</span>
+          </Tooltip>
+        }
+        // The tooltip opens on hover only; the input carries the hint for keyboard and screen readers.
+        aria-description={hint}
+        data-testid="a11y-conformance-claim"
+      />
+    </div>
   );
 }
 
