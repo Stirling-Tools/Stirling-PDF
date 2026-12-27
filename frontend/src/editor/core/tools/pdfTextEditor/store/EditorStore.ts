@@ -95,6 +95,12 @@ export interface EditorViewState {
   conformanceClaim: number | null;
   /** Whether the saved file will declare itself tagged (EditorDocument.markedTagged). */
   markedTagged: boolean;
+  /** The document's title as the session has it; null for none. */
+  documentTitle: string | null;
+  /** See EditorDocument.documentTitleComplete. */
+  documentTitleComplete: boolean;
+  /** See EditorDocument.tabOrderFollowsStructure. */
+  tabOrderFollowsStructure: boolean;
   /** Async lifecycle markers. */
   loading: boolean;
   /** True once the first page's bitmap has actually painted in PageView. */
@@ -141,6 +147,9 @@ const INITIAL: EditorViewState = {
   languagesInUse: [],
   conformanceClaim: null,
   markedTagged: false,
+  documentTitle: null,
+  documentTitleComplete: false,
+  tabOrderFollowsStructure: false,
   loading: false,
   firstPageRendered: false,
   progress: null,
@@ -182,6 +191,8 @@ export class EditorStore {
   /** When the debounced position refresh last actually ran. */
   private lastPositionRefreshAt = 0;
   /** Monotonic token so a superseded async load can detect it lost the race. */
+  /** False when the open document's rights forbid taking its content out by copying. */
+  contentCopyAllowed = true;
   private loadToken = 0;
   /** File awaiting a password retry; held off the view state (not serialisable). */
   private _pendingPasswordFile: File | null = null;
@@ -387,6 +398,9 @@ export class EditorStore {
       languagesInUse: doc.languagesInUse(),
       conformanceClaim: doc.conformanceClaim(),
       markedTagged: doc.markedTagged(),
+      documentTitle: doc.documentTitle(),
+      documentTitleComplete: doc.documentTitleComplete(),
+      tabOrderFollowsStructure: doc.tabOrderFollowsStructure(),
       loading: false,
       firstPageRendered: false,
       error: null,
@@ -512,9 +526,9 @@ export class EditorStore {
     this.patch({ dirty: this.isDirty() });
   }
 
-  /** Apply a command via the history stack, re-snapshot, and notify. */
-  dispatch(cmd: Command): void {
-    if (!this.doc) return;
+  /** Apply a command via the history stack, re-snapshot, and notify; false when the step failed and was not recorded. */
+  dispatch(cmd: Command): boolean {
+    if (!this.doc) return false;
     const before = cmd.repaintArea?.(this.doc) ?? null;
     const fromRevision = before ? this.doc.page(before.pageIndex).revision : -1;
     takeUndrawnScriptText();
@@ -530,7 +544,7 @@ export class EditorStore {
             .join(""),
         );
       this.recoverFromBrokenStep(err);
-      return;
+      return false;
     }
     if (before) noteRepaintArea(this.doc, cmd, before, fromRevision);
     this.resnapshot();
@@ -538,6 +552,7 @@ export class EditorStore {
     this.schedulePositionRefresh();
     const undrawn = takeUndrawnScriptText();
     if (undrawn) void this.redrawOnceScriptFontsLoad(cmd, undrawn);
+    return true;
   }
 
   /** Redraw `cmd` and every step after it once fonts for `undrawn`'s scripts are in, so typed text its emit dropped appears. */
@@ -784,6 +799,18 @@ export class EditorStore {
     const markedTagged = doc.markedTagged();
     if (markedTagged !== this.state.markedTagged) {
       this.patch({ markedTagged });
+    }
+    const documentTitle = doc.documentTitle();
+    const documentTitleComplete = doc.documentTitleComplete();
+    if (
+      documentTitle !== this.state.documentTitle ||
+      documentTitleComplete !== this.state.documentTitleComplete
+    ) {
+      this.patch({ documentTitle, documentTitleComplete });
+    }
+    const tabOrderFollowsStructure = doc.tabOrderFollowsStructure();
+    if (tabOrderFollowsStructure !== this.state.tabOrderFollowsStructure) {
+      this.patch({ tabOrderFollowsStructure });
     }
     let changed = false;
     const pages: PageSnapshot[] = this.state.pages.map((p) => {

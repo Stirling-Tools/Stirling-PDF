@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, screen, act } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";

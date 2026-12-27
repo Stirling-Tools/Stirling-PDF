@@ -27,7 +27,7 @@ import { handlers } from "@processor/mocks/handlers";
 // oxlint-disable-next-line no-restricted-imports -- Storybook-only: sibling config files have no @-alias
 import { mockDesktopIpc } from "./desktopIpc";
 // oxlint-disable-next-line no-restricted-imports -- Storybook-only: sibling config files have no @-alias
-import { flavorHandlers, startFlavor } from "./flavorSetup";
+import { flavorHandlers, setUpFlavorStory, startFlavor } from "./flavorSetup";
 // oxlint-disable-next-line no-restricted-imports -- Storybook-only: sibling config files have no @-alias
 import {
   installStorybookFilePicker,
@@ -255,6 +255,7 @@ const STORY_APP_CONFIG = { aiEngineEnabled: true };
 
 const preview: Preview = {
   loaders: [mswLoader],
+  beforeEach: ({ parameters }) => setUpFlavorStory(parameters),
   // The scan runs once per theme (SCAN_THEME=light|dark, forwarded by
   // .storybook/vitest.config.ts); pinning the global here themes every story in
   // the run. Unset — the Storybook UI — falls back to the toolbar default.

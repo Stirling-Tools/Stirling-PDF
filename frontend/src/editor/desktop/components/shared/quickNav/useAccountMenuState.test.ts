@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { OPEN_SIGN_IN_EVENT } from "@editor/constants/signInEvents";
 
 const getCurrentMode = vi.fn();
+const licence = vi.hoisted(() => ({ offline: false }));
 const auth = vi.hoisted(() => ({
   user: null as { id: string } | null,
   isAnonymous: false,
@@ -15,6 +17,9 @@ vi.mock("@editor/services/connectionModeService", () => ({
     getCurrentMode: () => getCurrentMode(),
     subscribeToModeChanges: () => () => {},
   },
+}));
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => licence.offline,
 }));
 vi.mock("@editor/auth/UseSession", () => ({ useAuth: () => auth }));
 
@@ -31,6 +36,7 @@ async function stateIn(mode: string) {
 describe("desktop account menu state", () => {
   beforeEach(() => {
     getCurrentMode.mockReset();
+    licence.offline = false;
     auth.user = null;
     auth.isAnonymous = false;
     auth.loading = false;
@@ -40,6 +46,14 @@ describe("desktop account menu state", () => {
     const result = await stateIn("local");
     await waitFor(() => expect(result.current.header).toBe("local"));
     expect(result.current.actions.map((a) => a.id)).toEqual(["sign-in"]);
+  });
+
+  it("offers neither sign in nor a mode name on an offline licence", async () => {
+    licence.offline = true;
+    const result = await stateIn("local");
+    await waitFor(() =>
+      expect(result.current).toEqual({ header: "none", actions: [] }),
+    );
   });
 
   it("calls a server without a session signed out, not local", async () => {

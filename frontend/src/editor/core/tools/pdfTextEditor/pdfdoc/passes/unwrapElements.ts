@@ -69,6 +69,17 @@ function unwrap(
   return null;
 }
 
+/** True when unwrapElements can remove an element of body `body`. */
+export function unwrappable(pdf: RawPdf, body: string): boolean {
+  const kids = elementKids(pdf, body);
+  const page = pdf.dictRef(body, "Pg");
+  return (
+    !!kids &&
+    kids.length > 0 &&
+    kids.every((kid) => markedSite(pdf, kid, page) !== null)
+  );
+}
+
 /** The page and MCID a /K entry marks; null for any kid but marked content on a page. */
 function markedSite(
   pdf: RawPdf,
