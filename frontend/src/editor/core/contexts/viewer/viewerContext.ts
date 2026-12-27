@@ -53,6 +53,8 @@ export interface ViewerContextType {
   closeAttachmentSidebar: () => void;
   isLayerSidebarVisible: boolean;
   toggleLayerSidebar: () => void;
+  hasLayers: boolean;
+  setHasLayers: (value: boolean) => void;
   isCommentsSidebarVisible: boolean;
   setCommentsSidebarVisible: (visible: boolean) => void;
   toggleCommentsSidebar: () => void;

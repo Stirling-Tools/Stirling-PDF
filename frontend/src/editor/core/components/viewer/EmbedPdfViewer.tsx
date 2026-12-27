@@ -264,6 +264,7 @@ const EmbedPdfViewerContent = ({
     isBookmarkSidebarVisible,
     isAttachmentSidebarVisible,
     isLayerSidebarVisible,
+    setHasLayers,
     isCommentsSidebarVisible,
     isSearchInterfaceVisible,
     searchInterfaceActions,
@@ -2406,6 +2407,7 @@ const EmbedPdfViewerContent = ({
           rightsManagedOpened ? `${bookmarkCacheKey}:opened` : bookmarkCacheKey
         }
         onApplyLayers={handleLayerApply}
+        onLayersDetected={setHasLayers}
         readOnly={pdfEditingLocked(pdfAccess)}
       />
     </Box>
