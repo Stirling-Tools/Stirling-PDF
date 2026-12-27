@@ -10,7 +10,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,7 +30,6 @@ import stirling.software.proprietary.serverregistration.ServerRegistrationProtoc
  */
 @Repository
 @Profile("saas")
-@ConditionalOnProperty(name = "stirling.server-registration.enabled", havingValue = "true")
 public class ServerLicenseRegistrationStore {
     private final JdbcTemplate jdbc;
 

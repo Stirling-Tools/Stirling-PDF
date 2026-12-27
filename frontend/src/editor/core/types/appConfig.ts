@@ -91,6 +91,8 @@ export interface AppConfig {
   microsoftGraphUrl?: string;
   microsoftAccountConnections?: boolean;
   microsoftAllowEditorSaves?: boolean;
+  /** Sent only by servers with Microsoft Purview protection on. */
+  purviewProtectionEnabled?: boolean;
   timestampDefaultTsaUrl?: string;
   timestampCustomTsaUrls?: string[];
   timestampTsaPresets?: { label: string; url: string }[];

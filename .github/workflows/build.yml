@@ -82,10 +82,10 @@ jobs:
     # Boots the current bootJar against H2 fixtures captured from past
     # releases (v2.0.0 / v2.5.0 / v2.10.0) and verifies admin login still
     # works after Hibernate's ddl-auto=update migrates the schema. Gated on
-    # the `project` filter so doc-only PRs skip this ~5-minute job.
+    # the `backend` filter: the bootJar it boots holds no frontend.
     if: |
       !cancelled() &&
-      needs.files-changed.outputs.project == 'true' &&
+      needs.files-changed.outputs.backend == 'true' &&
       contains(fromJSON('["success", "skipped"]'), needs.gradle-cache-prime.result)
     needs: [files-changed, gradle-cache-prime]
     permissions:

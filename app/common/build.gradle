@@ -54,9 +54,9 @@ dependencies {
     api "org.apache.pdfbox:pdfbox:$pdfboxVersion"
     api "org.apache.pdfbox:pdfbox-io:$pdfboxVersion"
     api "org.apache.pdfbox:xmpbox:$pdfboxVersion"
-    api "org.apache.pdfbox:preflight:$pdfboxVersion"
     api 'com.github.junrar:junrar:8.0.0' // RAR archive support for CBR files
     api 'jakarta.servlet:jakarta.servlet-api:6.1.0'
+    implementation "org.bouncycastle:bcprov-jdk18on:$bouncycastleVersion"
     api 'org.snakeyaml:snakeyaml-engine:3.1.1'
     api "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0"
     // Simple Java Mail for EML/MSG parsing (replaces direct Angus Mail usage)
@@ -75,9 +75,10 @@ dependencies {
     jpdfiumPlatforms.each { platform ->
         runtimeOnly "com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"
     }
-    def jpdfiumLicenseOnlyPlatforms = project.hasProperty('jpdfiumNativePlatforms')
-            ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms') - jpdfiumPlatforms
+    def jpdfiumStagedPlatforms = project.hasProperty('jpdfiumNativePlatforms')
+            ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms')
             : []
+    def jpdfiumLicenseOnlyPlatforms = jpdfiumStagedPlatforms - jpdfiumPlatforms
     jpdfiumLicenseOnlyPlatforms.each { platform ->
         def nativeJar = configurations.detachedConfiguration(
                 dependencies.create("com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"))
@@ -88,6 +89,39 @@ dependencies {
             destinationDirectory = layout.buildDirectory.dir('jpdfium-licenses')
         }
         runtimeOnly files(licensesJar)
+    }
+
+    // In-process Tesseract (JavaCPP) so builds without the tesseract CLI, like desktop, can OCR.
+    // -PtesseractPlatforms=auto|none|<csv of JavaCPP classifiers>; auto follows
+    // jpdfiumNativePlatforms when that selects any, else jpdfiumPlatforms: desktop stages JPDFium outside
+    // the jar but still needs Tesseract inside it. JavaCPP publishes no musl or windows-arm64 builds.
+    api "org.bytedeco:tesseract:${tesseractJavacppVersion}"
+    def jpdfiumToJavacpp = [
+            'linux-x64'   : 'linux-x86_64',
+            'linux-arm64' : 'linux-arm64',
+            'darwin-x64'  : 'macosx-x86_64',
+            'darwin-arm64': 'macosx-arm64',
+            'windows-x64' : 'windows-x86_64',
+    ]
+    def tesseractPlatformsProp = (project.findProperty('tesseractPlatforms') ?: 'auto').toString().trim()
+    def tesseractPlatforms
+    if (tesseractPlatformsProp == 'auto') {
+        tesseractPlatforms = (jpdfiumStagedPlatforms ?: jpdfiumPlatforms).collect { jpdfiumToJavacpp[it] }.findAll { it }
+    } else if (tesseractPlatformsProp == 'none') {
+        tesseractPlatforms = []
+    } else {
+        tesseractPlatforms = tesseractPlatformsProp.split(',').collect { it.trim() }.findAll { it }
+    }
+    def tesseractInvalid = tesseractPlatforms.findAll { !jpdfiumToJavacpp.values().contains(it) }
+    if (tesseractInvalid) {
+        throw new GradleException("Unknown tesseractPlatforms value(s): ${tesseractInvalid.join(', ')}. " +
+                "Valid: ${jpdfiumToJavacpp.values().join(', ')}, 'auto' or 'none'.")
+    }
+    logger.lifecycle("Tesseract native platforms: ${tesseractPlatforms ? tesseractPlatforms.join(', ') : 'none'}")
+    tesseractPlatforms.each { platform ->
+        runtimeOnly "org.bytedeco:tesseract:${tesseractJavacppVersion}:${platform}"
+        runtimeOnly "org.bytedeco:leptonica:${leptonicaJavacppVersion}:${platform}"
+        runtimeOnly "org.bytedeco:javacpp:${javacppVersion}:${platform}"
     }
 
     // Bucket4j (local in-process token bucket for RateLimitStore default impl)
@@ -151,3 +185,38 @@ tasks.register('stageJpdfiumNatives') {
         }
     }
 }
+
+// Fuzz harnesses live outside src/test, which OpenSSF Scorecard skips
+sourceSets {
+    fuzz {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+        // Jazzer saves crash reproducers under src/test/resources; replay them with the seeds
+        resources {
+            srcDir 'src/test/resources'
+            include '**/*FuzzTestInputs/**'
+        }
+    }
+}
+configurations {
+    fuzzImplementation.extendsFrom testImplementation
+    fuzzRuntimeOnly.extendsFrom testRuntimeOnly
+    fuzzCompileOnly.extendsFrom testCompileOnly
+    fuzzAnnotationProcessor.extendsFrom testAnnotationProcessor
+}
+dependencies {
+    fuzzImplementation 'com.code-intelligence:jazzer-junit:0.30.0'
+}
+def fuzzTest = tasks.register('fuzzTest', Test) {
+    description = 'Replays the fuzz corpus; set JAZZER_FUZZ=1 to fuzz'
+    group = 'verification'
+    testClassesDirs = sourceSets.fuzz.output.classesDirs
+    classpath = sourceSets.fuzz.runtimeClasspath
+    systemProperty 'jazzer.instrument', 'stirling.software.**'
+    def fuzzing = providers.environmentVariable('JAZZER_FUZZ').orElse('')
+    inputs.property('jazzerFuzz', fuzzing)
+    // Each fuzzing run must start a new session; corpus replay stays incremental
+    outputs.upToDateWhen { !fuzzing.get() }
+    outputs.cacheIf { !fuzzing.get() }
+}
+tasks.named('check') { dependsOn fuzzTest }

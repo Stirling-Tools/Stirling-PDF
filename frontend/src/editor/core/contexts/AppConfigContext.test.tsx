@@ -5,6 +5,7 @@ import {
   AppConfigProvider,
   useAppConfig,
 } from "@editor/contexts/AppConfigContext";
+import { purviewEnabled, resetPurview } from "@editor/services/purview";
 import apiClient from "@editor/services/apiClient";
 import { allowConsole, expectConsole } from "@editor/tests/failOnConsole";
 import { TestQueryProvider } from "@editor/tests/utils/TestQueryProvider";
@@ -39,6 +40,21 @@ describe("AppConfigContext", () => {
       <AppConfigProvider>{children}</AppConfigProvider>
     </TestQueryProvider>
   );
+
+  it.each([
+    [{ enableLogin: true }, false],
+    [{ purviewProtectionEnabled: true }, true],
+  ])("turns Purview on only when the server says so: %j", async (data, on) => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data });
+    const { result, unmount } = renderHook(() => useAppConfig(), { wrapper });
+    try {
+      await waitFor(() => expect(result.current.config).toEqual(data));
+      expect(purviewEnabled()).toBe(on);
+    } finally {
+      unmount();
+      resetPurview();
+    }
+  });
 
   it("applies server owner policy to cached access and enforces restrictions after provider teardown", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({

@@ -3,6 +3,9 @@ package stirling.software.SPDF.model.api.misc;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -11,6 +14,8 @@ import stirling.software.SPDF.model.api.PDFWithPageNums;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AddPageNumbersRequest extends PDFWithPageNums {
+
+    public static final int MAX_ZERO_PAD = 32;
 
     @Schema(
             description = "Font type for page numbers",
@@ -77,7 +82,10 @@ public class AddPageNumbersRequest extends PDFWithPageNums {
             description =
                     "Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding",
             minimum = "0",
+            maximum = "" + MAX_ZERO_PAD,
             defaultValue = "0",
             requiredMode = RequiredMode.NOT_REQUIRED)
+    @Min(value = 0, message = "Zero-pad width must be non-negative")
+    @Max(value = MAX_ZERO_PAD, message = "Zero-pad width must be at most " + MAX_ZERO_PAD)
     private int zeroPad = 0;
 }
