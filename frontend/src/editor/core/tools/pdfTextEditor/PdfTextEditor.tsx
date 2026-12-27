@@ -1,3 +1,4 @@
+import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import {
   assertFilesNotBlocked,
   policySourceIds,
@@ -11,6 +12,7 @@ import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
+import { purview } from "@editor/services/purview";
 import { useFileContext, useFileSelection } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
@@ -38,6 +40,7 @@ import { useDeferredPanelView } from "@editor/tools/pdfTextEditor/hooks/useDefer
 import { useEditorTestGlobal } from "@editor/tools/pdfTextEditor/hooks/useEditorTestGlobal";
 import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useFontChangeWarning } from "@editor/tools/pdfTextEditor/components/fontPickFailure";
+import { newTextFontWarning } from "@editor/tools/pdfTextEditor/util/newTextStyle";
 import { useEditorKeyboardShortcuts } from "@editor/tools/pdfTextEditor/hooks/useEditorKeyboardShortcuts";
 import { useEditorClipboard } from "@editor/tools/pdfTextEditor/hooks/useEditorClipboard";
 import { useOpenAtViewerText } from "@editor/tools/pdfTextEditor/hooks/useOpenAtViewerText";
@@ -238,7 +241,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       toolId: ToolId = "pdfTextEditor",
       isCurrent: () => boolean = () => true,
     ): Promise<File | null> => {
-      const edited = new File([blob], filename, { type: "application/pdf" });
+      let edited = new File([blob], filename, { type: "application/pdf" });
       const sourceId = sourceFileIdRef.current;
       const parentStub = sourceId
         ? selectors.getStirlingFileStub(sourceId)
@@ -252,7 +255,13 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         if (toolId === "ocr")
           assertEditorOcrAllowed(store.document, sourceId, t);
         const sourceAccess = getPdfAccess(sourceId);
-        if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
+        const module = purview();
+        const rightsManaged = module?.getOpenedRightsManagedPdf(sourceId);
+        if (module && rightsManaged) {
+          assertPdfSessionEditable(sourceAccess);
+          if (!(await module.isMicrosoftProtectedPdf(edited)))
+            edited = await module.protectLikeOriginal(rightsManaged, edited);
+        } else if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
           assertPdfSessionEditable(sourceAccess);
           // PDFium native text exports preserve encryption and credentials; regression tests cover each supported cipher.
           rememberPdfAccess(edited, sourceAccess);
@@ -834,6 +843,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     enabled: workbench === "viewer",
     hasSelection,
     getSelectedText,
+    canCopy: () => store.contentCopyAllowed,
     deleteSelection: reviewing ? noop : sel.deleteSelection,
     insertPastedText: reviewing ? noop : insertPastedText,
     insertPastedImage: reviewing ? noop : insertPastedImage,
@@ -950,6 +960,17 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
+      applyNewTextFont: (
+        family: string,
+        familyPicked: boolean,
+        onRecorded: (step: Command) => void,
+      ) =>
+        warnAboutFontChange(async () =>
+          newTextFontWarning(
+            await sel.changeFontFamily(family, onRecorded),
+            familyPicked,
+          ),
+        ),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),
@@ -966,6 +987,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     reviewing,
     handleMergeSelection,
     handleUngroupSelection,
+    sel.changeFontFamily,
+    warnAboutFontChange,
   ]);
 
   const sidebarProps = {

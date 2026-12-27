@@ -12,6 +12,7 @@ import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
+import { purview } from "@editor/services/purview";
 import {
   FileContextAction,
   FileContextState,
@@ -80,6 +81,7 @@ export class FileLifecycleManager {
    */
   cleanupAllFiles = (): void => {
     forgetPdfAccess([...this.filesRef.current.keys()]);
+    purview()?.forgetRightsManagedPdfs([...this.filesRef.current.keys()]);
     for (const fileId of this.filesRef.current.keys()) {
       thumbnailGenerationService.forgetFile(fileId);
     }
@@ -170,6 +172,7 @@ export class FileLifecycleManager {
     stateRef?: React.RefObject<FileContextState>,
   ): void => {
     forgetPdfAccess([fileId]);
+    purview()?.forgetRightsManagedPdfs([fileId]);
     const file = this.filesRef.current.get(fileId);
     this.filesRef.current.delete(fileId);
 
@@ -246,6 +249,7 @@ export class FileLifecycleManager {
       const renamedFile = createStirlingFile(renamed, fileId);
       this.filesRef.current.set(fileId, renamedFile);
       if (access) rememberPdfAccess(renamedFile, access);
+      purview()?.renameRightsManagedPdf(held, renamedFile);
     }
 
     this.dispatch({
