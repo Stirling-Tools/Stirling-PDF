@@ -37,6 +37,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.FileOrUploadService;
 import stirling.software.common.service.FileStorage;
+import stirling.software.common.service.HeavyJobLimiter;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
@@ -74,6 +75,7 @@ class JobControllerUserAccessTest {
                         tasks,
                         storage,
                         mock(JobQueue.class),
+                        new HeavyJobLimiter(new ApplicationProperties()),
                         mock(HttpServletRequest.class),
                         null,
                         null);

@@ -32,6 +32,7 @@ import stirling.software.common.cluster.StickyMissRecorder;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.model.job.ResultFile;
 import stirling.software.common.service.FileStorage;
+import stirling.software.common.service.HeavyJobLimiter;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
@@ -47,6 +48,7 @@ public class JobController {
     private final TaskManager taskManager;
     private final FileStorage fileStorage;
     private final JobQueue jobQueue;
+    private final HeavyJobLimiter heavyJobLimiter;
     private final HttpServletRequest request;
     private final ClusterBackplane clusterBackplane;
     private final JobStore jobStore;
@@ -82,8 +84,9 @@ public class JobController {
             return ResponseEntity.notFound().build();
         }
 
-        if (!result.isComplete() && jobQueue.isJobQueued(jobId)) {
-            int position = jobQueue.getJobPosition(jobId);
+        int heavyPosition = heavyJobLimiter.getPosition(jobId);
+        if (!result.isComplete() && (heavyPosition >= 0 || jobQueue.isJobQueued(jobId))) {
+            int position = heavyPosition >= 0 ? heavyPosition : jobQueue.getJobPosition(jobId);
             Map<String, Object> resultWithQueueInfo =
                     Map.of(
                             "jobResult",
@@ -183,6 +186,13 @@ public class JobController {
             queuePosition = jobQueue.getJobPosition(jobId);
             cancelled = jobQueue.cancelJob(jobId);
             log.info("Cancelled queued job: {} (was at position {})", jobId, queuePosition);
+        } else {
+            int heavyPosition = heavyJobLimiter.getPosition(jobId);
+            if (heavyJobLimiter.cancel(jobId)) {
+                queuePosition = heavyPosition;
+                cancelled = true;
+                log.info("Cancelled waiting job: {} (was at position {})", jobId, queuePosition);
+            }
         }
 
         // Also for a job just removed from the queue: a task left incomplete is later swept

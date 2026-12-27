@@ -81,7 +81,8 @@ public class RedactController {
     @AutoJobPostMapping(
             value = "/auto-redact",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
@@ -245,7 +246,8 @@ public class RedactController {
     @AutoJobPostMapping(
             value = "/redact-execute",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(

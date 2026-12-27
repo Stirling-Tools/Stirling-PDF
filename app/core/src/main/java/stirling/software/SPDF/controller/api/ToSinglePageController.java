@@ -39,7 +39,8 @@ public class ToSinglePageController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf-to-single-page",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
+            heavy = true)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(

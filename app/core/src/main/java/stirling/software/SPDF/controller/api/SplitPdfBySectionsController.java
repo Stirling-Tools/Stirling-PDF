@@ -58,7 +58,8 @@ public class SplitPdfBySectionsController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/split-pdf-by-sections",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
+            heavy = true)
     @MultiFileResponse
     @ToolIO(produces = ToolFormat.PDF, arity = ToolArity.SIMO)
     @Operation(

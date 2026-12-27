@@ -19,6 +19,15 @@ public final class ExecutorFactory {
     }
 
     /**
+     * Starts a new platform thread for each task. For CPU-bound work, which would otherwise hold
+     * the few carrier threads all virtual threads share.
+     */
+    public static ExecutorService newPlatformThreadExecutor(String namePrefix) {
+        return Executors.newThreadPerTaskExecutor(
+                Thread.ofPlatform().daemon().name(namePrefix, 0).factory());
+    }
+
+    /**
      * Creates a {@link ScheduledExecutorService} backed by a single virtual thread. Useful for
      * periodic/delayed tasks that should not pin a platform thread.
      */

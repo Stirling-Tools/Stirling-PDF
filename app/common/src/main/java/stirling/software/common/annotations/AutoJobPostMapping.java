@@ -83,4 +83,13 @@ public @interface AutoJobPostMapping {
      * readers clamp the value into {@code [1, 100]}.
      */
     int resourceWeight() default Integer.MIN_VALUE;
+
+    /**
+     * True if a big file makes this endpoint use a lot of CPU or memory inside the app itself. Such
+     * jobs count towards {@code system.heavyJobLimit}, for sync and async calls.
+     *
+     * <p>Separate from {@link #resourceWeight()}, which sets the price of a call. Never set it on
+     * an endpoint that calls other endpoints: it would hold a slot while waiting for one.
+     */
+    boolean heavy() default false;
 }

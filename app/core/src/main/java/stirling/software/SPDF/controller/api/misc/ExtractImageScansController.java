@@ -53,7 +53,8 @@ public class ExtractImageScansController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/extract-image-scans",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @MultiFileResponse
     // Inputs are read with ImageIO, which cannot read the vector/PSD formats in IMAGE.
     @ToolIO(

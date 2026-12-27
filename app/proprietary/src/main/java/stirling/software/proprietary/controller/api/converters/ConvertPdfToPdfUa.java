@@ -53,7 +53,8 @@ public class ConvertPdfToPdfUa {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf/ua",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
             summary = "Make a PDF accessible for screen readers (tagged PDF/UA-1 or PDF/UA-2)",

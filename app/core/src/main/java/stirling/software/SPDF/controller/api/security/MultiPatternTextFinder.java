@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -33,6 +34,9 @@ final class MultiPatternTextFinder extends PDFTextStripper {
     private static final long REGEX_MATCH_TIMEOUT_SECONDS = 30;
     private static final ExecutorService REGEX_EXECUTOR =
             Executors.newVirtualThreadPerTaskExecutor();
+    // For callers kept off the virtual threads: a runaway pattern would hold one for good
+    private static final ExecutorService PLATFORM_REGEX_EXECUTOR =
+            Executors.newCachedThreadPool(Thread.ofPlatform().daemon().name("regex-", 0).factory());
 
     private final List<Pattern> patterns;
     private final Map<Integer, List<PDFText>> foundTextsByPage = new HashMap<>();
@@ -81,7 +85,7 @@ final class MultiPatternTextFinder extends PDFTextStripper {
         if (!text.isEmpty()) {
             int pageIndex = getCurrentPageNo() - 1;
             for (Pattern pattern : patterns) {
-                Matcher matcher = pattern.matcher(text);
+                Matcher matcher = pattern.matcher(new InterruptibleText(text));
                 while (safeFind(matcher)) {
                     PDFText pdfText = resolveMatchPosition(matcher, pageIndex);
                     if (pdfText != null) {
@@ -101,8 +105,10 @@ final class MultiPatternTextFinder extends PDFTextStripper {
      * indefinitely; per-match timeout so fast legitimate scans are unaffected.
      */
     private static boolean safeFind(Matcher matcher) throws IOException {
+        ExecutorService executor =
+                Thread.currentThread().isVirtual() ? REGEX_EXECUTOR : PLATFORM_REGEX_EXECUTOR;
         Future<Boolean> future =
-                REGEX_EXECUTOR.submit((java.util.concurrent.Callable<Boolean>) matcher::find);
+                executor.submit((java.util.concurrent.Callable<Boolean>) matcher::find);
         try {
             return future.get(REGEX_MATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
@@ -119,6 +125,32 @@ final class MultiPatternTextFinder extends PDFTextStripper {
             Throwable cause = e.getCause();
             if (cause instanceof IOException ioEx) throw ioEx;
             throw new IOException("Regex match failed: " + cause.getMessage(), cause);
+        }
+    }
+
+    /** Lets the timeout really stop a search; a matcher never checks for interrupts itself. */
+    private record InterruptibleText(String text) implements CharSequence {
+        @Override
+        public char charAt(int index) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new CancellationException("Regex match interrupted");
+            }
+            return text.charAt(index);
+        }
+
+        @Override
+        public int length() {
+            return text.length();
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            return text.substring(start, end);
+        }
+
+        @Override
+        public String toString() {
+            return text;
         }
     }
 

@@ -49,7 +49,8 @@ public class ExtractCSVController {
     @AutoJobPostMapping(
             value = "/pdf/csv",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @CsvConversionResponse
     @ToolIO(produces = ToolFormat.CSV, arity = ToolArity.SIMO)
     @Operation(

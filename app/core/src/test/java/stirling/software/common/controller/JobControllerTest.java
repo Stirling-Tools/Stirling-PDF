@@ -13,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.Spy;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,8 +25,10 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.service.FileStorage;
+import stirling.software.common.service.HeavyJobLimiter;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
@@ -37,6 +40,8 @@ class JobControllerTest {
     @Mock private FileStorage fileStorage;
 
     @Mock private JobQueue jobQueue;
+
+    @Spy private HeavyJobLimiter heavyJobLimiter = new HeavyJobLimiter(new ApplicationProperties());
 
     @Mock private HttpServletRequest request;
 
@@ -499,5 +504,30 @@ class JobControllerTest {
         ArgumentCaptor<Predicate<String>> filter = ArgumentCaptor.forClass(Predicate.class);
         verify(taskManager).cleanupFinishedJobsNow(filter.capture());
         assertTrue(filter.getValue().test("any-job-id"));
+    }
+
+    @Test
+    void statusOfAWaitingHeavyJobShowsItsPosition() {
+        when(taskManager.getJobResult("waiting")).thenReturn(new JobResult());
+        when(jobOwnershipService.validateJobAccess("waiting")).thenReturn(true);
+        doReturn(2).when(heavyJobLimiter).getPosition("waiting");
+
+        Map<?, ?> body = (Map<?, ?>) controller.getJobStatus("waiting").getBody();
+
+        assertEquals(Map.of("inQueue", true, "position", 2), body.get("queueInfo"));
+    }
+
+    @Test
+    void cancellingAWaitingHeavyJobTakesItOutOfTheLine() {
+        when(taskManager.getJobResult("waiting")).thenReturn(new JobResult());
+        when(jobOwnershipService.validateJobAccess("waiting")).thenReturn(true);
+        doReturn(2).when(heavyJobLimiter).getPosition("waiting");
+        doReturn(true).when(heavyJobLimiter).cancel("waiting");
+
+        Map<?, ?> body = (Map<?, ?>) controller.cancelJob("waiting").getBody();
+
+        assertEquals(true, body.get("wasQueued"));
+        assertEquals(2, body.get("queuePosition"));
+        verify(taskManager).setError("waiting", "Job was cancelled by user");
     }
 }

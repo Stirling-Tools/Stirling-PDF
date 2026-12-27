@@ -35,8 +35,10 @@ import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.StickyMissRecorder;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.service.FileStorage;
+import stirling.software.common.service.HeavyJobLimiter;
 import stirling.software.common.service.JobOwnershipService;
 import stirling.software.common.service.JobQueue;
 import stirling.software.common.service.TaskManager;
@@ -76,7 +78,14 @@ class JobControllerOwnershipTest {
 
     private JobController makeController(ClusterBackplane backplane, JobStore store) {
         JobController c =
-                new JobController(taskManager, fileStorage, jobQueue, request, backplane, store);
+                new JobController(
+                        taskManager,
+                        fileStorage,
+                        jobQueue,
+                        new HeavyJobLimiter(new ApplicationProperties()),
+                        request,
+                        backplane,
+                        store);
         ReflectionTestUtils.setField(c, "stickyMissRecorder", stickyMissRecorder);
         return c;
     }

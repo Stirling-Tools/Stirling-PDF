@@ -81,7 +81,8 @@ public class ConvertImgPDFController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf/img",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
+            heavy = true)
     @MultiFileResponse
     @ToolIO(
             produces = ToolFormat.IMAGE,
@@ -331,7 +332,8 @@ public class ConvertImgPDFController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf/cbz",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @ToolIO(produces = ToolFormat.CBZ)
     @Operation(
             summary = "Convert PDF to CBZ comic book archive",
@@ -387,7 +389,8 @@ public class ConvertImgPDFController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf/cbr",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @ToolIO(produces = ToolFormat.CBR)
     @Operation(
             summary = "Convert PDF to CBR comic book archive",

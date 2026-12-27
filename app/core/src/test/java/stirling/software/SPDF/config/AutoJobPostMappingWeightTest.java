@@ -17,7 +17,10 @@ import org.springframework.core.type.classreading.MetadataReader;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
 import org.springframework.core.type.filter.TypeFilter;
 
+import stirling.software.SPDF.controller.api.pipeline.PipelineController;
+import stirling.software.SPDF.controller.api.pipeline.PipelineProcessor;
 import stirling.software.common.annotations.AutoJobPostMapping;
+import stirling.software.common.service.InternalApiClient;
 
 /**
  * Build-time guardrail: every {@link AutoJobPostMapping} method must declare an explicit {@code
@@ -123,6 +126,28 @@ class AutoJobPostMappingWeightTest {
                                 + " found only "
                                 + count
                                 + ". Scanner regression?");
+    }
+
+    /** A heavy endpoint that calls others would hold a slot while waiting for one: a deadlock. */
+    @Test
+    void endpointsThatRunOtherToolsAreNotHeavy() throws Exception {
+        List<String> offenders =
+                scanForCandidateClasses().stream()
+                        .filter(AutoJobPostMappingWeightTest::callsOtherEndpoints)
+                        .flatMap(c -> java.util.Arrays.stream(c.getDeclaredMethods()))
+                        .filter(m -> m.isAnnotationPresent(AutoJobPostMapping.class))
+                        .filter(m -> m.getAnnotation(AutoJobPostMapping.class).heavy())
+                        .map(Method::toString)
+                        .toList();
+
+        assertTrue(offenders.isEmpty(), () -> "Must not be heavy: " + offenders);
+        assertTrue(callsOtherEndpoints(PipelineController.class), "scanner regression");
+    }
+
+    private static boolean callsOtherEndpoints(Class<?> controller) {
+        return java.util.Arrays.stream(controller.getDeclaredFields())
+                .map(field -> field.getType())
+                .anyMatch(t -> t == PipelineProcessor.class || t == InternalApiClient.class);
     }
 
     @SuppressWarnings("unused")
