@@ -29,8 +29,32 @@ use state::connection_state::AppConnectionState;
 use tauri_plugin_deep_link::DeepLinkExt;
 use utils::{add_log, get_tauri_logs};
 
+fn redact_deep_link_for_log(raw: &str) -> String {
+    let Ok(mut url) = tauri::Url::parse(raw) else {
+        return raw.to_string();
+    };
+    if url.scheme() != "stirlingpdf" {
+        return raw.to_string();
+    }
+    let had_query = url.query().is_some();
+    let had_fragment = url.fragment().is_some();
+    url.set_query(None);
+    url.set_fragment(None);
+    let mut redacted = url.to_string();
+    if had_query {
+        redacted.push_str("?<redacted>");
+    }
+    if had_fragment {
+        redacted.push_str("#<redacted>");
+    }
+    redacted
+}
+
 fn dispatch_deep_link(app: &AppHandle, url: &str) {
-    add_log(format!("🔗 Dispatching deep link: {}", url));
+    add_log(format!(
+        "🔗 Dispatching deep link: {}",
+        redact_deep_link_for_log(url)
+    ));
     let _ = app.emit("deep-link", url.to_string());
 
     if let Some(window) = app.get_webview_window("main") {
@@ -50,6 +74,12 @@ struct DeepLinkHandoffInner {
     dispatched: std::collections::HashSet<String>,
 }
 
+fn push_unique(target: &mut Vec<String>, url: &str) {
+    if !target.iter().any(|existing| existing == url) {
+        target.push(url.to_string());
+    }
+}
+
 fn parse_launch_deep_links(args: &[String]) -> Vec<String> {
     args.iter()
         .skip(1)
@@ -64,6 +94,21 @@ fn pop_pending_deep_links(app: AppHandle) -> Vec<String> {
     match app.try_state::<DeepLinkHandoff>() {
         Some(handoff) => std::mem::take(&mut handoff.inner.lock().unwrap().pending),
         None => Vec::new(),
+    }
+}
+
+#[tauri::command]
+fn requeue_pending_deep_links(app: AppHandle, urls: Vec<String>) {
+    if urls.is_empty() {
+        return;
+    }
+    if let Some(handoff) = app.try_state::<DeepLinkHandoff>() {
+        let mut inner = handoff.inner.lock().unwrap();
+        for url in urls.into_iter().rev() {
+            if !inner.pending.contains(&url) {
+                inner.pending.insert(0, url);
+            }
+        }
     }
 }
 
@@ -134,7 +179,11 @@ pub fn run() {
     .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
       // Runs in the existing instance when a second launch is attempted
       // (e.g. "open with" / double-click while the app is running).
-      add_log(format!("📂 Second instance detected with args: {:?}", args));
+      let logged_args: Vec<String> = args
+        .iter()
+        .map(|arg| redact_deep_link_for_log(arg))
+        .collect();
+      add_log(format!("📂 Second instance detected with args: {:?}", logged_args));
 
       // Single-instance is served before the deep-link plugin initializes, so a
       // second launch in that window finds no DeepLink state and the plugin skips
@@ -149,13 +198,12 @@ pub fn run() {
             let mut inner = handoff.inner.lock().unwrap();
             if !inner.ready {
               for url in deep_link_urls {
-                if !inner.pending.contains(&url) {
-                  inner.pending.push(url);
-                }
+                push_unique(&mut inner.pending, &url);
               }
             } else if inner.startup {
               for url in deep_link_urls {
                 if inner.dispatched.insert(url.clone()) {
+                  push_unique(&mut inner.pending, &url);
                   dispatch_now.push(url);
                 }
               }
@@ -279,15 +327,13 @@ pub fn run() {
         if let Ok(Some(urls)) = app_handle.deep_link().get_current() {
           let initial_handle = app_handle.clone();
           for url in urls {
+            let url_str = url.to_string();
             if let Some(handoff) = app_handle.try_state::<DeepLinkHandoff>() {
-              handoff
-                .inner
-                .lock()
-                .unwrap()
-                .dispatched
-                .insert(url.to_string());
+              let mut inner = handoff.inner.lock().unwrap();
+              push_unique(&mut inner.pending, &url_str);
+              inner.dispatched.insert(url_str.clone());
             }
-            dispatch_deep_link(&initial_handle, url.as_str());
+            dispatch_deep_link(&initial_handle, &url_str);
           }
         }
 
@@ -299,7 +345,14 @@ pub fn run() {
               match event_app_handle.try_state::<DeepLinkHandoff>() {
                 Some(handoff) => {
                   let mut inner = handoff.inner.lock().unwrap();
-                  !inner.startup || inner.dispatched.insert(url.clone())
+                  if !inner.startup {
+                    true
+                  } else if inner.dispatched.insert(url.clone()) {
+                    push_unique(&mut inner.pending, &url);
+                    true
+                  } else {
+                    false
+                  }
                 }
                 None => true,
               };
@@ -391,6 +444,7 @@ pub fn run() {
       commands::fonts::list_system_fonts,
       commands::fonts::read_system_font,
       pop_pending_deep_links,
+      requeue_pending_deep_links,
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
@@ -539,6 +593,24 @@ mod tests {
             vec!["stirlingpdf://auth#access_token=x"]
         );
         assert!(super::parse_launch_deep_links(&args[..1]).is_empty());
+    }
+
+    #[test]
+    fn redact_deep_link_for_log_strips_query_and_fragment() {
+        assert_eq!(
+            super::redact_deep_link_for_log(
+                "stirlingpdf://auth?code=abc#access_token=secret&type=magiclink"
+            ),
+            "stirlingpdf://auth?<redacted>#<redacted>"
+        );
+        assert_eq!(
+            super::redact_deep_link_for_log("stirlingpdf://auth"),
+            "stirlingpdf://auth"
+        );
+        assert_eq!(
+            super::redact_deep_link_for_log("/tmp/report.pdf"),
+            "/tmp/report.pdf"
+        );
     }
 
     #[test]
